@@ -293,7 +293,7 @@ export default function CategoriesAdmin() {
                                 checked={child.is_active !== false}
                                 onCheckedChange={v => toggleActiveMutation.mutate({ id: child.id, is_active: v })}
                               />
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate(`/badmin/products/new?category=${child.id}`)} title="নতুন প্রোডাক্ট">
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate(`/admin/products/new?category=${child.id}`)} title="নতুন প্রোডাক্ট">
                                 <Plus size={14} />
                               </Button>
                               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setParentForNew(child.parent_category_id); setEditingCategory(child); }}>
@@ -329,7 +329,8 @@ export default function CategoriesAdmin() {
                                       checked={product.is_active !== false}
                                       onCheckedChange={v => toggleProductActiveMutation.mutate({ id: product.id, is_active: v })}
                                     />
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/badmin/products/${product.id}/edit`)}>
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/admin/products/${product.id}/edit`)}>
+
                                       <Pencil size={12} />
                                     </Button>
                                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteProduct(product)}>
@@ -338,7 +339,7 @@ export default function CategoriesAdmin() {
                                   </div>
                                 ))}
                                 <div className="pl-20 py-2 border-t border-border/30">
-                                  <Button variant="ghost" size="sm" className="text-xs text-primary" onClick={() => navigate(`/badmin/products/new?category=${child.id}`)}>
+                                  <Button variant="ghost" size="sm" className="text-xs text-primary" onClick={() => navigate(`/admin/products/new?category=${child.id}`)}>
                                     <Plus className="h-3 w-3 mr-1" /> নতুন প্রোডাক্ট
                                   </Button>
                                 </div>
@@ -371,7 +372,7 @@ export default function CategoriesAdmin() {
                             checked={product.is_active !== false}
                             onCheckedChange={v => toggleProductActiveMutation.mutate({ id: product.id, is_active: v })}
                           />
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/badmin/products/${product.id}/edit`)}>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/admin/products/${product.id}/edit`)}>
                             <Pencil size={12} />
                           </Button>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteProduct(product)}>
