@@ -160,20 +160,34 @@ export default function ProductEditor() {
         productId = data.id;
       }
 
-      if (isEditing) await supabase.from("product_images").delete().eq("product_id", productId!);
-      if (images.length > 0) {
-        await supabase.from("product_images").insert(
-          images
-            .filter((img) => img.image_url)
-            .map((img, idx) => ({
-              product_id: productId!,
-              image_url: img.image_url,
-              alt_text: img.alt_text || null,
-              is_primary: img.is_primary,
-              sort_order: idx,
-            }))
-        );
+      // Preserve image IDs so media attachments stay linked.
+      const validImages = images.filter((img) => img.image_url);
+      const validIds = validImages.filter((i) => i.id).map((i) => i.id!) as string[];
+      if (isEditing) {
+        if (validIds.length === 0) {
+          await supabase.from("product_images").delete().eq("product_id", productId!);
+        } else {
+          await supabase.from("product_images").delete().eq("product_id", productId!).not("id", "in", `(${validIds.join(",")})`);
+        }
       }
+      for (let idx = 0; idx < validImages.length; idx++) {
+        const img = validImages[idx];
+        const payload = {
+          product_id: productId!,
+          image_url: img.image_url,
+          caption: img.caption || null,
+          alt_text: img.alt_text || null,
+          is_primary: img.is_primary,
+          sort_order: idx,
+        };
+        if (img.id) {
+          await supabase.from("product_images").update(payload).eq("id", img.id);
+        } else {
+          const { data: inserted } = await supabase.from("product_images").insert(payload).select("id").single();
+          if (inserted) img.id = inserted.id;
+        }
+      }
+      setImages([...images]);
 
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success(isEditing ? "প্রোডাক্ট আপডেট হয়েছে" : "নতুন প্রোডাক্ট তৈরি হয়েছে");
