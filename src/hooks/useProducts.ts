@@ -79,7 +79,9 @@ export const useProducts = (categorySlug?: string) => {
         .from("products")
         .select("*, product_images(*), product_specifications(*), product_categories!products_category_id_fkey(name, name_bn, slug, parent_category_id)")
         .eq("is_active", true)
-        .order("sort_order");
+        .order("sort_order")
+        .order("sort_order", { foreignTable: "product_images", ascending: true });
+
 
       if (categorySlug) {
         const { data: cat } = await supabase.from("product_categories").select("id, parent_category_id").eq("slug", categorySlug).single();
@@ -119,7 +121,9 @@ export const useProductBySlug = (slug: string | undefined) => {
         .from("products")
         .select("*, product_images(*), product_specifications(*), product_sections(*), product_options(*), product_features(*), product_categories!products_category_id_fkey(name, name_bn, slug, parent_category_id)")
         .eq("slug", slug)
+        .order("sort_order", { foreignTable: "product_images", ascending: true })
         .single();
+
       if (error) throw error;
       const cat = (data as any).product_categories;
       let parent = null;
