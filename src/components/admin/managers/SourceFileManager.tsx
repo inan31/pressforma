@@ -111,10 +111,11 @@ export default function SourceFileManager({ productId }: Props) {
           <Button asChild size="sm" variant="outline" disabled={uploading}>
             <span className="cursor-pointer">
               {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
-              ফাইল আপলোড
+              ফাইল আপলোড (একাধিক)
             </span>
           </Button>
-          <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])} />
+          <input type="file" multiple className="hidden" onChange={(e) => { const list = Array.from(e.target.files || []); if (list.length) uploadFiles(list); e.target.value = ""; }} />
+
         </label>
         <Button size="sm" variant="outline" onClick={() => setDriveOpen(!driveOpen)}>
           <LinkIcon className="h-4 w-4 mr-1" /> Drive Link
@@ -153,9 +154,13 @@ export default function SourceFileManager({ productId }: Props) {
                   {f.file_size && <span>{fmtSize(f.file_size)}</span>}
                 </div>
               </div>
+              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDownload(f)} title="ডাউনলোড">
+                <Download className="h-4 w-4" />
+              </Button>
               <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(f)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
+
             </div>
           ))}
         </div>
