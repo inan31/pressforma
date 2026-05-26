@@ -201,7 +201,7 @@ export default function ProductEditor() {
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["admin-product-images", productId] });
       toast.success(isEditing ? "প্রোডাক্ট আপডেট হয়েছে" : "নতুন প্রোডাক্ট তৈরি হয়েছে");
-      if (!isEditing && productId) navigate(`/admin/products/${productId}/edit`);
+      navigate("/");
     } catch (err: any) {
       toast.error(err.message || "সেভ ব্যর্থ হয়েছে");
     } finally {
