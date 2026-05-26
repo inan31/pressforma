@@ -426,7 +426,7 @@ export default function ProductEditor() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="slabs"><Card><CardHeader><CardTitle>Quantity Slabs</CardTitle></CardHeader><CardContent><PricingSlabManager productId={id} /></CardContent></Card></TabsContent>
+        
         <TabsContent value="videos"><Card><CardHeader><CardTitle>ভিডিও</CardTitle></CardHeader><CardContent><VideoManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="files"><Card><CardHeader><CardTitle>Source Files (PSD/AI/PDF/Drive)</CardTitle></CardHeader><CardContent><SourceFileManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="vendors"><Card><CardHeader><CardTitle>Vendor Pricing Log</CardTitle></CardHeader><CardContent><VendorQuoteManager productId={id} /></CardContent></Card></TabsContent>
