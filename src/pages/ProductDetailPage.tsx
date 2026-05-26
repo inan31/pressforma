@@ -555,11 +555,6 @@ const ProductDetailPage = () => {
                   {v._thumb ? <VendorImg path={v._thumb} /> : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
                   )}
-                  <div className="absolute bottom-1.5 left-1.5 right-1.5 flex gap-1 flex-wrap">
-                    {v._imgCount > 0 && <span className="bg-background/95 text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm border border-slate-300">{v._imgCount} ছবি</span>}
-                    {v._vidCount > 0 && <span className="bg-background/95 text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm border border-slate-300">{v._vidCount} ভিডিও</span>}
-                    {v._noteCount > 0 && <span className="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm">{v._noteCount} নোট</span>}
-                  </div>
                 </div>
                 <div className="p-2.5 sm:p-3 border-t-2 border-slate-200 dark:border-slate-800">
                   <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{v.vendor_name || "(নাম নেই)"}</div>
