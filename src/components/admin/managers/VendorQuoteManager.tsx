@@ -437,11 +437,6 @@ export default function VendorQuoteManager({ productId }: Props) {
                     <ImageIcon className="h-12 w-12" />
                   </div>
                 )}
-                <div className="absolute bottom-1.5 left-1.5 right-1.5 flex gap-1 flex-wrap">
-                  {v._imgCount > 0 && <span className="bg-background/90 text-[10px] px-1.5 py-0.5 rounded font-medium">{v._imgCount} ছবি</span>}
-                  {v._vidCount > 0 && <span className="bg-background/90 text-[10px] px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5"><Film className="h-2.5 w-2.5" />{v._vidCount}</span>}
-                  {v._noteCount > 0 && <span className="bg-amber-500/90 text-white text-[10px] px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5"><StickyNote className="h-2.5 w-2.5" />{v._noteCount}</span>}
-                </div>
                 <Button
                   size="icon" variant="destructive"
                   className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 transition"
