@@ -203,12 +203,10 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
     if (error) toast.error(error.message); else { toast.success("যোগ হয়েছে"); refresh(); }
   };
 
-  const addNote = async () => {
-    setAddingNote(true);
-    const { error } = await supabase.from("vendor_notes").insert({ vendor_entry_id: vendor.id, content: "" });
-    setAddingNote(false);
-    if (error) toast.error(error.message); else refresh();
+  const addNoteDraft = () => {
+    setNoteDrafts((prev) => [...prev, { id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, content: "", updated_at: new Date().toISOString(), isDraft: true }]);
   };
+  const removeNoteDraft = (id: string) => setNoteDrafts((prev) => prev.filter((d) => d.id !== id));
 
   const delImage = async (row: any) => {
     if (!confirm("ছবি ডিলিট?")) return;
