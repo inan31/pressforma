@@ -419,16 +419,18 @@ export default function ProductEditor() {
                     bucket="product-images"
                     folder="products"
                   />
-                  <Input
-                    value={img.alt_text}
+                  <Textarea
+                    value={img.caption}
                     onChange={(e) => {
                       const next = [...images];
-                      next[idx].alt_text = e.target.value;
+                      next[idx].caption = e.target.value;
                       setImages(next);
                     }}
-                    placeholder="Alt text"
-                    className="text-xs"
+                    placeholder="Description / ক্যাপশন (ছবির নিচে দেখাবে)"
+                    rows={2}
+                    className="text-sm"
                   />
+                  <MediaAttachmentsPanel mediaType="image" mediaId={img.id} productId={id} />
                 </div>
               ))}
             </CardContent>
