@@ -409,7 +409,7 @@ const ProductDetailPage = () => {
   const totalMedia = images.length + videos.length;
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 py-6 space-y-8">
+    <div className="max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-7">
       <nav className="text-xs text-muted-foreground flex items-center gap-1 flex-wrap">
         <Link to="/" className="hover:text-foreground">হোম</Link>
         <ChevronRight className="h-3 w-3" />
