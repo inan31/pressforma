@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
@@ -111,7 +111,7 @@ function MediaInfo({ mediaType, mediaId, caption }: { mediaType: "image" | "vide
         >
           <span className="text-muted-foreground">{iconFor(a.attachment_type)}</span>
           <span className="truncate flex-1">
-            {a.attachment_type === "upload" ? "একটি ফাইল আছে" : a.attachment_type === "drive" ? "Drive Link" : "YouTube Link"}
+            {a.attachment_type === "upload" ? "একটি ফাইল আছে" : "Link"}
             {a.label ? ` — ${a.label}` : ""}
           </span>
         </button>
@@ -219,7 +219,10 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
                 <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
                 <div className="space-y-2">
                   {notes.map((n: any) => (
-                    <div key={n.id} className="p-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg">
+                    <div key={n.id} className="relative p-3 pr-12 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg">
+                      <Button size="icon" variant="ghost" className="absolute top-1.5 right-1.5 h-7 w-7"
+                        onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
+                        title="কপি"><Copy className="h-3.5 w-3.5" /></Button>
                       <p className="text-sm whitespace-pre-wrap">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
@@ -427,7 +430,10 @@ const ProductDetailPage = () => {
           <h2 className="font-semibold">অভ্যন্তরীণ নোট ({notes.length})</h2>
           <div className="space-y-2">
             {notes.map((n: any) => (
-              <div key={n.id} className="bg-background/60 border rounded-lg p-3">
+              <div key={n.id} className="relative bg-background/60 border rounded-lg p-3 pr-12">
+                <Button size="icon" variant="ghost" className="absolute top-1.5 right-1.5 h-7 w-7"
+                  onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
+                  title="কপি"><Copy className="h-3.5 w-3.5" /></Button>
                 <p className="text-sm whitespace-pre-wrap text-foreground">{n.content || <span className="text-muted-foreground italic">খালি</span>}</p>
                 <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
               </div>

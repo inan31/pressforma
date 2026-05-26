@@ -126,7 +126,7 @@ export default function MediaAttachmentsPanel({ mediaType, mediaId, productId }:
             />
           </label>
           <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setLinkMode("drive"); setLinkUrl(""); setLinkLabel(""); }}>
-            <LinkIcon className="h-3 w-3 mr-1" /> Drive
+            <LinkIcon className="h-3 w-3 mr-1" /> Link
           </Button>
           <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setLinkMode("youtube"); setLinkUrl(""); setLinkLabel(""); }}>
             <Youtube className="h-3 w-3 mr-1" /> YouTube

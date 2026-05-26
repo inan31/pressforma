@@ -83,7 +83,7 @@ export default function SourceFileManager({ productId }: Props) {
       sort_order: files.length,
     });
     if (error) { toast.error(error.message); return; }
-    toast.success("Drive link যোগ হয়েছে");
+    toast.success("Link যোগ হয়েছে");
     setDriveOpen(false); setDriveUrl(""); setDriveLabel(""); setDriveType("OTHER");
     refresh();
   };
@@ -118,7 +118,7 @@ export default function SourceFileManager({ productId }: Props) {
 
         </label>
         <Button size="sm" variant="outline" onClick={() => setDriveOpen(!driveOpen)}>
-          <LinkIcon className="h-4 w-4 mr-1" /> Drive Link
+          <LinkIcon className="h-4 w-4 mr-1" /> Link
         </Button>
       </div>
 
