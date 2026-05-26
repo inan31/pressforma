@@ -76,28 +76,40 @@ const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
   );
 };
 
-function NoteRow({ note, onChanged }: { note: any; onChanged: () => void }) {
+function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vendorId: string; onRemoveDraft: (id: string) => void; onChanged: () => void }) {
   const [content, setContent] = useState(note.content || "");
   const [saving, setSaving] = useState(false);
+  const isDraft = note.isDraft === true;
   const dirty = content !== (note.content || "");
   const save = async () => {
+    if (!content.trim() && isDraft) { toast.error("নোট খালি"); return; }
     setSaving(true);
-    const { error } = await supabase.from("vendor_notes").update({ content, updated_at: new Date().toISOString() }).eq("id", note.id);
-    setSaving(false);
-    if (error) toast.error(error.message); else { toast.success("সেভ"); onChanged(); }
+    if (isDraft) {
+      const { error } = await supabase.from("vendor_notes").insert({ vendor_entry_id: vendorId, content });
+      setSaving(false);
+      if (error) return toast.error(error.message);
+      toast.success("নোট সেভ");
+      onRemoveDraft(note.id);
+      onChanged();
+    } else {
+      const { error } = await supabase.from("vendor_notes").update({ content, updated_at: new Date().toISOString() }).eq("id", note.id);
+      setSaving(false);
+      if (error) toast.error(error.message); else { toast.success("সেভ"); onChanged(); }
+    }
   };
   const del = async () => {
+    if (isDraft) { onRemoveDraft(note.id); return; }
     if (!confirm("নোট ডিলিট?")) return;
     await supabase.from("vendor_notes").delete().eq("id", note.id);
     onChanged();
   };
   return (
-    <div className="border rounded-lg p-2.5 bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30 space-y-2">
-      <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." />
+    <div className={`border rounded-lg p-2.5 space-y-2 ${isDraft ? "bg-primary/5 border-primary/40" : "bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30"}`}>
+      <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." autoFocus={isDraft} />
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-muted-foreground">{new Date(note.updated_at).toLocaleString("bn-BD")}</span>
+        <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
-          <Button size="sm" variant="outline" onClick={save} disabled={!dirty || saving}>
+          <Button size="sm" variant={isDraft ? "default" : "outline"} onClick={save} disabled={(!dirty && !isDraft) || saving}>
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           </Button>
           <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={del}>
