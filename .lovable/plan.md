@@ -1,58 +1,44 @@
-## কী কী হবে
+## কী ঠিক করব
 
-### ১. প্রোডাক্ট ডেসক্রিপশন (`description_bn`) সম্পূর্ণ বাদ
-- DB migration: `products.description_bn` কলাম drop, পাশাপাশি unused `description`, `short_description`, `short_description_bn` ও drop (notes দিয়েই হবে)।
-- Admin `ProductEditor.tsx`: "বিবরণ" Textarea + form state + save payload থেকে field সরানো।
-- Frontend কোথাও আর use হচ্ছে না — যদি কোনো reference থাকে clean করব।
+1. **নরমাল প্রোডাক্ট নোট ও vendor নোটের save সমস্যা ঠিক করব**
+   - নতুন blank note তৈরি হওয়ার পর textarea-তে লেখা হলেও save/update flow যেন ঠিকমতো কাজ করে, সেটা দুই জায়গাতেই একসাথে ঠিক করব.
+   - যেখানে empty state ভুলভাবে দেখাচ্ছে, সেখানে content handling normalize করব যাতে বাস্তবে লেখা থাকলে আর `খালি` না দেখায়.
 
-### ২. Vendor সেকশন বড় upgrade
-**a) Multi-note per vendor**
-- নতুন table `vendor_notes` (vendor_entry_id, content, created_at)। পুরানো `vendor_entries.notes` (single text) drop।
-- VendorQuoteManager: প্রতি vendor-এ "নোট যোগ করুন" button — একাধিক note add/edit/delete (NotesManager-এর মতো pattern)।
+2. **নতুন note সবসময় নিচে যোগ হবে**
+   - product note এবং vendor note—দুই জায়গাতেই list ordering `created_at ASC` / append-style করব.
+   - UI-তে newest note নিচে থাকবে, যাতে normal writing flow ঠিক থাকে.
 
-**b) Vendor-এ ভিডিও আপলোড**
-- নতুন table `vendor_quote_videos` (vendor_entry_id, video_type, url, sort_order)। `vendor-screenshots` bucket-এই mp4 যাবে (separate bucket লাগবে না), অথবা YouTube link।
-- Manager-এ "ভিডিও যোগ" button (mp4 upload + YouTube link), preview সহ।
+3. **Admin edit page হঠাৎ `/admin/categories` এ ফিরে যাওয়ার কারণ সরাব**
+   - auth/session refresh flow আর admin gate (`RequireAuth` / `AdminLayout`) stabilize করব.
+   - tab switch, focus change, role re-check বা transient loading-এর সময় edit page unmount হয়ে root admin route-এ পড়ে যাচ্ছে কিনা সেটা fix করব, যাতে current edit route ধরে থাকে.
 
-**c) সুন্দর UI**
-- Vendor card grid আরও polished: cover thumb (image বা video first-frame), name, image-count + video-count badge, hover effect।
-- Vendor detail dialog: header → notes list (stacked cards) → media grid (image + video mixed, preview-able, downloadable)।
+4. **ছোট UX hardening**
+   - note add/save refresh-এর পর currently open editor/dialog যেন stable থাকে.
+   - vendor note/product note query invalidation একই pattern-এ clean করব.
 
-### ৩. ProductDetailPage UI
-**a) Image + Video merged into ONE "মিডিয়া" section** (একদম শুরুতে, price-এর পরে)
-- একই grid-এ image thumbnails + video thumbnails (play icon overlay)।
-- ছবিতে click → lightbox preview (zoom/navigate)।
-- ভিডিওতে click → modal player (YouTube embed বা mp4 controls)।
-- প্রতিটায় download button (mp4-ও signed URL দিয়ে ডাউনলোড)।
-- পুরানো আলাদা "ভিডিও" section বাদ।
+## টেকনিক্যাল ডিটেইলস
 
-**b) Vendor dialog**
-- Multi-note list + image/video preview-able grid (download সহ)।
+- `src/components/admin/managers/NotesManager.tsx`
+  - note query order বদলাব
+  - blank/new note save flow harden করব
+  - empty-content rendering এবং refresh behaviour ঠিক করব
 
-### ৪. ছবি Lightbox
-- `src/components/ui/image-lightbox.tsx` ইতিমধ্যে আছে — সেটা ProductDetailPage media gallery-তে wire করব।
+- `src/components/admin/managers/VendorQuoteManager.tsx`
+  - vendor notes query order বদলাব
+  - note row save/add logic normalize করব
+  - refresh-এর পর open vendor dialog stable রাখব
 
----
+- `src/pages/ProductDetailPage.tsx`
+  - product/vendor notes display order sync করব
+  - empty note fallback শুধু সত্যিকারের empty content-এর জন্য দেখাব
 
-## টেকনিক্যাল ফাইল লিস্ট
+- `src/hooks/useAuth.tsx`, `src/components/RequireAuth.tsx`, `src/components/admin/AdminLayout.tsx`
+  - session/role-loading flow audit করে unwanted redirect/reset বন্ধ করব
+  - route preserve behaviour শক্ত করব যাতে edit page থেকে category page-এ অযথা না ফেলে
 
-**Migration:**
-- Drop `products.description_bn`, `description`, `short_description`, `short_description_bn`
-- Drop `vendor_entries.notes`
-- Create `vendor_notes` table (+ GRANT + RLS: admin manage, authenticated read)
-- Create `vendor_quote_videos` table (+ GRANT + RLS)
+## ভ্যালিডেশন
 
-**Edit:**
-- `src/pages/admin/ProductEditor.tsx` — description field সরানো
-- `src/components/admin/managers/VendorQuoteManager.tsx` — multi-note + video upload UI
-- `src/pages/ProductDetailPage.tsx` — media merge + lightbox + vendor view-এ notes list + videos
-- `src/hooks/useProducts.ts` — `description_bn` field type থেকে সরানো (যদি থাকে)
-
-**No changes to:** ProductCard, CategoryPage, Index (description কোথাও list-এ show হয় না)।
-
----
-
-## নিশ্চিতকরণের জন্য
-উপরের সবগুলোই করব — আপনি যা যা বলেছেন। শুধু একটা ছোট কনফার্মেশন:
-
-**Vendor-এ video upload**-এর জন্য existing `vendor-screenshots` bucket-এই mp4 রাখব (নাম misleading হলেও কাজ করবে, max 50MB রাখব)। আলাদা bucket না বানালেও চলবে — ঠিক আছে?
+- product note: add → write → save → stays visible
+- vendor note: add multiple → save → order remains bottom-appended
+- tab change করে ফিরে আসা: edit page route intact থাকে
+- manual refresh ছাড়া admin page reset না হয়

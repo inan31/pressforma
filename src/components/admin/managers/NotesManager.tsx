@@ -9,33 +9,72 @@ import { toast } from "sonner";
 
 interface Props { productId: string | undefined; }
 
-function NoteCard({ note, onSaved }: { note: any; onSaved: () => void }) {
+type DraftNote = { id: string; content: string; updated_at: string; isDraft: true };
+type Note = { id: string; content: string; updated_at: string; isDraft?: false };
+
+function NoteCard({ note, productId, userId, onRemoveDraft, onSaved }: {
+  note: Note | DraftNote;
+  productId: string;
+  userId: string | undefined;
+  onRemoveDraft: (id: string) => void;
+  onSaved: () => void;
+}) {
   const [content, setContent] = useState(note.content || "");
   const [saving, setSaving] = useState(false);
+  const isDraft = (note as DraftNote).isDraft === true;
   const dirty = content !== (note.content || "");
 
   const save = async () => {
-    if (!dirty) return;
+    if (!content.trim() && isDraft) {
+      toast.error("নোট খালি");
+      return;
+    }
     setSaving(true);
-    const { error } = await supabase.from("product_internal_notes").update({ content, updated_at: new Date().toISOString() }).eq("id", note.id);
-    setSaving(false);
-    if (error) toast.error(error.message);
-    else { toast.success("সেভ হয়েছে"); onSaved(); }
+    if (isDraft) {
+      const { error } = await supabase.from("product_internal_notes").insert({
+        product_id: productId,
+        content,
+        updated_by: userId || null,
+      });
+      setSaving(false);
+      if (error) return toast.error(error.message);
+      toast.success("নোট সেভ হয়েছে");
+      onRemoveDraft(note.id);
+      onSaved();
+    } else {
+      const { error } = await supabase.from("product_internal_notes")
+        .update({ content, updated_at: new Date().toISOString() })
+        .eq("id", note.id);
+      setSaving(false);
+      if (error) return toast.error(error.message);
+      toast.success("সেভ হয়েছে");
+      onSaved();
+    }
   };
 
   const del = async () => {
+    if (isDraft) { onRemoveDraft(note.id); return; }
     if (!confirm("ডিলিট?")) return;
     await supabase.from("product_internal_notes").delete().eq("id", note.id);
     onSaved();
   };
 
   return (
-    <div className="border rounded-lg p-3 space-y-2 bg-card">
-      <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} className="font-mono text-sm" />
+    <div className={`border rounded-lg p-3 space-y-2 ${isDraft ? "bg-primary/5 border-primary/40" : "bg-card"}`}>
+      <Textarea
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+        rows={6}
+        className="font-mono text-sm"
+        placeholder={isDraft ? "নতুন নোট লিখুন..." : ""}
+        autoFocus={isDraft}
+      />
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-muted-foreground">{new Date(note.updated_at).toLocaleString("bn-BD")}</span>
+        <span className="text-[10px] text-muted-foreground">
+          {isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}
+        </span>
         <div className="flex gap-1">
-          <Button size="sm" variant="outline" onClick={save} disabled={!dirty || saving}>
+          <Button size="sm" variant={isDraft ? "default" : "outline"} onClick={save} disabled={(!dirty && !isDraft) || saving}>
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           </Button>
           <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={del}>
@@ -50,13 +89,17 @@ function NoteCard({ note, onSaved }: { note: any; onSaved: () => void }) {
 export default function NotesManager({ productId }: Props) {
   const qc = useQueryClient();
   const { user } = useAuth();
-  const [adding, setAdding] = useState(false);
+  const [drafts, setDrafts] = useState<DraftNote[]>([]);
 
   const { data: notes = [], isLoading } = useQuery({
     queryKey: ["notes", productId],
     enabled: !!productId,
     queryFn: async () => {
-      const { data } = await supabase.from("product_internal_notes").select("*").eq("product_id", productId!).order("created_at", { ascending: false });
+      const { data } = await supabase
+        .from("product_internal_notes")
+        .select("*")
+        .eq("product_id", productId!)
+        .order("created_at", { ascending: true });
       return data || [];
     },
   });
@@ -65,28 +108,40 @@ export default function NotesManager({ productId }: Props) {
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["notes", productId] });
 
-  const add = async () => {
-    setAdding(true);
-    const { error } = await supabase.from("product_internal_notes").insert({
-      product_id: productId, content: "", updated_by: user?.id || null,
-    });
-    setAdding(false);
-    if (error) toast.error(error.message); else refresh();
+  const addDraft = () => {
+    setDrafts((prev) => [...prev, {
+      id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      content: "",
+      updated_at: new Date().toISOString(),
+      isDraft: true,
+    }]);
   };
+
+  const removeDraft = (id: string) => setDrafts((prev) => prev.filter((d) => d.id !== id));
+
+  const combined: (Note | DraftNote)[] = [...(notes as Note[]), ...drafts];
 
   return (
     <div className="space-y-3">
-      <Button size="sm" variant="outline" onClick={add} disabled={adding}>
-        {adding ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}
-        নতুন নোট যোগ করুন
+      <Button size="sm" variant="outline" onClick={addDraft}>
+        <Plus className="h-4 w-4 mr-1" /> নতুন নোট যোগ করুন
       </Button>
       {isLoading ? (
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      ) : notes.length === 0 ? (
+      ) : combined.length === 0 ? (
         <p className="text-sm text-muted-foreground">কোনো নোট নেই।</p>
       ) : (
         <div className="space-y-3">
-          {notes.map((n: any) => <NoteCard key={n.id} note={n} onSaved={refresh} />)}
+          {combined.map((n) => (
+            <NoteCard
+              key={n.id}
+              note={n}
+              productId={productId}
+              userId={user?.id}
+              onRemoveDraft={removeDraft}
+              onSaved={refresh}
+            />
+          ))}
         </div>
       )}
     </div>
