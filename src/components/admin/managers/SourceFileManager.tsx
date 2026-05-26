@@ -4,8 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Loader2, Upload, Link as LinkIcon, FileText } from "lucide-react";
+import { Plus, Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download } from "lucide-react";
 import { toast } from "sonner";
+import { downloadFromUrl } from "@/utils/downloadFile";
 
 interface Props { productId: string | undefined; }
 
@@ -37,28 +38,39 @@ export default function SourceFileManager({ productId }: Props) {
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["product-source-files", productId] });
 
-  const uploadFile = async (file: File) => {
-    if (file.size > 50 * 1024 * 1024) { toast.error("50MB এর বেশি — Drive link ব্যবহার করুন"); return; }
-    if (file.size > 20 * 1024 * 1024) toast.warning("ফাইল বড় — আপলোডে কিছু সময় লাগবে");
+  const uploadFiles = async (filesToUpload: File[]) => {
     setUploading(true);
     try {
-      const path = `${productId}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
-      const { error } = await supabase.storage.from("product-source-files").upload(path, file);
-      if (error) throw error;
-      const { error: insertErr } = await supabase.from("product_source_files").insert({
-        product_id: productId,
-        url: path,
-        storage_type: "upload",
-        file_type: detectType(file.name),
-        label: file.name,
-        file_size: file.size,
-        sort_order: files.length,
-      });
-      if (insertErr) throw insertErr;
-      toast.success("আপলোড হয়েছে");
+      let idx = files.length;
+      for (const file of filesToUpload) {
+        if (file.size > 50 * 1024 * 1024) { toast.error(`${file.name}: 50MB এর বেশি`); continue; }
+        const path = `${productId}/${Date.now()}-${Math.random().toString(36).slice(2,6)}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+        const { error } = await supabase.storage.from("product-source-files").upload(path, file);
+        if (error) { toast.error(`${file.name}: ${error.message}`); continue; }
+        await supabase.from("product_source_files").insert({
+          product_id: productId,
+          url: path,
+          storage_type: "upload",
+          file_type: detectType(file.name),
+          label: file.name,
+          file_size: file.size,
+          sort_order: idx++,
+        });
+      }
+      toast.success("আপলোড সম্পন্ন");
       refresh();
-    } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
+    } finally { setUploading(false); }
   };
+
+  const handleDownload = async (row: any) => {
+    if (row.storage_type === "upload") {
+      const { data } = await supabase.storage.from("product-source-files").createSignedUrl(row.url, 60, { download: row.label });
+      if (data?.signedUrl) downloadFromUrl(data.signedUrl, row.label);
+    } else {
+      window.open(row.url, "_blank");
+    }
+  };
+
 
   const addDriveLink = async () => {
     if (!driveUrl) return;
