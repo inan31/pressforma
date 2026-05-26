@@ -218,7 +218,7 @@ export default function ProductEditor() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="general">মূল তথ্য</TabsTrigger>
           <TabsTrigger value="pricing">মূল্য</TabsTrigger>
-          <TabsTrigger value="slabs" disabled={!id}>Slabs</TabsTrigger>
+          
           <TabsTrigger value="images">ইমেজ ({images.length})</TabsTrigger>
           <TabsTrigger value="videos" disabled={!id}>ভিডিও</TabsTrigger>
           <TabsTrigger value="files" disabled={!id}>Source Files</TabsTrigger>
@@ -305,31 +305,14 @@ export default function ProductEditor() {
           <Card>
             <CardHeader><CardTitle>নিজস্ব মূল্য (Sun Printing)</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Min Price</Label>
-                  <Input type="number" value={form.my_price_min} onChange={(e) => update("my_price_min", e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Max Price</Label>
-                  <Input type="number" value={form.my_price_max} onChange={(e) => update("my_price_max", e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>ইউনিট</Label>
-                  <Input value={form.my_price_unit} onChange={(e) => update("my_price_unit", e.target.value)} placeholder="piece / sft" />
-                </div>
-              </div>
-              <div className="space-y-2 pt-4 border-t">
-                <Label>প্রাইস টেক্সট (display)</Label>
-                <Input value={form.price_text} onChange={(e) => update("price_text", e.target.value)} placeholder="৳৫০০-৮০০" />
-              </div>
               <div className="space-y-2">
-                <Label>ইউনিট টেক্সট</Label>
-                <Input value={form.price_unit_text} onChange={(e) => update("price_unit_text", e.target.value)} placeholder="/ piece" />
+                <Label>Price Name</Label>
+                <Input value={form.price_text} onChange={(e) => update("price_text", e.target.value)} placeholder="৳৫০০ / piece" />
               </div>
             </CardContent>
           </Card>
         </TabsContent>
+
 
         <TabsContent value="images">
           <Card>
