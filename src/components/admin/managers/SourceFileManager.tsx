@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Trash2, Loader2, Upload, Link as LinkIcon, FileText } from "lucide-react";
+import { toast } from "sonner";
+
+interface Props { productId: string | undefined; }
+
+const FILE_TYPES = ["PSD", "AI", "PDF", "CDR", "EPS", "SVG", "ZIP", "OTHER"];
+
+const detectType = (filename: string): string => {
+  const ext = filename.split(".").pop()?.toUpperCase() || "";
+  return FILE_TYPES.includes(ext) ? ext : "OTHER";
+};
+
+export default function SourceFileManager({ productId }: Props) {
+  const qc = useQueryClient();
+  const [uploading, setUploading] = useState(false);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [driveUrl, setDriveUrl] = useState("");
+  const [driveLabel, setDriveLabel] = useState("");
+  const [driveType, setDriveType] = useState("OTHER");
+
+  const { data: files = [], isLoading } = useQuery({
+    queryKey: ["product-source-files", productId],
+    enabled: !!productId,
+    queryFn: async () => {
+      const { data } = await supabase.from("product_source_files").select("*").eq("product_id", productId!).order("sort_order");
+      return data || [];
+    },
+  });
+
+  if (!productId) return <p className="text-sm text-muted-foreground">প্রথমে প্রোডাক্ট সেভ করুন।</p>;
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["product-source-files", productId] });
+
+  const uploadFile = async (file: File) => {
+    if (file.size > 50 * 1024 * 1024) { toast.error("50MB এর বেশি — Drive link ব্যবহার করুন"); return; }
+    if (file.size > 20 * 1024 * 1024) toast.warning("ফাইল বড় — আপলোডে কিছু সময় লাগবে");
+    setUploading(true);
+    try {
+      const path = `${productId}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+      const { error } = await supabase.storage.from("product-source-files").upload(path, file);
+      if (error) throw error;
+      const { error: insertErr } = await supabase.from("product_source_files").insert({
+        product_id: productId,
+        url: path,
+        storage_type: "upload",
+        file_type: detectType(file.name),
+        label: file.name,
+        file_size: file.size,
+        sort_order: files.length,
+      });
+      if (insertErr) throw insertErr;
+      toast.success("আপলোড হয়েছে");
+      refresh();
+    } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
+  };
+
+  const addDriveLink = async () => {
+    if (!driveUrl) return;
+    const { error } = await supabase.from("product_source_files").insert({
+      product_id: productId,
+      url: driveUrl,
+      storage_type: "drive",
+      file_type: driveType,
+      label: driveLabel || driveUrl,
+      sort_order: files.length,
+    });
+    if (error) { toast.error(error.message); return; }
+    toast.success("Drive link যোগ হয়েছে");
+    setDriveOpen(false); setDriveUrl(""); setDriveLabel(""); setDriveType("OTHER");
+    refresh();
+  };
+
+  const deleteRow = async (row: any) => {
+    if (!confirm("ডিলিট করবেন?")) return;
+    if (row.storage_type === "upload") {
+      await supabase.storage.from("product-source-files").remove([row.url]);
+    }
+    await supabase.from("product_source_files").delete().eq("id", row.id);
+    refresh();
+  };
+
+  const fmtSize = (n?: number) => {
+    if (!n) return "";
+    if (n < 1024) return `${n}B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)}KB`;
+    return `${(n / 1024 / 1024).toFixed(1)}MB`;
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 flex-wrap">
+        <label className="inline-flex">
+          <Button asChild size="sm" variant="outline" disabled={uploading}>
+            <span className="cursor-pointer">
+              {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
+              ফাইল আপলোড
+            </span>
+          </Button>
+          <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])} />
+        </label>
+        <Button size="sm" variant="outline" onClick={() => setDriveOpen(!driveOpen)}>
+          <LinkIcon className="h-4 w-4 mr-1" /> Drive Link
+        </Button>
+      </div>
+
+      {driveOpen && (
+        <div className="p-3 border rounded-lg space-y-2 bg-muted/30">
+          <Input value={driveUrl} onChange={(e) => setDriveUrl(e.target.value)} placeholder="https://drive.google.com/..." />
+          <div className="grid grid-cols-2 gap-2">
+            <Input value={driveLabel} onChange={(e) => setDriveLabel(e.target.value)} placeholder="Label" />
+            <Select value={driveType} onValueChange={setDriveType}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{FILE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button size="sm" variant="ghost" onClick={() => setDriveOpen(false)}>বাতিল</Button>
+            <Button size="sm" onClick={addDriveLink}>যোগ</Button>
+          </div>
+        </div>
+      )}
+
+      {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : files.length === 0 ? (
+        <p className="text-sm text-muted-foreground">কোনো source file নেই।</p>
+      ) : (
+        <div className="space-y-2">
+          {files.map((f: any) => (
+            <div key={f.id} className="p-3 border rounded-lg flex items-center gap-3">
+              <FileText className="h-5 w-5 text-muted-foreground" />
+              <span className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary font-mono rounded">{f.file_type}</span>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium truncate">{f.label}</div>
+                <div className="text-[10px] text-muted-foreground flex gap-2">
+                  <span className="uppercase">{f.storage_type}</span>
+                  {f.file_size && <span>{fmtSize(f.file_size)}</span>}
+                </div>
+              </div>
+              <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(f)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
