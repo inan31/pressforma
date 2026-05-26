@@ -14,390 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      blog_posts: {
-        Row: {
-          author_name: string | null
-          category: string | null
-          content: string | null
-          content_bn: string | null
-          created_at: string | null
-          excerpt_bn: string | null
-          featured_image: string | null
-          hub_id: string | null
-          hub_ids: string[] | null
-          id: string
-          is_featured: boolean | null
-          is_popular: boolean | null
-          is_published: boolean | null
-          meta_description: string | null
-          meta_keywords: string | null
-          meta_title: string | null
-          published_at: string | null
-          show_in_recent: boolean | null
-          slug: string
-          sort_order: number | null
-          title: string
-          title_bn: string
-          updated_at: string | null
-        }
-        Insert: {
-          author_name?: string | null
-          category?: string | null
-          content?: string | null
-          content_bn?: string | null
-          created_at?: string | null
-          excerpt_bn?: string | null
-          featured_image?: string | null
-          hub_id?: string | null
-          hub_ids?: string[] | null
-          id?: string
-          is_featured?: boolean | null
-          is_popular?: boolean | null
-          is_published?: boolean | null
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
-          published_at?: string | null
-          show_in_recent?: boolean | null
-          slug: string
-          sort_order?: number | null
-          title: string
-          title_bn: string
-          updated_at?: string | null
-        }
-        Update: {
-          author_name?: string | null
-          category?: string | null
-          content?: string | null
-          content_bn?: string | null
-          created_at?: string | null
-          excerpt_bn?: string | null
-          featured_image?: string | null
-          hub_id?: string | null
-          hub_ids?: string[] | null
-          id?: string
-          is_featured?: boolean | null
-          is_popular?: boolean | null
-          is_published?: boolean | null
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
-          published_at?: string | null
-          show_in_recent?: boolean | null
-          slug?: string
-          sort_order?: number | null
-          title?: string
-          title_bn?: string
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
-      client_logos: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          id: string
-          is_active: boolean | null
-          logo_url: string
-          name: string
-          sort_order: number | null
-          website_url: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          is_active?: boolean | null
-          logo_url: string
-          name: string
-          sort_order?: number | null
-          website_url?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          is_active?: boolean | null
-          logo_url?: string
-          name?: string
-          sort_order?: number | null
-          website_url?: string | null
-        }
-        Relationships: []
-      }
-      customer_reviews: {
-        Row: {
-          created_at: string | null
-          id: string
-          is_active: boolean | null
-          is_featured: boolean | null
-          rating: number | null
-          review_text: string
-          reviewer_designation: string | null
-          reviewer_image: string | null
-          reviewer_name: string
-          sort_order: number | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_featured?: boolean | null
-          rating?: number | null
-          review_text: string
-          reviewer_designation?: string | null
-          reviewer_image?: string | null
-          reviewer_name: string
-          sort_order?: number | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_featured?: boolean | null
-          rating?: number | null
-          review_text?: string
-          reviewer_designation?: string | null
-          reviewer_image?: string | null
-          reviewer_name?: string
-          sort_order?: number | null
-        }
-        Relationships: []
-      }
-      customer_showcases: {
-        Row: {
-          caption: string | null
-          category: string | null
-          company_name: string
-          created_at: string | null
-          id: string
-          image_url: string
-          is_active: boolean | null
-          sort_order: number | null
-        }
-        Insert: {
-          caption?: string | null
-          category?: string | null
-          company_name: string
-          created_at?: string | null
-          id?: string
-          image_url: string
-          is_active?: boolean | null
-          sort_order?: number | null
-        }
-        Update: {
-          caption?: string | null
-          category?: string | null
-          company_name?: string
-          created_at?: string | null
-          id?: string
-          image_url?: string
-          is_active?: boolean | null
-          sort_order?: number | null
-        }
-        Relationships: []
-      }
-      faq_videos: {
-        Row: {
-          created_at: string
-          id: string
-          is_active: boolean
-          sort_order: number
-          title: string
-          youtube_url: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          sort_order?: number
-          title: string
-          youtube_url: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          sort_order?: number
-          title?: string
-          youtube_url?: string
-        }
-        Relationships: []
-      }
-      faqs: {
-        Row: {
-          answer: string
-          created_at: string
-          id: string
-          is_active: boolean
-          question: string
-          sort_order: number
-        }
-        Insert: {
-          answer: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          question: string
-          sort_order?: number
-        }
-        Update: {
-          answer?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          question?: string
-          sort_order?: number
-        }
-        Relationships: []
-      }
-      featured_slides: {
-        Row: {
-          category: string
-          category_color: string | null
-          created_at: string | null
-          gradient: string | null
-          id: string
-          sort_order: number | null
-          title: string
-        }
-        Insert: {
-          category: string
-          category_color?: string | null
-          created_at?: string | null
-          gradient?: string | null
-          id?: string
-          sort_order?: number | null
-          title: string
-        }
-        Update: {
-          category?: string
-          category_color?: string | null
-          created_at?: string | null
-          gradient?: string | null
-          id?: string
-          sort_order?: number | null
-          title?: string
-        }
-        Relationships: []
-      }
-      hubs: {
-        Row: {
-          color: string | null
-          created_at: string | null
-          description: string | null
-          icon: string | null
-          id: string
-          is_active: boolean | null
-          slug: string | null
-          sort_order: number | null
-          title: string
-          title_bn: string
-          updated_at: string | null
-        }
-        Insert: {
-          color?: string | null
-          created_at?: string | null
-          description?: string | null
-          icon?: string | null
-          id?: string
-          is_active?: boolean | null
-          slug?: string | null
-          sort_order?: number | null
-          title: string
-          title_bn: string
-          updated_at?: string | null
-        }
-        Update: {
-          color?: string | null
-          created_at?: string | null
-          description?: string | null
-          icon?: string | null
-          id?: string
-          is_active?: boolean | null
-          slug?: string | null
-          sort_order?: number | null
-          title?: string
-          title_bn?: string
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
-      news_ticker: {
-        Row: {
-          created_at: string | null
-          headline: string
-          id: string
-          is_active: boolean | null
-          link: string | null
-          sort_order: number | null
-        }
-        Insert: {
-          created_at?: string | null
-          headline: string
-          id?: string
-          is_active?: boolean | null
-          link?: string | null
-          sort_order?: number | null
-        }
-        Update: {
-          created_at?: string | null
-          headline?: string
-          id?: string
-          is_active?: boolean | null
-          link?: string | null
-          sort_order?: number | null
-        }
-        Relationships: []
-      }
-      page_seo: {
-        Row: {
-          canonical_url: string | null
-          created_at: string | null
-          id: string
-          meta_description: string | null
-          meta_keywords: string | null
-          meta_title: string | null
-          og_description: string | null
-          og_image: string | null
-          og_image_alt: string | null
-          og_title: string | null
-          page_key: string
-          page_name: string
-          updated_at: string | null
-        }
-        Insert: {
-          canonical_url?: string | null
-          created_at?: string | null
-          id?: string
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
-          og_description?: string | null
-          og_image?: string | null
-          og_image_alt?: string | null
-          og_title?: string | null
-          page_key: string
-          page_name: string
-          updated_at?: string | null
-        }
-        Update: {
-          canonical_url?: string | null
-          created_at?: string | null
-          id?: string
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
-          og_description?: string | null
-          og_image?: string | null
-          og_image_alt?: string | null
-          og_title?: string | null
-          page_key?: string
-          page_name?: string
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
       product_categories: {
         Row: {
           created_at: string | null
@@ -408,15 +24,9 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
-          meta_description: string | null
-          meta_keywords: string | null
-          meta_title: string | null
           name: string
           name_bn: string
-          og_image: string | null
           parent_category_id: string | null
-          seo_content: string | null
-          seo_content_bn: string | null
           slug: string | null
           sort_order: number | null
           updated_at: string | null
@@ -430,15 +40,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
           name: string
           name_bn: string
-          og_image?: string | null
           parent_category_id?: string | null
-          seo_content?: string | null
-          seo_content_bn?: string | null
           slug?: string | null
           sort_order?: number | null
           updated_at?: string | null
@@ -452,15 +56,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
           name?: string
           name_bn?: string
-          og_image?: string | null
           parent_category_id?: string | null
-          seo_content?: string | null
-          seo_content_bn?: string | null
           slug?: string | null
           sort_order?: number | null
           updated_at?: string | null
@@ -589,53 +187,6 @@ export type Database = {
           },
         ]
       }
-      product_reviews: {
-        Row: {
-          created_at: string
-          id: string
-          is_approved: boolean
-          product_id: string | null
-          rating: number
-          review_images: string[] | null
-          review_text: string
-          reviewer_email: string | null
-          reviewer_name: string
-          reviewer_phone: string | null
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          is_approved?: boolean
-          product_id?: string | null
-          rating?: number
-          review_images?: string[] | null
-          review_text: string
-          reviewer_email?: string | null
-          reviewer_name: string
-          reviewer_phone?: string | null
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          is_approved?: boolean
-          product_id?: string | null
-          rating?: number
-          review_images?: string[] | null
-          review_text?: string
-          reviewer_email?: string | null
-          reviewer_name?: string
-          reviewer_phone?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_reviews_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       product_sections: {
         Row: {
           blocks: Json | null
@@ -727,17 +278,11 @@ export type Database = {
           id: string
           is_active: boolean | null
           is_featured: boolean | null
-          is_featured_slide: boolean | null
           is_new: boolean | null
-          is_popular: boolean | null
-          meta_description: string | null
-          meta_keywords: string | null
-          meta_title: string | null
           moq: string | null
           moq_bn: string | null
           name: string
           name_bn: string
-          og_image: string | null
           original_price_text: string | null
           price_range_max: number | null
           price_range_min: number | null
@@ -752,7 +297,6 @@ export type Database = {
           tags_bn: string | null
           unit: string | null
           updated_at: string | null
-          whatsapp_message_template: string | null
         }
         Insert: {
           category_id?: string | null
@@ -765,17 +309,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
-          is_featured_slide?: boolean | null
           is_new?: boolean | null
-          is_popular?: boolean | null
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
           moq?: string | null
           moq_bn?: string | null
           name: string
           name_bn: string
-          og_image?: string | null
           original_price_text?: string | null
           price_range_max?: number | null
           price_range_min?: number | null
@@ -790,7 +328,6 @@ export type Database = {
           tags_bn?: string | null
           unit?: string | null
           updated_at?: string | null
-          whatsapp_message_template?: string | null
         }
         Update: {
           category_id?: string | null
@@ -803,17 +340,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
-          is_featured_slide?: boolean | null
           is_new?: boolean | null
-          is_popular?: boolean | null
-          meta_description?: string | null
-          meta_keywords?: string | null
-          meta_title?: string | null
           moq?: string | null
           moq_bn?: string | null
           name?: string
           name_bn?: string
-          og_image?: string | null
           original_price_text?: string | null
           price_range_max?: number | null
           price_range_min?: number | null
@@ -828,7 +359,6 @@ export type Database = {
           tags_bn?: string | null
           unit?: string | null
           updated_at?: string | null
-          whatsapp_message_template?: string | null
         }
         Relationships: [
           {
@@ -866,101 +396,6 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
-      }
-      promo_banners: {
-        Row: {
-          created_at: string | null
-          gradient: string | null
-          icon_name: string | null
-          id: string
-          image_url: string | null
-          is_active: boolean | null
-          link: string | null
-          mobile_image_url: string | null
-          sort_order: number | null
-          subtitle: string | null
-          title: string
-        }
-        Insert: {
-          created_at?: string | null
-          gradient?: string | null
-          icon_name?: string | null
-          id?: string
-          image_url?: string | null
-          is_active?: boolean | null
-          link?: string | null
-          mobile_image_url?: string | null
-          sort_order?: number | null
-          subtitle?: string | null
-          title: string
-        }
-        Update: {
-          created_at?: string | null
-          gradient?: string | null
-          icon_name?: string | null
-          id?: string
-          image_url?: string | null
-          is_active?: boolean | null
-          link?: string | null
-          mobile_image_url?: string | null
-          sort_order?: number | null
-          subtitle?: string | null
-          title?: string
-        }
-        Relationships: []
-      }
-      quotation_requests: {
-        Row: {
-          created_at: string
-          description: string | null
-          email: string
-          file_url: string | null
-          id: string
-          name: string
-          phone: string
-          product_id: string | null
-          product_name: string | null
-          quantity: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          email: string
-          file_url?: string | null
-          id?: string
-          name: string
-          phone: string
-          product_id?: string | null
-          product_name?: string | null
-          quantity?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          email?: string
-          file_url?: string | null
-          id?: string
-          name?: string
-          phone?: string
-          product_id?: string | null
-          product_name?: string | null
-          quantity?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "quotation_requests_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       site_settings: {
         Row: {
@@ -1012,18 +447,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_approved_reviews: {
-        Args: { p_product_id: string }
-        Returns: {
-          created_at: string
-          id: string
-          product_id: string
-          rating: number
-          review_images: string[]
-          review_text: string
-          reviewer_name: string
-        }[]
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
