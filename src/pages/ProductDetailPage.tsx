@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube } from "lucide-react";
 import { toast } from "sonner";
-import { ensureTaka } from "@/utils/priceUtils";
+import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
 
 const downloadFiles = async (urls: string[]) => {
@@ -355,12 +355,23 @@ const ProductDetailPage = () => {
       </div>
 
       {/* 2. Price */}
-      {product.price_text && (
-        <section className="bg-card border border-border rounded-xl p-4">
-          <h2 className="font-semibold mb-1">মূল্য</h2>
-          <div className="text-lg font-bold text-primary">{ensureTaka(product.price_text)}</div>
-        </section>
-      )}
+      {(() => {
+        const priceList = parsePrices(product.price_text);
+        if (priceList.length === 0) return null;
+        return (
+          <section className="bg-card border border-border rounded-xl p-4">
+            <h2 className="font-semibold mb-2">মূল্য</h2>
+            <div className="space-y-1.5">
+              {priceList.map((p, i) => (
+                <div key={i} className="flex items-baseline gap-2 flex-wrap">
+                  {p.price && <span className="text-lg font-bold text-primary">{ensureTaka(p.price)}</span>}
+                  {p.details && <span className="text-sm text-muted-foreground">— {p.details}</span>}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* 3. Media (Images + Videos merged) */}
       <section className="bg-card border border-border rounded-xl p-4">
@@ -463,13 +474,22 @@ const ProductDetailPage = () => {
       {product.product_specifications && product.product_specifications.length > 0 && (
         <section className="bg-card border border-border rounded-xl p-4">
           <h2 className="font-semibold mb-3">স্পেসিফিকেশন</h2>
-          <div className="divide-y divide-border">
-            {product.product_specifications.map((s) => (
-              <div key={s.id} className="grid grid-cols-3 py-2 text-sm">
-                <div className="text-muted-foreground">{s.spec_name_bn || s.spec_name}</div>
-                <div className="col-span-2 text-foreground">{s.spec_value_bn || s.spec_value}</div>
-              </div>
-            ))}
+          <div className="space-y-4">
+            {product.product_specifications.map((s) => {
+              const label = s.spec_name_bn || s.spec_name;
+              const raw = s.spec_value_bn || s.spec_value || "";
+              const values = raw.split("|").map((v) => v.trim()).filter(Boolean);
+              return (
+                <div key={s.id} className="space-y-2">
+                  <div className="text-sm font-semibold text-foreground">{label}:</div>
+                  <div className="flex flex-wrap gap-2">
+                    {values.map((v, i) => (
+                      <span key={i} className="px-3 py-1.5 border border-border rounded-md bg-muted/40 text-sm text-foreground">{v}</span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
