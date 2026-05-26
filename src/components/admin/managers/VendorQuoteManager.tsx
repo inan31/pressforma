@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 
@@ -109,6 +109,19 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 px-2 text-xs"
+            onClick={async () => {
+              if (!content.trim()) return toast.error("খালি");
+              try { await navigator.clipboard.writeText(content); toast.success("কপি"); }
+              catch { toast.error("কপি ব্যর্থ"); }
+            }}
+            title="কপি"
+          >
+            <Copy className="h-3.5 w-3.5 mr-1" /> কপি
+          </Button>
           <Button size="sm" variant={isDraft ? "default" : "outline"} onClick={save} disabled={(!dirty && !isDraft) || saving}>
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           </Button>

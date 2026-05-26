@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Plus, Trash2, Save } from "lucide-react";
+import { Loader2, Plus, Trash2, Save, Copy } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
@@ -74,6 +74,19 @@ function NoteCard({ note, productId, userId, onRemoveDraft, onSaved }: {
           {isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}
         </span>
         <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 px-2 text-xs"
+            onClick={async () => {
+              if (!content.trim()) return toast.error("খালি");
+              try { await navigator.clipboard.writeText(content); toast.success("কপি হয়েছে"); }
+              catch { toast.error("কপি ব্যর্থ"); }
+            }}
+            title="কপি"
+          >
+            <Copy className="h-3.5 w-3.5 mr-1" /> কপি
+          </Button>
           <Button size="sm" variant={isDraft ? "default" : "outline"} onClick={save} disabled={(!dirty && !isDraft) || saving}>
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           </Button>
