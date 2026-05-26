@@ -263,7 +263,7 @@ const ProductDetailPage = () => {
   });
   const { data: notes = [] } = useQuery({
     queryKey: ["pd-notes", pid], enabled: !!pid,
-    queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).order("created_at", { ascending: false })).data || [],
+    queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).order("created_at", { ascending: true })).data || [],
   });
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
