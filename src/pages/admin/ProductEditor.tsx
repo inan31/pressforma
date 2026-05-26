@@ -20,6 +20,7 @@ import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
 import MediaAttachmentsPanel from "@/components/admin/managers/MediaAttachmentsPanel";
+import { parsePrices, type PriceEntry } from "@/utils/priceUtils";
 
 
 function slugify(text: string) {
@@ -40,13 +41,13 @@ export default function ProductEditor() {
     name_bn: "",
     slug: "",
     category_id: "",
-    moq_bn: "",
     sku: "",
     is_active: true,
     is_featured: false,
     sort_order: 0,
-    price_text: "",
   });
+
+  const [prices, setPrices] = useState<PriceEntry[]>([{ price: "", details: "" }]);
 
   const [slugManual, setSlugManual] = useState(false);
   const [images, setImages] = useState<ImageItem[]>([]);
@@ -88,13 +89,13 @@ export default function ProductEditor() {
         name_bn: existing.name_bn || "",
         slug: existing.slug || "",
         category_id: existing.category_id || "",
-        moq_bn: existing.moq_bn || "",
         sku: existing.sku || "",
         is_active: existing.is_active ?? true,
         is_featured: existing.is_featured ?? false,
         sort_order: existing.sort_order ?? 0,
-        price_text: existing.price_text || "",
       });
+      const parsed = parsePrices(existing.price_text);
+      setPrices(parsed.length ? parsed : [{ price: "", details: "" }]);
 
       setSlugManual(true);
     }
