@@ -126,7 +126,7 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
   const [name, setName] = useState(vendor.vendor_name || "");
   const [savingName, setSavingName] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [addingNote, setAddingNote] = useState(false);
+  const [noteDrafts, setNoteDrafts] = useState<any[]>([]);
 
   const { data: images = [] } = useQuery({
     queryKey: ["vendor-images", vendor.id],
@@ -138,7 +138,7 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
   });
   const { data: notes = [] } = useQuery({
     queryKey: ["vendor-notes", vendor.id],
-    queryFn: async () => (await supabase.from("vendor_notes").select("*").eq("vendor_entry_id", vendor.id).order("created_at", { ascending: false })).data || [],
+    queryFn: async () => (await supabase.from("vendor_notes").select("*").eq("vendor_entry_id", vendor.id).order("created_at", { ascending: true })).data || [],
   });
 
   const refresh = () => {
