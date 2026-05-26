@@ -137,17 +137,25 @@ export default function ProductEditor() {
     }
     setSaving(true);
     try {
+      const cleanedPrices = prices
+        .map((p) => ({ price: (p.price || "").trim(), details: (p.details || "").trim() }))
+        .filter((p) => p.price || p.details);
+      const priceText = cleanedPrices.length === 0
+        ? null
+        : cleanedPrices.length === 1 && !cleanedPrices[0].details
+          ? cleanedPrices[0].price
+          : JSON.stringify(cleanedPrices);
+
       const productData = {
         name: form.name,
         name_bn: form.name_bn,
         slug: form.slug || slugify(form.name),
         category_id: form.category_id || null,
-        moq_bn: form.moq_bn || null,
         sku: form.sku || null,
         is_active: form.is_active,
         is_featured: form.is_featured,
         sort_order: form.sort_order,
-        price_text: form.price_text || null,
+        price_text: priceText,
       };
 
 
