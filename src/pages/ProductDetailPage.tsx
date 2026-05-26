@@ -111,7 +111,7 @@ function MediaInfo({ mediaType, mediaId, caption }: { mediaType: "image" | "vide
         >
           <span className="text-muted-foreground">{iconFor(a.attachment_type)}</span>
           <span className="truncate flex-1">
-            {a.attachment_type === "upload" ? "একটি ফাইল আছে" : a.attachment_type === "drive" ? "Drive Link" : "YouTube Link"}
+            {a.attachment_type === "upload" ? "একটি ফাইল আছে" : "Link"}
             {a.label ? ` — ${a.label}` : ""}
           </span>
         </button>
