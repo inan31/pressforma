@@ -419,14 +419,18 @@ const ProductDetailPage = () => {
       </nav>
 
       {/* 1. Title */}
-      <div className="flex items-start justify-between gap-4 pb-2">
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-3 -ml-2"><ArrowLeft className="h-4 w-4 mr-1" /> ফিরে যান</Button>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">{product.name_bn}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{product.name}</p>
-          {product.sku && <p className="text-xs text-muted-foreground mt-1 font-mono">SKU: {product.sku}</p>}
+      <div className="flex items-start justify-between gap-3 pb-1">
+        <div className="min-w-0 flex-1">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-2 -ml-2 touch-manipulation"><ArrowLeft className="h-4 w-4 mr-1" /> ফিরে যান</Button>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight leading-tight">{product.name_bn}</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">{product.name}</p>
+          {product.sku && <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">SKU: {product.sku}</p>}
         </div>
-        {isAdmin && <Button onClick={() => navigate(`/admin/products/${product.id}/edit`)}><Edit className="h-4 w-4 mr-2" /> এডিট</Button>}
+        {isAdmin && (
+          <Button onClick={() => navigate(`/admin/products/${product.id}/edit`)} size="sm" className="touch-manipulation shrink-0">
+            <Edit className="h-4 w-4 sm:mr-2" /> <span className="hidden sm:inline">এডিট</span>
+          </Button>
+        )}
       </div>
 
       {/* 2. Price */}
@@ -437,9 +441,9 @@ const ProductDetailPage = () => {
           <SectionShell icon={Tag} title="মূল্য" count={priceList.length}>
             <div className="space-y-2.5">
               {priceList.map((p, i) => (
-                <div key={i} className="flex items-baseline gap-3 flex-wrap py-1.5 px-3 rounded-lg bg-primary/5 border border-primary/15">
-                  {p.price && <span className="text-2xl font-extrabold text-primary tracking-tight">{ensureTaka(p.price)}</span>}
-                  {p.details && <span className="text-sm text-muted-foreground">— {p.details}</span>}
+                <div key={i} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 py-2 px-3 rounded-lg bg-primary/5 border-2 border-primary/30">
+                  {p.price && <span className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight">{ensureTaka(p.price)}</span>}
+                  {p.details && <span className="text-sm text-muted-foreground">{p.details}</span>}
                 </div>
               ))}
             </div>
@@ -449,18 +453,18 @@ const ProductDetailPage = () => {
 
       {/* 3. Specifications */}
       {product.product_specifications && product.product_specifications.length > 0 && (
-        <SectionShell icon={ListChecks} title="স্পেসিফিকেশন" count={product.product_specifications.length}>
-          <div className="space-y-5">
+        <SectionShell icon={ListChecks} title="স্পেসিফিকেশন" count={product.product_specifications.length} accent="violet">
+          <div className="divide-y-2 divide-dashed divide-slate-200 dark:divide-slate-800">
             {product.product_specifications.map((s) => {
               const label = s.spec_name_bn || s.spec_name;
               const raw = s.spec_value_bn || s.spec_value || "";
               const values = raw.split("|").map((v) => v.trim()).filter(Boolean);
               return (
-                <div key={s.id} className="space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</div>
+                <div key={s.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{label}</div>
                   <div className="flex flex-wrap gap-2">
                     {values.map((v, i) => (
-                      <span key={i} className="px-3 py-1.5 border border-border rounded-lg bg-muted/40 text-sm text-foreground font-medium">{v}</span>
+                      <span key={i} className="px-3 py-1.5 border-2 border-slate-300 dark:border-slate-700 rounded-lg bg-background text-sm text-foreground font-medium">{v}</span>
                     ))}
                   </div>
                 </div>
@@ -475,28 +479,29 @@ const ProductDetailPage = () => {
         icon={ImageIc}
         title="মিডিয়া"
         count={totalMedia}
+        accent="sky"
         right={totalSelectable > 0 ? (
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
+          <div className="flex items-center gap-2 flex-wrap">
+            <label className="flex items-center gap-2 text-xs cursor-pointer touch-manipulation">
               <Checkbox checked={totalSelected === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} />
-              সব সিলেক্ট ({totalSelected}/{totalSelectable})
+              <span className="hidden sm:inline">সব সিলেক্ট</span> ({totalSelected}/{totalSelectable})
             </label>
-            <Button size="sm" onClick={handleDownload} disabled={totalSelected === 0}><Download className="h-4 w-4 mr-1" /> ডাউনলোড</Button>
+            <Button size="sm" onClick={handleDownload} disabled={totalSelected === 0} className="touch-manipulation h-9"><Download className="h-4 w-4 mr-1" /> ডাউনলোড</Button>
           </div>
         ) : undefined}
       >
         {totalMedia === 0 ? (
           <div className="py-10 text-center text-muted-foreground text-sm"><Package className="h-10 w-10 mx-auto mb-2 opacity-50" />কোনো মিডিয়া নেই</div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {images.map((img, idx) => {
               const sel = selectedImages.has(img.image_url);
               return (
                 <div key={img.id} className="space-y-1">
-                  <div className={`relative group border-2 rounded-xl overflow-hidden bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-transparent"}`}>
+                  <div className={`relative group border-2 rounded-xl overflow-hidden bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-slate-200 dark:border-slate-800"}`}>
                     <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
                     <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
-                    <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-2 rounded-md shadow-sm sm:opacity-0 sm:group-hover:opacity-100 transition-opacity touch-manipulation">
                       <Download className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -522,12 +527,12 @@ const ProductDetailPage = () => {
       {/* 5. Notes */}
       {isAdmin && notes.length > 0 && (
         <SectionShell icon={StickyNote} title="অভ্যন্তরীণ নোট" count={notes.length} accent="amber">
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {notes.map((n: any) => (
-              <div key={n.id} className="relative bg-background/70 border border-amber-500/20 rounded-xl p-3.5 pr-12">
-                <Button size="icon" variant="ghost" className="absolute top-1.5 right-1.5 h-7 w-7"
+              <div key={n.id} className="relative bg-amber-50/50 dark:bg-amber-950/15 border-2 border-amber-400/60 rounded-xl p-3.5 pr-14">
+                <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
                   onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
-                  title="কপি"><Copy className="h-3.5 w-3.5" /></Button>
+                  title="কপি"><Copy className="h-4 w-4" /></Button>
                 <p className="text-sm whitespace-pre-wrap text-foreground leading-relaxed">{n.content || <span className="text-muted-foreground italic">খালি</span>}</p>
                 <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
               </div>
@@ -538,23 +543,23 @@ const ProductDetailPage = () => {
 
       {/* 6. Vendors */}
       {isAdmin && vendors.length > 0 && (
-        <SectionShell icon={Users} title="Vendor Pricing Log" count={vendors.length}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <SectionShell icon={Users} title="Vendor Pricing Log" count={vendors.length} accent="emerald">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
             {vendors.map((v: any) => (
-              <button key={v.id} onClick={() => setOpenVendor(v)} className="text-left border border-border/60 rounded-xl overflow-hidden bg-card hover:border-primary hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 group">
+              <button key={v.id} onClick={() => setOpenVendor(v)} className="text-left border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-card hover:border-primary hover:shadow-lg active:scale-[0.98] transition-all duration-150 group touch-manipulation">
                 <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
                   {v._thumb ? <VendorImg path={v._thumb} /> : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
                   )}
                   <div className="absolute bottom-1.5 left-1.5 right-1.5 flex gap-1 flex-wrap">
-                    {v._imgCount > 0 && <span className="bg-background/95 text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm">{v._imgCount} ছবি</span>}
-                    {v._vidCount > 0 && <span className="bg-background/95 text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm">{v._vidCount} ভিডিও</span>}
+                    {v._imgCount > 0 && <span className="bg-background/95 text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm border border-slate-300">{v._imgCount} ছবি</span>}
+                    {v._vidCount > 0 && <span className="bg-background/95 text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm border border-slate-300">{v._vidCount} ভিডিও</span>}
                     {v._noteCount > 0 && <span className="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded font-medium shadow-sm">{v._noteCount} নোট</span>}
                   </div>
                 </div>
-                <div className="p-3 border-t border-border/40">
+                <div className="p-2.5 sm:p-3 border-t-2 border-slate-200 dark:border-slate-800">
                   <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{v.vendor_name || "(নাম নেই)"}</div>
-                  {v.description && <div className="text-[11px] text-muted-foreground truncate mt-0.5">{v.description}</div>}
+                  {v.description && <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{v.description}</div>}
                 </div>
               </button>
             ))}
@@ -564,7 +569,7 @@ const ProductDetailPage = () => {
 
       {/* 7. Source Files */}
       {files.length > 0 && (
-        <SectionShell icon={FolderOpen} title="Source Files" count={files.length}>
+        <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} />)}</div>
         </SectionShell>
       )}
