@@ -521,7 +521,7 @@ const ProductDetailPage = () => {
 
       {/* 5. Notes */}
       {isAdmin && notes.length > 0 && (
-        <SectionShell icon={StickyNote} title="অভ্যন্তরীণ নোট" count={notes.length} accent="amber" tone="amber">
+        <SectionShell icon={StickyNote} title="অভ্যন্তরীণ নোট" count={notes.length} accent="amber">
           <div className="space-y-2.5">
             {notes.map((n: any) => (
               <div key={n.id} className="relative bg-background/70 border border-amber-500/20 rounded-xl p-3.5 pr-12">
