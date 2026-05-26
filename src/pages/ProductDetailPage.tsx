@@ -278,32 +278,54 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
   );
 }
 
-// Reusable section wrapper for visual consistency
-function SectionShell({ icon: Icon, title, count, accent = "primary", right, children, tone = "card" }: {
-  icon: any; title: string; count?: number; accent?: "primary" | "amber" | "emerald";
-  right?: React.ReactNode; children: React.ReactNode; tone?: "card" | "amber";
+// Reusable section wrapper — bordered box with colored top strip
+function SectionShell({ icon: Icon, title, count, accent = "primary", right, children }: {
+  icon: any; title: string; count?: number;
+  accent?: "primary" | "amber" | "emerald" | "sky" | "violet" | "slate";
+  right?: React.ReactNode; children: React.ReactNode;
 }) {
-  const accentBg = accent === "amber" ? "bg-amber-500" : accent === "emerald" ? "bg-emerald-500" : "bg-primary";
-  const accentText = accent === "amber" ? "text-amber-600" : accent === "emerald" ? "text-emerald-600" : "text-primary";
-  const toneClass = tone === "amber"
-    ? "bg-amber-50/40 dark:bg-amber-950/10 border-amber-500/30"
-    : "bg-card border-border/60";
+  const stripMap: Record<string, string> = {
+    primary: "bg-primary/10",
+    amber: "bg-amber-500/15",
+    emerald: "bg-emerald-500/15",
+    sky: "bg-sky-500/15",
+    violet: "bg-violet-500/15",
+    slate: "bg-slate-500/10",
+  };
+  const barMap: Record<string, string> = {
+    primary: "bg-primary",
+    amber: "bg-amber-500",
+    emerald: "bg-emerald-500",
+    sky: "bg-sky-500",
+    violet: "bg-violet-500",
+    slate: "bg-slate-500",
+  };
+  const iconColor: Record<string, string> = {
+    primary: "text-primary",
+    amber: "text-amber-600",
+    emerald: "text-emerald-600",
+    sky: "text-sky-600",
+    violet: "text-violet-600",
+    slate: "text-slate-600",
+  };
   return (
-    <section className={`${toneClass} border rounded-2xl p-5 sm:p-6 shadow-sm`}>
-      <div className="flex items-center justify-between gap-3 flex-wrap mb-4 pb-3 border-b border-border/40">
-        <h2 className="font-bold text-base sm:text-lg flex items-center gap-2.5">
-          <span className={`inline-block w-1 h-6 ${accentBg} rounded-full`} />
-          <Icon className={`h-4 w-4 ${accentText}`} />
-          <span>{title}</span>
+    <section className="bg-card border-2 border-slate-300 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+      <div className={`${stripMap[accent]} border-b-2 border-slate-300 dark:border-slate-700 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 flex-wrap`}>
+        <h2 className="font-bold text-base sm:text-lg flex items-center gap-2.5 min-w-0">
+          <span className={`inline-block w-1.5 h-5 ${barMap[accent]} rounded-full shrink-0`} />
+          <Icon className={`h-4 w-4 ${iconColor[accent]} shrink-0`} />
+          <span className="truncate">{title}</span>
           {typeof count === "number" && (
-            <span className="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+            <span className="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700 text-foreground shrink-0">
               {count}
             </span>
           )}
         </h2>
-        {right}
+        {right && <div className="shrink-0">{right}</div>}
       </div>
-      {children}
+      <div className="p-4 sm:p-5">
+        {children}
+      </div>
     </section>
   );
 }
