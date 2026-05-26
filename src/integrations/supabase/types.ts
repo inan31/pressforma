@@ -574,6 +574,7 @@ export type Database = {
       vendor_entries: {
         Row: {
           created_at: string
+          description: string | null
           id: string
           product_id: string
           updated_at: string
@@ -581,6 +582,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          description?: string | null
           id?: string
           product_id: string
           updated_at?: string
@@ -588,6 +590,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          description?: string | null
           id?: string
           product_id?: string
           updated_at?: string
