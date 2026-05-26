@@ -14,14 +14,9 @@ export interface ProductCategory {
   sort_order: number | null;
   is_active: boolean | null;
   parent_category_id: string | null;
-  meta_title: string | null;
-  meta_description: string | null;
-  meta_keywords: string | null;
-  og_image: string | null;
   product_count?: number;
 }
 
-// Fetch only parent (top-level) categories
 export const useProductCategories = () => {
   return useQuery({
     queryKey: ["product-categories"],
@@ -38,7 +33,6 @@ export const useProductCategories = () => {
   });
 };
 
-// Fetch ALL categories (parents + children) for tree building
 export const useAllProductCategories = () => {
   return useQuery({
     queryKey: ["all-product-categories"],
@@ -54,7 +48,6 @@ export const useAllProductCategories = () => {
   });
 };
 
-// Fetch sub-categories for a specific parent
 export const useSubCategories = (parentId: string | undefined) => {
   return useQuery({
     queryKey: ["sub-categories", parentId],
