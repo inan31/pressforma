@@ -19,13 +19,14 @@ import SourceFileManager from "@/components/admin/managers/SourceFileManager";
 import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
+import MediaAttachmentsPanel from "@/components/admin/managers/MediaAttachmentsPanel";
 
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-type ImageItem = { id?: string; image_url: string; alt_text: string; is_primary: boolean; sort_order: number };
+type ImageItem = { id?: string; image_url: string; caption: string; alt_text: string; is_primary: boolean; sort_order: number };
 
 export default function ProductEditor() {
   const { id } = useParams();
