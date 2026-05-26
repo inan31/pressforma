@@ -83,6 +83,43 @@ const SourceFileRow = ({ f }: { f: any }) => {
   );
 };
 
+// Admin-only: caption + attachments displayed under each image/video.
+function MediaInfo({ mediaType, mediaId, caption }: { mediaType: "image" | "video"; mediaId: string; caption?: string | null }) {
+  const { data: attachments = [] } = useQuery({
+    queryKey: ["pd-media-attachments", mediaType, mediaId],
+    queryFn: async () => (await supabase.from("product_media_attachments").select("*").eq("media_type", mediaType).eq("media_id", mediaId).order("sort_order").order("created_at")).data || [],
+  });
+  if (!caption && attachments.length === 0) return null;
+  const openAttachment = async (a: any) => {
+    if (a.attachment_type === "upload") {
+      const { data } = await supabase.storage.from("product-source-files").createSignedUrl(a.url, 300, { download: a.label || undefined });
+      if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+    } else {
+      const href = a.url.startsWith("http") ? a.url : `https://${a.url}`;
+      window.open(href, "_blank");
+    }
+  };
+  const iconFor = (t: string) => t === "drive" ? <LinkIcon className="h-3 w-3" /> : t === "youtube" ? <Youtube className="h-3 w-3" /> : <Paperclip className="h-3 w-3" />;
+  return (
+    <div className="mt-1.5 px-1 space-y-1">
+      {caption && <p className="text-[11px] text-muted-foreground italic whitespace-pre-wrap leading-snug">{caption}</p>}
+      {attachments.map((a: any) => (
+        <button
+          key={a.id}
+          onClick={(e) => { e.stopPropagation(); openAttachment(a); }}
+          className="flex items-center gap-1.5 text-[11px] text-primary hover:underline w-full text-left"
+        >
+          <span className="text-muted-foreground">{iconFor(a.attachment_type)}</span>
+          <span className="truncate flex-1">
+            {a.attachment_type === "upload" ? "একটি ফাইল আছে" : a.attachment_type === "drive" ? "Drive Link" : "YouTube Link"}
+            {a.label ? ` — ${a.label}` : ""}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // Video modal for product gallery
 function VideoModal({ video, onClose }: { video: any; onClose: () => void }) {
   const isUpload = video.video_type === "mp4";
