@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Plus, ChevronDown, ChevronRight, Pencil, Trash2, Package, ArrowUp, ArrowDown } from "lucide-react";
 import CategoryEditor from "@/components/admin/CategoryEditor";
 import type { ProductCategory } from "@/hooks/useProductCategories";
+import { getPrimaryPriceText } from "@/utils/priceUtils";
 
 export default function CategoriesAdmin() {
   const queryClient = useQueryClient();
