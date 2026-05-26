@@ -238,61 +238,79 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span className="text-primary">Vendor:</span> {vendor.vendor_name || "(নাম নেই)"}
+      <DialogContent className="max-w-5xl w-[calc(100vw-1rem)] sm:w-auto max-h-[92vh] overflow-y-auto overscroll-contain p-0 border-2 border-slate-300 dark:border-slate-700">
+        <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b-2 border-slate-300 dark:border-slate-700 bg-card">
+          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg min-w-0">
+            <span className="inline-block w-1.5 h-6 bg-primary rounded-full shrink-0" />
+            <span className="text-primary shrink-0">Vendor:</span>
+            <span className="truncate">{vendor.vendor_name || "(নাম নেই)"}</span>
           </DialogTitle>
         </DialogHeader>
-        <div className="space-y-5">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
           {/* Vendor name + description */}
-          <div className="space-y-2 p-3 rounded-lg border bg-muted/20">
-            <div>
-              <label className="text-xs font-medium">Vendor Name</label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="vendor নাম" />
+          <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+            <div className="bg-primary/10 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5">
+              <span className="inline-block w-1.5 h-5 bg-primary rounded-full" />
+              <h4 className="font-bold text-sm">Vendor তথ্য</h4>
             </div>
-            <div>
-              <label className="text-xs font-medium">Description (product page এ দেখা যাবে)</label>
-              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="যেমন: যোগাযোগ, ঠিকানা, মূল্য overview..." className="text-sm" />
-            </div>
-            <div className="flex justify-end">
-              <Button size="sm" onClick={saveName} disabled={savingName}>
-                {savingName ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}সেভ
-              </Button>
+            <div className="p-3 sm:p-4 space-y-3">
+              <div>
+                <label className="text-xs font-semibold">Vendor Name</label>
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="vendor নাম" className="mt-1" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Description (product page এ দেখা যাবে)</label>
+                <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="যেমন: যোগাযোগ, ঠিকানা, মূল্য overview..." className="text-sm mt-1" />
+              </div>
+              <div className="flex justify-end">
+                <Button size="sm" onClick={saveName} disabled={savingName} className="touch-manipulation">
+                  {savingName ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}সেভ
+                </Button>
+              </div>
             </div>
           </div>
 
-
           {/* Notes */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
-              <Button size="sm" variant="outline" onClick={addNoteDraft}>
+          <div className="border-2 border-amber-400/60 rounded-xl overflow-hidden">
+            <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-block w-1.5 h-5 bg-amber-500 rounded-full" />
+                <StickyNote className="h-4 w-4 text-amber-600" />
+                <h4 className="font-bold text-sm">নোট</h4>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-amber-400">{notes.length}</span>
+              </div>
+              <Button size="sm" variant="outline" onClick={addNoteDraft} className="touch-manipulation h-8">
                 <Plus className="h-4 w-4 mr-1" />নতুন নোট
               </Button>
             </div>
-            {(notes.length + noteDrafts.length) === 0 ? (
-              <p className="text-xs text-muted-foreground">কোনো নোট নেই।</p>
-            ) : (
-              <div className="space-y-2">
-                {[...notes, ...noteDrafts].map((n: any) => (
-                  <NoteRow key={n.id} note={n} vendorId={vendor.id} onRemoveDraft={removeNoteDraft} onChanged={refresh} />
-                ))}
-              </div>
-            )}
+            <div className="p-3 sm:p-4 bg-amber-50/30 dark:bg-amber-950/10">
+              {(notes.length + noteDrafts.length) === 0 ? (
+                <p className="text-xs text-muted-foreground">কোনো নোট নেই।</p>
+              ) : (
+                <div className="space-y-3">
+                  {[...notes, ...noteDrafts].map((n: any) => (
+                    <NoteRow key={n.id} note={n} vendorId={vendor.id} onRemoveDraft={removeNoteDraft} onChanged={refresh} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-
           {/* Media */}
-          <div className="space-y-2 border-t pt-4">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <h4 className="font-semibold text-sm">মিডিয়া ({images.length + videos.length})</h4>
+          <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+            <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
+                <ImageIcon className="h-4 w-4 text-sky-600" />
+                <h4 className="font-bold text-sm">মিডিয়া</h4>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
+              </div>
               <div className="flex gap-2 flex-wrap">
                 <label className="inline-flex">
-                  <Button asChild size="sm" variant="outline" disabled={uploading}>
+                  <Button asChild size="sm" variant="outline" disabled={uploading} className="touch-manipulation h-8">
                     <span className="cursor-pointer">
                       {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
-                      ছবি/ভিডিও আপলোড
+                      আপলোড
                     </span>
                   </Button>
                   <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => {
@@ -301,22 +319,24 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
                     e.target.value = "";
                   }} />
                 </label>
-                <Button size="sm" variant="outline" onClick={handlePaste} disabled={uploading}>
+                <Button size="sm" variant="outline" onClick={handlePaste} disabled={uploading} className="touch-manipulation h-8">
                   <Clipboard className="h-4 w-4 mr-1" /> Paste
                 </Button>
-                <Button size="sm" variant="outline" onClick={addYouTube}>
+                <Button size="sm" variant="outline" onClick={addYouTube} className="touch-manipulation h-8">
                   <Youtube className="h-4 w-4 mr-1" /> YouTube
                 </Button>
               </div>
             </div>
-            {images.length === 0 && videos.length === 0 ? (
-              <p className="text-xs text-muted-foreground">কোনো মিডিয়া নেই।</p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {images.map((img: any) => <FullImage key={img.id} path={img.screenshot_url} onDelete={() => delImage(img)} />)}
-                {videos.map((v: any) => <VideoBlock key={v.id} v={v} onDelete={() => delVideo(v)} />)}
-              </div>
-            )}
+            <div className="p-3 sm:p-4">
+              {images.length === 0 && videos.length === 0 ? (
+                <p className="text-xs text-muted-foreground">কোনো মিডিয়া নেই।</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {images.map((img: any) => <FullImage key={img.id} path={img.screenshot_url} onDelete={() => delImage(img)} />)}
+                  {videos.map((v: any) => <VideoBlock key={v.id} v={v} onDelete={() => delVideo(v)} />)}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </DialogContent>
