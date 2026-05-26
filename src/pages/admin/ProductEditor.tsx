@@ -106,6 +106,7 @@ export default function ProductEditor() {
         existingImages.map((i: any) => ({
           id: i.id,
           image_url: i.image_url,
+          caption: i.caption || "",
           alt_text: i.alt_text || "",
           is_primary: i.is_primary ?? false,
           sort_order: i.sort_order ?? 0,
