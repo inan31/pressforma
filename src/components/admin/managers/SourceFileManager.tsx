@@ -118,7 +118,7 @@ export default function SourceFileManager({ productId }: Props) {
 
         </label>
         <Button size="sm" variant="outline" onClick={() => setDriveOpen(!driveOpen)}>
-          <LinkIcon className="h-4 w-4 mr-1" /> Drive Link
+          <LinkIcon className="h-4 w-4 mr-1" /> Link
         </Button>
       </div>
 
