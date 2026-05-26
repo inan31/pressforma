@@ -222,47 +222,6 @@ export type Database = {
           },
         ]
       }
-      product_pricing_slabs: {
-        Row: {
-          created_at: string | null
-          id: string
-          max_qty: number | null
-          min_qty: number
-          price: number
-          product_id: string
-          sort_order: number | null
-          unit: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          max_qty?: number | null
-          min_qty: number
-          price: number
-          product_id: string
-          sort_order?: number | null
-          unit?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          max_qty?: number | null
-          min_qty?: number
-          price?: number
-          product_id?: string
-          sort_order?: number | null
-          unit?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_pricing_slabs_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       product_sections: {
         Row: {
           blocks: Json | null
@@ -432,23 +391,15 @@ export type Database = {
           delivery_info_bn: string | null
           description: string | null
           description_bn: string | null
-          discount_percentage: number | null
           id: string
           is_active: boolean | null
           is_featured: boolean | null
           is_new: boolean | null
           moq: string | null
           moq_bn: string | null
-          my_price_max: number | null
-          my_price_min: number | null
-          my_price_unit: string | null
           name: string
           name_bn: string
-          original_price_text: string | null
-          price_range_max: number | null
-          price_range_min: number | null
           price_text: string | null
-          price_unit_text: string | null
           short_description: string | null
           short_description_bn: string | null
           sku: string | null
@@ -466,23 +417,15 @@ export type Database = {
           delivery_info_bn?: string | null
           description?: string | null
           description_bn?: string | null
-          discount_percentage?: number | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
           is_new?: boolean | null
           moq?: string | null
           moq_bn?: string | null
-          my_price_max?: number | null
-          my_price_min?: number | null
-          my_price_unit?: string | null
           name: string
           name_bn: string
-          original_price_text?: string | null
-          price_range_max?: number | null
-          price_range_min?: number | null
           price_text?: string | null
-          price_unit_text?: string | null
           short_description?: string | null
           short_description_bn?: string | null
           sku?: string | null
@@ -500,23 +443,15 @@ export type Database = {
           delivery_info_bn?: string | null
           description?: string | null
           description_bn?: string | null
-          discount_percentage?: number | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
           is_new?: boolean | null
           moq?: string | null
           moq_bn?: string | null
-          my_price_max?: number | null
-          my_price_min?: number | null
-          my_price_unit?: string | null
           name?: string
           name_bn?: string
-          original_price_text?: string | null
-          price_range_max?: number | null
-          price_range_min?: number | null
           price_text?: string | null
-          price_unit_text?: string | null
           short_description?: string | null
           short_description_bn?: string | null
           sku?: string | null
@@ -609,34 +544,61 @@ export type Database = {
         }
         Relationships: []
       }
-      vendor_quotes: {
+      vendor_entries: {
         Row: {
-          caption: string | null
-          created_at: string | null
+          created_at: string
           id: string
+          notes: string | null
           product_id: string
-          screenshot_url: string
+          updated_at: string
+          vendor_name: string | null
         }
         Insert: {
-          caption?: string | null
-          created_at?: string | null
+          created_at?: string
           id?: string
+          notes?: string | null
           product_id: string
-          screenshot_url: string
+          updated_at?: string
+          vendor_name?: string | null
         }
         Update: {
-          caption?: string | null
-          created_at?: string | null
+          created_at?: string
           id?: string
+          notes?: string | null
           product_id?: string
+          updated_at?: string
+          vendor_name?: string | null
+        }
+        Relationships: []
+      }
+      vendor_quote_images: {
+        Row: {
+          created_at: string
+          id: string
+          screenshot_url: string
+          sort_order: number | null
+          vendor_entry_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          screenshot_url: string
+          sort_order?: number | null
+          vendor_entry_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
           screenshot_url?: string
+          sort_order?: number | null
+          vendor_entry_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "vendor_quotes_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "vendor_quote_images_vendor_entry_id_fkey"
+            columns: ["vendor_entry_id"]
             isOneToOne: false
-            referencedRelation: "products"
+            referencedRelation: "vendor_entries"
             referencedColumns: ["id"]
           },
         ]

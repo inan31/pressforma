@@ -6,8 +6,10 @@ import { useProductBySlug } from "@/hooks/useProducts";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, Youtube, Film } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, Film, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
+import { ensureTaka } from "@/utils/priceUtils";
 
 const downloadFiles = async (urls: string[]) => {
   for (const url of urls) {
@@ -40,9 +42,27 @@ const useSigned = (bucket: string, path: string | undefined) =>
     staleTime: 1000 * 60 * 50,
   });
 
-const VendorImg = ({ path }: { path: string }) => {
+const VendorThumb = ({ path }: { path: string }) => {
   const { data: url } = useSigned("vendor-screenshots", path);
-  return url ? <img src={url} className="w-full h-48 object-cover" alt="" /> : <div className="w-full h-48 bg-muted animate-pulse" />;
+  return url ? <img src={url} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-muted animate-pulse" />;
+};
+
+const VendorFullImg = ({ path }: { path: string }) => {
+  const { data: url } = useSigned("vendor-screenshots", path);
+  const dl = async () => {
+    if (!url) return;
+    await downloadFiles([url]);
+  };
+  return (
+    <div className="relative group">
+      {url ? <img src={url} className="w-full h-48 object-cover rounded" alt="" /> : <div className="w-full h-48 bg-muted animate-pulse rounded" />}
+      {url && (
+        <Button size="icon" variant="secondary" className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 shadow" onClick={dl}>
+          <Download className="h-3.5 w-3.5" />
+        </Button>
+      )}
+    </div>
+  );
 };
 
 const VideoBlock = ({ v }: { v: any }) => {
@@ -71,12 +91,39 @@ const SourceFileRow = ({ f }: { f: any }) => {
   );
 };
 
+function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
+  const { data: images = [], isLoading } = useQuery({
+    queryKey: ["pd-vendor-images", vendor.id],
+    queryFn: async () => (await supabase.from("vendor_quote_images").select("*").eq("vendor_entry_id", vendor.id).order("sort_order")).data || [],
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{vendor.vendor_name || "Vendor"}</DialogTitle></DialogHeader>
+        <div className="space-y-4">
+          {vendor.notes && (
+            <div className="p-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg text-sm whitespace-pre-wrap">{vendor.notes}</div>
+          )}
+          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : images.length === 0 ? (
+            <p className="text-sm text-muted-foreground">কোনো ছবি নেই।</p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {images.map((img: any) => <VendorFullImg key={img.id} path={img.screenshot_url} />)}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const ProductDetailPage = () => {
   const { productSlug } = useParams();
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const { data: product, isLoading } = useProductBySlug(productSlug);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [openVendor, setOpenVendor] = useState<any | null>(null);
 
   const pid = product?.id;
 
@@ -88,17 +135,22 @@ const ProductDetailPage = () => {
     queryKey: ["pd-files", pid], enabled: !!pid,
     queryFn: async () => (await supabase.from("product_source_files").select("*").eq("product_id", pid!).order("sort_order")).data || [],
   });
-  const { data: slabs = [] } = useQuery({
-    queryKey: ["pd-slabs", pid], enabled: !!pid,
-    queryFn: async () => (await supabase.from("product_pricing_slabs").select("*").eq("product_id", pid!).order("min_qty")).data || [],
+  const { data: vendors = [] } = useQuery({
+    queryKey: ["pd-vendors", pid], enabled: !!pid,
+    queryFn: async () => {
+      const { data } = await supabase.from("vendor_entries").select("*").eq("product_id", pid!).order("created_at", { ascending: false });
+      if (!data) return [];
+      const ids = data.map((v: any) => v.id);
+      if (!ids.length) return data.map((v: any) => ({ ...v, _count: 0, _thumb: null }));
+      const { data: imgs } = await supabase.from("vendor_quote_images").select("vendor_entry_id, screenshot_url, sort_order").in("vendor_entry_id", ids).order("sort_order");
+      const byVendor: Record<string, any[]> = {};
+      (imgs || []).forEach((i: any) => { (byVendor[i.vendor_entry_id] ||= []).push(i); });
+      return data.map((v: any) => ({ ...v, _count: byVendor[v.id]?.length || 0, _thumb: byVendor[v.id]?.[0]?.screenshot_url || null }));
+    },
   });
-  const { data: quotes = [] } = useQuery({
-    queryKey: ["pd-quotes", pid], enabled: !!pid,
-    queryFn: async () => (await supabase.from("vendor_quotes").select("*").eq("product_id", pid!).order("created_at", { ascending: false })).data || [],
-  });
-  const { data: notes } = useQuery({
+  const { data: notes = [] } = useQuery({
     queryKey: ["pd-notes", pid], enabled: !!pid,
-    queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).maybeSingle()).data,
+    queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).order("created_at", { ascending: false })).data || [],
   });
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
@@ -123,6 +175,7 @@ const ProductDetailPage = () => {
         <span className="text-foreground truncate">{product.name_bn}</span>
       </nav>
 
+      {/* 1. Title */}
       <div className="flex items-start justify-between gap-4">
         <div>
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-2 -ml-2"><ArrowLeft className="h-4 w-4 mr-1" /> ফিরে যান</Button>
@@ -133,7 +186,15 @@ const ProductDetailPage = () => {
         {isAdmin && <Button onClick={() => navigate(`/admin/products/${product.id}/edit`)}><Edit className="h-4 w-4 mr-2" /> এডিট</Button>}
       </div>
 
-      {/* Images */}
+      {/* 2. Price */}
+      {product.price_text && (
+        <section className="bg-card border border-border rounded-xl p-4">
+          <h2 className="font-semibold mb-1">মূল্য</h2>
+          <div className="text-lg font-bold text-primary">{ensureTaka(product.price_text)}</div>
+        </section>
+      )}
+
+      {/* 3. Images */}
       <section className="bg-card border border-border rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-semibold">ছবি ({images.length})</h2>
@@ -165,33 +226,49 @@ const ProductDetailPage = () => {
         )}
       </section>
 
-      {/* Pricing */}
-      {(product.my_price_min || product.price_text || slabs.length > 0) && (
+      {/* 4. Notes */}
+      {isAdmin && notes.length > 0 && (
+        <section className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-xl p-4 space-y-3">
+          <h2 className="font-semibold">অভ্যন্তরীণ নোট ({notes.length})</h2>
+          <div className="space-y-2">
+            {notes.map((n: any) => (
+              <div key={n.id} className="bg-background/60 border rounded-lg p-3">
+                <p className="text-sm whitespace-pre-wrap text-foreground">{n.content || <span className="text-muted-foreground italic">খালি</span>}</p>
+                <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5. Vendors */}
+      {isAdmin && vendors.length > 0 && (
         <section className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h2 className="font-semibold">নিজস্ব মূল্য</h2>
-          {product.my_price_min && (
-            <div className="text-lg font-bold text-primary">
-              ৳{product.my_price_min}
-              {product.my_price_max && product.my_price_max !== product.my_price_min && ` - ৳${product.my_price_max}`}
-              {product.my_price_unit && <span className="text-sm text-muted-foreground ml-2">/ {product.my_price_unit}</span>}
-            </div>
-          )}
-          {product.price_text && !product.my_price_min && <div className="text-lg font-bold text-primary">{product.price_text}</div>}
-          {slabs.length > 0 && (
-            <div className="border rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/40 text-xs"><tr><th className="p-2 text-left">Quantity</th><th className="p-2 text-left">Price</th></tr></thead>
-                <tbody className="divide-y">
-                  {slabs.map((s: any) => (
-                    <tr key={s.id}>
-                      <td className="p-2">{s.min_qty}{s.max_qty ? ` - ${s.max_qty}` : "+"}</td>
-                      <td className="p-2 font-semibold">৳{s.price}{s.unit && <span className="text-xs text-muted-foreground"> / {s.unit}</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <h2 className="font-semibold">Vendor Pricing Log ({vendors.length})</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {vendors.map((v: any) => (
+              <button key={v.id} onClick={() => setOpenVendor(v)} className="text-left border rounded-lg overflow-hidden bg-muted/10 hover:border-primary/40 transition group">
+                <div className="aspect-square bg-muted/30 relative">
+                  {v._thumb ? <VendorThumb path={v._thumb} /> : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/50"><ImageIcon className="h-10 w-10" /></div>
+                  )}
+                  <span className="absolute bottom-1 right-1 bg-background/90 text-[10px] px-1.5 py-0.5 rounded">{v._count} ছবি</span>
+                </div>
+                <div className="p-2">
+                  <div className="text-sm font-medium truncate">{v.vendor_name || "(নাম নেই)"}</div>
+                  {v.notes && <div className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{v.notes}</div>}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 6. Source Files */}
+      {files.length > 0 && (
+        <section className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h2 className="font-semibold">Source Files ({files.length})</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} />)}</div>
         </section>
       )}
 
@@ -204,32 +281,6 @@ const ProductDetailPage = () => {
               <div key={v.id} className="space-y-1">
                 <VideoBlock v={v} />
                 {v.caption && <p className="text-xs text-muted-foreground">{v.caption}</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Source Files */}
-      {files.length > 0 && (
-        <section className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h2 className="font-semibold">Source Files ({files.length})</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} />)}</div>
-        </section>
-      )}
-
-      {/* Vendor Quotes */}
-      {quotes.length > 0 && (
-        <section className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h2 className="font-semibold">Vendor Pricing Log ({quotes.length})</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {quotes.map((q: any) => (
-              <div key={q.id} className="border rounded-lg overflow-hidden bg-muted/10">
-                <VendorImg path={q.screenshot_url} />
-                <div className="p-2">
-                  {q.caption && <p className="text-xs whitespace-pre-wrap">{q.caption}</p>}
-                  <p className="text-[10px] text-muted-foreground mt-1">{new Date(q.created_at).toLocaleString("bn-BD")}</p>
-                </div>
               </div>
             ))}
           </div>
@@ -251,14 +302,7 @@ const ProductDetailPage = () => {
         </section>
       )}
 
-      {/* Notes */}
-      {notes?.content && (
-        <section className="bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-xl p-4">
-          <h2 className="font-semibold mb-2">অভ্যন্তরীণ নোট</h2>
-          <p className="text-sm whitespace-pre-wrap text-foreground">{notes.content}</p>
-          <p className="text-[10px] text-muted-foreground mt-2">সর্বশেষ: {new Date(notes.updated_at).toLocaleString("bn-BD")}</p>
-        </section>
-      )}
+      {openVendor && <VendorView vendor={openVendor} onClose={() => setOpenVendor(null)} />}
     </div>
   );
 };

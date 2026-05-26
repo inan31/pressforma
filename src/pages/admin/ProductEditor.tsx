@@ -16,10 +16,10 @@ import { downloadFromUrl } from "@/utils/downloadFile";
 import ImageUploader from "@/components/admin/ImageUploader";
 import VideoManager from "@/components/admin/managers/VideoManager";
 import SourceFileManager from "@/components/admin/managers/SourceFileManager";
-import PricingSlabManager from "@/components/admin/managers/PricingSlabManager";
 import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
+
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -46,11 +46,8 @@ export default function ProductEditor() {
     is_featured: false,
     sort_order: 0,
     price_text: "",
-    price_unit_text: "",
-    my_price_min: "" as string,
-    my_price_max: "" as string,
-    my_price_unit: "",
   });
+
   const [slugManual, setSlugManual] = useState(false);
   const [images, setImages] = useState<ImageItem[]>([]);
   const [saving, setSaving] = useState(false);
@@ -98,11 +95,8 @@ export default function ProductEditor() {
         is_featured: existing.is_featured ?? false,
         sort_order: existing.sort_order ?? 0,
         price_text: existing.price_text || "",
-        price_unit_text: existing.price_unit_text || "",
-        my_price_min: existing.my_price_min != null ? String(existing.my_price_min) : "",
-        my_price_max: existing.my_price_max != null ? String(existing.my_price_max) : "",
-        my_price_unit: existing.my_price_unit || "",
       });
+
       setSlugManual(true);
     }
   }, [existing]);
@@ -154,11 +148,8 @@ export default function ProductEditor() {
         is_featured: form.is_featured,
         sort_order: form.sort_order,
         price_text: form.price_text || null,
-        price_unit_text: form.price_unit_text || null,
-        my_price_min: form.my_price_min ? Number(form.my_price_min) : null,
-        my_price_max: form.my_price_max ? Number(form.my_price_max) : null,
-        my_price_unit: form.my_price_unit || null,
       };
+
 
       let productId = id;
       if (isEditing) {
@@ -227,7 +218,7 @@ export default function ProductEditor() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="general">মূল তথ্য</TabsTrigger>
           <TabsTrigger value="pricing">মূল্য</TabsTrigger>
-          <TabsTrigger value="slabs" disabled={!id}>Slabs</TabsTrigger>
+          
           <TabsTrigger value="images">ইমেজ ({images.length})</TabsTrigger>
           <TabsTrigger value="videos" disabled={!id}>ভিডিও</TabsTrigger>
           <TabsTrigger value="files" disabled={!id}>Source Files</TabsTrigger>
@@ -314,31 +305,14 @@ export default function ProductEditor() {
           <Card>
             <CardHeader><CardTitle>নিজস্ব মূল্য (Sun Printing)</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Min Price</Label>
-                  <Input type="number" value={form.my_price_min} onChange={(e) => update("my_price_min", e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Max Price</Label>
-                  <Input type="number" value={form.my_price_max} onChange={(e) => update("my_price_max", e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>ইউনিট</Label>
-                  <Input value={form.my_price_unit} onChange={(e) => update("my_price_unit", e.target.value)} placeholder="piece / sft" />
-                </div>
-              </div>
-              <div className="space-y-2 pt-4 border-t">
-                <Label>প্রাইস টেক্সট (display)</Label>
-                <Input value={form.price_text} onChange={(e) => update("price_text", e.target.value)} placeholder="৳৫০০-৮০০" />
-              </div>
               <div className="space-y-2">
-                <Label>ইউনিট টেক্সট</Label>
-                <Input value={form.price_unit_text} onChange={(e) => update("price_unit_text", e.target.value)} placeholder="/ piece" />
+                <Label>Price Name</Label>
+                <Input value={form.price_text} onChange={(e) => update("price_text", e.target.value)} placeholder="৳৫০০ / piece" />
               </div>
             </CardContent>
           </Card>
         </TabsContent>
+
 
         <TabsContent value="images">
           <Card>
@@ -452,7 +426,7 @@ export default function ProductEditor() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="slabs"><Card><CardHeader><CardTitle>Quantity Slabs</CardTitle></CardHeader><CardContent><PricingSlabManager productId={id} /></CardContent></Card></TabsContent>
+        
         <TabsContent value="videos"><Card><CardHeader><CardTitle>ভিডিও</CardTitle></CardHeader><CardContent><VideoManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="files"><Card><CardHeader><CardTitle>Source Files (PSD/AI/PDF/Drive)</CardTitle></CardHeader><CardContent><SourceFileManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="vendors"><Card><CardHeader><CardTitle>Vendor Pricing Log</CardTitle></CardHeader><CardContent><VendorQuoteManager productId={id} /></CardContent></Card></TabsContent>
