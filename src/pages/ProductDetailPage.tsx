@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube } from "lucide-react";
 import { toast } from "sonner";
 import { ensureTaka } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
@@ -82,6 +82,43 @@ const SourceFileRow = ({ f }: { f: any }) => {
     </a>
   );
 };
+
+// Admin-only: caption + attachments displayed under each image/video.
+function MediaInfo({ mediaType, mediaId, caption }: { mediaType: "image" | "video"; mediaId: string; caption?: string | null }) {
+  const { data: attachments = [] } = useQuery({
+    queryKey: ["pd-media-attachments", mediaType, mediaId],
+    queryFn: async () => (await supabase.from("product_media_attachments").select("*").eq("media_type", mediaType).eq("media_id", mediaId).order("sort_order").order("created_at")).data || [],
+  });
+  if (!caption && attachments.length === 0) return null;
+  const openAttachment = async (a: any) => {
+    if (a.attachment_type === "upload") {
+      const { data } = await supabase.storage.from("product-source-files").createSignedUrl(a.url, 300, { download: a.label || undefined });
+      if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+    } else {
+      const href = a.url.startsWith("http") ? a.url : `https://${a.url}`;
+      window.open(href, "_blank");
+    }
+  };
+  const iconFor = (t: string) => t === "drive" ? <LinkIcon className="h-3 w-3" /> : t === "youtube" ? <Youtube className="h-3 w-3" /> : <Paperclip className="h-3 w-3" />;
+  return (
+    <div className="mt-1.5 px-1 space-y-1">
+      {caption && <p className="text-[11px] text-muted-foreground italic whitespace-pre-wrap leading-snug">{caption}</p>}
+      {attachments.map((a: any) => (
+        <button
+          key={a.id}
+          onClick={(e) => { e.stopPropagation(); openAttachment(a); }}
+          className="flex items-center gap-1.5 text-[11px] text-primary hover:underline w-full text-left"
+        >
+          <span className="text-muted-foreground">{iconFor(a.attachment_type)}</span>
+          <span className="truncate flex-1">
+            {a.attachment_type === "upload" ? "একটি ফাইল আছে" : a.attachment_type === "drive" ? "Drive Link" : "YouTube Link"}
+            {a.label ? ` — ${a.label}` : ""}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 // Video modal for product gallery
 function VideoModal({ video, onClose }: { video: any; onClose: () => void }) {
@@ -346,23 +383,28 @@ const ProductDetailPage = () => {
             {images.map((img, idx) => {
               const sel = selectedImages.has(img.image_url);
               return (
-                <div key={img.id} className={`relative group border-2 rounded-lg overflow-hidden bg-muted/30 ${sel ? "border-primary" : "border-transparent"}`}>
-                  <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
-                  <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
-                  <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
+                <div key={img.id} className="space-y-1">
+                  <div className={`relative group border-2 rounded-lg overflow-hidden bg-muted/30 ${sel ? "border-primary" : "border-transparent"}`}>
+                    <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
+                    <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
+                    <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  {isAdmin && <MediaInfo mediaType="image" mediaId={img.id} caption={(img as any).caption} />}
                 </div>
               );
             })}
             {videos.map((v: any) => (
-              <ProductVideoTile
-                key={v.id}
-                v={v}
-                onClick={() => setOpenVideo(v)}
-                selected={selectedVideos.has(v.id)}
-                onToggleSelect={() => toggleVid(v.id)}
-              />
+              <div key={v.id} className="space-y-1">
+                <ProductVideoTile
+                  v={v}
+                  onClick={() => setOpenVideo(v)}
+                  selected={selectedVideos.has(v.id)}
+                  onToggleSelect={() => toggleVid(v.id)}
+                />
+                {isAdmin && <MediaInfo mediaType="video" mediaId={v.id} caption={v.caption} />}
+              </div>
             ))}
           </div>
         )}

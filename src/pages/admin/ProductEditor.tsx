@@ -19,13 +19,14 @@ import SourceFileManager from "@/components/admin/managers/SourceFileManager";
 import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
+import MediaAttachmentsPanel from "@/components/admin/managers/MediaAttachmentsPanel";
 
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-type ImageItem = { id?: string; image_url: string; alt_text: string; is_primary: boolean; sort_order: number };
+type ImageItem = { id?: string; image_url: string; caption: string; alt_text: string; is_primary: boolean; sort_order: number };
 
 export default function ProductEditor() {
   const { id } = useParams();
@@ -105,6 +106,7 @@ export default function ProductEditor() {
         existingImages.map((i: any) => ({
           id: i.id,
           image_url: i.image_url,
+          caption: i.caption || "",
           alt_text: i.alt_text || "",
           is_primary: i.is_primary ?? false,
           sort_order: i.sort_order ?? 0,
@@ -158,24 +160,39 @@ export default function ProductEditor() {
         productId = data.id;
       }
 
-      if (isEditing) await supabase.from("product_images").delete().eq("product_id", productId!);
-      if (images.length > 0) {
-        await supabase.from("product_images").insert(
-          images
-            .filter((img) => img.image_url)
-            .map((img, idx) => ({
-              product_id: productId!,
-              image_url: img.image_url,
-              alt_text: img.alt_text || null,
-              is_primary: img.is_primary,
-              sort_order: idx,
-            }))
-        );
+      // Preserve image IDs so media attachments stay linked.
+      const validImages = images.filter((img) => img.image_url);
+      const keepIds = new Set(validImages.filter((i) => i.id).map((i) => i.id!));
+      if (isEditing) {
+        const { data: dbImgs } = await supabase.from("product_images").select("id").eq("product_id", productId!);
+        const toDelete = (dbImgs || []).map((d: any) => d.id).filter((dbId: string) => !keepIds.has(dbId));
+        if (toDelete.length > 0) {
+          await supabase.from("product_images").delete().in("id", toDelete);
+        }
       }
+      for (let idx = 0; idx < validImages.length; idx++) {
+        const img = validImages[idx];
+        const payload = {
+          product_id: productId!,
+          image_url: img.image_url,
+          caption: img.caption || null,
+          alt_text: img.alt_text || null,
+          is_primary: img.is_primary,
+          sort_order: idx,
+        };
+        if (img.id) {
+          await supabase.from("product_images").update(payload).eq("id", img.id);
+        } else {
+          const { data: inserted } = await supabase.from("product_images").insert(payload).select("id").single();
+          if (inserted) img.id = inserted.id;
+        }
+      }
+      setImages([...images]);
 
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-product-images", productId] });
       toast.success(isEditing ? "প্রোডাক্ট আপডেট হয়েছে" : "নতুন প্রোডাক্ট তৈরি হয়েছে");
-      navigate("/admin/categories");
+      if (!isEditing && productId) navigate(`/admin/products/${productId}/edit`);
     } catch (err: any) {
       toast.error(err.message || "সেভ ব্যর্থ হয়েছে");
     } finally {
@@ -335,7 +352,7 @@ export default function ProductEditor() {
                           const { error } = await supabase.storage.from("product-images").upload(path, file);
                           if (error) { toast.error(error.message); continue; }
                           const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-                          newImgs.push({ image_url: data.publicUrl, alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
+                          newImgs.push({ image_url: data.publicUrl, caption: "", alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
                         }
                         if (newImgs.length) {
                           setImages((prev) => [...prev, ...newImgs]);
@@ -347,7 +364,7 @@ export default function ProductEditor() {
                   </label>
                   <Button
                     size="sm"
-                    onClick={() => setImages((prev) => [...prev, { image_url: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
+                    onClick={() => setImages((prev) => [...prev, { image_url: "", caption: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
                   >
                     <Plus className="h-4 w-4 mr-1" /> একটা যোগ
                   </Button>
@@ -403,16 +420,18 @@ export default function ProductEditor() {
                     bucket="product-images"
                     folder="products"
                   />
-                  <Input
-                    value={img.alt_text}
+                  <Textarea
+                    value={img.caption}
                     onChange={(e) => {
                       const next = [...images];
-                      next[idx].alt_text = e.target.value;
+                      next[idx].caption = e.target.value;
                       setImages(next);
                     }}
-                    placeholder="Alt text"
-                    className="text-xs"
+                    placeholder="Description / ক্যাপশন (ছবির নিচে দেখাবে)"
+                    rows={2}
+                    className="text-sm"
                   />
+                  <MediaAttachmentsPanel mediaType="image" mediaId={img.id} productId={id} />
                 </div>
               ))}
             </CardContent>

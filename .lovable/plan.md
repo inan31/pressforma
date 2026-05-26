@@ -1,44 +1,76 @@
-## কী ঠিক করব
+## কী করব
 
-1. **নরমাল প্রোডাক্ট নোট ও vendor নোটের save সমস্যা ঠিক করব**
-   - নতুন blank note তৈরি হওয়ার পর textarea-তে লেখা হলেও save/update flow যেন ঠিকমতো কাজ করে, সেটা দুই জায়গাতেই একসাথে ঠিক করব.
-   - যেখানে empty state ভুলভাবে দেখাচ্ছে, সেখানে content handling normalize করব যাতে বাস্তবে লেখা থাকলে আর `খালি` না দেখায়.
+প্রতিটি প্রোডাক্ট ছবি ও ভিডিওর জন্য Alt Text বাদ দিয়ে একটা **Description / ক্যাপশন বক্স** এবং **একাধিক attachment** (file upload / Google Drive link / YouTube link) যোগ করব। এগুলো শুধু admin (logged-in) user-রা দেখবে — public visitor কিচ্ছু দেখবে না।
 
-2. **নতুন note সবসময় নিচে যোগ হবে**
-   - product note এবং vendor note—দুই জায়গাতেই list ordering `created_at ASC` / append-style করব.
-   - UI-তে newest note নিচে থাকবে, যাতে normal writing flow ঠিক থাকে.
+---
 
-3. **Admin edit page হঠাৎ `/admin/categories` এ ফিরে যাওয়ার কারণ সরাব**
-   - auth/session refresh flow আর admin gate (`RequireAuth` / `AdminLayout`) stabilize করব.
-   - tab switch, focus change, role re-check বা transient loading-এর সময় edit page unmount হয়ে root admin route-এ পড়ে যাচ্ছে কিনা সেটা fix করব, যাতে current edit route ধরে থাকে.
+## ১. Database পরিবর্তন
 
-4. **ছোট UX hardening**
-   - note add/save refresh-এর পর currently open editor/dialog যেন stable থাকে.
-   - vendor note/product note query invalidation একই pattern-এ clean করব.
+**`product_images` টেবিল:**
+- `alt_text` কলাম DB থেকে রাখব (SEO-র জন্য `<img alt>` এ এখনো লাগবে), কিন্তু UI থেকে সরিয়ে নতুন কলাম যোগ করব:
+  - `caption` (text, nullable) — admin-এর জন্য description
 
-## টেকনিক্যাল ডিটেইলস
+**`product_videos` টেবিল:**
+- `caption` কলাম তো আগে থেকেই আছে — সেটাই ব্যবহার করব।
 
-- `src/components/admin/managers/NotesManager.tsx`
-  - note query order বদলাব
-  - blank/new note save flow harden করব
-  - empty-content rendering এবং refresh behaviour ঠিক করব
+**নতুন টেবিল `product_media_attachments`:**
+- `id`, `created_at`
+- `media_type` ('image' | 'video') — কোন ধরনের media-র সাথে যুক্ত
+- `media_id` (uuid) — product_images.id বা product_videos.id
+- `attachment_type` ('upload' | 'drive' | 'youtube')
+- `url` (text) — storage path বা external link
+- `label` (text) — file name বা link এর নাম
+- `file_size` (bigint, nullable)
+- `sort_order` (int)
+- RLS: admin manage + authenticated read (existing pattern)
+- GRANT statements (authenticated + service_role; no anon — public visitor access পাবে না)
 
-- `src/components/admin/managers/VendorQuoteManager.tsx`
-  - vendor notes query order বদলাব
-  - note row save/add logic normalize করব
-  - refresh-এর পর open vendor dialog stable রাখব
+Upload-এর জন্য existing `product-source-files` private bucket-ই reuse করব — আলাদা bucket লাগবে না।
 
-- `src/pages/ProductDetailPage.tsx`
-  - product/vendor notes display order sync করব
-  - empty note fallback শুধু সত্যিকারের empty content-এর জন্য দেখাব
+---
 
-- `src/hooks/useAuth.tsx`, `src/components/RequireAuth.tsx`, `src/components/admin/AdminLayout.tsx`
-  - session/role-loading flow audit করে unwanted redirect/reset বন্ধ করব
-  - route preserve behaviour শক্ত করব যাতে edit page থেকে category page-এ অযথা না ফেলে
+## ২. Admin Editor (ProductEditor / Image manager)
 
-## ভ্যালিডেশন
+- প্রতিটি ছবি/ভিডিওর row-এর নিচে একটি expandable panel:
+  - **Description / Caption** — textarea (Bangla + English mixed OK)
+  - **Attachments section**:
+    - "ফাইল আপলোড" বাটন (multi-file, 50MB max, existing `product-source-files` bucket)
+    - "Drive Link যোগ" বাটন (URL + label input)
+    - "YouTube Link যোগ" বাটন (URL + label input)
+    - নিচে list view: প্রতিটি attachment-এ icon (📎 file / 🔗 drive / ▶ youtube), label, delete বাটন
+- Drag/clipboard paste কাজ করবে file upload-এ।
 
-- product note: add → write → save → stays visible
-- vendor note: add multiple → save → order remains bottom-appended
-- tab change করে ফিরে আসা: edit page route intact থাকে
-- manual refresh ছাড়া admin page reset না হয়
+---
+
+## ৩. Product Detail Page (admin-only display)
+
+- ছবি / ভিডিওর ঠিক নিচে:
+  - **Caption** থাকলে দেখাব (ছোট italic text)
+  - **Attachments** থাকলে compact list:
+    - "📎 ফাইল আছে — [label]" (click → signed URL download)
+    - "🔗 Drive Link — [label]" (click → new tab)
+    - "▶ YouTube — [label]" (click → new tab বা inline play)
+- এই পুরো block-টি `useAuth` থেকে `user && isAdmin` check করে wrap করা থাকবে — public visitor কিছুই দেখবে না, এমনকি indicator-ও না।
+- Existing image lightbox-এও caption + attachment list দেখাব।
+
+---
+
+## ৪. কোথায় কোথায় change হবে
+
+- `supabase/migrations/<new>.sql` — `caption` কলাম + `product_media_attachments` টেবিল
+- `src/integrations/supabase/types.ts` (auto-regenerate after migration)
+- `src/components/admin/ImageUploader.tsx` — প্রতি image row-এ caption + attachments expandable panel
+- `src/components/admin/managers/VideoManager.tsx` — same expandable panel ভিডিওর জন্য
+- নতুন reusable: `src/components/admin/managers/MediaAttachmentsPanel.tsx` — image/video দুটোতেই reuse হবে
+- `src/pages/ProductDetailPage.tsx` — Media section-এ admin-only caption + attachments render
+- `src/components/ui/image-lightbox.tsx` — lightbox-এ caption + attachments footer
+
+---
+
+## ৫. Validation
+
+- Admin: ছবি/ভিডিওতে caption লিখে save → product page-এ ঐ caption ছবির নিচে দেখাচ্ছে কি না
+- Admin: ছবিতে file upload, Drive link, YouTube link — তিনটাই add → product page-এ তিনটাই indicator হিসেবে দেখাচ্ছে কি না, click করলে কাজ করছে কি না
+- Logout করে public হিসেবে product page দেখলে caption / attachments / indicator কিচ্ছুই দেখা যাবে না
+- একাধিক attachment delete / reorder ঠিকমতো কাজ করছে
+- পুরনো alt_text data যেন break না করে (DB-তে রেখে দেব, UI থেকে শুধু সরিয়ে নেব)

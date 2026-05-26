@@ -111,6 +111,7 @@ export type Database = {
       product_images: {
         Row: {
           alt_text: string | null
+          caption: string | null
           created_at: string | null
           id: string
           image_url: string
@@ -120,6 +121,7 @@ export type Database = {
         }
         Insert: {
           alt_text?: string | null
+          caption?: string | null
           created_at?: string | null
           id?: string
           image_url: string
@@ -129,6 +131,7 @@ export type Database = {
         }
         Update: {
           alt_text?: string | null
+          caption?: string | null
           created_at?: string | null
           id?: string
           image_url?: string
@@ -180,6 +183,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      product_media_attachments: {
+        Row: {
+          attachment_type: string
+          created_at: string
+          file_size: number | null
+          id: string
+          label: string | null
+          media_id: string
+          media_type: string
+          sort_order: number
+          url: string
+        }
+        Insert: {
+          attachment_type: string
+          created_at?: string
+          file_size?: number | null
+          id?: string
+          label?: string | null
+          media_id: string
+          media_type: string
+          sort_order?: number
+          url: string
+        }
+        Update: {
+          attachment_type?: string
+          created_at?: string
+          file_size?: number | null
+          id?: string
+          label?: string | null
+          media_id?: string
+          media_type?: string
+          sort_order?: number
+          url?: string
+        }
+        Relationships: []
       }
       product_options: {
         Row: {
