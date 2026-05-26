@@ -5,45 +5,36 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 
 interface Props { productId: string | undefined; }
 
-function useSignedUrl(path: string | undefined) {
+const ytId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
+
+function useSignedUrl(bucket: string, path: string | undefined) {
   return useQuery({
-    queryKey: ["signed-vendor", path],
+    queryKey: ["signed", bucket, path],
     enabled: !!path,
-    queryFn: async () => {
-      const { data } = await supabase.storage.from("vendor-screenshots").createSignedUrl(path!, 3600);
-      return data?.signedUrl || "";
-    },
+    queryFn: async () => (await supabase.storage.from(bucket).createSignedUrl(path!, 3600)).data?.signedUrl || "",
     staleTime: 1000 * 60 * 50,
   });
 }
 
-const Thumb = ({ path, onClick }: { path: string; onClick?: () => void }) => {
-  const { data: url } = useSignedUrl(path);
-  return url ? (
-    <img src={url} alt="" className="w-full h-full object-cover cursor-pointer" onClick={onClick} />
-  ) : (
-    <div className="w-full h-full bg-muted animate-pulse" />
-  );
+const Thumb = ({ path }: { path: string }) => {
+  const { data: url } = useSignedUrl("vendor-screenshots", path);
+  return url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted animate-pulse" />;
 };
 
-const FullImage = ({ path, onDownload, onDelete }: { path: string; onDownload: () => void; onDelete: () => void }) => {
-  const { data: url } = useSignedUrl(path);
+const FullImage = ({ path, onDelete }: { path: string; onDelete: () => void }) => {
+  const { data: url } = useSignedUrl("vendor-screenshots", path);
   return (
-    <div className="relative group">
-      {url ? (
-        <img src={url} className="w-full h-48 object-cover rounded" alt="" />
-      ) : (
-        <div className="w-full h-48 bg-muted animate-pulse rounded" />
-      )}
-      <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition">
+    <div className="relative group rounded-lg overflow-hidden border bg-muted/30">
+      {url ? <img src={url} className="w-full h-44 object-cover" alt="" /> : <div className="w-full h-44 bg-muted animate-pulse" />}
+      <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
         {url && (
-          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => onDownload()} title="ডাউনলোড">
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(url, path.split("/").pop())} title="ডাউনলোড">
             <Download className="h-3.5 w-3.5" />
           </Button>
         )}
@@ -55,47 +46,125 @@ const FullImage = ({ path, onDownload, onDelete }: { path: string; onDownload: (
   );
 };
 
+const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
+  const isUpload = v.video_type === "mp4";
+  const { data: signed } = useSignedUrl("vendor-screenshots", isUpload ? v.url : undefined);
+  return (
+    <div className="relative group rounded-lg overflow-hidden border bg-black">
+      {v.video_type === "youtube" ? (
+        ytId(v.url) ? (
+          <iframe className="w-full h-44" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen />
+        ) : (
+          <div className="w-full h-44 p-2 text-xs text-white break-all">{v.url}</div>
+        )
+      ) : signed ? (
+        <video controls src={signed} className="w-full h-44 object-contain bg-black" />
+      ) : (
+        <div className="w-full h-44 bg-muted animate-pulse" />
+      )}
+      <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
+        {isUpload && signed && (
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(signed, v.url.split("/").pop())}>
+            <Download className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        <Button size="icon" variant="destructive" className="h-7 w-7 shadow" onClick={onDelete}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+function NoteRow({ note, onChanged }: { note: any; onChanged: () => void }) {
+  const [content, setContent] = useState(note.content || "");
+  const [saving, setSaving] = useState(false);
+  const dirty = content !== (note.content || "");
+  const save = async () => {
+    setSaving(true);
+    const { error } = await supabase.from("vendor_notes").update({ content, updated_at: new Date().toISOString() }).eq("id", note.id);
+    setSaving(false);
+    if (error) toast.error(error.message); else { toast.success("সেভ"); onChanged(); }
+  };
+  const del = async () => {
+    if (!confirm("নোট ডিলিট?")) return;
+    await supabase.from("vendor_notes").delete().eq("id", note.id);
+    onChanged();
+  };
+  return (
+    <div className="border rounded-lg p-2.5 bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30 space-y-2">
+      <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." />
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] text-muted-foreground">{new Date(note.updated_at).toLocaleString("bn-BD")}</span>
+        <div className="flex gap-1">
+          <Button size="sm" variant="outline" onClick={save} disabled={!dirty || saving}>
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+          </Button>
+          <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={del}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: () => void; onChanged: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState(vendor.vendor_name || "");
-  const [notes, setNotes] = useState(vendor.notes || "");
-  const [savingMeta, setSavingMeta] = useState(false);
+  const [savingName, setSavingName] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [addingNote, setAddingNote] = useState(false);
 
-  const { data: images = [], isLoading } = useQuery({
+  const { data: images = [] } = useQuery({
     queryKey: ["vendor-images", vendor.id],
-    queryFn: async () => {
-      const { data } = await supabase.from("vendor_quote_images").select("*").eq("vendor_entry_id", vendor.id).order("sort_order");
-      return data || [];
-    },
+    queryFn: async () => (await supabase.from("vendor_quote_images").select("*").eq("vendor_entry_id", vendor.id).order("sort_order")).data || [],
+  });
+  const { data: videos = [] } = useQuery({
+    queryKey: ["vendor-videos", vendor.id],
+    queryFn: async () => (await supabase.from("vendor_quote_videos").select("*").eq("vendor_entry_id", vendor.id).order("sort_order")).data || [],
+  });
+  const { data: notes = [] } = useQuery({
+    queryKey: ["vendor-notes", vendor.id],
+    queryFn: async () => (await supabase.from("vendor_notes").select("*").eq("vendor_entry_id", vendor.id).order("created_at", { ascending: false })).data || [],
   });
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["vendor-images", vendor.id] });
-
-  const saveMeta = async () => {
-    setSavingMeta(true);
-    const { error } = await supabase.from("vendor_entries").update({ vendor_name: name || null, notes: notes || null, updated_at: new Date().toISOString() }).eq("id", vendor.id);
-    setSavingMeta(false);
-    if (error) toast.error(error.message);
-    else { toast.success("সেভ হয়েছে"); onChanged(); }
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["vendor-images", vendor.id] });
+    qc.invalidateQueries({ queryKey: ["vendor-videos", vendor.id] });
+    qc.invalidateQueries({ queryKey: ["vendor-notes", vendor.id] });
+    onChanged();
   };
 
-  const uploadOne = async (file: File) => {
-    if (!file.type.startsWith("image/")) return false;
-    const path = `${vendor.product_id}/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
-    const { error } = await supabase.storage.from("vendor-screenshots").upload(path, file);
-    if (error) { toast.error(error.message); return false; }
-    await supabase.from("vendor_quote_images").insert({ vendor_entry_id: vendor.id, screenshot_url: path, sort_order: images.length });
-    return true;
+  const saveName = async () => {
+    setSavingName(true);
+    const { error } = await supabase.from("vendor_entries").update({ vendor_name: name || null, updated_at: new Date().toISOString() }).eq("id", vendor.id);
+    setSavingName(false);
+    if (error) toast.error(error.message); else { toast.success("সেভ"); onChanged(); }
   };
 
   const uploadFiles = async (files: File[]) => {
     if (!files.length) return;
     setUploading(true);
     try {
-      let ok = 0;
-      for (const f of files) { if (await uploadOne(f)) ok++; }
-      if (ok) { toast.success(`${ok} টি যোগ হয়েছে`); refresh(); }
+      let okI = 0, okV = 0;
+      for (const f of files) {
+        const isVideo = f.type.startsWith("video/");
+        const isImage = f.type.startsWith("image/");
+        if (!isImage && !isVideo) continue;
+        if (isVideo && f.size > 100 * 1024 * 1024) { toast.error(`${f.name}: 100MB এর বেশি`); continue; }
+        const path = `${vendor.product_id}/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${f.name.replace(/[^a-z0-9.]/gi, "_")}`;
+        const { error } = await supabase.storage.from("vendor-screenshots").upload(path, f);
+        if (error) { toast.error(error.message); continue; }
+        if (isVideo) {
+          await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: "mp4", url: path, sort_order: videos.length + okV });
+          okV++;
+        } else {
+          await supabase.from("vendor_quote_images").insert({ vendor_entry_id: vendor.id, screenshot_url: path, sort_order: images.length + okI });
+          okI++;
+        }
+      }
+      if (okI || okV) { toast.success(`${okI} ছবি, ${okV} ভিডিও যোগ`); refresh(); }
     } finally { setUploading(false); }
   };
 
@@ -112,57 +181,86 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
       }
       if (!files.length) { toast.error("Clipboard-এ ছবি নেই"); return; }
       await uploadFiles(files);
-    } catch { toast.error("Paste ব্যর্থ — browser permission লাগবে"); }
+    } catch { toast.error("Paste ব্যর্থ"); }
+  };
+
+  const addYouTube = async () => {
+    const url = prompt("YouTube link:");
+    if (!url) return;
+    const { error } = await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: "youtube", url, sort_order: videos.length });
+    if (error) toast.error(error.message); else { toast.success("যোগ হয়েছে"); refresh(); }
+  };
+
+  const addNote = async () => {
+    setAddingNote(true);
+    const { error } = await supabase.from("vendor_notes").insert({ vendor_entry_id: vendor.id, content: "" });
+    setAddingNote(false);
+    if (error) toast.error(error.message); else refresh();
   };
 
   const delImage = async (row: any) => {
-    if (!confirm("ডিলিট?")) return;
+    if (!confirm("ছবি ডিলিট?")) return;
     await supabase.storage.from("vendor-screenshots").remove([row.screenshot_url]);
     await supabase.from("vendor_quote_images").delete().eq("id", row.id);
     refresh();
   };
-
-  const downloadImage = async (path: string) => {
-    const { data } = await supabase.storage.from("vendor-screenshots").createSignedUrl(path, 3600);
-    if (data?.signedUrl) downloadFromUrl(data.signedUrl, path.split("/").pop() || "image.png");
+  const delVideo = async (row: any) => {
+    if (!confirm("ভিডিও ডিলিট?")) return;
+    if (row.video_type === "mp4") await supabase.storage.from("vendor-screenshots").remove([row.url]);
+    await supabase.from("vendor_quote_videos").delete().eq("id", row.id);
+    refresh();
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Vendor: {vendor.vendor_name || "(নাম নেই)"}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <span className="text-primary">Vendor:</span> {vendor.vendor_name || "(নাম নেই)"}
+          </DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid gap-3">
-            <div>
+        <div className="space-y-5">
+          {/* Vendor name */}
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
               <label className="text-xs font-medium">Vendor Name</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="vendor নাম" />
             </div>
-            <div>
-              <label className="text-xs font-medium">Notes</label>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} placeholder="vendor সম্পর্কে যেকোনো তথ্য, quote details, contact..." />
-            </div>
-            <div className="flex justify-end">
-              <Button size="sm" onClick={saveMeta} disabled={savingMeta}>
-                {savingMeta ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
-                Vendor সেভ
-              </Button>
-            </div>
+            <Button size="sm" onClick={saveName} disabled={savingName}>
+              {savingName ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}সেভ
+            </Button>
           </div>
 
-          <div className="border-t pt-3 space-y-2">
+          {/* Notes */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
+              <Button size="sm" variant="outline" onClick={addNote} disabled={addingNote}>
+                {addingNote ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}নতুন নোট
+              </Button>
+            </div>
+            {notes.length === 0 ? (
+              <p className="text-xs text-muted-foreground">কোনো নোট নেই।</p>
+            ) : (
+              <div className="space-y-2">
+                {notes.map((n: any) => <NoteRow key={n.id} note={n} onChanged={refresh} />)}
+              </div>
+            )}
+          </div>
+
+          {/* Media */}
+          <div className="space-y-2 border-t pt-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h4 className="font-semibold text-sm">ছবি ({images.length})</h4>
+              <h4 className="font-semibold text-sm">মিডিয়া ({images.length + videos.length})</h4>
               <div className="flex gap-2 flex-wrap">
                 <label className="inline-flex">
                   <Button asChild size="sm" variant="outline" disabled={uploading}>
                     <span className="cursor-pointer">
                       {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
-                      একাধিক আপলোড
+                      ছবি/ভিডিও আপলোড
                     </span>
                   </Button>
-                  <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
+                  <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => {
                     const list = Array.from(e.target.files || []);
                     if (list.length) uploadFiles(list);
                     e.target.value = "";
@@ -171,22 +269,17 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
                 <Button size="sm" variant="outline" onClick={handlePaste} disabled={uploading}>
                   <Clipboard className="h-4 w-4 mr-1" /> Paste
                 </Button>
+                <Button size="sm" variant="outline" onClick={addYouTube}>
+                  <Youtube className="h-4 w-4 mr-1" /> YouTube
+                </Button>
               </div>
             </div>
-            {isLoading ? (
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            ) : images.length === 0 ? (
-              <p className="text-sm text-muted-foreground">কোনো ছবি নেই।</p>
+            {images.length === 0 && videos.length === 0 ? (
+              <p className="text-xs text-muted-foreground">কোনো মিডিয়া নেই।</p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {images.map((img: any) => (
-                  <FullImage
-                    key={img.id}
-                    path={img.screenshot_url}
-                    onDownload={() => downloadImage(img.screenshot_url)}
-                    onDelete={() => delImage(img)}
-                  />
-                ))}
+                {images.map((img: any) => <FullImage key={img.id} path={img.screenshot_url} onDelete={() => delImage(img)} />)}
+                {videos.map((v: any) => <VideoBlock key={v.id} v={v} onDelete={() => delVideo(v)} />)}
               </div>
             )}
           </div>
@@ -207,13 +300,26 @@ export default function VendorQuoteManager({ productId }: Props) {
     queryFn: async () => {
       const { data } = await supabase.from("vendor_entries").select("*").eq("product_id", productId!).order("created_at", { ascending: false });
       if (!data) return [];
-      // attach image counts + first thumb
       const ids = data.map((v) => v.id);
-      if (!ids.length) return data.map((v) => ({ ...v, _count: 0, _thumb: null }));
-      const { data: imgs } = await supabase.from("vendor_quote_images").select("vendor_entry_id, screenshot_url, sort_order").in("vendor_entry_id", ids).order("sort_order");
-      const byVendor: Record<string, any[]> = {};
-      (imgs || []).forEach((i: any) => { (byVendor[i.vendor_entry_id] ||= []).push(i); });
-      return data.map((v) => ({ ...v, _count: byVendor[v.id]?.length || 0, _thumb: byVendor[v.id]?.[0]?.screenshot_url || null }));
+      if (!ids.length) return data.map((v) => ({ ...v, _imgCount: 0, _vidCount: 0, _noteCount: 0, _thumb: null }));
+      const [imgs, vids, ntes] = await Promise.all([
+        supabase.from("vendor_quote_images").select("vendor_entry_id, screenshot_url, sort_order").in("vendor_entry_id", ids).order("sort_order"),
+        supabase.from("vendor_quote_videos").select("vendor_entry_id").in("vendor_entry_id", ids),
+        supabase.from("vendor_notes").select("vendor_entry_id").in("vendor_entry_id", ids),
+      ]);
+      const byImg: Record<string, any[]> = {};
+      (imgs.data || []).forEach((i: any) => { (byImg[i.vendor_entry_id] ||= []).push(i); });
+      const byVid: Record<string, number> = {};
+      (vids.data || []).forEach((i: any) => { byVid[i.vendor_entry_id] = (byVid[i.vendor_entry_id] || 0) + 1; });
+      const byNote: Record<string, number> = {};
+      (ntes.data || []).forEach((i: any) => { byNote[i.vendor_entry_id] = (byNote[i.vendor_entry_id] || 0) + 1; });
+      return data.map((v) => ({
+        ...v,
+        _imgCount: byImg[v.id]?.length || 0,
+        _vidCount: byVid[v.id] || 0,
+        _noteCount: byNote[v.id] || 0,
+        _thumb: byImg[v.id]?.[0]?.screenshot_url || null,
+      }));
     },
   });
 
@@ -227,22 +333,31 @@ export default function VendorQuoteManager({ productId }: Props) {
     setCreating(false);
     if (error) { toast.error(error.message); return; }
     refresh();
-    setOpenVendor({ ...data, _count: 0, _thumb: null });
+    setOpenVendor({ ...data, _imgCount: 0, _vidCount: 0, _noteCount: 0, _thumb: null });
   };
 
   const delVendor = async (v: any, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm(`"${v.vendor_name || "Vendor"}" এবং এর সব ছবি ডিলিট করবেন?`)) return;
-    // remove storage objects
-    const { data: imgs } = await supabase.from("vendor_quote_images").select("screenshot_url").eq("vendor_entry_id", v.id);
-    if (imgs?.length) await supabase.storage.from("vendor-screenshots").remove(imgs.map((i: any) => i.screenshot_url));
+    if (!confirm(`"${v.vendor_name || "Vendor"}" এবং এর সব ডেটা ডিলিট করবেন?`)) return;
+    const [imgs, vids] = await Promise.all([
+      supabase.from("vendor_quote_images").select("screenshot_url").eq("vendor_entry_id", v.id),
+      supabase.from("vendor_quote_videos").select("url, video_type").eq("vendor_entry_id", v.id),
+    ]);
+    const paths = [
+      ...(imgs.data || []).map((i: any) => i.screenshot_url),
+      ...(vids.data || []).filter((i: any) => i.video_type === "mp4").map((i: any) => i.url),
+    ];
+    if (paths.length) await supabase.storage.from("vendor-screenshots").remove(paths);
+    await supabase.from("vendor_notes").delete().eq("vendor_entry_id", v.id);
+    await supabase.from("vendor_quote_images").delete().eq("vendor_entry_id", v.id);
+    await supabase.from("vendor_quote_videos").delete().eq("vendor_entry_id", v.id);
     await supabase.from("vendor_entries").delete().eq("id", v.id);
     refresh();
   };
 
   return (
     <div className="space-y-3">
-      <Button size="sm" variant="outline" onClick={addVendor} disabled={creating}>
+      <Button size="sm" onClick={addVendor} disabled={creating}>
         {creating ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}
         নতুন Vendor যোগ করুন
       </Button>
@@ -256,29 +371,32 @@ export default function VendorQuoteManager({ productId }: Props) {
           {vendors.map((v: any) => (
             <div
               key={v.id}
-              className="border rounded-lg overflow-hidden bg-card hover:border-primary/40 cursor-pointer transition group"
+              className="border rounded-xl overflow-hidden bg-card hover:border-primary/50 hover:shadow-md cursor-pointer transition group"
               onClick={() => setOpenVendor(v)}
             >
-              <div className="aspect-square bg-muted/30 relative">
+              <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
                 {v._thumb ? (
                   <Thumb path={v._thumb} />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/50">
-                    <ImageIcon className="h-10 w-10" />
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                    <ImageIcon className="h-12 w-12" />
                   </div>
                 )}
-                <span className="absolute bottom-1 right-1 bg-background/90 text-[10px] px-1.5 py-0.5 rounded">{v._count} ছবি</span>
+                <div className="absolute bottom-1.5 left-1.5 right-1.5 flex gap-1 flex-wrap">
+                  {v._imgCount > 0 && <span className="bg-background/90 text-[10px] px-1.5 py-0.5 rounded font-medium">{v._imgCount} ছবি</span>}
+                  {v._vidCount > 0 && <span className="bg-background/90 text-[10px] px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5"><Film className="h-2.5 w-2.5" />{v._vidCount}</span>}
+                  {v._noteCount > 0 && <span className="bg-amber-500/90 text-white text-[10px] px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5"><StickyNote className="h-2.5 w-2.5" />{v._noteCount}</span>}
+                </div>
                 <Button
                   size="icon" variant="destructive"
-                  className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition"
+                  className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 transition"
                   onClick={(e) => delVendor(v, e)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              <div className="p-2">
-                <div className="text-sm font-medium truncate">{v.vendor_name || "(নাম নেই)"}</div>
-                {v.notes && <div className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{v.notes}</div>}
+              <div className="p-2.5">
+                <div className="text-sm font-semibold truncate">{v.vendor_name || "(নাম নেই)"}</div>
               </div>
             </div>
           ))}
