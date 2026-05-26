@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
@@ -211,19 +211,35 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
   return (
     <>
       <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><span className="text-primary">Vendor:</span> {vendor.vendor_name || "Vendor"}</DialogTitle></DialogHeader>
-          <div className="space-y-5">
+        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto p-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b bg-gradient-to-br from-primary/5 via-background to-background">
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <span className="inline-block w-1.5 h-6 bg-primary rounded-full" />
+              {vendor.vendor_name || "Vendor"}
+            </DialogTitle>
+            {vendor.description && (
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-1 leading-relaxed">{vendor.description}</p>
+            )}
+            <div className="flex flex-wrap gap-2 mt-3">
+              <span className="text-[11px] px-2 py-1 rounded-full bg-muted border font-medium">{images.length} ছবি</span>
+              <span className="text-[11px] px-2 py-1 rounded-full bg-muted border font-medium">{videos.length} ভিডিও</span>
+              <span className="text-[11px] px-2 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-medium">{notes.length} নোট</span>
+            </div>
+          </DialogHeader>
+          <div className="px-6 py-5 space-y-7">
             {notes.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
+              <div className="space-y-3">
+                <h4 className="font-semibold text-sm flex items-center gap-2">
+                  <span className="inline-block w-1 h-5 bg-amber-500 rounded-full" />
+                  <StickyNote className="h-4 w-4 text-amber-600" /> নোট ({notes.length})
+                </h4>
                 <div className="space-y-2">
                   {notes.map((n: any) => (
-                    <div key={n.id} className="relative p-3 pr-12 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg">
+                    <div key={n.id} className="relative p-3 pr-12 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-500/30 rounded-xl">
                       <Button size="icon" variant="ghost" className="absolute top-1.5 right-1.5 h-7 w-7"
                         onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
                         title="কপি"><Copy className="h-3.5 w-3.5" /></Button>
-                      <p className="text-sm whitespace-pre-wrap">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
+                      <p className="text-sm whitespace-pre-wrap leading-relaxed">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
                   ))}
@@ -231,11 +247,14 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
               </div>
             )}
             {(images.length > 0 || videos.length > 0) && (
-              <div className="space-y-2">
-                <h4 className="font-semibold text-sm">মিডিয়া ({images.length + videos.length})</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="space-y-3">
+                <h4 className="font-semibold text-sm flex items-center gap-2">
+                  <span className="inline-block w-1 h-5 bg-primary rounded-full" />
+                  মিডিয়া ({images.length + videos.length})
+                </h4>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {images.map((img: any, idx: number) => (
-                    <div key={img.id} className="relative group h-44 rounded-lg overflow-hidden border bg-muted/30">
+                    <div key={img.id} className="relative group h-44 rounded-xl overflow-hidden border bg-muted/30 shadow-sm">
                       <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && setLightbox({ urls: resolvedImageUrls, idx })} />
                       {resolvedImageUrls[idx] && (
                         <Button size="icon" variant="secondary" className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])}>
@@ -258,6 +277,37 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
     </>
   );
 }
+
+// Reusable section wrapper for visual consistency
+function SectionShell({ icon: Icon, title, count, accent = "primary", right, children, tone = "card" }: {
+  icon: any; title: string; count?: number; accent?: "primary" | "amber" | "emerald";
+  right?: React.ReactNode; children: React.ReactNode; tone?: "card" | "amber";
+}) {
+  const accentBg = accent === "amber" ? "bg-amber-500" : accent === "emerald" ? "bg-emerald-500" : "bg-primary";
+  const accentText = accent === "amber" ? "text-amber-600" : accent === "emerald" ? "text-emerald-600" : "text-primary";
+  const toneClass = tone === "amber"
+    ? "bg-amber-50/40 dark:bg-amber-950/10 border-amber-500/30"
+    : "bg-card border-border/60";
+  return (
+    <section className={`${toneClass} border rounded-2xl p-5 sm:p-6 shadow-sm`}>
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-4 pb-3 border-b border-border/40">
+        <h2 className="font-bold text-base sm:text-lg flex items-center gap-2.5">
+          <span className={`inline-block w-1 h-6 ${accentBg} rounded-full`} />
+          <Icon className={`h-4 w-4 ${accentText}`} />
+          <span>{title}</span>
+          {typeof count === "number" && (
+            <span className="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+              {count}
+            </span>
+          )}
+        </h2>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 
 const ProductDetailPage = () => {
   const { productSlug } = useParams();
