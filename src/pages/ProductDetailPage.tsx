@@ -154,7 +154,7 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
   });
   const { data: notes = [] } = useQuery({
     queryKey: ["pd-vendor-notes", vendor.id],
-    queryFn: async () => (await supabase.from("vendor_notes").select("*").eq("vendor_entry_id", vendor.id).order("created_at", { ascending: false })).data || [],
+    queryFn: async () => (await supabase.from("vendor_notes").select("*").eq("vendor_entry_id", vendor.id).order("created_at", { ascending: true })).data || [],
   });
 
   // Resolve all vendor image signed URLs for lightbox
