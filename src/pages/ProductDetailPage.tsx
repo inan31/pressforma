@@ -211,34 +211,36 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
   return (
     <>
       <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto p-0">
-          <DialogHeader className="px-6 pt-6 pb-4 border-b bg-gradient-to-br from-primary/5 via-background to-background">
-            <DialogTitle className="text-xl font-bold flex items-center gap-2">
-              <span className="inline-block w-1.5 h-6 bg-primary rounded-full" />
-              {vendor.vendor_name || "Vendor"}
+        <DialogContent className="max-w-5xl w-[calc(100vw-1rem)] sm:w-auto max-h-[92vh] overflow-y-auto overscroll-contain p-0 border-2 border-slate-300 dark:border-slate-700">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b-2 border-slate-300 dark:border-slate-700 bg-card">
+            <DialogTitle className="text-lg sm:text-xl font-bold flex items-center gap-2 min-w-0">
+              <span className="inline-block w-1.5 h-6 bg-primary rounded-full shrink-0" />
+              <span className="truncate">{vendor.vendor_name || "Vendor"}</span>
             </DialogTitle>
             {vendor.description && (
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-1 leading-relaxed">{vendor.description}</p>
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-2 leading-relaxed">{vendor.description}</p>
             )}
             <div className="flex flex-wrap gap-2 mt-3">
-              <span className="text-[11px] px-2 py-1 rounded-full bg-muted border font-medium">{images.length} ছবি</span>
-              <span className="text-[11px] px-2 py-1 rounded-full bg-muted border font-medium">{videos.length} ভিডিও</span>
-              <span className="text-[11px] px-2 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-medium">{notes.length} নোট</span>
+              <span className="text-[11px] px-2.5 py-1 rounded-md bg-background border-2 border-slate-300 dark:border-slate-700 font-semibold">{images.length} ছবি</span>
+              <span className="text-[11px] px-2.5 py-1 rounded-md bg-background border-2 border-slate-300 dark:border-slate-700 font-semibold">{videos.length} ভিডিও</span>
+              <span className="text-[11px] px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 border-2 border-amber-400 font-semibold">{notes.length} নোট</span>
             </div>
           </DialogHeader>
-          <div className="px-6 py-5 space-y-7">
+          <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
             {notes.length > 0 && (
-              <div className="space-y-3">
-                <h4 className="font-semibold text-sm flex items-center gap-2">
-                  <span className="inline-block w-1 h-5 bg-amber-500 rounded-full" />
-                  <StickyNote className="h-4 w-4 text-amber-600" /> নোট ({notes.length})
-                </h4>
-                <div className="space-y-2">
+              <div className="border-2 border-amber-400/60 rounded-xl overflow-hidden">
+                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center gap-2.5">
+                  <span className="inline-block w-1.5 h-5 bg-amber-500 rounded-full" />
+                  <StickyNote className="h-4 w-4 text-amber-600" />
+                  <h4 className="font-bold text-sm">নোট</h4>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-amber-400">{notes.length}</span>
+                </div>
+                <div className="p-3 sm:p-4 space-y-3 bg-amber-50/30 dark:bg-amber-950/10">
                   {notes.map((n: any) => (
-                    <div key={n.id} className="relative p-3 pr-12 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-500/30 rounded-xl">
-                      <Button size="icon" variant="ghost" className="absolute top-1.5 right-1.5 h-7 w-7"
+                    <div key={n.id} className="relative p-3 pr-14 bg-background border-2 border-amber-400/50 rounded-xl">
+                      <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
                         onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
-                        title="কপি"><Copy className="h-3.5 w-3.5" /></Button>
+                        title="কপি"><Copy className="h-4 w-4" /></Button>
                       <p className="text-sm whitespace-pre-wrap leading-relaxed">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
@@ -247,17 +249,19 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
               </div>
             )}
             {(images.length > 0 || videos.length > 0) && (
-              <div className="space-y-3">
-                <h4 className="font-semibold text-sm flex items-center gap-2">
-                  <span className="inline-block w-1 h-5 bg-primary rounded-full" />
-                  মিডিয়া ({images.length + videos.length})
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+                <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5">
+                  <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
+                  <ImageIc className="h-4 w-4 text-sky-600" />
+                  <h4 className="font-bold text-sm">মিডিয়া</h4>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
+                </div>
+                <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   {images.map((img: any, idx: number) => (
-                    <div key={img.id} className="relative group h-44 rounded-xl overflow-hidden border bg-muted/30 shadow-sm">
+                    <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 bg-muted/30 shadow-sm">
                       <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && setLightbox({ urls: resolvedImageUrls, idx })} />
                       {resolvedImageUrls[idx] && (
-                        <Button size="icon" variant="secondary" className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])}>
+                        <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 shadow touch-manipulation" onClick={() => downloadFiles([resolvedImageUrls[idx]])}>
                           <Download className="h-3.5 w-3.5" />
                         </Button>
                       )}
