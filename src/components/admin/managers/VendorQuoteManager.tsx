@@ -245,18 +245,21 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
-              <Button size="sm" variant="outline" onClick={addNote} disabled={addingNote}>
-                {addingNote ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />}নতুন নোট
+              <Button size="sm" variant="outline" onClick={addNoteDraft}>
+                <Plus className="h-4 w-4 mr-1" />নতুন নোট
               </Button>
             </div>
-            {notes.length === 0 ? (
+            {(notes.length + noteDrafts.length) === 0 ? (
               <p className="text-xs text-muted-foreground">কোনো নোট নেই।</p>
             ) : (
               <div className="space-y-2">
-                {notes.map((n: any) => <NoteRow key={n.id} note={n} onChanged={refresh} />)}
+                {[...notes, ...noteDrafts].map((n: any) => (
+                  <NoteRow key={n.id} note={n} vendorId={vendor.id} onRemoveDraft={removeNoteDraft} onChanged={refresh} />
+                ))}
               </div>
             )}
           </div>
+
 
           {/* Media */}
           <div className="space-y-2 border-t pt-4">
