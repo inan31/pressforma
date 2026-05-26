@@ -1,0 +1,1 @@
+ALTER TABLE public.product_internal_notes ADD CONSTRAINT product_internal_notes_product_id_unique UNIQUE (product_id);

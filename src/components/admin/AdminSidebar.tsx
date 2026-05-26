@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Layers, Settings, ChevronLeft, ChevronRight } from "lucide-react";
+import { Layers, Settings, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const menuItems = [
   { id: "categories", label: "প্রোডাক্ট ও ক্যাটাগরি", icon: Layers, path: "/admin/categories" },
+  { id: "users", label: "ইউজার ম্যানেজমেন্ট", icon: Users, path: "/admin/users" },
   { id: "settings", label: "সেটিংস", icon: Settings, path: "/admin/settings" },
 ];
 

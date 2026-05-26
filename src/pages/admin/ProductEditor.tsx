@@ -13,6 +13,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Save, Loader2, Plus, Trash2, Star } from "lucide-react";
 import { toast } from "sonner";
 import ImageUploader from "@/components/admin/ImageUploader";
+import VideoManager from "@/components/admin/managers/VideoManager";
+import SourceFileManager from "@/components/admin/managers/SourceFileManager";
+import PricingSlabManager from "@/components/admin/managers/PricingSlabManager";
+import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
+import SpecManager from "@/components/admin/managers/SpecManager";
+import NotesManager from "@/components/admin/managers/NotesManager";
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -217,10 +223,16 @@ export default function ProductEditor() {
       </div>
 
       <Tabs defaultValue="general" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="general">মূল তথ্য</TabsTrigger>
           <TabsTrigger value="pricing">মূল্য</TabsTrigger>
+          <TabsTrigger value="slabs" disabled={!id}>Slabs</TabsTrigger>
           <TabsTrigger value="images">ইমেজ ({images.length})</TabsTrigger>
+          <TabsTrigger value="videos" disabled={!id}>ভিডিও</TabsTrigger>
+          <TabsTrigger value="files" disabled={!id}>Source Files</TabsTrigger>
+          <TabsTrigger value="vendors" disabled={!id}>Vendor Quotes</TabsTrigger>
+          <TabsTrigger value="specs" disabled={!id}>Specs</TabsTrigger>
+          <TabsTrigger value="notes" disabled={!id}>নোট</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -391,6 +403,13 @@ export default function ProductEditor() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="slabs"><Card><CardHeader><CardTitle>Quantity Slabs</CardTitle></CardHeader><CardContent><PricingSlabManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="videos"><Card><CardHeader><CardTitle>ভিডিও</CardTitle></CardHeader><CardContent><VideoManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="files"><Card><CardHeader><CardTitle>Source Files (PSD/AI/PDF/Drive)</CardTitle></CardHeader><CardContent><SourceFileManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="vendors"><Card><CardHeader><CardTitle>Vendor Pricing Log</CardTitle></CardHeader><CardContent><VendorQuoteManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="specs"><Card><CardHeader><CardTitle>Specifications</CardTitle></CardHeader><CardContent><SpecManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="notes"><Card><CardHeader><CardTitle>অভ্যন্তরীণ নোট</CardTitle></CardHeader><CardContent><NotesManager productId={id} /></CardContent></Card></TabsContent>
       </Tabs>
     </div>
   );

@@ -1,135 +1,80 @@
-# Internal Product Intelligence Hub — Implementation Plan
+# Internal Product Hub — Remaining Work
 
-পুরো কাজটা **৬ phase**-এ ভাগ করব। প্রতিটা phase আলাদাভাবে test করা যাবে, এবং একটার উপর আরেকটা build হবে।
-
----
-
-## Phase 1: Cleanup (Public-facing সব সরানো)
-
-**লক্ষ্য:** Project থেকে সব public feature সরিয়ে clean foundation তৈরি।
-
-**Code সরাবো:**
-- Blog: `BlogPage`, `BlogPostPage`, পুরো `blog/` folder, `BlogAdminLayout`, `ArticlesManagement`, `ArticleEditor`, `BlogDashboard`, `BlogHubAdmin`, `ArticleImageUploader`
-- WhatsApp: `FloatingWhatsApp`, `CTABanner`, `BottomNavigation`-এর WA, ProductCard-এর WA button
-- Quotation: `QuotationsAdmin`, quotation form components
-- Reviews: `ProductReviewsTab`, `CustomerReviewsSection`, `ReviewsAdmin`, `useCustomerReviews`
-- Showcase: `CustomerShowcasesAdmin`, `OurCustomersPage`, `TrustedBySection`
-- Promotional: `PromoBannerCarousel`, `OffersTickerAdmin`, `PromoBannersAdmin`, news ticker
-- SEO infra: `usePrerenderReady`, JSON-LD, `generate-sitemap` edge function, `PageSeoAdmin`, og_image logic, heavy meta tags
-- FAQ: `FAQSection`, `FAQAdmin`, FAQ videos
-- Edge functions: `format-article-content`, `batch-humanize`, `generate-sitemap`
-- Footer: `ProfessionalFooter`, `WhyChooseUs`, `HowToOrderSteps`, `TrustBadgesBar`
-- Misc: `BottomNavigation` (mobile), `HeroBanner`, `ProductSearchBanner`
-
-**Database সরাবো (migration):**
-- Tables: `blog_posts`, `hubs`, `customer_reviews`, `product_reviews`, `customer_showcases`, `client_logos`, `faqs`, `faq_videos`, `news_ticker`, `promo_banners`, `featured_slides`, `page_seo`, `quotation_requests`
-- Buckets: `seo-images`, `article-images`, `review-images`, `quotation-files`, `customer-showcases`
-- Products column: `whatsapp_message_template`, `og_image`, `meta_*` fields, `is_featured_slide`, `is_popular`
-
-**রাখবো:** Design system (Hind Siliguri, color tokens), `products`, `product_categories`, `product_images`, `product_specifications`, `product_features`, `product_options`, `product_sections`, admin product editor + reordering, search page + URL filters, ProductCard layout, Supabase auth, `user_roles`, `profiles`, `site_settings`.
+বাকি কাজ ৩ ভাগে শেষ করব। Error গুলো প্রথম phase-এই ঠিক হয়ে যাবে।
 
 ---
 
-## Phase 2: Auth Wall (Login ছাড়া কেউ ঢুকতে পারবে না)
+## Phase A — Stale reference cleanup + runtime error fix
 
-- Public signup **disable** (`supabase--configure_auth`)
-- Existing `useAdminAuth` extend করে `staff` role যোগ
-- `app_role` enum-এ `staff` add (migration)
-- নতুন `RequireAuth` wrapper component — সব route এটার ভিতরে
-- Roles:
-  - **admin** (তুমি): সব edit/delete
-  - **staff** (3 employees): view + download, edit/delete নাই
-- Login page redesign: internal tool look, "Sun Printing — Internal Hub" branding
-- Routes restructure: সব `/` route auth-gated, only `/login` public
-- Admin route `/badmin` → `/admin` (আর hidden রাখার দরকার নেই, যেহেতু সব behind auth)
+Network logs দেখাচ্ছে এখনো কিছু hook/component delete হওয়া table call করছে (`client_logos`, `customer_reviews`, `faq_videos`, `news_ticker`, `promo_banners`, `faqs`, `page_seo`) আর `products.is_featured_slide` column চাইছে। এগুলো খুঁজে remove করব।
 
----
+The `useContext` null error LoginPage-এ — actual code ঠিক আছে (useNavigate BrowserRouter-এর ভিতরে), এটা মূলত Vite-এর stale dep cache deleted file গুলোর কারণে। Stale imports clean হলে restart-এ চলে যাবে।
 
-## Phase 3: Database Schema for Detail Page
-
-নতুন tables (migration with RLS — admin all access, staff read-only):
-
-```
-product_videos (id, product_id, url, type [youtube/vimeo/mp4], caption, sort_order)
-product_source_files (id, product_id, file_type [AI/PSD/EPS/PS/OTHER],
-                      storage_type [upload/drive], url, label, file_size, sort_order)
-vendor_quotes (id, product_id, screenshot_url, caption, created_at)
-product_pricing_slabs (id, product_id, min_qty, max_qty, price, unit, sort_order)
-product_internal_notes (id, product_id, content, updated_by, updated_at) -- unique on product_id
-```
-
-`products` table-এ columns add:
-- `my_price_min` (numeric), `my_price_max` (numeric), `my_price_unit` (text)
-
-নতুন private storage buckets + RLS:
-- `product-source-files` (private, only authenticated)
-- `vendor-screenshots` (private, only authenticated)
-- `product-videos` (private, only authenticated, for mp4 uploads)
+Cleanup tasks:
+- `rg` দিয়ে খুঁজে বের করব যেসব file এখনো deleted table/hook reference করছে (`useClientLogos`, `useCustomerReviews`, `useNewsTicker`, `usePromoBanners`, `useFaqs`, `usePageSeo`, `is_featured_slide`, `og_image`, `meta_title`, `meta_description`, `whatsapp_message_template`)।
+- প্রতিটা file থেকে dead reference সরিয়ে দেব বা file টাই delete করব যদি পুরোটাই dead হয়।
+- `useProducts.ts` থেকে `is_featured_slide` filter সরাব।
+- `index.html` থেকে SEO bloat (multiple meta tags, JSON-LD, sitemap link, prerender script) সরিয়ে minimal internal-tool head রাখব।
+- Dev server restart → useContext error চলে যাবে।
 
 ---
 
-## Phase 4: Full Product Detail Page (Modal-এর replacement)
+## Phase B — Phase 4 detail page + Phase 5 admin extensions
 
-`ProductModal` সরিয়ে full page `/product/:slug` route। Sections:
+### B1. Products list page in admin
 
-1. **Header:** name (Bn + En), category breadcrumb, edit button (admin only)
-2. **Image gallery:**
-   - Grid view, প্রতিটা image-এ checkbox + download icon
-   - "Select All" + "Download Selected" (browser একসাথে multi-file download, ZIP না — sequential anchor click trick)
-3. **Video section:** YouTube/Vimeo embed render, অথবা mp4 upload preview
-4. **Source files:** small file = direct upload, বড় file = Drive link + label, file type badge (AI/PSD/EPS/PS)
-5. **My Pricing:** range + unit + optional quantity slabs
-6. **Vendor Pricing Log:** screenshot grid + caption (freeform), timestamped, edit/delete, newest first
-7. **Specifications:** existing `product_specifications` table reuse
-8. **Internal notes:** free-form rich text (Textarea, auto-save)
+`/admin/products` — searchable table (name, category, SKU, my_price range, edit/delete buttons), "+ New Product" button → `/admin/products/new`. AdminSidebar-এ link যোগ করব।
 
-**Card click behavior:** modal না খুলে `/product/:slug` route এ navigate। নতুন tab-এ ও কাজ করবে।
+### B2. Product Detail page — full sections
 
----
+`ProductDetailPage.tsx` এখন শুধু image grid দেখায়। নিচের section গুলো add করব (read-only for staff, edit button only for admin):
 
-## Phase 5: Admin Extensions
+1. **Images** — already exists, just polish
+2. **Videos** (`product_videos`) — YouTube embed (iframe with extracted video ID) বা uploaded mp4 (`<video>` tag)
+3. **Source files** (`product_source_files`) — list with icon by `file_type` badge (PSD/AI/PDF/CDR/OTHER), label, file size, download button. `storage_type='upload'` → direct signed URL; `storage_type='drive'` → external link icon
+4. **My Pricing** — `my_price_min` – `my_price_max` `my_price_unit` + slabs table (`product_pricing_slabs`: min_qty–max_qty → price/unit)
+5. **Vendor Pricing Log** (`vendor_quotes`) — screenshot grid (signed URLs from `vendor-screenshots` bucket), caption, timestamp, newest first
+6. **Specifications** — already in DB, just render as 2-col table (Bn + En)
+7. **Internal Notes** (`product_internal_notes`) — free-form rich text (textarea with `whitespace-pre-wrap`), shows `updated_at` + updater email
 
-Product editor-এ tabs add করে নতুন sections-এর CRUD:
-- Videos tab (add/edit/reorder/delete)
-- Source files tab (upload OR Drive link)
-- Vendor quotes tab (screenshot + caption)
-- Pricing tab (my price + slabs)
-- Internal notes tab
+### B3. ProductEditor — new tabs
 
-নতুন route `/admin/users`:
-- Email দিয়ে staff invite (Supabase Admin API via edge function with service role)
-- Role assign/revoke
-- শুধু admin access
+ProductEditor-এ Tabs add করব: **Basic | Images | Videos | Source Files | Pricing Slabs | Vendor Quotes | Specs | Notes**
 
-Cleanup: Blog admin sidebar items সরানো, admin sidebar redesign — Products / Categories / Users শুধু।
+প্রতিটা tab-এর জন্য reusable manager component:
+- `VideoManager` — Add/Edit/Delete rows (url, type select [youtube/mp4], caption); mp4 upload → `product-videos` bucket
+- `SourceFileManager` — Two modes: **Upload** (file → `product-source-files` bucket, auto-detect file_type from extension, 20MB soft warning, 50MB hard limit) or **Drive link** (URL + label + manual file_type select)
+- `PricingSlabManager` — table editor (min_qty, max_qty, price, unit)
+- `VendorQuoteManager` — screenshot upload (paste-from-clipboard supported) + caption; show grid, delete button per item
+- `SpecManager` — already partial, ensure spec_name_bn + spec_value_bn editable
+- `NotesManager` — single textarea, auto-save on blur, upsert on `product_id`
 
----
+### B4. User management note
 
-## Phase 6: Polish & Quality
-
-- Desktop-first layout for detail page (sidebar + main content split)
-- Mobile responsive fallback (stacked)
-- Loading states, error boundaries
-- "Quick share" feature stub রাখব (future expansion — temporary public link generation)
-- Final cleanup: unused imports, dead code, types
-- Empty state designs for fresh products
+Staff invite manually backend-এ — admin sidebar-এ একটা static info card add করব ("নতুন user যোগ করতে Lovable Cloud → Users-এ যান, তারপর `user_roles` table-এ `admin` বা `staff` role insert করুন")। কোনো UI/edge function না।
 
 ---
 
-## Technical Notes
+## Phase C — Polish
 
-- **Multi-file download trick:** loop over selected URLs, create temporary `<a download>` element per file, click sequentially with small delay। Browser prompt আসতে পারে — first time "Allow multiple downloads" select করতে হবে।
-- **Source file upload limit:** Supabase storage default 50MB; UI-তে 20MB warning + Drive link fallback suggest।
-- **Auth role check:** existing `has_role(uuid, app_role)` security definer function reuse, RLS policies-এ `staff` কে SELECT, `admin` কে ALL access।
-- **Routes:** React Router v6, all routes wrapped in `<RequireAuth>` except `/login`।
-- **Drive link validation:** simple regex check for `drive.google.com` prefix, no API integration।
+- AppHeader: search bar + category dropdown + user menu (logout, current email shown)
+- Index dashboard: category grid + recent products + quick stats (total products, total categories)
+- ProductCard: show `my_price_min–max` range (admin/staff only, internal pricing badge)
+- Loading skeletons for all data fetches
+- Empty states (no products yet → "Add your first product" CTA)
+- Mobile responsive sweep (header collapse, sidebar drawer, detail page sections stack)
+- Final dead-code sweep
 
 ---
 
-## প্রশ্ন approval-এর আগে
+## Technical notes
 
-1. **Existing data:** এই Printingsun project-এর সব products, categories, images — Phase 1 cleanup-এর সময় কি **রেখে দিব** (যাতে তুমি পরে edit করে internal hub-এর data বানাবে), নাকি সব **wipe করে clean start** করব?
-2. **`/badmin` route:** auth-এর পর-ও কি hidden রাখতে চাও, নাকি `/admin` করে দিব?
-3. **Staff invite:** নতুন user invite Supabase Auth Admin API লাগবে — edge function বানাব service role দিয়ে। OK?
+- **Signed URLs**: private buckets → `supabase.storage.from(bucket).createSignedUrl(path, 3600)` for vendor screenshots, source files, videos. Cache via React Query.
+- **File type detection**: extension regex (`.psd|.ai|.pdf|.cdr|.eps|.svg`) → enum badge.
+- **YouTube ID extract**: regex on `youtube.com/watch?v=` and `youtu.be/`.
+- **Notes upsert**: `.upsert({ product_id, content, updated_by }, { onConflict: 'product_id' })` — need unique constraint on `product_id`; add it via migration if not present.
+- **Multi-image download**: existing `downloadFiles` sequential fetch-blob trick already works.
+- **Role check**: reuse `useAuth().isAdmin` for edit buttons; everyone authenticated can view+download.
+- **No phase split beyond this** — A → B → C sequential, single conversation.
 
-Approve করলে Phase 1 দিয়ে শুরু করব।
+কাজ শুরু করব Phase A দিয়ে (cleanup + error fix), তারপর B, তারপর C। কোনো clarifying question নাই — approve করলেই start.
