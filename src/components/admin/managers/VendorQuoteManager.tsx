@@ -137,6 +137,7 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
 function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: () => void; onChanged: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState(vendor.vendor_name || "");
+  const [description, setDescription] = useState(vendor.description || "");
   const [savingName, setSavingName] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState<any[]>([]);
@@ -163,10 +164,11 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
 
   const saveName = async () => {
     setSavingName(true);
-    const { error } = await supabase.from("vendor_entries").update({ vendor_name: name || null, updated_at: new Date().toISOString() }).eq("id", vendor.id);
+    const { error } = await supabase.from("vendor_entries").update({ vendor_name: name || null, description: description || null, updated_at: new Date().toISOString() }).eq("id", vendor.id);
     setSavingName(false);
     if (error) toast.error(error.message); else { toast.success("সেভ"); onChanged(); }
   };
+
 
   const uploadFiles = async (files: File[]) => {
     if (!files.length) return;
@@ -243,16 +245,23 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-5">
-          {/* Vendor name */}
-          <div className="flex gap-2 items-end">
-            <div className="flex-1">
+          {/* Vendor name + description */}
+          <div className="space-y-2 p-3 rounded-lg border bg-muted/20">
+            <div>
               <label className="text-xs font-medium">Vendor Name</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="vendor নাম" />
             </div>
-            <Button size="sm" onClick={saveName} disabled={savingName}>
-              {savingName ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}সেভ
-            </Button>
+            <div>
+              <label className="text-xs font-medium">Description (product page এ দেখা যাবে)</label>
+              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="যেমন: যোগাযোগ, ঠিকানা, মূল্য overview..." className="text-sm" />
+            </div>
+            <div className="flex justify-end">
+              <Button size="sm" onClick={saveName} disabled={savingName}>
+                {savingName ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}সেভ
+              </Button>
+            </div>
           </div>
+
 
           {/* Notes */}
           <div className="space-y-2">

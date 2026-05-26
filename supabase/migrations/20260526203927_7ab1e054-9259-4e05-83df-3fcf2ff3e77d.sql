@@ -1,0 +1,1 @@
+ALTER TABLE public.vendor_entries ADD COLUMN IF NOT EXISTS description text;
