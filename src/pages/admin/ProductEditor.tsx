@@ -343,16 +343,51 @@ export default function ProductEditor() {
         <TabsContent value="images">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <CardTitle>ইমেজ</CardTitle>
-                <Button
-                  size="sm"
-                  onClick={() => setImages((prev) => [...prev, { image_url: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
-                >
-                  <Plus className="h-4 w-4 mr-1" /> ইমেজ যোগ
-                </Button>
+                <div className="flex gap-2">
+                  <label className="inline-flex">
+                    <Button asChild size="sm" variant="outline">
+                      <span className="cursor-pointer">
+                        <Plus className="h-4 w-4 mr-1" /> একাধিক আপলোড
+                      </span>
+                    </Button>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const list = Array.from(e.target.files || []);
+                        if (!list.length) return;
+                        const startLen = images.length;
+                        const newImgs: ImageItem[] = [];
+                        for (const file of list) {
+                          const ext = file.name.split(".").pop() || "jpg";
+                          const path = `products/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+                          const { error } = await supabase.storage.from("product-images").upload(path, file);
+                          if (error) { toast.error(error.message); continue; }
+                          const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+                          newImgs.push({ image_url: data.publicUrl, alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
+                        }
+                        if (newImgs.length) {
+                          setImages((prev) => [...prev, ...newImgs]);
+                          toast.success(`${newImgs.length} টি ইমেজ যোগ হয়েছে`);
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    onClick={() => setImages((prev) => [...prev, { image_url: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> একটা যোগ
+                  </Button>
+                </div>
               </div>
             </CardHeader>
+
             <CardContent className="space-y-4">
               {images.length === 0 && <p className="text-muted-foreground text-sm">কোনো ইমেজ নেই।</p>}
               {images.map((img, idx) => (
