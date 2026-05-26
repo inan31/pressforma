@@ -9,7 +9,10 @@ interface ProductCardProps {
 }
 
 const ProductCard = ({ product }: ProductCardProps) => {
-  const primaryImage = product.product_images?.find((i) => i.is_primary) || product.product_images?.[0];
+  const sortedImages = [...(product.product_images || [])].sort(
+    (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+  );
+  const primaryImage = sortedImages[0];
   const productUrl = `/product/${product.slug || product.id}`;
 
   const priceDisplay = product.price_text
