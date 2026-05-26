@@ -23,6 +23,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    let currentUserId: string | null = null;
+
     // Set up auth state listener FIRST
     const {
       data: { subscription },
@@ -30,13 +32,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
 
-      if (session?.user) {
+      const newUserId = session?.user?.id ?? null;
+
+      // Only re-check role when the actual user changes (not on TOKEN_REFRESHED / focus events)
+      if (newUserId && newUserId !== currentUserId) {
+        currentUserId = newUserId;
         setIsRoleLoading(true);
-        // Defer admin check with setTimeout to prevent deadlock
         setTimeout(() => {
-          void checkAdminRole(session.user.id).finally(() => setIsRoleLoading(false));
+          void checkAdminRole(newUserId).finally(() => setIsRoleLoading(false));
         }, 0);
-      } else {
+      } else if (!newUserId && currentUserId) {
+        currentUserId = null;
         setIsAdmin(false);
         setIsRoleLoading(false);
       }
@@ -50,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
 
         if (session?.user) {
+          currentUserId = session.user.id;
           setIsRoleLoading(true);
           await checkAdminRole(session.user.id);
           setIsRoleLoading(false);
