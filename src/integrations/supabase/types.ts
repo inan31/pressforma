@@ -146,6 +146,41 @@ export type Database = {
           },
         ]
       }
+      product_internal_notes: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          id: string
+          product_id: string
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          product_id: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          id?: string
+          product_id?: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_internal_notes_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_options: {
         Row: {
           created_at: string | null
@@ -187,6 +222,47 @@ export type Database = {
           },
         ]
       }
+      product_pricing_slabs: {
+        Row: {
+          created_at: string | null
+          id: string
+          max_qty: number | null
+          min_qty: number
+          price: number
+          product_id: string
+          sort_order: number | null
+          unit: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          max_qty?: number | null
+          min_qty: number
+          price: number
+          product_id: string
+          sort_order?: number | null
+          unit?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          max_qty?: number | null
+          min_qty?: number
+          price?: number
+          product_id?: string
+          sort_order?: number | null
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_pricing_slabs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_sections: {
         Row: {
           blocks: Json | null
@@ -218,6 +294,50 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "product_sections_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_source_files: {
+        Row: {
+          created_at: string | null
+          file_size: number | null
+          file_type: string
+          id: string
+          label: string | null
+          product_id: string
+          sort_order: number | null
+          storage_type: string
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          file_size?: number | null
+          file_type?: string
+          id?: string
+          label?: string | null
+          product_id: string
+          sort_order?: number | null
+          storage_type?: string
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          file_size?: number | null
+          file_type?: string
+          id?: string
+          label?: string | null
+          product_id?: string
+          sort_order?: number | null
+          storage_type?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_source_files_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
@@ -266,6 +386,44 @@ export type Database = {
           },
         ]
       }
+      product_videos: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          id: string
+          product_id: string
+          sort_order: number | null
+          url: string
+          video_type: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          product_id: string
+          sort_order?: number | null
+          url: string
+          video_type?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          product_id?: string
+          sort_order?: number | null
+          url?: string
+          video_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_videos_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category_id: string | null
@@ -281,6 +439,9 @@ export type Database = {
           is_new: boolean | null
           moq: string | null
           moq_bn: string | null
+          my_price_max: number | null
+          my_price_min: number | null
+          my_price_unit: string | null
           name: string
           name_bn: string
           original_price_text: string | null
@@ -312,6 +473,9 @@ export type Database = {
           is_new?: boolean | null
           moq?: string | null
           moq_bn?: string | null
+          my_price_max?: number | null
+          my_price_min?: number | null
+          my_price_unit?: string | null
           name: string
           name_bn: string
           original_price_text?: string | null
@@ -343,6 +507,9 @@ export type Database = {
           is_new?: boolean | null
           moq?: string | null
           moq_bn?: string | null
+          my_price_max?: number | null
+          my_price_min?: number | null
+          my_price_unit?: string | null
           name?: string
           name_bn?: string
           original_price_text?: string | null
@@ -442,6 +609,38 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_quotes: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          id: string
+          product_id: string
+          screenshot_url: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          product_id: string
+          screenshot_url: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          product_id?: string
+          screenshot_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_quotes_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -456,7 +655,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "staff"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -584,7 +783,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "staff"],
     },
   },
 } as const
