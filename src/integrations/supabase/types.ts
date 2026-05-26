@@ -389,8 +389,6 @@ export type Database = {
           created_at: string | null
           delivery_info: string | null
           delivery_info_bn: string | null
-          description: string | null
-          description_bn: string | null
           id: string
           is_active: boolean | null
           is_featured: boolean | null
@@ -400,8 +398,6 @@ export type Database = {
           name: string
           name_bn: string
           price_text: string | null
-          short_description: string | null
-          short_description_bn: string | null
           sku: string | null
           slug: string | null
           sort_order: number | null
@@ -415,8 +411,6 @@ export type Database = {
           created_at?: string | null
           delivery_info?: string | null
           delivery_info_bn?: string | null
-          description?: string | null
-          description_bn?: string | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
@@ -426,8 +420,6 @@ export type Database = {
           name: string
           name_bn: string
           price_text?: string | null
-          short_description?: string | null
-          short_description_bn?: string | null
           sku?: string | null
           slug?: string | null
           sort_order?: number | null
@@ -441,8 +433,6 @@ export type Database = {
           created_at?: string | null
           delivery_info?: string | null
           delivery_info_bn?: string | null
-          description?: string | null
-          description_bn?: string | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
@@ -452,8 +442,6 @@ export type Database = {
           name?: string
           name_bn?: string
           price_text?: string | null
-          short_description?: string | null
-          short_description_bn?: string | null
           sku?: string | null
           slug?: string | null
           sort_order?: number | null
@@ -548,7 +536,6 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          notes: string | null
           product_id: string
           updated_at: string
           vendor_name: string | null
@@ -556,7 +543,6 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
-          notes?: string | null
           product_id: string
           updated_at?: string
           vendor_name?: string | null
@@ -564,10 +550,33 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          notes?: string | null
           product_id?: string
           updated_at?: string
           vendor_name?: string | null
+        }
+        Relationships: []
+      }
+      vendor_notes: {
+        Row: {
+          content: string | null
+          created_at: string
+          id: string
+          updated_at: string
+          vendor_entry_id: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          vendor_entry_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          vendor_entry_id?: string
         }
         Relationships: []
       }
@@ -602,6 +611,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      vendor_quote_videos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          sort_order: number | null
+          url: string
+          vendor_entry_id: string
+          video_type: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          sort_order?: number | null
+          url: string
+          vendor_entry_id: string
+          video_type?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          sort_order?: number | null
+          url?: string
+          vendor_entry_id?: string
+          video_type?: string
+        }
+        Relationships: []
       }
     }
     Views: {

@@ -32,10 +32,6 @@ export interface Product {
   name: string;
   name_bn: string;
   slug: string | null;
-  description: string | null;
-  description_bn: string | null;
-  short_description: string | null;
-  short_description_bn: string | null;
   price_text: string | null;
   is_new: boolean | null;
   unit: string | null;

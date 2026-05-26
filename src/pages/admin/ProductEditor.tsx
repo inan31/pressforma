@@ -39,7 +39,6 @@ export default function ProductEditor() {
     name_bn: "",
     slug: "",
     category_id: "",
-    description_bn: "",
     moq_bn: "",
     sku: "",
     is_active: true,
@@ -88,7 +87,6 @@ export default function ProductEditor() {
         name_bn: existing.name_bn || "",
         slug: existing.slug || "",
         category_id: existing.category_id || "",
-        description_bn: existing.description_bn || "",
         moq_bn: existing.moq_bn || "",
         sku: existing.sku || "",
         is_active: existing.is_active ?? true,
@@ -141,7 +139,6 @@ export default function ProductEditor() {
         name_bn: form.name_bn,
         slug: form.slug || slugify(form.name),
         category_id: form.category_id || null,
-        description_bn: form.description_bn || null,
         moq_bn: form.moq_bn || null,
         sku: form.sku || null,
         is_active: form.is_active,
@@ -268,10 +265,6 @@ export default function ProductEditor() {
                     ])}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>বিবরণ</Label>
-                <Textarea value={form.description_bn} onChange={(e) => update("description_bn", e.target.value)} rows={6} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

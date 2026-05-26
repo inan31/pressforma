@@ -7,9 +7,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, Film, ImageIcon } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { ensureTaka } from "@/utils/priceUtils";
+import ImageLightbox from "@/components/ui/image-lightbox";
 
 const downloadFiles = async (urls: string[]) => {
   for (const url of urls) {
@@ -19,7 +20,7 @@ const downloadFiles = async (urls: string[]) => {
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = url.split("/").pop()?.split("?")[0] || "image";
+      a.download = url.split("/").pop()?.split("?")[0] || "file";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -29,10 +30,8 @@ const downloadFiles = async (urls: string[]) => {
   }
 };
 
-const ytId = (url: string) => {
-  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);
-  return m?.[1];
-};
+const ytId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
+const ytThumb = (url: string) => { const id = ytId(url); return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null; };
 
 const useSigned = (bucket: string, path: string | undefined) =>
   useQuery({
@@ -42,37 +41,30 @@ const useSigned = (bucket: string, path: string | undefined) =>
     staleTime: 1000 * 60 * 50,
   });
 
-const VendorThumb = ({ path }: { path: string }) => {
+const VendorImg = ({ path, onClick }: { path: string; onClick?: () => void }) => {
   const { data: url } = useSigned("vendor-screenshots", path);
-  return url ? <img src={url} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-muted animate-pulse" />;
+  return url ? <img src={url} className="w-full h-full object-cover cursor-pointer" onClick={onClick} alt="" /> : <div className="w-full h-full bg-muted animate-pulse" />;
 };
 
-const VendorFullImg = ({ path }: { path: string }) => {
-  const { data: url } = useSigned("vendor-screenshots", path);
-  const dl = async () => {
-    if (!url) return;
-    await downloadFiles([url]);
-  };
+const VendorVideoCard = ({ v }: { v: any }) => {
+  const isUpload = v.video_type === "mp4";
+  const { data: signed } = useSigned("vendor-screenshots", isUpload ? v.url : undefined);
   return (
-    <div className="relative group">
-      {url ? <img src={url} className="w-full h-48 object-cover rounded" alt="" /> : <div className="w-full h-48 bg-muted animate-pulse rounded" />}
-      {url && (
-        <Button size="icon" variant="secondary" className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 shadow" onClick={dl}>
+    <div className="rounded-lg overflow-hidden border bg-black relative group">
+      {v.video_type === "youtube" ? (
+        ytId(v.url) ? <iframe className="w-full aspect-video" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen /> : <div className="p-2 text-xs text-white">{v.url}</div>
+      ) : signed ? (
+        <video controls src={signed} className="w-full aspect-video bg-black" />
+      ) : (
+        <div className="w-full aspect-video bg-muted animate-pulse" />
+      )}
+      {isUpload && signed && (
+        <Button size="icon" variant="secondary" className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 transition shadow" onClick={() => downloadFiles([signed])}>
           <Download className="h-3.5 w-3.5" />
         </Button>
       )}
     </div>
   );
-};
-
-const VideoBlock = ({ v }: { v: any }) => {
-  const isUpload = v.video_type === "mp4";
-  const { data: signedUrl } = useSigned("product-videos", isUpload ? v.url : undefined);
-  if (v.video_type === "youtube") {
-    const id = ytId(v.url);
-    return id ? <iframe className="w-full aspect-video rounded-lg" src={`https://www.youtube.com/embed/${id}`} allowFullScreen /> : <a href={v.url} className="text-primary underline text-sm">{v.url}</a>;
-  }
-  return signedUrl ? <video controls src={signedUrl} className="w-full aspect-video rounded-lg bg-black" /> : <div className="w-full aspect-video bg-muted animate-pulse rounded-lg" />;
 };
 
 const SourceFileRow = ({ f }: { f: any }) => {
@@ -91,29 +83,139 @@ const SourceFileRow = ({ f }: { f: any }) => {
   );
 };
 
+// Video modal for product gallery
+function VideoModal({ video, onClose }: { video: any; onClose: () => void }) {
+  const isUpload = video.video_type === "mp4";
+  const { data: signed } = useSigned("product-videos", isUpload ? video.url : undefined);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-4xl p-2 bg-black border-0">
+        {video.video_type === "youtube" ? (
+          ytId(video.url) ? <iframe className="w-full aspect-video rounded" src={`https://www.youtube.com/embed/${ytId(video.url)}?autoplay=1`} allowFullScreen /> : <a href={video.url} className="text-white text-sm break-all p-4 block">{video.url}</a>
+        ) : signed ? (
+          <video controls autoPlay src={signed} className="w-full max-h-[80vh] bg-black rounded" />
+        ) : (
+          <div className="w-full aspect-video bg-muted animate-pulse rounded" />
+        )}
+        {isUpload && signed && (
+          <div className="flex justify-end pt-2">
+            <Button size="sm" variant="secondary" onClick={() => downloadFiles([signed])}>
+              <Download className="h-4 w-4 mr-1" /> ডাউনলোড
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Helper for product video tile thumbnail
+function ProductVideoTile({ v, onClick, selected, onToggleSelect }: { v: any; onClick: () => void; selected: boolean; onToggleSelect: () => void }) {
+  const { data: signed } = useSigned("product-videos", v.video_type === "mp4" ? v.url : undefined);
+  const thumb = v.video_type === "youtube" ? ytThumb(v.url) : null;
+  return (
+    <div className={`relative group border-2 rounded-lg overflow-hidden bg-black ${selected ? "border-primary" : "border-transparent"}`}>
+      <div className="w-full aspect-square cursor-pointer flex items-center justify-center" onClick={onClick}>
+        {thumb ? (
+          <img src={thumb} className="w-full h-full object-cover" alt="" />
+        ) : signed ? (
+          <video src={signed + "#t=0.5"} className="w-full h-full object-cover" muted preload="metadata" />
+        ) : (
+          <div className="w-full h-full bg-muted animate-pulse" />
+        )}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 transition">
+          <div className="w-12 h-12 rounded-full bg-white/95 flex items-center justify-center shadow-lg">
+            <Play className="h-6 w-6 text-black fill-black ml-0.5" />
+          </div>
+        </div>
+      </div>
+      {v.video_type === "mp4" && (
+        <div className="absolute top-2 left-2"><Checkbox checked={selected} onCheckedChange={onToggleSelect} className="bg-white/90" /></div>
+      )}
+      <span className="absolute bottom-2 left-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded uppercase font-mono">{v.video_type}</span>
+      {v.video_type === "mp4" && signed && (
+        <button onClick={(e) => { e.stopPropagation(); downloadFiles([signed]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+          <Download className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
-  const { data: images = [], isLoading } = useQuery({
+  const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
+  const { data: images = [] } = useQuery({
     queryKey: ["pd-vendor-images", vendor.id],
     queryFn: async () => (await supabase.from("vendor_quote_images").select("*").eq("vendor_entry_id", vendor.id).order("sort_order")).data || [],
   });
+  const { data: videos = [] } = useQuery({
+    queryKey: ["pd-vendor-videos", vendor.id],
+    queryFn: async () => (await supabase.from("vendor_quote_videos").select("*").eq("vendor_entry_id", vendor.id).order("sort_order")).data || [],
+  });
+  const { data: notes = [] } = useQuery({
+    queryKey: ["pd-vendor-notes", vendor.id],
+    queryFn: async () => (await supabase.from("vendor_notes").select("*").eq("vendor_entry_id", vendor.id).order("created_at", { ascending: false })).data || [],
+  });
+
+  // Resolve all vendor image signed URLs for lightbox
+  const { data: resolvedImageUrls = [] } = useQuery({
+    queryKey: ["pd-vendor-image-urls", vendor.id, images.map((i: any) => i.id).join(",")],
+    enabled: images.length > 0,
+    queryFn: async () => {
+      const out: string[] = [];
+      for (const img of images) {
+        const { data } = await supabase.storage.from("vendor-screenshots").createSignedUrl(img.screenshot_url, 3600);
+        if (data?.signedUrl) out.push(data.signedUrl);
+      }
+      return out;
+    },
+  });
+
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{vendor.vendor_name || "Vendor"}</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          {vendor.notes && (
-            <div className="p-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg text-sm whitespace-pre-wrap">{vendor.notes}</div>
-          )}
-          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : images.length === 0 ? (
-            <p className="text-sm text-muted-foreground">কোনো ছবি নেই।</p>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {images.map((img: any) => <VendorFullImg key={img.id} path={img.screenshot_url} />)}
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open onOpenChange={(o) => !o && onClose()}>
+        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><span className="text-primary">Vendor:</span> {vendor.vendor_name || "Vendor"}</DialogTitle></DialogHeader>
+          <div className="space-y-5">
+            {notes.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
+                <div className="space-y-2">
+                  {notes.map((n: any) => (
+                    <div key={n.id} className="p-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg">
+                      <p className="text-sm whitespace-pre-wrap">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
+                      <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {(images.length > 0 || videos.length > 0) && (
+              <div className="space-y-2">
+                <h4 className="font-semibold text-sm">মিডিয়া ({images.length + videos.length})</h4>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {images.map((img: any, idx: number) => (
+                    <div key={img.id} className="relative group h-44 rounded-lg overflow-hidden border bg-muted/30">
+                      <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && setLightbox({ urls: resolvedImageUrls, idx })} />
+                      {resolvedImageUrls[idx] && (
+                        <Button size="icon" variant="secondary" className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])}>
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  {videos.map((v: any) => <VendorVideoCard key={v.id} v={v} />)}
+                </div>
+              </div>
+            )}
+            {notes.length === 0 && images.length === 0 && videos.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-6">কোনো তথ্য নেই।</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      {lightbox && <ImageLightbox images={lightbox.urls} currentIndex={lightbox.idx} isOpen onClose={() => setLightbox(null)} />}
+    </>
   );
 }
 
@@ -122,8 +224,11 @@ const ProductDetailPage = () => {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const { data: product, isLoading } = useProductBySlug(productSlug);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
+  const [selectedVideos, setSelectedVideos] = useState<Set<string>>(new Set());
   const [openVendor, setOpenVendor] = useState<any | null>(null);
+  const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
+  const [openVideo, setOpenVideo] = useState<any | null>(null);
 
   const pid = product?.id;
 
@@ -141,11 +246,19 @@ const ProductDetailPage = () => {
       const { data } = await supabase.from("vendor_entries").select("*").eq("product_id", pid!).order("created_at", { ascending: false });
       if (!data) return [];
       const ids = data.map((v: any) => v.id);
-      if (!ids.length) return data.map((v: any) => ({ ...v, _count: 0, _thumb: null }));
-      const { data: imgs } = await supabase.from("vendor_quote_images").select("vendor_entry_id, screenshot_url, sort_order").in("vendor_entry_id", ids).order("sort_order");
-      const byVendor: Record<string, any[]> = {};
-      (imgs || []).forEach((i: any) => { (byVendor[i.vendor_entry_id] ||= []).push(i); });
-      return data.map((v: any) => ({ ...v, _count: byVendor[v.id]?.length || 0, _thumb: byVendor[v.id]?.[0]?.screenshot_url || null }));
+      if (!ids.length) return data.map((v: any) => ({ ...v, _imgCount: 0, _vidCount: 0, _noteCount: 0, _thumb: null }));
+      const [imgs, vids, ntes] = await Promise.all([
+        supabase.from("vendor_quote_images").select("vendor_entry_id, screenshot_url, sort_order").in("vendor_entry_id", ids).order("sort_order"),
+        supabase.from("vendor_quote_videos").select("vendor_entry_id").in("vendor_entry_id", ids),
+        supabase.from("vendor_notes").select("vendor_entry_id").in("vendor_entry_id", ids),
+      ]);
+      const byImg: Record<string, any[]> = {};
+      (imgs.data || []).forEach((i: any) => { (byImg[i.vendor_entry_id] ||= []).push(i); });
+      const byVid: Record<string, number> = {};
+      (vids.data || []).forEach((i: any) => { byVid[i.vendor_entry_id] = (byVid[i.vendor_entry_id] || 0) + 1; });
+      const byNote: Record<string, number> = {};
+      (ntes.data || []).forEach((i: any) => { byNote[i.vendor_entry_id] = (byNote[i.vendor_entry_id] || 0) + 1; });
+      return data.map((v: any) => ({ ...v, _imgCount: byImg[v.id]?.length || 0, _vidCount: byVid[v.id] || 0, _noteCount: byNote[v.id] || 0, _thumb: byImg[v.id]?.[0]?.screenshot_url || null }));
     },
   });
   const { data: notes = [] } = useQuery({
@@ -157,13 +270,31 @@ const ProductDetailPage = () => {
   if (!product) return <div className="max-w-[1400px] mx-auto px-4 py-10 text-center text-muted-foreground">প্রোডাক্ট পাওয়া যায়নি</div>;
 
   const images = product.product_images || [];
-  const toggleOne = (url: string) => setSelected((p) => { const n = new Set(p); n.has(url) ? n.delete(url) : n.add(url); return n; });
-  const toggleAll = () => setSelected(selected.size === images.length ? new Set() : new Set(images.map((i) => i.image_url)));
-  const handleDownload = async () => {
-    if (selected.size === 0) return toast.error("কোনো ছবি সিলেক্ট নেই");
-    toast.info(`${selected.size} টি ছবি ডাউনলোড হচ্ছে...`);
-    await downloadFiles(Array.from(selected));
+  const imageUrls = images.map((i) => i.image_url);
+
+  const totalSelected = selectedImages.size + selectedVideos.size;
+  const totalSelectable = images.length + videos.filter((v: any) => v.video_type === "mp4").length;
+  const toggleImg = (url: string) => setSelectedImages((p) => { const n = new Set(p); n.has(url) ? n.delete(url) : n.add(url); return n; });
+  const toggleVid = (id: string) => setSelectedVideos((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleAll = () => {
+    if (totalSelected === totalSelectable) { setSelectedImages(new Set()); setSelectedVideos(new Set()); }
+    else { setSelectedImages(new Set(imageUrls)); setSelectedVideos(new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id))); }
   };
+  const handleDownload = async () => {
+    if (totalSelected === 0) return toast.error("কোনো মিডিয়া সিলেক্ট নেই");
+    toast.info(`${totalSelected} টি ডাউনলোড হচ্ছে...`);
+    const urls: string[] = Array.from(selectedImages);
+    for (const vid of selectedVideos) {
+      const v = videos.find((x: any) => x.id === vid);
+      if (v && v.video_type === "mp4") {
+        const { data } = await supabase.storage.from("product-videos").createSignedUrl(v.url, 3600);
+        if (data?.signedUrl) urls.push(data.signedUrl);
+      }
+    }
+    await downloadFiles(urls);
+  };
+
+  const totalMedia = images.length + videos.length;
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 py-6 space-y-6">
@@ -194,34 +325,45 @@ const ProductDetailPage = () => {
         </section>
       )}
 
-      {/* 3. Images */}
+      {/* 3. Media (Images + Videos merged) */}
       <section className="bg-card border border-border rounded-xl p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold">ছবি ({images.length})</h2>
-          {images.length > 0 && (
+        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <h2 className="font-semibold">মিডিয়া ({totalMedia})</h2>
+          {totalSelectable > 0 && (
             <div className="flex items-center gap-3">
               <label className="flex items-center gap-2 text-xs cursor-pointer">
-                <Checkbox checked={selected.size === images.length && images.length > 0} onCheckedChange={toggleAll} />
-                সব সিলেক্ট ({selected.size}/{images.length})
+                <Checkbox checked={totalSelected === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} />
+                সব সিলেক্ট ({totalSelected}/{totalSelectable})
               </label>
-              <Button size="sm" onClick={handleDownload} disabled={selected.size === 0}><Download className="h-4 w-4 mr-1" /> ডাউনলোড</Button>
+              <Button size="sm" onClick={handleDownload} disabled={totalSelected === 0}><Download className="h-4 w-4 mr-1" /> ডাউনলোড</Button>
             </div>
           )}
         </div>
-        {images.length === 0 ? (
-          <div className="py-10 text-center text-muted-foreground text-sm"><Package className="h-10 w-10 mx-auto mb-2 opacity-50" />কোনো ছবি নেই</div>
+        {totalMedia === 0 ? (
+          <div className="py-10 text-center text-muted-foreground text-sm"><Package className="h-10 w-10 mx-auto mb-2 opacity-50" />কোনো মিডিয়া নেই</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {images.map((img) => {
-              const sel = selected.has(img.image_url);
+            {images.map((img, idx) => {
+              const sel = selectedImages.has(img.image_url);
               return (
                 <div key={img.id} className={`relative group border-2 rounded-lg overflow-hidden bg-muted/30 ${sel ? "border-primary" : "border-transparent"}`}>
-                  <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain" loading="lazy" />
-                  <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleOne(img.image_url)} className="bg-white/90" /></div>
-                  <button onClick={() => downloadFiles([img.image_url])} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"><Download className="h-3.5 w-3.5" /></button>
+                  <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
+                  <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
+                  <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               );
             })}
+            {videos.map((v: any) => (
+              <ProductVideoTile
+                key={v.id}
+                v={v}
+                onClick={() => setOpenVideo(v)}
+                selected={selectedVideos.has(v.id)}
+                onToggleSelect={() => toggleVid(v.id)}
+              />
+            ))}
           </div>
         )}
       </section>
@@ -247,16 +389,19 @@ const ProductDetailPage = () => {
           <h2 className="font-semibold">Vendor Pricing Log ({vendors.length})</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {vendors.map((v: any) => (
-              <button key={v.id} onClick={() => setOpenVendor(v)} className="text-left border rounded-lg overflow-hidden bg-muted/10 hover:border-primary/40 transition group">
-                <div className="aspect-square bg-muted/30 relative">
-                  {v._thumb ? <VendorThumb path={v._thumb} /> : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/50"><ImageIcon className="h-10 w-10" /></div>
+              <button key={v.id} onClick={() => setOpenVendor(v)} className="text-left border rounded-xl overflow-hidden bg-card hover:border-primary/50 hover:shadow-md transition group">
+                <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
+                  {v._thumb ? <VendorImg path={v._thumb} /> : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
                   )}
-                  <span className="absolute bottom-1 right-1 bg-background/90 text-[10px] px-1.5 py-0.5 rounded">{v._count} ছবি</span>
+                  <div className="absolute bottom-1.5 left-1.5 right-1.5 flex gap-1 flex-wrap">
+                    {v._imgCount > 0 && <span className="bg-background/90 text-[10px] px-1.5 py-0.5 rounded font-medium">{v._imgCount} ছবি</span>}
+                    {v._vidCount > 0 && <span className="bg-background/90 text-[10px] px-1.5 py-0.5 rounded font-medium">{v._vidCount} ভিডিও</span>}
+                    {v._noteCount > 0 && <span className="bg-amber-500/90 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">{v._noteCount} নোট</span>}
+                  </div>
                 </div>
-                <div className="p-2">
-                  <div className="text-sm font-medium truncate">{v.vendor_name || "(নাম নেই)"}</div>
-                  {v.notes && <div className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{v.notes}</div>}
+                <div className="p-2.5">
+                  <div className="text-sm font-semibold truncate">{v.vendor_name || "(নাম নেই)"}</div>
                 </div>
               </button>
             ))}
@@ -269,21 +414,6 @@ const ProductDetailPage = () => {
         <section className="bg-card border border-border rounded-xl p-4 space-y-3">
           <h2 className="font-semibold">Source Files ({files.length})</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} />)}</div>
-        </section>
-      )}
-
-      {/* Videos */}
-      {videos.length > 0 && (
-        <section className="bg-card border border-border rounded-xl p-4 space-y-3">
-          <h2 className="font-semibold flex items-center gap-2"><Film className="h-4 w-4" /> ভিডিও ({videos.length})</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {videos.map((v: any) => (
-              <div key={v.id} className="space-y-1">
-                <VideoBlock v={v} />
-                {v.caption && <p className="text-xs text-muted-foreground">{v.caption}</p>}
-              </div>
-            ))}
-          </div>
         </section>
       )}
 
@@ -303,6 +433,10 @@ const ProductDetailPage = () => {
       )}
 
       {openVendor && <VendorView vendor={openVendor} onClose={() => setOpenVendor(null)} />}
+      {openVideo && <VideoModal video={openVideo} onClose={() => setOpenVideo(null)} />}
+      {lightbox && imageUrls.length > 0 && (
+        <ImageLightbox images={imageUrls} currentIndex={lightbox.idx} isOpen onClose={() => setLightbox(null)} />
+      )}
     </div>
   );
 };
