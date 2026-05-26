@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Product } from "@/hooks/useProducts";
 import { Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ensureTaka, ensureSlash } from "@/utils/priceUtils";
+import { ensureTaka } from "@/utils/priceUtils";
 
 interface ProductCardProps {
   product: Product;
@@ -15,11 +15,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const primaryImage = sortedImages[0];
   const productUrl = `/product/${product.slug || product.id}`;
 
-  const priceDisplay = product.price_text
-    ? ensureTaka(product.price_text)
-    : product.my_price_min
-    ? `৳${product.my_price_min}${product.my_price_max && product.my_price_max !== product.my_price_min ? ` - ৳${product.my_price_max}` : ""}`
-    : "—";
+  const priceDisplay = product.price_text ? ensureTaka(product.price_text) : "—";
 
   return (
     <Link
@@ -58,9 +54,6 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </h3>
         <div className="flex items-baseline flex-wrap gap-x-1">
           <span className="text-sm font-bold text-primary">{priceDisplay}</span>
-          {product.price_unit_text && (
-            <span className="text-[10px] text-muted-foreground">{ensureSlash(product.price_unit_text)}</span>
-          )}
         </div>
       </div>
     </Link>

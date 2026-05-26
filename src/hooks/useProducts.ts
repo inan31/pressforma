@@ -36,12 +36,7 @@ export interface Product {
   description_bn: string | null;
   short_description: string | null;
   short_description_bn: string | null;
-  price_range_min: number | null;
-  price_range_max: number | null;
   price_text: string | null;
-  price_unit_text: string | null;
-  original_price_text: string | null;
-  discount_percentage: number | null;
   is_new: boolean | null;
   unit: string | null;
   is_featured: boolean | null;
@@ -54,9 +49,6 @@ export interface Product {
   delivery_info: string | null;
   delivery_info_bn: string | null;
   sku: string | null;
-  my_price_min: number | null;
-  my_price_max: number | null;
-  my_price_unit: string | null;
   product_images?: ProductImage[];
   product_specifications?: ProductSpec[];
   product_sections?: ProductSection[];
@@ -64,6 +56,7 @@ export interface Product {
   product_features?: ProductFeature[];
   category?: { name: string; name_bn: string; slug: string | null; parent_category_id?: string | null; parent?: { name: string; name_bn: string; slug: string | null } | null } | null;
 }
+
 
 export interface ProductImage { id: string; product_id: string | null; image_url: string; alt_text: string | null; sort_order: number | null; is_primary: boolean | null; }
 export interface ProductSpec { id: string; spec_name: string; spec_name_bn: string | null; spec_value: string; spec_value_bn: string | null; sort_order: number | null; }

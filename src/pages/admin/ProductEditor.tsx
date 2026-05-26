@@ -16,10 +16,10 @@ import { downloadFromUrl } from "@/utils/downloadFile";
 import ImageUploader from "@/components/admin/ImageUploader";
 import VideoManager from "@/components/admin/managers/VideoManager";
 import SourceFileManager from "@/components/admin/managers/SourceFileManager";
-import PricingSlabManager from "@/components/admin/managers/PricingSlabManager";
 import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
+
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -46,11 +46,8 @@ export default function ProductEditor() {
     is_featured: false,
     sort_order: 0,
     price_text: "",
-    price_unit_text: "",
-    my_price_min: "" as string,
-    my_price_max: "" as string,
-    my_price_unit: "",
   });
+
   const [slugManual, setSlugManual] = useState(false);
   const [images, setImages] = useState<ImageItem[]>([]);
   const [saving, setSaving] = useState(false);
@@ -98,11 +95,8 @@ export default function ProductEditor() {
         is_featured: existing.is_featured ?? false,
         sort_order: existing.sort_order ?? 0,
         price_text: existing.price_text || "",
-        price_unit_text: existing.price_unit_text || "",
-        my_price_min: existing.my_price_min != null ? String(existing.my_price_min) : "",
-        my_price_max: existing.my_price_max != null ? String(existing.my_price_max) : "",
-        my_price_unit: existing.my_price_unit || "",
       });
+
       setSlugManual(true);
     }
   }, [existing]);
@@ -154,11 +148,8 @@ export default function ProductEditor() {
         is_featured: form.is_featured,
         sort_order: form.sort_order,
         price_text: form.price_text || null,
-        price_unit_text: form.price_unit_text || null,
-        my_price_min: form.my_price_min ? Number(form.my_price_min) : null,
-        my_price_max: form.my_price_max ? Number(form.my_price_max) : null,
-        my_price_unit: form.my_price_unit || null,
       };
+
 
       let productId = id;
       if (isEditing) {
