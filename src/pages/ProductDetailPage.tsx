@@ -383,23 +383,28 @@ const ProductDetailPage = () => {
             {images.map((img, idx) => {
               const sel = selectedImages.has(img.image_url);
               return (
-                <div key={img.id} className={`relative group border-2 rounded-lg overflow-hidden bg-muted/30 ${sel ? "border-primary" : "border-transparent"}`}>
-                  <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
-                  <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
-                  <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
+                <div key={img.id} className="space-y-1">
+                  <div className={`relative group border-2 rounded-lg overflow-hidden bg-muted/30 ${sel ? "border-primary" : "border-transparent"}`}>
+                    <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
+                    <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
+                    <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  {isAdmin && <MediaInfo mediaType="image" mediaId={img.id} caption={(img as any).caption} />}
                 </div>
               );
             })}
             {videos.map((v: any) => (
-              <ProductVideoTile
-                key={v.id}
-                v={v}
-                onClick={() => setOpenVideo(v)}
-                selected={selectedVideos.has(v.id)}
-                onToggleSelect={() => toggleVid(v.id)}
-              />
+              <div key={v.id} className="space-y-1">
+                <ProductVideoTile
+                  v={v}
+                  onClick={() => setOpenVideo(v)}
+                  selected={selectedVideos.has(v.id)}
+                  onToggleSelect={() => toggleVid(v.id)}
+                />
+                {isAdmin && <MediaInfo mediaType="video" mediaId={v.id} caption={v.caption} />}
+              </div>
             ))}
           </div>
         )}
