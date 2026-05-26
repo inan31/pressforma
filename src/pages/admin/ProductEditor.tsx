@@ -162,12 +162,12 @@ export default function ProductEditor() {
 
       // Preserve image IDs so media attachments stay linked.
       const validImages = images.filter((img) => img.image_url);
-      const validIds = validImages.filter((i) => i.id).map((i) => i.id!) as string[];
+      const keepIds = new Set(validImages.filter((i) => i.id).map((i) => i.id!));
       if (isEditing) {
-        if (validIds.length === 0) {
-          await supabase.from("product_images").delete().eq("product_id", productId!);
-        } else {
-          await supabase.from("product_images").delete().eq("product_id", productId!).not("id", "in", `(${validIds.join(",")})`);
+        const { data: dbImgs } = await supabase.from("product_images").select("id").eq("product_id", productId!);
+        const toDelete = (dbImgs || []).map((d: any) => d.id).filter((dbId: string) => !keepIds.has(dbId));
+        if (toDelete.length > 0) {
+          await supabase.from("product_images").delete().in("id", toDelete);
         }
       }
       for (let idx = 0; idx < validImages.length; idx++) {
