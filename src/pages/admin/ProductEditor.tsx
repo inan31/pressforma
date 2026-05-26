@@ -302,10 +302,6 @@ export default function ProductEditor() {
                   <Input type="number" value={form.sort_order} onChange={(e) => update("sort_order", parseInt(e.target.value) || 0)} />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>MOQ / নোট</Label>
-                <Textarea value={form.moq_bn} onChange={(e) => update("moq_bn", e.target.value)} rows={2} />
-              </div>
               <div className="flex gap-6">
                 <div className="flex items-center gap-2">
                   <Switch checked={form.is_active} onCheckedChange={(v) => update("is_active", v)} />
@@ -322,12 +318,46 @@ export default function ProductEditor() {
 
         <TabsContent value="pricing">
           <Card>
-            <CardHeader><CardTitle>নিজস্ব মূল্য (Sun Printing)</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Price Name</Label>
-                <Input value={form.price_text} onChange={(e) => update("price_text", e.target.value)} placeholder="৳৫০০ / piece" />
+            <CardHeader>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <CardTitle>নিজস্ব মূল্য (Sun Printing)</CardTitle>
+                <Button size="sm" onClick={() => setPrices((p) => [...p, { price: "", details: "" }])}>
+                  <Plus className="h-4 w-4 mr-1" /> এড করুন
+                </Button>
               </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {prices.length === 0 && (
+                <p className="text-sm text-muted-foreground">কোনো price নেই।</p>
+              )}
+              {prices.map((p, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_1.5fr_auto] gap-2 items-start p-3 border rounded-lg">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Price</Label>
+                    <Input
+                      value={p.price}
+                      onChange={(e) => setPrices((arr) => arr.map((it, i) => i === idx ? { ...it, price: e.target.value } : it))}
+                      placeholder="৳৫০০ / piece"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Details</Label>
+                    <Input
+                      value={p.details}
+                      onChange={(e) => setPrices((arr) => arr.map((it, i) => i === idx ? { ...it, details: e.target.value } : it))}
+                      placeholder="Tetron কাপড়ের জন্য (optional)"
+                    />
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9 text-destructive mt-6"
+                    onClick={() => setPrices((arr) => arr.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
             </CardContent>
           </Card>
         </TabsContent>
