@@ -10,8 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Save, Loader2, Plus, Trash2, Star } from "lucide-react";
+import { ArrowLeft, Save, Loader2, Plus, Trash2, Star, Download } from "lucide-react";
 import { toast } from "sonner";
+import { downloadFromUrl } from "@/utils/downloadFile";
 import ImageUploader from "@/components/admin/ImageUploader";
 import VideoManager from "@/components/admin/managers/VideoManager";
 import SourceFileManager from "@/components/admin/managers/SourceFileManager";
@@ -359,6 +360,17 @@ export default function ProductEditor() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">ইমেজ {idx + 1}</span>
                     <div className="flex gap-1">
+                      {img.image_url && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => downloadFromUrl(img.image_url, `image-${idx + 1}.jpg`)}
+                          title="ডাউনলোড"
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
+                      )}
                       <Button
                         variant={img.is_primary ? "default" : "ghost"}
                         size="icon"
@@ -377,6 +389,7 @@ export default function ProductEditor() {
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
+
                   </div>
                   <ImageUploader
                     value={img.image_url}
