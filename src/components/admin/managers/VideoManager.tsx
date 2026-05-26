@@ -83,23 +83,27 @@ export default function VideoManager({ productId }: Props) {
       ) : (
         <div className="space-y-2">
           {videos.map((v: any) => (
-            <div key={v.id} className="p-3 border rounded-lg flex items-start gap-3">
-              <Film className="h-5 w-5 text-muted-foreground mt-1" />
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="px-2 py-0.5 bg-muted rounded font-mono uppercase">{v.video_type}</span>
-                  <code className="text-muted-foreground truncate flex-1">{v.url}</code>
+            <div key={v.id} className="p-3 border rounded-lg space-y-3">
+              <div className="flex items-start gap-3">
+                <Film className="h-5 w-5 text-muted-foreground mt-1" />
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="px-2 py-0.5 bg-muted rounded font-mono uppercase">{v.video_type}</span>
+                    <code className="text-muted-foreground truncate flex-1">{v.url}</code>
+                  </div>
+                  <Textarea
+                    defaultValue={v.caption || ""}
+                    placeholder="Description / ক্যাপশন (ভিডিওর নিচে দেখাবে)"
+                    rows={2}
+                    className="text-sm"
+                    onBlur={(e) => e.target.value !== (v.caption || "") && updateRow(v.id, { caption: e.target.value || null })}
+                  />
                 </div>
-                <Input
-                  defaultValue={v.caption || ""}
-                  placeholder="ক্যাপশন (optional)"
-                  className="text-sm h-8"
-                  onBlur={(e) => e.target.value !== (v.caption || "") && updateRow(v.id, { caption: e.target.value || null })}
-                />
+                <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(v.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
-              <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(v.id)}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <MediaAttachmentsPanel mediaType="video" mediaId={v.id} productId={productId} />
             </div>
           ))}
         </div>
