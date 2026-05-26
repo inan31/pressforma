@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Product } from "@/hooks/useProducts";
 import { Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ensureTaka } from "@/utils/priceUtils";
+import { ensureTaka, getPrimaryPriceText } from "@/utils/priceUtils";
 
 interface ProductCardProps {
   product: Product;
@@ -15,7 +15,8 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const primaryImage = sortedImages[0];
   const productUrl = `/product/${product.slug || product.id}`;
 
-  const priceDisplay = product.price_text ? ensureTaka(product.price_text) : "—";
+  const primaryPrice = getPrimaryPriceText(product.price_text);
+  const priceDisplay = primaryPrice ? ensureTaka(primaryPrice) : "—";
 
   return (
     <Link

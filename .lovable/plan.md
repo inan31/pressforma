@@ -1,76 +1,59 @@
-## কী করব
+## পরিবর্তনগুলো
 
-প্রতিটি প্রোডাক্ট ছবি ও ভিডিওর জন্য Alt Text বাদ দিয়ে একটা **Description / ক্যাপশন বক্স** এবং **একাধিক attachment** (file upload / Google Drive link / YouTube link) যোগ করব। এগুলো শুধু admin (logged-in) user-রা দেখবে — public visitor কিচ্ছু দেখবে না।
+### ১. Specifications এর UI নতুন format (ছবির মতো)
+এখন প্রতিটা spec এ আলাদা করে name+value আছে। নতুন format হবে:
+- **Spec name** (যেমন: "কাপড়ের ধরন") = group label
+- **একাধিক values** (Tetron, Silk, Cotton) = chip বাটন
 
----
+**Admin Editor (SpecManager):**
+- প্রতিটা spec row এ থাকবে: একটা label ইনপুট (bn+en) + একাধিক value chip যোগ করার ব্যবস্থা (+ বাটন দিয়ে নতুন value যোগ, প্রতিটার পাশে delete)
+- Database এ একই row এর জন্য `spec_value_bn` field এ values গুলো `|` separator দিয়ে save হবে (যেমন: "Tetron|Silk|Cotton") — schema change ছাড়াই কাজ করবে
+- পুরনো একক value automatically migrate হবে (split করে দেখাবে)
 
-## ১. Database পরিবর্তন
+**ProductDetailPage:**
+- Specs table এর বদলে label এর নিচে chip-style বাটন গুলো দেখাবে (bg-muted, rounded, border, padding)
 
-**`product_images` টেবিল:**
-- `alt_text` কলাম DB থেকে রাখব (SEO-র জন্য `<img alt>` এ এখনো লাগবে), কিন্তু UI থেকে সরিয়ে নতুন কলাম যোগ করব:
-  - `caption` (text, nullable) — admin-এর জন্য description
+### ২. Price ঘর — একাধিক price যোগ করার সুবিধা
+এখন `price_text` একটাই field। নতুন system:
+- Price tab এ "+ নতুন price যোগ করুন" বাটন
+- প্রতিটা entry তে দুটো field: **Price** (যেমন "৳৫০০ / piece") + **Details** (যেমন "Tetron কাপড়ের জন্য")
+- দুটোর যেকোনো একটা/দুটোই লিখতে পারবে, blank ও থাকতে পারে
+- Drag/sort + delete
 
-**`product_videos` টেবিল:**
-- `caption` কলাম তো আগে থেকেই আছে — সেটাই ব্যবহার করব।
+**Storage:** `products.price_text` field এ JSON array string হিসেবে save হবে: `[{"price":"৳৫০০ / piece","details":"Tetron"},...]`। Backwards-compatible — পুরনো plain text হলে single entry হিসেবে load হবে। ফলে কোনো DB migration লাগবে না, search/card display logic আগের মতই কাজ করবে (প্রথম entry কে primary ধরবে)।
 
-**নতুন টেবিল `product_media_attachments`:**
-- `id`, `created_at`
-- `media_type` ('image' | 'video') — কোন ধরনের media-র সাথে যুক্ত
-- `media_id` (uuid) — product_images.id বা product_videos.id
-- `attachment_type` ('upload' | 'drive' | 'youtube')
-- `url` (text) — storage path বা external link
-- `label` (text) — file name বা link এর নাম
-- `file_size` (bigint, nullable)
-- `sort_order` (int)
-- RLS: admin manage + authenticated read (existing pattern)
-- GRANT statements (authenticated + service_role; no anon — public visitor access পাবে না)
+**ProductDetailPage:** সবগুলো price entry আলাদা লাইনে দেখাবে (price + details পাশাপাশি)।
 
-Upload-এর জন্য existing `product-source-files` private bucket-ই reuse করব — আলাদা bucket লাগবে না।
+### ৩. "MOQ / নোট" field সম্পূর্ণ বাদ
+- `ProductEditor.tsx` থেকে MOQ input remove
+- form state থেকে `moq_bn` remove
+- Save payload থেকে remove
+- **Database cleanup:** সব products এর `moq_bn` ও `moq` column NULL করে দেয়া হবে (column রাখা হবে, শুধু data clear)
+- ProductDetailPage এ MOQ render হলে remove
 
----
+### ৪. প্রতিটা নোটের নিচে Copy বাটন
+- `NotesManager.tsx` — প্রতিটা note card এর নিচে ডানদিকে ছোট "📋 Copy" বাটন (ghost variant, h-7, text-xs)
+- ক্লিক করলে `navigator.clipboard.writeText(note.content)` + toast "কপি হয়েছে"
+- Same change `VendorQuoteManager.tsx` এর নোটেও
 
-## ২. Admin Editor (ProductEditor / Image manager)
+### ৫. Save এর পরে redirect — homepage এ যাবে
+`ProductEditor.tsx` এর `handleSave()` এ:
+- এখন: save এর পর শুধু edit page এ থাকে (নতুন হলে edit এ navigate করে)
+- নতুন behavior: save সফল হলে `navigate("/")` — homepage এ চলে যাবে
+- "নতুন প্রোডাক্ট তৈরি" case এও same — homepage এ যাবে
 
-- প্রতিটি ছবি/ভিডিওর row-এর নিচে একটি expandable panel:
-  - **Description / Caption** — textarea (Bangla + English mixed OK)
-  - **Attachments section**:
-    - "ফাইল আপলোড" বাটন (multi-file, 50MB max, existing `product-source-files` bucket)
-    - "Drive Link যোগ" বাটন (URL + label input)
-    - "YouTube Link যোগ" বাটন (URL + label input)
-    - নিচে list view: প্রতিটি attachment-এ icon (📎 file / 🔗 drive / ▶ youtube), label, delete বাটন
-- Drag/clipboard paste কাজ করবে file upload-এ।
+## পরিবর্তিত files
+- `src/components/admin/managers/SpecManager.tsx` — multi-value chip editor
+- `src/components/admin/managers/NotesManager.tsx` — copy বাটন
+- `src/components/admin/managers/VendorQuoteManager.tsx` — copy বাটন
+- `src/pages/admin/ProductEditor.tsx` — MOQ remove, multi-price UI, save redirect to "/"
+- `src/pages/ProductDetailPage.tsx` — specs chip render, multi-price render, MOQ remove
+- Database update (insert tool): সব products এ `moq_bn=NULL, moq=NULL`
 
----
-
-## ৩. Product Detail Page (admin-only display)
-
-- ছবি / ভিডিওর ঠিক নিচে:
-  - **Caption** থাকলে দেখাব (ছোট italic text)
-  - **Attachments** থাকলে compact list:
-    - "📎 ফাইল আছে — [label]" (click → signed URL download)
-    - "🔗 Drive Link — [label]" (click → new tab)
-    - "▶ YouTube — [label]" (click → new tab বা inline play)
-- এই পুরো block-টি `useAuth` থেকে `user && isAdmin` check করে wrap করা থাকবে — public visitor কিছুই দেখবে না, এমনকি indicator-ও না।
-- Existing image lightbox-এও caption + attachment list দেখাব।
-
----
-
-## ৪. কোথায় কোথায় change হবে
-
-- `supabase/migrations/<new>.sql` — `caption` কলাম + `product_media_attachments` টেবিল
-- `src/integrations/supabase/types.ts` (auto-regenerate after migration)
-- `src/components/admin/ImageUploader.tsx` — প্রতি image row-এ caption + attachments expandable panel
-- `src/components/admin/managers/VideoManager.tsx` — same expandable panel ভিডিওর জন্য
-- নতুন reusable: `src/components/admin/managers/MediaAttachmentsPanel.tsx` — image/video দুটোতেই reuse হবে
-- `src/pages/ProductDetailPage.tsx` — Media section-এ admin-only caption + attachments render
-- `src/components/ui/image-lightbox.tsx` — lightbox-এ caption + attachments footer
-
----
-
-## ৫. Validation
-
-- Admin: ছবি/ভিডিওতে caption লিখে save → product page-এ ঐ caption ছবির নিচে দেখাচ্ছে কি না
-- Admin: ছবিতে file upload, Drive link, YouTube link — তিনটাই add → product page-এ তিনটাই indicator হিসেবে দেখাচ্ছে কি না, click করলে কাজ করছে কি না
-- Logout করে public হিসেবে product page দেখলে caption / attachments / indicator কিচ্ছুই দেখা যাবে না
-- একাধিক attachment delete / reorder ঠিকমতো কাজ করছে
-- পুরনো alt_text data যেন break না করে (DB-তে রেখে দেব, UI থেকে শুধু সরিয়ে নেব)
+## যাচাই
+- Spec এডিটরে label + একাধিক chip যোগ/ডিলিট কাজ করে
+- Product page এ spec ছবির মতো দেখা যায়
+- Price tab এ একাধিক entry যোগ করা যায়, save এর পর সব ফেরত আসে
+- MOQ ঘর কোথাও নেই, পুরনো data DB তে clear
+- নোটের Copy বাটনে clipboard কাজ করে
+- Save দিলে "/" page এ চলে যায়

@@ -20,6 +20,7 @@ import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
 import MediaAttachmentsPanel from "@/components/admin/managers/MediaAttachmentsPanel";
+import { parsePrices, type PriceEntry } from "@/utils/priceUtils";
 
 
 function slugify(text: string) {
@@ -40,13 +41,13 @@ export default function ProductEditor() {
     name_bn: "",
     slug: "",
     category_id: "",
-    moq_bn: "",
     sku: "",
     is_active: true,
     is_featured: false,
     sort_order: 0,
-    price_text: "",
   });
+
+  const [prices, setPrices] = useState<PriceEntry[]>([{ price: "", details: "" }]);
 
   const [slugManual, setSlugManual] = useState(false);
   const [images, setImages] = useState<ImageItem[]>([]);
@@ -88,13 +89,13 @@ export default function ProductEditor() {
         name_bn: existing.name_bn || "",
         slug: existing.slug || "",
         category_id: existing.category_id || "",
-        moq_bn: existing.moq_bn || "",
         sku: existing.sku || "",
         is_active: existing.is_active ?? true,
         is_featured: existing.is_featured ?? false,
         sort_order: existing.sort_order ?? 0,
-        price_text: existing.price_text || "",
       });
+      const parsed = parsePrices(existing.price_text);
+      setPrices(parsed.length ? parsed : [{ price: "", details: "" }]);
 
       setSlugManual(true);
     }
@@ -136,17 +137,25 @@ export default function ProductEditor() {
     }
     setSaving(true);
     try {
+      const cleanedPrices = prices
+        .map((p) => ({ price: (p.price || "").trim(), details: (p.details || "").trim() }))
+        .filter((p) => p.price || p.details);
+      const priceText = cleanedPrices.length === 0
+        ? null
+        : cleanedPrices.length === 1 && !cleanedPrices[0].details
+          ? cleanedPrices[0].price
+          : JSON.stringify(cleanedPrices);
+
       const productData = {
         name: form.name,
         name_bn: form.name_bn,
         slug: form.slug || slugify(form.name),
         category_id: form.category_id || null,
-        moq_bn: form.moq_bn || null,
         sku: form.sku || null,
         is_active: form.is_active,
         is_featured: form.is_featured,
         sort_order: form.sort_order,
-        price_text: form.price_text || null,
+        price_text: priceText,
       };
 
 
@@ -192,7 +201,7 @@ export default function ProductEditor() {
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["admin-product-images", productId] });
       toast.success(isEditing ? "প্রোডাক্ট আপডেট হয়েছে" : "নতুন প্রোডাক্ট তৈরি হয়েছে");
-      if (!isEditing && productId) navigate(`/admin/products/${productId}/edit`);
+      navigate("/");
     } catch (err: any) {
       toast.error(err.message || "সেভ ব্যর্থ হয়েছে");
     } finally {
@@ -293,10 +302,6 @@ export default function ProductEditor() {
                   <Input type="number" value={form.sort_order} onChange={(e) => update("sort_order", parseInt(e.target.value) || 0)} />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>MOQ / নোট</Label>
-                <Textarea value={form.moq_bn} onChange={(e) => update("moq_bn", e.target.value)} rows={2} />
-              </div>
               <div className="flex gap-6">
                 <div className="flex items-center gap-2">
                   <Switch checked={form.is_active} onCheckedChange={(v) => update("is_active", v)} />
@@ -313,12 +318,46 @@ export default function ProductEditor() {
 
         <TabsContent value="pricing">
           <Card>
-            <CardHeader><CardTitle>নিজস্ব মূল্য (Sun Printing)</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Price Name</Label>
-                <Input value={form.price_text} onChange={(e) => update("price_text", e.target.value)} placeholder="৳৫০০ / piece" />
+            <CardHeader>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <CardTitle>নিজস্ব মূল্য (Sun Printing)</CardTitle>
+                <Button size="sm" onClick={() => setPrices((p) => [...p, { price: "", details: "" }])}>
+                  <Plus className="h-4 w-4 mr-1" /> এড করুন
+                </Button>
               </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {prices.length === 0 && (
+                <p className="text-sm text-muted-foreground">কোনো price নেই।</p>
+              )}
+              {prices.map((p, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_1.5fr_auto] gap-2 items-start p-3 border rounded-lg">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Price</Label>
+                    <Input
+                      value={p.price}
+                      onChange={(e) => setPrices((arr) => arr.map((it, i) => i === idx ? { ...it, price: e.target.value } : it))}
+                      placeholder="৳৫০০ / piece"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Details</Label>
+                    <Input
+                      value={p.details}
+                      onChange={(e) => setPrices((arr) => arr.map((it, i) => i === idx ? { ...it, details: e.target.value } : it))}
+                      placeholder="Tetron কাপড়ের জন্য (optional)"
+                    />
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9 text-destructive mt-6"
+                    onClick={() => setPrices((arr) => arr.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
             </CardContent>
           </Card>
         </TabsContent>
