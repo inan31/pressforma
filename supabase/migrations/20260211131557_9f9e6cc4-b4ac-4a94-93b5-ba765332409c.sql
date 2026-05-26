@@ -1,0 +1,1 @@
+ALTER TABLE public.customer_reviews ADD COLUMN reviewer_image TEXT;

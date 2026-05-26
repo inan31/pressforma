@@ -1,0 +1,1 @@
+ALTER TABLE public.client_logos ADD COLUMN description TEXT NULL;

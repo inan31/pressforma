@@ -1,0 +1,6 @@
+# Fallback only — primary config in netlify.toml
+/sitemap.xml https://felhggzmuptsukuysbzy.supabase.co/functions/v1/generate-sitemap 200
+/search /printing-products-service-bd 301
+/products /printing-products-service-bd 301
+/blog /printing-service-blog 301
+/*    /index.html    200
