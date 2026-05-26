@@ -19,6 +19,7 @@ const SettingsAdmin = lazy(() => import("./pages/admin/SettingsAdmin"));
 const CategoriesAdmin = lazy(() => import("./pages/admin/CategoriesAdmin"));
 const ProductEditor = lazy(() => import("./pages/admin/ProductEditor"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const UsersAdmin = lazy(() => import("./pages/admin/UsersAdmin"));
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
@@ -61,6 +62,7 @@ const App = () => (
                   <Route path="products/new" element={<ProductEditor />} />
                   <Route path="products/:id/edit" element={<ProductEditor />} />
                   <Route path="settings" element={<SettingsAdmin />} />
+                  <Route path="users" element={<UsersAdmin />} />
                 </Route>
               </Route>
               <Route path="*" element={<NotFound />} />
