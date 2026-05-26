@@ -337,7 +337,7 @@ export default function ProductEditor() {
                           const { error } = await supabase.storage.from("product-images").upload(path, file);
                           if (error) { toast.error(error.message); continue; }
                           const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-                          newImgs.push({ image_url: data.publicUrl, alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
+                          newImgs.push({ image_url: data.publicUrl, caption: "", alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
                         }
                         if (newImgs.length) {
                           setImages((prev) => [...prev, ...newImgs]);
@@ -349,7 +349,7 @@ export default function ProductEditor() {
                   </label>
                   <Button
                     size="sm"
-                    onClick={() => setImages((prev) => [...prev, { image_url: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
+                    onClick={() => setImages((prev) => [...prev, { image_url: "", caption: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
                   >
                     <Plus className="h-4 w-4 mr-1" /> একটা যোগ
                   </Button>
