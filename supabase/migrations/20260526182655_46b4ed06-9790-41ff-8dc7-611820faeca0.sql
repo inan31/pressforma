@@ -1,0 +1,4 @@
+ALTER TABLE public.product_internal_notes DROP CONSTRAINT IF EXISTS product_internal_notes_product_id_unique;
+ALTER TABLE public.product_internal_notes DROP CONSTRAINT IF EXISTS product_internal_notes_product_id_key;
+DROP INDEX IF EXISTS public.product_internal_notes_product_id_unique;
+DROP INDEX IF EXISTS public.product_internal_notes_product_id_key;
