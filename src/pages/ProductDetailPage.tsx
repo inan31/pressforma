@@ -219,7 +219,10 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
                 <h4 className="font-semibold text-sm flex items-center gap-1.5"><StickyNote className="h-4 w-4" /> নোট ({notes.length})</h4>
                 <div className="space-y-2">
                   {notes.map((n: any) => (
-                    <div key={n.id} className="p-3 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg">
+                    <div key={n.id} className="relative p-3 pr-12 bg-amber-50/40 dark:bg-amber-950/20 border border-amber-500/30 rounded-lg">
+                      <Button size="icon" variant="ghost" className="absolute top-1.5 right-1.5 h-7 w-7"
+                        onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
+                        title="কপি"><Copy className="h-3.5 w-3.5" /></Button>
                       <p className="text-sm whitespace-pre-wrap">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
