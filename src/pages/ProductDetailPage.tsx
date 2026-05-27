@@ -134,6 +134,8 @@ function VideoModal({ video, onClose }: { video: any; onClose: () => void }) {
       <DialogContent className="max-w-4xl p-2 bg-black border-0">
         {video.video_type === "youtube" ? (
           ytId(video.url) ? <iframe className="w-full aspect-video rounded" src={`https://www.youtube.com/embed/${ytId(video.url)}?autoplay=1`} allowFullScreen /> : <a href={video.url} className="text-white text-sm break-all p-4 block">{video.url}</a>
+        ) : video.video_type === "facebook" || (video.video_type !== "mp4" && isFacebookVideo(video.url)) ? (
+          <iframe className="w-full aspect-video rounded" src={fbEmbed(video.url)} allowFullScreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" />
         ) : signed ? (
           <video controls autoPlay src={signed} className="w-full max-h-[80vh] bg-black rounded" />
         ) : (
