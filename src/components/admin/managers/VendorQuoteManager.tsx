@@ -59,7 +59,7 @@ const FullImage = ({ path, onDelete, selected = false, onToggleSelect = () => {}
   );
 };
 
-const VideoBlock = ({ v, onDelete, selected, onToggleSelect }: { v: any; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
+const VideoBlock = ({ v, onDelete, selected = false, onToggleSelect = () => {} }: { v: any; onDelete: () => void; selected?: boolean; onToggleSelect?: () => void }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSignedUrl("vendor-screenshots", isUpload ? v.url : undefined);
   const share = async () => {
