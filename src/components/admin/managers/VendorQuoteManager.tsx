@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ const FullImage = ({ path, onDelete, selected = false, onToggleSelect = () => {}
       <button onClick={onToggleSelect} className="absolute top-1.5 left-1.5 z-10 p-1 rounded bg-background/90 border shadow-sm" title="Select">
         {selected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
       </button>
-      {url ? <img src={url} className="w-full h-44 object-cover" alt="" /> : <div className="w-full h-44 bg-muted animate-pulse" />}
+      {url ? <img src={url} className="w-full h-32 sm:h-44 object-contain bg-muted/50" alt="" /> : <div className="w-full h-32 sm:h-44 bg-muted animate-pulse" />}
       <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
         {url && (
           <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={share} title="Share">
@@ -118,18 +118,50 @@ function VendorMediaCard({
   children: React.ReactNode;
 }) {
   const [val, setVal] = useState(caption);
+  const [saving, setSaving] = useState(false);
+  const [focused, setFocused] = useState(false);
   const dirty = val !== caption;
+
+  // Sync external caption changes when user is not editing
+  useEffect(() => {
+    if (!focused && !saving) setVal(caption);
+  }, [caption, focused, saving]);
+
+  const save = async () => {
+    if (!dirty) return;
+    setSaving(true);
+    try {
+      await onCaptionSave(val);
+      toast.success("ক্যাপশন সেভ");
+    } catch (e: any) {
+      toast.error(e?.message || "সেভ ব্যর্থ");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="border rounded-lg p-2 space-y-2 bg-card">
       {children}
-      <Textarea
-        value={val}
-        onChange={(e) => setVal(e.target.value)}
-        onBlur={() => { if (dirty) onCaptionSave(val); }}
-        placeholder="Description / ক্যাপশন (optional)"
-        rows={2}
-        className="text-xs"
-      />
+      <div className="space-y-1.5">
+        <Textarea
+          value={val}
+          onChange={(e) => setVal(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); if (dirty) save(); }}
+          placeholder="Description / ক্যাপশন (optional)"
+          rows={2}
+          className="text-xs"
+        />
+        {(dirty || saving) && (
+          <div className="flex justify-end">
+            <Button size="sm" variant="default" onClick={save} disabled={saving} className="h-7 text-xs px-2">
+              {saving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />}
+              সেভ
+            </Button>
+          </div>
+        )}
+      </div>
       <MediaAttachmentsPanel mediaType={mediaKind} mediaId={mediaId} productId={productId} />
     </div>
   );
