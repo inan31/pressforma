@@ -334,7 +334,7 @@ function VendorMediaPanel({ vendor, images, videos, resolvedImageUrls, onOpenLig
               <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => setSelImg((p) => { const n = new Set(p); n.has(img.id) ? n.delete(img.id) : n.add(img.id); return n; })} className="bg-white/90" /></div>
               {resolvedImageUrls[idx] && (
                 <div className="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
-                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow text-primary" onClick={() => shareNative({ fileUrls: [{ url: resolvedImageUrls[idx] }] })} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
+                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow text-primary" onClick={() => shareNative({ text: vendor?.vendor_name || "Image", fileUrls: [{ url: resolvedImageUrls[idx] }] })} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
                   <Button size="icon" variant="secondary" className="h-8 w-8 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
                 </div>
               )}
