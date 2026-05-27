@@ -850,10 +850,22 @@ const ProductDetailPage = () => {
         };
         const shareList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
+          toast.message("Files প্রস্তুত হচ্ছে...");
           const resolved = await resolveFiles(list);
-          const fileUrls = resolved.filter((r) => r.f.storage_type === "upload").map((r) => ({ url: r.href, filename: r.f.label }));
-          const links = resolved.filter((r) => r.f.storage_type !== "upload").map((r) => joinShareText([r.f.label, r.href]));
-          await shareNative({ text: joinShareText(links), fileUrls });
+          if (!resolved.length) return toast.error("কিছু প্রস্তুত হয়নি");
+          const items: ShareItem[] = resolved.map((r) => r.f.storage_type === "upload"
+            ? { id: r.f.id, kind: "file", url: r.href, filename: r.f.label || `${r.f.file_type}-file`, caption: r.f.label || r.f.file_type }
+            : { id: r.f.id, kind: "link", linkUrl: r.href, caption: r.f.label || r.f.file_type }
+          );
+          openComposer(items, { defaultText: product.name_bn || "", title: "Source File Share" });
+        };
+        const shareOne = async (f: any) => {
+          const href = f.storage_type === "drive" ? f.url : await signedUrl("product-source-files", f.url);
+          if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
+          const item: ShareItem = f.storage_type === "upload"
+            ? { id: f.id, kind: "file", url: href, filename: f.label || `${f.file_type}-file`, caption: f.label || f.file_type }
+            : { id: f.id, kind: "link", linkUrl: href, caption: f.label || f.file_type };
+          openComposer([item], { defaultText: f.label || product.name_bn || "", title: "Source File Share" });
         };
         const downloadList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
