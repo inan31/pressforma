@@ -62,13 +62,25 @@ function SpecRow({ spec, onChanged }: { spec: any; onChanged: () => void }) {
     onChanged();
   };
 
+  const copyAll = () => {
+    if (!vals.length) return;
+    const text = `${name}: ${vals.map((v, i) => `${i + 1}. ${v}`).join("  ")}`;
+    navigator.clipboard.writeText(text);
+    toast.success("কপি হয়েছে");
+  };
+
   return (
     <div className="p-3 border rounded-lg space-y-3 bg-card">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">Label (গ্রুপ নাম)</span>
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={del}>
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyAll} disabled={!vals.length} title="কপি">
+            <Copy className="h-3.5 w-3.5" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={del}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
       </div>
       <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="যেমন: কাপড়ের ধরন" className="h-8" />
 
@@ -78,6 +90,7 @@ function SpecRow({ spec, onChanged }: { spec: any; onChanged: () => void }) {
           <div className="flex flex-wrap gap-1.5">
             {vals.map((v, i) => (
               <span key={i} className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 border rounded-md bg-muted/40 text-xs">
+                <span className="text-muted-foreground mr-0.5">{i + 1}.</span>
                 <span>{v}</span>
                 <button onClick={() => removeChip(i)} className="hover:text-destructive p-0.5"><X className="h-3 w-3" /></button>
               </span>
