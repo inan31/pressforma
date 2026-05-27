@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Save, Loader2, Plus, Trash2, Star, Download } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
+import { compressImage, formatBytes } from "@/utils/imageCompression";
 import ImageUploader from "@/components/admin/ImageUploader";
 import VideoManager from "@/components/admin/managers/VideoManager";
 import SourceFileManager from "@/components/admin/managers/SourceFileManager";
@@ -403,17 +404,21 @@ export default function ProductEditor() {
                         if (!list.length) return;
                         const startLen = images.length;
                         const newImgs: ImageItem[] = [];
-                        for (const file of list) {
+                        let savedBytes = 0;
+                        for (const original of list) {
+                          const file = await compressImage(original, { maxDimension: 1600, targetBytes: 180 * 1024 });
+                          savedBytes += Math.max(0, original.size - file.size);
                           const ext = file.name.split(".").pop() || "jpg";
                           const path = `products/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
-                          const { error } = await supabase.storage.from("product-images").upload(path, file);
+                          const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
                           if (error) { toast.error(error.message); continue; }
                           const { data } = supabase.storage.from("product-images").getPublicUrl(path);
                           newImgs.push({ image_url: data.publicUrl, caption: "", alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
                         }
                         if (newImgs.length) {
                           setImages((prev) => [...prev, ...newImgs]);
-                          toast.success(`${newImgs.length} টি ইমেজ যোগ হয়েছে`);
+                          const savedTxt = savedBytes > 50 * 1024 ? ` (সেভ ${formatBytes(savedBytes)})` : "";
+                          toast.success(`${newImgs.length} টি ইমেজ যোগ হয়েছে${savedTxt}`);
                         }
                         e.target.value = "";
                       }}
