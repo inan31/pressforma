@@ -7,12 +7,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks, Share2 } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks, Share2, Mic } from "lucide-react";
 import LinkedText from "@/components/admin/managers/LinkedText";
 import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import { shareNative, joinShareText } from "@/utils/share";
+import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 const signedUrl = async (bucket: string, path: string, expires = 3600) => {
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expires);
@@ -493,11 +494,18 @@ const ProductDetailPage = () => {
   const { data: product, isLoading } = useProductBySlug(productSlug);
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [selectedVideos, setSelectedVideos] = useState<Set<string>>(new Set());
+  const [selectedVoices, setSelectedVoices] = useState<Set<string>>(new Set());
   const [selectedNotes, setSelectedNotes] = useState<Set<string>>(new Set());
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
+  const [composer, setComposer] = useState<{ items: ShareItem[]; defaultText?: string; title?: string } | null>(null);
+
+  const openComposer = (items: ShareItem[], opts: { defaultText?: string; title?: string } = {}) => {
+    if (!items.length) return toast.error("কিছু সিলেক্ট নেই");
+    setComposer({ items, ...opts });
+  };
 
   const pid = product?.id;
 
@@ -533,6 +541,10 @@ const ProductDetailPage = () => {
   const { data: notes = [] } = useQuery({
     queryKey: ["pd-notes", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).order("created_at", { ascending: true })).data || [],
+  });
+  const { data: voices = [] } = useQuery({
+    queryKey: ["pd-voices", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
+    queryFn: async () => (await supabase.from("product_voices").select("*").eq("product_id", pid!).order("sort_order")).data || [],
   });
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
@@ -588,7 +600,23 @@ const ProductDetailPage = () => {
     await downloadFiles(urls.map((u) => u.url));
   };
 
-  const totalMedia = images.length + videos.length;
+  const totalMedia = images.length + videos.length + voices.length;
+
+  const shareVoice = async (v: any) => {
+    const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600);
+    const url = data?.signedUrl;
+    if (!url) return toast.error("Voice প্রস্তুত হচ্ছে...");
+    openComposer(
+      [{ id: v.id, kind: "voice", url, filename: v.url.split("/").pop(), caption: v.caption || "" }],
+      { defaultText: v.caption || product.name_bn || "", title: "Voice Share" }
+    );
+  };
+
+  const downloadVoice = async (v: any) => {
+    const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600, { download: v.url.split("/").pop() });
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+  };
+
 
   return (
     <div className="max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-7">
@@ -729,6 +757,23 @@ const ProductDetailPage = () => {
                   onToggleSelect={() => toggleVid(v.id)}
                 />
                 {isAdmin && <MediaInfo mediaType="video" mediaId={v.id} caption={v.caption} />}
+              </div>
+            ))}
+            {voices.map((v: any) => (
+              <div key={v.id} className="space-y-1 border-2 border-violet-300 dark:border-violet-800 rounded-xl p-2 bg-violet-50/40 dark:bg-violet-950/15">
+                <div className="flex items-center gap-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                  <Mic className="h-3.5 w-3.5" /> Voice
+                </div>
+                <VoiceTile path={v.url} />
+                {v.caption && <p className="text-[11px] text-foreground line-clamp-2 px-1">{v.caption}</p>}
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" className="h-7 text-[11px] flex-1" onClick={() => shareVoice(v)}>
+                    <Share2 className="h-3 w-3 mr-1" /> Share
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => downloadVoice(v)}>
+                    <Download className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
