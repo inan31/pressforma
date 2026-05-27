@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Save, Loader2, Plus, Trash2, Star, Download } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
+import { compressImage, formatBytes } from "@/utils/imageCompression";
 import ImageUploader from "@/components/admin/ImageUploader";
 import VideoManager from "@/components/admin/managers/VideoManager";
 import SourceFileManager from "@/components/admin/managers/SourceFileManager";
