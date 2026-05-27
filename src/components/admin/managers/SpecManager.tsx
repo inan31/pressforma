@@ -64,7 +64,7 @@ function SpecRow({ spec, onChanged }: { spec: any; onChanged: () => void }) {
 
   const copyAll = () => {
     if (!vals.length) return;
-    const text = `${name}: ${vals.map((v, i) => `${i + 1}. ${v}`).join("  ")}`;
+    const text = `${name}? ${vals.map((v, i) => `${i + 1}. ${v}`).join("  ")}`;
     navigator.clipboard.writeText(text);
     toast.success("কপি হয়েছে");
   };
