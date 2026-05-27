@@ -148,7 +148,7 @@ function MediaInfo({ mediaType, mediaId, caption }: { mediaType: "image" | "vide
   const iconFor = (t: string) => t === "drive" ? <LinkIcon className="h-3 w-3" /> : t === "youtube" ? <Youtube className="h-3 w-3" /> : <Paperclip className="h-3 w-3" />;
   return (
     <div className="mt-1.5 px-1 space-y-1">
-      {caption && <p className="text-[11px] text-muted-foreground italic whitespace-pre-wrap leading-snug">{caption}</p>}
+      {caption && <p className="text-[11px] text-muted-foreground whitespace-pre-wrap leading-snug">{caption}</p>}
       {attachments.map((a: any) => (
         <button
           key={a.id}
