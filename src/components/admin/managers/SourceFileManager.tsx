@@ -242,6 +242,12 @@ export default function SourceFileManager({ productId }: Props) {
           ))}
         </div>
       )}
+      <ShareComposer
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        items={shareItems}
+        title="Source File Share"
+      />
     </div>
   );
 }
