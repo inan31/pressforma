@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Layers, Settings, Users, ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
+import { Layers, Settings, Users, ChevronLeft, ChevronRight, StickyNote, Images } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const menuItems = [
   { id: "categories", label: "প্রোডাক্ট ও ক্যাটাগরি", icon: Layers, path: "/admin/categories" },
   { id: "snippets", label: "কুইক Snippets", icon: StickyNote, path: "/admin/snippets" },
+  { id: "quick-media", label: "কুইক Media", icon: Images, path: "/admin/quick-media" },
   { id: "users", label: "ইউজার ম্যানেজমেন্ট", icon: Users, path: "/admin/users" },
   { id: "settings", label: "সেটিংস", icon: Settings, path: "/admin/settings" },
 ];

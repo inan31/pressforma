@@ -3,6 +3,7 @@ import { Copy, Check, StickyNote, Search } from "lucide-react";
 import { useQuickSnippets } from "@/hooks/useQuickSnippets";
 import { toast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import ShareMenu from "@/components/ShareMenu";
 
 const QuickSnippetsSection = () => {
   const { data: snippets = [], isLoading } = useQuickSnippets();
@@ -107,17 +108,20 @@ const QuickSnippetsSection = () => {
                       <span className="text-[10px] text-muted-foreground">{s.category}</span>
                     )}
                   </div>
-                  <button
-                    onClick={() => handleCopy(s.id, s.content)}
-                    className={`flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md border flex-shrink-0 transition-colors ${
-                      copied
-                        ? "bg-green-100 border-green-300 text-green-700"
-                        : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
-                    }`}
-                  >
-                    {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <ShareMenu text={s.content} subject={s.title} />
+                    <button
+                      onClick={() => handleCopy(s.id, s.content)}
+                      className={`flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md border transition-colors ${
+                        copied
+                          ? "bg-green-100 border-green-300 text-green-700"
+                          : "bg-muted border-border text-foreground hover:bg-muted/70"
+                      }`}
+                    >
+                      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
                 </div>
                 <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-sans bg-muted/40 rounded-md p-2 max-h-32 overflow-y-auto leading-relaxed">
                   {s.content}
