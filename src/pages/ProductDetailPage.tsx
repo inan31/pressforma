@@ -707,7 +707,7 @@ const ProductDetailPage = () => {
                     <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
                     <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
                     <div className="absolute bottom-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                      <button onClick={(e) => { e.stopPropagation(); shareNative({ fileUrls: [{ url: img.image_url }] }); }} className="bg-background/90 hover:bg-background p-2 rounded-md shadow-sm text-primary touch-manipulation" title="Share">
+                      <button onClick={(e) => { e.stopPropagation(); shareNative({ text: img.alt_text || product.name_bn || "Image", fileUrls: [{ url: img.image_url }] }); }} className="bg-background/90 hover:bg-background p-2 rounded-md shadow-sm text-primary touch-manipulation" title="Share">
                         <Share2 className="h-3.5 w-3.5" />
                       </button>
                       <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="bg-background/90 hover:bg-background p-2 rounded-md shadow-sm touch-manipulation" title="Download">
