@@ -63,10 +63,13 @@ export default function VideoManager({ productId }: Props) {
     <div className="space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button size="sm" variant="outline" onClick={() => {
-          const url = prompt("YouTube link:");
-          if (url) addRow("youtube", url);
+          const url = prompt("ভিডিও লিংক (YouTube / Facebook / অন্য):");
+          if (!url) return;
+          const trimmed = url.trim();
+          if (!trimmed) return;
+          addRow(detectVideoType(trimmed), trimmed);
         }}>
-          <Youtube className="h-4 w-4 mr-1" /> YouTube যোগ
+          <LinkIcon className="h-4 w-4 mr-1" /> ভিডিও লিংক যোগ
         </Button>
         <label className="inline-flex">
           <Button asChild size="sm" variant="outline" disabled={uploading}>
