@@ -227,7 +227,16 @@ function ProductVideoTile({ v, onClick, selected, onToggleSelect }: { v: any; on
       )}
       <span className="absolute bottom-2 left-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded uppercase font-mono">{v.video_type}</span>
       <div className="absolute bottom-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-        <button onClick={async (e) => { e.stopPropagation(); if (v.video_type === "mp4" && signed) await shareNative({ fileUrls: [{ url: signed }] }); else await shareNative({ text: v.url }); }} className="bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm text-primary" title="Share">
+        <button onClick={async (e) => {
+          e.stopPropagation();
+          if (v.video_type === "mp4") {
+            if (!signed) return toast.error("ভিডিও প্রস্তুত হচ্ছে...");
+            await shareNative({ text: v.caption || v.url.split("/").pop() || "Video", fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
+          } else {
+            if (!v.url) return toast.error("লিংক নেই");
+            await shareNative({ text: v.url });
+          }
+        }} className="bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm text-primary" title="Share">
           <Share2 className="h-3.5 w-3.5" />
         </button>
         {v.video_type === "mp4" && signed && (
