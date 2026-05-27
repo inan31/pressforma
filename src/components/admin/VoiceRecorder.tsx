@@ -13,7 +13,7 @@ export default function VoiceRecorder({ onRecorded, uploading }: Props) {
   const [recording, setRecording] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
-  const [mime, setMime] = useState<string>("audio/webm");
+  const [mime, setMime] = useState<string>("audio/ogg;codecs=opus");
   const [elapsed, setElapsed] = useState(0);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
