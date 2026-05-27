@@ -413,7 +413,16 @@ export default function ProductEditor() {
                           const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
                           if (error) { toast.error(error.message); continue; }
                           const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-                          newImgs.push({ image_url: data.publicUrl, caption: "", alt_text: "", is_primary: startLen === 0 && newImgs.length === 0, sort_order: startLen + newImgs.length });
+                          const isPrimary = startLen === 0 && newImgs.length === 0;
+                          const sortOrder = startLen + newImgs.length;
+                          let newId: string | undefined;
+                          if (id) {
+                            const { data: inserted } = await supabase.from("product_images").insert({
+                              product_id: id, image_url: data.publicUrl, is_primary: isPrimary, sort_order: sortOrder,
+                            }).select("id").single();
+                            newId = inserted?.id;
+                          }
+                          newImgs.push({ id: newId, image_url: data.publicUrl, caption: "", alt_text: "", is_primary: isPrimary, sort_order: sortOrder });
                         }
                         if (newImgs.length) {
                           setImages((prev) => [...prev, ...newImgs]);
@@ -426,7 +435,19 @@ export default function ProductEditor() {
                   </label>
                   <Button
                     size="sm"
-                    onClick={() => setImages((prev) => [...prev, { image_url: "", caption: "", alt_text: "", is_primary: prev.length === 0, sort_order: prev.length }])}
+                    onClick={async () => {
+                      const isPrimary = images.length === 0;
+                      const sortOrder = images.length;
+                      let newId: string | undefined;
+                      if (id) {
+                        const { data: inserted, error } = await supabase.from("product_images").insert({
+                          product_id: id, image_url: "", is_primary: isPrimary, sort_order: sortOrder,
+                        }).select("id").single();
+                        if (error) { toast.error(error.message); return; }
+                        newId = inserted?.id;
+                      }
+                      setImages((prev) => [...prev, { id: newId, image_url: "", caption: "", alt_text: "", is_primary: isPrimary, sort_order: sortOrder }]);
+                    }}
                   >
                     <Plus className="h-4 w-4 mr-1" /> একটা যোগ
                   </Button>
