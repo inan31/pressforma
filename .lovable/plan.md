@@ -1,50 +1,50 @@
-## Goal
-Product display page-এ source file share আর voice share editor-এর মতো reliable করতে হবে, যাতে:
-- source file share দিলে clipboard fallback না হয়ে consistent share path কাজ করে
-- voice share-এ unsupported audio format issue কমে
-- editor/display দুই জায়গায় আলাদা logic থেকে same bug repeat না হয়
+# Plan
 
-## What I found
-- **Editor source files** use `SourceFileManager.tsx` + `ShareComposer.tsx` and prepare signed/open URLs first, then share through one controlled composer flow.
-- **Editor voices** use `VoiceManager.tsx` + `ShareComposer.tsx`; the share action is centralized and recorded audio is already being saved with extension mapping (`m4a` / `ogg` / `webm`).
-- **Display page** (`ProductDetailPage.tsx`) bypasses that flow and calls `shareNative()` directly for source files and voices.
-- Current `shareNative()` in `src/utils/share.ts` falls back to **clipboard text** when native file share fails or is unsupported. That matches your current problem: source file share shows **copy to clipboard** instead of the expected share behavior.
-- Voice sharing is still vulnerable because old or unsupported recordings can end up as formats/apps reject, and the display page is not using the safer editor-style sharing path.
+## Exact problem
+- **Display page source file share is still wrong** because `ProductDetailPage.tsx` is opening the custom **ShareComposer** modal instead of doing a direct share.
+- **Voice share is still failing** because the shared file in your screenshot is **`.webm`** (`...-rec.webm`), and apps like WhatsApp are much stricter with audio attachments.
+- So the real bugs are:
+  1. **Wrong share flow on display page**
+  2. **Wrong voice file format for sharing**
 
-## Plan
-### 1) Unify display-page source file sharing with the editor pattern
-- Remove the current direct share behavior in `ProductDetailPage.tsx` for source files.
-- Add a controlled share state there and open `ShareComposer` with prepared items, exactly like the editor does.
-- For uploaded files, pass signed URLs as file attachments.
-- For drive/link files, pass them as link items instead of trying to force file attachment behavior.
+## What I will change
 
-### 2) Unify display-page voice sharing with the editor pattern
-- Replace the display page’s direct `shareNative()` voice call with the same share-composer flow used in `VoiceManager.tsx`.
-- Build voice share items from signed URLs with correct filename + caption.
-- This preserves a stable fallback path for apps that reject direct attachment sharing.
+### 1) Rewrite display-page source file share from scratch
+- Remove the **ShareComposer modal flow** from the display page source-file section.
+- Replace it with a **direct one-tap share handler** that prepares the actual file/link and immediately opens native share.
+- For uploaded source files, it will share the file itself.
+- For drive/external links, it will share the link directly.
+- If native file share is not available, fallback will be **download/open only**, not the current composer/copy flow.
 
-### 3) Tighten shared native share fallback behavior
-- Adjust `src/utils/share.ts` so native file-share failure does **not** silently degrade into an ambiguous clipboard-only experience for these display-page flows.
-- Keep clipboard as the last-resort fallback only when native text share itself is unavailable.
-- Make the fallback path explicit and compatible with the composer-driven flow.
+### 2) Remove the extra share interface from display-page voice share
+- Delete the display-page voice share composer flow as well.
+- Make voice share button behave like a direct share action.
+- No intermediate modal for display-page source files or voices.
 
-### 4) Verify voice format handling end-to-end
-- Re-check `VoiceRecorder.tsx` and `VoiceManager.tsx` together so new recordings prefer compatible formats and filenames/extensions stay aligned.
-- If needed, normalize MIME-to-extension mapping in one place to avoid future mismatch.
+### 3) Fix voice format to a WhatsApp-safe format
+- Update recording/share logic so voice is prepared as **Ogg/Opus** when possible.
+- If the browser records in `webm`/another unsupported format, convert it before saving/sharing so the shared file is not sent as `*.webm`.
+- Make sure filename, extension, and MIME all match the actual audio format.
 
-## Files to update
+### 4) Handle existing old voice files too
+- Old recordings that are already stored as `.webm` should not keep failing.
+- I’ll add a share-time normalization path so existing voice files can be converted/prepared into a supported format before sharing.
+
+## Files I will update
 - `src/pages/ProductDetailPage.tsx`
+- `src/components/admin/VoiceRecorder.tsx`
+- `src/components/admin/managers/VoiceManager.tsx`
 - `src/utils/share.ts`
-- `src/components/admin/managers/VoiceManager.tsx` (only if small extraction/reuse is needed)
-- `src/components/admin/VoiceRecorder.tsx` (only if MIME mapping needs final alignment)
+- possibly a small new audio helper if needed for conversion
 
-## Expected result
-- Display page source file share opens the intended share flow instead of only copying text.
-- Display page voice share follows the same reliable path as the editor.
-- New voice recordings use the safest available format more consistently.
-- Share behavior becomes consistent across editor and display, reducing repeated regressions.
+## Technical details
+- `ProductDetailPage.tsx`: remove `ShareComposer` state/import/usage for display-page file/voice sharing and replace with direct native share handlers.
+- `share.ts`: tighten file-share behavior so file sharing does not silently fall back into the wrong UX.
+- `VoiceRecorder.tsx` / `VoiceManager.tsx`: normalize recorded audio to a supported shareable format, with correct extension/MIME.
+- If browser-side conversion is required, I’ll add a focused helper for that instead of patching random logic in multiple places.
 
-## Technical notes
-- I will **not** rewrite unrelated UI.
-- I will target only the broken share paths.
-- If there is duplicate share-item preparation logic, I may extract a tiny helper instead of leaving two separate implementations.
+## Expected result after implementation
+- Display page **source file share button will no longer open this modal interface**.
+- Display page **source files will share directly**.
+- Voice share will stop sending `webm` and will use a **supported audio format** for sharing.
+- The broken “file not supported” voice problem should stop for both new recordings and old shared recordings where conversion is possible.
