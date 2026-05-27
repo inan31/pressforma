@@ -79,19 +79,36 @@ const VendorVideoCard = ({ v }: { v: any }) => {
   );
 };
 
-const SourceFileRow = ({ f }: { f: any }) => {
-  const { data: signedUrl } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
-  const href = f.storage_type === "drive" ? f.url : signedUrl;
+const SourceFileRow = ({ f, selected, onToggle }: { f: any; selected: boolean; onToggle: () => void }) => {
+  const { data: signed } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
+  const href = f.storage_type === "drive" ? f.url : signed;
+  const share = async (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
+    if (f.storage_type === "upload") await shareNative({ text: f.label || "", fileUrls: [{ url: href, filename: f.label }] });
+    else await shareNative({ text: joinShareText([f.label, href]) });
+  };
+  const dl = async (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!href) return;
+    if (f.storage_type === "upload") await downloadFiles([href]); else window.open(href, "_blank");
+  };
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/30 transition-colors">
-      <FileText className="h-5 w-5 text-muted-foreground" />
-      <span className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary font-mono rounded">{f.file_type}</span>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium truncate">{f.label || f.url}</div>
-        <div className="text-[10px] text-muted-foreground uppercase">{f.storage_type}</div>
-      </div>
-      {f.storage_type === "drive" ? <ExternalLink className="h-4 w-4 text-muted-foreground" /> : <Download className="h-4 w-4 text-muted-foreground" />}
-    </a>
+    <div className="flex items-center gap-2 p-3 border rounded-lg hover:bg-muted/30 transition-colors">
+      <Checkbox checked={selected} onCheckedChange={onToggle} />
+      <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 flex-1 min-w-0">
+        <FileText className="h-5 w-5 text-muted-foreground" />
+        <span className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary font-mono rounded">{f.file_type}</span>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium truncate">{f.label || f.url}</div>
+          <div className="text-[10px] text-muted-foreground uppercase">{f.storage_type}</div>
+        </div>
+      </a>
+      <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" onClick={share} title="Share"><Share2 className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={dl} title="Download">
+        {f.storage_type === "drive" ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+      </Button>
+    </div>
   );
 };
 
