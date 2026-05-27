@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Loader2, X, Save } from "lucide-react";
+import { Plus, Trash2, Loader2, X, Save, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props { productId: string | undefined; }
