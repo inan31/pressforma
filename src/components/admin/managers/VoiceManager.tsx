@@ -28,6 +28,8 @@ export default function VoiceManager({ productId }: Props) {
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCaption, setEditCaption] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
 
   const { data: voices = [], isLoading } = useQuery({
     queryKey: ["product-voices", productId],
