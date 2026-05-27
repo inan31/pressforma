@@ -7,12 +7,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks, Share2 } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks, Share2, Mic } from "lucide-react";
 import LinkedText from "@/components/admin/managers/LinkedText";
 import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import { shareNative, joinShareText } from "@/utils/share";
+import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 const signedUrl = async (bucket: string, path: string, expires = 3600) => {
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expires);
