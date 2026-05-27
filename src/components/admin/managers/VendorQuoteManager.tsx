@@ -30,7 +30,7 @@ const Thumb = ({ path }: { path: string }) => {
   return url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted animate-pulse" />;
 };
 
-const FullImage = ({ path, onDelete, selected, onToggleSelect }: { path: string; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
+const FullImage = ({ path, onDelete, selected = false, onToggleSelect = () => {} }: { path: string; onDelete: () => void; selected?: boolean; onToggleSelect?: () => void }) => {
   const { data: url } = useSignedUrl("vendor-screenshots", path);
   const filename = path.split("/").pop();
   const share = async () => { if (url) await shareNative({ fileUrls: [{ url, filename }] }); };
@@ -59,7 +59,7 @@ const FullImage = ({ path, onDelete, selected, onToggleSelect }: { path: string;
   );
 };
 
-const VideoBlock = ({ v, onDelete, selected, onToggleSelect }: { v: any; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
+const VideoBlock = ({ v, onDelete, selected = false, onToggleSelect = () => {} }: { v: any; onDelete: () => void; selected?: boolean; onToggleSelect?: () => void }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSignedUrl("vendor-screenshots", isUpload ? v.url : undefined);
   const share = async () => {
