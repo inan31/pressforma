@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useProductCategories } from "@/hooks/useProductCategories";
 import { getIconByName } from "@/utils/iconMapping";
 import { Package, Loader2 } from "lucide-react";
+import QuickSnippetsSection from "@/components/QuickSnippetsSection";
 
 const Index = () => {
   const { data: categories = [], isLoading: catLoading } = useProductCategories();
@@ -14,6 +15,9 @@ const Index = () => {
           সব প্রোডাক্ট, ছবি, source files, vendor quotes — এক জায়গায়
         </p>
       </div>
+
+      <QuickSnippetsSection />
+
 
       <section>
         <h2 className="text-base font-semibold text-foreground mb-3">ক্যাটাগরি</h2>
