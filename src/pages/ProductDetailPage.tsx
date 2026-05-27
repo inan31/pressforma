@@ -235,6 +235,108 @@ function ProductVideoTile({ v, onClick, selected, onToggleSelect }: { v: any; on
   );
 }
 
+
+function VendorMediaPanel({ vendor, images, videos, resolvedImageUrls, onOpenLightbox }: {
+  vendor: any; images: any[]; videos: any[]; resolvedImageUrls: string[]; onOpenLightbox: (idx: number) => void;
+}) {
+  const [selImg, setSelImg] = useState<Set<string>>(new Set());
+  const [selVid, setSelVid] = useState<Set<string>>(new Set());
+  const totalSel = selImg.size + selVid.size;
+  const mp4s = videos.filter((v) => v.video_type === "mp4");
+  const totalSelectable = images.length + mp4s.length;
+  const toggleAll = () => {
+    if (totalSel === totalSelectable) { setSelImg(new Set()); setSelVid(new Set()); }
+    else { setSelImg(new Set(images.map((i) => i.id))); setSelVid(new Set(mp4s.map((v) => v.id))); }
+  };
+  const resolveSelected = async () => {
+    const urls: { url: string; filename?: string }[] = [];
+    images.forEach((img, idx) => { if (selImg.has(img.id) && resolvedImageUrls[idx]) urls.push({ url: resolvedImageUrls[idx] }); });
+    for (const v of mp4s) {
+      if (!selVid.has(v.id)) continue;
+      const u = await signedUrl("vendor-screenshots", v.url);
+      if (u) urls.push({ url: u, filename: v.url.split("/").pop() });
+    }
+    return urls;
+  };
+  const resolveAll = async () => {
+    const urls: { url: string; filename?: string }[] = resolvedImageUrls.map((u) => ({ url: u }));
+    for (const v of mp4s) {
+      const u = await signedUrl("vendor-screenshots", v.url);
+      if (u) urls.push({ url: u, filename: v.url.split("/").pop() });
+    }
+    const links = videos.filter((v) => v.video_type !== "mp4").map((v) => v.url);
+    return { urls, links };
+  };
+  const shareAll = async () => {
+    const { urls, links } = await resolveAll();
+    toast.info("প্রস্তুত হচ্ছে...");
+    await shareNative({ text: joinShareText(links), fileUrls: urls });
+  };
+  const downloadAll = async () => {
+    const { urls } = await resolveAll();
+    if (!urls.length) return toast.error("কিছু নেই");
+    await downloadFiles(urls.map((u) => u.url));
+  };
+  const shareSel = async () => {
+    if (!totalSel) return toast.error("সিলেক্ট করুন");
+    const urls = await resolveSelected();
+    await shareNative({ fileUrls: urls });
+  };
+  const downloadSel = async () => {
+    if (!totalSel) return toast.error("সিলেক্ট করুন");
+    const urls = await resolveSelected();
+    await downloadFiles(urls.map((u) => u.url));
+  };
+  return (
+    <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+      <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5 flex-wrap">
+        <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
+        <ImageIc className="h-4 w-4 text-sky-600" />
+        <h4 className="font-bold text-sm">মিডিয়া</h4>
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
+        <div className="ml-auto flex items-center gap-1.5 flex-wrap">
+          {totalSelectable > 0 && (
+            <label className="flex items-center gap-1 text-[11px] cursor-pointer">
+              <Checkbox checked={totalSel === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} /> ({totalSel}/{totalSelectable})
+            </label>
+          )}
+          <Button size="sm" variant="outline" className="h-7 text-xs text-primary" onClick={shareAll}><Share2 className="h-3 w-3 mr-1" /> All Share</Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAll}><Download className="h-3 w-3 mr-1" /> All Download</Button>
+          {totalSel > 0 && (<>
+            <Button size="sm" variant="default" className="h-7 text-xs" onClick={shareSel}><Share2 className="h-3 w-3 mr-1" /> Selected Share</Button>
+            <Button size="sm" variant="default" className="h-7 text-xs" onClick={downloadSel}><Download className="h-3 w-3 mr-1" /> Selected Download</Button>
+          </>)}
+        </div>
+      </div>
+      <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+        {images.map((img: any, idx: number) => {
+          const sel = selImg.has(img.id);
+          return (
+            <div key={img.id} className={`relative group aspect-square rounded-xl overflow-hidden border-2 bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-slate-200 dark:border-slate-800"}`}>
+              <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && onOpenLightbox(idx)} />
+              <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => setSelImg((p) => { const n = new Set(p); n.has(img.id) ? n.delete(img.id) : n.add(img.id); return n; })} className="bg-white/90" /></div>
+              {resolvedImageUrls[idx] && (
+                <div className="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow text-primary" onClick={() => shareNative({ fileUrls: [{ url: resolvedImageUrls[idx] }] })} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
+                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {videos.map((v: any) => (
+          <div key={v.id} className="relative">
+            {v.video_type === "mp4" && (
+              <div className="absolute top-2 left-2 z-10"><Checkbox checked={selVid.has(v.id)} onCheckedChange={() => setSelVid((p) => { const n = new Set(p); n.has(v.id) ? n.delete(v.id) : n.add(v.id); return n; })} className="bg-white/90" /></div>
+            )}
+            <VendorVideoCard v={v} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
   const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
   const { data: images = [] } = useQuery({
