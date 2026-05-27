@@ -258,7 +258,7 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
                       <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
                         onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
                         title="কপি"><Copy className="h-4 w-4" /></Button>
-                      <p className="text-sm whitespace-pre-wrap leading-relaxed">{n.content || <span className="italic text-muted-foreground">খালি</span>}</p>
+                      <div className="text-sm leading-relaxed">{n.content ? <LinkedText text={n.content} /> : <span className="italic text-muted-foreground">খালি</span>}</div>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
                   ))}
@@ -569,7 +569,7 @@ const ProductDetailPage = () => {
                 <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
                   onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
                   title="কপি"><Copy className="h-4 w-4" /></Button>
-                <p className="text-sm whitespace-pre-wrap text-foreground leading-relaxed">{n.content || <span className="text-muted-foreground italic">খালি</span>}</p>
+                <div className="text-sm text-foreground leading-relaxed">{n.content ? <LinkedText text={n.content} /> : <span className="text-muted-foreground italic">খালি</span>}</div>
                 <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
               </div>
             ))}
