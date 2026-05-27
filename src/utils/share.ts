@@ -1,59 +1,7 @@
-// Share utilities — WhatsApp / Messenger / Email / Web Share API
+// Share utilities — single native Share API with safe fallbacks.
 
-const LS_PHONE = "share:lastPhone";
-const LS_MESSENGER = "share:lastMessenger";
+import { downloadFromUrl } from "@/utils/downloadFile";
 
-export const getLastPhone = () => {
-  try { return localStorage.getItem(LS_PHONE) || ""; } catch { return ""; }
-};
-export const setLastPhone = (p: string) => {
-  try { localStorage.setItem(LS_PHONE, p); } catch {}
-};
-export const getLastMessenger = () => {
-  try { return localStorage.getItem(LS_MESSENGER) || ""; } catch { return ""; }
-};
-export const setLastMessenger = (u: string) => {
-  try { localStorage.setItem(LS_MESSENGER, u); } catch {}
-};
-
-// Normalize Bangladesh phone — accept 01XXXX or +8801XXXX, return 8801XXXX (digits only)
-export const normalizePhone = (raw: string): string => {
-  const digits = (raw || "").replace(/\D/g, "");
-  if (!digits) return "";
-  if (digits.startsWith("880")) return digits;
-  if (digits.startsWith("0")) return "880" + digits.slice(1);
-  return digits;
-};
-
-export const openWhatsApp = (text: string, phone?: string) => {
-  const p = phone ? normalizePhone(phone) : "";
-  const base = p ? `https://wa.me/${p}` : `https://wa.me/`;
-  const url = text ? `${base}?text=${encodeURIComponent(text)}` : base;
-  window.open(url, "_blank", "noopener,noreferrer");
-};
-
-export const openMessenger = (text: string, username?: string) => {
-  if (username) {
-    const u = username.replace(/^@/, "").replace(/^https?:\/\/(m\.me|messenger\.com)\//i, "");
-    window.open(`https://m.me/${u}`, "_blank", "noopener,noreferrer");
-    return;
-  }
-  // Fallback — copy text and open messenger.com
-  try { navigator.clipboard?.writeText(text); } catch {}
-  window.open(`https://www.messenger.com/`, "_blank", "noopener,noreferrer");
-};
-
-export const openEmail = (text: string, subject?: string) => {
-  const url = `mailto:?subject=${encodeURIComponent(subject || "Sun Printing")}&body=${encodeURIComponent(text)}`;
-  window.location.href = url;
-};
-
-export const copyText = async (text: string): Promise<boolean> => {
-  try { await navigator.clipboard.writeText(text); return true; }
-  catch { return false; }
-};
-
-// Fetch a URL and return a File suitable for navigator.share
 export const urlToFile = async (url: string, filename?: string): Promise<File | null> => {
   try {
     const res = await fetch(url, { mode: "cors" });
@@ -71,47 +19,69 @@ export const canShareFiles = (files: File[]): boolean => {
   } catch { return false; }
 };
 
-// Try native share with files (mobile). Returns true if shared, false if not supported / cancelled.
-export const shareFilesNative = async (opts: { files: File[]; text?: string; title?: string }): Promise<boolean> => {
-  if (!canShareFiles(opts.files)) return false;
+const canShareData = (data: ShareData): boolean => {
   try {
-    await (navigator as any).share({ files: opts.files, text: opts.text, title: opts.title });
+    if (typeof navigator === "undefined" || !(navigator as any).share) return false;
+    // @ts-ignore
+    if ((navigator as any).canShare) return (navigator as any).canShare(data);
     return true;
-  } catch (e: any) {
-    if (e?.name === "AbortError") return true; // user cancelled — don't fall back
-    return false;
-  }
+  } catch { return false; }
 };
 
-// One-shot helper: share URLs to WhatsApp.
-// Mobile (with Web Share): downloads file blobs and opens native share sheet (image attaches in WhatsApp).
-// Desktop / unsupported: downloads files locally + opens wa.me with caption text.
-export const shareMediaToWhatsApp = async (opts: {
-  urls: { url: string; filename?: string }[];
+export type ShareOpts = {
   text?: string;
-  phone?: string;
-}) => {
-  const { urls, text = "", phone } = opts;
-  const files = (await Promise.all(urls.map((u) => urlToFile(u.url, u.filename)))).filter(Boolean) as File[];
-  if (files.length && (await shareFilesNative({ files, text }))) return;
+  title?: string;
+  /** Remote URLs to share as files (will be fetched). */
+  fileUrls?: { url: string; filename?: string }[];
+};
 
-  // Fallback — download each file, then open WhatsApp with the text.
-  for (const u of urls) {
-    try {
-      const f = files.find((x) => x.name === (u.filename || u.url.split("/").pop()?.split("?")[0]));
-      if (f) {
+/**
+ * One-tap share. Mobile → native sheet (WhatsApp / Messenger / Email / etc).
+ * Desktop / unsupported → text auto-copied to clipboard, files auto-downloaded.
+ * Returns true if something was handed off successfully.
+ */
+export const shareNative = async (opts: ShareOpts): Promise<boolean> => {
+  const { text, title, fileUrls = [] } = opts;
+
+  // Try native share with files
+  if (fileUrls.length) {
+    const files = (await Promise.all(fileUrls.map((u) => urlToFile(u.url, u.filename)))).filter(Boolean) as File[];
+    if (files.length) {
+      const data: ShareData = { files, text, title } as any;
+      if (canShareData(data)) {
+        try { await (navigator as any).share(data); return true; }
+        catch (e: any) { if (e?.name === "AbortError") return true; }
+      }
+      // Fallback: download every file
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
         const obj = URL.createObjectURL(f);
         const a = document.createElement("a");
-        a.href = obj;
-        a.download = f.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.href = obj; a.download = f.name;
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(obj), 2000);
-      } else {
-        window.open(u.url, "_blank");
       }
-    } catch { window.open(u.url, "_blank"); }
+      if (text) { try { await navigator.clipboard.writeText(text); } catch {} }
+      return true;
+    }
+    // Could not fetch files — fall through to URL-based download fallback
+    for (const u of fileUrls) {
+      try { await downloadFromUrl(u.url, u.filename); } catch { window.open(u.url, "_blank"); }
+    }
+    if (text) { try { await navigator.clipboard.writeText(text); } catch {} }
+    return true;
   }
-  openWhatsApp(text, phone);
+
+  // Text-only share
+  if (text || title) {
+    const data: ShareData = { text, title };
+    if (canShareData(data)) {
+      try { await (navigator as any).share(data); return true; }
+      catch (e: any) { if (e?.name === "AbortError") return true; }
+    }
+    // Fallback: copy to clipboard
+    try { await navigator.clipboard.writeText(text || title || ""); return true; }
+    catch { return false; }
+  }
+  return false;
 };
