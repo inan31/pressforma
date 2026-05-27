@@ -113,6 +113,60 @@ export default function ShareComposer({ open, onClose, items, defaultText, title
     toast.success(`${fileAttachments.length} টি ডাউনলোড শুরু`);
   };
 
+  const buildFinalText = () => {
+    const linkLines = linkAttachments.map((l) => l.linkUrl!).filter(Boolean);
+    return [text.trim(), ...linkLines].filter(Boolean).join("\n\n");
+  };
+
+  const downloadAllSilently = () => {
+    for (let i = 0; i < fileAttachments.length; i++) {
+      const a = fileAttachments[i];
+      setTimeout(() => downloadFromUrl(a.url!, a.filename), i * 300);
+    }
+  };
+
+  const isMobile = typeof navigator !== "undefined" && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+
+  const openExternal = (url: string) => {
+    const w = window.open(url, "_blank", "noopener,noreferrer");
+    if (!w) window.location.href = url;
+  };
+
+  const handleWhatsApp = async () => {
+    const finalText = buildFinalText();
+    if (fileAttachments.length) {
+      downloadAllSilently();
+      try { await navigator.clipboard.writeText(finalText); } catch {}
+      toast.success("ফাইল download হচ্ছে — WhatsApp এ drag/attach করুন। Text copy হয়ে গেছে।");
+    }
+    openExternal(`https://wa.me/?text=${encodeURIComponent(finalText)}`);
+  };
+
+  const handleMessenger = async () => {
+    const finalText = buildFinalText();
+    if (fileAttachments.length) {
+      downloadAllSilently();
+      try { await navigator.clipboard.writeText(finalText); } catch {}
+      toast.success("ফাইল download হচ্ছে — Messenger এ attach করুন। Text copy হয়ে গেছে।");
+    } else {
+      try { await navigator.clipboard.writeText(finalText); } catch {}
+    }
+    // Messenger has no text-only deep link on web; use m.me share dialog fallback
+    const appUrl = `fb-messenger://share?link=${encodeURIComponent(finalText.slice(0, 200))}`;
+    const webUrl = `https://www.messenger.com/`;
+    openExternal(isMobile ? appUrl : webUrl);
+  };
+
+  const handleEmail = () => {
+    const finalText = buildFinalText();
+    if (fileAttachments.length) {
+      downloadAllSilently();
+      toast.success("ফাইল download হচ্ছে — Email এ attach করুন।");
+    }
+    const subject = (text.split("\n")[0] || "Share").slice(0, 100);
+    openExternal(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(finalText)}`);
+  };
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg w-[calc(100vw-1rem)] sm:w-auto p-0 overflow-hidden">
