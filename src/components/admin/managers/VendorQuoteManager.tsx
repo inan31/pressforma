@@ -12,6 +12,7 @@ import { compressImage, formatBytes } from "@/utils/imageCompression";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
 import { shareNative, joinShareText } from "@/utils/share";
 import VendorVoiceManager from "./VendorVoiceManager";
+import MediaAttachmentsPanel from "./MediaAttachmentsPanel";
 
 import LinkedText from "./LinkedText";
 import { extractLinks } from "@/utils/extractLinks";
@@ -106,6 +107,34 @@ const VideoBlock = ({ v, onDelete, selected = false, onToggleSelect = () => {} }
     </div>
   );
 };
+function VendorMediaCard({
+  mediaId, mediaKind, productId, caption, onCaptionSave, children,
+}: {
+  mediaId: string;
+  mediaKind: "vendor_image" | "vendor_video";
+  productId: string;
+  caption: string;
+  onCaptionSave: (val: string) => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const [val, setVal] = useState(caption);
+  const dirty = val !== caption;
+  return (
+    <div className="border rounded-lg p-2 space-y-2 bg-card">
+      {children}
+      <Textarea
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+        onBlur={() => { if (dirty) onCaptionSave(val); }}
+        placeholder="Description / ক্যাপশন (optional)"
+        rows={2}
+        className="text-xs"
+      />
+      <MediaAttachmentsPanel mediaType={mediaKind} mediaId={mediaId} productId={productId} />
+    </div>
+  );
+}
+
 
 function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vendorId: string; onRemoveDraft: (id: string) => void; onChanged: () => void }) {
   const [content, setContent] = useState(note.content || "");
@@ -429,9 +458,37 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
               {images.length === 0 && videos.length === 0 ? (
                 <p className="text-xs text-muted-foreground">কোনো মিডিয়া নেই।</p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {images.map((img: any) => <FullImage key={img.id} path={img.screenshot_url} onDelete={() => delImage(img)} />)}
-                  {videos.map((v: any) => <VideoBlock key={v.id} v={v} onDelete={() => delVideo(v)} />)}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {images.map((img: any) => (
+                    <VendorMediaCard
+                      key={img.id}
+                      mediaId={img.id}
+                      mediaKind="vendor_image"
+                      productId={vendor.product_id}
+                      caption={img.caption || ""}
+                      onCaptionSave={async (val) => {
+                        await supabase.from("vendor_quote_images").update({ caption: val || null }).eq("id", img.id);
+                        refresh();
+                      }}
+                    >
+                      <FullImage path={img.screenshot_url} onDelete={() => delImage(img)} />
+                    </VendorMediaCard>
+                  ))}
+                  {videos.map((v: any) => (
+                    <VendorMediaCard
+                      key={v.id}
+                      mediaId={v.id}
+                      mediaKind="vendor_video"
+                      productId={vendor.product_id}
+                      caption={v.caption || ""}
+                      onCaptionSave={async (val) => {
+                        await supabase.from("vendor_quote_videos").update({ caption: val || null }).eq("id", v.id);
+                        refresh();
+                      }}
+                    >
+                      <VideoBlock v={v} onDelete={() => delVideo(v)} />
+                    </VendorMediaCard>
+                  ))}
                 </div>
               )}
             </div>

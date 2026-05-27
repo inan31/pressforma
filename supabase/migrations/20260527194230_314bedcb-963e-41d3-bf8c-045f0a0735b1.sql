@@ -1,0 +1,3 @@
+ALTER TABLE public.vendor_quote_images ADD COLUMN IF NOT EXISTS caption text;
+ALTER TABLE public.product_media_attachments DROP CONSTRAINT IF EXISTS product_media_attachments_media_type_check;
+ALTER TABLE public.product_media_attachments ADD CONSTRAINT product_media_attachments_media_type_check CHECK (media_type = ANY (ARRAY['image'::text, 'video'::text, 'vendor_image'::text, 'vendor_video'::text]));

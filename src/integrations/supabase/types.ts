@@ -770,6 +770,7 @@ export type Database = {
       }
       vendor_quote_images: {
         Row: {
+          caption: string | null
           created_at: string
           id: string
           screenshot_url: string
@@ -777,6 +778,7 @@ export type Database = {
           vendor_entry_id: string
         }
         Insert: {
+          caption?: string | null
           created_at?: string
           id?: string
           screenshot_url: string
@@ -784,6 +786,7 @@ export type Database = {
           vendor_entry_id: string
         }
         Update: {
+          caption?: string | null
           created_at?: string
           id?: string
           screenshot_url?: string
