@@ -497,6 +497,7 @@ export default function ProductEditor() {
 
         
         <TabsContent value="videos"><Card><CardHeader><CardTitle>ভিডিও</CardTitle></CardHeader><CardContent><VideoManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="voices"><Card><CardHeader><CardTitle>🎙 ভয়েস (Voice Notes)</CardTitle></CardHeader><CardContent><VoiceManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="files"><Card><CardHeader><CardTitle>Source Files (PSD/AI/PDF/Drive)</CardTitle></CardHeader><CardContent><SourceFileManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="vendors"><Card><CardHeader><CardTitle>Vendor Pricing Log</CardTitle></CardHeader><CardContent><VendorQuoteManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="specs"><Card><CardHeader><CardTitle>Specifications</CardTitle></CardHeader><CardContent><SpecManager productId={id} /></CardContent></Card></TabsContent>
