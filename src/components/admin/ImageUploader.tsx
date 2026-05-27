@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
+import { compressImage, formatBytes } from '@/utils/imageCompression';
 
 interface ImageUploaderProps {
   value: string;
