@@ -4,10 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, Share2, CheckSquare, Square } from "lucide-react";
+import { Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
-import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 interface Props { productId: string | undefined; }
 
@@ -26,8 +25,6 @@ export default function SourceFileManager({ productId }: Props) {
   const [driveLabel, setDriveLabel] = useState("");
   const [driveType, setDriveType] = useState("OTHER");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [shareOpen, setShareOpen] = useState(false);
-  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
 
   const { data: files = [], isLoading } = useQuery({
     queryKey: ["product-source-files", productId],
@@ -76,38 +73,6 @@ export default function SourceFileManager({ productId }: Props) {
     else window.open(u, "_blank");
   };
 
-  const handleShare = async (row: any) => {
-    const u = await getOpenUrl(row);
-    if (!u) return;
-    setShareItems([{
-      id: row.id,
-      kind: "file",
-      url: u,
-      filename: row.label || `${row.file_type}-file`,
-      caption: row.label || row.file_type,
-    }]);
-    setShareOpen(true);
-  };
-
-  const bulkShare = async (rows: any[]) => {
-    if (!rows.length) return;
-    toast.message("Files প্রস্তুত হচ্ছে...");
-    const items: ShareItem[] = [];
-    for (const r of rows) {
-      const u = await getOpenUrl(r);
-      if (!u) continue;
-      items.push({
-        id: r.id,
-        kind: "file",
-        url: u,
-        filename: r.label || `${r.file_type}-file`,
-        caption: r.label || r.file_type,
-      });
-    }
-    if (!items.length) return toast.error("কোনো ফাইল প্রস্তুত হয়নি");
-    setShareItems(items);
-    setShareOpen(true);
-  };
   const bulkDownload = async (rows: any[]) => {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -168,14 +133,9 @@ export default function SourceFileManager({ productId }: Props) {
           <LinkIcon className="h-4 w-4 mr-1" /> Link
         </Button>
         {files.length > 0 && (
-          <>
-            <Button size="sm" variant="outline" className="text-primary" onClick={() => bulkShare(files)}>
-              <Share2 className="h-4 w-4 mr-1" /> Share All ({files.length})
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => bulkDownload(files)}>
-              <Download className="h-4 w-4 mr-1" /> Download All
-            </Button>
-          </>
+          <Button size="sm" variant="outline" onClick={() => bulkDownload(files)}>
+            <Download className="h-4 w-4 mr-1" /> Download All ({files.length})
+          </Button>
         )}
       </div>
 
@@ -183,9 +143,6 @@ export default function SourceFileManager({ productId }: Props) {
         <div className="flex items-center justify-between gap-2 bg-primary/10 border border-primary/30 rounded-lg p-2">
           <span className="text-xs font-semibold text-primary">{selected.size} টা সিলেক্টেড</span>
           <div className="flex gap-1.5">
-            <Button size="sm" variant="default" onClick={() => bulkShare(selectedRows)}>
-              <Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share
-            </Button>
             <Button size="sm" variant="outline" onClick={() => bulkDownload(selectedRows)}>
               <Download className="h-3.5 w-3.5 mr-1" /> Selected Download
             </Button>
@@ -232,9 +189,6 @@ export default function SourceFileManager({ productId }: Props) {
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDownload(f)} title="ডাউনলোড">
                 <Download className="h-4 w-4" />
               </Button>
-              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-primary" onClick={() => handleShare(f)} title="Share">
-                <Share2 className="h-3.5 w-3.5 mr-1" /> Share
-              </Button>
               <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(f)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -242,12 +196,6 @@ export default function SourceFileManager({ productId }: Props) {
           ))}
         </div>
       )}
-      <ShareComposer
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        items={shareItems}
-        title="Source File Share"
-      />
     </div>
   );
 }

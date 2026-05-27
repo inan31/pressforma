@@ -3,10 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2, Loader2, Upload, ChevronUp, ChevronDown, Mic, Save, Share2 } from "lucide-react";
+import { Trash2, Loader2, Upload, ChevronUp, ChevronDown, Mic, Save, Download } from "lucide-react";
 import { toast } from "sonner";
 import VoiceRecorder from "@/components/admin/VoiceRecorder";
-import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
+import { downloadFromUrl } from "@/utils/downloadFile";
 
 interface Props { productId: string | undefined; }
 
@@ -28,8 +28,6 @@ export default function VoiceManager({ productId }: Props) {
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCaption, setEditCaption] = useState("");
-  const [shareOpen, setShareOpen] = useState(false);
-  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
 
   const { data: voices = [], isLoading } = useQuery({
     queryKey: ["product-voices", productId],
