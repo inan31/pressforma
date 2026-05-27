@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
+import { compressImage, formatBytes } from '@/utils/imageCompression';
 
 interface ImageUploaderProps {
   value: string;
@@ -26,11 +27,11 @@ export default function ImageUploader({
   const { toast } = useToast();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const original = e.target.files?.[0];
+    if (!original) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
+    if (!original.type.startsWith('image/')) {
       toast({
         title: 'ত্রুটি',
         description: 'শুধুমাত্র ছবি ফাইল আপলোড করা যাবে',
@@ -39,11 +40,11 @@ export default function ImageUploader({
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
+    // Validate file size (max 20MB raw — will be compressed)
+    if (original.size > 20 * 1024 * 1024) {
       toast({
         title: 'ত্রুটি',
-        description: 'ছবির সাইজ ৫ মেগাবাইটের বেশি হতে পারবে না',
+        description: 'ছবির সাইজ ২০ মেগাবাইটের বেশি হতে পারবে না',
         variant: 'destructive',
       });
       return;
@@ -52,13 +53,17 @@ export default function ImageUploader({
     setUploading(true);
 
     try {
+      // Compress in browser before upload
+      const file = await compressImage(original, { maxDimension: 1600, targetBytes: 180 * 1024 });
+      const saved = Math.max(0, original.size - file.size);
+
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = folder ? `${folder}/${fileName}` : fileName;
 
       const { error: uploadError } = await supabase.storage
         .from(bucket)
-        .upload(filePath, file);
+        .upload(filePath, file, { contentType: file.type });
 
       if (uploadError) throw uploadError;
 
@@ -69,7 +74,7 @@ export default function ImageUploader({
       onChange(urlData.publicUrl);
       toast({
         title: 'সফল!',
-        description: 'ছবি আপলোড হয়েছে',
+        description: saved > 50 * 1024 ? `ছবি আপলোড হয়েছে (সেভ ${formatBytes(saved)})` : 'ছবি আপলোড হয়েছে',
       });
     } catch (error) {
       console.error('Upload error:', error);

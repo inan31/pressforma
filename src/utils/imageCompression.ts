@@ -75,29 +75,52 @@ export async function compressImage(
     if (!ctx) return file;
     ctx.drawImage(bitmap as any, 0, 0, w, h);
 
-    const outType = isTransparentLikely(file) ? "image/png" : "image/webp";
-    const outExt = outType === "image/png" ? "png" : "webp";
+    const preferPng = isTransparentLikely(file);
+    // Try WebP first (best compression), fallback to JPEG, then PNG.
+    const attempts: { type: string; ext: string; useQuality: boolean }[] = preferPng
+      ? [{ type: "image/png", ext: "png", useQuality: false }]
+      : [
+          { type: "image/webp", ext: "webp", useQuality: true },
+          { type: "image/jpeg", ext: "jpg", useQuality: true },
+        ];
 
-    let quality = cfg.startQuality;
-    let blob = await canvasToBlob(canvas, outType, quality);
+    let outBlob: Blob | null = null;
+    let outExt = "jpg";
+    let outType = "image/jpeg";
+    let usedQuality = cfg.startQuality;
 
-    // Iterate quality down until target met (skip for PNG — quality ignored)
-    if (outType === "image/webp") {
-      while (blob && blob.size > cfg.targetBytes && quality > cfg.minQuality) {
-        quality = Math.max(cfg.minQuality, quality - 0.1);
-        blob = await canvasToBlob(canvas, outType, quality);
+    for (const att of attempts) {
+      let quality = cfg.startQuality;
+      let blob = await canvasToBlob(canvas, att.type, quality);
+      if (!blob) continue; // browser doesn't support this format
+      if (att.useQuality) {
+        while (blob && blob.size > cfg.targetBytes && quality > cfg.minQuality) {
+          quality = Math.max(cfg.minQuality, quality - 0.1);
+          blob = await canvasToBlob(canvas, att.type, quality);
+        }
+      }
+      if (blob) {
+        outBlob = blob;
+        outExt = att.ext;
+        outType = att.type;
+        usedQuality = quality;
+        break;
       }
     }
 
-    if (!blob) return file;
-    // If somehow larger than original, keep original
-    if (blob.size >= file.size) return file;
+    if (!outBlob) return file;
+    if (outBlob.size >= file.size) {
+      console.warn(`[compress] ${file.name}: output (${formatBytes(outBlob.size)}) >= original (${formatBytes(file.size)}), keeping original`);
+      return file;
+    }
 
     const baseName = file.name.replace(/\.[^.]+$/, "");
-    return new File([blob], `${baseName}.${outExt}`, {
+    const result = new File([outBlob], `${baseName}.${outExt}`, {
       type: outType,
       lastModified: Date.now(),
     });
+    console.log(`[compress] ${file.name}: ${formatBytes(file.size)} → ${formatBytes(result.size)} (${outExt}, q=${usedQuality.toFixed(2)}, ${w}x${h})`);
+    return result;
   } catch (err) {
     console.warn("[imageCompression] failed, using original:", err);
     return file;
