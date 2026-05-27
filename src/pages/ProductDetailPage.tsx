@@ -221,11 +221,16 @@ function ProductVideoTile({ v, onClick, selected, onToggleSelect }: { v: any; on
         <div className="absolute top-2 left-2"><Checkbox checked={selected} onCheckedChange={onToggleSelect} className="bg-white/90" /></div>
       )}
       <span className="absolute bottom-2 left-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded uppercase font-mono">{v.video_type}</span>
-      {v.video_type === "mp4" && signed && (
-        <button onClick={(e) => { e.stopPropagation(); downloadFiles([signed]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-          <Download className="h-3.5 w-3.5" />
+      <div className="absolute bottom-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+        <button onClick={async (e) => { e.stopPropagation(); if (v.video_type === "mp4" && signed) await shareNative({ fileUrls: [{ url: signed }] }); else await shareNative({ text: v.url }); }} className="bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm text-primary" title="Share">
+          <Share2 className="h-3.5 w-3.5" />
         </button>
-      )}
+        {v.video_type === "mp4" && signed && (
+          <button onClick={(e) => { e.stopPropagation(); downloadFiles([signed]); }} className="bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm" title="Download">
+            <Download className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
