@@ -1,65 +1,104 @@
-## Goal
-Make the public product page fully mobile-friendly and remove the congested share UI problems you showed in the screenshots.
+## লক্ষ্য
 
-## What I’ll change
+এক প্রোডাক্ট = এক জায়গায় সব ডাটা। Image / Video / Voice / Source File সব একই Media section-এ থাকবে। Customer-কে ১০-২০ সেকেন্ডে পাঠানো যাবে — যেটা পাঠাব, ঠিক সেটাই যাবে (vendor name বা extra text auto যোগ হবে না, আমি composer-এ edit করে পাঠাব)। মোবাইলে কোনো button overflow, zoom, scroll-jump, "Can't share empty message", বা auto-download issue থাকবে না।
 
-### 1) Simplify media section actions for mobile
-- Remove the always-visible `All Share` action from the media section.
-- Keep `All Download` always visible.
-- Show `Selected Share` and `Selected Download` only after at least one item is selected.
-- Add a clear `Cancel` button when selection mode is active so unselected/accidental selection can be exited fast.
-- Force the action buttons to wrap onto a new line on mobile so they never squeeze into one row.
-- Reduce button density and spacing so the toolbar no longer feels congested.
+---
 
-### 2) Fix video/source share errors (`Can't send empty message`)
-- Update share logic so it never calls native share with empty text and no valid files.
-- For uploaded videos/files, only share once a valid signed/downloadable URL exists.
-- For link-based items, pass a proper text payload with fallback labels/URLs.
-- Add guards/toasts for “link still preparing” instead of letting broken share requests go through.
+## 1) Quick Media পুরো বাদ
 
-### 3) Clean up per-item controls on mobile
-- Rework overlay action buttons so they don’t crowd thumbnails.
-- Keep only the necessary item actions visible.
-- On mobile, allow controls to drop below or stack more naturally when needed instead of overlapping artwork.
-- Preserve per-image/video share where it makes sense.
+- `/admin/quick-media` route, sidebar item, homepage section — সব remove।
+- ফাইল মুছবে: `src/pages/admin/QuickMediaAdmin.tsx`, `src/components/QuickMediaSection.tsx`, `src/hooks/useQuickMedia.ts`।
+- `src/App.tsx`, `src/components/admin/AdminSidebar.tsx`, `src/pages/Index.tsx` থেকে reference বাদ।
+- Homepage এখন শুধু: ক্যাটাগরি + Quick Snippets।
+- DB tables / `quick-media` bucket touch করব না (data safe রইল); শুধু UI/code dead path বন্ধ।
 
-### 4) Fix vendor section behavior
-- Remove the share button from vendor cards in the main product page.
-- Keep vendor sharing only where it makes sense inside the vendor details content (notes/media), not on the vendor card header.
-- Fix vendor dialog width/overflow so it stays locked to the phone width with no sideways scroll / zoom-like behavior.
-- Make vendor media grids and header controls wrap properly on mobile.
+## 2) Product-এর ভেতরে Voice (নতুন)
 
-### 5) Fix notes and source-files mobile actions
-- Apply the same simplified action pattern there too:
-  - no `All Share`
-  - always keep the main default action compact
-  - show selected-only actions only when something is selected
-  - include `Cancel` while selection is active
-- Fix source file share payloads so they share correctly without empty-message errors.
+- নতুন table `product_voices` (id, product_id, url=storage path, caption, mime_type, file_size, duration, sort_order, created_at) + RLS (authenticated read / admin write) + GRANTs।
+- Storage: existing **private** bucket reuse করব — নতুন `product-voices` bucket তৈরি করব (private)।
+- Admin → Product Editor-এ নতুন tab **"ভয়েস"**:
+  - Voice **record** (existing `VoiceRecorder` reuse)
+  - Audio file **upload** (mp3/m4a/ogg/webm)
+  - List: caption edit, play, reorder, delete।
+- Product page-এ voices একই Media section-এর ভেতরে আলাদা চিপ "🎙 Voice" হিসাবে দেখাবে — same checkbox select, same share/download flow।
 
-### 6) Mobile hardening pass
-- Review the whole `ProductDetailPage.tsx` layout for:
-  - button wrapping
-  - action overflow
-  - section header crowding
-  - dialog width constraints
-  - accidental horizontal scrolling
-- Keep everything inside the viewport at 384px width.
+## 3) Unified Media on Product Page
 
-## Files to update
-- `src/pages/ProductDetailPage.tsx`
-- Possibly `src/utils/share.ts` only if a small fallback fix is needed for empty-share protection.
+এক **Media** section-এর ভেতরে ৪ ধরনের item একসাথে selectable:
+- Image, Video (mp4 upload + youtube/fb/link), Voice, Source File (upload + drive/link)।
 
-## Technical details
-- Use existing `shareNative` and `joinShareText` helpers.
-- Prefer real file shares for uploaded assets and text shares for external links.
-- Add defensive checks so `navigator.share` is never called with an invalid/empty payload.
-- Keep styling within the existing design tokens and current component system.
-- No admin editor changes, no database changes, no backend changes.
+Toolbar (মোবাইল-clean):
+- Default: শুধু `Cancel select` hidden + একটা ছোট "Select" toggle। `All Download` থাকবে যেহেতু কাজের।
+- যখন কিছু selected: `Share (N)`, `Download (N)`, `Cancel` — buttons wrap, কখনোই row-overflow হবে না।
+- Per-item হোভার action ছোট 28px icon, mobile-এ overlay-এর বদলে নিচে compact bar।
+
+External-link (youtube/fb/drive/link) items downloadable না — share text হিসেবে যাবে, checkbox দেখাবে but "as link" badge।
+
+## 4) Custom Share Composer (সব share এক flow-এ)
+
+নতুন component `ShareComposer` (modal/sheet):
+- Items selected হলে এটা খুলবে।
+- উপরে: editable `<Textarea>` — default value = item caption(গুলো) join, না থাকলে filename/link। আমি যা ইচ্ছা edit করব (যেমন: "Metal Card Holder")।
+- নিচে: attached files preview (filename + type chip)। ✕ দিয়ে individual file বাদ দেওয়া যাবে।
+- Bottom: `Share` (native sheet → WhatsApp / Messenger / Email) | `Copy text` | `Download all` | `Cancel`।
+- Vendor name, "Source file:", URL — কোনোটাই auto-prepend হবে না। যা composer-এ দেখব, ঠিক সেটাই যাবে।
+- Empty guard: text+files দুটোই খালি হলে Share disabled (no more "Can't share empty message")।
+- Source file `download: true` flag বাদ → mobile-এ আর forced download হবে না; native share sheet ঠিকঠাক ফাইল pass করবে।
+
+## 5) Vendor section সংশোধন
+
+- Vendor card / vendor header থেকে share button সরানো।
+- Vendor modal: notes, images, videos — তিনটাই same `ShareComposer` flow ব্যবহার করবে; vendor name বা heading auto inject হবে না।
+- Modal width fix already আছে — verify, কিছু থাকলে clean up। কোনো item-এ horizontal scroll / "zoom" effect থাকবে না।
+- Vendor video bulk share-এ video file properly attach হবে (currently signed URL race) — composer খোলার আগেই সব signed URL await করব।
+
+## 6) Mobile compatibility hardening (সব page)
+
+- প্রতিটা toolbar: `flex flex-wrap gap-2`, button height 32, font 12। কোনো `min-w` overflow না।
+- Dialog: `w-[calc(100vw-1rem)] max-w-5xl overflow-x-hidden`।
+- কোনো image/video/section সেট viewport (384px) cross করবে না।
+- Touch targets ≥ 36px। `user-scalable=no` memory-rule অপরিবর্তিত।
+- Per-item action overlay মোবাইলে সবসময় visible (hover-only না)।
+
+## 7) Share errors finally fix
+
+- `shareNative`: কোনো valid file আনা না গেলে fallback হিসেবে text+links copy + URL open — কখনো empty `navigator.share` call হবে না।
+- Source file share → আর কোনো forced download না; composer থেকে user নিজেই Download বা Share বেছে নেবে।
+- Video signed URL ready না হলে composer "প্রস্তুত হচ্ছে…" দেখাবে, button disabled।
+
+---
+
+## Files
+
+**Add**
+- `supabase/migrations/...` — `product_voices` table + bucket + RLS/GRANTs
+- `src/components/admin/managers/VoiceManager.tsx`
+- `src/components/ShareComposer.tsx`
+- `src/hooks/useProductVoices.ts`
+
+**Edit**
+- `src/pages/admin/ProductEditor.tsx` — নতুন "ভয়েস" tab
+- `src/pages/ProductDetailPage.tsx` — voice render, unified select, ShareComposer wiring, vendor share button remove, mobile toolbar cleanup
+- `src/components/admin/managers/VendorQuoteManager.tsx` — composer wiring, race-free signed URLs
+- `src/components/admin/managers/SourceFileManager.tsx` — remove forced `download:true`, route share through composer
+- `src/utils/share.ts` — final empty/fallback guards
+- `src/App.tsx`, `src/components/admin/AdminSidebar.tsx`, `src/pages/Index.tsx` — Quick Media references বাদ
+
+**Delete**
+- `src/pages/admin/QuickMediaAdmin.tsx`
+- `src/components/QuickMediaSection.tsx`
+- `src/hooks/useQuickMedia.ts`
 
 ## Validation
-After implementing, I’ll verify:
-- no TypeScript errors in the touched code
-- no empty-share errors for video/source file actions
-- no horizontal overflow in vendor modal on mobile
-- toolbar buttons wrap correctly and selection mode shows `Cancel` properly
+
+- TS clean, dev server clean
+- Mobile (384px) তে: media toolbar wraps, কোনো horizontal scroll নেই, vendor modal viewport-এ আটকে
+- Voice record + upload + play + share/download — সব কাজ করে
+- Image+video+voice+source file mixed select → composer-এ সব দেখা যায়, edit text → share/copy/download সবই কাজ করে
+- "Can't share empty message" এবং source file auto-download আর হবে না
+- Vendor share করলে vendor name auto যোগ হবে না — composer-এ যা থাকবে, ঠিক সেটাই যাবে
+
+## Out of scope
+
+- Public marketing site changes (none)
+- DB content migration of existing Quick Media items (data থাকবে, UI বাদ)

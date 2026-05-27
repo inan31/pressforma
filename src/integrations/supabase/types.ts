@@ -422,6 +422,42 @@ export type Database = {
           },
         ]
       }
+      product_voices: {
+        Row: {
+          caption: string | null
+          created_at: string
+          duration_seconds: number | null
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          product_id: string
+          sort_order: number | null
+          url: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          product_id: string
+          sort_order?: number | null
+          url: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          product_id?: string
+          sort_order?: number | null
+          url?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           category_id: string | null
