@@ -542,6 +542,10 @@ const ProductDetailPage = () => {
     queryKey: ["pd-notes", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).order("created_at", { ascending: true })).data || [],
   });
+  const { data: voices = [] } = useQuery({
+    queryKey: ["pd-voices", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
+    queryFn: async () => (await supabase.from("product_voices").select("*").eq("product_id", pid!).order("sort_order")).data || [],
+  });
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   if (!product) return <div className="max-w-[1400px] mx-auto px-4 py-10 text-center text-muted-foreground">প্রোডাক্ট পাওয়া যায়নি</div>;
