@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import { shareNative, joinShareText } from "@/utils/share";
-import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 const signedUrl = async (bucket: string, path: string, expires = 3600) => {
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expires);
@@ -504,12 +503,6 @@ const ProductDetailPage = () => {
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
-  const [composer, setComposer] = useState<{ items: ShareItem[]; defaultText?: string; title?: string } | null>(null);
-
-  const openComposer = (items: ShareItem[], opts: { defaultText?: string; title?: string } = {}) => {
-    if (!items.length) return toast.error("কিছু সিলেক্ট নেই");
-    setComposer({ items, ...opts });
-  };
 
   const pid = product?.id;
 
@@ -610,10 +603,11 @@ const ProductDetailPage = () => {
     const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600);
     const url = data?.signedUrl;
     if (!url) return toast.error("Voice প্রস্তুত হচ্ছে...");
-    openComposer(
-      [{ id: v.id, kind: "voice", url, filename: v.url.split("/").pop(), caption: v.caption || "" }],
-      { defaultText: v.caption || product.name_bn || "", title: "Voice Share" }
-    );
+    await shareNative({
+      text: v.caption || product.name_bn || "Voice",
+      title: product.name_bn || "Voice Share",
+      fileUrls: [{ url, filename: v.url.split("/").pop() }],
+    });
   };
 
   const downloadVoice = async (v: any) => {
