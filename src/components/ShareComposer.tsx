@@ -220,20 +220,33 @@ export default function ShareComposer({ open, onClose, items, defaultText, title
           )}
         </div>
 
-        <div className="px-4 py-3 border-t bg-muted/20 flex flex-wrap gap-2">
-          <Button size="sm" onClick={handleShare} disabled={!canShare || busy} className="flex-1 min-w-[110px]">
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Share2 className="h-4 w-4 mr-1" />}
-            Share
-          </Button>
-          <Button size="sm" variant="outline" onClick={handleCopy}>
-            <Copy className="h-4 w-4 mr-1" /> Copy
-          </Button>
-          {fileAttachments.length > 0 && (
-            <Button size="sm" variant="outline" onClick={handleDownloadAll}>
-              <Download className="h-4 w-4 mr-1" /> Download
+        <div className="px-4 py-3 border-t bg-muted/20 space-y-2">
+          <div className="grid grid-cols-3 gap-2">
+            <Button size="sm" onClick={handleWhatsApp} disabled={!canShare} className="bg-[#25D366] hover:bg-[#1ebd5b] text-white">
+              <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
             </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button size="sm" onClick={handleMessenger} disabled={!canShare} className="bg-[#0084FF] hover:bg-[#006fd6] text-white">
+              <Send className="h-4 w-4 mr-1" /> Messenger
+            </Button>
+            <Button size="sm" onClick={handleEmail} disabled={!canShare} variant="outline">
+              <Mail className="h-4 w-4 mr-1" /> Email
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={handleShare} disabled={!canShare || busy} className="flex-1 min-w-[110px]">
+              {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Share2 className="h-4 w-4 mr-1" />}
+              More / Native
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleCopy}>
+              <Copy className="h-4 w-4 mr-1" /> Copy
+            </Button>
+            {fileAttachments.length > 0 && (
+              <Button size="sm" variant="outline" onClick={handleDownloadAll}>
+                <Download className="h-4 w-4 mr-1" /> Download
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
