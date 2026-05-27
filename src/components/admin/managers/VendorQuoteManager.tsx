@@ -217,10 +217,12 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
     } catch { toast.error("Paste ব্যর্থ"); }
   };
 
-  const addYouTube = async () => {
-    const url = prompt("YouTube link:");
+  const addVideoLink = async () => {
+    const url = prompt("ভিডিও লিংক (YouTube / Facebook / অন্য):");
     if (!url) return;
-    const { error } = await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: "youtube", url, sort_order: videos.length });
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    const { error } = await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: detectVideoType(trimmed), url: trimmed, sort_order: videos.length });
     if (error) toast.error(error.message); else { toast.success("যোগ হয়েছে"); refresh(); }
   };
 
