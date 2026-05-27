@@ -847,19 +847,31 @@ const ProductDetailPage = () => {
           toast.message("Files প্রস্তুত হচ্ছে...");
           const resolved = await resolveFiles(list);
           if (!resolved.length) return toast.error("কিছু প্রস্তুত হয়নি");
-          const items: ShareItem[] = resolved.map((r) => r.f.storage_type === "upload"
-            ? { id: r.f.id, kind: "file", url: r.href, filename: r.f.label || `${r.f.file_type}-file`, caption: r.f.label || r.f.file_type }
-            : { id: r.f.id, kind: "link", linkUrl: r.href, caption: r.f.label || r.f.file_type }
-          );
-          openComposer(items, { defaultText: product.name_bn || "", title: "Source File Share" });
+          const uploadFiles = resolved
+            .filter((r) => r.f.storage_type === "upload")
+            .map((r) => ({ url: r.href, filename: r.f.label || `${r.f.file_type}-file` }));
+          const linkText = joinShareText([
+            product.name_bn || "",
+            ...resolved.filter((r) => r.f.storage_type !== "upload").map((r) => r.href),
+          ]);
+          await shareNative({
+            text: linkText || product.name_bn || "Source Files",
+            title: product.name_bn || "Source Files",
+            fileUrls: uploadFiles,
+          });
         };
         const shareOne = async (f: any) => {
           const href = f.storage_type === "drive" ? f.url : await signedUrl("product-source-files", f.url);
           if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
-          const item: ShareItem = f.storage_type === "upload"
-            ? { id: f.id, kind: "file", url: href, filename: f.label || `${f.file_type}-file`, caption: f.label || f.file_type }
-            : { id: f.id, kind: "link", linkUrl: href, caption: f.label || f.file_type };
-          openComposer([item], { defaultText: f.label || product.name_bn || "", title: "Source File Share" });
+          await shareNative({
+            text: f.storage_type === "drive"
+              ? joinShareText([f.label || product.name_bn || "", href])
+              : (f.label || product.name_bn || f.file_type || "Source File"),
+            title: f.label || product.name_bn || "Source File",
+            fileUrls: f.storage_type === "upload"
+              ? [{ url: href, filename: f.label || `${f.file_type}-file` }]
+              : undefined,
+          });
         };
         const downloadList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
@@ -894,15 +906,6 @@ const ProductDetailPage = () => {
       {openVideo && <VideoModal video={openVideo} onClose={() => setOpenVideo(null)} />}
       {lightbox && imageUrls.length > 0 && (
         <ImageLightbox images={imageUrls} currentIndex={lightbox.idx} isOpen onClose={() => setLightbox(null)} />
-      )}
-      {composer && (
-        <ShareComposer
-          open
-          onClose={() => setComposer(null)}
-          items={composer.items}
-          defaultText={composer.defaultText}
-          title={composer.title}
-        />
       )}
     </div>
   );
