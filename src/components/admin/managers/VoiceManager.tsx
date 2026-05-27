@@ -7,6 +7,7 @@ import { Trash2, Loader2, Upload, ChevronUp, ChevronDown, Mic, Save, Share2 } fr
 import { toast } from "sonner";
 import VoiceRecorder from "@/components/admin/VoiceRecorder";
 import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
+import { ensureOpusVoiceFile } from "@/utils/voiceAudio";
 
 interface Props { productId: string | undefined; }
 
@@ -60,11 +61,12 @@ export default function VoiceManager({ productId }: Props) {
     if (file.size > 25 * 1024 * 1024) { toast.error("ফাইল 25MB এর বেশি"); return; }
     setUploading(true);
     try {
-      const safe = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
+      const normalizedFile = await ensureOpusVoiceFile(file, file.name);
+      const safe = normalizedFile.name.replace(/[^a-z0-9.\-_]/gi, "_");
       const path = `${productId}/${Date.now()}-${Math.random().toString(36).slice(2,7)}-${safe}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+      const { error } = await supabase.storage.from(BUCKET).upload(path, normalizedFile, { contentType: normalizedFile.type });
       if (error) throw error;
-      await insertRow(path, file.type, file.size, null);
+      await insertRow(path, normalizedFile.type, normalizedFile.size, null);
       toast.success("আপলোড হয়েছে");
     } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
   };
@@ -72,12 +74,11 @@ export default function VoiceManager({ productId }: Props) {
   const handleRecorded = async (blob: Blob, mime: string) => {
     setUploading(true);
     try {
-      const ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
-      const path = `${productId}/${Date.now()}-rec.${ext}`;
-      const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mime });
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: mime });
+      const normalizedFile = await ensureOpusVoiceFile(blob, `voice-${Date.now()}.ogg`);
+      const path = `${productId}/${Date.now()}-rec.${normalizedFile.name.split(".").pop() || "ogg"}`;
+      const { error } = await supabase.storage.from(BUCKET).upload(path, normalizedFile, { contentType: normalizedFile.type });
       if (error) throw error;
-      await insertRow(path, mime, blob.size, null);
+      await insertRow(path, normalizedFile.type, normalizedFile.size, null);
       toast.success("Voice সেভ");
     } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
   };
