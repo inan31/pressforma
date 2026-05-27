@@ -664,19 +664,21 @@ const ProductDetailPage = () => {
         count={totalMedia}
         accent="sky"
         right={totalMedia > 0 ? (
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
             {totalSelectable > 0 && (
               <label className="flex items-center gap-1.5 text-xs cursor-pointer touch-manipulation">
                 <Checkbox checked={totalSelected === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} />
                 ({totalSelected}/{totalSelectable})
               </label>
             )}
-            <Button size="sm" variant="outline" className="h-8 text-xs text-primary touch-manipulation" onClick={handleShareAll}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
             <Button size="sm" variant="outline" className="h-8 text-xs touch-manipulation" onClick={handleDownloadAll}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
-            {totalSelected > 0 && (<>
-              <Button size="sm" className="h-8 text-xs touch-manipulation" onClick={handleShareSelected}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share</Button>
-              <Button size="sm" className="h-8 text-xs touch-manipulation" onClick={handleDownload}><Download className="h-3.5 w-3.5 mr-1" /> Selected Download</Button>
-            </>)}
+            {totalSelected > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap basis-full sm:basis-auto mt-1.5 sm:mt-0">
+                <Button size="sm" className="h-8 text-xs touch-manipulation" onClick={handleShareSelected}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share</Button>
+                <Button size="sm" className="h-8 text-xs touch-manipulation" onClick={handleDownload}><Download className="h-3.5 w-3.5 mr-1" /> Selected Download</Button>
+                <Button size="sm" variant="ghost" className="h-8 text-xs touch-manipulation" onClick={() => { setSelectedImages(new Set()); setSelectedVideos(new Set()); }}>Cancel</Button>
+              </div>
+            )}
           </div>
         ) : undefined}
       >
