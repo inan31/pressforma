@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { shareNative, joinShareText } from "@/utils/share";
 
 interface Props {
-  mediaType: "image" | "video";
+  mediaType: "image" | "video" | "vendor_image" | "vendor_video";
   mediaId: string | undefined;
   productId: string | undefined;
 }
