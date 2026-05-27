@@ -30,8 +30,7 @@ const downloadFiles = async (urls: string[]) => {
   }
 };
 
-const ytId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
-const ytThumb = (url: string) => { const id = ytId(url); return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null; };
+import { ytId, ytThumb, isFacebookVideo, fbEmbed } from "@/utils/videoUtils";
 
 const useSigned = (bucket: string, path: string | undefined) =>
   useQuery({
