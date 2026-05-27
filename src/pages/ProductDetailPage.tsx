@@ -96,14 +96,12 @@ const VendorVideoCard = ({ v }: { v: any }) => {
   );
 };
 
-const SourceFileRow = ({ f, selected, onToggle }: { f: any; selected: boolean; onToggle: () => void }) => {
+const SourceFileRow = ({ f, selected, onToggle, onShare }: { f: any; selected: boolean; onToggle: () => void; onShare: (f: any) => void }) => {
   const { data: signed } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
   const href = f.storage_type === "drive" ? f.url : signed;
-  const share = async (e: React.MouseEvent) => {
+  const share = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
-    if (f.storage_type === "upload") await shareNative({ text: f.label || "", fileUrls: [{ url: href, filename: f.label }] });
-    else await shareNative({ text: joinShareText([f.label, href]) });
+    onShare(f);
   };
   const dl = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -852,10 +850,22 @@ const ProductDetailPage = () => {
         };
         const shareList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
+          toast.message("Files প্রস্তুত হচ্ছে...");
           const resolved = await resolveFiles(list);
-          const fileUrls = resolved.filter((r) => r.f.storage_type === "upload").map((r) => ({ url: r.href, filename: r.f.label }));
-          const links = resolved.filter((r) => r.f.storage_type !== "upload").map((r) => joinShareText([r.f.label, r.href]));
-          await shareNative({ text: joinShareText(links), fileUrls });
+          if (!resolved.length) return toast.error("কিছু প্রস্তুত হয়নি");
+          const items: ShareItem[] = resolved.map((r) => r.f.storage_type === "upload"
+            ? { id: r.f.id, kind: "file", url: r.href, filename: r.f.label || `${r.f.file_type}-file`, caption: r.f.label || r.f.file_type }
+            : { id: r.f.id, kind: "link", linkUrl: r.href, caption: r.f.label || r.f.file_type }
+          );
+          openComposer(items, { defaultText: product.name_bn || "", title: "Source File Share" });
+        };
+        const shareOne = async (f: any) => {
+          const href = f.storage_type === "drive" ? f.url : await signedUrl("product-source-files", f.url);
+          if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
+          const item: ShareItem = f.storage_type === "upload"
+            ? { id: f.id, kind: "file", url: href, filename: f.label || `${f.file_type}-file`, caption: f.label || f.file_type }
+            : { id: f.id, kind: "link", linkUrl: href, caption: f.label || f.file_type };
+          openComposer([item], { defaultText: f.label || product.name_bn || "", title: "Source File Share" });
         };
         const downloadList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
@@ -869,6 +879,7 @@ const ProductDetailPage = () => {
         return (
           <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate" right={
             <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
+              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={() => shareList(files)}><Share2 className="h-3.5 w-3.5 mr-1" /> Share All</Button>
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => downloadList(files)}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
               {selList.length > 0 && (
                 <div className="flex items-center gap-1.5 flex-wrap basis-full sm:basis-auto mt-1.5 sm:mt-0">
@@ -879,7 +890,7 @@ const ProductDetailPage = () => {
               )}
             </div>
           }>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} onShare={shareOne} />)}</div>
           </SectionShell>
         );
       })()}
@@ -889,6 +900,15 @@ const ProductDetailPage = () => {
       {openVideo && <VideoModal video={openVideo} onClose={() => setOpenVideo(null)} />}
       {lightbox && imageUrls.length > 0 && (
         <ImageLightbox images={imageUrls} currentIndex={lightbox.idx} isOpen onClose={() => setLightbox(null)} />
+      )}
+      {composer && (
+        <ShareComposer
+          open
+          onClose={() => setComposer(null)}
+          items={composer.items}
+          defaultText={composer.defaultText}
+          title={composer.title}
+        />
       )}
     </div>
   );
