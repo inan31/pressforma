@@ -220,11 +220,6 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
             {vendor.description && (
               <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-2 leading-relaxed">{vendor.description}</p>
             )}
-            <div className="flex flex-wrap gap-2 mt-3">
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-background border-2 border-slate-300 dark:border-slate-700 font-semibold">{images.length} ছবি</span>
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-background border-2 border-slate-300 dark:border-slate-700 font-semibold">{videos.length} ভিডিও</span>
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 border-2 border-amber-400 font-semibold">{notes.length} নোট</span>
-            </div>
           </DialogHeader>
           <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
             {notes.length > 0 && (
@@ -443,11 +438,11 @@ const ProductDetailPage = () => {
         if (priceList.length === 0) return null;
         return (
           <SectionShell icon={Tag} title="মূল্য" count={priceList.length}>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-dashed divide-primary/20">
               {priceList.map((p, i) => (
-                <div key={i} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 py-2 px-3 rounded-lg bg-primary/5 border-2 border-primary/30">
-                  {p.price && <span className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight">{ensureTaka(p.price)}</span>}
-                  {p.details && <span className="text-sm text-muted-foreground">{p.details}</span>}
+                <div key={i} className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 py-1.5 first:pt-0 last:pb-0">
+                  {p.price && <span className="text-base sm:text-lg font-bold text-primary tracking-tight">{ensureTaka(p.price)}</span>}
+                  {p.details && <span className="text-xs text-muted-foreground">{p.details}</span>}
                 </div>
               ))}
             </div>
