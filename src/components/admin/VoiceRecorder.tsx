@@ -21,7 +21,7 @@ export default function VoiceRecorder({ onRecorded, uploading }: Props) {
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      const mimeCandidates = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac", "audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/webm"];
       const supported = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
       const rec = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);
       setMime(rec.mimeType || "audio/webm");
