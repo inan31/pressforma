@@ -178,7 +178,9 @@ export default function ProductEditor() {
       }
 
       // Preserve image IDs so media attachments stay linked.
-      const validImages = images.filter((img) => img.image_url);
+      // Keep rows that either have a URL OR already exist in DB (so attachments
+      // added before uploading the actual image aren't lost).
+      const validImages = images.filter((img) => img.image_url || img.id);
       const keepIds = new Set(validImages.filter((i) => i.id).map((i) => i.id!));
       if (isEditing) {
         const { data: dbImgs } = await supabase.from("product_images").select("id").eq("product_id", productId!);
