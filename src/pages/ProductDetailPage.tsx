@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import { shareNative, joinShareText } from "@/utils/share";
-import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
+import { ensureOpusVoiceFileFromUrl, getVoiceShareFilename } from "@/utils/voiceAudio";
 
 const signedUrl = async (bucket: string, path: string, expires = 3600) => {
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expires);
@@ -504,16 +504,6 @@ const ProductDetailPage = () => {
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
-  const [shareTitle, setShareTitle] = useState("Share");
-
-  const openShareComposer = (items: ShareItem[], title = "Share") => {
-    if (!items.length) { toast.error("কিছু প্রস্তুত হয়নি"); return; }
-    setShareItems(items);
-    setShareTitle(title);
-    setShareOpen(true);
-  };
 
   const pid = product?.id;
 
@@ -615,13 +605,15 @@ const ProductDetailPage = () => {
     const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600);
     const url = data?.signedUrl;
     if (!url) return toast.error("Voice তৈরি হয়নি");
-    openShareComposer([{
-      id: v.id,
-      kind: "voice",
-      url,
-      filename: v.url.split("/").pop(),
-      caption: v.caption || product.name_bn || "Voice",
-    }], product.name_bn || "Voice Share");
+    const voiceFile = await ensureOpusVoiceFileFromUrl(url, getVoiceShareFilename(v.url.split("/").pop()));
+    const ok = await shareNative({
+      files: [voiceFile],
+      text: v.caption || product.name_bn || "Voice",
+      title: product.name_bn || "Voice Share",
+      fileFailureBehavior: "download",
+      textFailureBehavior: "none",
+    });
+    if (!ok) toast.error("Voice share করা যায়নি");
   };
 
   const downloadVoice = async (v: any) => {
