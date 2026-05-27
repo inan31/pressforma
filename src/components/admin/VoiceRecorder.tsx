@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Mic, Square, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
+import { createVoiceRecorder } from "@/utils/voiceAudio";
 
 interface Props {
   onRecorded: (blob: Blob, mimeType: string) => void | Promise<void>;
@@ -21,14 +22,13 @@ export default function VoiceRecorder({ onRecorded, uploading }: Props) {
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeCandidates = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac", "audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/webm"];
-      const supported = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-      const rec = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);
-      setMime(rec.mimeType || "audio/webm");
+      const { recorder, mimeType } = await createVoiceRecorder(stream);
+      const rec = recorder as MediaRecorder;
+      setMime(mimeType || "audio/ogg;codecs=opus");
       chunksRef.current = [];
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunksRef.current.push(e.data); };
       rec.onstop = () => {
-        const b = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        const b = new Blob(chunksRef.current, { type: mimeType || rec.mimeType || "audio/ogg;codecs=opus" });
         setBlob(b);
         setPreviewUrl(URL.createObjectURL(b));
         stream.getTracks().forEach((t) => t.stop());
