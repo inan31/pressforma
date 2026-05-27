@@ -369,7 +369,7 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
   return (
     <>
       <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-w-5xl w-[calc(100vw-1rem)] sm:w-auto max-h-[92vh] overflow-y-auto overscroll-contain p-0 border-2 border-slate-300 dark:border-slate-700">
+        <DialogContent className="max-w-5xl w-[calc(100vw-1rem)] sm:w-auto max-h-[92vh] overflow-y-auto overflow-x-hidden overscroll-contain p-0 border-2 border-slate-300 dark:border-slate-700">
           <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b-2 border-slate-300 dark:border-slate-700 bg-card">
             <DialogTitle className="text-lg sm:text-xl font-bold flex items-center gap-2 min-w-0">
               <span className="inline-block w-1.5 h-6 bg-primary rounded-full shrink-0" />
