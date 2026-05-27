@@ -1,24 +1,23 @@
 ## লক্ষ্য
-১. Vendor popup header থেকে count badge (ছবি/ভিডিও/নোট) সরানো
-২. মূল্য (Price) section-এর UI compact ও elegant করা — এখন অনেক বড় ও ভারী লাগছে
+Specification-এ copy facility + numbered display (1. mat 2. glossy 3. ambush ...)
 
 ## পরিবর্তন
 
-### 1. `src/pages/ProductDetailPage.tsx` (lines 223-227)
-Vendor popup-এর `DialogHeader`-এ থাকা ৩টা count badge (`{images.length} ছবি`, `{videos.length} ভিডিও`, `{notes.length} নোট`) সম্পূর্ণ remove। Header-এ শুধু vendor name + description থাকবে।
+### 1. `src/pages/ProductDetailPage.tsx` (lines 454-474) — Customer-facing spec section
+- প্রতিটা spec row-এর পাশে একটা ছোট **Copy button** (Copy icon, ghost variant) — click করলে formatted text clipboard-এ যাবে:
+  ```
+  ধরন: 1. mat  2. glossy  3. ambush
+  ```
+- Values এর chip গুলায় number prefix দেখাবো: `1. mat`, `2. glossy`, `3. ambush` (chip-এর ভেতরেই ছোট muted number + value)।
+- Copy হলে `toast.success("কপি হয়েছে")`।
+- Row header-এ একটা flex container: label বামে, copy button ডানে।
 
-### 2. `src/pages/ProductDetailPage.tsx` (lines 445-455) — মূল্য section redesign
-বর্তমান: প্রতিটা price row বড় box, `text-xl/2xl` font, full-width border card → ভারী লাগে।
-
-নতুন compact design:
-- Price rows একটা clean inline list — boxed card নয়
-- Price font `text-base sm:text-lg` (আগে 2xl), `font-bold`
-- Subtle bottom divider আলাদা করবে rows কে, কোনো thick border নয়
-- `py-1.5 px-2` tight spacing, hover-এ subtle bg
-- Details text inline, ছোট muted
-
-মূল `SectionShell` wrapper অপরিবর্তিত — শুধু ভেতরের price list compact হবে।
+### 2. `src/components/admin/managers/SpecManager.tsx` — Admin spec editor
+- প্রতিটা `SpecRow`-এ একটা **Copy button** যোগ — পুরো spec (label + numbered values) copy করবে একই format-এ।
+- Chip list-এ display number prefix যোগ (`1.`, `2.`, ...) যাতে admin দেখেই বুঝে কোন order।
+- Underlying data unchanged — শুধু display + copy output-এ numbering।
 
 ## Verification
-- Vendor popup header-এ আর কোনো count chip নেই
-- মূল্য section visually lighter, smaller, cleaner — pricing readable but not dominating
+- Product page-এ spec row-এর ডানে copy icon দেখা যায়, click করলে `Label: 1. v1  2. v2 ...` copy হয়
+- Chip গুলায় `1. mat`, `2. glossy` এভাবে number prefix দেখায়
+- Admin SpecManager-এও same copy button + numbered chips

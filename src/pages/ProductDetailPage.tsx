@@ -458,12 +458,27 @@ const ProductDetailPage = () => {
               const label = s.spec_name_bn || s.spec_name;
               const raw = s.spec_value_bn || s.spec_value || "";
               const values = raw.split("|").map((v) => v.trim()).filter(Boolean);
+              const copyText = `${label}: ${values.map((v, i) => `${i + 1}. ${v}`).join("  ")}`;
               return (
                 <div key={s.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{label}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{label}</div>
+                    {values.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { navigator.clipboard.writeText(copyText); toast.success("কপি হয়েছে"); }}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                        aria-label="কপি"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> কপি
+                      </button>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {values.map((v, i) => (
-                      <span key={i} className="px-3 py-1.5 border-2 border-slate-300 dark:border-slate-700 rounded-lg bg-background text-sm text-foreground font-medium">{v}</span>
+                      <span key={i} className="px-3 py-1.5 border-2 border-slate-300 dark:border-slate-700 rounded-lg bg-background text-sm text-foreground font-medium">
+                        <span className="text-muted-foreground mr-1">{i + 1}.</span>{v}
+                      </span>
                     ))}
                   </div>
                 </div>
