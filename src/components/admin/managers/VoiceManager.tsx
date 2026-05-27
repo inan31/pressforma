@@ -138,6 +138,11 @@ export default function VoiceManager({ productId }: Props) {
           </Button>
           <input type="file" accept="audio/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAudio(e.target.files[0])} />
         </label>
+        {voices.length > 0 && (
+          <Button size="sm" variant="outline" className="text-primary" onClick={() => openShare(voices)}>
+            <Share2 className="h-4 w-4 mr-1" /> Share All ({voices.length})
+          </Button>
+        )}
       </div>
 
       <VoiceRecorder onRecorded={handleRecorded} uploading={uploading} />
