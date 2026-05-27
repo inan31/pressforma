@@ -251,13 +251,16 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
     setUploading(true);
     try {
       let okI = 0, okV = 0;
-      for (const f of files) {
-        const isVideo = f.type.startsWith("video/");
-        const isImage = f.type.startsWith("image/");
+      let savedBytes = 0;
+      for (const raw of files) {
+        const isVideo = raw.type.startsWith("video/");
+        const isImage = raw.type.startsWith("image/");
         if (!isImage && !isVideo) continue;
-        if (isVideo && f.size > 100 * 1024 * 1024) { toast.error(`${f.name}: 100MB এর বেশি`); continue; }
+        if (isVideo && raw.size > 100 * 1024 * 1024) { toast.error(`${raw.name}: 100MB এর বেশি`); continue; }
+        const f = isImage ? await compressImage(raw, { maxDimension: 1600, targetBytes: 180 * 1024 }) : raw;
+        if (isImage) savedBytes += Math.max(0, raw.size - f.size);
         const path = `${vendor.product_id}/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${f.name.replace(/[^a-z0-9.]/gi, "_")}`;
-        const { error } = await supabase.storage.from("vendor-screenshots").upload(path, f);
+        const { error } = await supabase.storage.from("vendor-screenshots").upload(path, f, { contentType: f.type });
         if (error) { toast.error(error.message); continue; }
         if (isVideo) {
           await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: "mp4", url: path, sort_order: videos.length + okV });
@@ -267,7 +270,11 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
           okI++;
         }
       }
-      if (okI || okV) { toast.success(`${okI} ছবি, ${okV} ভিডিও যোগ`); refresh(); }
+      if (okI || okV) {
+        const savedTxt = savedBytes > 50 * 1024 ? ` (সেভ ${formatBytes(savedBytes)})` : "";
+        toast.success(`${okI} ছবি, ${okV} ভিডিও যোগ${savedTxt}`);
+        refresh();
+      }
     } finally { setUploading(false); }
   };
 
