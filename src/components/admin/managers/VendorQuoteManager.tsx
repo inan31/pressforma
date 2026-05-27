@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
 
-import NoteLinksStrip from "./NoteLinksStrip";
+import LinkedText from "./LinkedText";
+import { extractLinks } from "@/utils/extractLinks";
 
 interface Props { productId: string | undefined; }
 
@@ -113,7 +114,11 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
   return (
     <div className={`border rounded-lg p-2.5 space-y-2 ${isDraft ? "bg-primary/5 border-primary/40" : "bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30"}`}>
       <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." autoFocus={isDraft} />
-      <NoteLinksStrip content={content} />
+      {extractLinks(content).length > 0 && (
+        <div className="text-sm p-2 rounded-md bg-background border">
+          <LinkedText text={content} />
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
