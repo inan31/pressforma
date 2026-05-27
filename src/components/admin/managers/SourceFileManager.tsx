@@ -4,11 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, Send } from "lucide-react";
+import { Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
-import { openWhatsApp } from "@/utils/share";
+import { shareNative } from "@/utils/share";
 
 interface Props { productId: string | undefined; }
 
@@ -21,8 +20,6 @@ const detectType = (filename: string): string => {
 
 export default function SourceFileManager({ productId }: Props) {
   const qc = useQueryClient();
-  const { data: settings = {} } = useSiteSettings();
-  const designerPhone = settings.designer_whatsapp || "";
   const [uploading, setUploading] = useState(false);
   const [driveOpen, setDriveOpen] = useState(false);
   const [driveUrl, setDriveUrl] = useState("");
@@ -75,22 +72,15 @@ export default function SourceFileManager({ productId }: Props) {
     }
   };
 
-  const handleSendToDesigner = async (row: any) => {
-    if (!designerPhone) {
-      toast.error("Designer WhatsApp সেট নেই — Settings থেকে যোগ করুন");
-      return;
-    }
+  const handleShare = async (row: any) => {
     let shareUrl = row.url;
     if (row.storage_type === "upload") {
       const { data } = await supabase.storage.from("product-source-files").createSignedUrl(row.url, 60 * 60 * 24, { download: row.label });
       if (data?.signedUrl) shareUrl = data.signedUrl;
     }
     const text = `Source file: ${row.label || row.file_type}\n${shareUrl}`;
-    openWhatsApp(text, designerPhone);
+    await shareNative({ text, title: row.label });
   };
-
-
-
 
   const addDriveLink = async () => {
     if (!driveUrl) return;
@@ -135,7 +125,6 @@ export default function SourceFileManager({ productId }: Props) {
             </span>
           </Button>
           <input type="file" multiple className="hidden" onChange={(e) => { const list = Array.from(e.target.files || []); if (list.length) uploadFiles(list); e.target.value = ""; }} />
-
         </label>
         <Button size="sm" variant="outline" onClick={() => setDriveOpen(!driveOpen)}>
           <LinkIcon className="h-4 w-4 mr-1" /> Link
@@ -177,13 +166,12 @@ export default function SourceFileManager({ productId }: Props) {
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDownload(f)} title="ডাউনলোড">
                 <Download className="h-4 w-4" />
               </Button>
-              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-green-700" onClick={() => handleSendToDesigner(f)} title="Designer কে WhatsApp এ পাঠান">
-                <Send className="h-3.5 w-3.5 mr-1" /> Designer
+              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-primary" onClick={() => handleShare(f)} title="Share">
+                <Share2 className="h-3.5 w-3.5 mr-1" /> Share
               </Button>
               <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(f)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
-
             </div>
           ))}
         </div>

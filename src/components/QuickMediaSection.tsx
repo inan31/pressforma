@@ -1,31 +1,21 @@
 import { useState, useMemo } from "react";
-import { Images, Search, Download, Play, Mic, FileText, Send, CheckSquare, Square } from "lucide-react";
+import { Images, Search, Download, Play, Mic, FileText, Share2, CheckSquare, Square } from "lucide-react";
 import { useQuickMediaGroups, useAllQuickMediaItems, type QuickMediaItem } from "@/hooks/useQuickMedia";
 import { Input } from "@/components/ui/input";
 import { downloadFromUrl } from "@/utils/downloadFile";
-import { shareMediaToWhatsApp, openWhatsApp, getLastPhone, setLastPhone } from "@/utils/share";
+import { shareNative } from "@/utils/share";
 import { toast } from "@/hooks/use-toast";
-
-const TypeIcon = ({ type, className }: { type: string; className?: string }) => {
-  if (type === "voice") return <Mic className={className} />;
-  if (type === "video") return <Play className={className} />;
-  if (type === "file") return <FileText className={className} />;
-  return <Images className={className} />;
-};
 
 const ItemTile = ({ item, selected, onToggle }: { item: QuickMediaItem; selected: boolean; onToggle: () => void }) => {
   const filename = item.url.split("/").pop()?.split("?")[0];
 
   const handleDownload = () => downloadFromUrl(item.url, filename);
 
-  const handleWA = async () => {
-    const phone = prompt("WhatsApp number (optional, e.g. 01XXXXXXXXX):", getLastPhone()) ?? "";
-    if (phone.trim()) setLastPhone(phone.trim());
-    toast({ title: "Preparing share..." });
-    await shareMediaToWhatsApp({
-      urls: [{ url: item.url, filename }],
+  const handleShare = async () => {
+    toast({ title: "Share প্রস্তুত হচ্ছে..." });
+    await shareNative({
       text: item.caption || "",
-      phone: phone.trim() || undefined,
+      fileUrls: [{ url: item.url, filename }],
     });
   };
 
@@ -63,11 +53,11 @@ const ItemTile = ({ item, selected, onToggle }: { item: QuickMediaItem; selected
 
       <div className="p-2 flex gap-1">
         <button
-          onClick={handleWA}
-          className="flex-1 flex items-center justify-center gap-1 text-[10px] font-medium px-1.5 py-1 rounded-md bg-green-600 hover:bg-green-700 text-white"
-          title="Share to WhatsApp"
+          onClick={handleShare}
+          className="flex-1 flex items-center justify-center gap-1 text-[10px] font-medium px-1.5 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20"
+          title="Share"
         >
-          <Send className="h-3 w-3" /> WhatsApp
+          <Share2 className="h-3 w-3" /> Share
         </button>
         <button
           onClick={handleDownload}
@@ -110,14 +100,11 @@ const QuickMediaSection = () => {
   const shareSelected = async () => {
     const items = allItems.filter((i) => selected.has(i.id));
     if (!items.length) return;
-    const phone = prompt("WhatsApp number (optional):", getLastPhone()) ?? "";
-    if (phone.trim()) setLastPhone(phone.trim());
     const text = items.map((i) => i.caption).filter(Boolean).join("\n\n");
-    toast({ title: `Preparing ${items.length} files...` });
-    await shareMediaToWhatsApp({
-      urls: items.map((i) => ({ url: i.url, filename: i.url.split("/").pop()?.split("?")[0] })),
+    toast({ title: `${items.length} টা ফাইল প্রস্তুত হচ্ছে...` });
+    await shareNative({
       text,
-      phone: phone.trim() || undefined,
+      fileUrls: items.map((i) => ({ url: i.url, filename: i.url.split("/").pop()?.split("?")[0] })),
     });
     clearSel();
   };
@@ -184,8 +171,8 @@ const QuickMediaSection = () => {
         <div className="mb-3 flex items-center justify-between gap-2 bg-primary/10 border border-primary/30 rounded-lg p-2">
           <span className="text-xs font-semibold text-primary">{selected.size} টা সিলেক্টেড</span>
           <div className="flex gap-1.5">
-            <button onClick={shareSelected} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-md bg-green-600 hover:bg-green-700 text-white font-medium">
-              <Send className="h-3 w-3" /> WhatsApp এ পাঠান
+            <button onClick={shareSelected} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 font-medium">
+              <Share2 className="h-3 w-3" /> Share
             </button>
             <button onClick={downloadSelected} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-md bg-muted border border-border font-medium">
               <Download className="h-3 w-3" /> Download
