@@ -20,6 +20,7 @@ import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
 import MediaAttachmentsPanel from "@/components/admin/managers/MediaAttachmentsPanel";
+import VoiceManager from "@/components/admin/managers/VoiceManager";
 import { parsePrices, type PriceEntry } from "@/utils/priceUtils";
 
 
@@ -260,6 +261,7 @@ export default function ProductEditor() {
           
           <TabsTrigger value="images">ইমেজ ({images.length})</TabsTrigger>
           <TabsTrigger value="videos" disabled={!id}>ভিডিও</TabsTrigger>
+          <TabsTrigger value="voices" disabled={!id}>🎙 ভয়েস</TabsTrigger>
           <TabsTrigger value="files" disabled={!id}>Source Files</TabsTrigger>
           <TabsTrigger value="vendors" disabled={!id}>Vendor Quotes</TabsTrigger>
           <TabsTrigger value="specs" disabled={!id}>Specs</TabsTrigger>
@@ -495,6 +497,7 @@ export default function ProductEditor() {
 
         
         <TabsContent value="videos"><Card><CardHeader><CardTitle>ভিডিও</CardTitle></CardHeader><CardContent><VideoManager productId={id} /></CardContent></Card></TabsContent>
+        <TabsContent value="voices"><Card><CardHeader><CardTitle>🎙 ভয়েস (Voice Notes)</CardTitle></CardHeader><CardContent><VoiceManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="files"><Card><CardHeader><CardTitle>Source Files (PSD/AI/PDF/Drive)</CardTitle></CardHeader><CardContent><SourceFileManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="vendors"><Card><CardHeader><CardTitle>Vendor Pricing Log</CardTitle></CardHeader><CardContent><VendorQuoteManager productId={id} /></CardContent></Card></TabsContent>
         <TabsContent value="specs"><Card><CardHeader><CardTitle>Specifications</CardTitle></CardHeader><CardContent><SpecManager productId={id} /></CardContent></Card></TabsContent>
