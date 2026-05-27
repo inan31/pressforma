@@ -107,6 +107,34 @@ const VideoBlock = ({ v, onDelete, selected = false, onToggleSelect = () => {} }
     </div>
   );
 };
+function VendorMediaCard({
+  mediaId, mediaKind, productId, caption, onCaptionSave, children,
+}: {
+  mediaId: string;
+  mediaKind: "vendor_image" | "vendor_video";
+  productId: string;
+  caption: string;
+  onCaptionSave: (val: string) => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const [val, setVal] = useState(caption);
+  const dirty = val !== caption;
+  return (
+    <div className="border rounded-lg p-2 space-y-2 bg-card">
+      {children}
+      <Textarea
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+        onBlur={() => { if (dirty) onCaptionSave(val); }}
+        placeholder="Description / ক্যাপশন (optional)"
+        rows={2}
+        className="text-xs"
+      />
+      <MediaAttachmentsPanel mediaType={mediaKind} mediaId={mediaId} productId={productId} />
+    </div>
+  );
+}
+
 
 function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vendorId: string; onRemoveDraft: (id: string) => void; onChanged: () => void }) {
   const [content, setContent] = useState(note.content || "");
