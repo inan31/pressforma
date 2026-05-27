@@ -490,7 +490,7 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
               {images.length === 0 && videos.length === 0 ? (
                 <p className="text-xs text-muted-foreground">কোনো মিডিয়া নেই।</p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {images.map((img: any) => (
                     <VendorMediaCard
                       key={img.id}

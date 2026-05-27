@@ -1,39 +1,27 @@
-## ৩টা bug fix
+## Plan
 
-### 1. Vendor image-এর description show হয় না
+1. Fix vendor media descriptions showing in the public vendor popup
+- Update the public vendor modal in `src/pages/ProductDetailPage.tsx` so each vendor image/video card renders its own saved caption under the media.
+- Extend the existing public media info rendering to support vendor media types as well, so image/video descriptions and attachments both appear consistently.
+- Keep the current admin-only visibility pattern intact for attachments if that is already expected there, but ensure caption text itself always shows when saved.
 
-**Cause:** `VendorMediaCard`-এ `useState(caption)` শুধু mount-এ initialize হয়। React Query refetch হলে নতুন `caption` prop আসে, কিন্তু internal `val` state পুরনো থাকে। Toast/feedback নেই, তাই user বুঝতে পারে না save হলো কিনা। DB-তে দেখলাম পুরনো ২টা image-এ caption আছে ("doctor doctor", "pokemon doctor"), নতুন ৮টা upload-এ সব `null` — মানে blur ঠিকমতো trigger না হয়ে save miss হচ্ছে।
+2. Make the vendor popup mobile-compatible with a 2-column layout
+- Change the vendor media grid in the public popup from single-column on mobile to 2 small cards side-by-side, matching your request.
+- Reduce media card height and use containment/aspect rules so oversized images no longer dominate the screen on phones.
+- Keep controls usable on touch devices and prevent content overflow inside the popup.
 
-**Fix (`VendorQuoteManager.tsx` → `VendorMediaCard`):**
-- `useEffect` দিয়ে `caption` prop change হলে (এবং dirty না হলে) `val` sync করব।
-- Textarea-র পাশে dedicated ছোট **Save** button + saving spinner + success toast।
-- Blur-এ auto-save রাখব, কিন্তু button থাকায় user explicit save দিতে পারবে।
-- Save করার পর `caption` prop update হলে dirty false হয়ে button hide।
+3. Align admin vendor media cards with the same compact mobile layout
+- Update `src/components/admin/managers/VendorQuoteManager.tsx` so vendor media cards also use a tighter 2-column mobile layout instead of large full-width cards.
+- Preserve the description textarea and attachment area while making the overall card smaller and more balanced on phones.
+- Ensure caption save behavior still works after the layout update.
 
-### 2. Product edit থেকে back করলে সবসময় "ক্যাটাগরি ও প্রোডাক্ট" পেজে চলে যায়
+4. Validate the exact reported issues
+- Check that a saved description like “hello vai” appears in the vendor media view after reload/refetch.
+- Check that mobile vendor popup cards render two per row and no longer appear excessively large.
 
-**Cause:** `src/pages/admin/ProductEditor.tsx` line 247-এ back button hardcoded:
-```ts
-onClick={() => navigate("/admin/categories")}
-```
-যেখান থেকেই edit-এ ঢুকেন (banner display page, search, etc.) — সবসময় categories page-এ ফেরে।
-
-**Fix:** `navigate(-1)` ব্যবহার করব যাতে browser history-র আগের পেজে ফেরে। প্রথমবার direct URL দিয়ে আসলে fallback হিসেবে `/admin/categories` রাখব:
-```ts
-onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/admin/categories")}
-```
-
-### 3. Vendor popup-এ mobile-এ image অনেক বড় দেখায়
-
-**Cause:** `FullImage` / `VideoBlock`-এ fixed `h-44` (176px) + `object-cover` ব্যবহার হচ্ছে। Mobile-এ single column হওয়ায় image card full width (≈350px) নেয়, height তুলনায় কম — image awkward crop হয়, video stretched লাগে।
-
-**Fix (`VendorQuoteManager.tsx`):**
-- `FullImage`: image-এ `h-32 sm:h-44 object-contain bg-muted` — mobile-এ ছোট, contain করে aspect বজায় রাখবে।
-- `VideoBlock`: একই ভাবে `h-32 sm:h-44` এ ছোট করব, iframe/video element সব।
-- Card padding/textarea font already mobile-friendly আছে।
-
-## Files
-- `src/components/admin/managers/VendorQuoteManager.tsx` — VendorMediaCard sync + save button + image heights
-- `src/pages/admin/ProductEditor.tsx` — back button navigate(-1)
-
-কোনো DB migration লাগবে না, public product page-এ কিছু change হবে না।
+## Technical details
+- Likely files:
+  - `src/pages/ProductDetailPage.tsx`
+  - `src/components/admin/managers/VendorQuoteManager.tsx`
+- No database migration is needed.
+- This is a frontend-only fix focused on rendering and responsive layout.

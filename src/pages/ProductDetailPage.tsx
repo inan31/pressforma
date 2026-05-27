@@ -332,28 +332,38 @@ function VendorMediaPanel({ vendor, images, videos, resolvedImageUrls, onOpenLig
           )}
         </div>
       </div>
-      <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+      <div className="p-2 sm:p-4 grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4">
         {images.map((img: any, idx: number) => {
           const sel = selImg.has(img.id);
           return (
-            <div key={img.id} className={`relative group aspect-square rounded-xl overflow-hidden border-2 bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-slate-200 dark:border-slate-800"}`}>
-              <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && onOpenLightbox(idx)} />
-              <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => setSelImg((p) => { const n = new Set(p); n.has(img.id) ? n.delete(img.id) : n.add(img.id); return n; })} className="bg-white/90" /></div>
-              {resolvedImageUrls[idx] && (
-                <div className="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
-                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow text-primary" onClick={() => shareNative({ text: vendor?.vendor_name || "Image", fileUrls: [{ url: resolvedImageUrls[idx] }] })} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
-                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
-                </div>
+            <div key={img.id} className="space-y-1.5">
+              <div className={`relative group aspect-square rounded-lg sm:rounded-xl overflow-hidden border-2 bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-slate-200 dark:border-slate-800"}`}>
+                <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && onOpenLightbox(idx)} />
+                <div className="absolute top-1.5 left-1.5"><Checkbox checked={sel} onCheckedChange={() => setSelImg((p) => { const n = new Set(p); n.has(img.id) ? n.delete(img.id) : n.add(img.id); return n; })} className="bg-white/90" /></div>
+                {resolvedImageUrls[idx] && (
+                  <div className="absolute top-1.5 right-1.5 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                    <Button size="icon" variant="secondary" className="h-7 w-7 sm:h-8 sm:w-8 shadow text-primary" onClick={() => shareNative({ text: vendor?.vendor_name || "Image", fileUrls: [{ url: resolvedImageUrls[idx] }] })} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
+                    <Button size="icon" variant="secondary" className="h-7 w-7 sm:h-8 sm:w-8 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
+                  </div>
+                )}
+              </div>
+              {img.caption && (
+                <p className="text-[11px] sm:text-xs text-muted-foreground whitespace-pre-wrap leading-snug px-0.5">{img.caption}</p>
               )}
             </div>
           );
         })}
         {videos.map((v: any) => (
-          <div key={v.id} className="relative">
-            {v.video_type === "mp4" && (
-              <div className="absolute top-2 left-2 z-10"><Checkbox checked={selVid.has(v.id)} onCheckedChange={() => setSelVid((p) => { const n = new Set(p); n.has(v.id) ? n.delete(v.id) : n.add(v.id); return n; })} className="bg-white/90" /></div>
+          <div key={v.id} className="space-y-1.5">
+            <div className="relative">
+              {v.video_type === "mp4" && (
+                <div className="absolute top-1.5 left-1.5 z-10"><Checkbox checked={selVid.has(v.id)} onCheckedChange={() => setSelVid((p) => { const n = new Set(p); n.has(v.id) ? n.delete(v.id) : n.add(v.id); return n; })} className="bg-white/90" /></div>
+              )}
+              <VendorVideoCard v={v} />
+            </div>
+            {v.caption && (
+              <p className="text-[11px] sm:text-xs text-muted-foreground whitespace-pre-wrap leading-snug px-0.5">{v.caption}</p>
             )}
-            <VendorVideoCard v={v} />
           </div>
         ))}
       </div>
