@@ -879,6 +879,7 @@ const ProductDetailPage = () => {
         return (
           <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate" right={
             <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
+              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={() => shareList(files)}><Share2 className="h-3.5 w-3.5 mr-1" /> Share All</Button>
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => downloadList(files)}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
               {selList.length > 0 && (
                 <div className="flex items-center gap-1.5 flex-wrap basis-full sm:basis-auto mt-1.5 sm:mt-0">
@@ -889,7 +890,7 @@ const ProductDetailPage = () => {
               )}
             </div>
           }>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} onShare={shareOne} />)}</div>
           </SectionShell>
         );
       })()}
@@ -899,6 +900,15 @@ const ProductDetailPage = () => {
       {openVideo && <VideoModal video={openVideo} onClose={() => setOpenVideo(null)} />}
       {lightbox && imageUrls.length > 0 && (
         <ImageLightbox images={imageUrls} currentIndex={lightbox.idx} isOpen onClose={() => setLightbox(null)} />
+      )}
+      {composer && (
+        <ShareComposer
+          open
+          onClose={() => setComposer(null)}
+          items={composer.items}
+          defaultText={composer.defaultText}
+          title={composer.title}
+        />
       )}
     </div>
   );
