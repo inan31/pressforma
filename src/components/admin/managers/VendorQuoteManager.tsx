@@ -374,6 +374,18 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
             </div>
           </div>
 
+          {/* Voice */}
+          <div className="border-2 border-emerald-400/60 rounded-xl overflow-hidden">
+            <div className="bg-emerald-500/15 border-b-2 border-emerald-400/60 px-4 py-2.5 flex items-center gap-2.5">
+              <span className="inline-block w-1.5 h-5 bg-emerald-500 rounded-full" />
+              <Mic className="h-4 w-4 text-emerald-600" />
+              <h4 className="font-bold text-sm">🎙 Voice Notes</h4>
+            </div>
+            <div className="p-3 sm:p-4 bg-emerald-50/30 dark:bg-emerald-950/10">
+              <VendorVoiceManager vendorId={vendor.id} />
+            </div>
+          </div>
+
           {/* Media */}
           <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
             <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
