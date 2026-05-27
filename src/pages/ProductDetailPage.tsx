@@ -7,11 +7,17 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks } from "lucide-react";
+import { Loader2, Download, ChevronRight, Edit, Package, ArrowLeft, FileText, ExternalLink, ImageIcon, Play, StickyNote, Paperclip, Link as LinkIcon, Youtube, Copy, Tag, DollarSign, Image as ImageIc, Users, FolderOpen, ListChecks, Share2 } from "lucide-react";
 import LinkedText from "@/components/admin/managers/LinkedText";
 import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
+import { shareNative, joinShareText } from "@/utils/share";
+
+const signedUrl = async (bucket: string, path: string, expires = 3600) => {
+  const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expires);
+  return data?.signedUrl || "";
+};
 
 const downloadFiles = async (urls: string[]) => {
   for (const url of urls) {
@@ -49,6 +55,10 @@ const VendorImg = ({ path, onClick }: { path: string; onClick?: () => void }) =>
 const VendorVideoCard = ({ v }: { v: any }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSigned("vendor-screenshots", isUpload ? v.url : undefined);
+  const shareLink = async () => {
+    if (isUpload && signed) await shareNative({ fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
+    else await shareNative({ text: v.url });
+  };
   return (
     <div className="rounded-lg overflow-hidden border bg-black relative group">
       {v.video_type === "youtube" ? (
@@ -64,28 +74,46 @@ const VendorVideoCard = ({ v }: { v: any }) => {
       ) : (
         <div className="w-full aspect-video bg-muted animate-pulse" />
       )}
-      {isUpload && signed && (
-        <Button size="icon" variant="secondary" className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 transition shadow" onClick={() => downloadFiles([signed])}>
-          <Download className="h-3.5 w-3.5" />
-        </Button>
-      )}
+      <div className="absolute top-1.5 right-1.5 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
+        <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={shareLink} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
+        {isUpload && signed && (
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFiles([signed])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
+        )}
+      </div>
     </div>
   );
 };
 
-const SourceFileRow = ({ f }: { f: any }) => {
-  const { data: signedUrl } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
-  const href = f.storage_type === "drive" ? f.url : signedUrl;
+const SourceFileRow = ({ f, selected, onToggle }: { f: any; selected: boolean; onToggle: () => void }) => {
+  const { data: signed } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
+  const href = f.storage_type === "drive" ? f.url : signed;
+  const share = async (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
+    if (f.storage_type === "upload") await shareNative({ text: f.label || "", fileUrls: [{ url: href, filename: f.label }] });
+    else await shareNative({ text: joinShareText([f.label, href]) });
+  };
+  const dl = async (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!href) return;
+    if (f.storage_type === "upload") await downloadFiles([href]); else window.open(href, "_blank");
+  };
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/30 transition-colors">
-      <FileText className="h-5 w-5 text-muted-foreground" />
-      <span className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary font-mono rounded">{f.file_type}</span>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium truncate">{f.label || f.url}</div>
-        <div className="text-[10px] text-muted-foreground uppercase">{f.storage_type}</div>
-      </div>
-      {f.storage_type === "drive" ? <ExternalLink className="h-4 w-4 text-muted-foreground" /> : <Download className="h-4 w-4 text-muted-foreground" />}
-    </a>
+    <div className="flex items-center gap-2 p-3 border rounded-lg hover:bg-muted/30 transition-colors">
+      <Checkbox checked={selected} onCheckedChange={onToggle} />
+      <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 flex-1 min-w-0">
+        <FileText className="h-5 w-5 text-muted-foreground" />
+        <span className="px-2 py-0.5 text-[10px] bg-primary/10 text-primary font-mono rounded">{f.file_type}</span>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium truncate">{f.label || f.url}</div>
+          <div className="text-[10px] text-muted-foreground uppercase">{f.storage_type}</div>
+        </div>
+      </a>
+      <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" onClick={share} title="Share"><Share2 className="h-4 w-4" /></Button>
+      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={dl} title="Download">
+        {f.storage_type === "drive" ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+      </Button>
+    </div>
   );
 };
 
@@ -193,11 +221,118 @@ function ProductVideoTile({ v, onClick, selected, onToggleSelect }: { v: any; on
         <div className="absolute top-2 left-2"><Checkbox checked={selected} onCheckedChange={onToggleSelect} className="bg-white/90" /></div>
       )}
       <span className="absolute bottom-2 left-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded uppercase font-mono">{v.video_type}</span>
-      {v.video_type === "mp4" && signed && (
-        <button onClick={(e) => { e.stopPropagation(); downloadFiles([signed]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-          <Download className="h-3.5 w-3.5" />
+      <div className="absolute bottom-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+        <button onClick={async (e) => { e.stopPropagation(); if (v.video_type === "mp4" && signed) await shareNative({ fileUrls: [{ url: signed }] }); else await shareNative({ text: v.url }); }} className="bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm text-primary" title="Share">
+          <Share2 className="h-3.5 w-3.5" />
         </button>
-      )}
+        {v.video_type === "mp4" && signed && (
+          <button onClick={(e) => { e.stopPropagation(); downloadFiles([signed]); }} className="bg-background/90 hover:bg-background p-1.5 rounded-md shadow-sm" title="Download">
+            <Download className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+function VendorMediaPanel({ vendor, images, videos, resolvedImageUrls, onOpenLightbox }: {
+  vendor: any; images: any[]; videos: any[]; resolvedImageUrls: string[]; onOpenLightbox: (idx: number) => void;
+}) {
+  const [selImg, setSelImg] = useState<Set<string>>(new Set());
+  const [selVid, setSelVid] = useState<Set<string>>(new Set());
+  const totalSel = selImg.size + selVid.size;
+  const mp4s = videos.filter((v) => v.video_type === "mp4");
+  const totalSelectable = images.length + mp4s.length;
+  const toggleAll = () => {
+    if (totalSel === totalSelectable) { setSelImg(new Set()); setSelVid(new Set()); }
+    else { setSelImg(new Set(images.map((i) => i.id))); setSelVid(new Set(mp4s.map((v) => v.id))); }
+  };
+  const resolveSelected = async () => {
+    const urls: { url: string; filename?: string }[] = [];
+    images.forEach((img, idx) => { if (selImg.has(img.id) && resolvedImageUrls[idx]) urls.push({ url: resolvedImageUrls[idx] }); });
+    for (const v of mp4s) {
+      if (!selVid.has(v.id)) continue;
+      const u = await signedUrl("vendor-screenshots", v.url);
+      if (u) urls.push({ url: u, filename: v.url.split("/").pop() });
+    }
+    return urls;
+  };
+  const resolveAll = async () => {
+    const urls: { url: string; filename?: string }[] = resolvedImageUrls.map((u) => ({ url: u }));
+    for (const v of mp4s) {
+      const u = await signedUrl("vendor-screenshots", v.url);
+      if (u) urls.push({ url: u, filename: v.url.split("/").pop() });
+    }
+    const links = videos.filter((v) => v.video_type !== "mp4").map((v) => v.url);
+    return { urls, links };
+  };
+  const shareAll = async () => {
+    const { urls, links } = await resolveAll();
+    toast.info("প্রস্তুত হচ্ছে...");
+    await shareNative({ text: joinShareText(links), fileUrls: urls });
+  };
+  const downloadAll = async () => {
+    const { urls } = await resolveAll();
+    if (!urls.length) return toast.error("কিছু নেই");
+    await downloadFiles(urls.map((u) => u.url));
+  };
+  const shareSel = async () => {
+    if (!totalSel) return toast.error("সিলেক্ট করুন");
+    const urls = await resolveSelected();
+    await shareNative({ fileUrls: urls });
+  };
+  const downloadSel = async () => {
+    if (!totalSel) return toast.error("সিলেক্ট করুন");
+    const urls = await resolveSelected();
+    await downloadFiles(urls.map((u) => u.url));
+  };
+  return (
+    <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
+      <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5 flex-wrap">
+        <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
+        <ImageIc className="h-4 w-4 text-sky-600" />
+        <h4 className="font-bold text-sm">মিডিয়া</h4>
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
+        <div className="ml-auto flex items-center gap-1.5 flex-wrap">
+          {totalSelectable > 0 && (
+            <label className="flex items-center gap-1 text-[11px] cursor-pointer">
+              <Checkbox checked={totalSel === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} /> ({totalSel}/{totalSelectable})
+            </label>
+          )}
+          <Button size="sm" variant="outline" className="h-7 text-xs text-primary" onClick={shareAll}><Share2 className="h-3 w-3 mr-1" /> All Share</Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAll}><Download className="h-3 w-3 mr-1" /> All Download</Button>
+          {totalSel > 0 && (<>
+            <Button size="sm" variant="default" className="h-7 text-xs" onClick={shareSel}><Share2 className="h-3 w-3 mr-1" /> Selected Share</Button>
+            <Button size="sm" variant="default" className="h-7 text-xs" onClick={downloadSel}><Download className="h-3 w-3 mr-1" /> Selected Download</Button>
+          </>)}
+        </div>
+      </div>
+      <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+        {images.map((img: any, idx: number) => {
+          const sel = selImg.has(img.id);
+          return (
+            <div key={img.id} className={`relative group aspect-square rounded-xl overflow-hidden border-2 bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-slate-200 dark:border-slate-800"}`}>
+              <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && onOpenLightbox(idx)} />
+              <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => setSelImg((p) => { const n = new Set(p); n.has(img.id) ? n.delete(img.id) : n.add(img.id); return n; })} className="bg-white/90" /></div>
+              {resolvedImageUrls[idx] && (
+                <div className="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow text-primary" onClick={() => shareNative({ fileUrls: [{ url: resolvedImageUrls[idx] }] })} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
+                  <Button size="icon" variant="secondary" className="h-8 w-8 shadow" onClick={() => downloadFiles([resolvedImageUrls[idx]])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {videos.map((v: any) => (
+          <div key={v.id} className="relative">
+            {v.video_type === "mp4" && (
+              <div className="absolute top-2 left-2 z-10"><Checkbox checked={selVid.has(v.id)} onCheckedChange={() => setSelVid((p) => { const n = new Set(p); n.has(v.id) ? n.delete(v.id) : n.add(v.id); return n; })} className="bg-white/90" /></div>
+            )}
+            <VendorVideoCard v={v} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -247,18 +382,22 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
           <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
             {notes.length > 0 && (
               <div className="border-2 border-amber-400/60 rounded-xl overflow-hidden">
-                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center gap-2.5">
+                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center gap-2.5 flex-wrap">
                   <span className="inline-block w-1.5 h-5 bg-amber-500 rounded-full" />
                   <StickyNote className="h-4 w-4 text-amber-600" />
                   <h4 className="font-bold text-sm">নোট</h4>
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-amber-400">{notes.length}</span>
+                  <Button size="sm" variant="outline" className="ml-auto h-7 text-xs text-primary" onClick={async () => { const t = joinShareText(notes.map((n: any) => n.content)); if (!t) return toast.error("খালি"); await shareNative({ text: t }); }}>
+                    <Share2 className="h-3 w-3 mr-1" /> All Share
+                  </Button>
                 </div>
                 <div className="p-3 sm:p-4 space-y-3 bg-amber-50/30 dark:bg-amber-950/10">
                   {notes.map((n: any) => (
-                    <div key={n.id} className="relative p-3 pr-14 bg-background border-2 border-amber-400/50 rounded-xl">
-                      <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
-                        onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
-                        title="কপি"><Copy className="h-4 w-4" /></Button>
+                    <div key={n.id} className="relative p-3 pr-24 bg-background border-2 border-amber-400/50 rounded-xl">
+                      <div className="absolute top-2 right-2 flex gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" onClick={async () => { if (!n.content) return; await shareNative({ text: n.content }); }} title="Share"><Share2 className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }} title="কপি"><Copy className="h-4 w-4" /></Button>
+                      </div>
                       <div className="text-sm leading-relaxed">{n.content ? <LinkedText text={n.content} /> : <span className="italic text-muted-foreground">খালি</span>}</div>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
@@ -267,27 +406,7 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
               </div>
             )}
             {(images.length > 0 || videos.length > 0) && (
-              <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
-                <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5">
-                  <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
-                  <ImageIc className="h-4 w-4 text-sky-600" />
-                  <h4 className="font-bold text-sm">মিডিয়া</h4>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
-                </div>
-                <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-                  {images.map((img: any, idx: number) => (
-                    <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 bg-muted/30 shadow-sm">
-                      <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && setLightbox({ urls: resolvedImageUrls, idx })} />
-                      {resolvedImageUrls[idx] && (
-                        <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 shadow touch-manipulation" onClick={() => downloadFiles([resolvedImageUrls[idx]])}>
-                          <Download className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  {videos.map((v: any) => <VendorVideoCard key={v.id} v={v} />)}
-                </div>
-              </div>
+              <VendorMediaPanel vendor={vendor} images={images} videos={videos} resolvedImageUrls={resolvedImageUrls} onOpenLightbox={(idx) => setLightbox({ urls: resolvedImageUrls, idx })} />
             )}
             {notes.length === 0 && images.length === 0 && videos.length === 0 && (
               <p className="text-sm text-muted-foreground text-center py-6">কোনো তথ্য নেই।</p>
@@ -360,6 +479,8 @@ const ProductDetailPage = () => {
   const { data: product, isLoading } = useProductBySlug(productSlug);
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [selectedVideos, setSelectedVideos] = useState<Set<string>>(new Set());
+  const [selectedNotes, setSelectedNotes] = useState<Set<string>>(new Set());
+  const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
@@ -414,18 +535,43 @@ const ProductDetailPage = () => {
     if (totalSelected === totalSelectable) { setSelectedImages(new Set()); setSelectedVideos(new Set()); }
     else { setSelectedImages(new Set(imageUrls)); setSelectedVideos(new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id))); }
   };
+  const resolveMediaUrls = async (imgSet: Set<string>, vidSet: Set<string>) => {
+    const urls: { url: string; filename?: string }[] = Array.from(imgSet).map((u) => ({ url: u }));
+    for (const vid of vidSet) {
+      const v = videos.find((x: any) => x.id === vid);
+      if (v && v.video_type === "mp4") {
+        const u = await signedUrl("product-videos", v.url);
+        if (u) urls.push({ url: u, filename: v.url.split("/").pop() });
+      }
+    }
+    return urls;
+  };
   const handleDownload = async () => {
     if (totalSelected === 0) return toast.error("কোনো মিডিয়া সিলেক্ট নেই");
     toast.info(`${totalSelected} টি ডাউনলোড হচ্ছে...`);
-    const urls: string[] = Array.from(selectedImages);
-    for (const vid of selectedVideos) {
-      const v = videos.find((x: any) => x.id === vid);
-      if (v && v.video_type === "mp4") {
-        const { data } = await supabase.storage.from("product-videos").createSignedUrl(v.url, 3600);
-        if (data?.signedUrl) urls.push(data.signedUrl);
-      }
-    }
-    await downloadFiles(urls);
+    const urls = await resolveMediaUrls(selectedImages, selectedVideos);
+    await downloadFiles(urls.map((u) => u.url));
+  };
+  const handleShareSelected = async () => {
+    if (totalSelected === 0) return toast.error("কোনো মিডিয়া সিলেক্ট নেই");
+    toast.info(`${totalSelected} টি Share হচ্ছে...`);
+    const urls = await resolveMediaUrls(selectedImages, selectedVideos);
+    await shareNative({ fileUrls: urls });
+  };
+  const handleShareAll = async () => {
+    const allImgs = new Set(imageUrls);
+    const allVids = new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id));
+    const linkVids = videos.filter((v: any) => v.video_type !== "mp4").map((v: any) => v.url);
+    toast.info("সব Share হচ্ছে...");
+    const urls = await resolveMediaUrls(allImgs, allVids);
+    await shareNative({ text: joinShareText(linkVids), fileUrls: urls });
+  };
+  const handleDownloadAll = async () => {
+    const allImgs = new Set(imageUrls);
+    const allVids = new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id));
+    const urls = await resolveMediaUrls(allImgs, allVids);
+    if (!urls.length) return toast.error("কিছু নেই");
+    await downloadFiles(urls.map((u) => u.url));
   };
 
   const totalMedia = images.length + videos.length;
@@ -517,13 +663,20 @@ const ProductDetailPage = () => {
         title="মিডিয়া"
         count={totalMedia}
         accent="sky"
-        right={totalSelectable > 0 ? (
-          <div className="flex items-center gap-2 flex-wrap">
-            <label className="flex items-center gap-2 text-xs cursor-pointer touch-manipulation">
-              <Checkbox checked={totalSelected === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} />
-              <span className="hidden sm:inline">সব সিলেক্ট</span> ({totalSelected}/{totalSelectable})
-            </label>
-            <Button size="sm" onClick={handleDownload} disabled={totalSelected === 0} className="touch-manipulation h-9"><Download className="h-4 w-4 mr-1" /> ডাউনলোড</Button>
+        right={totalMedia > 0 ? (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {totalSelectable > 0 && (
+              <label className="flex items-center gap-1.5 text-xs cursor-pointer touch-manipulation">
+                <Checkbox checked={totalSelected === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} />
+                ({totalSelected}/{totalSelectable})
+              </label>
+            )}
+            <Button size="sm" variant="outline" className="h-8 text-xs text-primary touch-manipulation" onClick={handleShareAll}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
+            <Button size="sm" variant="outline" className="h-8 text-xs touch-manipulation" onClick={handleDownloadAll}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
+            {totalSelected > 0 && (<>
+              <Button size="sm" className="h-8 text-xs touch-manipulation" onClick={handleShareSelected}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share</Button>
+              <Button size="sm" className="h-8 text-xs touch-manipulation" onClick={handleDownload}><Download className="h-3.5 w-3.5 mr-1" /> Selected Download</Button>
+            </>)}
           </div>
         ) : undefined}
       >
@@ -538,9 +691,14 @@ const ProductDetailPage = () => {
                   <div className={`relative group border-2 rounded-xl overflow-hidden bg-muted/30 shadow-sm ${sel ? "border-primary" : "border-slate-200 dark:border-slate-800"}`}>
                     <img src={img.image_url} alt={img.alt_text || ""} className="w-full aspect-square object-contain cursor-zoom-in" loading="lazy" onClick={() => setLightbox({ idx })} />
                     <div className="absolute top-2 left-2"><Checkbox checked={sel} onCheckedChange={() => toggleImg(img.image_url)} className="bg-white/90" /></div>
-                    <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="absolute bottom-2 right-2 bg-background/90 hover:bg-background p-2 rounded-md shadow-sm sm:opacity-0 sm:group-hover:opacity-100 transition-opacity touch-manipulation">
-                      <Download className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="absolute bottom-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <button onClick={(e) => { e.stopPropagation(); shareNative({ fileUrls: [{ url: img.image_url }] }); }} className="bg-background/90 hover:bg-background p-2 rounded-md shadow-sm text-primary touch-manipulation" title="Share">
+                        <Share2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={(e) => { e.stopPropagation(); downloadFiles([img.image_url]); }} className="bg-background/90 hover:bg-background p-2 rounded-md shadow-sm touch-manipulation" title="Download">
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                   {isAdmin && <MediaInfo mediaType="image" mediaId={img.id} caption={(img as any).caption} />}
                 </div>
@@ -562,49 +720,108 @@ const ProductDetailPage = () => {
       </SectionShell>
 
       {/* 5. Notes */}
-      {isAdmin && notes.length > 0 && (
-        <SectionShell icon={StickyNote} title="অভ্যন্তরীণ নোট" count={notes.length} accent="amber">
-          <div className="space-y-3">
-            {notes.map((n: any) => (
-              <div key={n.id} className="relative bg-amber-50/50 dark:bg-amber-950/15 border-2 border-amber-400/60 rounded-xl p-3.5 pr-14">
-                <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
-                  onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
-                  title="কপি"><Copy className="h-4 w-4" /></Button>
-                <div className="text-sm text-foreground leading-relaxed">{n.content ? <LinkedText text={n.content} /> : <span className="text-muted-foreground italic">খালি</span>}</div>
-                <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
+      {isAdmin && notes.length > 0 && (() => {
+        const toggleNote = (id: string) => setSelectedNotes((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+        const shareAllNotes = async () => { const t = joinShareText(notes.map((n: any) => n.content)); if (!t) return toast.error("খালি"); await shareNative({ text: t }); };
+        const shareSelNotes = async () => { const arr = notes.filter((n: any) => selectedNotes.has(n.id)).map((n: any) => n.content); const t = joinShareText(arr); if (!t) return toast.error("সিলেক্ট করুন"); await shareNative({ text: t }); };
+        return (
+          <SectionShell icon={StickyNote} title="অভ্যন্তরীণ নোট" count={notes.length} accent="amber" right={
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={shareAllNotes}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
+              {selectedNotes.size > 0 && <Button size="sm" className="h-8 text-xs" onClick={shareSelNotes}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share ({selectedNotes.size})</Button>}
+            </div>
+          }>
+            <div className="space-y-3">
+              {notes.map((n: any) => (
+                <div key={n.id} className="relative bg-amber-50/50 dark:bg-amber-950/15 border-2 border-amber-400/60 rounded-xl p-3.5 pr-28 pl-10">
+                  <div className="absolute top-3 left-2.5"><Checkbox checked={selectedNotes.has(n.id)} onCheckedChange={() => toggleNote(n.id)} /></div>
+                  <div className="absolute top-2 right-2 flex gap-1">
+                    <Button size="icon" variant="ghost" className="h-9 w-9 sm:h-8 sm:w-8 text-primary touch-manipulation" onClick={async () => { if (!n.content) return; await shareNative({ text: n.content }); }} title="Share"><Share2 className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
+                      onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
+                      title="কপি"><Copy className="h-4 w-4" /></Button>
+                  </div>
+                  <div className="text-sm text-foreground leading-relaxed">{n.content ? <LinkedText text={n.content} /> : <span className="text-muted-foreground italic">খালি</span>}</div>
+                  <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
+                </div>
+              ))}
+            </div>
+          </SectionShell>
+        );
+      })()}
+
+      {/* 6. Vendors */}
+      {isAdmin && vendors.length > 0 && (
+        <SectionShell icon={Users} title="Vendor Pricing Log" count={vendors.length} accent="emerald" right={
+          <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={async () => {
+            const t = joinShareText(vendors.map((v: any) => joinShareText([v.vendor_name, v.description])));
+            if (!t) return toast.error("খালি");
+            await shareNative({ text: t });
+          }}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
+        }>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+            {vendors.map((v: any) => (
+              <div key={v.id} className="relative group">
+                <button onClick={() => setOpenVendor(v)} className="w-full text-left border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-card hover:border-primary hover:shadow-lg active:scale-[0.98] transition-all duration-150 touch-manipulation">
+                  <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
+                    {v._thumb ? <VendorImg path={v._thumb} /> : (
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
+                    )}
+                  </div>
+                  <div className="p-2.5 sm:p-3 border-t-2 border-slate-200 dark:border-slate-800">
+                    <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{v.vendor_name || "(নাম নেই)"}</div>
+                    {v.description && <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{v.description}</div>}
+                  </div>
+                </button>
+                <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-8 w-8 shadow text-primary sm:opacity-0 sm:group-hover:opacity-100 transition" onClick={(e) => { e.stopPropagation(); shareNative({ text: joinShareText([v.vendor_name, v.description]) }); }} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
               </div>
             ))}
           </div>
         </SectionShell>
       )}
 
-      {/* 6. Vendors */}
-      {isAdmin && vendors.length > 0 && (
-        <SectionShell icon={Users} title="Vendor Pricing Log" count={vendors.length} accent="emerald">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-            {vendors.map((v: any) => (
-              <button key={v.id} onClick={() => setOpenVendor(v)} className="text-left border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-card hover:border-primary hover:shadow-lg active:scale-[0.98] transition-all duration-150 group touch-manipulation">
-                <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
-                  {v._thumb ? <VendorImg path={v._thumb} /> : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
-                  )}
-                </div>
-                <div className="p-2.5 sm:p-3 border-t-2 border-slate-200 dark:border-slate-800">
-                  <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{v.vendor_name || "(নাম নেই)"}</div>
-                  {v.description && <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{v.description}</div>}
-                </div>
-              </button>
-            ))}
-          </div>
-        </SectionShell>
-      )}
-
       {/* 7. Source Files */}
-      {files.length > 0 && (
-        <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} />)}</div>
-        </SectionShell>
-      )}
+      {files.length > 0 && (() => {
+        const toggleFile = (id: string) => setSelectedFiles((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+        const resolveFiles = async (list: any[]) => {
+          const out: { f: any; href: string }[] = [];
+          for (const f of list) {
+            const href = f.storage_type === "drive" ? f.url : await signedUrl("product-source-files", f.url);
+            if (href) out.push({ f, href });
+          }
+          return out;
+        };
+        const shareList = async (list: any[]) => {
+          if (!list.length) return toast.error("খালি");
+          const resolved = await resolveFiles(list);
+          const fileUrls = resolved.filter((r) => r.f.storage_type === "upload").map((r) => ({ url: r.href, filename: r.f.label }));
+          const links = resolved.filter((r) => r.f.storage_type !== "upload").map((r) => joinShareText([r.f.label, r.href]));
+          await shareNative({ text: joinShareText(links), fileUrls });
+        };
+        const downloadList = async (list: any[]) => {
+          if (!list.length) return toast.error("খালি");
+          const resolved = await resolveFiles(list);
+          for (const r of resolved) {
+            if (r.f.storage_type === "upload") await downloadFiles([r.href]);
+            else window.open(r.href, "_blank");
+          }
+        };
+        const selList = files.filter((f: any) => selectedFiles.has(f.id));
+        return (
+          <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate" right={
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={() => shareList(files)}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => downloadList(files)}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
+              {selList.length > 0 && (<>
+                <Button size="sm" className="h-8 text-xs" onClick={() => shareList(selList)}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share ({selList.length})</Button>
+                <Button size="sm" className="h-8 text-xs" onClick={() => downloadList(selList)}><Download className="h-3.5 w-3.5 mr-1" /> Selected Download</Button>
+              </>)}
+            </div>
+          }>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} />)}</div>
+          </SectionShell>
+        );
+      })()}
 
 
       {openVendor && <VendorView vendor={openVendor} onClose={() => setOpenVendor(null)} />}
