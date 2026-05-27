@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink, Share2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
+import { shareNative, joinShareText } from "@/utils/share";
 
 import LinkedText from "./LinkedText";
 import { extractLinks } from "@/utils/extractLinks";
@@ -29,14 +30,24 @@ const Thumb = ({ path }: { path: string }) => {
   return url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted animate-pulse" />;
 };
 
-const FullImage = ({ path, onDelete }: { path: string; onDelete: () => void }) => {
+const FullImage = ({ path, onDelete, selected, onToggleSelect }: { path: string; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
   const { data: url } = useSignedUrl("vendor-screenshots", path);
+  const filename = path.split("/").pop();
+  const share = async () => { if (url) await shareNative({ fileUrls: [{ url, filename }] }); };
   return (
     <div className="relative group rounded-lg overflow-hidden border bg-muted/30">
+      <button onClick={onToggleSelect} className="absolute top-1.5 left-1.5 z-10 p-1 rounded bg-background/90 border shadow-sm" title="Select">
+        {selected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
+      </button>
       {url ? <img src={url} className="w-full h-44 object-cover" alt="" /> : <div className="w-full h-44 bg-muted animate-pulse" />}
       <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
         {url && (
-          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(url, path.split("/").pop())} title="ডাউনলোড">
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={share} title="Share">
+            <Share2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {url && (
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(url, filename)} title="ডাউনলোড">
             <Download className="h-3.5 w-3.5" />
           </Button>
         )}
@@ -48,11 +59,18 @@ const FullImage = ({ path, onDelete }: { path: string; onDelete: () => void }) =
   );
 };
 
-const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
+const VideoBlock = ({ v, onDelete, selected, onToggleSelect }: { v: any; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSignedUrl("vendor-screenshots", isUpload ? v.url : undefined);
+  const share = async () => {
+    if (isUpload && signed) await shareNative({ fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
+    else await shareNative({ text: v.url });
+  };
   return (
     <div className="relative group rounded-lg overflow-hidden border bg-black">
+      <button onClick={onToggleSelect} className="absolute top-1.5 left-1.5 z-10 p-1 rounded bg-background/90 border shadow-sm" title="Select">
+        {selected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
+      </button>
       {v.video_type === "youtube" ? (
         ytId(v.url) ? (
           <iframe className="w-full h-44" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen />
@@ -71,6 +89,9 @@ const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
         <div className="w-full h-44 bg-muted animate-pulse" />
       )}
       <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
+        <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={share} title="Share">
+          <Share2 className="h-3.5 w-3.5" />
+        </Button>
         {isUpload && signed && (
           <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(signed, v.url.split("/").pop())}>
             <Download className="h-3.5 w-3.5" />
@@ -122,10 +143,11 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
+          <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-primary" onClick={async () => { if (!content.trim()) return toast.error("খালি"); await shareNative({ text: content }); }} title="Share">
+            <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+          </Button>
           <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 px-2 text-xs"
+            size="sm" variant="ghost" className="h-8 px-2 text-xs"
             onClick={async () => {
               if (!content.trim()) return toast.error("খালি");
               try { await navigator.clipboard.writeText(content); toast.success("কপি"); }
@@ -154,6 +176,51 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
   const [savingName, setSavingName] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState<any[]>([]);
+  const [selImg, setSelImg] = useState<Set<string>>(new Set());
+  const [selVid, setSelVid] = useState<Set<string>>(new Set());
+  const toggleImg = (id: string) => setSelImg((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleVid = (id: string) => setSelVid((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const clearMediaSel = () => { setSelImg(new Set()); setSelVid(new Set()); };
+
+  const getSignedUrl = async (path: string) => {
+    const { data } = await supabase.storage.from("vendor-screenshots").createSignedUrl(path, 60 * 60 * 24);
+    return data?.signedUrl || null;
+  };
+
+  const shareMedia = async (imgs: any[], vids: any[]) => {
+    const fileUrls: { url: string; filename?: string }[] = [];
+    for (const i of imgs) {
+      const u = await getSignedUrl(i.screenshot_url);
+      if (u) fileUrls.push({ url: u, filename: i.screenshot_url.split("/").pop() });
+    }
+    const linkTexts: string[] = [];
+    for (const v of vids) {
+      if (v.video_type === "mp4") {
+        const u = await getSignedUrl(v.url);
+        if (u) fileUrls.push({ url: u, filename: v.url.split("/").pop() });
+      } else linkTexts.push(v.url);
+    }
+    await shareNative({ text: joinShareText(linkTexts), fileUrls });
+  };
+  const downloadMedia = async (imgs: any[], vids: any[]) => {
+    let i = 0;
+    for (const im of imgs) {
+      const u = await getSignedUrl(im.screenshot_url);
+      if (u) setTimeout(() => downloadFromUrl(u, im.screenshot_url.split("/").pop()), i++ * 300);
+    }
+    for (const v of vids) {
+      if (v.video_type === "mp4") {
+        const u = await getSignedUrl(v.url);
+        if (u) setTimeout(() => downloadFromUrl(u, v.url.split("/").pop()), i++ * 300);
+      }
+    }
+  };
+
+  const shareAllNotes = async () => {
+    const text = joinShareText((notes as any[]).map((n) => n.content));
+    if (!text) return toast.error("কোনো নোট নেই");
+    await shareNative({ text });
+  };
 
   const { data: images = [] } = useQuery({
     queryKey: ["vendor-images", vendor.id],
