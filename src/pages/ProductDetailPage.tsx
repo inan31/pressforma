@@ -52,6 +52,12 @@ const VendorVideoCard = ({ v }: { v: any }) => {
     <div className="rounded-lg overflow-hidden border bg-black relative group">
       {v.video_type === "youtube" ? (
         ytId(v.url) ? <iframe className="w-full aspect-video" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen /> : <div className="p-2 text-xs text-white">{v.url}</div>
+      ) : v.video_type === "facebook" || (v.video_type !== "mp4" && isFacebookVideo(v.url)) ? (
+        <iframe className="w-full aspect-video" src={fbEmbed(v.url)} allowFullScreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" />
+      ) : v.video_type === "link" ? (
+        <a href={v.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-3 text-white text-xs break-all bg-slate-900 hover:bg-slate-800 aspect-video">
+          <ExternalLink className="h-4 w-4 shrink-0" /><span className="line-clamp-3">{v.url}</span>
+        </a>
       ) : signed ? (
         <video controls src={signed} className="w-full aspect-video bg-black" />
       ) : (
