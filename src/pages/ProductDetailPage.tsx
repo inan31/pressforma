@@ -96,14 +96,12 @@ const VendorVideoCard = ({ v }: { v: any }) => {
   );
 };
 
-const SourceFileRow = ({ f, selected, onToggle }: { f: any; selected: boolean; onToggle: () => void }) => {
+const SourceFileRow = ({ f, selected, onToggle, onShare }: { f: any; selected: boolean; onToggle: () => void; onShare: (f: any) => void }) => {
   const { data: signed } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
   const href = f.storage_type === "drive" ? f.url : signed;
-  const share = async (e: React.MouseEvent) => {
+  const share = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
-    if (f.storage_type === "upload") await shareNative({ text: f.label || "", fileUrls: [{ url: href, filename: f.label }] });
-    else await shareNative({ text: joinShareText([f.label, href]) });
+    onShare(f);
   };
   const dl = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
