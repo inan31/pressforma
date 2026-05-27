@@ -367,15 +367,15 @@ const ProductDetailPage = () => {
   const pid = product?.id;
 
   const { data: videos = [] } = useQuery({
-    queryKey: ["pd-videos", pid], enabled: !!pid,
+    queryKey: ["pd-videos", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => (await supabase.from("product_videos").select("*").eq("product_id", pid!).order("sort_order")).data || [],
   });
   const { data: files = [] } = useQuery({
-    queryKey: ["pd-files", pid], enabled: !!pid,
+    queryKey: ["pd-files", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => (await supabase.from("product_source_files").select("*").eq("product_id", pid!).order("sort_order")).data || [],
   });
   const { data: vendors = [] } = useQuery({
-    queryKey: ["pd-vendors", pid], enabled: !!pid,
+    queryKey: ["pd-vendors", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await supabase.from("vendor_entries").select("*").eq("product_id", pid!).order("created_at", { ascending: false });
       if (!data) return [];
@@ -396,7 +396,7 @@ const ProductDetailPage = () => {
     },
   });
   const { data: notes = [] } = useQuery({
-    queryKey: ["pd-notes", pid], enabled: !!pid,
+    queryKey: ["pd-notes", pid], enabled: !!pid, staleTime: 0, refetchOnMount: "always",
     queryFn: async () => (await supabase.from("product_internal_notes").select("*").eq("product_id", pid!).order("created_at", { ascending: true })).data || [],
   });
 

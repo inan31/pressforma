@@ -97,7 +97,8 @@ export default function ProductEditor() {
       const parsed = parsePrices(existing.price_text);
       setPrices(parsed.length ? parsed : [{ price: "", details: "" }]);
 
-      setSlugManual(true);
+      // Default to AUTO slug so old composite slugs get cleaned on next save.
+      setSlugManual(false);
     }
   }, [existing]);
 
@@ -146,10 +147,15 @@ export default function ProductEditor() {
           ? cleanedPrices[0].price
           : JSON.stringify(cleanedPrices);
 
+      // Force clean URL slug from name unless admin explicitly toggled manual.
+      const cleanSlug = slugManual && form.slug.trim()
+        ? slugify(form.slug.trim())
+        : slugify(form.name);
+
       const productData = {
         name: form.name,
         name_bn: form.name_bn,
-        slug: form.slug || slugify(form.name),
+        slug: cleanSlug || slugify(form.name),
         category_id: form.category_id || null,
         sku: form.sku || null,
         is_active: form.is_active,
@@ -198,10 +204,20 @@ export default function ProductEditor() {
       }
       setImages([...images]);
 
+      // Invalidate BOTH admin and public-facing caches so leaving and re-entering
+      // shows fresh data without a hard refresh.
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-product", id] });
       queryClient.invalidateQueries({ queryKey: ["admin-product-images", productId] });
+      queryClient.invalidateQueries({ queryKey: ["admin-all-products-for-tree"] });
+      queryClient.invalidateQueries({ queryKey: ["product"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["pd-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["pd-files"] });
+      queryClient.invalidateQueries({ queryKey: ["pd-vendors"] });
+      queryClient.invalidateQueries({ queryKey: ["pd-notes"] });
       toast.success(isEditing ? "প্রোডাক্ট আপডেট হয়েছে" : "নতুন প্রোডাক্ট তৈরি হয়েছে");
-      navigate("/");
+      navigate(`/product/${productData.slug}`);
     } catch (err: any) {
       toast.error(err.message || "সেভ ব্যর্থ হয়েছে");
     } finally {

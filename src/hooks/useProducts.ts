@@ -63,6 +63,8 @@ export interface ProductFeature { id: string; product_id: string | null; feature
 export const useProducts = (categorySlug?: string) => {
   return useQuery({
     queryKey: ["products", categorySlug],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       let query = supabase
         .from("products")
@@ -105,6 +107,8 @@ export const useProductBySlug = (slug: string | undefined) => {
   return useQuery({
     queryKey: ["product", slug],
     enabled: !!slug,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
