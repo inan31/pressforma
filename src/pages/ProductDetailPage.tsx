@@ -605,7 +605,20 @@ const ProductDetailPage = () => {
     const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600);
     const url = data?.signedUrl;
     if (!url) return toast.error("Voice তৈরি হয়নি");
-    const voiceFile = await ensureOpusVoiceFileFromUrl(url, getVoiceShareFilename(v.url.split("/").pop()));
+    const fallbackName = v.url.split("/").pop() || "voice.ogg";
+    let voiceFile: File | null = null;
+    try {
+      voiceFile = await ensureOpusVoiceFileFromUrl(url, getVoiceShareFilename(fallbackName));
+    } catch {
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        voiceFile = new File([blob], fallbackName, { type: blob.type || "audio/ogg" });
+        toast.message("ভয়েস প্রস্তুত করা যায়নি, original ফাইল share হচ্ছে");
+      } catch {
+        return toast.error("Voice তৈরি হয়নি");
+      }
+    }
     const ok = await shareNative({
       files: [voiceFile],
       text: v.caption || product.name_bn || "Voice",
