@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, Share2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
-import { shareNative, joinShareText } from "@/utils/share";
+import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 interface Props { productId: string | undefined; }
 
@@ -26,6 +26,8 @@ export default function SourceFileManager({ productId }: Props) {
   const [driveLabel, setDriveLabel] = useState("");
   const [driveType, setDriveType] = useState("OTHER");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
 
   const { data: files = [], isLoading } = useQuery({
     queryKey: ["product-source-files", productId],
@@ -77,18 +79,34 @@ export default function SourceFileManager({ productId }: Props) {
   const handleShare = async (row: any) => {
     const u = await getOpenUrl(row);
     if (!u) return;
-    const text = `Source file: ${row.label || row.file_type}\n${u}`;
-    await shareNative({ text, title: row.label });
+    setShareItems([{
+      id: row.id,
+      kind: "file",
+      url: u,
+      filename: row.label || `${row.file_type}-file`,
+      caption: row.label || row.file_type,
+    }]);
+    setShareOpen(true);
   };
 
   const bulkShare = async (rows: any[]) => {
     if (!rows.length) return;
-    const parts: string[] = [];
+    toast.message("Files প্রস্তুত হচ্ছে...");
+    const items: ShareItem[] = [];
     for (const r of rows) {
       const u = await getOpenUrl(r);
-      parts.push(`${r.label || r.file_type}\n${u || r.url}`);
+      if (!u) continue;
+      items.push({
+        id: r.id,
+        kind: "file",
+        url: u,
+        filename: r.label || `${r.file_type}-file`,
+        caption: r.label || r.file_type,
+      });
     }
-    await shareNative({ text: joinShareText(parts), title: "Source Files" });
+    if (!items.length) return toast.error("কোনো ফাইল প্রস্তুত হয়নি");
+    setShareItems(items);
+    setShareOpen(true);
   };
   const bulkDownload = async (rows: any[]) => {
     for (let i = 0; i < rows.length; i++) {
@@ -224,6 +242,12 @@ export default function SourceFileManager({ productId }: Props) {
           ))}
         </div>
       )}
+      <ShareComposer
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        items={shareItems}
+        title="Source File Share"
+      />
     </div>
   );
 }

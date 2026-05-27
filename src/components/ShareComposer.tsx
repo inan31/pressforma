@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Share2, Download, Copy, X, Loader2, FileText, Image as ImageIcon, Film, Mic, Link as LinkIcon } from "lucide-react";
+import { Share2, Download, Copy, X, Loader2, FileText, Image as ImageIcon, Film, Mic, Link as LinkIcon, MessageCircle, Send, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { shareNative } from "@/utils/share";
 import { downloadFromUrl } from "@/utils/downloadFile";
@@ -113,6 +113,60 @@ export default function ShareComposer({ open, onClose, items, defaultText, title
     toast.success(`${fileAttachments.length} টি ডাউনলোড শুরু`);
   };
 
+  const buildFinalText = () => {
+    const linkLines = linkAttachments.map((l) => l.linkUrl!).filter(Boolean);
+    return [text.trim(), ...linkLines].filter(Boolean).join("\n\n");
+  };
+
+  const downloadAllSilently = () => {
+    for (let i = 0; i < fileAttachments.length; i++) {
+      const a = fileAttachments[i];
+      setTimeout(() => downloadFromUrl(a.url!, a.filename), i * 300);
+    }
+  };
+
+  const isMobile = typeof navigator !== "undefined" && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+
+  const openExternal = (url: string) => {
+    const w = window.open(url, "_blank", "noopener,noreferrer");
+    if (!w) window.location.href = url;
+  };
+
+  const handleWhatsApp = async () => {
+    const finalText = buildFinalText();
+    if (fileAttachments.length) {
+      downloadAllSilently();
+      try { await navigator.clipboard.writeText(finalText); } catch {}
+      toast.success("ফাইল download হচ্ছে — WhatsApp এ drag/attach করুন। Text copy হয়ে গেছে।");
+    }
+    openExternal(`https://wa.me/?text=${encodeURIComponent(finalText)}`);
+  };
+
+  const handleMessenger = async () => {
+    const finalText = buildFinalText();
+    if (fileAttachments.length) {
+      downloadAllSilently();
+      try { await navigator.clipboard.writeText(finalText); } catch {}
+      toast.success("ফাইল download হচ্ছে — Messenger এ attach করুন। Text copy হয়ে গেছে।");
+    } else {
+      try { await navigator.clipboard.writeText(finalText); } catch {}
+    }
+    // Messenger has no text-only deep link on web; use m.me share dialog fallback
+    const appUrl = `fb-messenger://share?link=${encodeURIComponent(finalText.slice(0, 200))}`;
+    const webUrl = `https://www.messenger.com/`;
+    openExternal(isMobile ? appUrl : webUrl);
+  };
+
+  const handleEmail = () => {
+    const finalText = buildFinalText();
+    if (fileAttachments.length) {
+      downloadAllSilently();
+      toast.success("ফাইল download হচ্ছে — Email এ attach করুন।");
+    }
+    const subject = (text.split("\n")[0] || "Share").slice(0, 100);
+    openExternal(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(finalText)}`);
+  };
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg w-[calc(100vw-1rem)] sm:w-auto p-0 overflow-hidden">
@@ -166,20 +220,33 @@ export default function ShareComposer({ open, onClose, items, defaultText, title
           )}
         </div>
 
-        <div className="px-4 py-3 border-t bg-muted/20 flex flex-wrap gap-2">
-          <Button size="sm" onClick={handleShare} disabled={!canShare || busy} className="flex-1 min-w-[110px]">
-            {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Share2 className="h-4 w-4 mr-1" />}
-            Share
-          </Button>
-          <Button size="sm" variant="outline" onClick={handleCopy}>
-            <Copy className="h-4 w-4 mr-1" /> Copy
-          </Button>
-          {fileAttachments.length > 0 && (
-            <Button size="sm" variant="outline" onClick={handleDownloadAll}>
-              <Download className="h-4 w-4 mr-1" /> Download
+        <div className="px-4 py-3 border-t bg-muted/20 space-y-2">
+          <div className="grid grid-cols-3 gap-2">
+            <Button size="sm" onClick={handleWhatsApp} disabled={!canShare} className="bg-[#25D366] hover:bg-[#1ebd5b] text-white">
+              <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
             </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button size="sm" onClick={handleMessenger} disabled={!canShare} className="bg-[#0084FF] hover:bg-[#006fd6] text-white">
+              <Send className="h-4 w-4 mr-1" /> Messenger
+            </Button>
+            <Button size="sm" onClick={handleEmail} disabled={!canShare} variant="outline">
+              <Mail className="h-4 w-4 mr-1" /> Email
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={handleShare} disabled={!canShare || busy} className="flex-1 min-w-[110px]">
+              {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Share2 className="h-4 w-4 mr-1" />}
+              More / Native
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleCopy}>
+              <Copy className="h-4 w-4 mr-1" /> Copy
+            </Button>
+            {fileAttachments.length > 0 && (
+              <Button size="sm" variant="outline" onClick={handleDownloadAll}>
+                <Download className="h-4 w-4 mr-1" /> Download
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
