@@ -70,6 +70,7 @@ function NoteCard({ note, productId, userId, onRemoveDraft, onSaved }: {
         placeholder={isDraft ? "নতুন নোট লিখুন..." : ""}
         autoFocus={isDraft}
       />
+      <NoteLinksStrip content={content} />
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">
           {isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}
