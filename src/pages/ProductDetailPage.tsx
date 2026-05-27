@@ -600,7 +600,23 @@ const ProductDetailPage = () => {
     await downloadFiles(urls.map((u) => u.url));
   };
 
-  const totalMedia = images.length + videos.length;
+  const totalMedia = images.length + videos.length + voices.length;
+
+  const shareVoice = async (v: any) => {
+    const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600);
+    const url = data?.signedUrl;
+    if (!url) return toast.error("Voice প্রস্তুত হচ্ছে...");
+    openComposer(
+      [{ id: v.id, kind: "voice", url, filename: v.url.split("/").pop(), caption: v.caption || "" }],
+      { defaultText: v.caption || product.name_bn || "", title: "Voice Share" }
+    );
+  };
+
+  const downloadVoice = async (v: any) => {
+    const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600, { download: v.url.split("/").pop() });
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+  };
+
 
   return (
     <div className="max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-7">
