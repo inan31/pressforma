@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Plus, Trash2, Save, Copy } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import NoteLinksStrip from "./NoteLinksStrip";
 
 interface Props { productId: string | undefined; }
 
