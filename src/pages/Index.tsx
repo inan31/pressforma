@@ -3,7 +3,6 @@ import { useProductCategories } from "@/hooks/useProductCategories";
 import { getIconByName } from "@/utils/iconMapping";
 import { Package, Loader2 } from "lucide-react";
 import QuickSnippetsSection from "@/components/QuickSnippetsSection";
-import QuickMediaSection from "@/components/QuickMediaSection";
 
 const Index = () => {
   const { data: categories = [], isLoading: catLoading } = useProductCategories();
@@ -55,8 +54,6 @@ const Index = () => {
       </section>
 
       <QuickSnippetsSection />
-
-      <QuickMediaSection />
     </div>
   );
 };

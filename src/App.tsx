@@ -21,7 +21,6 @@ const ProductEditor = lazy(() => import("./pages/admin/ProductEditor"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const UsersAdmin = lazy(() => import("./pages/admin/UsersAdmin"));
 const SnippetsAdmin = lazy(() => import("./pages/admin/SnippetsAdmin"));
-const QuickMediaAdmin = lazy(() => import("./pages/admin/QuickMediaAdmin"));
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
@@ -66,7 +65,6 @@ const App = () => (
                   <Route path="settings" element={<SettingsAdmin />} />
                   <Route path="users" element={<UsersAdmin />} />
                   <Route path="snippets" element={<SnippetsAdmin />} />
-                  <Route path="quick-media" element={<QuickMediaAdmin />} />
                 </Route>
               </Route>
               <Route path="*" element={<NotFound />} />
