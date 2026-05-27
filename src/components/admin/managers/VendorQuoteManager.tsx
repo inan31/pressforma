@@ -330,8 +330,8 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
                 <Button size="sm" variant="outline" onClick={handlePaste} disabled={uploading} className="touch-manipulation h-8">
                   <Clipboard className="h-4 w-4 mr-1" /> Paste
                 </Button>
-                <Button size="sm" variant="outline" onClick={addYouTube} className="touch-manipulation h-8">
-                  <Youtube className="h-4 w-4 mr-1" /> YouTube
+                <Button size="sm" variant="outline" onClick={addVideoLink} className="touch-manipulation h-8">
+                  <LinkIcon className="h-4 w-4 mr-1" /> ভিডিও লিংক
                 </Button>
               </div>
             </div>
