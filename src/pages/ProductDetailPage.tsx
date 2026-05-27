@@ -41,7 +41,7 @@ const downloadFiles = async (urls: string[]) => {
 import { ytId, ytThumb, isFacebookVideo, fbEmbed } from "@/utils/videoUtils";
 
 const VoicePlayer = ({ path }: { path: string }) => {
-  const url = useSigned("product-voices", path);
+  const { data: url } = useSigned("product-voices", path);
   if (!url) return <div className="h-10 bg-muted rounded animate-pulse" />;
   return <audio src={url} controls preload="metadata" className="w-full h-10" />;
 };
