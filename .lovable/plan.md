@@ -1,48 +1,65 @@
-## লক্ষ্য
+## Goal
+Make the public product page fully mobile-friendly and remove the congested share UI problems you showed in the screenshots.
 
-Admin editor-এ না — **public product page** (`/product/:slug` → `src/pages/ProductDetailPage.tsx`)-এ সব মিডিয়া/নোট/source/vendor section-এ per-item Share button + section-level "All Share / Selected Share / All Download / Selected Download" toolbar যোগ করা। Voice আলাদা section হিসেবে না (homepage Quick Media-তে আগেই আছে); product page-এ voice আপলোড flow নেই বলে scope-এর বাইরে।
+## What I’ll change
 
-## File এডিট হবে
+### 1) Simplify media section actions for mobile
+- Remove the always-visible `All Share` action from the media section.
+- Keep `All Download` always visible.
+- Show `Selected Share` and `Selected Download` only after at least one item is selected.
+- Add a clear `Cancel` button when selection mode is active so unselected/accidental selection can be exited fast.
+- Force the action buttons to wrap onto a new line on mobile so they never squeeze into one row.
+- Reduce button density and spacing so the toolbar no longer feels congested.
 
-শুধু একটাই: `src/pages/ProductDetailPage.tsx` (utility আগে থেকে আছে — `src/utils/share.ts` → `shareNative`, `joinShareText`)।
+### 2) Fix video/source share errors (`Can't send empty message`)
+- Update share logic so it never calls native share with empty text and no valid files.
+- For uploaded videos/files, only share once a valid signed/downloadable URL exists.
+- For link-based items, pass a proper text payload with fallback labels/URLs.
+- Add guards/toasts for “link still preparing” instead of letting broken share requests go through.
 
-## Section-wise কী হবে
+### 3) Clean up per-item controls on mobile
+- Rework overlay action buttons so they don’t crowd thumbnails.
+- Keep only the necessary item actions visible.
+- On mobile, allow controls to drop below or stack more naturally when needed instead of overlapping artwork.
+- Preserve per-image/video share where it makes sense.
 
-### 1) Media section (images + videos) — already has Select/Download
-- প্রতিটা image tile + video tile-এ ছোট **Share** button (Download-এর পাশে, একই hover/visible pattern)।
-- Header toolbar-এ existing "সব সিলেক্ট / ডাউনলোড"-এর পাশে যোগ:
-  - **All Share** — সব image URL + mp4 signed URL একসাথে native share (mobile = files, desktop = copy URLs)
-  - **Selected Share** — শুধু সিলেক্ট করা items
-  - (existing) Selected Download আগের মতই
+### 4) Fix vendor section behavior
+- Remove the share button from vendor cards in the main product page.
+- Keep vendor sharing only where it makes sense inside the vendor details content (notes/media), not on the vendor card header.
+- Fix vendor dialog width/overflow so it stays locked to the phone width with no sideways scroll / zoom-like behavior.
+- Make vendor media grids and header controls wrap properly on mobile.
 
-### 2) অভ্যন্তরীণ নোট (admin only) — এখন শুধু Copy আছে
-- প্রতি note-এ Copy-এর পাশে **Share** button (text share)।
-- Header-এ **All Share** (সব নোট `\n\n` দিয়ে join → text share) + checkbox-based **Selected Share**।
+### 5) Fix notes and source-files mobile actions
+- Apply the same simplified action pattern there too:
+  - no `All Share`
+  - always keep the main default action compact
+  - show selected-only actions only when something is selected
+  - include `Cancel` while selection is active
+- Fix source file share payloads so they share correctly without empty-message errors.
 
-### 3) Vendor Pricing Log (admin only) — card click দিলে `VendorView` modal খোলে
-- প্রতি vendor card-এ overlay **Share** button (vendor name + description + image/video signed URLs join করে text share)।
-- Section header-এ **All Share** (সব vendor info একসাথে)।
-- `VendorView` modal-এর ভেতরেও:
-  - প্রতি note-এ Share (Copy-এর পাশে)
-  - প্রতি image/video-তে Share (Download-এর পাশে)
-  - "All Share / Selected Share / All Download / Selected Download" toolbar (existing checkbox-style media grid-এ যোগ)
+### 6) Mobile hardening pass
+- Review the whole `ProductDetailPage.tsx` layout for:
+  - button wrapping
+  - action overflow
+  - section header crowding
+  - dialog width constraints
+  - accidental horizontal scrolling
+- Keep everything inside the viewport at 384px width.
 
-### 4) Source Files — এখন শুধু row-click → open
-- প্রতি row-এ ছোট **Share** + **Download** icon (URL share / drive link share)।
-- Header-এ checkbox-based selection + **All Share / All Download / Selected Share / Selected Download**।
+## Files to update
+- `src/pages/ProductDetailPage.tsx`
+- Possibly `src/utils/share.ts` only if a small fallback fix is needed for empty-share protection.
 
 ## Technical details
+- Use existing `shareNative` and `joinShareText` helpers.
+- Prefer real file shares for uploaded assets and text shares for external links.
+- Add defensive checks so `navigator.share` is never called with an invalid/empty payload.
+- Keep styling within the existing design tokens and current component system.
+- No admin editor changes, no database changes, no backend changes.
 
-- Mobile → `navigator.share` দিয়ে file/text attach (Web Share API)
-- Desktop → fallback: text share (clipboard copy + WhatsApp Web caption) এবং files-এর জন্য sequential download — যেটা `shareNative` ইতিমধ্যে handle করে
-- Signed URLs:
-  - `product-videos` bucket → mp4 video share/download-এর আগে signed URL fetch
-  - `vendor-screenshots` bucket → vendor image/mp4-এর জন্য signed URL fetch
-  - `product-source-files` bucket → upload-type source file share/download-এর আগে signed URL (drive link হলে raw URL)
-- UI tokens — existing `bg-primary/10`, `border-primary/30`, `text-primary`, `h-7/h-8/h-9`, `touch-manipulation` pattern follow করব, কোনো নতুন color/token না।
-- কোনো DB/RLS/schema change নেই, কোনো admin editor file touch হবে না।
-
-## Out of scope
-
-- Admin editor (`/admin/products/.../edit`) — ওখানে কিছুই বদলাবে না।
-- Product-specific voice/audio আপলোড — এই product page-এ schema নেই; চাইলে পরে আলাদা request।
+## Validation
+After implementing, I’ll verify:
+- no TypeScript errors in the touched code
+- no empty-share errors for video/source file actions
+- no horizontal overflow in vendor modal on mobile
+- toolbar buttons wrap correctly and selection mode shows `Cancel` properly

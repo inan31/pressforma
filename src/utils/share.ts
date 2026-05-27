@@ -46,9 +46,15 @@ export type ShareOpts = {
 export const shareNative = async (opts: ShareOpts): Promise<boolean> => {
   const { text, title, fileUrls = [] } = opts;
 
+  // Guard: nothing to share
+  const validFileUrls = fileUrls.filter((f) => !!f && !!f.url);
+  if (!validFileUrls.length && !(text && text.trim()) && !(title && title.trim())) {
+    return false;
+  }
+
   // Try native share with files
-  if (fileUrls.length) {
-    const files = (await Promise.all(fileUrls.map((u) => urlToFile(u.url, u.filename)))).filter(Boolean) as File[];
+  if (validFileUrls.length) {
+    const files = (await Promise.all(validFileUrls.map((u) => urlToFile(u.url, u.filename)))).filter(Boolean) as File[];
     if (files.length) {
       const data: ShareData = { files, text, title } as any;
       if (canShareData(data)) {
