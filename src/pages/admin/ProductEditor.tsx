@@ -261,6 +261,7 @@ export default function ProductEditor() {
           
           <TabsTrigger value="images">ইমেজ ({images.length})</TabsTrigger>
           <TabsTrigger value="videos" disabled={!id}>ভিডিও</TabsTrigger>
+          <TabsTrigger value="voices" disabled={!id}>🎙 ভয়েস</TabsTrigger>
           <TabsTrigger value="files" disabled={!id}>Source Files</TabsTrigger>
           <TabsTrigger value="vendors" disabled={!id}>Vendor Quotes</TabsTrigger>
           <TabsTrigger value="specs" disabled={!id}>Specs</TabsTrigger>
