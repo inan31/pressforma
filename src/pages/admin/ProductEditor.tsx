@@ -20,6 +20,7 @@ import VendorQuoteManager from "@/components/admin/managers/VendorQuoteManager";
 import SpecManager from "@/components/admin/managers/SpecManager";
 import NotesManager from "@/components/admin/managers/NotesManager";
 import MediaAttachmentsPanel from "@/components/admin/managers/MediaAttachmentsPanel";
+import VoiceManager from "@/components/admin/managers/VoiceManager";
 import { parsePrices, type PriceEntry } from "@/utils/priceUtils";
 
 
