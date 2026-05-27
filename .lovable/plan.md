@@ -1,32 +1,50 @@
 ## Goal
-Fix the product display page so:
-1. Source file Share stops triggering downloads.
-2. Voice Share stops failing with unsupported audio formats as much as possible.
+Product display page-এ source file share আর voice share editor-এর মতো reliable করতে হবে, যাতে:
+- source file share দিলে clipboard fallback না হয়ে consistent share path কাজ করে
+- voice share-এ unsupported audio format issue কমে
+- editor/display দুই জায়গায় আলাদা logic থেকে same bug repeat না হয়
 
-## What I’ll change
-1. Update `src/pages/ProductDetailPage.tsx` source-file share flow so display-page Share uses direct native text/link sharing instead of trying to attach remote files that the browser keeps falling back from.
-2. Keep upload files and drive links on the display page on one consistent share path: share sheet opens immediately with product/file text + link, not download fallback.
-3. Update display-page voice sharing to detect unsupported recorded formats and avoid sending bad attachments to apps like WhatsApp.
-4. Update recorder/save logic for future voice recordings to prefer a more compatible audio format when the browser supports it.
+## What I found
+- **Editor source files** use `SourceFileManager.tsx` + `ShareComposer.tsx` and prepare signed/open URLs first, then share through one controlled composer flow.
+- **Editor voices** use `VoiceManager.tsx` + `ShareComposer.tsx`; the share action is centralized and recorded audio is already being saved with extension mapping (`m4a` / `ogg` / `webm`).
+- **Display page** (`ProductDetailPage.tsx`) bypasses that flow and calls `shareNative()` directly for source files and voices.
+- Current `shareNative()` in `src/utils/share.ts` falls back to **clipboard text** when native file share fails or is unsupported. That matches your current problem: source file share shows **copy to clipboard** instead of the expected share behavior.
+- Voice sharing is still vulnerable because old or unsupported recordings can end up as formats/apps reject, and the display page is not using the safer editor-style sharing path.
 
-## Root cause
-- **Source files on display page:** the current display-page flow calls `shareNative()` with remote file URLs. In that utility, if the browser cannot share the fetched files, it falls back to download. That is why tapping Share becomes download.
-- **Voice files:** recorded voices are commonly saved as `audio/webm` on many phones/browsers. Apps like WhatsApp often reject those as unsupported, even though playback inside the app works.
+## Plan
+### 1) Unify display-page source file sharing with the editor pattern
+- Remove the current direct share behavior in `ProductDetailPage.tsx` for source files.
+- Add a controlled share state there and open `ShareComposer` with prepared items, exactly like the editor does.
+- For uploaded files, pass signed URLs as file attachments.
+- For drive/link files, pass them as link items instead of trying to force file attachment behavior.
 
-## Technical details
-- Files to update:
-  - `src/pages/ProductDetailPage.tsx`
-  - `src/utils/share.ts`
-  - `src/components/admin/VoiceRecorder.tsx`
-  - possibly `src/components/admin/managers/VoiceManager.tsx` if filename/mime normalization needs to match the recorder change
-- Planned implementation:
-  - Add a reliable **text/link-only native share path** for display-page source files so Share never degrades into download there.
-  - Change display-page source-file share handlers (`shareOne`, `shareList`) to use that reliable path.
-  - Improve `shareNative()` so file-share fallback behavior is more explicit and does not masquerade as a successful share when the browser really cannot share that file type.
-  - Prefer more compatible recorder MIME candidates before `webm`, and preserve correct filename extensions.
-  - For existing voice files already stored as `webm`, share the signed link text instead of attaching the unsupported file when needed.
+### 2) Unify display-page voice sharing with the editor pattern
+- Replace the display page’s direct `shareNative()` voice call with the same share-composer flow used in `VoiceManager.tsx`.
+- Build voice share items from signed URLs with correct filename + caption.
+- This preserves a stable fallback path for apps that reject direct attachment sharing.
+
+### 3) Tighten shared native share fallback behavior
+- Adjust `src/utils/share.ts` so native file-share failure does **not** silently degrade into an ambiguous clipboard-only experience for these display-page flows.
+- Keep clipboard as the last-resort fallback only when native text share itself is unavailable.
+- Make the fallback path explicit and compatible with the composer-driven flow.
+
+### 4) Verify voice format handling end-to-end
+- Re-check `VoiceRecorder.tsx` and `VoiceManager.tsx` together so new recordings prefer compatible formats and filenames/extensions stay aligned.
+- If needed, normalize MIME-to-extension mapping in one place to avoid future mismatch.
+
+## Files to update
+- `src/pages/ProductDetailPage.tsx`
+- `src/utils/share.ts`
+- `src/components/admin/managers/VoiceManager.tsx` (only if small extraction/reuse is needed)
+- `src/components/admin/VoiceRecorder.tsx` (only if MIME mapping needs final alignment)
 
 ## Expected result
-- On the product display page, tapping Share on any source file opens the system share sheet instead of downloading.
-- Bulk source-file share on the display page also opens the share sheet instead of downloading.
-- Voice share will stop sending unsupported `webm` attachments where they break, and future recorded voices will use a more compatible format whenever the browser allows it.
+- Display page source file share opens the intended share flow instead of only copying text.
+- Display page voice share follows the same reliable path as the editor.
+- New voice recordings use the safest available format more consistently.
+- Share behavior becomes consistent across editor and display, reducing repeated regressions.
+
+## Technical notes
+- I will **not** rewrite unrelated UI.
+- I will target only the broken share paths.
+- If there is duplicate share-item preparation logic, I may extract a tiny helper instead of leaving two separate implementations.
