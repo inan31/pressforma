@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
 import { extractLinks, hostnameOf } from "@/utils/extractLinks";
+import NoteLinksStrip from "./NoteLinksStrip";
 
 interface Props { productId: string | undefined; }
 
