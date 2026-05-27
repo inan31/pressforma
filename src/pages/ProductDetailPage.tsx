@@ -55,6 +55,10 @@ const VendorImg = ({ path, onClick }: { path: string; onClick?: () => void }) =>
 const VendorVideoCard = ({ v }: { v: any }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSigned("vendor-screenshots", isUpload ? v.url : undefined);
+  const shareLink = async () => {
+    if (isUpload && signed) await shareNative({ fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
+    else await shareNative({ text: v.url });
+  };
   return (
     <div className="rounded-lg overflow-hidden border bg-black relative group">
       {v.video_type === "youtube" ? (
@@ -70,11 +74,12 @@ const VendorVideoCard = ({ v }: { v: any }) => {
       ) : (
         <div className="w-full aspect-video bg-muted animate-pulse" />
       )}
-      {isUpload && signed && (
-        <Button size="icon" variant="secondary" className="absolute top-1.5 right-1.5 h-7 w-7 opacity-0 group-hover:opacity-100 transition shadow" onClick={() => downloadFiles([signed])}>
-          <Download className="h-3.5 w-3.5" />
-        </Button>
-      )}
+      <div className="absolute top-1.5 right-1.5 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
+        <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={shareLink} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
+        {isUpload && signed && (
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFiles([signed])} title="Download"><Download className="h-3.5 w-3.5" /></Button>
+        )}
+      </div>
     </div>
   );
 };
