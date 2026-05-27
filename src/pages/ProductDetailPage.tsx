@@ -476,7 +476,7 @@ function SectionShell({ icon: Icon, title, count, accent = "primary", right, chi
             </span>
           )}
         </h2>
-        {right && <div className="shrink-0">{right}</div>}
+        {right && <div className="shrink-0 w-full sm:w-auto">{right}</div>}
       </div>
       <div className="p-4 sm:p-5">
         {children}
