@@ -103,6 +103,29 @@ export default function VoiceManager({ productId }: Props) {
     refresh();
   };
 
+  const signedFor = async (path: string) =>
+    (await supabase.storage.from(BUCKET).createSignedUrl(path, 3600)).data?.signedUrl || "";
+
+  const openShare = async (rows: any[]) => {
+    if (!rows.length) return;
+    toast.message("Voice প্রস্তুত হচ্ছে...");
+    const items: ShareItem[] = [];
+    for (const r of rows) {
+      const url = await signedFor(r.url);
+      if (!url) continue;
+      items.push({
+        id: r.id,
+        kind: "voice",
+        url,
+        filename: r.url.split("/").pop(),
+        caption: r.caption || "",
+      });
+    }
+    if (!items.length) return toast.error("Voice URL তৈরি হয়নি");
+    setShareItems(items);
+    setShareOpen(true);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex gap-2 flex-wrap items-center">
