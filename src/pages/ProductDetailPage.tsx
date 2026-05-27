@@ -294,7 +294,8 @@ function VendorMediaPanel({ vendor, images, videos, resolvedImageUrls, onOpenLig
   const shareSel = async () => {
     if (!totalSel) return toast.error("সিলেক্ট করুন");
     const urls = await resolveSelected();
-    await shareNative({ fileUrls: urls });
+    if (!urls.length) return toast.error("কিছু প্রস্তুত হয়নি");
+    await shareNative({ text: vendor?.vendor_name || "Vendor", fileUrls: urls });
   };
   const downloadSel = async () => {
     if (!totalSel) return toast.error("সিলেক্ট করুন");
