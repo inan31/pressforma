@@ -97,7 +97,8 @@ export default function ProductEditor() {
       const parsed = parsePrices(existing.price_text);
       setPrices(parsed.length ? parsed : [{ price: "", details: "" }]);
 
-      setSlugManual(true);
+      // Default to AUTO slug so old composite slugs get cleaned on next save.
+      setSlugManual(false);
     }
   }, [existing]);
 
