@@ -44,12 +44,7 @@ export default function VoiceManager({ productId }: Props) {
 
   const insertRow = async (path: string, mime_type: string, size: number, caption: string | null = null) => {
     const { error } = await supabase.from("product_voices").insert({
-      product_id: productId,
-      url: path,
-      caption,
-      mime_type,
-      file_size: size,
-      sort_order: voices.length,
+      product_id: productId, url: path, caption, mime_type, file_size: size, sort_order: voices.length,
     });
     if (error) toast.error(error.message); else refresh();
   };
@@ -101,27 +96,18 @@ export default function VoiceManager({ productId }: Props) {
     refresh();
   };
 
-  const signedFor = async (path: string) =>
-    (await supabase.storage.from(BUCKET).createSignedUrl(path, 3600)).data?.signedUrl || "";
+  const downloadOne = async (row: any) => {
+    const filename = row.url.split("/").pop();
+    const { data } = await supabase.storage.from(BUCKET).createSignedUrl(row.url, 3600, { download: filename });
+    if (data?.signedUrl) downloadFromUrl(data.signedUrl, filename);
+    else toast.error("URL তৈরি হয়নি");
+  };
 
-  const openShare = async (rows: any[]) => {
-    if (!rows.length) return;
-    toast.message("Voice প্রস্তুত হচ্ছে...");
-    const items: ShareItem[] = [];
-    for (const r of rows) {
-      const url = await signedFor(r.url);
-      if (!url) continue;
-      items.push({
-        id: r.id,
-        kind: "voice",
-        url,
-        filename: r.url.split("/").pop(),
-        caption: r.caption || "",
-      });
+  const downloadAll = async () => {
+    for (let i = 0; i < voices.length; i++) {
+      const r: any = voices[i];
+      setTimeout(() => downloadOne(r), i * 300);
     }
-    if (!items.length) return toast.error("Voice URL তৈরি হয়নি");
-    setShareItems(items);
-    setShareOpen(true);
   };
 
   return (
@@ -137,8 +123,8 @@ export default function VoiceManager({ productId }: Props) {
           <input type="file" accept="audio/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAudio(e.target.files[0])} />
         </label>
         {voices.length > 0 && (
-          <Button size="sm" variant="outline" className="text-primary" onClick={() => openShare(voices)}>
-            <Share2 className="h-4 w-4 mr-1" /> Share All ({voices.length})
+          <Button size="sm" variant="outline" onClick={downloadAll}>
+            <Download className="h-4 w-4 mr-1" /> Download All ({voices.length})
           </Button>
         )}
       </div>
@@ -179,8 +165,8 @@ export default function VoiceManager({ productId }: Props) {
                     <ChevronDown className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" title="Share" onClick={() => openShare([v])}>
-                  <Share2 className="h-4 w-4" />
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Download" onClick={() => downloadOne(v)}>
+                  <Download className="h-4 w-4" />
                 </Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => deleteRow(v)}>
                   <Trash2 className="h-4 w-4" />
@@ -190,12 +176,6 @@ export default function VoiceManager({ productId }: Props) {
           ))}
         </div>
       )}
-      <ShareComposer
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        items={shareItems}
-        title="Voice Share"
-      />
     </div>
   );
 }

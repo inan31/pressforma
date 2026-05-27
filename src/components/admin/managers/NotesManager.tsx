@@ -77,11 +77,6 @@ function NoteCard({ note, productId, userId, onRemoveDraft, onSaved, selected, o
           autoFocus={isDraft}
         />
       </div>
-      {extractLinks(content).length > 0 && (
-        <div className="text-sm p-2 rounded-md bg-muted/50 border">
-          <LinkedText text={content} />
-        </div>
-      )}
       <div className="flex items-center justify-between flex-wrap gap-1">
         <span className="text-[10px] text-muted-foreground">
           {isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}
