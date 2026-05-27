@@ -479,6 +479,8 @@ const ProductDetailPage = () => {
   const { data: product, isLoading } = useProductBySlug(productSlug);
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [selectedVideos, setSelectedVideos] = useState<Set<string>>(new Set());
+  const [selectedNotes, setSelectedNotes] = useState<Set<string>>(new Set());
+  const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
