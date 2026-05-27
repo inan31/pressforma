@@ -1,25 +1,47 @@
-# Plan — Finish remaining share/voice work
+# Voice + Source File Share Fix
 
-## Current state
-- Display page (`ProductDetailPage.tsx`) এ source file আর voice share সব direct `shareNative()` দিয়ে call হচ্ছে, `ShareComposer` modal পুরোপুরি removed।
-- Voice recording (`VoiceRecorder.tsx`) এবং upload (`VoiceManager.tsx`) এখন `ensureOpusVoiceFile` দিয়ে Ogg/Opus এ normalize হচ্ছে।
-- `share.ts` এ file share fail হলে download fallback আছে, clipboard fallback আর trigger হবে না file share এ।
-- `voiceAudio.ts` helper তৈরী আছে — old `.webm` গুলোও share এর আগে Opus এ convert হবে।
+## সমস্যা
 
-## যা এখনো বাকি
-1. **Verify runtime** — preview এ build error / console error আছে কিনা check, না থাকলে কাজ শেষ।
-2. **Final cleanup** —
-   - `VoiceManager.tsx` এ unused `ShareComposer` import + `shareOpen` / `shareItems` state এখনো রয়ে গেছে (line 9, 32–33, 196 area)। যদি admin panel এ এই composer আর কোথাও use না হয়, পুরো `ShareComposer` block + state + import remove করব।
-   - `ProductDetailPage.tsx` এ কোনো leftover unused `ShareComposer` related import/state বাকি থাকলে remove করব।
-3. **Voice share UX guard** — `ensureOpusVoiceFileFromUrl` fail হলে user-facing toast দেখাবে ("ভয়েস প্রস্তুত করা যায়নি, আবার চেষ্টা করুন") এবং তারপরও original file দিয়ে share try করবে যাতে কখনোই silent fail না হয়।
-4. **Filename + MIME consistency** — share এর সময় filename সবসময় `.ogg` এবং MIME `audio/ogg;codecs=opus` হচ্ছে কিনা ProductDetailPage এর voice share path গুলোয় confirm করব।
+- **Desktop browser**-এ native Share API নেই → `shareNative()` শুধু text copy আর file download করে দেয়। তাই "share" বাটনে কিছুই share হয় না, খালি download + clipboard copy।
+- **VoiceManager (admin)**-এ কোনো Share বাটনই নেই — admin product editor থেকে voice কাস্টমারকে পাঠানো যাচ্ছে না।
+- **SourceFileManager**-এর Share বাটন সরাসরি `shareNative` কল করে — তাই desktop-এ একই সমস্যা; ShareComposer-ও use করছে না, mobile-এ message edit করার সুযোগ নেই।
 
-## Files to touch
-- `src/components/admin/managers/VoiceManager.tsx` — remove unused ShareComposer state/import/JSX (admin voice share এ যদি composer আর দরকার না থাকে)।
-- `src/pages/ProductDetailPage.tsx` — voice share error path এ toast + safe fallback add, filename/MIME final check।
-- (No new files. No backend/DB changes.)
+## সমাধান
 
-## Expected result
-- Build/runtime clean।
-- Admin voice manager এ unused share modal code আর থাকবে না।
-- Display page voice share এ transcode fail হলেও user কিছু একটা feedback পাবে আর share চেষ্টা হবে — "file not supported" silent failure আর হবে না।
+ShareComposer-কে "share hub" বানানো হবে — native share + explicit WhatsApp/Messenger/Email deep-link বাটন থাকবে। Desktop-এ native share না থাকলেও user এক ক্লিকে WhatsApp Web-এ text নিয়ে চলে যেতে পারবে, files auto-download হবে attach করার জন্য।
+
+### 1. ShareComposer-এ extra share বাটন (`src/components/ShareComposer.tsx`)
+
+বর্তমান `Share / Copy / Download / Cancel` row-এর সাথে যোগ:
+- **WhatsApp** বাটন → `https://wa.me/?text=<encoded text>` open করবে নতুন tab-এ। সাথে সাথে সব file attachment auto-download হবে যাতে user WhatsApp window-এ drag/attach করতে পারে।
+- **Messenger** বাটন → `https://www.facebook.com/dialog/send?...` বা `fb-messenger://share?link=...` (mobile)। Files download হবে।
+- **Email** বাটন → `mailto:?subject=...&body=<text>` open করবে; files download হবে।
+- Mobile-এ native share সুবিধামতো কাজ করে — main "Share" বাটন আগের মতই থাকবে।
+
+সব বাটনে toast message: "Files download হচ্ছে — WhatsApp-এ attach করুন।"
+
+### 2. VoiceManager-এ Share বাটন (`src/components/admin/managers/VoiceManager.tsx`)
+
+- প্রতিটি voice row-এ একটা `<Share2>` icon বাটন যোগ — click করলে signed URL তৈরি করে `ShareComposer` open হবে (voice file attachment হিসেবে, caption default text হিসেবে)।
+- উপরে toolbar-এ "Share All" বাটন — সব voice একসাথে composer-এ load হবে।
+- ShareComposer state local (`useState`) ম্যানেজ হবে component-এর ভিতরে।
+
+### 3. SourceFileManager → ShareComposer ব্যবহার (`src/components/admin/managers/SourceFileManager.tsx`)
+
+- `handleShare(row)` ও `bulkShare(rows)` থেকে direct `shareNative` সরিয়ে `ShareComposer` ব্যবহার করা হবে।
+- File signed URL আগে fetch করে ShareItem-এ pass হবে (kind: "file")।
+- Single Share + Bulk Share + Selected Share — সবগুলো composer খুলবে, message edit করা যাবে, তারপর native share / WhatsApp / Messenger / Email এক ক্লিকে।
+
+## Technical details
+
+- ফাইল edit হবে ৩টা: `ShareComposer.tsx`, `VoiceManager.tsx`, `SourceFileManager.tsx`। নতুন file বা DB migration লাগবে না।
+- Deep links:
+  - WhatsApp: `https://wa.me/?text=${encodeURIComponent(text)}`
+  - Messenger (mobile detect): `fb-messenger://share/?link=...`, fallback `https://www.facebook.com/dialog/send?...`
+  - Email: `mailto:?subject=&body=${encodeURIComponent(text)}`
+- File attachment limitation: WhatsApp Web / Messenger Web link sharing-এ file inline attach করার public API নেই — তাই files browser-এ download করে user-কে drag করতে বলা হবে (toast দিয়ে guide)। এটাই industry standard workaround।
+- Native `navigator.share({ files })` যেখানে কাজ করে (Android Chrome, iOS Safari, modern mobile) — সেখানে main Share বাটন আগের মতই file সহ share করবে। শুধু desktop fallback-এ deep link কাজে আসবে।
+
+## Limitation user-কে জানানো
+
+Desktop browser-এ কোনো website সরাসরি WhatsApp-এ file পাঠাতে পারে না (security restriction)। তাই desktop-এ flow: **(১)** WhatsApp বাটনে click → text নিয়ে WhatsApp Web খুলবে + file download হবে → **(২)** WhatsApp window-এ file drag করে attach। Mobile-এ এক ক্লিকে full native share (text + files একসাথে)।

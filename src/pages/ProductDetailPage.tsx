@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { ensureTaka, parsePrices } from "@/utils/priceUtils";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import { shareNative, joinShareText } from "@/utils/share";
-import { ensureOpusVoiceFileFromUrl, getVoiceShareFilename } from "@/utils/voiceAudio";
+import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 const signedUrl = async (bucket: string, path: string, expires = 3600) => {
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expires);
@@ -96,12 +96,14 @@ const VendorVideoCard = ({ v }: { v: any }) => {
   );
 };
 
-const SourceFileRow = ({ f, selected, onToggle, onShare }: { f: any; selected: boolean; onToggle: () => void; onShare: (f: any) => void }) => {
+const SourceFileRow = ({ f, selected, onToggle }: { f: any; selected: boolean; onToggle: () => void }) => {
   const { data: signed } = useSigned("product-source-files", f.storage_type === "upload" ? f.url : undefined);
   const href = f.storage_type === "drive" ? f.url : signed;
-  const share = (e: React.MouseEvent) => {
+  const share = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    onShare(f);
+    if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
+    if (f.storage_type === "upload") await shareNative({ text: f.label || "", fileUrls: [{ url: href, filename: f.label }] });
+    else await shareNative({ text: joinShareText([f.label, href]) });
   };
   const dl = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -504,6 +506,12 @@ const ProductDetailPage = () => {
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
+  const [composer, setComposer] = useState<{ items: ShareItem[]; defaultText?: string; title?: string } | null>(null);
+
+  const openComposer = (items: ShareItem[], opts: { defaultText?: string; title?: string } = {}) => {
+    if (!items.length) return toast.error("কিছু সিলেক্ট নেই");
+    setComposer({ items, ...opts });
+  };
 
   const pid = product?.id;
 
@@ -601,32 +609,13 @@ const ProductDetailPage = () => {
   const totalMedia = images.length + videos.length + voices.length;
 
   const shareVoice = async (v: any) => {
-    toast.message("Voice প্রস্তুত হচ্ছে...");
     const { data } = await supabase.storage.from("product-voices").createSignedUrl(v.url, 3600);
     const url = data?.signedUrl;
-    if (!url) return toast.error("Voice তৈরি হয়নি");
-    const fallbackName = v.url.split("/").pop() || "voice.ogg";
-    let voiceFile: File | null = null;
-    try {
-      voiceFile = await ensureOpusVoiceFileFromUrl(url, getVoiceShareFilename(fallbackName));
-    } catch {
-      try {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        voiceFile = new File([blob], fallbackName, { type: blob.type || "audio/ogg" });
-        toast.message("ভয়েস প্রস্তুত করা যায়নি, original ফাইল share হচ্ছে");
-      } catch {
-        return toast.error("Voice তৈরি হয়নি");
-      }
-    }
-    const ok = await shareNative({
-      files: [voiceFile],
-      text: v.caption || product.name_bn || "Voice",
-      title: product.name_bn || "Voice Share",
-      fileFailureBehavior: "download",
-      textFailureBehavior: "none",
-    });
-    if (!ok) toast.error("Voice share করা যায়নি");
+    if (!url) return toast.error("Voice প্রস্তুত হচ্ছে...");
+    openComposer(
+      [{ id: v.id, kind: "voice", url, filename: v.url.split("/").pop(), caption: v.caption || "" }],
+      { defaultText: v.caption || product.name_bn || "", title: "Voice Share" }
+    );
   };
 
   const downloadVoice = async (v: any) => {
@@ -863,58 +852,10 @@ const ProductDetailPage = () => {
         };
         const shareList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
-          toast.message("Files প্রস্তুত হচ্ছে...");
           const resolved = await resolveFiles(list);
-          if (!resolved.length) return toast.error("কিছু প্রস্তুত হয়নি");
-          const uploadFiles = resolved
-            .filter((r) => r.f.storage_type === "upload")
-            .map((r) => ({ url: r.href, filename: r.f.label || `${r.f.file_type}-file` }));
-          const linkText = joinShareText(
-            resolved
-              .filter((r) => r.f.storage_type !== "upload")
-              .map((r) => `${r.f.label || r.f.file_type}\n${r.href}`)
-          );
-          const ok = await shareNative({
-            title: product.name_bn || "Source Files",
-            text: linkText || undefined,
-            fileUrls: uploadFiles,
-            fileFailureBehavior: "download",
-            textFailureBehavior: "none",
-          });
-          if (!ok && linkText) {
-            try {
-              await navigator.clipboard.writeText(linkText);
-              toast.success("লিংক কপি হয়েছে");
-            } catch {
-              toast.error("Share করা যায়নি");
-            }
-          } else if (!ok) {
-            toast.error("Share করা যায়নি");
-          }
-        };
-        const shareOne = async (f: any) => {
-          const href = f.storage_type === "drive" ? f.url : await signedUrl("product-source-files", f.url);
-          if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
-          if (f.storage_type === "upload") {
-            const ok = await shareNative({
-              title: f.label || product.name_bn || "Source File",
-              text: f.label || f.file_type,
-              fileUrls: [{ url: href, filename: f.label || `${f.file_type}-file` }],
-              fileFailureBehavior: "download",
-              textFailureBehavior: "none",
-            });
-            if (!ok) toast.error("Share করা যায়নি");
-            return;
-          }
-
-          const ok = await shareNative({
-            title: f.label || product.name_bn || "Source File",
-            text: href,
-            textFailureBehavior: "none",
-          });
-          if (!ok) {
-            window.open(href, "_blank", "noopener,noreferrer");
-          }
+          const fileUrls = resolved.filter((r) => r.f.storage_type === "upload").map((r) => ({ url: r.href, filename: r.f.label }));
+          const links = resolved.filter((r) => r.f.storage_type !== "upload").map((r) => joinShareText([r.f.label, r.href]));
+          await shareNative({ text: joinShareText(links), fileUrls });
         };
         const downloadList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
@@ -928,7 +869,6 @@ const ProductDetailPage = () => {
         return (
           <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate" right={
             <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
-              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={() => shareList(files)}><Share2 className="h-3.5 w-3.5 mr-1" /> Share All</Button>
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => downloadList(files)}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
               {selList.length > 0 && (
                 <div className="flex items-center gap-1.5 flex-wrap basis-full sm:basis-auto mt-1.5 sm:mt-0">
@@ -939,7 +879,7 @@ const ProductDetailPage = () => {
               )}
             </div>
           }>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} onShare={shareOne} />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} />)}</div>
           </SectionShell>
         );
       })()}

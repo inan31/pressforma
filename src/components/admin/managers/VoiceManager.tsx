@@ -6,8 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Trash2, Loader2, Upload, ChevronUp, ChevronDown, Mic, Save, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import VoiceRecorder from "@/components/admin/VoiceRecorder";
-import { ensureOpusVoiceFile, ensureOpusVoiceFileFromUrl, getVoiceShareFilename } from "@/utils/voiceAudio";
-import { shareNative, joinShareText } from "@/utils/share";
+import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 interface Props { productId: string | undefined; }
 
@@ -29,7 +28,8 @@ export default function VoiceManager({ productId }: Props) {
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCaption, setEditCaption] = useState("");
-  const [sharing, setSharing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
 
   const { data: voices = [], isLoading } = useQuery({
     queryKey: ["product-voices", productId],
@@ -60,12 +60,11 @@ export default function VoiceManager({ productId }: Props) {
     if (file.size > 25 * 1024 * 1024) { toast.error("ফাইল 25MB এর বেশি"); return; }
     setUploading(true);
     try {
-      const normalizedFile = await ensureOpusVoiceFile(file, file.name);
-      const safe = normalizedFile.name.replace(/[^a-z0-9.\-_]/gi, "_");
+      const safe = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
       const path = `${productId}/${Date.now()}-${Math.random().toString(36).slice(2,7)}-${safe}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, normalizedFile, { contentType: normalizedFile.type });
+      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
       if (error) throw error;
-      await insertRow(path, normalizedFile.type, normalizedFile.size, null);
+      await insertRow(path, file.type, file.size, null);
       toast.success("আপলোড হয়েছে");
     } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
   };
@@ -73,11 +72,12 @@ export default function VoiceManager({ productId }: Props) {
   const handleRecorded = async (blob: Blob, mime: string) => {
     setUploading(true);
     try {
-      const normalizedFile = await ensureOpusVoiceFile(blob, `voice-${Date.now()}.ogg`);
-      const path = `${productId}/${Date.now()}-rec.${normalizedFile.name.split(".").pop() || "ogg"}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, normalizedFile, { contentType: normalizedFile.type });
+      const ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
+      const path = `${productId}/${Date.now()}-rec.${ext}`;
+      const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mime });
+      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: mime });
       if (error) throw error;
-      await insertRow(path, normalizedFile.type, normalizedFile.size, null);
+      await insertRow(path, mime, blob.size, null);
       toast.success("Voice সেভ");
     } catch (e: any) { toast.error(e.message); } finally { setUploading(false); }
   };
@@ -108,39 +108,22 @@ export default function VoiceManager({ productId }: Props) {
 
   const openShare = async (rows: any[]) => {
     if (!rows.length) return;
-    setSharing(true);
     toast.message("Voice প্রস্তুত হচ্ছে...");
-    try {
-      const files: File[] = [];
-      const captions: string[] = [];
-      for (const r of rows) {
-        const url = await signedFor(r.url);
-        if (!url) continue;
-        const fallbackName = r.url.split("/").pop() || "voice.ogg";
-        try {
-          const f = await ensureOpusVoiceFileFromUrl(url, getVoiceShareFilename(fallbackName));
-          files.push(f);
-        } catch {
-          try {
-            const res = await fetch(url);
-            const blob = await res.blob();
-            files.push(new File([blob], fallbackName, { type: blob.type || "audio/ogg" }));
-          } catch {}
-        }
-        if (r.caption) captions.push(r.caption);
-      }
-      if (!files.length) return toast.error("Voice তৈরি হয়নি");
-      const ok = await shareNative({
-        files,
-        text: joinShareText(captions),
-        title: "Voice Share",
-        fileFailureBehavior: "download",
-        textFailureBehavior: "none",
+    const items: ShareItem[] = [];
+    for (const r of rows) {
+      const url = await signedFor(r.url);
+      if (!url) continue;
+      items.push({
+        id: r.id,
+        kind: "voice",
+        url,
+        filename: r.url.split("/").pop(),
+        caption: r.caption || "",
       });
-      if (!ok) toast.error("Share করা যায়নি");
-    } finally {
-      setSharing(false);
     }
+    if (!items.length) return toast.error("Voice URL তৈরি হয়নি");
+    setShareItems(items);
+    setShareOpen(true);
   };
 
   return (
@@ -156,8 +139,8 @@ export default function VoiceManager({ productId }: Props) {
           <input type="file" accept="audio/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAudio(e.target.files[0])} />
         </label>
         {voices.length > 0 && (
-          <Button size="sm" variant="outline" className="text-primary" onClick={() => openShare(voices)} disabled={sharing}>
-            {sharing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Share2 className="h-4 w-4 mr-1" />} Share All ({voices.length})
+          <Button size="sm" variant="outline" className="text-primary" onClick={() => openShare(voices)}>
+            <Share2 className="h-4 w-4 mr-1" /> Share All ({voices.length})
           </Button>
         )}
       </div>
@@ -198,7 +181,7 @@ export default function VoiceManager({ productId }: Props) {
                     <ChevronDown className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" title="Share" onClick={() => openShare([v])} disabled={sharing}>
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" title="Share" onClick={() => openShare([v])}>
                   <Share2 className="h-4 w-4" />
                 </Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => deleteRow(v)}>
@@ -209,6 +192,12 @@ export default function VoiceManager({ productId }: Props) {
           ))}
         </div>
       )}
+      <ShareComposer
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        items={shareItems}
+        title="Voice Share"
+      />
     </div>
   );
 }

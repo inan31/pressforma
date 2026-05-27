@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Mic, Square, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-import { createVoiceRecorder } from "@/utils/voiceAudio";
 
 interface Props {
   onRecorded: (blob: Blob, mimeType: string) => void | Promise<void>;
@@ -13,7 +12,7 @@ export default function VoiceRecorder({ onRecorded, uploading }: Props) {
   const [recording, setRecording] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
-  const [mime, setMime] = useState<string>("audio/ogg;codecs=opus");
+  const [mime, setMime] = useState<string>("audio/webm");
   const [elapsed, setElapsed] = useState(0);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -22,13 +21,14 @@ export default function VoiceRecorder({ onRecorded, uploading }: Props) {
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const { recorder, mimeType } = await createVoiceRecorder(stream);
-      const rec = recorder as MediaRecorder;
-      setMime(mimeType || "audio/ogg;codecs=opus");
+      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      const supported = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const rec = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);
+      setMime(rec.mimeType || "audio/webm");
       chunksRef.current = [];
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunksRef.current.push(e.data); };
       rec.onstop = () => {
-        const b = new Blob(chunksRef.current, { type: mimeType || rec.mimeType || "audio/ogg;codecs=opus" });
+        const b = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
         setBlob(b);
         setPreviewUrl(URL.createObjectURL(b));
         stream.getTracks().forEach((t) => t.stop());
