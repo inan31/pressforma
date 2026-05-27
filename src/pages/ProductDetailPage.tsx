@@ -803,13 +803,15 @@ const ProductDetailPage = () => {
         const selList = files.filter((f: any) => selectedFiles.has(f.id));
         return (
           <SectionShell icon={FolderOpen} title="Source Files" count={files.length} accent="slate" right={
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={() => shareList(files)}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
+            <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => downloadList(files)}><Download className="h-3.5 w-3.5 mr-1" /> All Download</Button>
-              {selList.length > 0 && (<>
-                <Button size="sm" className="h-8 text-xs" onClick={() => shareList(selList)}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share ({selList.length})</Button>
-                <Button size="sm" className="h-8 text-xs" onClick={() => downloadList(selList)}><Download className="h-3.5 w-3.5 mr-1" /> Selected Download</Button>
-              </>)}
+              {selList.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap basis-full sm:basis-auto mt-1.5 sm:mt-0">
+                  <Button size="sm" className="h-8 text-xs" onClick={() => shareList(selList)}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share ({selList.length})</Button>
+                  <Button size="sm" className="h-8 text-xs" onClick={() => downloadList(selList)}><Download className="h-3.5 w-3.5 mr-1" /> Selected Download</Button>
+                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSelectedFiles(new Set())}>Cancel</Button>
+                </div>
+              )}
             </div>
           }>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{files.map((f: any) => <SourceFileRow key={f.id} f={f} selected={selectedFiles.has(f.id)} onToggle={() => toggleFile(f.id)} />)}</div>
