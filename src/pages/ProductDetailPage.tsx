@@ -384,14 +384,11 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
           <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
             {notes.length > 0 && (
               <div className="border-2 border-amber-400/60 rounded-xl overflow-hidden">
-                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center gap-2.5 flex-wrap">
+                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-3 sm:px-4 py-2.5 flex items-center gap-2 flex-wrap">
                   <span className="inline-block w-1.5 h-5 bg-amber-500 rounded-full" />
                   <StickyNote className="h-4 w-4 text-amber-600" />
                   <h4 className="font-bold text-sm">নোট</h4>
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-amber-400">{notes.length}</span>
-                  <Button size="sm" variant="outline" className="ml-auto h-7 text-xs text-primary" onClick={async () => { const t = joinShareText(notes.map((n: any) => n.content)); if (!t) return toast.error("খালি"); await shareNative({ text: t }); }}>
-                    <Share2 className="h-3 w-3 mr-1" /> All Share
-                  </Button>
                 </div>
                 <div className="p-3 sm:p-4 space-y-3 bg-amber-50/30 dark:bg-amber-950/10">
                   {notes.map((n: any) => (
