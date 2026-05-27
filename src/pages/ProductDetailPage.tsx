@@ -56,8 +56,13 @@ const VendorVideoCard = ({ v }: { v: any }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSigned("vendor-screenshots", isUpload ? v.url : undefined);
   const shareLink = async () => {
-    if (isUpload && signed) await shareNative({ fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
-    else await shareNative({ text: v.url });
+    if (isUpload) {
+      if (!signed) return toast.error("ভিডিও প্রস্তুত হচ্ছে...");
+      await shareNative({ text: v.caption || v.url.split("/").pop() || "Video", fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
+    } else {
+      if (!v.url) return toast.error("লিংক নেই");
+      await shareNative({ text: v.url });
+    }
   };
   return (
     <div className="rounded-lg overflow-hidden border bg-black relative group">
