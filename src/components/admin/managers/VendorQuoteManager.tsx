@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink, Share2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
+import { shareNative, joinShareText } from "@/utils/share";
 
 import LinkedText from "./LinkedText";
 import { extractLinks } from "@/utils/extractLinks";
@@ -29,14 +30,24 @@ const Thumb = ({ path }: { path: string }) => {
   return url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted animate-pulse" />;
 };
 
-const FullImage = ({ path, onDelete }: { path: string; onDelete: () => void }) => {
+const FullImage = ({ path, onDelete, selected, onToggleSelect }: { path: string; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
   const { data: url } = useSignedUrl("vendor-screenshots", path);
+  const filename = path.split("/").pop();
+  const share = async () => { if (url) await shareNative({ fileUrls: [{ url, filename }] }); };
   return (
     <div className="relative group rounded-lg overflow-hidden border bg-muted/30">
+      <button onClick={onToggleSelect} className="absolute top-1.5 left-1.5 z-10 p-1 rounded bg-background/90 border shadow-sm" title="Select">
+        {selected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
+      </button>
       {url ? <img src={url} className="w-full h-44 object-cover" alt="" /> : <div className="w-full h-44 bg-muted animate-pulse" />}
       <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
         {url && (
-          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(url, path.split("/").pop())} title="ডাউনলোড">
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={share} title="Share">
+            <Share2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {url && (
+          <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(url, filename)} title="ডাউনলোড">
             <Download className="h-3.5 w-3.5" />
           </Button>
         )}
