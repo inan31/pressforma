@@ -724,14 +724,15 @@ const ProductDetailPage = () => {
       {/* 5. Notes */}
       {isAdmin && notes.length > 0 && (() => {
         const toggleNote = (id: string) => setSelectedNotes((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-        const shareAllNotes = async () => { const t = joinShareText(notes.map((n: any) => n.content)); if (!t) return toast.error("খালি"); await shareNative({ text: t }); };
         const shareSelNotes = async () => { const arr = notes.filter((n: any) => selectedNotes.has(n.id)).map((n: any) => n.content); const t = joinShareText(arr); if (!t) return toast.error("সিলেক্ট করুন"); await shareNative({ text: t }); };
         return (
           <SectionShell icon={StickyNote} title="অভ্যন্তরীণ নোট" count={notes.length} accent="amber" right={
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={shareAllNotes}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
-              {selectedNotes.size > 0 && <Button size="sm" className="h-8 text-xs" onClick={shareSelNotes}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share ({selectedNotes.size})</Button>}
-            </div>
+            selectedNotes.size > 0 ? (
+              <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
+                <Button size="sm" className="h-8 text-xs" onClick={shareSelNotes}><Share2 className="h-3.5 w-3.5 mr-1" /> Selected Share ({selectedNotes.size})</Button>
+                <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSelectedNotes(new Set())}>Cancel</Button>
+              </div>
+            ) : undefined
           }>
             <div className="space-y-3">
               {notes.map((n: any) => (
