@@ -289,23 +289,25 @@ function VendorMediaPanel({ vendor, images, videos, resolvedImageUrls, onOpenLig
   };
   return (
     <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
-      <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5 flex-wrap">
+      <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-3 sm:px-4 py-2.5 flex items-center gap-2 flex-wrap">
         <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
         <ImageIc className="h-4 w-4 text-sky-600" />
         <h4 className="font-bold text-sm">মিডিয়া</h4>
         <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
-        <div className="ml-auto flex items-center gap-1.5 flex-wrap">
+        <div className="ml-auto flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
           {totalSelectable > 0 && (
             <label className="flex items-center gap-1 text-[11px] cursor-pointer">
               <Checkbox checked={totalSel === totalSelectable && totalSelectable > 0} onCheckedChange={toggleAll} /> ({totalSel}/{totalSelectable})
             </label>
           )}
-          <Button size="sm" variant="outline" className="h-7 text-xs text-primary" onClick={shareAll}><Share2 className="h-3 w-3 mr-1" /> All Share</Button>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={downloadAll}><Download className="h-3 w-3 mr-1" /> All Download</Button>
-          {totalSel > 0 && (<>
-            <Button size="sm" variant="default" className="h-7 text-xs" onClick={shareSel}><Share2 className="h-3 w-3 mr-1" /> Selected Share</Button>
-            <Button size="sm" variant="default" className="h-7 text-xs" onClick={downloadSel}><Download className="h-3 w-3 mr-1" /> Selected Download</Button>
-          </>)}
+          {totalSel > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap basis-full sm:basis-auto mt-1.5 sm:mt-0">
+              <Button size="sm" variant="default" className="h-7 text-xs" onClick={shareSel}><Share2 className="h-3 w-3 mr-1" /> Selected Share</Button>
+              <Button size="sm" variant="default" className="h-7 text-xs" onClick={downloadSel}><Download className="h-3 w-3 mr-1" /> Selected Download</Button>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setSelImg(new Set()); setSelVid(new Set()); }}>Cancel</Button>
+            </div>
+          )}
         </div>
       </div>
       <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
