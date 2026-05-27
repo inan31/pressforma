@@ -759,6 +759,23 @@ const ProductDetailPage = () => {
                 {isAdmin && <MediaInfo mediaType="video" mediaId={v.id} caption={v.caption} />}
               </div>
             ))}
+            {voices.map((v: any) => (
+              <div key={v.id} className="space-y-1 border-2 border-violet-300 dark:border-violet-800 rounded-xl p-2 bg-violet-50/40 dark:bg-violet-950/15">
+                <div className="flex items-center gap-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                  <Mic className="h-3.5 w-3.5" /> Voice
+                </div>
+                <VoiceTile path={v.url} />
+                {v.caption && <p className="text-[11px] text-foreground line-clamp-2 px-1">{v.caption}</p>}
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" className="h-7 text-[11px] flex-1" onClick={() => shareVoice(v)}>
+                    <Share2 className="h-3 w-3 mr-1" /> Share
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => downloadVoice(v)}>
+                    <Download className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </SectionShell>
