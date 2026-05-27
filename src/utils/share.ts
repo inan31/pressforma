@@ -74,7 +74,7 @@ export const shareNative = async (opts: ShareOpts): Promise<boolean> => {
       return true;
     }
     // Could not fetch files — fall through to URL-based download fallback
-    for (const u of fileUrls) {
+    for (const u of validFileUrls) {
       try { await downloadFromUrl(u.url, u.filename); } catch { window.open(u.url, "_blank"); }
     }
     if (text) { try { await navigator.clipboard.writeText(text); } catch {} }
