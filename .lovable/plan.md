@@ -1,50 +1,25 @@
-# Plan
+# Plan — Finish remaining share/voice work
 
-## Exact problem
-- **Display page source file share is still wrong** because `ProductDetailPage.tsx` is opening the custom **ShareComposer** modal instead of doing a direct share.
-- **Voice share is still failing** because the shared file in your screenshot is **`.webm`** (`...-rec.webm`), and apps like WhatsApp are much stricter with audio attachments.
-- So the real bugs are:
-  1. **Wrong share flow on display page**
-  2. **Wrong voice file format for sharing**
+## Current state
+- Display page (`ProductDetailPage.tsx`) এ source file আর voice share সব direct `shareNative()` দিয়ে call হচ্ছে, `ShareComposer` modal পুরোপুরি removed।
+- Voice recording (`VoiceRecorder.tsx`) এবং upload (`VoiceManager.tsx`) এখন `ensureOpusVoiceFile` দিয়ে Ogg/Opus এ normalize হচ্ছে।
+- `share.ts` এ file share fail হলে download fallback আছে, clipboard fallback আর trigger হবে না file share এ।
+- `voiceAudio.ts` helper তৈরী আছে — old `.webm` গুলোও share এর আগে Opus এ convert হবে।
 
-## What I will change
+## যা এখনো বাকি
+1. **Verify runtime** — preview এ build error / console error আছে কিনা check, না থাকলে কাজ শেষ।
+2. **Final cleanup** —
+   - `VoiceManager.tsx` এ unused `ShareComposer` import + `shareOpen` / `shareItems` state এখনো রয়ে গেছে (line 9, 32–33, 196 area)। যদি admin panel এ এই composer আর কোথাও use না হয়, পুরো `ShareComposer` block + state + import remove করব।
+   - `ProductDetailPage.tsx` এ কোনো leftover unused `ShareComposer` related import/state বাকি থাকলে remove করব।
+3. **Voice share UX guard** — `ensureOpusVoiceFileFromUrl` fail হলে user-facing toast দেখাবে ("ভয়েস প্রস্তুত করা যায়নি, আবার চেষ্টা করুন") এবং তারপরও original file দিয়ে share try করবে যাতে কখনোই silent fail না হয়।
+4. **Filename + MIME consistency** — share এর সময় filename সবসময় `.ogg` এবং MIME `audio/ogg;codecs=opus` হচ্ছে কিনা ProductDetailPage এর voice share path গুলোয় confirm করব।
 
-### 1) Rewrite display-page source file share from scratch
-- Remove the **ShareComposer modal flow** from the display page source-file section.
-- Replace it with a **direct one-tap share handler** that prepares the actual file/link and immediately opens native share.
-- For uploaded source files, it will share the file itself.
-- For drive/external links, it will share the link directly.
-- If native file share is not available, fallback will be **download/open only**, not the current composer/copy flow.
+## Files to touch
+- `src/components/admin/managers/VoiceManager.tsx` — remove unused ShareComposer state/import/JSX (admin voice share এ যদি composer আর দরকার না থাকে)।
+- `src/pages/ProductDetailPage.tsx` — voice share error path এ toast + safe fallback add, filename/MIME final check।
+- (No new files. No backend/DB changes.)
 
-### 2) Remove the extra share interface from display-page voice share
-- Delete the display-page voice share composer flow as well.
-- Make voice share button behave like a direct share action.
-- No intermediate modal for display-page source files or voices.
-
-### 3) Fix voice format to a WhatsApp-safe format
-- Update recording/share logic so voice is prepared as **Ogg/Opus** when possible.
-- If the browser records in `webm`/another unsupported format, convert it before saving/sharing so the shared file is not sent as `*.webm`.
-- Make sure filename, extension, and MIME all match the actual audio format.
-
-### 4) Handle existing old voice files too
-- Old recordings that are already stored as `.webm` should not keep failing.
-- I’ll add a share-time normalization path so existing voice files can be converted/prepared into a supported format before sharing.
-
-## Files I will update
-- `src/pages/ProductDetailPage.tsx`
-- `src/components/admin/VoiceRecorder.tsx`
-- `src/components/admin/managers/VoiceManager.tsx`
-- `src/utils/share.ts`
-- possibly a small new audio helper if needed for conversion
-
-## Technical details
-- `ProductDetailPage.tsx`: remove `ShareComposer` state/import/usage for display-page file/voice sharing and replace with direct native share handlers.
-- `share.ts`: tighten file-share behavior so file sharing does not silently fall back into the wrong UX.
-- `VoiceRecorder.tsx` / `VoiceManager.tsx`: normalize recorded audio to a supported shareable format, with correct extension/MIME.
-- If browser-side conversion is required, I’ll add a focused helper for that instead of patching random logic in multiple places.
-
-## Expected result after implementation
-- Display page **source file share button will no longer open this modal interface**.
-- Display page **source files will share directly**.
-- Voice share will stop sending `webm` and will use a **supported audio format** for sharing.
-- The broken “file not supported” voice problem should stop for both new recordings and old shared recordings where conversion is possible.
+## Expected result
+- Build/runtime clean।
+- Admin voice manager এ unused share modal code আর থাকবে না।
+- Display page voice share এ transcode fail হলেও user কিছু একটা feedback পাবে আর share চেষ্টা হবে — "file not supported" silent failure আর হবে না।
