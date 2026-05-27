@@ -494,11 +494,18 @@ const ProductDetailPage = () => {
   const { data: product, isLoading } = useProductBySlug(productSlug);
   const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [selectedVideos, setSelectedVideos] = useState<Set<string>>(new Set());
+  const [selectedVoices, setSelectedVoices] = useState<Set<string>>(new Set());
   const [selectedNotes, setSelectedNotes] = useState<Set<string>>(new Set());
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [openVendor, setOpenVendor] = useState<any | null>(null);
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const [openVideo, setOpenVideo] = useState<any | null>(null);
+  const [composer, setComposer] = useState<{ items: ShareItem[]; defaultText?: string; title?: string } | null>(null);
+
+  const openComposer = (items: ShareItem[], opts: { defaultText?: string; title?: string } = {}) => {
+    if (!items.length) return toast.error("কিছু সিলেক্ট নেই");
+    setComposer({ items, ...opts });
+  };
 
   const pid = product?.id;
 
