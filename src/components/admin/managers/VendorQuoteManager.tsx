@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
+import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
+
+import NoteLinksStrip from "./NoteLinksStrip";
 
 interface Props { productId: string | undefined; }
-
-const ytId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
 
 function useSignedUrl(bucket: string, path: string | undefined) {
   return useQuery({
@@ -57,6 +58,12 @@ const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
         ) : (
           <div className="w-full h-44 p-2 text-xs text-white break-all">{v.url}</div>
         )
+      ) : v.video_type === "facebook" || (v.video_type !== "mp4" && isFacebookVideo(v.url)) ? (
+        <iframe className="w-full h-44" src={fbEmbed(v.url)} allowFullScreen allow="autoplay; encrypted-media; picture-in-picture; web-share" />
+      ) : v.video_type === "link" ? (
+        <a href={v.url} target="_blank" rel="noreferrer" className="w-full h-44 p-3 flex items-center gap-2 text-xs text-white bg-slate-900 hover:bg-slate-800 break-all">
+          <ExternalLink className="h-4 w-4 shrink-0" /><span className="line-clamp-4">{v.url}</span>
+        </a>
       ) : signed ? (
         <video controls src={signed} className="w-full h-44 object-contain bg-black" />
       ) : (
@@ -106,6 +113,7 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
   return (
     <div className={`border rounded-lg p-2.5 space-y-2 ${isDraft ? "bg-primary/5 border-primary/40" : "bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30"}`}>
       <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." autoFocus={isDraft} />
+      <NoteLinksStrip content={content} />
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
@@ -211,10 +219,12 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
     } catch { toast.error("Paste ব্যর্থ"); }
   };
 
-  const addYouTube = async () => {
-    const url = prompt("YouTube link:");
+  const addVideoLink = async () => {
+    const url = prompt("ভিডিও লিংক (YouTube / Facebook / অন্য):");
     if (!url) return;
-    const { error } = await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: "youtube", url, sort_order: videos.length });
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    const { error } = await supabase.from("vendor_quote_videos").insert({ vendor_entry_id: vendor.id, video_type: detectVideoType(trimmed), url: trimmed, sort_order: videos.length });
     if (error) toast.error(error.message); else { toast.success("যোগ হয়েছে"); refresh(); }
   };
 
@@ -322,8 +332,8 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
                 <Button size="sm" variant="outline" onClick={handlePaste} disabled={uploading} className="touch-manipulation h-8">
                   <Clipboard className="h-4 w-4 mr-1" /> Paste
                 </Button>
-                <Button size="sm" variant="outline" onClick={addYouTube} className="touch-manipulation h-8">
-                  <Youtube className="h-4 w-4 mr-1" /> YouTube
+                <Button size="sm" variant="outline" onClick={addVideoLink} className="touch-manipulation h-8">
+                  <LinkIcon className="h-4 w-4 mr-1" /> ভিডিও লিংক
                 </Button>
               </div>
             </div>

@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2, Loader2, Upload, Youtube, Film } from "lucide-react";
+import { Trash2, Loader2, Upload, Film, Link as LinkIcon } from "lucide-react";
 import { toast } from "sonner";
 import MediaAttachmentsPanel from "./MediaAttachmentsPanel";
+import { detectVideoType } from "@/utils/videoUtils";
 
 interface Props { productId: string | undefined; }
 
@@ -62,10 +63,13 @@ export default function VideoManager({ productId }: Props) {
     <div className="space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button size="sm" variant="outline" onClick={() => {
-          const url = prompt("YouTube link:");
-          if (url) addRow("youtube", url);
+          const url = prompt("ভিডিও লিংক (YouTube / Facebook / অন্য):");
+          if (!url) return;
+          const trimmed = url.trim();
+          if (!trimmed) return;
+          addRow(detectVideoType(trimmed), trimmed);
         }}>
-          <Youtube className="h-4 w-4 mr-1" /> YouTube যোগ
+          <LinkIcon className="h-4 w-4 mr-1" /> ভিডিও লিংক যোগ
         </Button>
         <label className="inline-flex">
           <Button asChild size="sm" variant="outline" disabled={uploading}>

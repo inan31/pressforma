@@ -30,8 +30,7 @@ const downloadFiles = async (urls: string[]) => {
   }
 };
 
-const ytId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
-const ytThumb = (url: string) => { const id = ytId(url); return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null; };
+import { ytId, ytThumb, isFacebookVideo, fbEmbed } from "@/utils/videoUtils";
 
 const useSigned = (bucket: string, path: string | undefined) =>
   useQuery({
@@ -53,6 +52,12 @@ const VendorVideoCard = ({ v }: { v: any }) => {
     <div className="rounded-lg overflow-hidden border bg-black relative group">
       {v.video_type === "youtube" ? (
         ytId(v.url) ? <iframe className="w-full aspect-video" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen /> : <div className="p-2 text-xs text-white">{v.url}</div>
+      ) : v.video_type === "facebook" || (v.video_type !== "mp4" && isFacebookVideo(v.url)) ? (
+        <iframe className="w-full aspect-video" src={fbEmbed(v.url)} allowFullScreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" />
+      ) : v.video_type === "link" ? (
+        <a href={v.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-3 text-white text-xs break-all bg-slate-900 hover:bg-slate-800 aspect-video">
+          <ExternalLink className="h-4 w-4 shrink-0" /><span className="line-clamp-3">{v.url}</span>
+        </a>
       ) : signed ? (
         <video controls src={signed} className="w-full aspect-video bg-black" />
       ) : (
@@ -129,6 +134,8 @@ function VideoModal({ video, onClose }: { video: any; onClose: () => void }) {
       <DialogContent className="max-w-4xl p-2 bg-black border-0">
         {video.video_type === "youtube" ? (
           ytId(video.url) ? <iframe className="w-full aspect-video rounded" src={`https://www.youtube.com/embed/${ytId(video.url)}?autoplay=1`} allowFullScreen /> : <a href={video.url} className="text-white text-sm break-all p-4 block">{video.url}</a>
+        ) : video.video_type === "facebook" || (video.video_type !== "mp4" && isFacebookVideo(video.url)) ? (
+          <iframe className="w-full aspect-video rounded" src={fbEmbed(video.url)} allowFullScreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" />
         ) : signed ? (
           <video controls autoPlay src={signed} className="w-full max-h-[80vh] bg-black rounded" />
         ) : (
@@ -150,21 +157,36 @@ function VideoModal({ video, onClose }: { video: any; onClose: () => void }) {
 function ProductVideoTile({ v, onClick, selected, onToggleSelect }: { v: any; onClick: () => void; selected: boolean; onToggleSelect: () => void }) {
   const { data: signed } = useSigned("product-videos", v.video_type === "mp4" ? v.url : undefined);
   const thumb = v.video_type === "youtube" ? ytThumb(v.url) : null;
+  const isFb = v.video_type === "facebook" || (v.video_type !== "mp4" && v.video_type !== "youtube" && isFacebookVideo(v.url));
+  const isLink = !isFb && v.video_type !== "mp4" && v.video_type !== "youtube";
+  const handleClick = () => {
+    if (isLink) { window.open(v.url, "_blank", "noopener,noreferrer"); return; }
+    onClick();
+  };
   return (
     <div className={`relative group border-2 rounded-lg overflow-hidden bg-black ${selected ? "border-primary" : "border-transparent"}`}>
-      <div className="w-full aspect-square cursor-pointer flex items-center justify-center" onClick={onClick}>
+      <div className="w-full aspect-square cursor-pointer flex items-center justify-center" onClick={handleClick}>
         {thumb ? (
           <img src={thumb} className="w-full h-full object-cover" alt="" />
+        ) : isFb ? (
+          <div className="w-full h-full bg-gradient-to-br from-[#1877F2] to-[#0a4fa8] flex items-center justify-center text-white text-xs font-bold">FACEBOOK</div>
+        ) : isLink ? (
+          <div className="w-full h-full bg-gradient-to-br from-slate-700 to-slate-900 flex flex-col items-center justify-center text-white p-2">
+            <ExternalLink className="h-6 w-6 mb-1" />
+            <span className="text-[10px] break-all line-clamp-2 text-center">{v.url}</span>
+          </div>
         ) : signed ? (
           <video src={signed + "#t=0.5"} className="w-full h-full object-cover" muted preload="metadata" />
         ) : (
           <div className="w-full h-full bg-muted animate-pulse" />
         )}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 transition">
-          <div className="w-12 h-12 rounded-full bg-white/95 flex items-center justify-center shadow-lg">
-            <Play className="h-6 w-6 text-black fill-black ml-0.5" />
+        {!isLink && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 transition">
+            <div className="w-12 h-12 rounded-full bg-white/95 flex items-center justify-center shadow-lg">
+              <Play className="h-6 w-6 text-black fill-black ml-0.5" />
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {v.video_type === "mp4" && (
         <div className="absolute top-2 left-2"><Checkbox checked={selected} onCheckedChange={onToggleSelect} className="bg-white/90" /></div>

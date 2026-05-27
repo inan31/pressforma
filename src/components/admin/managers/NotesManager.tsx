@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Plus, Trash2, Save, Copy } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import NoteLinksStrip from "./NoteLinksStrip";
 
 interface Props { productId: string | undefined; }
 
@@ -69,6 +70,7 @@ function NoteCard({ note, productId, userId, onRemoveDraft, onSaved }: {
         placeholder={isDraft ? "নতুন নোট লিখুন..." : ""}
         autoFocus={isDraft}
       />
+      <NoteLinksStrip content={content} />
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">
           {isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}
