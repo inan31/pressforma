@@ -12,6 +12,7 @@ import { compressImage, formatBytes } from "@/utils/imageCompression";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
 import { shareNative, joinShareText } from "@/utils/share";
 import VendorVoiceManager from "./VendorVoiceManager";
+import MediaAttachmentsPanel from "./MediaAttachmentsPanel";
 
 import LinkedText from "./LinkedText";
 import { extractLinks } from "@/utils/extractLinks";
