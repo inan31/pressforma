@@ -46,11 +46,24 @@ export type ShareOpts = {
 export const shareNative = async (opts: ShareOpts): Promise<boolean> => {
   const { text, title, fileUrls = [] } = opts;
 
-  // Guard: nothing to share
   const validFileUrls = fileUrls.filter((f) => !!f && !!f.url);
   if (!validFileUrls.length && !(text && text.trim()) && !(title && title.trim())) {
     return false;
   }
+
+  // Helper: native share text+links (no download fallback — opens share sheet)
+  const shareTextWithLinks = async (): Promise<boolean> => {
+    const lines = [text?.trim() || "", ...validFileUrls.map((u) => u.url)].filter(Boolean);
+    const finalText = lines.join("\n\n");
+    if (!finalText) return false;
+    const data: ShareData = { text: finalText, title };
+    if (canShareData(data)) {
+      try { await (navigator as any).share(data); return true; }
+      catch (e: any) { if (e?.name === "AbortError") return true; }
+    }
+    try { await navigator.clipboard.writeText(finalText); return true; }
+    catch { return false; }
+  };
 
   // Try native share with files
   if (validFileUrls.length) {
@@ -59,26 +72,15 @@ export const shareNative = async (opts: ShareOpts): Promise<boolean> => {
       const data: ShareData = { files, text, title } as any;
       if (canShareData(data)) {
         try { await (navigator as any).share(data); return true; }
-        catch (e: any) { if (e?.name === "AbortError") return true; }
+        catch (e: any) {
+          if (e?.name === "AbortError") return true;
+          // Native rejected the files (e.g. WhatsApp "file not supported") → share as link
+          return shareTextWithLinks();
+        }
       }
-      // Fallback: download every file
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const obj = URL.createObjectURL(f);
-        const a = document.createElement("a");
-        a.href = obj; a.download = f.name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(obj), 2000);
-      }
-      if (text) { try { await navigator.clipboard.writeText(text); } catch {} }
-      return true;
     }
-    // Could not fetch files — fall through to URL-based download fallback
-    for (const u of validFileUrls) {
-      try { await downloadFromUrl(u.url, u.filename); } catch { window.open(u.url, "_blank"); }
-    }
-    if (text) { try { await navigator.clipboard.writeText(text); } catch {} }
-    return true;
+    // Files couldn't be packaged OR browser can't share files → share text+URL via native sheet
+    return shareTextWithLinks();
   }
 
   // Text-only share
@@ -88,7 +90,6 @@ export const shareNative = async (opts: ShareOpts): Promise<boolean> => {
       try { await (navigator as any).share(data); return true; }
       catch (e: any) { if (e?.name === "AbortError") return true; }
     }
-    // Fallback: copy to clipboard
     try { await navigator.clipboard.writeText(text || title || ""); return true; }
     catch { return false; }
   }
