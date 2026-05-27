@@ -458,7 +458,7 @@ const ProductDetailPage = () => {
               const label = s.spec_name_bn || s.spec_name;
               const raw = s.spec_value_bn || s.spec_value || "";
               const values = raw.split("|").map((v) => v.trim()).filter(Boolean);
-              const copyText = `${label}: ${values.map((v, i) => `${i + 1}. ${v}`).join("  ")}`;
+              const copyText = `${label}? ${values.map((v, i) => `${i + 1}. ${v}`).join("  ")}`;
               return (
                 <div key={s.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2">
