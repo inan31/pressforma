@@ -853,42 +853,55 @@ const ProductDetailPage = () => {
           toast.message("Files প্রস্তুত হচ্ছে...");
           const resolved = await resolveFiles(list);
           if (!resolved.length) return toast.error("কিছু প্রস্তুত হয়নি");
-          const items: ShareItem[] = resolved.map((r) =>
-            r.f.storage_type === "upload"
-              ? {
-                  id: r.f.id,
-                  kind: "file",
-                  url: r.href,
-                  filename: r.f.label || `${r.f.file_type}-file`,
-                  caption: r.f.label || r.f.file_type,
-                }
-              : {
-                  id: r.f.id,
-                  kind: "link",
-                  linkUrl: r.href,
-                  caption: r.f.label || r.f.file_type,
-                }
+          const uploadFiles = resolved
+            .filter((r) => r.f.storage_type === "upload")
+            .map((r) => ({ url: r.href, filename: r.f.label || `${r.f.file_type}-file` }));
+          const linkText = joinShareText(
+            resolved
+              .filter((r) => r.f.storage_type !== "upload")
+              .map((r) => `${r.f.label || r.f.file_type}\n${r.href}`)
           );
-          openShareComposer(items, product.name_bn || "Source Files");
+          const ok = await shareNative({
+            title: product.name_bn || "Source Files",
+            text: linkText || undefined,
+            fileUrls: uploadFiles,
+            fileFailureBehavior: "download",
+            textFailureBehavior: "none",
+          });
+          if (!ok && linkText) {
+            try {
+              await navigator.clipboard.writeText(linkText);
+              toast.success("লিংক কপি হয়েছে");
+            } catch {
+              toast.error("Share করা যায়নি");
+            }
+          } else if (!ok) {
+            toast.error("Share করা যায়নি");
+          }
         };
         const shareOne = async (f: any) => {
           const href = f.storage_type === "drive" ? f.url : await signedUrl("product-source-files", f.url);
           if (!href) return toast.error("লিংক প্রস্তুত হচ্ছে...");
-          const item: ShareItem = f.storage_type === "upload"
-            ? {
-                id: f.id,
-                kind: "file",
-                url: href,
-                filename: f.label || `${f.file_type}-file`,
-                caption: f.label || f.file_type,
-              }
-            : {
-                id: f.id,
-                kind: "link",
-                linkUrl: href,
-                caption: f.label || f.file_type,
-              };
-          openShareComposer([item], f.label || product.name_bn || "Source File");
+          if (f.storage_type === "upload") {
+            const ok = await shareNative({
+              title: f.label || product.name_bn || "Source File",
+              text: f.label || f.file_type,
+              fileUrls: [{ url: href, filename: f.label || `${f.file_type}-file` }],
+              fileFailureBehavior: "download",
+              textFailureBehavior: "none",
+            });
+            if (!ok) toast.error("Share করা যায়নি");
+            return;
+          }
+
+          const ok = await shareNative({
+            title: f.label || product.name_bn || "Source File",
+            text: href,
+            textFailureBehavior: "none",
+          });
+          if (!ok) {
+            window.open(href, "_blank", "noopener,noreferrer");
+          }
         };
         const downloadList = async (list: any[]) => {
           if (!list.length) return toast.error("খালি");
@@ -924,7 +937,6 @@ const ProductDetailPage = () => {
       {lightbox && imageUrls.length > 0 && (
         <ImageLightbox images={imageUrls} currentIndex={lightbox.idx} isOpen onClose={() => setLightbox(null)} />
       )}
-      <ShareComposer open={shareOpen} onClose={() => setShareOpen(false)} items={shareItems} title={shareTitle} />
     </div>
   );
 };
