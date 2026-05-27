@@ -2,6 +2,9 @@
 
 import { downloadFromUrl } from "@/utils/downloadFile";
 
+export const joinShareText = (parts: (string | null | undefined)[]): string =>
+  parts.map((p) => (p || "").trim()).filter(Boolean).join("\n\n");
+
 export const urlToFile = async (url: string, filename?: string): Promise<File | null> => {
   try {
     const res = await fetch(url, { mode: "cors" });
