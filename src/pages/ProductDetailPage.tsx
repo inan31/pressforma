@@ -755,29 +755,20 @@ const ProductDetailPage = () => {
 
       {/* 6. Vendors */}
       {isAdmin && vendors.length > 0 && (
-        <SectionShell icon={Users} title="Vendor Pricing Log" count={vendors.length} accent="emerald" right={
-          <Button size="sm" variant="outline" className="h-8 text-xs text-primary" onClick={async () => {
-            const t = joinShareText(vendors.map((v: any) => joinShareText([v.vendor_name, v.description])));
-            if (!t) return toast.error("খালি");
-            await shareNative({ text: t });
-          }}><Share2 className="h-3.5 w-3.5 mr-1" /> All Share</Button>
-        }>
+        <SectionShell icon={Users} title="Vendor Pricing Log" count={vendors.length} accent="emerald">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
             {vendors.map((v: any) => (
-              <div key={v.id} className="relative group">
-                <button onClick={() => setOpenVendor(v)} className="w-full text-left border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-card hover:border-primary hover:shadow-lg active:scale-[0.98] transition-all duration-150 touch-manipulation">
-                  <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
-                    {v._thumb ? <VendorImg path={v._thumb} /> : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
-                    )}
-                  </div>
-                  <div className="p-2.5 sm:p-3 border-t-2 border-slate-200 dark:border-slate-800">
-                    <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{v.vendor_name || "(নাম নেই)"}</div>
-                    {v.description && <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{v.description}</div>}
-                  </div>
-                </button>
-                <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-8 w-8 shadow text-primary sm:opacity-0 sm:group-hover:opacity-100 transition" onClick={(e) => { e.stopPropagation(); shareNative({ text: joinShareText([v.vendor_name, v.description]) }); }} title="Share"><Share2 className="h-3.5 w-3.5" /></Button>
-              </div>
+              <button key={v.id} onClick={() => setOpenVendor(v)} className="w-full text-left border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-card hover:border-primary hover:shadow-lg active:scale-[0.98] transition-all duration-150 touch-manipulation">
+                <div className="aspect-square bg-gradient-to-br from-muted/30 to-muted/60 relative">
+                  {v._thumb ? <VendorImg path={v._thumb} /> : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/40"><ImageIcon className="h-12 w-12" /></div>
+                  )}
+                </div>
+                <div className="p-2.5 sm:p-3 border-t-2 border-slate-200 dark:border-slate-800">
+                  <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{v.vendor_name || "(নাম নেই)"}</div>
+                  {v.description && <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{v.description}</div>}
+                </div>
+              </button>
             ))}
           </div>
         </SectionShell>
