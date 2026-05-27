@@ -1,22 +1,19 @@
 ## Goal
-Make voice sharing and source file sharing work from the product display page, not the product editor.
+Remove the custom share popup from the product display page. When the user taps Share for voice or source files, it should go straight to the phone/browser native share sheet only.
 
 ## What I’ll change
-1. Update the product display page to use the existing share composer for voice items so the share dialog actually opens there.
-2. Replace direct native share calls for source files on the product display page with the same composer-based flow used elsewhere.
-3. Update bulk and selected source-file sharing on the display page so uploaded files and external links both go through one consistent share dialog.
-4. Verify the display page no longer falls back straight to copy/download for these actions unless the user explicitly chooses those buttons in the composer.
+1. Update `src/pages/ProductDetailPage.tsx` so voice share no longer opens `ShareComposer`.
+2. Update the same page so source-file share also skips `ShareComposer` and goes directly to native share.
+3. Keep download behavior separate: Download stays download, Share stays direct share.
+4. Limit the change to the product display page only, since that is the page you’ve been emphasizing.
 
 ## Technical details
-- File to update: `src/pages/ProductDetailPage.tsx`
-- Likely fixes inside that file:
-  - Render `ShareComposer` using the existing `composer` state already defined in the page.
-  - Change `SourceFileRow` from `shareNative(...)` to a callback that opens `ShareComposer`.
-  - Refactor source-file section helpers (`shareList`, single-file share) to build `ShareItem[]` and pass them to the composer.
-  - Keep download buttons as download-only; only share buttons will open the composer.
-- No backend or database changes needed.
+- Remove the display-page composer state/render path.
+- Replace display-page share handlers with direct `shareNative(...)` calls.
+- Use the same signed URLs / share text already being prepared for files and voice items.
+- Do not touch editor share UI in this step.
 
 ## Expected result
-- On the main product display page, tapping Share on a voice opens the share dialog.
-- On the main product display page, tapping Share on a source file opens the share dialog.
-- Selected Share / bulk Share for source files on the display page also open the same dialog instead of immediately copying text or downloading files.
+- Tapping Share on a voice item opens the system share page directly.
+- Tapping Share on a source file opens the system share page directly.
+- No more extra popup with WhatsApp, Messenger, Email, Copy, or Download buttons on the product display page.
