@@ -176,6 +176,51 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
   const [savingName, setSavingName] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState<any[]>([]);
+  const [selImg, setSelImg] = useState<Set<string>>(new Set());
+  const [selVid, setSelVid] = useState<Set<string>>(new Set());
+  const toggleImg = (id: string) => setSelImg((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleVid = (id: string) => setSelVid((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const clearMediaSel = () => { setSelImg(new Set()); setSelVid(new Set()); };
+
+  const getSignedUrl = async (path: string) => {
+    const { data } = await supabase.storage.from("vendor-screenshots").createSignedUrl(path, 60 * 60 * 24);
+    return data?.signedUrl || null;
+  };
+
+  const shareMedia = async (imgs: any[], vids: any[]) => {
+    const fileUrls: { url: string; filename?: string }[] = [];
+    for (const i of imgs) {
+      const u = await getSignedUrl(i.screenshot_url);
+      if (u) fileUrls.push({ url: u, filename: i.screenshot_url.split("/").pop() });
+    }
+    const linkTexts: string[] = [];
+    for (const v of vids) {
+      if (v.video_type === "mp4") {
+        const u = await getSignedUrl(v.url);
+        if (u) fileUrls.push({ url: u, filename: v.url.split("/").pop() });
+      } else linkTexts.push(v.url);
+    }
+    await shareNative({ text: joinShareText(linkTexts), fileUrls });
+  };
+  const downloadMedia = async (imgs: any[], vids: any[]) => {
+    let i = 0;
+    for (const im of imgs) {
+      const u = await getSignedUrl(im.screenshot_url);
+      if (u) setTimeout(() => downloadFromUrl(u, im.screenshot_url.split("/").pop()), i++ * 300);
+    }
+    for (const v of vids) {
+      if (v.video_type === "mp4") {
+        const u = await getSignedUrl(v.url);
+        if (u) setTimeout(() => downloadFromUrl(u, v.url.split("/").pop()), i++ * 300);
+      }
+    }
+  };
+
+  const shareAllNotes = async () => {
+    const text = joinShareText((notes as any[]).map((n) => n.content));
+    if (!text) return toast.error("কোনো নোট নেই");
+    await shareNative({ text });
+  };
 
   const { data: images = [] } = useQuery({
     queryKey: ["vendor-images", vendor.id],
