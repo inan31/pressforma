@@ -220,11 +220,6 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
             {vendor.description && (
               <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-2 leading-relaxed">{vendor.description}</p>
             )}
-            <div className="flex flex-wrap gap-2 mt-3">
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-background border-2 border-slate-300 dark:border-slate-700 font-semibold">{images.length} ছবি</span>
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-background border-2 border-slate-300 dark:border-slate-700 font-semibold">{videos.length} ভিডিও</span>
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 border-2 border-amber-400 font-semibold">{notes.length} নোট</span>
-            </div>
           </DialogHeader>
           <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
             {notes.length > 0 && (
