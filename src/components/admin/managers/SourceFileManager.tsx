@@ -26,6 +26,8 @@ export default function SourceFileManager({ productId }: Props) {
   const [driveLabel, setDriveLabel] = useState("");
   const [driveType, setDriveType] = useState("OTHER");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareItems, setShareItems] = useState<ShareItem[]>([]);
 
   const { data: files = [], isLoading } = useQuery({
     queryKey: ["product-source-files", productId],
