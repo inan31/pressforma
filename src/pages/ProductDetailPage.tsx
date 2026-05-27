@@ -535,18 +535,43 @@ const ProductDetailPage = () => {
     if (totalSelected === totalSelectable) { setSelectedImages(new Set()); setSelectedVideos(new Set()); }
     else { setSelectedImages(new Set(imageUrls)); setSelectedVideos(new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id))); }
   };
+  const resolveMediaUrls = async (imgSet: Set<string>, vidSet: Set<string>) => {
+    const urls: { url: string; filename?: string }[] = Array.from(imgSet).map((u) => ({ url: u }));
+    for (const vid of vidSet) {
+      const v = videos.find((x: any) => x.id === vid);
+      if (v && v.video_type === "mp4") {
+        const u = await signedUrl("product-videos", v.url);
+        if (u) urls.push({ url: u, filename: v.url.split("/").pop() });
+      }
+    }
+    return urls;
+  };
   const handleDownload = async () => {
     if (totalSelected === 0) return toast.error("কোনো মিডিয়া সিলেক্ট নেই");
     toast.info(`${totalSelected} টি ডাউনলোড হচ্ছে...`);
-    const urls: string[] = Array.from(selectedImages);
-    for (const vid of selectedVideos) {
-      const v = videos.find((x: any) => x.id === vid);
-      if (v && v.video_type === "mp4") {
-        const { data } = await supabase.storage.from("product-videos").createSignedUrl(v.url, 3600);
-        if (data?.signedUrl) urls.push(data.signedUrl);
-      }
-    }
-    await downloadFiles(urls);
+    const urls = await resolveMediaUrls(selectedImages, selectedVideos);
+    await downloadFiles(urls.map((u) => u.url));
+  };
+  const handleShareSelected = async () => {
+    if (totalSelected === 0) return toast.error("কোনো মিডিয়া সিলেক্ট নেই");
+    toast.info(`${totalSelected} টি Share হচ্ছে...`);
+    const urls = await resolveMediaUrls(selectedImages, selectedVideos);
+    await shareNative({ fileUrls: urls });
+  };
+  const handleShareAll = async () => {
+    const allImgs = new Set(imageUrls);
+    const allVids = new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id));
+    const linkVids = videos.filter((v: any) => v.video_type !== "mp4").map((v: any) => v.url);
+    toast.info("সব Share হচ্ছে...");
+    const urls = await resolveMediaUrls(allImgs, allVids);
+    await shareNative({ text: joinShareText(linkVids), fileUrls: urls });
+  };
+  const handleDownloadAll = async () => {
+    const allImgs = new Set(imageUrls);
+    const allVids = new Set(videos.filter((v: any) => v.video_type === "mp4").map((v: any) => v.id));
+    const urls = await resolveMediaUrls(allImgs, allVids);
+    if (!urls.length) return toast.error("কিছু নেই");
+    await downloadFiles(urls.map((u) => u.url));
   };
 
   const totalMedia = images.length + videos.length;
