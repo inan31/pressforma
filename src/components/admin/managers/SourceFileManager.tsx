@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, Share2, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
-import { shareNative, joinShareText } from "@/utils/share";
+import ShareComposer, { type ShareItem } from "@/components/ShareComposer";
 
 interface Props { productId: string | undefined; }
 
