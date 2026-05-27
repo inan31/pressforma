@@ -1,61 +1,53 @@
-## 1. Source Files → Download only (no share)
+## লক্ষ্য
 
-**`src/components/admin/managers/SourceFileManager.tsx`**
-- Remove all Share buttons (per-row, bulk, selected).
-- Remove `ShareComposer` import + state.
-- Keep only Download (per-row + bulk + selected).
+যখনই তুমি Admin থেকে ছবি upload করবে — সেটা automatically browser এর ভিতরেই compress হয়ে ছোট হয়ে যাবে, তারপর Supabase storage এ যাবে। 2-5MB এর ছবি ~100-200KB হবে, quality প্রায় same থাকবে।
 
-## 2. Voices → Download only (no share)
+## যা যা apply হবে
 
-**`src/components/admin/managers/VoiceManager.tsx`**
-- Remove "Share All" button and per-row `Share2` button.
-- Replace with a Download button (creates signed URL, calls `downloadFromUrl`).
-- Remove `ShareComposer` import + state.
+- ✅ **Product images** (ProductEditor এর gallery upload)
+- ✅ **Vendor screenshots** (Vendor section এর image list)
 
-## 3. Notes: fix duplicate display
+বাকি জায়গাগুলো (Quick Media, Article, Review, Showcase) — এই দফায় বাদ, পরে চাইলে same util দিয়ে এক লাইনে যোগ করা যাবে।
 
-The image shows the same note appearing twice — the top box is the `<Textarea>` (editable raw text) and the bottom box is the `<LinkedText>` preview (so links become clickable). User finds this confusing.
+## Settings
 
-**Fix in `NotesManager.tsx` (and `VendorQuoteManager.tsx` `NoteRow`):**
-- Remove the separate `LinkedText` preview block entirely.
-- Show **only** the textarea when editing/empty.
-- When the note has saved content AND is not currently being edited (no dirty state), render only the `LinkedText` view inside a clickable area; switch to textarea on click/focus. Single visual block, no duplication.
+| বিষয় | Value |
+|---|---|
+| Output format | **WebP** (JPEG এর চেয়ে ৩০% ছোট, same quality) |
+| Max dimension | 1600px (longest side) |
+| Target file size | ~150KB |
+| Quality | 0.82 (auto-adjust করে target এ আসবে) |
+| Original | রাখব না — শুধু compressed version storage এ যাবে |
 
-## 4. Vendor → Voice support (NEW)
+**WhatsApp এ পাঠাতে সমস্যা হবে?** না। WhatsApp ২০২১ থেকে WebP fully support করে (sticker format ই তো WebP)। Messenger, Email, browser — সবাই দেখাতে পারে। তবু safety এর জন্য transparent PNG (যেমন logo) auto-detect করে PNG রাখব, বাকি সব WebP।
 
-Add voice notes per vendor entry. Mirror product voices.
+## কাজের ধাপ (Technical)
 
-**Database (new migration):**
-```sql
-CREATE TABLE public.vendor_voices (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  vendor_entry_id uuid NOT NULL,
-  url text NOT NULL,            -- storage path in vendor-voices bucket
-  caption text,
-  mime_type text,
-  file_size bigint,
-  duration_seconds int,
-  sort_order int DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.vendor_voices TO authenticated;
-GRANT ALL ON public.vendor_voices TO service_role;
-ALTER TABLE public.vendor_voices ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Admins manage vendor_voices" ON public.vendor_voices
-  FOR ALL TO authenticated
-  USING (has_role(auth.uid(),'admin')) WITH CHECK (has_role(auth.uid(),'admin'));
-CREATE POLICY "Authenticated read vendor_voices" ON public.vendor_voices
-  FOR SELECT TO authenticated USING (true);
-```
-- New private storage bucket `vendor-voices` with admin-only insert/delete/read policies.
+1. **নতুন util**: `src/utils/imageCompression.ts`
+   - Input: `File` (যেকোন image)
+   - Process: Canvas এ draw → resize (max 1600px) → WebP encode → loop with quality ভাবে adjust করে ~150KB এ আনা
+   - Transparent PNG হলে PNG-ই রাখবে
+   - Output: নতুন compressed `File` object (same filename, .webp extension)
+   - Library: browser-native Canvas API (কোন npm package দরকার নাই — bundle ছোট থাকবে)
 
-**New component: `src/components/admin/managers/VendorVoiceManager.tsx`**
-- Same pattern as `VoiceManager`: upload audio file OR record via `VoiceRecorder`.
-- List with player, caption edit, reorder, delete, **Download** button (no share).
+2. **ProductEditor এর image upload hook এ wire করা**
+   - Upload হওয়ার আগে util call হবে
+   - Toast দেখাবে: "Compressed: 3.2MB → 142KB ✓"
 
-**Wire into `VendorQuoteManager.tsx`** inside `VendorDetail`:
-- Add a new bordered card section "🎙 Voice Notes" between the media and notes sections, rendering `<VendorVoiceManager vendorId={vendor.id} />`.
+3. **Vendor screenshot upload এও same wire**
 
-## Notes
-- No changes to `ShareComposer.tsx` itself (still used elsewhere if needed; will become unused after these changes — leave file in place to avoid scope creep).
-- No business-logic changes elsewhere.
+4. **Edge cases handle**:
+   - File আগে থেকেই <200KB হলে skip (re-encode করব না)
+   - GIF/SVG হলে untouched পাঠাব
+   - Compression fail হলে original upload হবে (fallback)
+
+## যা পরিবর্তন হবে না
+
+- কোন database migration নাই
+- কোন existing ছবি touch হবে না (শুধু future uploads)
+- Storage bucket, RLS, UI কিছুই change হবে না
+- Customer যা দেখে সেটা একই রকম থাকবে, শুধু load fast হবে
+
+## Confirm করলে
+
+Implement করব — ৩-৪ টা file edit, ১৫ মিনিটের কাজ। তারপর তুমি একটা বড় ছবি upload দিয়ে test করতে পারবে।
