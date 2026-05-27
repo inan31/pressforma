@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
+import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
+import { extractLinks, hostnameOf } from "@/utils/extractLinks";
 
 interface Props { productId: string | undefined; }
-
-const ytId = (url: string) => url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
 
 function useSignedUrl(bucket: string, path: string | undefined) {
   return useQuery({
