@@ -40,6 +40,12 @@ const downloadFiles = async (urls: string[]) => {
 
 import { ytId, ytThumb, isFacebookVideo, fbEmbed } from "@/utils/videoUtils";
 
+const VoicePlayer = ({ path }: { path: string }) => {
+  const { data: url } = useSigned("product-voices", path);
+  if (!url) return <div className="h-10 bg-muted rounded animate-pulse" />;
+  return <audio src={url} controls preload="metadata" className="w-full h-10" />;
+};
+
 const useSigned = (bucket: string, path: string | undefined) =>
   useQuery({
     queryKey: ["signed", bucket, path],
@@ -764,7 +770,7 @@ const ProductDetailPage = () => {
                 <div className="flex items-center gap-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
                   <Mic className="h-3.5 w-3.5" /> Voice
                 </div>
-                <VoiceTile path={v.url} />
+                <VoicePlayer path={v.url} />
                 {v.caption && <p className="text-[11px] text-foreground line-clamp-2 px-1">{v.caption}</p>}
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="outline" className="h-7 text-[11px] flex-1" onClick={() => shareVoice(v)}>
