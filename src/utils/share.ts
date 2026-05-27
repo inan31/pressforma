@@ -1,7 +1,5 @@
 // Share utilities — single native Share API with safe fallbacks.
 
-import { downloadFromUrl } from "@/utils/downloadFile";
-
 export const joinShareText = (parts: (string | null | undefined)[]): string =>
   parts.map((p) => (p || "").trim()).filter(Boolean).join("\n\n");
 
