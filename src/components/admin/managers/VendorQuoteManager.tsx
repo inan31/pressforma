@@ -59,11 +59,18 @@ const FullImage = ({ path, onDelete, selected, onToggleSelect }: { path: string;
   );
 };
 
-const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
+const VideoBlock = ({ v, onDelete, selected, onToggleSelect }: { v: any; onDelete: () => void; selected: boolean; onToggleSelect: () => void }) => {
   const isUpload = v.video_type === "mp4";
   const { data: signed } = useSignedUrl("vendor-screenshots", isUpload ? v.url : undefined);
+  const share = async () => {
+    if (isUpload && signed) await shareNative({ fileUrls: [{ url: signed, filename: v.url.split("/").pop() }] });
+    else await shareNative({ text: v.url });
+  };
   return (
     <div className="relative group rounded-lg overflow-hidden border bg-black">
+      <button onClick={onToggleSelect} className="absolute top-1.5 left-1.5 z-10 p-1 rounded bg-background/90 border shadow-sm" title="Select">
+        {selected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
+      </button>
       {v.video_type === "youtube" ? (
         ytId(v.url) ? (
           <iframe className="w-full h-44" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen />
@@ -82,6 +89,9 @@ const VideoBlock = ({ v, onDelete }: { v: any; onDelete: () => void }) => {
         <div className="w-full h-44 bg-muted animate-pulse" />
       )}
       <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
+        <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={share} title="Share">
+          <Share2 className="h-3.5 w-3.5" />
+        </Button>
         {isUpload && signed && (
           <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={() => downloadFromUrl(signed, v.url.split("/").pop())}>
             <Download className="h-3.5 w-3.5" />
