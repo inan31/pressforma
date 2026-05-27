@@ -143,10 +143,11 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
+          <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-primary" onClick={async () => { if (!content.trim()) return toast.error("খালি"); await shareNative({ text: content }); }} title="Share">
+            <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+          </Button>
           <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 px-2 text-xs"
+            size="sm" variant="ghost" className="h-8 px-2 text-xs"
             onClick={async () => {
               if (!content.trim()) return toast.error("খালি");
               try { await navigator.clipboard.writeText(content); toast.success("কপি"); }
