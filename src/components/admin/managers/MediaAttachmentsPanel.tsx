@@ -36,7 +36,7 @@ export default function MediaAttachmentsPanel({ mediaType, mediaId, productId }:
     },
   });
 
-  if (!mediaId) return <p className="text-xs text-muted-foreground italic">Attachment যোগ করতে আগে save করুন।</p>;
+  if (!mediaId) return null;
 
   const refresh = () => qc.invalidateQueries({ queryKey });
 
