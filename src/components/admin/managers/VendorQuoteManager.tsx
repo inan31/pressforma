@@ -112,6 +112,7 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
   return (
     <div className={`border rounded-lg p-2.5 space-y-2 ${isDraft ? "bg-primary/5 border-primary/40" : "bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30"}`}>
       <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." autoFocus={isDraft} />
+      <NoteLinksStrip content={content} />
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
