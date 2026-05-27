@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Share2, Download, Copy, X, Loader2, FileText, Image as ImageIcon, Film, Mic, Link as LinkIcon } from "lucide-react";
+import { Share2, Download, Copy, X, Loader2, FileText, Image as ImageIcon, Film, Mic, Link as LinkIcon, MessageCircle, Send, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { shareNative } from "@/utils/share";
 import { downloadFromUrl } from "@/utils/downloadFile";
