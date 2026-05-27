@@ -280,18 +280,22 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
           <div className="px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
             {notes.length > 0 && (
               <div className="border-2 border-amber-400/60 rounded-xl overflow-hidden">
-                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center gap-2.5">
+                <div className="bg-amber-500/15 border-b-2 border-amber-400/60 px-4 py-2.5 flex items-center gap-2.5 flex-wrap">
                   <span className="inline-block w-1.5 h-5 bg-amber-500 rounded-full" />
                   <StickyNote className="h-4 w-4 text-amber-600" />
                   <h4 className="font-bold text-sm">নোট</h4>
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-amber-400">{notes.length}</span>
+                  <Button size="sm" variant="outline" className="ml-auto h-7 text-xs text-primary" onClick={async () => { const t = joinShareText(notes.map((n: any) => n.content)); if (!t) return toast.error("খালি"); await shareNative({ text: t }); }}>
+                    <Share2 className="h-3 w-3 mr-1" /> All Share
+                  </Button>
                 </div>
                 <div className="p-3 sm:p-4 space-y-3 bg-amber-50/30 dark:bg-amber-950/10">
                   {notes.map((n: any) => (
-                    <div key={n.id} className="relative p-3 pr-14 bg-background border-2 border-amber-400/50 rounded-xl">
-                      <Button size="icon" variant="ghost" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 touch-manipulation hover:bg-amber-100 dark:hover:bg-amber-900/30"
-                        onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }}
-                        title="কপি"><Copy className="h-4 w-4" /></Button>
+                    <div key={n.id} className="relative p-3 pr-24 bg-background border-2 border-amber-400/50 rounded-xl">
+                      <div className="absolute top-2 right-2 flex gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" onClick={async () => { if (!n.content) return; await shareNative({ text: n.content }); }} title="Share"><Share2 className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={async () => { if (!n.content) return; try { await navigator.clipboard.writeText(n.content); toast.success("কপি হয়েছে"); } catch { toast.error("কপি ব্যর্থ"); } }} title="কপি"><Copy className="h-4 w-4" /></Button>
+                      </div>
                       <div className="text-sm leading-relaxed">{n.content ? <LinkedText text={n.content} /> : <span className="italic text-muted-foreground">খালি</span>}</div>
                       <p className="text-[10px] text-muted-foreground mt-2">{new Date(n.updated_at).toLocaleString("bn-BD")}</p>
                     </div>
@@ -300,27 +304,7 @@ function VendorView({ vendor, onClose }: { vendor: any; onClose: () => void }) {
               </div>
             )}
             {(images.length > 0 || videos.length > 0) && (
-              <div className="border-2 border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden">
-                <div className="bg-sky-500/15 border-b-2 border-slate-300 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5">
-                  <span className="inline-block w-1.5 h-5 bg-sky-500 rounded-full" />
-                  <ImageIc className="h-4 w-4 text-sky-600" />
-                  <h4 className="font-bold text-sm">মিডিয়া</h4>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-background border border-slate-300 dark:border-slate-700">{images.length + videos.length}</span>
-                </div>
-                <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-                  {images.map((img: any, idx: number) => (
-                    <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-slate-200 dark:border-slate-800 bg-muted/30 shadow-sm">
-                      <VendorImg path={img.screenshot_url} onClick={() => resolvedImageUrls.length && setLightbox({ urls: resolvedImageUrls, idx })} />
-                      {resolvedImageUrls[idx] && (
-                        <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-9 w-9 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 shadow touch-manipulation" onClick={() => downloadFiles([resolvedImageUrls[idx]])}>
-                          <Download className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  {videos.map((v: any) => <VendorVideoCard key={v.id} v={v} />)}
-                </div>
-              </div>
+              <VendorMediaPanel vendor={vendor} images={images} videos={videos} resolvedImageUrls={resolvedImageUrls} onOpenLightbox={(idx) => setLightbox({ urls: resolvedImageUrls, idx })} />
             )}
             {notes.length === 0 && images.length === 0 && videos.length === 0 && (
               <p className="text-sm text-muted-foreground text-center py-6">কোনো তথ্য নেই।</p>
