@@ -1,47 +1,61 @@
-# Voice + Source File Share Fix
+## 1. Source Files → Download only (no share)
 
-## সমস্যা
+**`src/components/admin/managers/SourceFileManager.tsx`**
+- Remove all Share buttons (per-row, bulk, selected).
+- Remove `ShareComposer` import + state.
+- Keep only Download (per-row + bulk + selected).
 
-- **Desktop browser**-এ native Share API নেই → `shareNative()` শুধু text copy আর file download করে দেয়। তাই "share" বাটনে কিছুই share হয় না, খালি download + clipboard copy।
-- **VoiceManager (admin)**-এ কোনো Share বাটনই নেই — admin product editor থেকে voice কাস্টমারকে পাঠানো যাচ্ছে না।
-- **SourceFileManager**-এর Share বাটন সরাসরি `shareNative` কল করে — তাই desktop-এ একই সমস্যা; ShareComposer-ও use করছে না, mobile-এ message edit করার সুযোগ নেই।
+## 2. Voices → Download only (no share)
 
-## সমাধান
+**`src/components/admin/managers/VoiceManager.tsx`**
+- Remove "Share All" button and per-row `Share2` button.
+- Replace with a Download button (creates signed URL, calls `downloadFromUrl`).
+- Remove `ShareComposer` import + state.
 
-ShareComposer-কে "share hub" বানানো হবে — native share + explicit WhatsApp/Messenger/Email deep-link বাটন থাকবে। Desktop-এ native share না থাকলেও user এক ক্লিকে WhatsApp Web-এ text নিয়ে চলে যেতে পারবে, files auto-download হবে attach করার জন্য।
+## 3. Notes: fix duplicate display
 
-### 1. ShareComposer-এ extra share বাটন (`src/components/ShareComposer.tsx`)
+The image shows the same note appearing twice — the top box is the `<Textarea>` (editable raw text) and the bottom box is the `<LinkedText>` preview (so links become clickable). User finds this confusing.
 
-বর্তমান `Share / Copy / Download / Cancel` row-এর সাথে যোগ:
-- **WhatsApp** বাটন → `https://wa.me/?text=<encoded text>` open করবে নতুন tab-এ। সাথে সাথে সব file attachment auto-download হবে যাতে user WhatsApp window-এ drag/attach করতে পারে।
-- **Messenger** বাটন → `https://www.facebook.com/dialog/send?...` বা `fb-messenger://share?link=...` (mobile)। Files download হবে।
-- **Email** বাটন → `mailto:?subject=...&body=<text>` open করবে; files download হবে।
-- Mobile-এ native share সুবিধামতো কাজ করে — main "Share" বাটন আগের মতই থাকবে।
+**Fix in `NotesManager.tsx` (and `VendorQuoteManager.tsx` `NoteRow`):**
+- Remove the separate `LinkedText` preview block entirely.
+- Show **only** the textarea when editing/empty.
+- When the note has saved content AND is not currently being edited (no dirty state), render only the `LinkedText` view inside a clickable area; switch to textarea on click/focus. Single visual block, no duplication.
 
-সব বাটনে toast message: "Files download হচ্ছে — WhatsApp-এ attach করুন।"
+## 4. Vendor → Voice support (NEW)
 
-### 2. VoiceManager-এ Share বাটন (`src/components/admin/managers/VoiceManager.tsx`)
+Add voice notes per vendor entry. Mirror product voices.
 
-- প্রতিটি voice row-এ একটা `<Share2>` icon বাটন যোগ — click করলে signed URL তৈরি করে `ShareComposer` open হবে (voice file attachment হিসেবে, caption default text হিসেবে)।
-- উপরে toolbar-এ "Share All" বাটন — সব voice একসাথে composer-এ load হবে।
-- ShareComposer state local (`useState`) ম্যানেজ হবে component-এর ভিতরে।
+**Database (new migration):**
+```sql
+CREATE TABLE public.vendor_voices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vendor_entry_id uuid NOT NULL,
+  url text NOT NULL,            -- storage path in vendor-voices bucket
+  caption text,
+  mime_type text,
+  file_size bigint,
+  duration_seconds int,
+  sort_order int DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.vendor_voices TO authenticated;
+GRANT ALL ON public.vendor_voices TO service_role;
+ALTER TABLE public.vendor_voices ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins manage vendor_voices" ON public.vendor_voices
+  FOR ALL TO authenticated
+  USING (has_role(auth.uid(),'admin')) WITH CHECK (has_role(auth.uid(),'admin'));
+CREATE POLICY "Authenticated read vendor_voices" ON public.vendor_voices
+  FOR SELECT TO authenticated USING (true);
+```
+- New private storage bucket `vendor-voices` with admin-only insert/delete/read policies.
 
-### 3. SourceFileManager → ShareComposer ব্যবহার (`src/components/admin/managers/SourceFileManager.tsx`)
+**New component: `src/components/admin/managers/VendorVoiceManager.tsx`**
+- Same pattern as `VoiceManager`: upload audio file OR record via `VoiceRecorder`.
+- List with player, caption edit, reorder, delete, **Download** button (no share).
 
-- `handleShare(row)` ও `bulkShare(rows)` থেকে direct `shareNative` সরিয়ে `ShareComposer` ব্যবহার করা হবে।
-- File signed URL আগে fetch করে ShareItem-এ pass হবে (kind: "file")।
-- Single Share + Bulk Share + Selected Share — সবগুলো composer খুলবে, message edit করা যাবে, তারপর native share / WhatsApp / Messenger / Email এক ক্লিকে।
+**Wire into `VendorQuoteManager.tsx`** inside `VendorDetail`:
+- Add a new bordered card section "🎙 Voice Notes" between the media and notes sections, rendering `<VendorVoiceManager vendorId={vendor.id} />`.
 
-## Technical details
-
-- ফাইল edit হবে ৩টা: `ShareComposer.tsx`, `VoiceManager.tsx`, `SourceFileManager.tsx`। নতুন file বা DB migration লাগবে না।
-- Deep links:
-  - WhatsApp: `https://wa.me/?text=${encodeURIComponent(text)}`
-  - Messenger (mobile detect): `fb-messenger://share/?link=...`, fallback `https://www.facebook.com/dialog/send?...`
-  - Email: `mailto:?subject=&body=${encodeURIComponent(text)}`
-- File attachment limitation: WhatsApp Web / Messenger Web link sharing-এ file inline attach করার public API নেই — তাই files browser-এ download করে user-কে drag করতে বলা হবে (toast দিয়ে guide)। এটাই industry standard workaround।
-- Native `navigator.share({ files })` যেখানে কাজ করে (Android Chrome, iOS Safari, modern mobile) — সেখানে main Share বাটন আগের মতই file সহ share করবে। শুধু desktop fallback-এ deep link কাজে আসবে।
-
-## Limitation user-কে জানানো
-
-Desktop browser-এ কোনো website সরাসরি WhatsApp-এ file পাঠাতে পারে না (security restriction)। তাই desktop-এ flow: **(১)** WhatsApp বাটনে click → text নিয়ে WhatsApp Web খুলবে + file download হবে → **(২)** WhatsApp window-এ file drag করে attach। Mobile-এ এক ক্লিকে full native share (text + files একসাথে)।
+## Notes
+- No changes to `ShareComposer.tsx` itself (still used elsewhere if needed; will become unused after these changes — leave file in place to avoid scope creep).
+- No business-logic changes elsewhere.

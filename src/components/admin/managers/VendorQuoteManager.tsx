@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink, Share2, CheckSquare, Square } from "lucide-react";
+import { Loader2, Trash2, Upload, Clipboard, Download, Plus, Save, ImageIcon, Film, Youtube, StickyNote, Copy, Link as LinkIcon, ExternalLink, Share2, CheckSquare, Square, Mic } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
 import { ytId, isFacebookVideo, fbEmbed, detectVideoType } from "@/utils/videoUtils";
 import { shareNative, joinShareText } from "@/utils/share";
+import VendorVoiceManager from "./VendorVoiceManager";
 
 import LinkedText from "./LinkedText";
 import { extractLinks } from "@/utils/extractLinks";
@@ -135,11 +136,6 @@ function NoteRow({ note, vendorId, onRemoveDraft, onChanged }: { note: any; vend
   return (
     <div className={`border rounded-lg p-2.5 space-y-2 ${isDraft ? "bg-primary/5 border-primary/40" : "bg-amber-50/40 dark:bg-amber-950/20 border-amber-500/30"}`}>
       <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} className="text-sm bg-background" placeholder="vendor সম্পর্কে নোট..." autoFocus={isDraft} />
-      {extractLinks(content).length > 0 && (
-        <div className="text-sm p-2 rounded-md bg-background border">
-          <LinkedText text={content} />
-        </div>
-      )}
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-muted-foreground">{isDraft ? "Draft (সেভ করুন)" : new Date(note.updated_at).toLocaleString("bn-BD")}</span>
         <div className="flex gap-1">
@@ -375,6 +371,18 @@ function VendorDetail({ vendor, onClose, onChanged }: { vendor: any; onClose: ()
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Voice */}
+          <div className="border-2 border-emerald-400/60 rounded-xl overflow-hidden">
+            <div className="bg-emerald-500/15 border-b-2 border-emerald-400/60 px-4 py-2.5 flex items-center gap-2.5">
+              <span className="inline-block w-1.5 h-5 bg-emerald-500 rounded-full" />
+              <Mic className="h-4 w-4 text-emerald-600" />
+              <h4 className="font-bold text-sm">🎙 Voice Notes</h4>
+            </div>
+            <div className="p-3 sm:p-4 bg-emerald-50/30 dark:bg-emerald-950/10">
+              <VendorVoiceManager vendorId={vendor.id} />
             </div>
           </div>
 

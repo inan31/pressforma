@@ -830,6 +830,42 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_voices: {
+        Row: {
+          caption: string | null
+          created_at: string
+          duration_seconds: number | null
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          sort_order: number | null
+          url: string
+          vendor_entry_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          sort_order?: number | null
+          url: string
+          vendor_entry_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          sort_order?: number | null
+          url?: string
+          vendor_entry_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
