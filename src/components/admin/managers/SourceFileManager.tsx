@@ -4,9 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download } from "lucide-react";
+import { Plus, Trash2, Loader2, Upload, Link as LinkIcon, FileText, Download, Send } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromUrl } from "@/utils/downloadFile";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { openWhatsApp } from "@/utils/share";
 
 interface Props { productId: string | undefined; }
 
@@ -19,6 +21,8 @@ const detectType = (filename: string): string => {
 
 export default function SourceFileManager({ productId }: Props) {
   const qc = useQueryClient();
+  const { data: settings = {} } = useSiteSettings();
+  const designerPhone = settings.designer_whatsapp || "";
   const [uploading, setUploading] = useState(false);
   const [driveOpen, setDriveOpen] = useState(false);
   const [driveUrl, setDriveUrl] = useState("");
@@ -70,6 +74,22 @@ export default function SourceFileManager({ productId }: Props) {
       window.open(row.url, "_blank");
     }
   };
+
+  const handleSendToDesigner = async (row: any) => {
+    if (!designerPhone) {
+      toast.error("Designer WhatsApp সেট নেই — Settings থেকে যোগ করুন");
+      return;
+    }
+    let shareUrl = row.url;
+    if (row.storage_type === "upload") {
+      const { data } = await supabase.storage.from("product-source-files").createSignedUrl(row.url, 60 * 60 * 24, { download: row.label });
+      if (data?.signedUrl) shareUrl = data.signedUrl;
+    }
+    const text = `Source file: ${row.label || row.file_type}\n${shareUrl}`;
+    openWhatsApp(text, designerPhone);
+  };
+
+
 
 
   const addDriveLink = async () => {
@@ -156,6 +176,9 @@ export default function SourceFileManager({ productId }: Props) {
               </div>
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleDownload(f)} title="ডাউনলোড">
                 <Download className="h-4 w-4" />
+              </Button>
+              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-green-700" onClick={() => handleSendToDesigner(f)} title="Designer কে WhatsApp এ পাঠান">
+                <Send className="h-3.5 w-3.5 mr-1" /> Designer
               </Button>
               <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => deleteRow(f)}>
                 <Trash2 className="h-4 w-4" />

@@ -526,6 +526,83 @@ export type Database = {
         }
         Relationships: []
       }
+      quick_media_groups: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      quick_media_items: {
+        Row: {
+          caption: string | null
+          created_at: string
+          file_size: number | null
+          group_id: string
+          id: string
+          mime_type: string | null
+          sort_order: number
+          storage_path: string | null
+          type: string
+          url: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          file_size?: number | null
+          group_id: string
+          id?: string
+          mime_type?: string | null
+          sort_order?: number
+          storage_path?: string | null
+          type?: string
+          url: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          file_size?: number | null
+          group_id?: string
+          id?: string
+          mime_type?: string | null
+          sort_order?: number
+          storage_path?: string | null
+          type?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quick_media_items_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "quick_media_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quick_snippets: {
         Row: {
           category: string | null
