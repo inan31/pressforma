@@ -76,20 +76,20 @@ const VideoBlock = ({ v, onDelete, selected = false, onToggleSelect = () => {} }
       </button>
       {v.video_type === "youtube" ? (
         ytId(v.url) ? (
-          <iframe className="w-full h-44" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen />
+          <iframe className="w-full h-32 sm:h-44" src={`https://www.youtube.com/embed/${ytId(v.url)}`} allowFullScreen />
         ) : (
-          <div className="w-full h-44 p-2 text-xs text-white break-all">{v.url}</div>
+          <div className="w-full h-32 sm:h-44 p-2 text-xs text-white break-all">{v.url}</div>
         )
       ) : v.video_type === "facebook" || (v.video_type !== "mp4" && isFacebookVideo(v.url)) ? (
-        <iframe className="w-full h-44" src={fbEmbed(v.url)} allowFullScreen allow="autoplay; encrypted-media; picture-in-picture; web-share" />
+        <iframe className="w-full h-32 sm:h-44" src={fbEmbed(v.url)} allowFullScreen allow="autoplay; encrypted-media; picture-in-picture; web-share" />
       ) : v.video_type === "link" ? (
-        <a href={v.url} target="_blank" rel="noreferrer" className="w-full h-44 p-3 flex items-center gap-2 text-xs text-white bg-slate-900 hover:bg-slate-800 break-all">
+        <a href={v.url} target="_blank" rel="noreferrer" className="w-full h-32 sm:h-44 p-3 flex items-center gap-2 text-xs text-white bg-slate-900 hover:bg-slate-800 break-all">
           <ExternalLink className="h-4 w-4 shrink-0" /><span className="line-clamp-4">{v.url}</span>
         </a>
       ) : signed ? (
-        <video controls src={signed} className="w-full h-44 object-contain bg-black" />
+        <video controls src={signed} className="w-full h-32 sm:h-44 object-contain bg-black" />
       ) : (
-        <div className="w-full h-44 bg-muted animate-pulse" />
+        <div className="w-full h-32 sm:h-44 bg-muted animate-pulse" />
       )}
       <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition">
         <Button size="icon" variant="secondary" className="h-7 w-7 shadow" onClick={share} title="Share">
