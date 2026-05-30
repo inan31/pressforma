@@ -1,69 +1,54 @@
+## PressTray fix plan
 
-# Press Tray — Phase 2 & 3
+### Root cause
+1. **Blink হচ্ছে কারণ এটা intentional pulse** — `SheetPreview`-তে সবচেয়ে বড় empty slot-এ `animate-pulse` দেওয়া আছে, তাই marked boxটা blink/flicker দেখাচ্ছে। এটা bug-like feel দিচ্ছে, কিন্তু আসলে highlight logic।
+2. **Fill suggestion এখন single-slot mindset-এ চলছে** — capacity check, no-fit explanation, আর actual fill allocation তিনটাই empty slotগুলোকে আলাদা আলাদা rectangle ধরে। তাই নিচে পরপর দুইটা `5.5 × 5.75` slot থাকলেও সেটা `5.5 × 11.5-ish` merged area হিসেবে ধরা হচ্ছে না।
 
-## Phase 2 — Alternative layout brain
+### What I will implement
+1. **Blink/pulse বন্ধ বা soft করা**
+   - largest empty slot-এর permanent `animate-pulse` তুলে দেব
+   - তার বদলে static highlight বা selected-state highlight রাখব, যাতে slot বোঝা যায় কিন্তু চোখে blink না লাগে
 
-A. **Same-paper rearrangements** — same jobs, ৩-৫টা ভিন্ন arrangement (big-first, small-first, area-desc, qty-desc, forced rotate on/off)। প্রতিটার জন্য: totalSheets, utilizationPct, cost, mini-preview thumbnail।
+2. **Consecutive empty slot merge engine**
+   - নতুন empty-slot normalization step add করব
+   - strict rule-এ merge হবে:
+     - same `x` + same `width` + touching vertically → vertical merge
+     - same `y` + same `height` + touching horizontally → horizontal merge
+   - only exact compatible rectangles merge হবে; L-shape বা blocked area merge হবে না
 
-B. **Better-paper hints** — `buildAlternatives`-কে `fits-all` case-এও কাজ করানো হবে (এখন শুধু unfitted case-এ চলে)।
+3. **Merged slot logic everywhere use করা**
+   - `খালি জায়গা ভরুন` suggestion calculation merged slot দিয়ে চলবে
+   - `কেন বসছে না` explanation merged largest slot দেখে reason দেবে
+   - actual fill placement/allocation-ও merged slot দিয়েই চলবে, যাতে suggestion আর real placement mismatch না হয়
 
-C. **Ranking** — sheets-asc → cost-asc → utilization-desc, top 4।
+4. **Better explanation text**
+   - শুধু “single biggest slot” না বলে merged usable area consider করবে
+   - প্রয়োজন হলে reason আরও specific হবে:
+     - height কম
+     - width কম
+     - merged slot আছে কিন্তু orientation mismatch
+   - উদাহরণ: `উচ্চতা enough, কিন্তু প্রস্থ কম` — এতে user বুঝবে কেন 10×10 item এখনও fit করছে না
 
-D. **UI** — right column-এ "বিকল্প সাজানো" panel:
-   - "X শিট · Y% usage · ৳Z" headline
-   - mini SVG thumbnail (~80×60px)
-   - "এটা প্রয়োগ করুন" button → jobs state re-order
+5. **Tray preview update**
+   - preview-তে merged free area rect visibly consistent থাকবে
+   - dimension badge merged size দেখাবে, যেমন `5.5 × 11.5` instead of দুইটা আলাদা `5.5 × 5.75`
+   - no-fit list আর preview একই geometry use করবে
 
-## Phase 3 — Preview intelligence
+### Technical details
+- **Files to update**
+  - `src/lib/combo/slotFit.ts` — empty-slot merge utility
+  - `src/lib/combo/fillAllocation.ts` — merged-slot based measure + allocation flow
+  - `src/pages/PressTray.tsx` — preview highlight, merged dimension labels, no-fit reasoning
+- **Likely helper**
+  - `mergeAdjacentSlots(slots)` or equivalent utility
+- **Important behavior rule**
+  - stacked slots merge হওয়ার পর যেসব product শুধু height shortage-এর কারণে বাদ পড়ত, সেগুলো fit করা শুরু করবে
+  - কিন্তু width shortage থাকলে fit করবে না; যেমন `10×10` product `5.5 × 11.5` merged slot-এও fit করবে না, কারণ width এখনও `5.5`
 
-E. **Always-visible dimension badge** — বড় slot-এ (~>80px) inline ছোট `W″×H″` badge — hover দরকার নেই।
-
-F. **Largest free area highlight** — সবচেয়ে বড় খালি slot subtle pulse animation দিয়ে highlight।
-
-G. **Per-sheet legend chip** — multi-sheet হলে sheet navigator-এর নিচে "এই শিটে: VCard ×40, Fill ×20" দেখাবে।
-
-## Technical details
-
-### New files
-- `src/lib/combo/layoutVariants.ts` — generates variants via job ordering / rotation permutations, dedupes by sheets+ups signature.
-
-### Edited files
-- `src/lib/combo/alternatives.ts` — extend to emit also when `unfitted.length === 0` (just better-paper suggestions).
-- `src/pages/PressTray.tsx`:
-  - New `LayoutVariants` panel (right column, below stats)
-  - `MiniSheetPreview` sub-component (small colored rects, no labels)
-  - Apply handler re-orders `jobs` state
-  - `SheetPreview`: inline dim badge on big slots, pulse on largest slot, per-sheet legend
-
-### Variant algorithm
-```
-strategies = [
-  jobs as-is,
-  sort by pieceW*pieceH desc,
-  sort by qty desc,
-  sort by max(pieceW,pieceH) desc,
-  forced rotate=true,
-  forced rotate=false,
-]
-for each: run calcCombo
-key = `${totalSheets}|${perJob.map(p=>`${p.job.id}:${p.upsPerSheet}`).join(',')}`
-dedupe by key, keep top 4 by sheets asc + util desc
-```
-Skip variants identical to current. Cost via existing `compareCost`.
-
-### Largest-slot highlight
-```
-const largest = visibleSlots.reduce((b,s) => s.w*s.h > b.w*b.h ? s : b, visibleSlots[0]);
-// add subtle CSS animation on that <rect>
-```
-
-## Expected result
-
-- "বিকল্প সাজানো" panel right column-এ — one-click apply
-- বড় খালি slot-এ dimension সবসময় দেখাবে
-- Largest free area pulse-এ highlight হবে (press operator চোখে পড়বে)
-- Multi-sheet হলে per-sheet legend chip দেখাবে
-- কোনো regression নেই, build clean, browser-এ verify
-
-## Not in this phase
-- Job-chip cleanup (Phase 4) আর full QA loop (Phase 5) পরের turn-এ।
+### Validation
+আমি implement করার পর এই cases verify করব:
+1. marked largest slot আর blink করবে না
+2. নিচের দুইটা `5.5 × 5.75` slot merged হয়ে suggestion engine-এ usable হবে
+3. merged area fit হলে product suggestion-এ আসবে এবং click করলে actual placementও হবে
+4. merged area fit না হলে reason correct দেখাবে (width vs height)
+5. preview, suggestion panel, আর no-fit explanation — তিনটাতে same numbers থাকবে

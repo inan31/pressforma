@@ -1,7 +1,7 @@
 import type { ComboJob } from "./index";
 import type { Placement } from "./nesting";
 import type { EmptySlot } from "./slotFit";
-import { countFitInSlots } from "./slotFit";
+import { countFitInSlots, mergeAdjacentSlots } from "./slotFit";
 
 type WorkingSlot = EmptySlot & { slotId: string };
 
@@ -148,7 +148,7 @@ export function measureFillCapacity(
   kerf = 0
 ) {
   const perSheetCapacities = remainingSlotsBySheet.map((slots) =>
-    countFitInSlots(slots, job.pieceW, job.pieceH, job.bleed ?? 0.125, kerf)
+    countFitInSlots(mergeAdjacentSlots(slots), job.pieceW, job.pieceH, job.bleed ?? 0.125, kerf)
   );
   const totalFits = perSheetCapacities.reduce((sum, value) => sum + value, 0);
   const sheetsUsed = perSheetCapacities.filter((value) => value > 0).length;
@@ -178,7 +178,7 @@ export function allocateFillJobs(params: {
   const { baseSlots, totalSheets, jobs, kerf = 0 } = params;
 
   const workingSlotsBySheet: WorkingSlot[][] = Array.from({ length: totalSheets }, (_, sheetIdx) =>
-    baseSlots.map((slot, slotIdx) => ({ ...slot, slotId: `s${sheetIdx}-${slotIdx}` }))
+    mergeAdjacentSlots(baseSlots).map((slot, slotIdx) => ({ ...slot, slotId: `s${sheetIdx}-${slotIdx}` }))
   );
 
   const allocations: FillJobAllocation[] = [];
