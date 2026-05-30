@@ -1,40 +1,42 @@
 # Plan
 
 ## What I’ll fix
-1. Update the Press Tray sheet preview so the blank white areas inside the sheet are rendered as intentional leftover slots, not as broken/cut-off space.
-2. Improve the preview container sizing/scroll behavior so the full sheet stays understandable when content changes.
-3. Add route scroll reset so moving between pages doesn’t preserve a bad previous scroll position.
+1. Make the Press Tray preview use the actual packed sheet size from the engine, not just the selected paper label.
+2. Correct the right-side hidden/clipped area so the full packed layout is visible.
+3. Recheck leftover-slot rendering and per-job visual counts against the actual packed sheet.
 
 ## Changes
 
-### 1. Render internal leftover slots in the sheet preview
+### 1. Use actual packed sheet dimensions in `SheetPreview`
 In `src/pages/PressTray.tsx`:
-- Use `result.strips` from the guillotine layout, not only `placements`.
-- For each strip, calculate the unused right-side area and draw it as a subtle dashed/shaded rectangle.
-- Keep the existing bottom empty-band hint, but separate it from these internal strip leftovers.
-- Only show helper text when there is enough visual space; otherwise show the shaded box only.
+- Stop using `sheet.w` / `sheet.h` as the drawing canvas size inside `SheetPreview`.
+- Use `currentSheet.stockW` and `currentSheet.stockH` (or `result.chosenStock`) for:
+  - SVG width/height
+  - zoom scale calculation
+  - gripper band sizing
+  - empty-band / leftover-slot calculations
+  - top dimension label
+- Keep the selected paper dropdown label unchanged, but make the visual preview follow the real chosen orientation.
 
-### 2. Fix preview container UX so it stops feeling stuck
+### 2. Fix clipping on the right side of the preview
 In `src/pages/PressTray.tsx`:
-- Refine the preview wrapper height rules so the SVG has enough visible space when jobs are added.
-- Keep overflow available for zoomed sheets, but prevent the container from visually “trapping” the layout.
-- Align the preview from the top and ensure the current sheet remains fully legible at default zoom.
+- Recalculate all preview overlays from the same actual sheet dimensions so nothing is drawn outside the SVG.
+- Ensure strip leftover rectangles and placements share one coordinate space.
+- Keep the preview container scrollable for zoom, but remove the false “stuck” feeling caused by off-canvas rendering.
 
-### 3. Reset page scroll on route changes
-Add a small `ScrollToTop` component and mount it under the router in `src/App.tsx`.
-- This prevents carrying over old scroll positions between routes.
-- It removes the “next part/page is stuck below” feeling when navigating back to `/tray`.
+### 3. Validate the visual data shown in the preview
+In `src/pages/PressTray.tsx`:
+- Confirm the `upsPerSheet` values shown below the preview match what is visually possible on the displayed sheet.
+- Keep only one label per job if needed, but make sure the visible layout no longer hides part of the packed result.
+- Recheck the dashed leftover-slot layer after the coordinate fix so internal blank areas appear in the correct location.
 
 ## Technical details
-- Files to change:
-  - `src/pages/PressTray.tsx`
-  - `src/App.tsx`
-  - new `src/components/ScrollToTop.tsx`
+- File to update: `src/pages/PressTray.tsx`
 - No backend or database changes.
-- No change to sheet count or combo/tray business logic.
-- No change to fill-empty-space calculation; only the preview and page scroll UX are being corrected.
+- No change to pricing, combo logic, sheet count logic, or tray rules.
+- This is a preview/rendering fix only: the main target is the mismatch between selected paper dimensions and the engine’s actual packed stock orientation.
 
 ## Expected outcome
-- The white right-side gaps inside the sheet will appear as valid leftover space.
-- The preview will no longer look cut off when combinations like the screenshot are added.
-- Returning to the page or switching routes won’t preserve a confusing scroll position.
+- The right side of the sheet will stop disappearing.
+- The full packed layout will be visible instead of looking cut off.
+- The preview will match the real packing result and feel stable for users.
