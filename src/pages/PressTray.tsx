@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
 import { compareCost } from "@/lib/combo/suggest";
 import { buildAlternatives, type Alternative } from "@/lib/combo/alternatives";
+import { buildLayoutVariants, type LayoutVariant } from "@/lib/combo/layoutVariants";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
@@ -204,10 +205,26 @@ export default function PressTray() {
     });
   }, [result, baseJobs, sheet?.id, papers, rates, paperKey]);
 
+  const variants = useMemo<LayoutVariant[]>(() => {
+    if (!result || !sheet || baseJobs.length === 0 || result.unfitted.length > 0) return [];
+    return buildLayoutVariants({
+      jobs: baseJobs,
+      sheetW: sheet.w,
+      sheetH: sheet.h,
+      sheetId: sheet.id,
+      sheetLabel: sheet.label,
+      gripper,
+      rates,
+      paperKey,
+      maxVariants: 4,
+    });
+  }, [result, baseJobs, sheet?.id, sheet?.w, sheet?.h, sheet?.label, rates, paperKey]);
+
   const advice = useMemo(
     () => buildAdvice({ jobs, result, fills: adviceFills, compare, bn }),
     [jobs, result, adviceFills, compare, bn]
   );
+
 
   // ----- actions -----
   function addPreset(presetId: string) {
@@ -277,6 +294,25 @@ export default function PressTray() {
       j.id === alt.jobId ? { ...j, pieceW: alt.newW, pieceH: alt.newH } : j
     ));
   }
+
+  function applyVariant(v: LayoutVariant) {
+    // Re-order base jobs to match variant; preserve fill jobs at end.
+    setJobs((prev) => {
+      const fills = prev.filter((j) => j.fillMode === "partial");
+      const baseMap = new Map(prev.filter((j) => j.fillMode !== "partial").map((j) => [j.id, j]));
+      const reordered: TrayJob[] = [];
+      for (const vj of v.jobs) {
+        const original = baseMap.get(vj.id);
+        if (original) reordered.push({ ...original, rotate: vj.rotate });
+      }
+      // append any base jobs that weren't in the variant (shouldn't normally happen)
+      for (const [, j] of baseMap) {
+        if (!v.jobs.find((vj) => vj.id === j.id)) reordered.push(j);
+      }
+      return [...reordered, ...fills];
+    });
+  }
+
 
   return (
     <div className={cn("min-h-[calc(100dvh-4rem)]", bn && "font-bn")}>
@@ -620,6 +656,60 @@ export default function PressTray() {
             </div>
           )}
 
+          {/* Layout variants — same paper, different arrangements */}
+          {variants.length > 0 && (
+            <div className="rounded-xl border-2 border-accent/40 bg-accent/5 p-3 space-y-2">
+              <h3 className="text-xs font-semibold text-accent uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                {bn ? "বিকল্প সাজানো" : "Other arrangements"}
+                <span className="text-[10px] font-normal text-muted-foreground normal-case">
+                  ({bn ? `${variants.length} টি` : variants.length})
+                </span>
+              </h3>
+              <div className="space-y-1.5">
+                {variants.map((v) => {
+                  const cur = result!;
+                  const sheetDiff = v.result.totalSheets - cur.totalSheets;
+                  const better = sheetDiff < 0 || (sheetDiff === 0 && v.result.utilizationPct > cur.utilizationPct);
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => applyVariant(v)}
+                      className="w-full text-left rounded-md border border-border bg-background hover:border-accent hover:bg-accent/5 transition p-2 flex items-center gap-2.5"
+                    >
+                      <MiniSheetPreview variant={v} />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold truncate">
+                          {bn ? v.labelBn : v.label}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
+                          {v.result.totalSheets} {bn ? "শিট" : "sh"}
+                          {" · "}
+                          {v.result.utilizationPct.toFixed(0)}%
+                          {v.cost > 0 && (
+                            <> {" · "} ৳{Math.round(v.cost).toLocaleString()}</>
+                          )}
+                        </div>
+                      </div>
+                      {better && (
+                        <span className="shrink-0 text-[10px] font-semibold text-success bg-success/10 px-1.5 py-0.5 rounded">
+                          {bn ? "ভাল" : "better"}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                {bn
+                  ? "ক্লিক করলে শিটে সেইভাবে সাজানো হবে — কোনো পণ্য মুছবে না।"
+                  : "Click to apply — products stay, only the order/rotation changes."}
+              </p>
+            </div>
+          )}
+
+
+
           {/* Fill empty space — only when nothing is unfitted */}
           {result && result.unfitted.length === 0 && (fills.length > 0 || noFits.length > 0) && (
             <div className="rounded-lg border border-border bg-surface/40 p-3">
@@ -925,64 +1015,76 @@ function SheetPreview({
           <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
           <text x={vw / 2} y={Math.max(8, gripper * scale * 0.7)} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
 
-          {visibleSlots.map((slot, i) => {
-            const slotW = slot.w * scale;
-            const slotH = slot.h * scale;
-            const slotId = `${slot.kind}-${i}`;
-            const isSelected = selectedSlot === slotId;
-            const dimText = slotLabel(slot.w, slot.h);
-            const showSlotHint = slotW > 58 && slotH > 24;
-            return (
-              <g
-                key={`remaining-slot-${i}`}
-                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
-                style={{ cursor: "pointer" }}
-              >
-                <rect
-                  x={slot.x * scale}
-                  y={slot.y * scale}
-                  width={slotW}
-                  height={slotH}
-                  fill="hsl(var(--muted-foreground))"
-                  fillOpacity={isSelected ? 0.18 : 0.08}
-                  stroke="hsl(var(--muted-foreground))"
-                  strokeOpacity={isSelected ? 0.85 : 0.45}
-                  strokeDasharray="6 4"
-                  strokeWidth={isSelected ? 1.5 : 1}
-                >
-                  <title>{`${slot.kind === "band" ? (bn ? "খালি জায়গা" : "Empty space") : (bn ? "খালি স্লট" : "Open slot")} — ${dimText}`}</title>
-                </rect>
-                {(showSlotHint || isSelected) && (
-                  <text
-                    x={(slot.x + slot.w / 2) * scale}
-                    y={(slot.y + slot.h / 2) * scale - (isSelected ? 4 : 0)}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fill="hsl(var(--muted-foreground))"
-                    fontStyle="italic"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {slot.kind === "band"
-                      ? (bn ? "খালি জায়গা" : "Empty space")
-                      : (bn ? "খালি স্লট" : "Open slot")}
-                  </text>
-                )}
-                {isSelected && (
-                  <text
-                    x={(slot.x + slot.w / 2) * scale}
-                    y={(slot.y + slot.h / 2) * scale + 10}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fontWeight={600}
-                    fill="hsl(var(--foreground))"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {dimText}
-                  </text>
-                )}
-              </g>
+          {(() => {
+            const largestIdx = visibleSlots.reduce(
+              (bi, s, i) => (s.w * s.h > visibleSlots[bi].w * visibleSlots[bi].h ? i : bi),
+              0
             );
-          })}
+            return visibleSlots.map((slot, i) => {
+              const slotW = slot.w * scale;
+              const slotH = slot.h * scale;
+              const slotId = `${slot.kind}-${i}`;
+              const isSelected = selectedSlot === slotId;
+              const dimText = slotLabel(slot.w, slot.h);
+              const isLargest = i === largestIdx && visibleSlots.length > 0 && slot.w * slot.h > 4;
+              const showDim = slotW > 70 && slotH > 22;
+              const showKindLabel = slotW > 90 && slotH > 44;
+              return (
+                <g
+                  key={`remaining-slot-${i}`}
+                  onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
+                  style={{ cursor: "pointer" }}
+                >
+                  <rect
+                    x={slot.x * scale}
+                    y={slot.y * scale}
+                    width={slotW}
+                    height={slotH}
+                    fill={isLargest ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))"}
+                    fillOpacity={isSelected ? 0.22 : isLargest ? 0.14 : 0.08}
+                    stroke={isLargest ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))"}
+                    strokeOpacity={isSelected ? 0.9 : isLargest ? 0.75 : 0.45}
+                    strokeDasharray="6 4"
+                    strokeWidth={isSelected || isLargest ? 1.5 : 1}
+                    className={isLargest ? "animate-pulse" : undefined}
+                  >
+                    <title>
+                      {`${slot.kind === "band" ? (bn ? "খালি জায়গা" : "Empty space") : (bn ? "খালি স্লট" : "Open slot")} — ${dimText}${isLargest ? (bn ? " (সবচেয়ে বড়)" : " (largest)") : ""}`}
+                    </title>
+                  </rect>
+                  {showKindLabel && (
+                    <text
+                      x={(slot.x + slot.w / 2) * scale}
+                      y={(slot.y + slot.h / 2) * scale - 6}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fill="hsl(var(--muted-foreground))"
+                      fontStyle="italic"
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {slot.kind === "band"
+                        ? (bn ? "খালি জায়গা" : "Empty space")
+                        : (bn ? "খালি স্লট" : "Open slot")}
+                    </text>
+                  )}
+                  {showDim && (
+                    <text
+                      x={(slot.x + slot.w / 2) * scale}
+                      y={(slot.y + slot.h / 2) * scale + (showKindLabel ? 8 : 4)}
+                      textAnchor="middle"
+                      fontSize={11}
+                      fontWeight={600}
+                      fill={isLargest ? "hsl(var(--accent))" : "hsl(var(--foreground))"}
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {dimText}
+                    </text>
+                  )}
+                </g>
+              );
+            });
+          })()}
+
           {mergedPlacements.map((p, i) => {
             const job = result.perJob.find((pj) => pj.job.id === p.jobId);
             const fillJob = fillJobMap.get(p.jobId);
@@ -1028,11 +1130,47 @@ function SheetPreview({
           })}
         </svg>
       </div>
+
+      {/* Per-sheet legend — show what's on the currently viewed sheet */}
+      {result.totalSheets > 1 && mergedPlacements.length > 0 && (() => {
+        const counts = new Map<string, { name: string; color: string; count: number }>();
+        for (const p of mergedPlacements) {
+          const job = result.perJob.find((pj) => pj.job.id === p.jobId);
+          const fillJob = fillJobMap.get(p.jobId);
+          const name = job?.job.name ?? fillJob?.job.name ?? p.jobId;
+          const color = job?.job.color ?? fillJob?.job.color ?? "#7c3aed";
+          const ex = counts.get(p.jobId);
+          if (ex) ex.count += 1;
+          else counts.set(p.jobId, { name, color, count: 1 });
+        }
+        return (
+          <div className="w-full flex flex-wrap gap-1.5 justify-center">
+            <span className="text-[10px] text-muted-foreground">
+              {bn ? "এই শিটে:" : "On this sheet:"}
+            </span>
+            {Array.from(counts.values()).map((c, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 text-[10px] font-mono tabular-nums rounded border px-1.5 py-0.5"
+                style={{ borderColor: c.color, color: c.color, backgroundColor: `${c.color}14` }}
+              >
+                <span
+                  className="inline-block w-1.5 h-1.5 rounded-sm"
+                  style={{ backgroundColor: c.color }}
+                />
+                {c.name} ×{c.count}
+              </span>
+            ))}
+          </div>
+        );
+      })()}
+
       <p className="text-[10px] text-muted-foreground italic text-center">
-        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · খালি স্লটে হোভার বা ক্লিক করলে সাইজ দেখাবে"
-            : "Tip: Ctrl + scroll or pinch to zoom · hover or tap any empty slot to see its size"}
+        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · সবচেয়ে বড় খালি জায়গা হাইলাইট করা · ক্লিকে আরো তথ্য"
+            : "Tip: Ctrl + scroll or pinch to zoom · largest free area is highlighted · click any slot for more"}
       </p>
     </div>
+
   );
 }
 
@@ -1071,3 +1209,40 @@ function CustomAdd({ onAdd, bn }: { onAdd: (w: number, h: number, qty: number) =
     </div>
   );
 }
+
+function MiniSheetPreview({ variant }: { variant: LayoutVariant }) {
+  const sheet = variant.result.sheets[0];
+  if (!sheet) return <div className="w-[88px] h-[60px] rounded border border-border bg-muted/40 shrink-0" />;
+  const W = sheet.stockW || variant.result.chosenStock.w;
+  const H = sheet.stockH || variant.result.chosenStock.h;
+  const vw = 88, vh = 60;
+  const scale = Math.min(vw / W, vh / H);
+  const w = W * scale, h = H * scale;
+  return (
+    <svg
+      width={w}
+      height={h}
+      className="shrink-0 rounded border border-border bg-white"
+      aria-hidden
+    >
+      {sheet.placements.map((p, i) => {
+        const job = variant.result.perJob.find((pj) => pj.job.id === p.jobId);
+        const color = job?.job.color ?? "#7c3aed";
+        return (
+          <rect
+            key={i}
+            x={p.x * scale}
+            y={p.y * scale}
+            width={Math.max(0.5, p.w * scale)}
+            height={Math.max(0.5, p.h * scale)}
+            fill={color}
+            fillOpacity={0.28}
+            stroke={color}
+            strokeWidth={0.4}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
