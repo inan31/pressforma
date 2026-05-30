@@ -1,112 +1,48 @@
+## কী করব
 
-# Sun Press — এক পেজের Drag & Drop Tray
+আগের সব কিছু ফিরিয়ে আনব। শুধু **Brain + Combo** একসাথে করব। **Sun Press Tray** ও থাকবে আলাদা পেজ হিসেবে।
 
-ভাই, লক্ষ্য একটাই: **একটা শিশুও যেন চালাতে পারে**। Backend শক্তিশালী থাকবে (guillotine engine + costing), কিন্তু সামনে শুধু একটা ট্রে — বাঁ দিকে product, ডানে কাগজ, মাঝে drag করে ফেলে দিলেই দাম।
+## পরিবর্তন
 
----
+### 1. Routing (`src/App.tsx`)
+- `/` → **Home** (আগের সুন্দর homepage ফিরবে)
+- `/tray` → **PressTray** (নতুন simple drag-drop পেজ থাকবে)
+- `/brain` → **Brain** (merged Brain+Combo — default tab: Brain)
+- `/combo` → **Brain** (same page, query `?tab=combo`)
+- `/calculator`, `/spine`, `/forma`, `/wastage`, `/cost`, `/quotation`, `/about`, `/settings` → সব আগের মতো ফিরবে
 
-## ১. Route consolidation
+### 2. Navbar (`src/components/layout/Layout.tsx`)
+আগের পুরো nav ফিরিয়ে আনব — Home, Calculator, Brain, Spine, Forma, Wastage, Cost, Quotation, About, Settings। সাথে নতুন **"Press Tray"** link যোগ করব (highlight সহ)।
 
-- `/` → নতুন **Press Tray** (এটাই হবে main app)
-- `/brain`, `/combo`, `/calculator` → সবগুলো `/` এ redirect
-- Navbar থেকে "Brain", "Combo", "Calculator" link মুছে যাবে। শুধু থাকবে: **হোম, কোটেশন, সেটিংস**
-- কোনো "Advanced" tab না — যা দরকার সব main screen এ visible
+Mobile bottom nav ও আগের মতো — Home, Calculator, Quotation, More (drawer-এ বাকি সব + Press Tray)।
 
-পুরোনো page file গুলো (Brain.tsx, Combo.tsx, Calculator.tsx) delete হবে না — শুধু routing থেকে বাদ। পরে দরকার হলে রাখা থাকবে।
+### 3. Homepage (`src/pages/Home.tsx`)
+আগের hero + Press Brain flagship card + 7 feature cards অপরিবর্তিত থাকবে। শুধু উপরে একটা নতুন **"Press Tray (Beta)"** card যোগ করব যাতে user চাইলে simple version এ যেতে পারে।
 
----
+### 4. Brain + Combo Merge (`src/pages/Brain.tsx`)
+Brain page-এ উপরে দুটো tab বসাব:
+- **Tab 1: "Brain" (Single Job Decision)** — আগের Brain content (8 scenarios, batch suggestion, pending tray)
+- **Tab 2: "Combo (Multi-Job Nesting)"** — আগের Combo page content (guillotine nesting, multi-job)
 
-## ২. নতুন পেজ — `src/pages/PressTray.tsx`
+URL: `/brain?tab=combo` দিয়ে directly Combo tab খুলবে। `/combo` route same page-এ ?tab=combo দিয়ে redirect হবে।
 
-পুরো screen ৩ ভাগে:
+পুরোনো `src/pages/Combo.tsx` থেকে content টা Brain page-এর Combo tab-এ embed হিসেবে আনব (component এ refactor)। `Combo.tsx` file delete হবে না — শুধু Brain থেকে import হবে।
 
-```text
-┌──────────────┬───────────────────────────────┬──────────────┐
-│  বাঁ পাশ      │       মাঝখান (Sheet)          │  ডান পাশ      │
-│              │                               │              │
-│ পণ্য বাছুন    │   ┌───────────────────┐       │  হিসাব         │
-│              │   │                   │       │              │
-│ □ ভিজিটিং    │   │   23 × 36 কাগজ    │       │  শিট: ১২৩    │
-│   কার্ড       │   │  (drag here)      │       │  সাশ্রয়: ৩২%  │
-│ □ ক্যাশ মেমো  │   │                   │       │              │
-│ □ প্যাড       │   │ [card][card][...] │       │  মোট: ৳৫৪০০  │
-│ □ লেটারহেড    │   │                   │       │              │
-│ □ স্টিকার     │   └───────────────────┘       │  💡 মতামত:    │
-│ □ কাস্টম      │                               │  "মেমো-র     │
-│              │   কাগজ: [23×36 ▼]  মেশিন:[▼]  │   পাশে কার্ড  │
-│              │                               │   ঢুকালে আরো  │
-│              │   কাটিং নির্দেশনা ↓            │   ১৫% বাঁচবে"│
-│              │   ১) y=১১ এ কাটুন              │              │
-│              │   ২) উপরের স্ট্রিপে x=৮.৫...    │              │
-└──────────────┴───────────────────────────────┴──────────────┘
-```
+### 5. PressTray অপরিবর্তিত
+`src/pages/PressTray.tsx` যেমন আছে তেমন থাকবে। শুধু route `/tray` এ সরিয়ে দিব।
 
-### বাঁ পাশ — Product Library
+## Files
 
-- ৭টা ready preset card: ভিজিটিং কার্ড (3.5×2), ক্যাশ মেমো (5.5×8.5), প্রেসক্রিপশন প্যাড (5.5×8.5), লেটারহেড (8.5×11), মানি রিসিট (4×6), স্টিকার (custom), **+ কাস্টম সাইজ**
-- প্রতিটা card draggable। Tap/click করলেও মাঝখানে চলে যাবে (mobile-friendly fallback)
-- প্রতিটায় শুধু একটা input: **কতগুলো লাগবে?** (qty)
+**Edit:**
+- `src/App.tsx` — সব route ফিরিয়ে আনব, `/tray` যোগ করব
+- `src/components/layout/Layout.tsx` — পুরো nav ফিরিয়ে আনব
+- `src/pages/Home.tsx` — উপরে Press Tray card যোগ করব
+- `src/pages/Brain.tsx` — Tabs wrapper যোগ করব (Brain | Combo)
+- `src/pages/Combo.tsx` — content টা export করার মতো করে refactor (যাতে Brain page-এ embed করা যায়)
 
-### মাঝখান — Live Sheet Canvas
+**No delete:** কোনো ফাইল delete হবে না।
 
-- উপরে ২টা dropdown: কাগজ সাইজ (23×36, 22×34, 20×30…), মেশিন (SORD/SORM/Heidelberg)
-- কাগজের SVG preview — drag করে product ফেললে guillotine engine সাথে সাথে strip-by-strip বসিয়ে দেবে
-- প্রতিটা placed card-এ ছোট ×: সরিয়ে দেওয়া যাবে; qty change করলে instant re-layout
-- নিচে collapsible "কাটিং নির্দেশনা" — operator-friendly বাংলা step list
-
-### ডান পাশ — Smart Verdict Panel
-
-৪টা বড় number, কোনো term না:
-
-```text
-📄 শিট লাগবে:        ১২৩ টা
-✂️ কাটিং স্ট্রিপ:     ৪ টা
-💰 সাশ্রয়:           ৩২%  (আলাদা ছাপলে ১৮০ শিট লাগত)
-💵 মোট খরচ:          ৳৫,৪০০
-```
-
-নিচে **রুল-বেস্ড মতামত box** (AI না, simple if-else বাংলায়):
-
-- **ভালো হলে:** "চমৎকার! এই combination-এ ৩২% কাগজ বাঁচছে।"
-- **আরো সুযোগ থাকলে:** "মেমো-র পাশে আরো ৫০০ ভিজিটিং কার্ড ঢুকালে আরো ১৫% বাঁচবে।" (engine খালি জায়গা detect করে suggest করবে)
-- **বেশি দিলে:** "এক শিটে আর জায়গা নাই। ভিজিটিং কার্ড qty ৫০০ কমান, অথবা ২ শিট লাগবে।"
-- **Grain conflict / fits না:** "প্যাড-টা এই কাগজে fits করছে না। বড় কাগজ (23×36) ব্যবহার করুন।"
-
-সবার নিচে **[কোটেশন বানান →]** button — `/quotation` এ চলে যাবে current setup নিয়ে।
-
----
-
-## ৩. নতুন ফাইল ও পরিবর্তন
-
-| File | কী হবে |
-|------|--------|
-| `src/pages/PressTray.tsx` | **নতুন** — পুরো single-page UI |
-| `src/components/tray/ProductLibrary.tsx` | **নতুন** — বাঁ পাশের draggable card list |
-| `src/components/tray/SheetCanvas.tsx` | **নতুন** — মাঝখানের drop zone + SVG preview |
-| `src/components/tray/VerdictPanel.tsx` | **নতুন** — ডান পাশের number + advice |
-| `src/lib/combo/advisor.ts` | **নতুন** — rule-based বাংলা মতামত generator (engine output → বাক্য) |
-| `src/lib/combo/presets.ts` | **নতুন** — ৭টা product preset |
-| `src/App.tsx` | `/`, `/brain`, `/combo`, `/calculator` সব PressTray-এ |
-| `src/components/layout/Layout.tsx` | Navbar থেকে Brain/Combo/Calculator link বাদ |
-
-**Backend (guillotine.ts, cutSequence.ts, nesting.ts, index.ts) অপরিবর্তিত** — শুধু UI পরিবর্তন।
-
----
-
-## ৪. Drag-drop technical note (অপশনাল details)
-
-- `@dnd-kit/core` ব্যবহার (lightweight, already React-friendly)। যদি install না থাকে, plain HTML5 drag events দিয়েও হবে — Mobile-এ tap-to-add fallback সর্বদা থাকবে।
-- State: একটাই `placedJobs: ComboJob[]` array। যেকোনো পরিবর্তনে `calcCombo()` re-run → result তিন panel-এ flow করবে।
-
----
-
-## ৫. Scope-এর বাইরে (এই plan-এ না)
-
-- Foil, emboss, spot UV finishing toggle — পরে quotation page-এ
-- AI integration — দরকার নাই, rule-based যথেষ্ট
-- Settings/rates UI — যেমন আছে তেমন
-- Spine, Forma, Wastage, Cost পেজ — touch করব না
-
----
-
-ভাই, approve করলে আমি এটা build করব। Backend শক্তি একই থাকবে, কিন্তু সামনে শুধু "drag → দাম দেখো
+## Out of scope
+- Brain বা Combo এর internal logic-এ কোনো পরিবর্তন না
+- PressTray-এর কোনো পরিবর্তন না
+- Backend/Supabase কোনো পরিবর্তন না
