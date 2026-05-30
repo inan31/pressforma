@@ -8,15 +8,13 @@ import { ThemeProvider } from "@/lib/theme";
 import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
 import Home from "@/pages/Home";
-import Calculator from "@/pages/Calculator";
+import PressTray from "@/pages/PressTray";
 import Spine from "@/pages/Spine";
 import Forma from "@/pages/Forma";
-import Combo from "@/pages/Combo";
 import Wastage from "@/pages/Wastage";
 import Cost from "@/pages/Cost";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
-import Brain from "@/pages/Brain";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
 
@@ -35,14 +33,15 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
-              <Route path="/" element={<Combo />} />
+              <Route path="/" element={<PressTray />} />
               <Route path="/welcome" element={<Home />} />
-              <Route path="/brain" element={<Brain />} />
+              {/* All legacy calculator routes now go to the unified Press Tray */}
+              <Route path="/brain" element={<PressTray />} />
+              <Route path="/calculator" element={<PressTray />} />
+              <Route path="/combo" element={<PressTray />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/calculator" element={<Calculator />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
-              <Route path="/combo" element={<Combo />} />
               <Route path="/wastage" element={<Wastage />} />
               <Route path="/cost" element={<Cost />} />
               <Route path="/quotation" element={<Quotation />} />

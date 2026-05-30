@@ -44,15 +44,9 @@ function Header() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const nav = [
-    { to: "/", label: t("nav.home") },
-    { to: "/brain", label: bn ? "ব্রেইন" : "Brain", highlight: true },
-    { to: "/calculator", label: t("nav.calculator") },
-    { to: "/spine", label: t("nav.spine") },
-    { to: "/forma", label: t("nav.forma") },
-    { to: "/combo", label: t("nav.combo") },
-    { to: "/wastage", label: t("nav.wastage") },
-    { to: "/cost", label: t("nav.cost") },
+    { to: "/", label: bn ? "হোম" : "Home" },
     { to: "/quotation", label: t("nav.quote") },
+    { to: "/settings", label: bn ? "সেটিংস" : "Settings" },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -102,10 +96,9 @@ function MoreDrawer() {
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const items = [
-    { to: "/brain", label: bn ? "প্রেস ব্রেইন" : "Press Brain", icon: BrainIcon },
+    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: BrainIcon },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
-    { to: "/combo", label: t("nav.combo"), icon: Layers },
     { to: "/wastage", label: t("nav.wastage"), icon: Sparkles },
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
@@ -148,10 +141,10 @@ function MoreDrawer() {
 }
 
 function MobileNav() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const bn = lang === "bn";
   const items = [
-    { to: "/", label: t("nav.home"), icon: Home },
-    { to: "/calculator", label: t("nav.calculator"), icon: CalcIcon },
+    { to: "/", label: bn ? "হোম" : "Home", icon: Home },
     { to: "/cost", label: t("nav.cost"), icon: Wallet },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];
