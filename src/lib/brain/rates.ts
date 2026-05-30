@@ -28,6 +28,13 @@ export type FinishingRates = {
   carrying: number; // flat per job
 };
 
+export type BindingRates = {
+  stitched: number;       // flat per job
+  perfect: number;        // per book
+  spiral: number;         // per book
+  cashmemoBook: number;   // per book
+};
+
 export type Margins = {
   defaultProfitPct: number;
   defaultVatPct: number;
@@ -48,9 +55,17 @@ export type Rates = {
   runWastagePct: number;
   // new — Solution360 parity
   finishing: FinishingRates;
+  bindingRates: BindingRates;
   margins: Margins;
   // BD samity plate-class price list (per plate, BDT) — overrides plate.* bucket when matched
   platePrices: Record<PlateClassId, number>;
+};
+
+export const DEFAULT_BINDING_RATES: BindingRates = {
+  stitched: 200,
+  perfect: 12,
+  spiral: 15,
+  cashmemoBook: 5,
 };
 
 export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
@@ -100,6 +115,7 @@ export const DEFAULT_RATES: Rates = {
   makereadyWastage: 100,
   runWastagePct: 0.03,
   finishing: DEFAULT_FINISHING,
+  bindingRates: DEFAULT_BINDING_RATES,
   margins: DEFAULT_MARGINS,
   platePrices: DEFAULT_PLATE_PRICES,
 };
@@ -119,6 +135,7 @@ export function loadRates(): Rates {
       plate: { ...DEFAULT_RATES.plate, ...(parsed.plate || {}) },
       impression: { ...DEFAULT_RATES.impression, ...(parsed.impression || {}) },
       finishing: { ...DEFAULT_FINISHING, ...(parsed.finishing || {}) },
+      bindingRates: { ...DEFAULT_BINDING_RATES, ...(parsed.bindingRates || {}) },
       margins: { ...DEFAULT_MARGINS, ...(parsed.margins || {}) },
       platePrices: { ...DEFAULT_PLATE_PRICES, ...(parsed.platePrices || {}) },
     };
