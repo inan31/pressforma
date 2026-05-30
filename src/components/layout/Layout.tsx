@@ -45,10 +45,10 @@ function Header() {
   const bn = lang === "bn";
   const nav = [
     { to: "/", label: t("nav.home") },
-    { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray", badge: "NEW" },
+    { to: "/plan", label: bn ? "স্মার্ট প্ল্যানার" : "Smart Planner", badge: "NEW", primary: true },
+    { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray" },
     { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo" },
     { to: "/calculator", label: t("nav.calculator") },
-    { to: "/cost", label: t("nav.cost") },
     { to: "/quotation", label: t("nav.quote") },
   ];
   return (
@@ -72,7 +72,8 @@ function Header() {
               className={({ isActive }) =>
                 cn(
                   "rounded-md px-2.5 py-1.5 text-sm font-medium transition inline-flex items-center gap-1",
-                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  n.primary && !isActive && "text-primary bg-primary/5 ring-1 ring-primary/30 hover:bg-primary/10",
+                  isActive ? "text-primary bg-primary/10" : !n.primary && "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )
               }
             >
@@ -150,7 +151,7 @@ function MobileNav() {
   const bn = lang === "bn";
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
-    { to: "/calculator", label: t("nav.calculator"), icon: CalcIcon },
+    { to: "/plan", label: bn ? "প্ল্যান" : "Plan", icon: Sparkles, primary: true },
     { to: "/brain", label: bn ? "ব্রেইন" : "Brain", icon: BrainIcon },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];
@@ -165,11 +166,12 @@ function MobileNav() {
             className={({ isActive }) =>
               cn(
                 "flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition",
-                isActive ? "text-primary" : "text-muted-foreground"
+                it.primary && !isActive && "text-primary",
+                isActive ? "text-primary" : !it.primary && "text-muted-foreground"
               )
             }
           >
-            <it.icon className="h-[18px] w-[18px]" />
+            <it.icon className={cn("h-[18px] w-[18px]", it.primary && "drop-shadow-[0_0_6px_hsl(var(--primary)/0.6)]")} />
             {it.label}
           </NavLink>
         ))}
