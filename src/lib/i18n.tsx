@@ -11,6 +11,8 @@ type Ctx = {
 const dict: Record<string, { en: string; bn: string }> = {
   "nav.home": { en: "Home", bn: "হোম" },
   "nav.calculator": { en: "Calculator", bn: "ক্যালকুলেটর" },
+  "nav.spine": { en: "Spine", bn: "স্পেইন" },
+  "nav.forma": { en: "Forma", bn: "ফর্মা" },
   "nav.about": { en: "About", bn: "পরিচিতি" },
   "nav.menu": { en: "Menu", bn: "মেনু" },
 

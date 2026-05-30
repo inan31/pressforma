@@ -1,39 +1,79 @@
-## Phase 1 Finish (remaining ~20%)
+## Phase 2 — Spine Calculator + Forma Generator
 
-বর্তমান অবস্থা: Calculator, imposition engine, SVG visualizer, Job Card PDF — সব কাজ করছে। শেষ ১-২টা গ্যাপ পূরণ করে Phase 1 ক্লোজ করব, তারপর Phase 2 শুরু।
+দুইটা নতুন টুল যোগ হবে main nav এ। কোনো DB, কোনো login — সব client-side।
 
-### কাজের তালিকা
+### A) Spine Calculator (`/spine`)
 
-**1. Layout PDF আলাদা করা**
-- এখন "Download Layout" আর "Download Job Card" দুইটাই একই PDF ফেরত দিচ্ছে।
-- `downloadLayoutPDF()` যোগ — landscape A4, পুরো পেজজুড়ে বড় SVG-style layout (pieces + gripper + dimension labels + ruler ticks), নিচে এক লাইন summary।
-- `downloadJobCardPDF()` শুধু portrait A4 spec sheet — কোনো diagram নয়, শুধু টেবিল।
+বাংলাদেশী বইয়ের জন্য exact spine width বের করার tool।
 
-**2. Calculator UX পলিশ**
-- ভুল ইনপুট (cut > sheet, qty ≤ 0, gripper > sheetH) এ inline error message।
-- "Reset" button যোগ।
-- Result panel এ একটা ছোট "Sheet utilization" bar (used area / plate area)।
-- Mobile এ input panel collapsible — calculate এর পর result আগে স্ক্রল হবে।
+**ইনপুট:**
+- Page count (text pages, ভিতরের কাগজ)
+- Inner paper type + GSM (offset 70/80/100, art paper 100/115/128, newsprint 45/55)
+- Cover paper GSM (300/350 art card, etc.)
+- Binding type: Perfect bind / Saddle stitch / Hardcover (case bind)
+- Safety margin (default 1mm)
 
-**3. Home পেজ ছোট আপডেট**
-- ৩টা feature card এ "Phase 2/3 এ আসছে" badge সঠিকভাবে দেখানো।
-- নিচে একটা "How it works" ৩-স্টেপ section (Input → Calculate → Download)।
-- Footer-এ contact (+8801349241386) + © PressForma।
+**ফর্মুলা (বাংলাদেশ standard):**
+- Perfect bind: `spine_mm = (pages / 2) × (gsm × 0.0013) + safety` — adjusted per paper (bulk factor: offset 1.3, newsprint 1.5, art paper 0.9, art card 1.1)
+- Saddle stitch: `(pages / 4) × paper_thickness` — much thinner
+- Hardcover: perfect bind + 3mm board
 
-**4. /login সহ পুরোনো routes পরিষ্কার**
-- ব্যবহারকারী এখন `/login` এ — সেটা NotFound এ যাচ্ছে। NotFound এ একটা "Go to Calculator" CTA যোগ যাতে stuck না হয়।
-- পুরোনো `index.html` meta tags (Sun Printing brand) → PressForma এ আপডেট, OG image সরানো।
+**আউটপুট:**
+- Spine width (mm + inch)
+- Cover total width: `front + spine + back + bleed`
+- Visual diagram: front | spine | back with measurements
+- Full cover layout dimension (for designer)
+- Download PDF (cover dieline showing fold lines)
 
-**5. QA পাস**
-- বিভিন্ন input combination test: visiting card 1000, medicine box 500, custom sheet, very large piece (waste warning), unit=cm।
-- Bilingual toggle (BN/EN) সব জায়গায় ঠিকভাবে render হচ্ছে কিনা।
-- Mobile viewport (375px) এ overflow নাই কিনা।
-- PDF দুইটাই খুলে দেখা — text clipping, alignment।
+### B) Forma Generator (`/forma`)
 
-### ডেলিভারেবল
-- দুইটা আলাদা PDF (Layout landscape + Job Card portrait)
-- পরিষ্কার validation + reset
-- পুরোপুরি PressForma-branded shell
-- Phase 1 closed ✅ → Phase 2 (Spine Calculator) এর জন্য আপনার approval চাইব
+৪+৪ জুরি পিন, ৮-পেজ B2B, ৮+৮ জুরি, ১৬-পেজ B2B — page pairing automatic।
 
-কোনো নতুন dependency লাগবে না, কোনো DB migration লাগবে না।
+**ইনপুট:**
+- Total pages (4 / 8 / 16 / 32)
+- Forma type:
+  - **৪+৪ Juri Pin** (4-page, 2 up, saddle stitch ready)
+  - **৮-পেজ B2B** (Back to Back, single sided 8-up)
+  - **৮+৮ Juri** (8-page juri fold, 2-sided)
+  - **১৬-পেজ B2B** (16-page, fold + cut)
+- Page size + sheet size
+- Bleed + gutter
+
+**আউটপুট:**
+- Front side imposition grid with page numbers (1, 16, 13, 4, ...)
+- Back side imposition grid (2, 15, 14, 3, ...)
+- Auto page-pairing algorithm (standard print imposition rules)
+- Fold/cut/gripper marks visualization
+- Download PDF (front + back sheets, A3 landscape)
+
+**Page pairing rules implemented:**
+- 4-page: [4,1] / [2,3]
+- 8-page: [8,1,5,4] / [2,7,6,3]
+- 16-page: standard signature layout (industry standard)
+- Auto-rotation for back-side mirror
+
+### Navigation update
+
+- Header desktop: Home · Calculator · **Spine** · **Forma** · About
+- Mobile bottom nav: 5 items (Home · Calc · Spine · Forma · More)
+- Homepage feature cards আপডেট — Spine + Forma এখন "Live" badge পাবে
+
+### Technical
+
+- নতুন ফাইল:
+  - `src/lib/spine/index.ts` — pure spine calc
+  - `src/lib/forma/index.ts` — pure forma pairing + imposition
+  - `src/pages/Spine.tsx`
+  - `src/pages/Forma.tsx`
+- Reuse: jsPDF, i18n, Field/Layout components
+- নতুন i18n keys: spine.*, forma.*
+- কোনো nouveau dependency নাই
+
+### QA Pass
+
+- Spine: 200 pages 80gsm offset perfect bind → ~10mm cross-check
+- Forma: 8-page B2B page numbers correct order, back-side mirrored
+- BN/EN toggle, mobile responsive
+- PDF visually clean
+
+Phase 2 শেষ হলে Phase 3 (Combo optimization + Smart wastage reduction) এর approval চাইব।
