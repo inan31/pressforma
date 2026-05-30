@@ -17,14 +17,25 @@ import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
 import type { Preset } from "@/lib/combo/presets";
 import { computeEmptySlots, countFitInSlots, type EmptySlot } from "@/lib/combo/slotFit";
+import { allocateFillJobs, measureFillCapacity, type FillJobAllocation } from "@/lib/combo/fillAllocation";
 import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
 import { cn } from "@/lib/utils";
 
-type PresetFill = { preset: Preset; perSheet: number; totalFits: number };
+type PresetFill = {
+  preset: Preset;
+  maxFits: number;
+  perSheetCapacities: number[];
+  sheetsUsed: number;
+  suggestedQty: number;
+  score: number;
+};
 
-type TrayJob = ComboJob;
+type TrayJob = ComboJob & {
+  fillMode?: "base" | "partial";
+  sourcePresetId?: string;
+};
 
 export default function PressTray() {
   const { lang } = useI18n();
@@ -39,6 +50,7 @@ export default function PressTray() {
   const [jobs, setJobs] = useState<TrayJob[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const dragJobRef = useRef<string | null>(null);
+  const [fillDraftQty, setFillDraftQty] = useState<Record<string, number>>({});
 
   const [editingPreset, setEditingPreset] = useState<Preset | null>(null);
   const [presetOpen, setPresetOpen] = useState(false);
@@ -46,45 +58,99 @@ export default function PressTray() {
 
   const sheet = papers.find((p) => p.id === paperId) ?? papers[0];
   const gripper = 0.5;
+  const baseJobs = useMemo(() => jobs.filter((j) => j.fillMode !== "partial"), [jobs]);
+  const fillJobs = useMemo(() => jobs.filter((j) => j.fillMode === "partial"), [jobs]);
 
   // ----- engine -----
   const result: ComboResult | null = useMemo(() => {
-    if (jobs.length === 0 || !sheet) return null;
+    if (baseJobs.length === 0 || !sheet) return null;
     return calcCombo({
       sheetW: sheet.w,
       sheetH: sheet.h,
       gripper,
-      jobs,
+      jobs: baseJobs,
       stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
     });
-  }, [jobs, sheet?.id, sheet?.w, sheet?.h, sheet?.label]);
+  }, [baseJobs, sheet?.id, sheet?.w, sheet?.h, sheet?.label]);
 
   const compare = useMemo(() => {
     if (!result || jobs.length === 0) return null;
     return compareCost({
-      jobs, comboResult: result, rates, paper: paperKey, platesPerJob: 4, gripper,
+      jobs: baseJobs, comboResult: result, rates, paper: paperKey, platesPerJob: 4, gripper,
     });
-  }, [jobs, result, rates, paperKey]);
+  }, [baseJobs, result, rates, paperKey]);
 
-  const emptySlots: EmptySlot[] = useMemo(
+  const baseEmptySlots: EmptySlot[] = useMemo(
     () => (result ? computeEmptySlots(result, gripper) : []),
     [result, gripper]
   );
 
+  const fillAllocation = useMemo(
+    () =>
+      result
+        ? allocateFillJobs({
+            baseSlots: baseEmptySlots,
+            totalSheets: result.totalSheets,
+            jobs: fillJobs,
+          })
+        : null,
+    [result, baseEmptySlots, fillJobs]
+  );
+
+  const remainingSlotsBySheet = useMemo<EmptySlot[][]>(() => {
+    if (!result) return [];
+    if (fillAllocation) return fillAllocation.remainingSlotsBySheet;
+    return Array.from({ length: result.totalSheets }, () => baseEmptySlots.map((slot) => ({ ...slot })));
+  }, [result, fillAllocation, baseEmptySlots]);
+
+  const fillPlacementsBySheet = fillAllocation?.fillPlacementsBySheet ?? [];
+  const fillJobMap = useMemo(
+    () => new Map(fillAllocation?.jobs.map((job) => [job.job.id, job]) ?? []),
+    [fillAllocation]
+  );
+
   const fills = useMemo<PresetFill[]>(() => {
-    if (!result || jobs.length === 0 || result.unfitted.length > 0) return [];
-    if (emptySlots.length === 0) return [];
+    if (!result || baseJobs.length === 0 || result.unfitted.length > 0) return [];
+    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
 
     return presets
       .map<PresetFill | null>((p) => {
-        const perSheet = countFitInSlots(emptySlots, p.pieceW, p.pieceH);
-        if (perSheet <= 0) return null;
-        const totalFits = perSheet * result.totalSheets;
-        return { preset: p, perSheet, totalFits };
+        const job: ComboJob = {
+          id: p.id,
+          name: bn ? p.nameBn : p.nameEn,
+          pieceW: p.pieceW,
+          pieceH: p.pieceH,
+          qty: p.defaultQty,
+          bleed: 0.125,
+          rotate: true,
+          color: p.color,
+        };
+        const capacity = measureFillCapacity(remainingSlotsBySheet, job);
+        if (capacity.totalFits <= 0) return null;
+        return {
+          preset: p,
+          maxFits: capacity.totalFits,
+          perSheetCapacities: capacity.perSheetCapacities,
+          sheetsUsed: capacity.sheetsUsed,
+          suggestedQty: Math.min(p.defaultQty, capacity.totalFits),
+          score: capacity.totalFits * p.pieceW * p.pieceH,
+        };
       })
       .filter((x): x is PresetFill => x !== null)
-      .sort((a, b) => b.totalFits - a.totalFits);
-  }, [result, emptySlots, presets, jobs.length]);
+      .sort((a, b) => b.score - a.score || b.maxFits - a.maxFits || a.sheetsUsed - b.sheetsUsed);
+  }, [result, remainingSlotsBySheet, presets, baseJobs.length, bn]);
+
+  useEffect(() => {
+    setFillDraftQty((prev) => {
+      const next: Record<string, number> = {};
+      for (const fill of fills) {
+        const current = prev[fill.preset.id];
+        const fallback = fill.suggestedQty;
+        next[fill.preset.id] = Math.max(1, Math.min(fill.maxFits, current ?? fallback));
+      }
+      return next;
+    });
+  }, [fills]);
 
   const adviceFills = useMemo(
     () =>
@@ -99,8 +165,8 @@ export default function PressTray() {
           rotate: true,
           color: f.preset.color,
         } as ComboJob,
-        fitsPerSheet: f.perSheet,
-        totalFits: f.totalFits,
+        fitsPerSheet: Math.max(...f.perSheetCapacities, 0),
+        totalFits: f.maxFits,
         coverageOfQty: 0,
       })),
     [fills, bn]
@@ -109,10 +175,10 @@ export default function PressTray() {
   const alternatives: Alternative[] = useMemo(() => {
     if (!result || !sheet) return [];
     if (result.unfitted.length === 0) return [];
-    return buildAlternatives({
-      jobs, currentPaperId: sheet.id, papers, gripper, rates, paperKey,
+      return buildAlternatives({
+      jobs: baseJobs, currentPaperId: sheet.id, papers, gripper, rates, paperKey,
     });
-  }, [result, jobs, sheet?.id, papers, rates, paperKey]);
+  }, [result, baseJobs, sheet?.id, papers, rates, paperKey]);
 
   const advice = useMemo(
     () => buildAdvice({ jobs, result, fills: adviceFills, compare, bn }),
