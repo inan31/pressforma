@@ -35,7 +35,8 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={<Combo />} />
+              <Route path="/welcome" element={<Home />} />
               <Route path="/brain" element={<Brain />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/calculator" element={<Calculator />} />
