@@ -652,7 +652,7 @@ function SheetPreview({
       </div>
 
       <div
-        className="w-full max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
+        className="w-full max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-center justify-center"
         onWheel={handleWheel}
         onTouchStart={() => { pinchRef.current = null; }}
         onTouchMove={handleTouchMove}
