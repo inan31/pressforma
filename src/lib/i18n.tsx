@@ -15,10 +15,13 @@ const dict: Record<string, { en: string; bn: string }> = {
   "nav.forma": { en: "Forma", bn: "ফর্মা" },
   "nav.combo": { en: "Combo", bn: "কম্বো" },
   "nav.wastage": { en: "Wastage", bn: "ওয়েস্টেজ" },
+  "nav.cost": { en: "Cost", bn: "কস্ট" },
+  "nav.quote": { en: "Quote", bn: "কোট" },
   "nav.about": { en: "About", bn: "পরিচিতি" },
   "nav.menu": { en: "Menu", bn: "মেনু" },
+  "nav.more": { en: "More", bn: "আরও" },
 
-  "home.eyebrow": { en: "PressForma · v0.3 — Phase 3", bn: "PressForma · v0.3 — ফেজ ৩" },
+  "home.eyebrow": { en: "PressForma · v0.4 — Phase 4", bn: "PressForma · v0.4 — ফেজ ৪" },
   "home.title": { en: "The world's smartest printing cutting calculator.", bn: "বিশ্বের সবচেয়ে স্মার্ট প্রিন্টিং কাটিং ক্যালকুলেটর।" },
   "home.subtitle": {
     en: "Built by press operators, for press operators. Pick your product, paper, and machine — get the best imposition layout, sheet count, and wastage instantly. Free. No login.",
@@ -37,6 +40,10 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.feat4.body": { en: "Pack multiple jobs onto one sheet — card + sticker + label — and slash paper cost across the run.", bn: "একাধিক job এক শিটে — কার্ড + স্টিকার + লেবেল — কাগজ খরচ অর্ধেক করো।" },
   "home.feat5.title": { en: "Smart Wastage", bn: "স্মার্ট ওয়েস্টেজ" },
   "home.feat5.body": { en: "Compare sheet sizes side-by-side and see the lowest-waste choice, with kg saved estimate.", bn: "সব শিট সাইজ পাশাপাশি দেখো, সবচেয়ে কম ওয়েস্ট কোনটা — সাথে kg savings।" },
+  "home.feat6.title": { en: "Cost Calculator", bn: "কস্ট ক্যালকুলেটর" },
+  "home.feat6.body": { en: "Paper + plate + impression + finishing — full BDT cost with margin & VAT, per piece and per 1000.", bn: "কাগজ + প্লেট + ইম্প্রেশন + ফিনিশিং — মার্জিন ও VAT সহ পূর্ণ BDT খরচ।" },
+  "home.feat7.title": { en: "Quotation Generator", bn: "কোটেশন জেনারেটর" },
+  "home.feat7.body": { en: "Branded PDF quotations with logo, client block, itemized totals — auto-saved drafts and one-click import from Cost.", bn: "লোগো সহ ব্র্যান্ডেড PDF কোটেশন, draft auto-save, এক-ক্লিকে Cost থেকে import।" },
 
   "home.how1.title": { en: "1 · Tell us the job", bn: "১ · কাজের তথ্য দাও" },
   "home.how1.body": { en: "Product type, cut size, quantity, paper & machine.", bn: "প্রোডাক্ট, কাট সাইজ, পরিমাণ, কাগজ ও মেশিন।" },

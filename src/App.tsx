@@ -11,6 +11,8 @@ import Spine from "@/pages/Spine";
 import Forma from "@/pages/Forma";
 import Combo from "@/pages/Combo";
 import Wastage from "@/pages/Wastage";
+import Cost from "@/pages/Cost";
+import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import NotFound from "@/pages/NotFound";
 
@@ -33,6 +35,8 @@ const App = () => (
               <Route path="/forma" element={<Forma />} />
               <Route path="/combo" element={<Combo />} />
               <Route path="/wastage" element={<Wastage />} />
+              <Route path="/cost" element={<Cost />} />
+              <Route path="/quotation" element={<Quotation />} />
               <Route path="/about" element={<About />} />
               <Route path="*" element={<NotFound />} />
             </Route>

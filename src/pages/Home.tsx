@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes } from "lucide-react";
+import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 export default function Home() {
@@ -41,11 +41,13 @@ export default function Home() {
       <section className="container pb-20">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
-            { icon: Layers, t: "home.feat1.title", b: "home.feat1.body", live: true, to: "/calculator" },
-            { icon: Ruler, t: "home.feat2.title", b: "home.feat2.body", live: true, to: "/spine" },
-            { icon: FileText, t: "home.feat3.title", b: "home.feat3.body", live: true, to: "/forma" },
-            { icon: Boxes, t: "home.feat4.title", b: "home.feat4.body", live: true, to: "/combo" },
-            { icon: Sparkles, t: "home.feat5.title", b: "home.feat5.body", live: true, to: "/wastage" },
+            { icon: Layers, t: "home.feat1.title", b: "home.feat1.body", to: "/calculator" },
+            { icon: Ruler, t: "home.feat2.title", b: "home.feat2.body", to: "/spine" },
+            { icon: FileText, t: "home.feat3.title", b: "home.feat3.body", to: "/forma" },
+            { icon: Boxes, t: "home.feat4.title", b: "home.feat4.body", to: "/combo" },
+            { icon: Sparkles, t: "home.feat5.title", b: "home.feat5.body", to: "/wastage" },
+            { icon: Wallet, t: "home.feat6.title", b: "home.feat6.body", to: "/cost" },
+            { icon: ReceiptText, t: "home.feat7.title", b: "home.feat7.body", to: "/quotation" },
           ].map((f) => (
             <Link
               to={f.to}
