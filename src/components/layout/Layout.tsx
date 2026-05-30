@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Home, Calculator as CalcIcon, Info, Languages, Scissors, BookOpen, Grid3x3, Layers, Sparkles } from "lucide-react";
+import { Home, Calculator as CalcIcon, Languages, Scissors, BookOpen, Grid3x3, Layers, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 

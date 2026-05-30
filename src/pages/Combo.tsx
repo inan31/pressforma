@@ -88,20 +88,19 @@ export default function Combo() {
       const cr = parseInt(hex.substring(0, 2), 16);
       const cg = parseInt(hex.substring(2, 4), 16);
       const cb = parseInt(hex.substring(4, 6), 16);
-      doc.setFillColor(cr, cg, cb);
-      doc.setDrawColor(40, 40, 50);
-      doc.setLineWidth(0.4);
+      // lightened fill (mix toward white)
+      const lr = Math.round(cr + (255 - cr) * 0.7);
+      const lg = Math.round(cg + (255 - cg) * 0.7);
+      const lb = Math.round(cb + (255 - cb) * 0.7);
+      doc.setDrawColor(cr, cg, cb);
+      doc.setLineWidth(0.5);
       for (const rect of r.rects) {
-        doc.setFillColor(cr, cg, cb);
         const rx = x + rect.x * mmToPt * scale;
         const ry = y + rect.y * mmToPt * scale;
         const rw = rect.w * mmToPt * scale;
         const rh = rect.h * mmToPt * scale;
-        // light fill
-        doc.setGState(new (doc as unknown as { GState: new (o: Record<string, number>) => unknown }).GState({ opacity: 0.35 }));
-        doc.rect(rx, ry, rw, rh, "F");
-        doc.setGState(new (doc as unknown as { GState: new (o: Record<string, number>) => unknown }).GState({ opacity: 1 }));
-        doc.rect(rx, ry, rw, rh, "S");
+        doc.setFillColor(lr, lg, lb);
+        doc.rect(rx, ry, rw, rh, "FD");
       }
     }
 
