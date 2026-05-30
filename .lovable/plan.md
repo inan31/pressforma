@@ -1,78 +1,72 @@
-## ভাই — আপনার আসল চাওয়াটা এখন পরিষ্কার
 
-আপনি ৩টা আলাদা বিষয় বলেছেন। আমি প্রত্যেকটা আলাদা করে বলি, তারপর কী করব সেটা বলি।
+# Sun Press Calculator — Rebuild Plan
 
-### আপনি যা বলেছেন
+ভাই, আপনার কথা ঠিক। বর্তমান system দুটো সমস্যায় ভুগছে:
 
-1. **মূল চাওয়া (batch + leftover fill + compare)** — এক প্লেট/কাগজে Cash Memo + Leaflet + Prescription Pad একসাথে বসাও → তারপর **খালি জায়গায়** আরো কিছু ঢোকানো যায় কিনা দেখাও → তারপর **price compare** করো (একসাথে বনাম আলাদা)। গতকাল প্রেসের লোক যেভাবে চেষ্টা করছিল — exactly সেটা।
-2. **Bug** — Brain page-এ "Save to Pending Tray" দিলে আগেরটা থাকে না, নতুনটা আগেরটাকে replace করে দেয়।
-3. **UX** — অশিক্ষিত প্রেসের লোকজনের জন্য আরো সহজ ভাষা + সহজ চেহারা চাই।
+1. **Layout engine ভুল** — MAXRECTS freeform বসায়, press-এ guillotine cutter দিয়ে কাটা অসম্ভব।
+2. **UI confusing** — Brain, Combo, Tray আলাদা পেজ। Press owner-কে চিন্তা করতে হয় কোথায় যাবো।
 
-### আমি কী বুঝলাম (সততার সাথে)
+## সমাধান — এক কথায়
 
-- **Brain page** = এক job-এর জন্য 8 scenario compare। এটা আপনি চান নাই — এটা ভুল ফোকাস ছিল আমার।
-- **Combo page** = ঠিক যেটা আপনি চাইছিলেন (multi-job 2D nesting)। কিন্তু এটা Brain-এর সাথে connect না, এবং "leftover-এ আরো কী ঢোকে?" suggest করে না।
-- **Tray bug** = `add()` ফাংশনে `filter(x => x.id !== job.id)` আছে, কিন্তু Brain-এ job-এর id কখনো বদলায় না, তাই save করলে সবসময় same id → আগেরটা মুছে যায়।
+**একটাই পেজ** (`/`), যেখানে press owner শুধু job add করবে, বাকি সব system নিজে করবে এবং ছবি দিয়ে দেখাবে।
 
 ---
 
-## প্ল্যান (২টা ভাগ — ছোট ও পরিষ্কার)
+## ১. নতুন Guillotine Strip Engine (`src/lib/combo/guillotine.ts` — নতুন)
 
-### Part A — Tray bug ফিক্স (২ মিনিট)
-- `src/pages/Brain.tsx`-এ `saveToTray()` — save করার সময় **নতুন id** generate করবে (`crypto.randomUUID()`) এবং save এর পর input এর job-এ নতুন id বসাবে। ফলে প্রত্যেক save আলাদা entry হবে।
+CutList Optimizer-এর মতো recursive guillotine algorithm:
 
-### Part B — Combo page-কে main batch workflow করা (আসল কাজ)
+```text
+Sheet (23×36)
+ │
+ ├─ Horizontal cut → Strip 1 (23×11)
+ │                    └─ Vertical cuts → 8.5 | 8.5 | 5.5 ...
+ ├─ Horizontal cut → Strip 2 (23×8.5)
+ │                    └─ Vertical cuts → 5.5 | 5.5 | 5.5 ...
+ └─ Leftover band   → fill suggestion
+```
 
-Combo page ইতিমধ্যে আছে — সেটাকে শুধু **আপনার ভাষায় + আপনার দরকার মতো** বানাবো:
+**Algorithm:**
+- Group jobs by height (পিস-এর সমান উচ্চতা গুলো একসাথে = এক strip)
+- প্রতি strip-এ same-height pieces পাশাপাশি বসাবে
+- Recursive: strip-এর ভিতরেও sub-strip বানাতে পারবে যদি height ছোট pieces থাকে
+- Output: শুধু `placements[]` না, বরং **proper cut sequence** (strip cuts → piece cuts), যেটা press operator হুবহু follow করতে পারবে
+- Gripper edge respect করবে
+- Grain direction respect করবে
 
-**B1. "Load from Tray" button যোগ** (Combo page-এর উপরে)
-- Tray-এ যত job save করা আছে সব এক ক্লিকে Combo-তে চলে আসবে।
-- Brain → tray → Combo — পুরা flow connected হবে।
+পুরোনো `nesting.ts` deprecate (file রাখব কিন্তু use হবে না), `combo/index.ts` নতুন engine call করবে।
 
-**B2. "Leftover Fill Suggestion" panel** (Combo result-এর পাশে)
-- Nesting শেষে যে খালি জায়গা থাকে সেটা মাপবে।
-- Tray-এ থাকা বাকি jobs থেকে suggest করবে: *"এই খালি জায়গায় আরো ৮০টা Visiting Card বা ৪০টা Sticker ঢোকানো যাবে"*।
-- পাশে button — "Add to combo" — ক্লিক করলে অটো যোগ হবে।
+## ২. Unified Calculator Page (`src/pages/Home.tsx` — rewrite)
 
-**B3. "Cost Compare" panel** (নিচে নতুন section)
-- দুইটা column পাশাপাশি:
-  - **আলাদা ছাপলে**: প্রত্যেক job আলাদা plate + আলাদা paper → মোট ৳X
-  - **Combo করে ছাপলে**: ১ plate + ১ paper → মোট ৳Y
-- বড় করে দেখাবে: **"৳Z টাকা বাঁচবে"**
-- Rates আসবে `src/lib/brain/rates.ts` থেকে (plate, paper, impression)।
+Brain এবং Combo merge হয়ে একটাই workflow:
 
-**B4. সহজ ভাষা + সহজ চেহারা**
-- "MAXRECTS-BSSF nesting", "Kerf", "Utilization%" — এগুলো default এ লুকানো থাকবে, "Advanced" toggle এ থাকবে।
-- Default screen-এ শুধু:
-  - "এই jobs গুলো combo করো" (input)
-  - "এটাই layout — ৬০০ sheet লাগবে" (output)
-  - "খালি জায়গায় এই job ঢোকানো যাবে" (suggestion)
-  - "৳১২,০০০ বাঁচবে" (compare)
-- বড় বোতাম, বড় font, বাংলা first।
-- Job color blocks-এর উপর বাংলায় job name + qty বসবে (এখন শুধু color)।
+```text
+┌─ ১. কাজ যোগ করুন ─────────────────────────┐
+│  [Quick add: Visiting Card | Memo | Pad |  │
+│   Letterhead | Sticker | Box | Custom]     │
+│  Job 1: ভিজিটিং কার্ড  3.5×2  qty 1000  ✕ │
+│  Job 2: প্রেসক্রিপশন   5.5×8.5 qty 500  ✕ │
+│  [+ আরো কাজ যোগ করুন]                       │
+└────────────────────────────────────────────┘
 
-### যা **করব না** (scope ছোট রাখার জন্য)
-- নতুন কোনো page তৈরি করব না।
-- Brain page বদলাব না (শুধু tray bug ফিক্স)।
-- Plate class / paper catalog (গত step) ছোঁয়া হবে না।
-- Pricing logic / rates UI বদলাব না।
+┌─ ২. কাগজ ও মেশিন ────────────────────────┐
+│  কাগজ: 23×36 Demy  [▼]   Gripper: 0.5"    │
+│  মেশিন: SORD  [▼]    Paper: Art Card [▼]  │
+└────────────────────────────────────────────┘
 
----
+┌─ ৩. Layout (auto) ───────────────────────┐
+│  [Strip-by-strip visual SVG]              │
+│  ★ Sheet 1 × 123 কপি                      │
+│  ★ Strip 1: 8.5 | 8.5 | 8.5 | 8.5         │
+│  ★ Strip 2: 5.5 | 5.5 | 5.5                │
+│  Wastage: 14%                              │
+└────────────────────────────────────────────┘
 
-## Files
+┌─ ৪. কাটিং নির্দেশনা (operator-friendly) ─┐
+│  ১) প্রথমে y=11 তে কাটুন → ২ strip         │
+│  ২) উপরের strip-এ x=8.5, 17 কাটুন          │
+│  ৩) নিচের strip-এ x=5.5, 11, 16.5 কাটুন   │
+└────────────────────────────────────────────┘
 
-**Edited:**
-- `src/pages/Brain.tsx` — tray save bug fix (নতুন id)
-- `src/pages/Combo.tsx` — Load from Tray button, Leftover suggestion panel, Cost compare panel, সহজ default view + Advanced toggle, bilingual labels
-- `src/lib/combo/index.ts` — leftover area calculate + suggest function add
-- `src/lib/brain/quotation.ts` বা নতুন helper — combo vs separate cost compare function
-
-**Created (যদি লাগে):**
-- `src/components/combo/LeftoverSuggest.tsx`
-- `src/components/combo/CostCompare.tsx`
-
----
-
-## Question
-
-ভাই, এই প্ল্যানে কি আপনি যা চাইছিলেন সেটাই আছে? **"Approve"** দিলে আমি শুরু করি — প্রথমে Tray bug, তারপর Combo-এর Load from Tray + Leftover + Compare। ১ ধাপে সব করব।
+┌─ ৫. খরচের হিসাব ─────────────────────────┐
+│  আলাদা ছাপলে:  
