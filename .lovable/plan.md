@@ -1,91 +1,175 @@
 
-# পরিষ্কার রিপোর্ট — ৫ ফেজে কী হয়েছে, এবং কেন তুমি কিছুই দেখতে পাওনি
+# Press Tray — Per-Product Costing (গভীর প্ল্যান)
 
-## আগে সত্যি কথা: কেন তুমি পুরনোটাই দেখছ
+## আসল সমস্যা
 
-৫টা ফেজে আমি যা বানিয়েছি সব **`/plan` route-এ**। কিন্তু:
+এখন Press Tray শুধু দেখায়:
+- মোট শিট: 50
+- মোট খরচ: ৳12,000
+- সাশ্রয়: 35%
 
-- তুমি এখন আছ **`/brain`**-এ — সেটা আগের পুরনো Brain পেজ, অপরিবর্তিত।
-- `Home.tsx` (হোম পেজ) এখনো লিঙ্ক করে `/calculator`, `/tray`, `/brain`-এ — **`/plan`-এ যাওয়ার কোনো লিঙ্কই নাই**।
-- Header navigation-এও `/plan` যোগ করা হয় নাই।
-- `/brain`, `/combo`, `/calculator`, `/tray` সব আগের মতো চলছে — কোনো redirect/বন্ধ করা হয় নাই।
+কিন্তু press owner / customer-কে **per-product quote** দিতে গেলে দরকার:
+> Visiting Card 1000 pcs → ৳1,800 (৳1.80/pc)
+> Cash Memo 500 books → ৳7,200 (৳14.40/book)
+> Leaflet 2000 pcs → ৳3,000 (৳1.50/pc)
 
-**সংক্ষেপে:** নতুন unified planner তৈরি আছে, কিন্তু সেটায় ঢোকার দরজাই বানানো হয় নাই। আমার ভুল — এটা Phase 1-এই করা উচিত ছিল। এজন্যই তোমার মনে হচ্ছে "সব আগের মতো"।
-
----
-
-## ৫টা ফেজে আসলে কী বানানো হয়েছে (`/plan`-এ গিয়ে দেখলে পাবা)
-
-| Phase | কী হয়েছে | ফাইল |
-|-------|----------|------|
-| **1. Data Model** | একটাই `PlanJob` type — Brain/Combo/Tray সবাই এটাই ব্যবহার করবে। Inbox (localStorage) — job save করা যায়। | `src/lib/plan/types.ts`, `inbox.ts` |
-| **2. Quick UI** | ১২টা preset chip (Cash Memo, Visiting Card, Leaflet ইত্যাদি) → ক্লিক করলে smart defaults সহ job তৈরি। Quantity stepper, "বিস্তারিত" expand-এ finishing fields। | `src/pages/Plan.tsx`, `PresetGrid.tsx`, `QuickInput.tsx`, `presets.ts` |
-| **3. Smart Engine** | একটা job select করলে: (a) সবচেয়ে সস্তা plan, (b) ৩টা alternative + price diff, (c) inbox-এর অন্য job-এর সাথে একসাথে ছাপালে কত সাশ্রয় (batch suggestion)। Bilingual step-by-step instruction। | `engine.ts`, `instruction.ts`, `costCombo.ts`, `ResultPreview.tsx` |
-| **4. Job Card** | Visual sheet layout (SVG diagram — কোথায় কয়টা ups বসবে দেখায়), pricing strip (profit %, VAT, rounding), Print/Copy/WhatsApp বাটন, print-CSS। | `JobLayoutDiagram.tsx`, `PricingStrip.tsx`, `JobCardActions.tsx`, `layout.ts`, `pricing.ts` |
-| **5. Finishing Cost** | Lamination, Spot UV, Foil, Binding (stitched/perfect/spiral/cashmemo-book), Packaging, Carrying — সবই itemized হিসাব হয়ে recommended total + per-piece + selling price-এ যোগ হয়। | `finishing.ts` + engine integration |
-
-সব কাজ করছে — কিন্তু `/plan` URL-এ ম্যানুয়ালি গেলে তবেই দেখবা। তুমি `/brain`-এ থাকায় কিছুই দেখোনি।
+এটা trivial না — কারণ ৫টা cost component **shared**, প্রতিটার ভাগ আলাদা rule-এ হয়।
 
 ---
 
-## এখন কী করা দরকার — Phase 6: "Unification" (যেটা আসলে Phase 1 হওয়া উচিত ছিল)
+## Cost Allocation — আসল কথা
 
-তুমি বলেছিলে Brain + Combo + Calculator + Press Tray **একসাথে combine** করতে। আমি engine combine করেছি, কিন্তু **UI entry combine করি নাই**। সেটাই এখন করব:
+একটা combo sheet-এ ৩টা product ছাপালে ৫ ধরনের খরচ হয়। প্রতিটার fair-share rule আলাদা:
 
-### ১. Home page পরিবর্তন (`src/pages/Home.tsx`)
-- বড় primary CTA: **"স্মার্ট জব প্ল্যানার"** → `/plan` (একটাই বাটন, সবচেয়ে দৃশ্যমান)
-- পুরনো ৩টা কার্ড (Brain, Combo/Tray, Calculator) ছোট "advanced tools" section-এ নামিয়ে দাও — যারা manual control চায় তাদের জন্য, কিন্তু default flow `/plan`।
+| খরচ | কীভাবে ভাগ হবে | কারণ |
+|------|-----------------|------|
+| **কাগজ (paper)** | প্রতি product-এর **area share** অনুসারে — `(piece area × ups) / total used area` | প্রতিটা product শিটের যত জায়গা দখল করে, তত কাগজের ভাগ |
+| **প্লেট (plate)** | সব product **সমান ভাগে** (কারণ একই প্লেট সবার জন্য) — অথবা যে product বেশি color দাবি করে সে তার extra plate-এর পুরো খরচ পাবে | Shared resource, সবাই use করছে |
+| **ইম্প্রেশন (impression/run)** | শিট-সংখ্যা × ups-share — `ups[product] / total ups` × impression cost | প্রতিটা impression-এ সব product একসাথে ছাপা হচ্ছে |
+| **কাটিং (cutting)** | Area share (paper-এর মতো) — কারণ কাটার পরিমাণ area-proportional | বড় product বেশি কাটতে সময় নেয় |
+| **ফিনিশিং (lamination/UV/binding)** | **Per-product, shared না** — যে product-এর finishing সে-ই খরচ বহন করে | এটা product-specific, combo-তে ভাগ হয় না |
+| **Make-ready wastage** | Plate-এর মতো সমান ভাগে, অথবা ups-share | Shared setup cost |
+| **প্যাকেজিং/বহন** | Per-product (qty-based) | Product-specific |
 
-### ২. Header navigation (`src/components/Header.tsx`)
-- "প্ল্যানার" link সবার বামে, highlighted।
-- Brain/Combo/Tray/Calculator একটা "টুলস" dropdown-এ গুটিয়ে দাও।
+### একটা উদাহরণ
 
-### ৩. `/brain`, `/combo`, `/calculator`, `/tray`-তে banner
-- প্রতিটার উপরে একটা ছোট bilingual banner:  
-  *"নতুন: এখন সব একসাথে — স্মার্ট প্ল্যানার চেষ্টা করুন →"* (clickable, যায় `/plan`-এ)।
-- Route গুলো এখনই **মুছব না** — যাতে কেউ bookmark থেকে এলে break না করে। শুধু gently redirect করব।
+৫০ শিট combo, ৩টা product:
+- Visiting Card: 16 ups/sheet, piece 3.5×2″ = 7 sq.in
+- Cash Memo: 4 ups/sheet, piece 5×8″ = 40 sq.in
+- Leaflet: 8 ups/sheet, piece 6×4″ = 24 sq.in
 
-### ৪. Press Tray integration → `/plan`-এ
-- `/plan`-এ inbox-এ ২+ job select করলে নতুন বাটন: **"Press Tray-তে দেখুন"** → selected jobs নিয়ে `/tray`-এ যায়, সেখানে layout করে।
-- এটা Tray-কে Plan-এর সাথে functionally জোড়ে — আলাদা tool না, Plan-এর একটা view।
+**Used area per sheet:** 16×7 + 4×40 + 8×24 = 112 + 160 + 192 = **464 sq.in**
 
-### ৫. Calculator integration
-- `/plan`-এর Job Card-এর pricing strip-এ "Advanced calculator" toggle — খুললে paper-by-paper manual override আসে। মানে Calculator-ও Plan-এর ভিতরে।
+**Paper share:**
+- VC: 112/464 = 24% → 24% × ৳5,000 = **৳1,200**
+- CM: 160/464 = 34% → **৳1,700**
+- Leaflet: 192/464 = 41% → **৳2,100**
 
-### ৬. Bottom nav (mobile)
-- ৬টা item-এর একটাকে **"প্ল্যান"** করে দাও, primary highlight সহ।
+**Plate share** (৪টা CMYK plate × ৳500 = ৳2,000):
+- সমান ভাগ: ৳667 প্রতি product (যদি সবাই 4-color হয়)
+- যদি Leaflet 2-color হয় কিন্তু VC+CM 4-color: Leaflet 2 plate-এর share (৳1,000/3 = ৳333), বাকি 2 plate VC+CM ভাগ করবে
+
+**Impression share** (50 শিট × 2 sides × ৳200/1000 = ৳20):
+- Ups-share: VC 16/28 = 57% → ৳11.40, etc.
+
+**Total per product:**
+- VC = paper + plate + impression + cutting + own finishing + own packaging
+- Per piece = total / produced_qty
 
 ---
 
-## ফাইল চেঞ্জ সারসংক্ষেপ
+## Phase-wise Build
 
-**Modify:**
-- `src/pages/Home.tsx` — hero/CTA পুরোপুরি প্ল্যানার-কেন্দ্রিক
-- `src/components/Header.tsx` — nav পুনর্বিন্যাস
-- `src/components/BottomNav.tsx` (যদি থাকে) — Plan primary করো
-- `src/pages/Brain.tsx`, `Calculator.tsx`, `PressTray.tsx` — উপরে redirect banner
-- `src/pages/Plan.tsx` — Press Tray-তে পাঠানোর action যোগ
+### **Phase 1 — Allocation Engine (`src/lib/tray/allocate.ts`)**
+**Pure function, no UI।** Input: `ComboResult` + `rates` + `paperKey` + per-job finishing/colors। Output:
+```ts
+type ProductCostBreakdown = {
+  jobId: string;
+  name: string;
+  qtyProduced: number;
+  qtyRequested: number;
+  paperShare: number;       // ৳
+  plateShare: number;
+  impressionShare: number;
+  cuttingShare: number;
+  finishing: number;        // own only
+  packaging: number;
+  total: number;
+  perPiece: number;
+  // breakdown reasoning (for tooltip)
+  areaSharePct: number;
+  upsSharePct: number;
+};
+
+allocateCombo(input): {
+  perProduct: ProductCostBreakdown[];
+  sharedTotals: { paper, plate, impression, cutting };
+  grandTotal: number;
+}
+```
+Acceptance: sum of `perProduct.total` == `grandTotal` ± rounding।
+
+### **Phase 2 — Per-Product Color/Finishing Input**
+এখন Tray-তে প্রতিটা job-এর colors/finishing দেওয়ার option নাই (সবাই 4-color assumed)। যোগ করব:
+- Each job chip-এ ছোট "🎨 4/4" badge — click করলে color dropdown (1/0, 2/0, 4/0, 4/4)
+- "✨ ফিনিশিং" small toggle — opens dropdown (matte/gloss/spotUV/foil/binding) per-job
+- জব-data এই info store করবে (extend `TrayJob` type)
+
+### **Phase 3 — Per-Product Cost Table UI (`src/components/tray/PerProductCostTable.tsx`)**
+Right panel-এ "মোট খরচ ৳12,000"-এর নিচে নতুন collapsible:
+```
+┌─ প্রতি প্রোডাক্টে কত পড়ছে ─────────────────┐
+│ Visiting Card   1000 pc  ৳1,800  ৳1.80/pc │
+│ Cash Memo       500 book ৳7,200  ৳14.40/bk │
+│ Leaflet         2000 pc  ৳3,000  ৳1.50/pc │
+├──────────────────────────────────────────┤
+│ মোট                       ৳12,000          │
+└──────────────────────────────────────────┘
+```
+প্রতি row click করলে expand → কাগজ/প্লেট/ইম্প্রেশন/কাটিং/ফিনিশিং line-by-line দেখাবে, সাথে "কেন এই ভাগ?" বাংলা ব্যাখ্যা (area% / ups%).
+
+### **Phase 4 — Profit Margin per Product**
+প্রতিটা product-এ আলাদা margin% set করার option (default Settings-এ যেটা আছে সেটাই)। কারণ:
+- Visiting card-এ profit বেশি (30%+) — high-margin item
+- Cash memo-তে profit কম (10-15%) — competitive
+- এক customer-কে quote করার সময় দরকারি
+
+Per-product cost-এর পাশে "Sell @ ৳X.XX/pc" দেখাবে, total = sum of selling prices। 
+
+### **Phase 5 — Quote Export**
+"কপি করুন" / "WhatsApp" বাটনে এই format-এ যাবে:
+```
+স্যার, কোটেশন:
+১। Visiting Card 1000 pc — ৳2,200 (৳2.20/pc)
+২। Cash Memo 500 book — ৳8,500 (৳17/book)
+৩। Leaflet 2000 pc — ৳3,800 (৳1.90/pc)
+─────────────────────
+মোট: ৳14,500
+ডেলিভারি: ৩ দিনে
+— Sun Printing
+```
+Plus optional CSV download / print-ready job sheet (existing JobCardActions pattern reuse)।
+
+### **Phase 6 — "Why did it cost this much?" Explainer**
+প্রতি product-এর row expand করলে বাংলায় simple explanation:
+> "Visiting Card শিটের ২৪% জায়গা নিয়েছে → তাই কাগজের খরচের ২৪% (৳১,২০০) এই product-এর। প্লেট ৪টা সবার সাথে share — ভাগ ৳৬৬৭। মোট ৳১,৮০০।"
+
+এটা press owner-কে customer-কে justify করতে সাহায্য করবে।
+
+---
+
+## Files (estimated)
 
 **Create:**
-- `src/components/plan/PromoteBanner.tsx` — পুরনো পেজে দেখানোর জন্য reusable banner
+- `src/lib/tray/allocate.ts` — pure allocation engine (Phase 1)
+- `src/components/tray/PerProductCostTable.tsx` — main UI (Phase 3)
+- `src/components/tray/PerProductColorPicker.tsx` — per-job colors/finishing (Phase 2)
+- `src/components/tray/QuoteExporter.tsx` — copy/WhatsApp/print (Phase 5)
 
-**No backend changes, no schema, no migration** — শুধু routing + UI।
+**Modify:**
+- `src/pages/PressTray.tsx` — wire allocation, add table to right panel, extend `TrayJob` with colors+finishing
+- `src/lib/combo/index.ts` — expose `pieceArea` & `upsPerSheet` cleanly to allocator (already there)
 
----
-
-## Acceptance criteria
-1. হোম পেজ open করলে সবচেয়ে বড় বাটন = "স্মার্ট প্ল্যানার", এক ক্লিকে `/plan`।
-2. `/brain`, `/combo`, `/calculator`, `/tray` খুললে উপরে গুরুত্বসহ banner — "নতুন একসাথে চেষ্টা করুন"।
-3. `/plan` Inbox-এ ২+ job থাকলে "Press Tray-তে দেখুন" বাটন আসে।
-4. Mobile bottom nav-এ "প্ল্যান" hightlighted।
-5. কোনো পুরনো route ভাঙবে না — সবই কাজ করবে, কিন্তু Plan promoted।
+**No backend, no schema, no migration** — সব frontend।
 
 ---
 
-**তোমার সিদ্ধান্ত দরকার:**
+## Acceptance Criteria
 
-- (A) উপরের Phase 6 প্ল্যানমতো এগোই — Plan-কে main entry বানাই, পুরনোগুলো advanced tools হিসেবে রাখি।
-- (B) আরো aggressive — `/brain`, `/combo`, `/calculator`, `/tray` সরাসরি `/plan`-এ **redirect** করে দাও, পুরনো UI পুরোপুরি লুকাও।
-- (C) অন্য কিছু — তোমার vision বলো।
+1. Tray-তে ৩টা product যোগ করলে right panel-এ "প্রতি প্রোডাক্টে কত" table দেখাবে।
+2. প্রতি product-এ আলাদা color (1/0, 4/0, 4/4) ও finishing set করা যাবে।
+3. Per-product cost-এর sum exactly grand total-এর সমান হবে (rounding ছাড়া)।
+4. Each row click → কাগজ/প্লেট/ইম্প্রেশন/কাটিং/ফিনিশিং breakdown + কেন এই ভাগ-এর বাংলা ব্যাখ্যা।
+5. "Quote কপি" বাটনে customer-ready bilingual quote clipboard-এ যাবে।
+6. Per-product profit margin override করা যাবে → selling price আপডেট হবে।
+7. Smart Planner (`/plan`) ছোঁয়া হবে না — শুধু Press Tray।
 
-Approve পেলে এক টানে বানাব।
+---
+
+## প্রশ্ন তোমার জন্য
+
+(A) উপরের ৬ phase-ই এক টানে বানাই (Phase 1+2+3 core, 4+5+6 polish)।  
+(B) প্রথমে শুধু Phase 1+3 (allocation + table দেখানো) — color/finishing per-product পরে।  
+(C) তোমার অন্য priority বলো (যেমন আগে quote export, পরে breakdown)।
+
+Approve পেলে শুরু করব।
