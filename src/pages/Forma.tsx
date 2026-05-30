@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { Grid3x3, Download, AlertTriangle, RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT, formatU } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { FORMAS, calcForma, type FormaType, type FormaResult } from "@/lib/forma";
+import UnitToggle from "@/components/UnitToggle";
+import MmInput from "@/components/MmInput";
 import jsPDF from "jspdf";
 
 type FormState = {
@@ -37,6 +41,8 @@ const inputCls = "w-full rounded-md border border-border bg-surface px-3 py-2 te
 
 export default function Forma() {
   const { lang } = useI18n();
+  const { unit } = useUnit();
+  const uShort = UNIT_LABEL_SHORT[unit];
   const bn = lang === "bn";
   const [form, setForm] = useState<FormState>(DEFAULT);
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -135,13 +141,16 @@ export default function Forma() {
             <p className="text-sm text-muted-foreground">{bn ? "পেজ পেয়ারিং automatic — front + back imposition।" : "Auto page-pairing — front + back imposition layout."}</p>
           </div>
         </div>
-        <button
-          onClick={() => setForm(DEFAULT)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          {bn ? "রিসেট" : "Reset"}
-        </button>
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          <button
+            onClick={() => setForm(DEFAULT)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {bn ? "রিসেট" : "Reset"}
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[420px_1fr] gap-6">
@@ -160,38 +169,38 @@ export default function Forma() {
           </Field>
 
           <div className="pt-2 border-t border-border/60">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "পেজ সাইজ (mm)" : "Page trim (mm)"}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? `পেজ সাইজ (${uShort})` : `Page trim (${uShort})`}</p>
             <div className="grid grid-cols-2 gap-2">
               <Field label={bn ? "প্রস্থ" : "Width"}>
-                <input type="number" className={inputCls} value={form.pageW} onChange={(e) => update("pageW", +e.target.value)} />
+                <MmInput valueMm={form.pageW} onChangeMm={(v) => update("pageW", v)} />
               </Field>
               <Field label={bn ? "উচ্চতা" : "Height"}>
-                <input type="number" className={inputCls} value={form.pageH} onChange={(e) => update("pageH", +e.target.value)} />
+                <MmInput valueMm={form.pageH} onChangeMm={(v) => update("pageH", v)} />
               </Field>
             </div>
           </div>
 
           <div className="pt-2 border-t border-border/60">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "শিট সাইজ (mm)" : "Sheet size (mm)"}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? `শিট সাইজ (${uShort})` : `Sheet size (${uShort})`}</p>
             <div className="grid grid-cols-2 gap-2">
               <Field label={bn ? "প্রস্থ" : "Width"}>
-                <input type="number" className={inputCls} value={form.sheetW} onChange={(e) => update("sheetW", +e.target.value)} />
+                <MmInput valueMm={form.sheetW} onChangeMm={(v) => update("sheetW", v)} />
               </Field>
               <Field label={bn ? "উচ্চতা" : "Height"}>
-                <input type="number" className={inputCls} value={form.sheetH} onChange={(e) => update("sheetH", +e.target.value)} />
+                <MmInput valueMm={form.sheetH} onChangeMm={(v) => update("sheetH", v)} />
               </Field>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <Field label={bn ? "ব্লিড" : "Bleed"} hint="mm">
-              <input type="number" className={inputCls} value={form.bleed} onChange={(e) => update("bleed", +e.target.value)} />
+            <Field label={bn ? "ব্লিড" : "Bleed"} hint={uShort}>
+              <MmInput valueMm={form.bleed} onChangeMm={(v) => update("bleed", v)} />
             </Field>
-            <Field label={bn ? "গাটার" : "Gutter"} hint="mm">
-              <input type="number" className={inputCls} value={form.gutter} onChange={(e) => update("gutter", +e.target.value)} />
+            <Field label={bn ? "গাটার" : "Gutter"} hint={uShort}>
+              <MmInput valueMm={form.gutter} onChangeMm={(v) => update("gutter", v)} />
             </Field>
-            <Field label={bn ? "গ্রিপার" : "Gripper"} hint="mm">
-              <input type="number" className={inputCls} value={form.gripper} onChange={(e) => update("gripper", +e.target.value)} />
+            <Field label={bn ? "গ্রিপার" : "Gripper"} hint={uShort}>
+              <MmInput valueMm={form.gripper} onChangeMm={(v) => update("gripper", v)} />
             </Field>
           </div>
         </div>
@@ -202,7 +211,7 @@ export default function Forma() {
             <StatBox label={bn ? "সিগনেচার" : "Signatures"} value={`${result.signatures}`} primary />
             <StatBox label={bn ? "পেজ / শিট" : "Pages / sheet"} value={`${result.option.pagesPerSheet}`} sub={`${result.option.cols}×${result.option.rows}`} />
             <StatBox label={bn ? "ব্ল্যাঙ্ক পেজ" : "Blank pages"} value={`${result.blankPages}`} />
-            <StatBox label={bn ? "Imposed সাইজ" : "Imposed size"} value={`${result.imposedW.toFixed(0)}×${result.imposedH.toFixed(0)}`} sub="mm" />
+            <StatBox label={bn ? "Imposed সাইজ" : "Imposed size"} value={`${formatU(result.imposedW, unit)}×${formatU(result.imposedH, unit)}`} sub={uShort} />
           </div>
 
           {!result.fitsSheet && (
