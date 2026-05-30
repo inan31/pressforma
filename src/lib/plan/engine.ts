@@ -14,6 +14,7 @@ import {
 import { calcCombo, JOB_COLORS, type ComboJob } from "@/lib/combo";
 import { buildInstruction, type InstructionStep } from "./instruction";
 import { costCombo } from "./costCombo";
+import { calcFinishingCost, type FinishingCost } from "./finishing";
 
 // ───── types ───────────────────────────────────────────────────────────────
 
@@ -29,6 +30,8 @@ export type Recommendation = {
   sheetLabel: string;
   workAndTurn: boolean;
   instruction: InstructionStep[];
+  printCost: number;       // cost before finishing
+  finishing: FinishingCost; // Phase 5
 };
 
 export type AlternativeOption = {
