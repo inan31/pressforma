@@ -3,8 +3,10 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home, Calculator as CalcIcon, Info, Languages, Scissors,
   BookOpen, Grid3x3, Layers, Sparkles, Wallet, FileText, MoreHorizontal,
+  Sun, Moon,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -18,6 +20,22 @@ function LangToggle() {
     >
       <Languages className="h-3.5 w-3.5" />
       {lang === "en" ? "বাংলা" : "EN"}
+    </button>
+  );
+}
+
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  return (
+    <button
+      onClick={toggle}
+      className="inline-flex items-center justify-center rounded-md border border-border bg-surface h-[30px] w-[30px] text-foreground hover:bg-muted transition"
+      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+      title={theme === "dark" ? "Light mode" : "Dark mode"}
+    >
+      {theme === "dark"
+        ? <Sun className="h-3.5 w-3.5" />
+        : <Moon className="h-3.5 w-3.5" />}
     </button>
   );
 }
@@ -63,7 +81,10 @@ function Header() {
             </NavLink>
           ))}
         </nav>
-        <LangToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LangToggle />
+        </div>
       </div>
     </header>
   );
