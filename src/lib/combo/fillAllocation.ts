@@ -178,7 +178,7 @@ export function allocateFillJobs(params: {
   const { baseSlots, totalSheets, jobs, kerf = 0 } = params;
 
   const workingSlotsBySheet: WorkingSlot[][] = Array.from({ length: totalSheets }, (_, sheetIdx) =>
-    baseSlots.map((slot, slotIdx) => ({ ...slot, slotId: `s${sheetIdx}-${slotIdx}` }))
+    mergeAdjacentSlots(baseSlots).map((slot, slotIdx) => ({ ...slot, slotId: `s${sheetIdx}-${slotIdx}` }))
   );
 
   const allocations: FillJobAllocation[] = [];
