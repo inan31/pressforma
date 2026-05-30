@@ -32,6 +32,8 @@ type PresetFill = {
   score: number;
 };
 
+type FillPreviewJobMap = Map<string, FillJobAllocation>;
+
 type TrayJob = ComboJob & {
   fillMode?: "base" | "partial";
   sourcePresetId?: string;
@@ -381,7 +383,15 @@ export default function PressTray() {
                 </p>
               </div>
             ) : sheet ? (
-              <SheetPreview result={result} sheet={sheet} gripper={gripper} bn={bn} />
+              <SheetPreview
+                result={result}
+                sheet={sheet}
+                gripper={gripper}
+                bn={bn}
+                remainingSlotsBySheet={remainingSlotsBySheet}
+                fillPlacementsBySheet={fillPlacementsBySheet}
+                fillJobMap={fillJobMap}
+              />
             ) : null}
           </div>
 
