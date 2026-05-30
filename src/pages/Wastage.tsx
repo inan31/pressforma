@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { Sparkles, Download, RefreshCw, Trophy } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT, formatU } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { PRESET_SHEETS, calcWastage, type SheetPreset } from "@/lib/wastage";
+import UnitToggle from "@/components/UnitToggle";
+import MmInput from "@/components/MmInput";
 import jsPDF from "jspdf";
 
 const Field = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
@@ -17,6 +21,8 @@ const inputCls = "w-full rounded-md border border-border bg-surface px-2.5 py-1.
 
 export default function Wastage() {
   const { lang } = useI18n();
+  const { unit } = useUnit();
+  const uShort = UNIT_LABEL_SHORT[unit];
   const bn = lang === "bn";
   const [pieceW, setPieceW] = useState(210);
   const [pieceH, setPieceH] = useState(297);
@@ -125,13 +131,16 @@ export default function Wastage() {
             </p>
           </div>
         </div>
-        <button
-          onClick={reset}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          {bn ? "রিসেট" : "Reset"}
-        </button>
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          <button
+            onClick={reset}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {bn ? "রিসেট" : "Reset"}
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[420px_1fr] gap-6">
@@ -141,19 +150,19 @@ export default function Wastage() {
               {bn ? "পিস" : "Piece"}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <Field label={bn ? "প্রস্থ" : "Width"} hint="mm">
-                <input type="number" className={inputCls} value={pieceW} onChange={(e) => setPieceW(+e.target.value)} />
+              <Field label={bn ? "প্রস্থ" : "Width"} hint={uShort}>
+                <MmInput valueMm={pieceW} onChangeMm={setPieceW} />
               </Field>
-              <Field label={bn ? "উচ্চতা" : "Height"} hint="mm">
-                <input type="number" className={inputCls} value={pieceH} onChange={(e) => setPieceH(+e.target.value)} />
+              <Field label={bn ? "উচ্চতা" : "Height"} hint={uShort}>
+                <MmInput valueMm={pieceH} onChangeMm={setPieceH} />
               </Field>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <Field label={bn ? "ব্লিড" : "Bleed"} hint="mm">
-                <input type="number" className={inputCls} value={bleed} onChange={(e) => setBleed(+e.target.value)} />
+              <Field label={bn ? "ব্লিড" : "Bleed"} hint={uShort}>
+                <MmInput valueMm={bleed} onChangeMm={setBleed} />
               </Field>
-              <Field label={bn ? "গ্রিপার" : "Gripper"} hint="mm">
-                <input type="number" className={inputCls} value={gripper} onChange={(e) => setGripper(+e.target.value)} />
+              <Field label={bn ? "গ্রিপার" : "Gripper"} hint={uShort}>
+                <MmInput valueMm={gripper} onChangeMm={setGripper} />
               </Field>
               <Field label={bn ? "GSM" : "GSM"}>
                 <input type="number" className={inputCls} value={gsm} onChange={(e) => setGsm(+e.target.value)} />
@@ -186,8 +195,8 @@ export default function Wastage() {
                 {bn ? "কাস্টম যোগ" : "Add custom"}
               </p>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
-                <input type="number" placeholder="W mm" className={inputCls} value={draftW} onChange={(e) => setDraftW(+e.target.value)} />
-                <input type="number" placeholder="H mm" className={inputCls} value={draftH} onChange={(e) => setDraftH(+e.target.value)} />
+                <MmInput valueMm={draftW} onChangeMm={setDraftW} placeholder={`W ${uShort}`} />
+                <MmInput valueMm={draftH} onChangeMm={setDraftH} placeholder={`H ${uShort}`} />
                 <button onClick={addCustom} className="rounded-md bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20 transition">
                   {bn ? "যোগ" : "Add"}
                 </button>
@@ -337,7 +346,7 @@ function BestPreview({
             ))
           )}
           <text x={w / 2} y={h + 14} fontSize={9} textAnchor="middle" fill="hsl(var(--muted-foreground))" fontFamily="JetBrains Mono">
-            {cols} × {rows} = {cols * rows} ups · {sheetW} × {sheetH} mm
+            {cols} × {rows} = {cols * rows} ups · {formatU(sheetW, "mm", 0)} × {formatU(sheetH, "mm", 0)} mm
           </text>
         </g>
       </svg>
