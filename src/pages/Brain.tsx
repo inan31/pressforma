@@ -363,3 +363,45 @@ function BrainSingle() {
     </div>
   );
 }
+
+export default function BrainComboPage() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const loc = useLocation();
+  const navigate = useNavigate();
+  const initialTab = loc.pathname === "/combo" ? "combo" : "brain";
+  const [tab, setTab] = useState<string>(initialTab);
+
+  useEffect(() => {
+    setTab(loc.pathname === "/combo" ? "combo" : "brain");
+  }, [loc.pathname]);
+
+  const onTabChange = (v: string) => {
+    setTab(v);
+    const target = v === "combo" ? "/combo" : "/brain";
+    if (loc.pathname !== target) navigate(target, { replace: true });
+  };
+
+  return (
+    <div className={cn("container pt-5 md:pt-8", bn && "font-bn")}>
+      <Tabs value={tab} onValueChange={onTabChange}>
+        <TabsList className="grid grid-cols-2 w-full max-w-lg mx-auto">
+          <TabsTrigger value="brain" className="gap-1.5">
+            <BrainIcon className="h-4 w-4" />
+            {bn ? "ব্রেইন — একক জব" : "Brain — Single Job"}
+          </TabsTrigger>
+          <TabsTrigger value="combo" className="gap-1.5">
+            <Layers className="h-4 w-4" />
+            {bn ? "কম্বো — মাল্টি জব" : "Combo — Multi Job"}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="brain" className="mt-2">
+          <BrainSingle />
+        </TabsContent>
+        <TabsContent value="combo" className="mt-2">
+          <Combo />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
