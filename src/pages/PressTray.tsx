@@ -32,6 +32,14 @@ type PresetFill = {
   score: number;
 };
 
+type PresetNoFit = {
+  preset: Preset;
+  neededW: number;
+  neededH: number;
+  largestSlotW: number;
+  largestSlotH: number;
+};
+
 type FillPreviewJobMap = Map<string, FillJobAllocation>;
 
 type TrayJob = ComboJob & {
@@ -44,6 +52,8 @@ export default function PressTray() {
   const bn = lang === "bn";
   const rates = useMemo(() => loadRates(), []);
 
+  const fmt2 = (v: number) => (Math.round(v * 100) / 100).toString();
+
   const { presets, upsert: upsertPreset, remove: removePreset, reset: resetPresets } = usePresets();
   const { papers, setPapers, reset: resetPapers } = usePapers();
 
@@ -52,7 +62,7 @@ export default function PressTray() {
   const [jobs, setJobs] = useState<TrayJob[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const dragJobRef = useRef<string | null>(null);
-  const [fillDraftQty, setFillDraftQty] = useState<Record<string, number>>({});
+  
 
   const [editingPreset, setEditingPreset] = useState<Preset | null>(null);
   const [presetOpen, setPresetOpen] = useState(false);
@@ -142,17 +152,29 @@ export default function PressTray() {
       .sort((a, b) => b.score - a.score || b.maxFits - a.maxFits || a.sheetsUsed - b.sheetsUsed);
   }, [result, remainingSlotsBySheet, presets, baseJobs.length, bn]);
 
-  useEffect(() => {
-    setFillDraftQty((prev) => {
-      const next: Record<string, number> = {};
-      for (const fill of fills) {
-        const current = prev[fill.preset.id];
-        const fallback = fill.suggestedQty;
-        next[fill.preset.id] = Math.max(1, Math.min(fill.maxFits, current ?? fallback));
-      }
-      return next;
-    });
-  }, [fills]);
+  // Presets that don't fit anywhere — explain why (largest available slot vs needed size)
+  const noFits = useMemo<PresetNoFit[]>(() => {
+    if (!result || baseJobs.length === 0 || result.unfitted.length > 0) return [];
+    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
+    const fitIds = new Set(fills.map((f) => f.preset.id));
+    const allSlots = remainingSlotsBySheet.flat();
+    if (allSlots.length === 0) return [];
+    const largest = allSlots.reduce(
+      (best, s) => (s.w * s.h > best.w * best.h ? s : best),
+      allSlots[0]
+    );
+    const bleed = 0.125;
+    return presets
+      .filter((p) => !fitIds.has(p.id))
+      .map<PresetNoFit>((p) => ({
+        preset: p,
+        neededW: p.pieceW + bleed * 2,
+        neededH: p.pieceH + bleed * 2,
+        largestSlotW: largest.w,
+        largestSlotH: largest.h,
+      }));
+  }, [result, remainingSlotsBySheet, presets, baseJobs.length, fills]);
+
 
   const adviceFills = useMemo(
     () =>
@@ -599,68 +621,78 @@ export default function PressTray() {
           )}
 
           {/* Fill empty space — only when nothing is unfitted */}
-          {result && result.unfitted.length === 0 && fills.length > 0 && (
+          {result && result.unfitted.length === 0 && (fills.length > 0 || noFits.length > 0) && (
             <div className="rounded-lg border border-border bg-surface/40 p-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
-              <div className="space-y-1.5">
-                {fills.map((f) => {
-                  const name = bn ? f.preset.nameBn : f.preset.nameEn;
-                  const draftQty = Math.max(1, Math.min(f.maxFits, fillDraftQty[f.preset.id] ?? f.suggestedQty));
-                  const maxPerSheet = Math.max(...f.perSheetCapacities, 0);
-                  return (
-                    <div key={f.preset.id} className="rounded-md border border-border bg-background px-2.5 py-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="min-w-0 flex-1 text-left flex items-center gap-1.5">
-                          <span className="text-base shrink-0">{f.preset.emoji}</span>
-                          <span className="truncate">+ {name}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono shrink-0">
-                            {f.preset.pieceW}×{f.preset.pieceH}″
+              {fills.length > 0 && (
+                <div className="space-y-1.5">
+                  {fills.map((f) => {
+                    const name = bn ? f.preset.nameBn : f.preset.nameEn;
+                    const maxPerSheet = Math.max(...f.perSheetCapacities, 0);
+                    return (
+                      <button
+                        key={f.preset.id}
+                        onClick={() => addFillFromPreset(f.preset.id, f.maxFits)}
+                        className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-left hover:border-primary hover:bg-primary/5 transition"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="min-w-0 flex-1 flex items-center gap-1.5">
+                            <span className="text-base shrink-0">{f.preset.emoji}</span>
+                            <span className="truncate font-medium">+ {name}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                              {f.preset.pieceW}×{f.preset.pieceH}″
+                            </span>
                           </span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-sm font-semibold text-foreground">{f.maxFits} {bn ? "টি পর্যন্ত" : "max pcs"}</span>
-                          <span className="block text-[10px] text-muted-foreground font-mono">
-                            {f.sheetsUsed} {bn ? "শিটে" : "sheets"} · {maxPerSheet}/{bn ? "শিট max" : "sheet max"}
+                          <span className="shrink-0 text-right">
+                            <span className="block text-sm font-semibold text-primary">{f.maxFits} {bn ? "টি বসবে" : "fit"}</span>
+                            <span className="block text-[10px] text-muted-foreground font-mono">
+                              {f.sheetsUsed} {bn ? "শিটে" : "sheets"} · {maxPerSheet}/{bn ? "শিট" : "sh"}
+                            </span>
                           </span>
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={f.maxFits}
-                          value={draftQty}
-                          onChange={(e) => setFillDraftQty((prev) => ({
-                            ...prev,
-                            [f.preset.id]: Math.max(1, Math.min(f.maxFits, Number(e.target.value) || 1)),
-                          }))}
-                          className="h-8 w-24 text-center text-sm px-1"
-                        />
-                        <button
-                          onClick={() => addFillFromPreset(f.preset.id, draftQty)}
-                          className="inline-flex items-center justify-center rounded-md border border-primary bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
-                        >
-                          {bn ? "এই পরিমাণ বসান" : "Add this qty"}
-                        </button>
-                      </div>
-                      <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                        {bn
-                          ? `সর্বোচ্চ ${f.maxFits} টি বসতে পারে, কিন্তু আপনি চাইলে কম সংখ্যাও বসাতে পারবেন।`
-                          : `Up to ${f.maxFits} can fit, but you can add a smaller exact quantity.`}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                 {bn
-                  ? `টিপ: বেস কাজের শিট ${result.totalSheets} টা একই থাকবে — নতুন fill product যত শিটে দরকার তত শিটেই বসবে।`
-                  : `Tip: the base jobs keep ${result.totalSheets} sheets — a fill product uses only the sheets it actually needs.`}
+                  ? `টিপ: ক্লিক করলে যোগ হবে। পরে চিপ থেকে পরিমাণ কমালে শুধু সেইটুকুই বসবে — বাকি শিট বদলাবে না।`
+                  : `Tip: click to add. Lower the qty on the chip later and only that many will print — base sheets stay the same.`}
               </p>
+
+              {noFits.length > 0 && (
+                <details className="mt-3 border-t border-border pt-2">
+                  <summary className="text-[11px] font-semibold text-muted-foreground cursor-pointer">
+                    {bn ? `কেন বসছে না (${noFits.length})` : `Doesn't fit (${noFits.length})`}
+                  </summary>
+                  <ul className="mt-1.5 space-y-1">
+                    {noFits.map((nf) => {
+                      const name = bn ? nf.preset.nameBn : nf.preset.nameEn;
+                      const need = `${fmt2(nf.neededW)}×${fmt2(nf.neededH)}″`;
+                      const got = `${fmt2(nf.largestSlotW)}×${fmt2(nf.largestSlotH)}″`;
+                      return (
+                        <li key={nf.preset.id} className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5">
+                          <span className="shrink-0">{nf.preset.emoji}</span>
+                          <span>
+                            <span className="font-medium text-foreground">{name}</span>{" "}
+                            <span className="font-mono">{nf.preset.pieceW}×{nf.preset.pieceH}″</span>
+                            {" — "}
+                            {bn
+                              ? `লাগে ${need} জায়গা, সবচেয়ে বড় খালি স্লট মাত্র ${got}`
+                              : `needs ${need}, biggest free slot is only ${got}`}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
             </div>
           )}
+
 
           {compare && jobs.length > 0 && result?.unfitted.length === 0 && (
             <Link to="/quotation"
@@ -742,6 +774,18 @@ function SheetPreview({
   const [sheetIdx, setSheetIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const pinchRef = useRef<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [containerW, setContainerW] = useState(560);
+
+  useEffect(() => {
+    if (!scrollRef.current) return;
+    const el = scrollRef.current;
+    const measure = () => setContainerW(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const fmt = (v: number) => (Math.round(v * 100) / 100).toString();
   const slotLabel = (w: number, h: number) =>
@@ -773,8 +817,12 @@ function SheetPreview({
   const visibleSlots = remainingSlotsBySheet[sheetIdx] ?? [];
   const W = currentSheet.stockW || result.chosenStock.w;
   const H = currentSheet.stockH || result.chosenStock.h;
-  const maxH = 420, maxW = 600;
-  const baseScale = Math.min(maxW / W, maxH / H);
+  // Responsive: fit fully inside the actual scroll container (minus its padding),
+  // so left/right edges never crop. Zoom only enlarges past base-fit.
+  const PAD = 24; // matches p-3 on the scroll container
+  const availW = Math.max(160, containerW - PAD);
+  const maxH = 460;
+  const baseScale = Math.min(availW / W, maxH / H);
   const scale = baseScale * zoom;
   const vw = W * scale, vh = H * scale;
 
@@ -856,6 +904,7 @@ function SheetPreview({
       </div>
 
       <div
+        ref={scrollRef}
         className="w-full min-h-[360px] md:min-h-[420px] max-h-[70dvh] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
         onWheel={handleWheel}
         onTouchStart={() => { pinchRef.current = null; }}
