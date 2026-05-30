@@ -527,6 +527,18 @@ export default function PressTray() {
                           <X className="h-4 w-4" />
                         </button>
                       </div>
+                      {j.fillMode !== "partial" && (
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-muted-foreground">
+                            {bn ? "রং ও ফিনিশিং:" : "Colors & finishing:"}
+                          </span>
+                          <PerProductColorPicker
+                            meta={getMeta(j.id)}
+                            onChange={(next) => updateMeta(j.id, next)}
+                            bn={bn}
+                          />
+                        </div>
+                      )}
                       {(pj || fillMeta) && (
                         <div className="mt-1.5 text-[11px] flex flex-wrap gap-x-3 gap-y-0.5">
                           {fits ? (
