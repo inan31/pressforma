@@ -2,11 +2,11 @@
 // A press owner clicks/drags products onto the sheet and instantly sees
 // sheets needed, savings %, total cost, and friendly Bangla advice.
 
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   Plus, Minus, X, Move, ArrowRight, Sparkles, AlertTriangle, Check,
-  Pencil, Settings, RotateCcw, ArrowLeftRight, Scissors, Maximize2,
+  Pencil, Settings, RotateCcw, ArrowLeftRight, Scissors, Maximize2, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
@@ -585,12 +585,27 @@ function SheetPreview({
   bn: boolean;
 }) {
   const [zoom, setZoom] = useState(1);
+  const [sheetIdx, setSheetIdx] = useState(0);
   const pinchRef = useRef<number | null>(null);
+
+  const jobSignature = result?.perJob.map((p) => `${p.job.id}:${p.job.qty}`).join("|") ?? "";
+
+  useEffect(() => {
+    setSheetIdx(0);
+  }, [jobSignature]);
+
+  useEffect(() => {
+    if (!result) {
+      setSheetIdx(0);
+      return;
+    }
+    setSheetIdx((idx) => Math.min(idx, Math.max(0, result.totalSheets - 1)));
+  }, [result]);
 
   if (!result || !result.sheets[0]) {
     return <div className="p-8 text-center text-sm text-muted-foreground">...</div>;
   }
-  const firstSheet = result.sheets[0];
+  const currentSheet = result.sheets[sheetIdx] ?? result.sheets[0];
   const W = sheet.w, H = sheet.h;
   const maxH = 420, maxW = 600;
   const baseScale = Math.min(maxW / W, maxH / H);
@@ -601,12 +616,19 @@ function SheetPreview({
 
   // largest rect per jobId — only that one shows the name (avoid repetition)
   const labelRectIdx = new Map<string, number>();
-  firstSheet.placements.forEach((p, i) => {
+  currentSheet.placements.forEach((p, i) => {
     const cur = labelRectIdx.get(p.jobId);
     if (cur === undefined) { labelRectIdx.set(p.jobId, i); return; }
-    const prev = firstSheet.placements[cur];
+    const prev = currentSheet.placements[cur];
     if (p.w * p.h > prev.w * prev.h) labelRectIdx.set(p.jobId, i);
   });
+
+  const lastFilledY = currentSheet.placements.length
+    ? Math.max(gripper, ...currentSheet.placements.map((p) => p.y + p.h))
+    : gripper;
+  const emptyBandY = Math.min(H, lastFilledY);
+  const emptyBandH = Math.max(0, H - emptyBandY);
+  const showEmptyHint = emptyBandH * scale > 28;
 
   function handleWheel(e: React.WheelEvent) {
     if (!e.ctrlKey && !e.metaKey) return;
@@ -629,10 +651,33 @@ function SheetPreview({
     <div className="p-3 flex flex-col items-center gap-2 w-full">
       {/* Zoom controls */}
       <div className="w-full flex items-center justify-between gap-2 text-xs">
-        <span className="text-muted-foreground font-mono">
-          {W}″ × {H}″ · {bn ? "শিট" : "sheet"} 1 / {result.totalSheets}
-        </span>
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="text-muted-foreground font-mono truncate">
+            {W}″ × {H}″
+          </span>
+          <div className="flex items-center gap-1 rounded-md border border-border bg-background px-1 py-1">
+            <button
+              onClick={() => setSheetIdx((idx) => Math.max(0, idx - 1))}
+              disabled={sheetIdx === 0}
+              className="h-6 w-6 grid place-items-center rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+              title={bn ? "আগের শিট" : "Previous sheet"}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-1 text-[11px] font-mono tabular-nums text-muted-foreground">
+              {bn ? "শিট" : "sheet"} {sheetIdx + 1}/{result.totalSheets}
+            </span>
+            <button
+              onClick={() => setSheetIdx((idx) => Math.min(result.totalSheets - 1, idx + 1))}
+              disabled={sheetIdx >= result.totalSheets - 1}
+              className="h-6 w-6 grid place-items-center rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+              title={bn ? "পরের শিট" : "Next sheet"}
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
           <button onClick={() => setZoom((z) => clamp(z - 0.2))}
             className="h-7 w-7 grid place-items-center rounded border border-border hover:bg-muted"
             title={bn ? "ছোট করুন" : "Zoom out"}>
@@ -652,15 +697,15 @@ function SheetPreview({
       </div>
 
       <div
-        className="w-full max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-center justify-center"
+        className="w-full min-h-[320px] max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
         onWheel={handleWheel}
         onTouchStart={() => { pinchRef.current = null; }}
         onTouchMove={handleTouchMove}
         onTouchEnd={() => { pinchRef.current = null; }}
       >
-        <svg width={vw} height={vh} className="rounded shadow-sm bg-white border border-border shrink-0">
+        <svg width={vw} height={vh} className="rounded border border-border bg-white shadow-sm shrink-0">
           <defs>
-            {firstSheet.placements.map((p, i) => (
+            {currentSheet.placements.map((p, i) => (
               <clipPath key={i} id={`tray-clip-${i}`}>
                 <rect x={p.x * scale + 2} y={p.y * scale + 2}
                   width={Math.max(0, p.w * scale - 4)} height={Math.max(0, p.h * scale - 4)} />
@@ -672,7 +717,36 @@ function SheetPreview({
           <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
           <text x={vw / 2} y={Math.max(8, gripper * scale * 0.7)} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
 
-          {firstSheet.placements.map((p, i) => {
+          {emptyBandH > 0 && (
+            <g>
+              <rect
+                x={0}
+                y={emptyBandY * scale}
+                width={vw}
+                height={emptyBandH * scale}
+                fill="#94a3b8"
+                fillOpacity={0.05}
+                stroke="#94a3b8"
+                strokeOpacity={0.5}
+                strokeDasharray="6 4"
+                strokeWidth={1}
+              />
+              {showEmptyHint && (
+                <text
+                  x={vw / 2}
+                  y={(emptyBandY + emptyBandH / 2) * scale}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fill="#64748b"
+                  fontStyle="italic"
+                >
+                  {bn ? "খালি জায়গা — আরো ঢোকানো যাবে" : "Empty space — add more here"}
+                </text>
+              )}
+            </g>
+          )}
+
+          {currentSheet.placements.map((p, i) => {
             const job = result.perJob.find((pj) => pj.job.id === p.jobId);
             const color = job?.job.color ?? "#7c3aed";
             const x = p.x * scale, y = p.y * scale;
