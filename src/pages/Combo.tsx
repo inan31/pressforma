@@ -269,12 +269,12 @@ export default function Combo() {
           </div>
           <div>
             <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight">
-              {bn ? "কম্বো ক্যালকুলেটর" : "Combo Calculator"}
+              {bn ? "সান প্রেস ক্যালকুলেটর" : "Sun Press Calculator"}
             </h1>
             <p className="text-sm text-muted-foreground">
               {bn
-                ? "একাধিক job এক শিটে ফেলে কাগজ বাঁচাও — true 2D nesting।"
-                : "Pack multiple jobs on one sheet — true 2D nesting."}
+                ? "১) কাজ যোগ করুন → ২) কাগজ বেছে নিন → ৩) Layout, কাটিং নির্দেশনা ও খরচ পেয়ে যান।"
+                : "1) Add jobs → 2) Pick paper → 3) Get layout, cut sequence and cost compare."}
             </p>
           </div>
         </div>
