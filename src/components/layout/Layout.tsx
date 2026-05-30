@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home, Calculator as CalcIcon, Info, Languages, Scissors,
   BookOpen, Grid3x3, Layers, Sparkles, Wallet, FileText, MoreHorizontal,
-  Sun, Moon,
+  Sun, Moon, Brain as BrainIcon,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -44,6 +44,7 @@ function Header() {
   const { t } = useI18n();
   const nav = [
     { to: "/", label: t("nav.home") },
+    { to: "/brain", label: bn ? "ব্রেইন" : "Brain", highlight: true },
     { to: "/calculator", label: t("nav.calculator") },
     { to: "/spine", label: t("nav.spine") },
     { to: "/forma", label: t("nav.forma") },
