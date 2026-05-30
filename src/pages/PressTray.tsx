@@ -150,17 +150,29 @@ export default function PressTray() {
       .sort((a, b) => b.score - a.score || b.maxFits - a.maxFits || a.sheetsUsed - b.sheetsUsed);
   }, [result, remainingSlotsBySheet, presets, baseJobs.length, bn]);
 
-  useEffect(() => {
-    setFillDraftQty((prev) => {
-      const next: Record<string, number> = {};
-      for (const fill of fills) {
-        const current = prev[fill.preset.id];
-        const fallback = fill.suggestedQty;
-        next[fill.preset.id] = Math.max(1, Math.min(fill.maxFits, current ?? fallback));
-      }
-      return next;
-    });
-  }, [fills]);
+  // Presets that don't fit anywhere — explain why (largest available slot vs needed size)
+  const noFits = useMemo<PresetNoFit[]>(() => {
+    if (!result || baseJobs.length === 0 || result.unfitted.length > 0) return [];
+    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
+    const fitIds = new Set(fills.map((f) => f.preset.id));
+    const allSlots = remainingSlotsBySheet.flat();
+    if (allSlots.length === 0) return [];
+    const largest = allSlots.reduce(
+      (best, s) => (s.w * s.h > best.w * best.h ? s : best),
+      allSlots[0]
+    );
+    const bleed = 0.125;
+    return presets
+      .filter((p) => !fitIds.has(p.id))
+      .map<PresetNoFit>((p) => ({
+        preset: p,
+        neededW: p.pieceW + bleed * 2,
+        neededH: p.pieceH + bleed * 2,
+        largestSlotW: largest.w,
+        largestSlotH: largest.h,
+      }));
+  }, [result, remainingSlotsBySheet, presets, baseJobs.length, fills]);
+
 
   const adviceFills = useMemo(
     () =>
