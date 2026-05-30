@@ -1,46 +1,72 @@
-# Plan
+## কী ঠিক করব
 
-## What I’ll build
+1. `খালি জায়গা ভরুন` suggestion-কে দুই ভাগে দেব:
+   - `সর্বোচ্চ বসতে পারবে` (current capacity)
+   - `আপনার দরকার` / exact qty add
 
-1. **Show empty-slot size on hover/click**
-   - Each visible empty slot in the sheet preview will expose its exact size in inches.
-   - On desktop: hover will show the slot width × height.
-   - On tap/click: keep the slot info visible so it also works on touch devices.
+2. fill product add হওয়ার পর quantity কমালে সেটাকে আর সব sheet-এ force করব না।
+   - ওই product কত sheet-এ সত্যি লাগবে, সেটা আলাদা করে হিসাব হবে
+   - ফলে 4750 capacity দেখালেও আপনি 100 চাইলে 100-এর কাছাকাছি layout হবে, 4650 extra force হবে না
 
-2. **Make “খালি জায়গা ভরুন” use the left product library**
-   - Suggestions will be generated from **পণ্য বাছুন** items, not only from products already placed on the sheet.
-   - That means items like **ভিজিটিং কার্ড** and **স্টিকার** can appear even if they are not currently on the sheet.
+3. suggestion অ্যালগরিদমে custom product visibility ঠিক করব:
+   - valid fit হলে শুধু `top 6`-এর কারণে আর লুকাবে না
+   - continuous slot না পেলে কেন suggest হয়নি, সেটাও logic-এ পরিষ্কার হবে
 
-3. **Replace the current rough suggestion logic with slot-based counting**
-   - The current suggestion logic is effectively based on “how much extra quantity can be added without increasing sheet count” for existing jobs, so it misses many products that visually fit.
-   - I’ll change this to analyze the actual visible empty rectangles on the sheet and calculate how many of each candidate product can fit across all slots.
-   - The suggestion count will reflect the **real capacity** of those empty slots for the current sheet layout.
+4. empty-slot fit logic আরও strict করব:
+   - আলাদা আলাদা 5.5×5.75 slot-কে একসাথে জোড়া লাগিয়ে 10×10 fit ধরা হবে না
+   - কিন্তু যদি real continuous area থাকে, তখন custom product suggestion-এ আসবে
 
-4. **Rank suggestions by best real fit**
-   - Suggestions will prioritize products that use the empty slots best.
-   - The panel will show the most useful candidates first, with an exact total count such as “ভিজিটিং কার্ড 20 টি” or “স্টিকার 40 টি”.
+## এখন কেন সমস্যা হচ্ছে
 
-5. **Keep counts consistent with the current sheet total**
-   - Suggestions will be based on the current total sheet count (for example 84 sheets).
-   - If you add a suggested product, the system will recalculate from the new layout state, so the next suggestion list updates correctly from that new baseline.
+- `src/pages/PressTray.tsx`-এ fill suggestion এখন `perSheet × totalSheets` হিসাব করে full-capacity number বানাচ্ছে, আর click করলে ওই full quantity-টাই add করছে.
+- একই file-এ job card-এ produced count `upsPerSheet × result.totalSheets`; তাই আপনি পরে qty 100 করলেও existing jobs-এর কারণে total sheet count একই থাকে, ফলে surplus বিশাল দেখায়.
+- suggestion list আবার `fills.slice(0, 6)` দিয়ে কেটে ফেলা হচ্ছে; তাই lower-ranked valid product hide হয়ে যেতে পারে.
+- আর custom বড় product only তখনই suggest হওয়া উচিত যখন অন্তত একটানা continuous empty rectangle-এ সেটা সত্যি fit করে.
+
+## implementation plan
+
+### 1) Fill suggestion data model refactor
+- `src/pages/PressTray.tsx`
+- suggestion object-এ শুধু `totalFits` না রেখে:
+  - `maxFits`
+  - `fitsPerSheet`
+  - `minSheetsNeededFor(qty)` support করার data
+  - slot-wise fit breakdown
+- UI-তে capacity আর exact add action আলাদা করব
+
+### 2) Partial-sheet allocation algorithm
+- `src/lib/combo/`-তে নতুন helper যোগ করব
+- current combo sheet count ধরে, নতুন fill job-কে সব sheet-এ না বসিয়ে minimum required subset-of-sheets-এ distribute করব
+- produced / surplus / advice-এ এই partial allocation reflect করব
+
+### 3) Suggestion ranking and visibility fix
+- `src/pages/PressTray.tsx`
+- `top 6` hard cut-এর বদলে smarter display করব:
+  - exact fit / high-utilization আগে
+  - hidden valid items থাকলে show more বা larger list
+- custom presets-ও same ranking path ব্যবহার করবে
+
+### 4) Continuous-slot validation
+- `src/lib/combo/slotFit.ts`
+- fit count শুধু real empty rectangles-এর উপরেই থাকবে
+- প্রয়োজন হলে `largestFitSlot` বা `whyNotFit` metadata বের করব, যাতে বড় product missing হলে reason জানা যায়
+
+### 5) UI wording cleanup
+- suggestion text-এ পরিষ্কার করব:
+  - এটা maximum capacity নাকি requested qty
+  - added product সব sheet-এ যাবে নাকি কিছু sheet-এ
+- job card-এর extra/surplus messaging-ও partial-fill logic অনুযায়ী বদলাব
 
 ## Technical details
 
-- Update `src/pages/PressTray.tsx`:
-  - add interactive metadata for `stripLeftovers` and bottom empty bands
-  - source suggestion candidates from preset/library data instead of `jobs`
-  - show slot dimension text/tooltip/popover state in preview
-
-- Update suggestion algorithm:
-  - compute per-slot fit for each candidate using both orientations where allowed
-  - sum fits across all visible empty slots on one sheet
-  - multiply by `result.totalSheets` for the total printable add-on count
-  - rank by total fits and slot utilization quality
-
-- If needed, extract the slot-fit math into a small helper under `src/lib/combo/` so the UI stays clean.
+- Root cause 1: `fills` is computed from `countFitInSlots(emptySlots, ...) * result.totalSheets` and click uses that full value directly.
+- Root cause 2: the combo engine assumes one repeated base layout across all sheets, so one job cannot currently live on only some of the sheets.
+- Root cause 3: the suggestion panel truncates with `fills.slice(0, 6)`.
+- Geometry rule: two separate slots do not equal one larger slot unless they form one continuous rectangle.
 
 ## Expected result
 
-- Empty slots will tell you their inch size directly.
-- “খালি জায়গা ভরুন” will finally suggest products like visiting card/sticker when they fit.
-- The suggestion count will be based on the actual empty slot geometry, not a rough estimate.
+- 4750 capacity দেখালেও আপনি 100 দিলে system আর 4750-style surplus force করবে না
+- fill job কম quantity-তে দিলেও remaining jobs-এর sheet count নষ্ট না করে smarter allocation হবে
+- valid custom product suggestion miss হওয়ার chance কমবে
+- বড় product কেন suggest হয়নি, সেটা geometry অনুযায়ী consistent হবে
