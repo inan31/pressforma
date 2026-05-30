@@ -57,6 +57,12 @@ export default function Combo() {
     { ...defaultJob(3), name: "Label", pieceW: 70, pieceH: 30, qty: 2000 },
   ]);
 
+  const [advanced, setAdvanced] = useState(false);
+  const [comparePaper, setComparePaper] = useState<PaperKey>("art-card-300");
+  const [platesPerJob, setPlatesPerJob] = useState(4);
+  const rates = useMemo(() => loadRates(), []);
+  const { tray } = usePendingTray();
+
   const result = useMemo(
     () => calcCombo({
       sheetW: stocks[0]?.w ?? 0,
@@ -71,6 +77,70 @@ export default function Combo() {
 
   const [activeSheet, setActiveSheet] = useState(0);
   const sheetIdx = Math.min(activeSheet, Math.max(0, result.totalSheets - 1));
+
+  // Leftover-fill candidates: tray jobs not already in combo.
+  const trayCandidates = useMemo<ComboJob[]>(() => {
+    const inCombo = new Set(jobs.map((j) => j.name));
+    return tray
+      .filter((t) => !inCombo.has(t.name))
+      .map((t, i) => ({
+        id: t.id,
+        name: t.name,
+        pieceW: t.pieceW,
+        pieceH: t.pieceH,
+        qty: t.qty,
+        bleed: t.bleed,
+        rotate: t.rotate,
+        grain: "free" as Grain,
+        color: JOB_COLORS[(jobs.length + i) % JOB_COLORS.length],
+      }));
+  }, [tray, jobs]);
+
+  const suggestions = useMemo(
+    () => suggestLeftoverFills(result, trayCandidates, gripper, kerf),
+    [result, trayCandidates, gripper, kerf]
+  );
+
+  const compare = useMemo(
+    () =>
+      compareCost({
+        jobs,
+        comboResult: result,
+        rates,
+        paper: comparePaper,
+        platesPerJob,
+        gripper,
+      }),
+    [jobs, result, rates, comparePaper, platesPerJob, gripper]
+  );
+
+  const loadFromTray = () => {
+    if (tray.length === 0) return;
+    const fromTray: ComboJob[] = tray.map((t, i) => ({
+      id: t.id,
+      name: t.name,
+      pieceW: t.pieceW,
+      pieceH: t.pieceH,
+      qty: t.qty,
+      bleed: t.bleed,
+      rotate: t.rotate,
+      grain: "free" as Grain,
+      color: JOB_COLORS[i % JOB_COLORS.length],
+    }));
+    setJobs(fromTray);
+  };
+
+  const addSuggestion = (candidate: ComboJob, qty: number) => {
+    setJobs((j) => [
+      ...j,
+      {
+        ...candidate,
+        id: crypto.randomUUID(),
+        qty,
+        color: JOB_COLORS[j.length % JOB_COLORS.length],
+      },
+    ]);
+  };
 
   const updateJob = (id: string, patch: Partial<ComboJob>) =>
     setJobs((j) => j.map((x) => (x.id === id ? { ...x, ...patch } : x)));
