@@ -1,59 +1,57 @@
-## লক্ষ্য (Goal)
+## সমস্যা
 
-বর্তমানে সাইটটি শুধু ডার্ক মোডে আছে। ইউজার চায় **লাইট + ডার্ক দুইটাই**, একটা টগল বাটন দিয়ে সুইচ করা যাবে — এবং লাইট মোডটাও যেন প্রিমিয়াম, ক্লিন ও সুন্দর দেখায় (cheap white না)।
+বর্তমান light mode টা কেমন pale/washed cyan এ আছে — premium feeling আসছে না। User চায় **colorful, lucrative, eye-catching** light theme যেটা দেখলেই printing/press tool এর energy বুঝা যাবে।
 
-## কী যোগ হবে
+## নতুন Light Palette — "Sunrise Press"
 
-### 1. Light theme tokens (`src/index.css`)
-- বর্তমান dark tokens `.dark { ... }` ক্লাসের ভেতরে সরানো হবে
-- `:root` এ নতুন polished light palette বসানো হবে:
-  - **Background:** off-white `210 40% 98%` (pure white না — চোখে আরাম)
-  - **Surface/Card:** `0 0% 100%` সাথে subtle border `220 13% 91%`
-  - **Foreground:** deep slate `222 47% 11%`
-  - **Primary:** একই electric cyan কিন্তু slightly darker `189 94% 38%` যেন white বেতে contrast ভালো হয়
-  - **Accent:** amber রাখা হবে
-  - **Gradient-hero (light):** soft cyan + warm peach radial glow on near-white — premium SaaS feel
-  - **Shadow-card (light):** soft layered shadow `0 1px 2px / 0 8px 24px -8px slate/10%`
-  - **Grid lines:** lighter opacity যেন subtle থাকে
+একটা bold, multi-color, modern SaaS feel আনব — Linear/Vercel/Stripe-এর মতো premium।
 
-### 2. Theme provider (`src/lib/theme.tsx` — নতুন)
-- React Context + `localStorage` (`pf.theme` key)
-- Default: system preference (`prefers-color-scheme`)
-- `<html>` এ `dark` ক্লাস toggle করবে
-- SSR/flash এড়াতে `index.html` head এ ছোট inline script — saved theme বা system pref আগেই apply করবে
+### Core colors
+- **Background:** ultra-soft cream-tinted white `30 40% 99%` (pure white না, একটু warm)
+- **Surface/Card:** pure white `0 0% 100%` সাথে subtle warm border `30 20% 90%`
+- **Foreground:** rich deep navy `224 71% 12%` (কাল না — navy, এতে premium feel আসে)
+- **Muted text:** slate `220 14% 46%`
 
-### 3. Theme toggle button (`Layout.tsx`)
-- `Sun` / `Moon` lucide icon সহ ছোট icon button
-- LangToggle এর পাশে header এ বসবে (desktop + mobile উভয়ে)
-- Smooth transition (`transition-colors duration-200`)
+### Brand accents (multi-color, lucrative)
+- **Primary:** vivid violet-blue `250 84% 54%` — Linear/Stripe style, eye-magnet
+- **Primary glow:** `250 95% 68%`
+- **Accent:** hot magenta-pink `330 85% 58%` — for CTAs, badges
+- **Secondary accent:** warm amber `35 95% 55%` — for highlights, "Live" badges
 
-### 4. App wiring (`src/App.tsx`)
-- `<ThemeProvider>` দিয়ে wrap
+### Layout tool colors (printing context)
+- **Piece (paper):** bright sky `200 95% 50%`
+- **Combo:** vivid orange `20 95% 55%`
+- **Waste:** coral red `355 85% 60%`
+- **Gripper:** royal purple `265 80% 58%`
 
-### 5. কম্পোনেন্ট ভেরিফাই
-- সব pages (Home, Calculator, Spine, Forma, Combo, Wastage, Cost, Quotation) already semantic tokens ব্যবহার করে — তাই extra কাজ লাগবে না
-- শুধু hardcoded color যদি কোথাও থাকে (যেমন `bg-slate-900`, `text-white`) সেগুলো scan করে semantic এ convert করব
-- PDF generation untouched (white background এই থাকে)
+### Mood gradients
+- **Hero gradient:** layered multi-radial — violet top-left + pink top-right + amber bottom + warm cream base
+  ```
+  radial(violet/15% top-left) + radial(magenta/12% top-right) 
+  + radial(amber/10% bottom) + cream base
+  ```
+  → এটাই key — মন্দ pale না হয়ে rich aurora feel দিবে
+- **Gradient-primary:** violet → magenta (`250 84% 54% → 330 85% 58%`) — buttons, logo
+- **Gradient-accent:** amber → coral (`35 95% 55% → 14 95% 58%`)
 
-## প্রযুক্তিগত বিবরণ (Technical)
+### Shadows & depth
+- **Card shadow:** soft layered — `0 1px 2px navy/4% + 0 12px 32px -12px violet/15%` (colored shadow = premium)
+- **Glow:** `0 0 60px violet/25%` for primary CTAs
+- **Grid pattern:** very subtle violet-tinted lines `border/0.5` opacity
 
-**Files তৈরি হবে:**
-- `src/lib/theme.tsx` — ThemeProvider + `useTheme()` hook
+### Dark mode
+**Untouched** — আগের cyan/dark থাকবে।
 
-**Files এডিট হবে:**
-- `src/index.css` — light + dark tokens, gradient-hero light variant
-- `src/App.tsx` — ThemeProvider wrap
-- `src/components/layout/Layout.tsx` — ThemeToggle button header এ যোগ
-- `index.html` — flash-prevention inline script
-- (যদি দরকার হয়) hardcoded colors fix in any page
+## কী file edit হবে
 
-**No new dependencies** — lucide-react এ Sun/Moon আছেই।
+**শুধু `src/index.css`** — `:root` block টা পুরোটা rewrite। `.dark` block অপরিবর্তিত। কোনো component change লাগবে না কারণ সবাই semantic tokens use করে।
 
-## QA
+## QA Check
 
-- Toggle click → instant theme change, no flash on reload
-- Refresh → saved theme থাকে
-- লাইট মোড: Hero gradient সুন্দর, cards এ soft shadow, primary cyan readable, borders subtle
-- ডার্ক মোড: আগের মতই থাকবে, কিছু change হবে না
-- Mobile bottom nav উভয় mode এ ঠিক দেখায়
-- PDF এক্সপোর্ট আগের মতই
+- Homepage hero: rich aurora gradient (violet/pink/amber) — flat না
+- Tool cards: white surface, colored shadow, violet primary badges, amber "Live" pills
+- Buttons: violet→magenta gradient, glowing
+- Borders & dividers: subtle warm, not harsh
+- Navy text on cream = perfect readability
+- Mobile bottom nav: violet active state on white
+- Dark mode toggle → আগের মত পরিবর্তন নেই
