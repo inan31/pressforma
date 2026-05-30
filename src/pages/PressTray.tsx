@@ -1042,12 +1042,11 @@ function SheetPreview({
                     width={slotW}
                     height={slotH}
                     fill={isLargest ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))"}
-                    fillOpacity={isSelected ? 0.22 : isLargest ? 0.14 : 0.08}
+                    fillOpacity={isSelected ? 0.22 : isLargest ? 0.16 : 0.08}
                     stroke={isLargest ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))"}
-                    strokeOpacity={isSelected ? 0.9 : isLargest ? 0.75 : 0.45}
+                    strokeOpacity={isSelected ? 0.9 : isLargest ? 0.8 : 0.45}
                     strokeDasharray="6 4"
                     strokeWidth={isSelected || isLargest ? 1.5 : 1}
-                    className={isLargest ? "animate-pulse" : undefined}
                   >
                     <title>
                       {`${slot.kind === "band" ? (bn ? "খালি জায়গা" : "Empty space") : (bn ? "খালি স্লট" : "Open slot")} — ${dimText}${isLargest ? (bn ? " (সবচেয়ে বড়)" : " (largest)") : ""}`}
