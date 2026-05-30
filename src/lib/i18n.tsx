@@ -15,8 +15,11 @@ const dict: Record<string, { en: string; bn: string }> = {
   "nav.forma": { en: "Forma", bn: "ফর্মা" },
   "nav.combo": { en: "Combo", bn: "কম্বো" },
   "nav.wastage": { en: "Wastage", bn: "ওয়েস্টেজ" },
+  "nav.cost": { en: "Cost", bn: "কস্ট" },
+  "nav.quote": { en: "Quote", bn: "কোট" },
   "nav.about": { en: "About", bn: "পরিচিতি" },
   "nav.menu": { en: "Menu", bn: "মেনু" },
+  "nav.more": { en: "More", bn: "আরও" },
 
   "home.eyebrow": { en: "PressForma · v0.3 — Phase 3", bn: "PressForma · v0.3 — ফেজ ৩" },
   "home.title": { en: "The world's smartest printing cutting calculator.", bn: "বিশ্বের সবচেয়ে স্মার্ট প্রিন্টিং কাটিং ক্যালকুলেটর।" },
