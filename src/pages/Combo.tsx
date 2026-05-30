@@ -278,8 +278,29 @@ export default function Combo() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <UnitToggle />
+          <button
+            onClick={loadFromTray}
+            disabled={tray.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20 transition disabled:opacity-40 disabled:cursor-not-allowed"
+            title={bn ? "ট্রে থেকে সব job লোড" : "Load all tray jobs"}
+          >
+            <Inbox className="h-3.5 w-3.5" />
+            {bn ? `ট্রে থেকে লোড (${tray.length})` : `Load from Tray (${tray.length})`}
+          </button>
+          <button
+            onClick={() => setAdvanced((a) => !a)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition",
+              advanced
+                ? "border-accent/50 bg-accent/10 text-accent"
+                : "border-border bg-surface text-muted-foreground hover:text-foreground hover:bg-muted"
+            )}
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            {bn ? "অ্যাডভান্সড" : "Advanced"}
+          </button>
           <button
             onClick={reset}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
