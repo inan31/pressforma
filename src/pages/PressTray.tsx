@@ -65,6 +65,7 @@ export default function PressTray() {
   const [paperId, setPaperId] = useState<string>(papers[0]?.id ?? "23x36");
   const [paperKey, setPaperKey] = useState<PaperKey>("art-card-300");
   const [jobs, setJobs] = useState<TrayJob[]>([]);
+  const [jobMeta, setJobMeta] = useState<Record<string, PerProductMeta>>({});
   const [dragOver, setDragOver] = useState(false);
   const dragJobRef = useRef<string | null>(null);
   
@@ -77,6 +78,12 @@ export default function PressTray() {
   const gripper = 0.5;
   const baseJobs = useMemo(() => jobs.filter((j) => j.fillMode !== "partial"), [jobs]);
   const fillJobs = useMemo(() => jobs.filter((j) => j.fillMode === "partial"), [jobs]);
+
+  // Default meta = 4/4 both sides, no finishing
+  const getMeta = (id: string): PerProductMeta =>
+    jobMeta[id] ?? { colors: "4/4", sides: "both" };
+  const updateMeta = (id: string, next: PerProductMeta) =>
+    setJobMeta((m) => ({ ...m, [id]: next }));
 
   // ----- engine -----
   const result: ComboResult | null = useMemo(() => {
