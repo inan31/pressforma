@@ -131,9 +131,10 @@ export default function Plan() {
 
       <p className="text-[10px] text-muted-foreground text-center mt-4">
         {bn
-          ? "Phase ৩ — Smart Engine চালু। যেকোনো জব ক্লিক করে সবচেয়ে সস্তা প্ল্যান দেখুন।"
-          : "Phase 3 — Smart Engine live. Click any job to see the cheapest plan."}
+          ? "Phase ৪ — Job Card প্রস্তুত। ছাপান, কপি বা WhatsApp-এ পাঠান।"
+          : "Phase 4 — Job Card ready. Print, copy, or share via WhatsApp."}
       </p>
+
 
     </div>
   );

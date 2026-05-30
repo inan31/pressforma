@@ -1,219 +1,169 @@
 
-# Phase 3 — Smart Engine (Brain + Combo + Tray merge)
+# Phase 4 — Print-Ready Job Card
 
-## লক্ষ্য
-
-`/plan` এ ইনবক্সের যেকোনো একটা job ক্লিক করলে — system নিজে **৪টা কাজ একসাথে** চালিয়ে এক unified `PlanResult` ফেরাবে:
-
-1. **Single-best** — Brain scenarios থেকে cheapest paper/sheet/cutting strategy
-2. **Alternatives** — Brain-এর top 3 অন্য feasible scenarios (price diff সহ)
-3. **Batch opportunities** — inbox-এ compatible jobs আছে কিনা; combo cost vs separate cost compare করে savings
-4. **Cutting instruction** — সেই গ্রাফিক designer-style step-by-step ("23×36 অফসেট ৬৩ শিট কিনুন, ৪ টুকরা করুন, ১ plate, ২৫০ impression")
-
-Result UI পরিপূর্ণ Job Card আকারে Phase 4-এ আসবে। Phase 3-এ ইনবক্সে job click → inline preview panel খুলে এই ৪টা output দেখাবে (test যোগ্য, কিন্তু polished card না)।
+`ResultPreview` থেকে এক ধাপ এগিয়ে — প্রিন্ট/শেয়ার করার মতো পরিপাটি **Job Card** যেটা গ্রাহকের সামনে দেখানো যাবে, প্রেস ম্যানেজার সরাসরি ছাপাতে পারবে, এবং দোকানদার লাভ-সমেত দাম দিতে পারবে।
 
 ---
 
-## Engine architecture
+## নতুন তিনটা অংশ Job Card-এ যোগ হবে
+
+### ১. Visual Cutting Diagram (SVG)
+- Recommended scenario-এর sheet-এ একটা শিটের লেআউট আঁকা থাকবে — কোথায় কতটা ups বসছে, gripper edge, cut lines সহ
+- যেহেতু Brain `Scenario` শুধু `ups` সংখ্যা দেয় (placement rect দেয় না), Phase 4-এ একটা ছোট helper `layoutSingleJob(scenario, job)` লিখব যেটা `calcCombo({ jobs: [job] })` চালিয়ে actual rects ফেরাবে — diagram তৈরি হবে সেই rects থেকে
+- Component: `<JobLayoutDiagram sheet ups placements />` (Combo-এর existing `ComboDiagram` p
+attern অনুসরণ করবে)
+- Sheet-এর label, dimensions (mm + inches), "প্রতি শিটে ৪ পিস" annotation
+- Cut lines (যদি `cutFromFull` হয়) — full 23×36 শিট কীভাবে cut হবে সেটাও মিনি-ডায়াগ্রামে
+
+### ২. Editable Pricing Strip
+নতুন বক্স: **"বিক্রি ও লাভ"**
+- ৩টা editable input row (inline):
+  - `costTotal` — recommended-এর মোট cost (read-only display)
+  - `profitPct` — default `rates.margins.defaultProfitPct` থেকে আসবে, slider/number input দিয়ে adjust
+  - `vatPct` — default `rates.margins.defaultVatPct`, optional
+- নিচে computed:
+  - `sellingTotal = cost × (1 + profit%) × (1 + vat%)`
+  - `sellingPerPiece` (English digits, ৳ prefix, ` / piece` suffix per memory rule)
+  - `profitAmount = sellingTotal - costTotal`
+- "Round to nearest ৳10/100" toggle (Bangladesh real-world habit — দোকানদাররা ৳1.27/piece বলে না, ৳1.50 বলে)
+- State per-job, persist in `pf.plan.pricing.<jobId>` localStorage (so refresh হলেও থাকে)
+
+### ৩. Print + Share Actions
+টপ-রাইটে toolbar:
+- **🖨 ছাপান** — `window.print()`, dedicated `@media print` CSS hide করবে inbox/header/footer, শুধু Job Card দেখাবে
+- **📋 কপি** — clean text summary clipboard-এ:
+  ```
+  Job: Acme Cash Memo (1000 pcs)
+  Plan: Pre-cut 11.5×18 → small press
+  Cost: ৳1,240  | Selling: ৳1,488 (20% profit)
+  Per piece: ৳1.49
+  Sheets: 63 × 80gsm Offset
+  Plates: 1   Impressions: 250
+  ```
+- **💬 WhatsApp** — same summary, `https://wa.me/?text=...` (memory rule: ► symbol দিয়ে formatted, English digits, ৳ prefix)
+
+---
+
+## Job Card visual layout
 
 ```text
-PlanJob ──┐
-          │   ┌─ runBrainPath()    → Scenario[]  (full + cuts + W&T)
-inbox  ───┼──▶│─ pickCheapest()    → recommended + alternatives[]
-          │   ├─ findBatchPartners() → compatible PlanJob[]
-          │   ├─ runComboPath()    → ComboResult for each candidate batch
-rates ────┘   └─ buildInstruction() → numbered Bn/En steps
-                                                  ▼
-                                            PlanResult
+┌──────────────────────────────────────────────────┐
+│ Acme Cash Memo                  [🖨] [📋] [💬]   │  ← header + actions
+│ 1000 pcs · 140×216 mm · Offset 80gsm · 1/0       │
+├──────────────────────────────────────────────────┤
+│ ✓ সবচেয়ে সস্তা প্ল্যান                          │
+│ Pre-cut 11.5×18 → small press                    │
+│                                                  │
+│ ┌─────────────────────┐  ┌─────────────────────┐│
+│ │  [SVG layout: 1     │  │  Cost   ৳1,240      ││
+│ │   sheet w/ 4 ups,   │  │  Profit  20% ▾      ││
+│ │   gripper, labels]  │  │  VAT     0%         ││
+│ │                     │  │  ─────────────────  ││
+│ │  63 শিট × 4 ups     │  │  Sell   ৳1,488      ││
+│ │                     │  │  /piece ৳1.49 / pc  ││
+│ └─────────────────────┘  │  [Round to ৳10]     ││
+│                          └─────────────────────┘│
+├──────────────────────────────────────────────────┤
+│ 📋 কী করতে হবে: [InstructionList from Phase 3]   │
+├──────────────────────────────────────────────────┤
+│ 💡 অন্য বিকল্প: [AlternativeRow list]            │
+│ 🤝 Batch সুযোগ: [BatchOpportunityRow list]       │
+└──────────────────────────────────────────────────┘
 ```
 
-সব existing engines (`generateScenarios`, `calcCombo`, `findBatchMatches`, `buildAlternatives`) **reuse** — কোনো logic duplicate হবে না, শুধু adapter layer।
-
----
-
-## Type contracts (`src/lib/plan/engine.ts`)
-
-```ts
-export type InstructionStep = {
-  kind: "buy" | "cut" | "plate" | "print" | "finish" | "note";
-  bn: string;
-  en: string;
-  costDelta?: number;  // contribution to total (optional)
-};
-
-export type Recommendation = {
-  scenarioId: string;          // Brain Scenario.id
-  title: string;               // e.g. "Pre-cut 11.5×18 → small press"
-  strategy: string;            // human reason
-  totalCost: number;
-  perPiece: number;
-  fullSheetsNeeded: number;
-  plates: number;
-  ups: number;
-  sheetLabel: string;
-  instruction: InstructionStep[];
-};
-
-export type AlternativeOption = {
-  scenarioId: string;
-  title: string;
-  totalCost: number;
-  diffFromBest: number;        // positive = more expensive
-  oneLinerBn: string;
-  oneLinerEn: string;
-};
-
-export type BatchOpportunity = {
-  partnerJobIds: string[];
-  partnerNames: string[];
-  /** Cost if every job were printed separately on its own cheapest scenario. */
-  separateTotal: number;
-  /** Cost if combined onto a single sheet via calcCombo. */
-  comboTotal: number;
-  savings: number;             // separateTotal - comboTotal
-  comboSheets: number;
-  warnings: string[];          // from ComboResult.warnings
-};
-
-export type PlanResult = {
-  job: PlanJob;
-  recommended: Recommendation;
-  alternatives: AlternativeOption[];      // top 3, excluding recommended
-  batchOpportunities: BatchOpportunity[]; // sorted by savings desc, top 3
-  warnings: string[];
-};
-
-export function planJob(job: PlanJob, inbox: PlanJob[], rates: Rates): PlanResult;
-```
-
-### Internal helpers
-
-- `toBrainJob(job: PlanJob): BrainJob` — strip finishing, pass through
-- `toComboJob(job: PlanJob, color: string): ComboJob` — assign distinct chart colors
-- `findCompatiblePartners(job, inbox)` — same `paper` + same `sides`; bonus weight if `colors` matches
-- `pickBatchSet(job, partners, sheet)` — try combinations of 2–4 jobs that `calcCombo` accepts (start with all compatible, drop unfit ones, then try smaller subsets)
-- `buildInstruction(scenario, job)` — produce numbered Bangla/English steps:
-  - **buy**: "23×36 অফসেট ৬৩ শিট কিনুন (৳1,134)"
-  - **cut**: "প্রতি শিট ৪ টুকরা (11.5×18) করুন"
-  - **plate**: "১ রং × ১ = ১ plate তৈরি করুন (৳150)"
-  - **print**: "ছোট প্রেসে ২৫০ impression চালান (৳100)"
-  - **finish**: cash-memo book stitching ইত্যাদি (Phase 5 placeholder, এখন শুধু text)
-
----
-
-## Compatibility rules (batch detection)
-
-A partner `P` is compatible with current job `J` when:
-1. `P.paper === J.paper`
-2. `P.sides === J.sides`
-3. `P.bleed === J.bleed` (or within 1mm tolerance)
-
-Optional bonus signals (used only for ranking, not gating):
-- `P.colors === J.colors` → can share plates → big savings
-- Both fit on the same default sheet (23×36) → combo feasibility likely
-
-**Batch search strategy** (bounded — keep fast):
-- Step 1: take top 6 compatible partners (most overlap)
-- Step 2: generate up to 7 candidate subsets — `{J+P1}, {J+P1+P2}, {J+P1+P2+P3}, {J+P2}, {J+P3}, {J+all-same-colors}, {J+all}`
-- Step 3: run `calcCombo` on each on the 23×36 sheet
-- Step 4: keep ones where `unfitted.length === 0`
-- Step 5: compute `separateTotal` = sum of each job's individual cheapest Brain scenario; `comboTotal` = combo cost using same `priceCost` formula (plates shared, paper shared, impressions still per-sheet)
-- Step 6: sort by savings desc, return top 3 with savings ≥ ৳50
-
-This avoids combinatorial explosion (max ~7 combo runs per planJob call), stays under 50ms typically.
-
----
-
-## Cost calculation for combo
-
-For batch combo cost, reuse Brain's `priceCost` shape but compute:
-- `plates` = max colors across batched jobs × (1 or 2 depending on sides) — if all share same colors, ONE plate set covers all
-- `sheetsToRun` = `ComboResult.totalSheets`
-- `paperCost` = sheets × paperRate
-- `impressionCost` = sheets × (sides ? 2 : 1) / 1000 × impression rate (big press, since combo is on full sheet)
-- `cuttingCost` = optional sheet-cut after print (use `rates.cutting` per 100 sheets)
-
-Wrap in a small helper `costCombo(comboResult, sharedPlates, sides, rates)`.
-
----
-
-## UI: result preview panel (`src/components/plan/ResultPreview.tsx`)
-
-Phase 3 deliverable — a minimal, testable preview (Job Card polish comes in Phase 4):
-
-```text
-┌─────────────────────────────────────────────┐
-│  🧾 Acme Cash Memo — 1000 পিস               │
-│                                             │
-│  ✓ সবচেয়ে সস্তা                            │
-│    Pre-cut 11.5×18 → small press            │
-│    মোট: ৳1,240  (per pc: ৳1.24)             │
-│                                             │
-│  📋 কী করতে হবে:                            │
-│    1. 23×36 অফসেট ৬৩ শিট কিনুন             │
-│    2. প্রতি শিট ৪ টুকরা করুন                │
-│    3. ১ plate, ছোট প্রেসে ২৫০ impression    │
-│                                             │
-│  💡 অন্য বিকল্প:                            │
-│    • Full sheet 23×36       +৳180           │
-│    • Quarter 9×11.5         +৳95            │
-│                                             │
-│  🤝 Batch সুযোগ:                            │
-│    • "Visiting Card" এর সাথে    ৳320 সাশ্রয় │
-└─────────────────────────────────────────────┘
-```
-
-### Integration on `/plan`
-
-- Inbox row → click → expands inline below the row (accordion) with `<ResultPreview job={job} />`
-- One job expanded at a time (other rows collapse)
-- Recompute via `useMemo` keyed on `(job, inbox, rates)`
-- Empty / not-feasible states with friendly message
+Phase 3-এর InstructionList, AlternativeRow, BatchOpportunityRow — সব reuse। শুধু উপরের অংশ (header + diagram + pricing) যোগ হবে এবং print CSS।
 
 ---
 
 ## Files
 
 **Create:**
-- `src/lib/plan/engine.ts` — main `planJob()` + helpers + types
-- `src/lib/plan/instruction.ts` — `buildInstruction(scenario, job)` bilingual step builder
-- `src/lib/plan/costCombo.ts` — combo cost helper using Brain rate model
-- `src/components/plan/ResultPreview.tsx` — main result panel (basic Phase 3 version)
-- `src/components/plan/InstructionList.tsx` — numbered Bn/En steps with cost chips
-- `src/components/plan/AlternativeRow.tsx` — single alternative line item
-- `src/components/plan/BatchOpportunityRow.tsx` — single batch suggestion line
+- `src/lib/plan/layout.ts` — `layoutSingleJob(scenario, job)` → returns `{ placements, sheetW, sheetH, gripper }` using a single-job `calcCombo` run
+- `src/lib/plan/pricing.ts` — `usePricingOverride(jobId)` hook (localStorage `pf.plan.pricing.<id>`), `calcSelling(cost, profitPct, vatPct, round)` pure function
+- `src/components/plan/JobLayoutDiagram.tsx` — SVG sheet preview (mini version of ComboDiagram, tuned for single job + cleaner labels)
+- `src/components/plan/PricingStrip.tsx` — editable cost→selling box with profit %, VAT, round toggle
+- `src/components/plan/JobCardActions.tsx` — print/copy/whatsapp button row + summary text builder
 
 **Modify:**
-- `src/pages/Plan.tsx` — make inbox rows expandable, mount `<ResultPreview />` on expand
+- `src/components/plan/ResultPreview.tsx` — wrap recommended section in proper Job Card; mount diagram + pricing + actions
+- `src/index.css` — add `@media print` block: hide `[data-no-print]`, show `[data-job-card]` full-width; hide expand chevron, inbox header, etc.
+- `src/pages/Plan.tsx` — mark inbox header & QuickInput with `data-no-print`
 
 **Reuse (no rewrite):**
-- `generateScenarios`, `findCheapest`, `calcCombo`, `loadRates`, `SHEETS`, `PAPER_LABEL`
+- `calcCombo` from `@/lib/combo`
+- `loadRates().margins`
+- InstructionList, AlternativeRow, BatchOpportunityRow
+- Brain Scenario types
 
 ---
 
-## Deep-thinking edge cases
+## Pricing math (pure, deterministic)
 
-1. **Job doesn't fit anywhere** — `recommended = null` path; ResultPreview shows "এই সাইজ কোনো কাগজে fit করে না — আকার কমান বা bleed কমান"। Use existing `buildAlternatives` for shrink suggestion.
-2. **Inbox has 1 job only** — `batchOpportunities = []`, hide batch section cleanly.
-3. **Identical-name partners** — dedupe by `id`, not name. Multiple "Cash Memo" entries valid.
-4. **W&T scenario in alternatives** — only if `sides === "both"`, already handled in `generateScenarios`.
-5. **Performance** — engine is pure & memoizable; for inbox of 20 jobs only the expanded one runs; combo search bounded to 7 calls; total well under 100ms.
-6. **Stale results** — `useMemo` deps `[job.id, inbox.length, JSON.stringify(rates)]` (rates rarely change; cheap stringify acceptable).
-7. **i18n** — `InstructionStep` carries both `bn` and `en`; UI picks based on `useI18n().lang`.
-8. **Cost transparency** — every instruction step shows its cost contribution; users see WHERE money goes (paper most, plates next, etc.).
-9. **No new dependencies** — pure TypeScript on top of existing engines.
+```ts
+function calcSelling(cost: number, profitPct: number, vatPct: number, round: 0 | 10 | 100) {
+  const withProfit = cost * (1 + profitPct / 100);
+  const withVat = withProfit * (1 + vatPct / 100);
+  if (round === 0) return withVat;
+  return Math.ceil(withVat / round) * round;  // always round UP (favors seller)
+}
+```
+
+Per-piece display: `(selling / qty).toFixed(2)` with `৳` prefix and ` / piece` suffix per project memory.
 
 ---
 
-## Acceptance criteria (Phase 3 done when)
+## Diagram layout strategy
 
-1. `planJob()` returns a valid `PlanResult` for every preset's default job without throwing
-2. Recommended scenario matches Brain's `findCheapest()` for the same job
-3. Alternatives list 3 different scenarios, each with positive `diffFromBest`
-4. Batch opportunities appear when inbox has 2+ compatible jobs (same paper+sides), with positive savings; section hidden otherwise
-5. Instruction list shows ≥3 numbered steps in both Bn and En, with cost chips
-6. Clicking an inbox row on `/plan` expands the preview inline; clicking again or another row collapses
-7. Job that can't fit shows friendly fallback (no crash)
-8. No regression on `/brain`, `/tray`, `/calculator`, `/combo`
+For the recommended scenario:
+1. Resolve sheet from `scenario.sheet` (already includes `wMm`, `hMm`)
+2. Call `calcCombo({ sheetW, sheetH, gripper: 10, jobs: [toComboJob(job)] })` to get `perJob[0].rects`
+3. Render via standardized `<JobLayoutDiagram />` — max 480×280 px, scale to fit
+4. If `scenario.rotated`, pre-rotate the comboJob's pieceW/H before calling
+5. Show secondary "Pre-cut from 23×36" mini diagram if `cutFromFull` (just 4 colored rectangles inside the full sheet, no ups detail)
 
-Phase 4 will turn this preview into a print-ready Job Card with visual cutting diagram and editable selling price/profit. Approve পেলে শুরু করছি।
+Performance: single `calcCombo` call per recommended scenario, memoized in `ResultPreview`.
+
+---
+
+## Print CSS (`@media print`)
+
+```css
+@media print {
+  body * { visibility: hidden; }
+  [data-job-card], [data-job-card] * { visibility: visible; }
+  [data-job-card] { position: absolute; left: 0; top: 0; width: 100%; }
+  [data-no-print] { display: none !important; }
+}
+```
+
+Job Card root gets `data-job-card`; everything else in `/plan` gets `data-no-print`.
+
+---
+
+## Edge cases
+
+1. **Diagram fails** (single-job combo can't fit) — show fallback "Layout preview unavailable" without crashing the card
+2. **Profit 0%** — selling = cost, profit amount = ৳0, still valid
+3. **Round + tiny per-piece** — round only applies to total; per-piece always computed from rounded total
+4. **No recommended** — pricing/diagram hidden, only show "Cannot print" warning from Phase 3
+5. **Print on mobile** — print CSS uses absolute positioning; tested at 360px+
+6. **WhatsApp share** — escape `\n` as `%0A`, use `encodeURIComponent`
+7. **Pricing persistence collision** — keyed by `jobId` (uuid), no collisions
+8. **Rates change after card opened** — pricing strip re-reads default profit on mount only; user overrides win
+
+---
+
+## Acceptance criteria (Phase 4 done when)
+
+1. Click inbox job → ResultPreview shows visual sheet diagram with correct ups count, gripper, and labels
+2. Pricing strip shows cost, default profit % (from rates), computed selling total and per-piece (with ৳ prefix, ` / piece` suffix per memory)
+3. Adjust profit % → selling updates immediately; override persists across page reload
+4. "Round to ৳10" toggle works and only rounds total (not per-piece source)
+5. 🖨 button opens print dialog showing ONLY the job card (no inbox/header/quick input)
+6. 📋 copy button puts clean bilingual-friendly summary on clipboard
+7. 💬 WhatsApp button opens `wa.me` URL with formatted summary using ► bullets, English digits, ৳ prefix
+8. Existing Phase 3 sections (instruction, alternatives, batch) still work unchanged
+9. No regression on `/brain`, `/tray`, `/calculator`, `/combo`, `/`
+10. Mobile 360px: diagram + pricing stack vertically; actions toolbar wraps cleanly
+
+Phase 5 (later) will add finishing cost calculation (lamination, spot UV, foil, binding, cash-memo book assembly) into the same Job Card. Approve পেলে শুরু করছি।
