@@ -393,9 +393,10 @@ export default function PressTray() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {jobs.map((j) => {
+                  const fillMeta = fillJobMap.get(j.id);
                   const pj = result?.perJob.find((p) => p.job.id === j.id);
-                  const produced = pj ? pj.upsPerSheet * result!.totalSheets : 0;
-                  const fits = pj && pj.upsPerSheet > 0;
+                  const produced = fillMeta?.allocatedQty ?? (pj ? pj.upsPerSheet * result!.totalSheets : 0);
+                  const fits = fillMeta ? fillMeta.allocatedQty > 0 : Boolean(pj && pj.upsPerSheet > 0);
                   return (
                     <div key={j.id}
                       className="rounded-lg border border-border bg-surface p-2"
@@ -423,18 +424,32 @@ export default function PressTray() {
                           <X className="h-4 w-4" />
                         </button>
                       </div>
-                      {pj && (
+                      {(pj || fillMeta) && (
                         <div className="mt-1.5 text-[11px] flex flex-wrap gap-x-3 gap-y-0.5">
                           {fits ? (
                             <>
-                              <span className="text-muted-foreground">
-                                <span className="font-semibold text-foreground">{pj.upsPerSheet}</span> /{bn ? "শিট" : "sheet"}
-                              </span>
+                              {fillMeta ? (
+                                <span className="text-muted-foreground">
+                                  <span className="font-semibold text-foreground">{fillMeta.sheetsUsed}</span>/{result?.totalSheets ?? 0} {bn ? "শিটে বসেছে" : "sheets used"}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">
+                                  <span className="font-semibold text-foreground">{pj!.upsPerSheet}</span> /{bn ? "শিট" : "sheet"}
+                                </span>
+                              )}
                               <span className="text-muted-foreground">
                                 = <span className="font-semibold text-foreground">{produced}</span> {bn ? "ছাপা" : "printed"}
                               </span>
-                              {pj.surplus > 0 ? (
-                                <span className="text-warning">+{pj.surplus} {bn ? "উদ্বৃত্ত" : "extra"}</span>
+                              {fillMeta ? (
+                                fillMeta.capacity > j.qty ? (
+                                  <span className="text-success">✓ {bn ? "যতটুকু দরকার ততটুকুই বসেছে" : "only requested qty allocated"}</span>
+                                ) : fillMeta.allocatedQty < j.qty ? (
+                                  <span className="text-warning">{bn ? `আরো ${j.qty - fillMeta.allocatedQty} টি জায়গা পায়নি` : `${j.qty - fillMeta.allocatedQty} could not fit`}</span>
+                                ) : (
+                                  <span className="text-success">✓ {bn ? "ঠিকঠাক" : "exact"}</span>
+                                )
+                              ) : pj!.surplus > 0 ? (
+                                <span className="text-warning">+{pj!.surplus} {bn ? "উদ্বৃত্ত" : "extra"}</span>
                               ) : (
                                 <span className="text-success">✓ {bn ? "ঠিকঠাক" : "exact"}</span>
                               )}
@@ -580,33 +595,59 @@ export default function PressTray() {
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
               <div className="space-y-1.5">
-                {fills.slice(0, 6).map((f) => {
+                {fills.map((f) => {
                   const name = bn ? f.preset.nameBn : f.preset.nameEn;
+                  const draftQty = Math.max(1, Math.min(f.maxFits, fillDraftQty[f.preset.id] ?? f.suggestedQty));
+                  const maxPerSheet = Math.max(...f.perSheetCapacities, 0);
                   return (
-                    <button key={f.preset.id}
-                      onClick={() => addFillFromPreset(f.preset.id, f.totalFits)}
-                      className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
-                      <span className="min-w-0 flex-1 truncate text-left flex items-center gap-1.5">
-                        <span className="text-base shrink-0">{f.preset.emoji}</span>
-                        <span className="truncate">+ {name}</span>
-                        <span className="text-[10px] text-muted-foreground font-mono shrink-0">
-                          {f.preset.pieceW}×{f.preset.pieceH}″
+                    <div key={f.preset.id} className="rounded-md border border-border bg-background px-2.5 py-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 flex-1 text-left flex items-center gap-1.5">
+                          <span className="text-base shrink-0">{f.preset.emoji}</span>
+                          <span className="truncate">+ {name}</span>
+                          <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                            {f.preset.pieceW}×{f.preset.pieceH}″
+                          </span>
                         </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-sm font-semibold text-foreground">+{f.totalFits} {bn ? "টি" : "pcs"}</span>
-                        <span className="block text-[10px] text-muted-foreground font-mono">
-                          {f.perSheet}/{bn ? "শিট" : "sheet"}
+                        <span className="shrink-0 text-right">
+                          <span className="block text-sm font-semibold text-foreground">{f.maxFits} {bn ? "টি পর্যন্ত" : "max pcs"}</span>
+                          <span className="block text-[10px] text-muted-foreground font-mono">
+                            {f.sheetsUsed} {bn ? "শিটে" : "sheets"} · {maxPerSheet}/{bn ? "শিট max" : "sheet max"}
+                          </span>
                         </span>
-                      </span>
-                    </button>
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min={1}
+                          max={f.maxFits}
+                          value={draftQty}
+                          onChange={(e) => setFillDraftQty((prev) => ({
+                            ...prev,
+                            [f.preset.id]: Math.max(1, Math.min(f.maxFits, Number(e.target.value) || 1)),
+                          }))}
+                          className="h-8 w-24 text-center text-sm px-1"
+                        />
+                        <button
+                          onClick={() => addFillFromPreset(f.preset.id, draftQty)}
+                          className="inline-flex items-center justify-center rounded-md border border-primary bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
+                        >
+                          {bn ? "এই পরিমাণ বসান" : "Add this qty"}
+                        </button>
+                      </div>
+                      <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                        {bn
+                          ? `সর্বোচ্চ ${f.maxFits} টি বসতে পারে, কিন্তু আপনি চাইলে কম সংখ্যাও বসাতে পারবেন।`
+                          : `Up to ${f.maxFits} can fit, but you can add a smaller exact quantity.`}
+                      </p>
+                    </div>
                   );
                 })}
               </div>
               <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                 {bn
-                  ? `টিপ: শিট ${result.totalSheets} টা একই থাকবে — শুধু বাছাই করা পণ্যের কাউন্ট বাড়বে।`
-                  : `Tip: sheet count stays at ${result.totalSheets} — only the selected product quantity increases.`}
+                  ? `টিপ: বেস কাজের শিট ${result.totalSheets} টা একই থাকবে — নতুন fill product যত শিটে দরকার তত শিটেই বসবে।`
+                  : `Tip: the base jobs keep ${result.totalSheets} sheets — a fill product uses only the sheets it actually needs.`}
               </p>
             </div>
           )}
