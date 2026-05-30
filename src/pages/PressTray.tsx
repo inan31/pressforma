@@ -107,7 +107,7 @@ export default function PressTray() {
         return {
           job,
           totalFits,
-          fitsPerSheet: Math.max(1, Math.floor(totalFits / baseSheets)),
+          fitsPerSheet: totalFits / baseSheets,
           coverageOfQty: job.qty > 0 ? Math.min(1, totalFits / job.qty) : 0,
         };
       })
@@ -489,26 +489,30 @@ export default function PressTray() {
           )}
 
           {/* Fill empty space — only when nothing is unfitted */}
-          {result && result.unfitted.length === 0 && fills.length > 0 && fills[0].fitsPerSheet >= 1 && (
+          {result && result.unfitted.length === 0 && fills.length > 0 && (
             <div className="rounded-lg border border-border bg-surface/40 p-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
               <div className="space-y-1.5">
-                {fills.slice(0, 3).map((f) => (
+                {fills.slice(0, 4).map((f) => (
                   <button key={f.job.id}
-                    onClick={() => addPreset(f.job.id.replace("cand-", ""))}
+                    onClick={() => addFillQty(f.job.id, f.totalFits)}
                     className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
-                    <span className="truncate">+ {f.job.name}</span>
-                    <span className="text-xs text-muted-foreground font-mono shrink-0">
-                      ~{f.fitsPerSheet}/{bn ? "শিট" : "sheet"}
+                    <span className="min-w-0 flex-1 truncate text-left">+ {f.job.name}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-semibold text-foreground">+{Math.floor(f.totalFits)} {bn ? "টি" : "pcs"}</span>
+                      <span className="block text-[10px] text-muted-foreground font-mono">
+                        ~{f.fitsPerSheet >= 1 ? f.fitsPerSheet.toFixed(0) : f.fitsPerSheet.toFixed(1)}/{bn ? "শিট" : "sheet"}
+                      </span>
                     </span>
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[10px] text-muted-foreground italic leading-relaxed">
-                {bn ? "টিপ: একই কাগজে আরো পণ্য যোগ করলে আলাদা প্লেট/সেটআপ লাগবে না — খরচ কমবে।"
-                    : "Tip: adding more products on the same sheet reuses the plate — saves setup cost."}
+              <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
+                {bn
+                  ? `টিপ: শিট ${result.totalSheets} টা একই থাকবে — শুধু বাছাই করা পণ্যের কাউন্ট বাড়বে।`
+                  : `Tip: sheet count stays at ${result.totalSheets} — only the selected product quantity increases.`}
               </p>
             </div>
           )}
