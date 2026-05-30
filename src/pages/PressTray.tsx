@@ -872,6 +872,7 @@ function SheetPreview({
       </div>
 
       <div
+        ref={scrollRef}
         className="w-full min-h-[360px] md:min-h-[420px] max-h-[70dvh] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
         onWheel={handleWheel}
         onTouchStart={() => { pinchRef.current = null; }}
