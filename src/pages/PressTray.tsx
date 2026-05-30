@@ -295,6 +295,25 @@ export default function PressTray() {
     ));
   }
 
+  function applyVariant(v: LayoutVariant) {
+    // Re-order base jobs to match variant; preserve fill jobs at end.
+    setJobs((prev) => {
+      const fills = prev.filter((j) => j.fillMode === "partial");
+      const baseMap = new Map(prev.filter((j) => j.fillMode !== "partial").map((j) => [j.id, j]));
+      const reordered: TrayJob[] = [];
+      for (const vj of v.jobs) {
+        const original = baseMap.get(vj.id);
+        if (original) reordered.push({ ...original, rotate: vj.rotate });
+      }
+      // append any base jobs that weren't in the variant (shouldn't normally happen)
+      for (const [id, j] of baseMap) {
+        if (!v.jobs.find((vj) => vj.id === id)) reordered.push(j);
+      }
+      return [...reordered, ...fills];
+    });
+  }
+  }
+
   return (
     <div className={cn("min-h-[calc(100dvh-4rem)]", bn && "font-bn")}>
       {/* Title bar */}
