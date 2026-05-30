@@ -747,7 +747,10 @@ function SheetPreview({
   const slotLabel = (w: number, h: number) =>
     bn ? `${fmt(w)}″ × ${fmt(h)}″` : `${fmt(w)}″ × ${fmt(h)}″`;
 
-  const jobSignature = result?.perJob.map((p) => `${p.job.id}:${p.job.qty}`).join("|") ?? "";
+  const jobSignature = [
+    result?.perJob.map((p) => `${p.job.id}:${p.job.qty}`).join("|") ?? "",
+    ...Array.from(fillJobMap.values()).map((job) => `${job.job.id}:${job.requestedQty}:${job.allocatedQty}`),
+  ].join("|");
 
   useEffect(() => {
     setSheetIdx(0);
