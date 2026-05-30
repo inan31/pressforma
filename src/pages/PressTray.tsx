@@ -1130,11 +1130,47 @@ function SheetPreview({
           })}
         </svg>
       </div>
+
+      {/* Per-sheet legend — show what's on the currently viewed sheet */}
+      {result.totalSheets > 1 && mergedPlacements.length > 0 && (() => {
+        const counts = new Map<string, { name: string; color: string; count: number }>();
+        for (const p of mergedPlacements) {
+          const job = result.perJob.find((pj) => pj.job.id === p.jobId);
+          const fillJob = fillJobMap.get(p.jobId);
+          const name = job?.job.name ?? fillJob?.job.name ?? p.jobId;
+          const color = job?.job.color ?? fillJob?.job.color ?? "#7c3aed";
+          const ex = counts.get(p.jobId);
+          if (ex) ex.count += 1;
+          else counts.set(p.jobId, { name, color, count: 1 });
+        }
+        return (
+          <div className="w-full flex flex-wrap gap-1.5 justify-center">
+            <span className="text-[10px] text-muted-foreground">
+              {bn ? "এই শিটে:" : "On this sheet:"}
+            </span>
+            {Array.from(counts.values()).map((c, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 text-[10px] font-mono tabular-nums rounded border px-1.5 py-0.5"
+                style={{ borderColor: c.color, color: c.color, backgroundColor: `${c.color}14` }}
+              >
+                <span
+                  className="inline-block w-1.5 h-1.5 rounded-sm"
+                  style={{ backgroundColor: c.color }}
+                />
+                {c.name} ×{c.count}
+              </span>
+            ))}
+          </div>
+        );
+      })()}
+
       <p className="text-[10px] text-muted-foreground italic text-center">
-        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · খালি স্লটে হোভার বা ক্লিক করলে সাইজ দেখাবে"
-            : "Tip: Ctrl + scroll or pinch to zoom · hover or tap any empty slot to see its size"}
+        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · সবচেয়ে বড় খালি জায়গা হাইলাইট করা · ক্লিকে আরো তথ্য"
+            : "Tip: Ctrl + scroll or pinch to zoom · largest free area is highlighted · click any slot for more"}
       </p>
     </div>
+
   );
 }
 
