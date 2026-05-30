@@ -1,22 +1,32 @@
-// Combo Calculator — strip-based packing for multi-job combo printing.
-// Each job gets a horizontal band on the sheet, sized to its piece height.
-// Within a band, pieces are tiled in a grid (best orientation chosen).
+// Combo Calculator — backward-compatible wrapper around new MAXRECTS engine.
+// The new engine lives in ./nesting.ts and supports multi-stock, kerf, grain.
+
+import { nestJobs, type Stock, type NestJob, type Grain, type SheetResult, type Placement, type NestResult } from "./nesting";
+import { extractCutSequence, type CutSequence } from "./cutSequence";
+
+export type { Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
+export type { CutLine, CutSequence } from "./cutSequence";
 
 export type ComboJob = {
   id: string;
   name: string;
-  pieceW: number; // mm
-  pieceH: number; // mm
+  pieceW: number;
+  pieceH: number;
   qty: number;
-  bleed: number; // mm
-  rotate: boolean; // rotation allowed
-  color: string; // hex for swatch
+  bleed: number;
+  rotate: boolean;
+  grain?: Grain;
+  color: string;
 };
 
 export type ComboInput = {
+  /** Legacy single-sheet input — converted internally to a 1-stock list. */
   sheetW: number;
   sheetH: number;
   gripper: number;
+  /** Optional extra stocks; if provided alongside sheetW/H, engine picks best. */
+  stocks?: Stock[];
+  kerf?: number;
   jobs: ComboJob[];
 };
 
@@ -32,10 +42,10 @@ export type PlacedRect = {
 export type ComboJobResult = {
   job: ComboJob;
   upsPerSheet: number;
-  rotated: boolean; // whether tiles are rotated
+  rotated: boolean;
   sheetsNeeded: number;
-  surplus: number; // extra pieces produced
-  rects: PlacedRect[]; // tile rects in mm coords on sheet
+  surplus: number;
+  rects: PlacedRect[];
   bandY: number;
   bandH: number;
 };
@@ -47,162 +57,96 @@ export type ComboResult = {
   wastePct: number;
   usableW: number;
   usableH: number;
-  usableY: number; // top of usable area (after gripper)
+  usableY: number;
   fitsAll: boolean;
   unusedBandH: number;
   warnings: string[];
+  // new fields (optional consumers)
+  chosenStock: Stock;
+  sheets: SheetResult[];
+  cutSequence: CutSequence;
+  unfitted: { jobId: string; jobName: string; reason: string }[];
 };
 
-function tileBand(bandW: number, bandH: number, w: number, h: number) {
-  if (w <= 0 || h <= 0) return { cols: 0, rows: 0 };
-  const cols = Math.floor(bandW / w);
-  const rows = Math.floor(bandH / h);
-  return { cols, rows };
-}
-
-// best orientation for a strip of given width and free height; returns max
-// rows-of-1 (per-strip height = pieceH) ups within a single band.
-function bestFitInWidth(
-  pieceW: number,
-  pieceH: number,
-  bleed: number,
-  bandW: number,
-  rotate: boolean
-) {
-  const w = pieceW + bleed * 2;
-  const h = pieceH + bleed * 2;
-  // normal: band height = h, cols across width
-  const normalCols = Math.floor(bandW / w);
-  const rotCols = rotate ? Math.floor(bandW / h) : 0;
-  const normalUps = normalCols; // 1 row in its own band
-  const rotUps = rotCols;
-  if (rotate && rotUps > normalUps) {
-    return { rotated: true, bandH: w, cols: rotCols, tileW: h, tileH: w };
-  }
-  return { rotated: false, bandH: h, cols: normalCols, tileW: w, tileH: h };
-}
-
 export function calcCombo(input: ComboInput): ComboResult {
-  const warnings: string[] = [];
-  const usableW = input.sheetW;
-  const usableY = input.gripper;
-  const usableH = input.sheetH - input.gripper;
-  const totalArea = input.sheetW * input.sheetH;
-  const usableArea = usableW * usableH;
+  const stocks: Stock[] =
+    input.stocks && input.stocks.length > 0
+      ? input.stocks
+      : [{ id: "default", w: input.sheetW, h: input.sheetH }];
+  const kerf = input.kerf ?? 0;
 
-  // Sort jobs by height descending to fit big strips first (better packing)
-  const ordered = [...input.jobs].sort((a, b) => {
-    const ah = Math.max(a.pieceH, a.rotate ? a.pieceW : 0);
-    const bh = Math.max(b.pieceH, b.rotate ? b.pieceW : 0);
-    return bh - ah;
+  const nestInput = {
+    stocks,
+    gripper: input.gripper,
+    kerf,
+    jobs: input.jobs.map<NestJob>((j) => ({
+      id: j.id,
+      name: j.name,
+      pieceW: j.pieceW,
+      pieceH: j.pieceH,
+      qty: j.qty,
+      bleed: j.bleed,
+      grain: j.grain ?? "free",
+      rotate: j.rotate,
+      color: j.color,
+    })),
+  };
+
+  const r = nestJobs(nestInput);
+  const firstSheet = r.sheets[0];
+  const placements = firstSheet?.placements ?? [];
+
+  const perJob: ComboJobResult[] = input.jobs.map((job) => {
+    const pj = r.perJob.find((p) => p.jobId === job.id);
+    const rects = placements
+      .filter((p) => p.jobId === job.id)
+      .map<PlacedRect>((p) => ({
+        jobId: p.jobId,
+        x: p.x,
+        y: p.y,
+        w: p.w,
+        h: p.h,
+        rotated: p.rotated,
+      }));
+    const minY = rects.length ? Math.min(...rects.map((rr) => rr.y)) : input.gripper;
+    const maxY = rects.length ? Math.max(...rects.map((rr) => rr.y + rr.h)) : input.gripper;
+    return {
+      job,
+      upsPerSheet: pj?.upsPerSheet ?? 0,
+      rotated: pj?.rotated ?? false,
+      sheetsNeeded: pj?.sheetsUsed ?? 0,
+      surplus: pj?.surplus ?? 0,
+      rects,
+      bandY: minY,
+      bandH: Math.max(0, maxY - minY),
+    };
   });
 
-  const perJob: ComboJobResult[] = [];
-  let cursorY = usableY;
-  let usedArea = 0;
-  let fitsAll = true;
+  const warnings: string[] = [];
+  for (const u of r.unfitted) warnings.push(`${u.jobName}: ${u.reason}`);
 
-  for (const job of ordered) {
-    if (job.qty <= 0 || job.pieceW <= 0 || job.pieceH <= 0) {
-      warnings.push(`${job.name}: invalid dimensions or quantity`);
-      continue;
-    }
-    const remainingH = input.sheetH - cursorY;
-    // pick best orientation that fits remaining height
-    const optA = bestFitInWidth(job.pieceW, job.pieceH, job.bleed, usableW, job.rotate);
-    let chosen = optA;
-    // also consider opposite if rotation allowed and fits better in remaining height
-    if (job.rotate) {
-      const optB = {
-        rotated: !optA.rotated,
-        bandH: optA.rotated ? job.pieceH + job.bleed * 2 : job.pieceW + job.bleed * 2,
-        cols: 0,
-        tileW: 0,
-        tileH: 0,
-      };
-      const w2 = optA.rotated ? job.pieceW + job.bleed * 2 : job.pieceH + job.bleed * 2;
-      const h2 = optA.rotated ? job.pieceH + job.bleed * 2 : job.pieceW + job.bleed * 2;
-      optB.cols = Math.floor(usableW / w2);
-      optB.tileW = w2;
-      optB.tileH = h2;
-      // pick whichever fits remaining height and yields more ups
-      const aFits = optA.bandH <= remainingH;
-      const bFits = optB.bandH <= remainingH;
-      if (!aFits && bFits) chosen = optB;
-      else if (aFits && bFits && optB.cols > optA.cols) chosen = optB;
-    }
-
-    if (chosen.bandH > remainingH || chosen.cols <= 0) {
-      // doesn't fit on this sheet — mark and skip
-      warnings.push(`${job.name}: doesn't fit remaining sheet area`);
-      fitsAll = false;
-      perJob.push({
-        job,
-        upsPerSheet: 0,
-        rotated: chosen.rotated,
-        sheetsNeeded: 0,
-        surplus: 0,
-        rects: [],
-        bandY: cursorY,
-        bandH: 0,
-      });
-      continue;
-    }
-
-    const rects: PlacedRect[] = [];
-    for (let c = 0; c < chosen.cols; c++) {
-      rects.push({
-        jobId: job.id,
-        x: c * chosen.tileW,
-        y: cursorY,
-        w: chosen.tileW,
-        h: chosen.tileH,
-        rotated: chosen.rotated,
-      });
-    }
-    const ups = chosen.cols;
-    const sheets = Math.max(1, Math.ceil(job.qty / ups));
-    perJob.push({
-      job,
-      upsPerSheet: ups,
-      rotated: chosen.rotated,
-      sheetsNeeded: sheets,
-      surplus: 0, // will be computed after total
-      rects,
-      bandY: cursorY,
-      bandH: chosen.bandH,
-    });
-    cursorY += chosen.bandH;
-    usedArea += chosen.cols * chosen.tileW * chosen.tileH;
-  }
-
-  // Reorder result back to original job order for display
-  perJob.sort(
-    (a, b) =>
-      input.jobs.findIndex((j) => j.id === a.job.id) -
-      input.jobs.findIndex((j) => j.id === b.job.id)
+  const cutSeq = extractCutSequence(
+    placements,
+    r.chosenStock.w,
+    r.chosenStock.h,
+    input.gripper
   );
-
-  const totalSheets = perJob.reduce((m, r) => Math.max(m, r.sheetsNeeded), 0);
-  // surplus = ups*totalSheets - required qty
-  for (const r of perJob) {
-    if (r.upsPerSheet > 0) r.surplus = Math.max(0, r.upsPerSheet * totalSheets - r.job.qty);
-  }
-
-  const utilizationPct = totalArea > 0 ? (usedArea / totalArea) * 100 : 0;
-  const wastePct = Math.max(0, 100 - utilizationPct);
 
   return {
     perJob,
-    totalSheets,
-    utilizationPct,
-    wastePct,
-    usableW,
-    usableH,
-    usableY,
-    fitsAll,
-    unusedBandH: Math.max(0, input.sheetH - cursorY),
+    totalSheets: r.totalSheets,
+    utilizationPct: r.utilizationPct,
+    wastePct: r.wastePct,
+    usableW: r.chosenStock.w,
+    usableH: Math.max(0, r.chosenStock.h - input.gripper),
+    usableY: input.gripper,
+    fitsAll: r.unfitted.length === 0,
+    unusedBandH: 0,
     warnings,
+    chosenStock: r.chosenStock,
+    sheets: r.sheets,
+    cutSequence: cutSeq,
+    unfitted: r.unfitted,
   };
 }
 

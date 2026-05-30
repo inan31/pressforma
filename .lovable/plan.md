@@ -1,115 +1,91 @@
-# Press Brain — Solution360 Parity Upgrade
+# Combo Calculator — Tier 1+2 Upgrade
 
-Solution360 calculator er shob useful feature tomar `/brain` e tene anbo, kintu kono hardcoded paper/plate/print rate nai — sob Settings e editable. Tin ta change ek sathe.
-
----
-
-## 1. Settings expand (`/settings`)
-
-`src/lib/brain/rates.ts` e notun rate group add:
-
-```text
-finishing:
-  laminationGloss   (per sheet)
-  laminationMatte   (per sheet)
-  uvFull            (per sheet)
-  spotUv            (per sheet + setup)
-  foil              (per sheet + setup)
-  dieCut            (per sheet + setup)
-  normalCutting     (per 100 sheets)  -- already ache
-  packaging         (per 100 pieces)
-  carrying          (flat per job)
-margins:
-  defaultProfitPct  (e.g. 20)
-  defaultVatPct     (e.g. 0)
-```
-
-Default values `src/lib/cost/index.ts` er `FINISHING_DEFAULTS` theke port korbo (already tested values). `/settings` page e notun "Finishing & Margins" section — sob editable, localStorage e save, Reset button kaaj korbe.
+**আমার সুপারিশ: Tier 1 + Tier 2 একসাথে।** কারণ:
+- **Tier 1 একা** = nesting ভালো হবে, কিন্তু কোন ক্রমে কাটবে সেটা প্রিন্টার বুঝবে না
+- **Tier 3 (CSV/PDF import)** = বাংলাদেশের সাধারণ প্রেস ইউজার Excel আপলোড করে না, বরং হাতে টাইপ করে → অপ্রয়োজনীয় জটিলতা
+- **Tier 1+2** = সম্পূর্ণ professional output, কিন্তু UI এখনকার মতোই সহজ থাকবে
 
 ---
 
-## 2. Brain page e "4-Size Snapshot Table" view
+## কী যোগ হবে (User-facing)
 
-Solution360 er strongest UX — ek row e Small(D) / Quarter(D) / Half(D) / Full(DD) er total side-by-side.
+### 1. True 2D Guillotine Nesting (বর্তমান strip-packing replace)
+- প্রতি job এখন আলাদা horizontal band-এ আটকে নেই
+- একই band-এ একাধিক job বসবে, ছোট জায়গায় ছোট piece ঢুকবে
+- **Utilization 60-75% → 85-95%** (OptiCutter-এর সমান)
+- কাগজ সাশ্রয় = সরাসরি টাকা সাশ্রয়
 
-`src/components/ScenarioTable.tsx` er upore notun component `SnapshotTable.tsx`:
+### 2. Kerf / Blade Thickness (নতুন ইনপুট)
+- "ব্লেড পুরুত্ব" — default 3mm (বাংলাদেশের cutting machine গড়)
+- প্রতিটি cut-এ এই পরিমাণ কাগজ harayye যাবে hisaab-এ
+- বর্তমানে শুধু bleed ধরা হয়, kerf ignore — যা ভুল estimate দেয়
 
-```text
-                     | Small(D) | Quarter(D) | Half(D) | Full(DD)
----------------------|----------|------------|---------|----------
-Ups / sheet          |    8     |    16      |   32    |   64
-Sheets needed        |   625    |   313      |  157    |   79
-Paper                |   ৳...   |   ...      |  ...    |   ...
-Plate                |          |            |         |
-Printing             |          |            |         |
-Cutting              |          |            |         |
----------------------|----------|------------|---------|----------
-TOTAL                |          |            |         |
-Per piece            |          |            |         |
-```
+### 3. Multiple Stock Sizes (নতুন)
+- ১টা শিট সাইজের বদলে ২-৩টা available সাইজ select করা যাবে (যেমন: 23×36, 22×28, 20×30)
+- Engine অটো বেছে নিবে কোন সাইজে সবচেয়ে কম waste
+- "ছোট job-এর জন্য বড় শিট কিনে নষ্ট" সমস্যা শেষ
 
-Cheapest column highlight (green border + ⭐ badge). Existing `generateScenarios` theke 4-ta canonical scenario (A=Full DD, G=Half cross, D=Half, F=Quarter) map kore banabo — notun engine na, view layer add.
+### 4. Grain Direction Lock (নতুন toggle per-job)
+- "গ্রেইন: ফ্রি / লম্বা / আড়াআড়ি" — ৩টা option
+- কার্ড/কভারের জন্য grain lock জরুরি (নাহলে ভাঁজে ফাটে)
+- Lock থাকলে engine ওই job-এর rotation বন্ধ রাখবে
 
-Brain page e tabs: **[Snapshot]** | **[All Scenarios]** | **[Batching]** — default Snapshot.
+### 5. Cut Sequence List (নতুন output panel)
+- "১. লম্বা cut: 280mm — 2 বার"
+- "২. আড়াআড়ি cut: 200mm — 3 বার"
+- প্রিন্টার এই list ধরে কাটলে ভুল হবে না, সময় বাঁচবে
 
----
+### 6. Per-Sheet + Global Stats (বর্তমান শুধু global)
+- যদি ৩ শিট লাগে: শিট-১, শিট-২, শিট-৩ আলাদা utilization
+- কোন শিটে কোন job-গুলো বসছে — visible
 
-## 3. "Full Quotation Mode" — Brain er niche
-
-Snapshot/Scenario er **cheapest column er upor** automatic apply hobe. Toggle: "Full quotation dekhao"।
-
-Notun component `QuotationBreakdown.tsx`:
-
-```text
-#  Item              Qty      Rate      Amount
-01 Paper             ...      ...       ...
-02 Plate (CTP)       ...      ...       ...
-03 Printing          ...      ...       ...
-04 Lamination        [✓]      ...       ...     (checkbox toggles)
-05 UV                [ ]      ...       0
-06 Spot UV           [ ]      ...       0
-07 Foil              [ ]      ...       0
-08 Normal Cutting    ...      ...       ...
-09 Die-Cutting       [ ]      ...       0
-10 Packaging         ...      ...       ...
-11 Carrying          flat     ...       ...
-12 Others            [free input row]
-------------------------------------------------
-   Sub Total                            ...
-   Profit %         [20]                ...
-   VAT %            [0]                 ...
-------------------------------------------------
-   TOTAL                                ৳ ...
-   @ Per piece                          ৳ ...
-```
-
-- Finishing toggle korle live recalc
-- Profit% / VAT% inline editable (default Settings theke)
-- Others row free-text + amount
-- "WhatsApp e pathao" button — existing `+8801349241386` link e formatted breakdown
+### 7. "ফিট হয়নি" Panel (নতুন)
+- বর্তমানে শুধু warning দেখায়
+- নতুন: যেসব piece শিটে আঁটেনি তাদের আলাদা list + reason ("শিটের চেয়ে বড়", "অন্য job-এ জায়গা শেষ")
 
 ---
 
-## Technical details
+## Technical Implementation
 
-**New files:**
-- `src/lib/brain/quotation.ts` — `buildQuotation(scenario, rates, toggles)` returns `QuotationLine[] + totals`
-- `src/components/SnapshotTable.tsx` — 4-size compare view
-- `src/components/QuotationBreakdown.tsx` — full line-item editor
+### নতুন ফাইল
+- **`src/lib/combo/nesting.ts`** — 2D guillotine bin-packing algorithm (recursive split)
+  - Input: stocks[], pieces[] (with grain), kerf, bleed
+  - Output: per-sheet placement + leftover + cut-sequence
+- **`src/lib/combo/cutSequence.ts`** — placement → guillotine cut list extractor
+- **`src/components/combo/StockManager.tsx`** — multiple stock sizes UI
+- **`src/components/combo/CutSequencePanel.tsx`** — cut list display
+- **`src/components/combo/UnfittedPanel.tsx`** — fit-failure list
 
-**Edited files:**
-- `src/lib/brain/rates.ts` — extend `Rates` type with `finishing` + `margins` blocks, defaults, load/save merge
-- `src/pages/Settings.tsx` — add "Finishing & Margins" form section
-- `src/pages/Brain.tsx` — add Tabs (Snapshot / Scenarios / Batch), mount `QuotationBreakdown` under selected scenario
-- `src/lib/i18n.tsx` — Bangla + English strings for new labels
+### Edit হবে
+- **`src/lib/combo/index.ts`** — `calcCombo` wrapper Tier-1 engine call করবে; existing `PlacedRect` + `ComboJobResult` type-compatible রাখবে (Brain/PDF code না ভাঙার জন্য)
+- **`src/pages/Combo.tsx`**
+  - Sheet input → StockManager (add/remove stock sizes)
+  - Per-job: grain toggle যোগ
+  - Sheet input-এ kerf field
+  - Results-এ: per-sheet tabs, cut sequence panel, unfitted panel
+  - `ComboDiagram` multi-sheet rendering (sheet নাম্বার tabs)
+- **`src/components/combo/ComboDiagram`** (extract from Combo.tsx) — multi-sheet support
 
-**No breaking changes:** existing `Cost.tsx`, `Wastage.tsx`, scenario engine sob ottuk thakbe. Shudhu Brain page e notun layer.
+### Algorithm choice
+- **Maxrects + Guillotine split** — classic bin-packing, deterministic, fast (<50ms ৫০ piece-এ)
+- কোনো heavy library না, ~200 line vanilla TS
+- Reference: Jukka Jylänki "Survey of 2D Bin-Pack Algorithms"
 
-**Out of scope (eikhane korbo na):**
-- Hardcoded rate ana (tomar instruction)
-- PDF export (later phase)
-- Sheet visual layout SVG (later)
+### PDF Export
+- Existing `downloadPDF` retain — কিন্তু per-sheet pages render করবে (১ শিট = ১ PDF page) + cut sequence শেষ page-এ
+
+### যা ভাঙবে না
+- `Brain.tsx`-এর scenario engine অপরিবর্তিত
+- `Cost.tsx`, `Wastage.tsx`, `Quotation.tsx` সব আগের মতো
+- Bilingual (bn/en) সব নতুন UI-তে maintained
+- Settings page-এ kerf default যোগ হবে (rates.ts)
+
+### Out of scope (পরে চাইলে আলাদা request)
+- Tier 3: CSV import, dedicated PDF cutting plan layout, edge trim
+- Roll material (sheet-fed only)
+- Cost-based optimization (এখন area-based)
 
 ---
 
-Approve korle implement shuru korbo.
+## ফলাফল
+বাংলাদেশের প্রেস user-এর জন্য: একই সহজ UI, কিন্তু কাগজ ১০-২০% কম লাগবে, কাটার ক্রম auto, ভুল estimate বন্ধ। OptiCutter-এর core ক্ষমতা — কিন্তু বাংলায় ও আপনার workflow-এ।
