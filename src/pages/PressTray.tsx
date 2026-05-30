@@ -17,7 +17,7 @@ import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
 import type { Preset } from "@/lib/combo/presets";
-import { computeEmptySlots, type EmptySlot } from "@/lib/combo/slotFit";
+import { computeEmptySlots, mergeAdjacentSlots, type EmptySlot } from "@/lib/combo/slotFit";
 import { allocateFillJobs, measureFillCapacity, type FillJobAllocation } from "@/lib/combo/fillAllocation";
 import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
