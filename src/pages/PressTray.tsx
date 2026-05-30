@@ -24,6 +24,9 @@ import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
 import { cn } from "@/lib/utils";
 import PromoteBanner from "@/components/plan/PromoteBanner";
+import PerProductColorPicker, { type PerProductMeta } from "@/components/tray/PerProductColorPicker";
+import PerProductCostTable from "@/components/tray/PerProductCostTable";
+import { allocateCombo, type AllocJobMeta } from "@/lib/tray/allocate";
 
 type PresetFill = {
   preset: Preset;
