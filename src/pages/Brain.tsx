@@ -100,7 +100,13 @@ export default function Brain() {
   const selected = scenarios.find((s) => s.id === selectedId) ?? scenarios[0];
 
   const update = (p: Partial<BrainJob>) => setJob((j) => ({ ...j, ...p }));
-  const saveToTray = () => add({ ...job, id: job.id });
+  const saveToTray = () => {
+    // Always push as a NEW tray entry (don't overwrite previous saves).
+    const fresh = { ...job, id: crypto.randomUUID() };
+    add(fresh);
+    // Rotate input id so the next save also creates a separate entry.
+    setJob((j) => ({ ...j, id: crypto.randomUUID() }));
+  };
   const savings = cheapest ? baseline - cheapest.cost.total : 0;
 
   return (
