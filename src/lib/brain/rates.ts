@@ -11,6 +11,25 @@ export type PaperKey =
   | "board-300"
   | "board-350";
 
+export type FinishingRates = {
+  laminationGloss: number; // per sheet
+  laminationMatte: number; // per sheet
+  uvFull: number; // per sheet
+  spotUv: number; // per sheet
+  spotUvSetup: number; // flat per job
+  foil: number; // per sheet
+  foilSetup: number; // flat per job
+  dieCut: number; // per sheet
+  dieCutSetup: number; // flat per job
+  packagingPer100: number; // per 100 pieces
+  carrying: number; // flat per job
+};
+
+export type Margins = {
+  defaultProfitPct: number;
+  defaultVatPct: number;
+};
+
 export type Rates = {
   // per sheet 23×36 inch, BDT
   paper: Record<PaperKey, number>;
@@ -24,6 +43,9 @@ export type Rates = {
   makereadyWastage: number;
   // 0..1
   runWastagePct: number;
+  // new — Solution360 parity
+  finishing: FinishingRates;
+  margins: Margins;
 };
 
 export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
@@ -35,6 +57,25 @@ export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
   "art-card-300": { en: "300gsm Art Card", bn: "৩০০ gsm আর্ট কার্ড" },
   "board-300": { en: "300gsm Board", bn: "৩০০ gsm বোর্ড" },
   "board-350": { en: "350gsm Board", bn: "৩৫০ gsm বোর্ড" },
+};
+
+export const DEFAULT_FINISHING: FinishingRates = {
+  laminationGloss: 1.5,
+  laminationMatte: 2.0,
+  uvFull: 1.0,
+  spotUv: 2.5,
+  spotUvSetup: 1500,
+  foil: 3.0,
+  foilSetup: 2000,
+  dieCut: 0.8,
+  dieCutSetup: 2500,
+  packagingPer100: 30,
+  carrying: 300,
+};
+
+export const DEFAULT_MARGINS: Margins = {
+  defaultProfitPct: 20,
+  defaultVatPct: 0,
 };
 
 export const DEFAULT_RATES: Rates = {
@@ -53,6 +94,8 @@ export const DEFAULT_RATES: Rates = {
   cutting: 50,
   makereadyWastage: 100,
   runWastagePct: 0.03,
+  finishing: DEFAULT_FINISHING,
+  margins: DEFAULT_MARGINS,
 };
 
 const KEY = "pf.rates";
@@ -69,6 +112,8 @@ export function loadRates(): Rates {
       paper: { ...DEFAULT_RATES.paper, ...(parsed.paper || {}) },
       plate: { ...DEFAULT_RATES.plate, ...(parsed.plate || {}) },
       impression: { ...DEFAULT_RATES.impression, ...(parsed.impression || {}) },
+      finishing: { ...DEFAULT_FINISHING, ...(parsed.finishing || {}) },
+      margins: { ...DEFAULT_MARGINS, ...(parsed.margins || {}) },
     };
   } catch {
     return DEFAULT_RATES;

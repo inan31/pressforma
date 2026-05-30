@@ -184,6 +184,78 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* Finishing rates */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+            {bn ? "ফিনিশিং রেট" : "Finishing rates"}
+          </p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {([
+              ["laminationGloss", bn ? "ল্যামি গ্লস ৳/শিট" : "Lamination Gloss ৳/sheet"],
+              ["laminationMatte", bn ? "ল্যামি ম্যাট ৳/শিট" : "Lamination Matte ৳/sheet"],
+              ["uvFull", bn ? "ফুল UV ৳/শিট" : "Full UV ৳/sheet"],
+              ["spotUv", bn ? "স্পট UV ৳/শিট" : "Spot UV ৳/sheet"],
+              ["spotUvSetup", bn ? "স্পট UV সেটআপ ৳" : "Spot UV setup ৳"],
+              ["foil", bn ? "ফয়েল ৳/শিট" : "Foil ৳/sheet"],
+              ["foilSetup", bn ? "ফয়েল সেটআপ ৳" : "Foil setup ৳"],
+              ["dieCut", bn ? "ডাই-কাট ৳/শিট" : "Die-Cut ৳/sheet"],
+              ["dieCutSetup", bn ? "ডাই-কাট সেটআপ ৳" : "Die-Cut setup ৳"],
+              ["packagingPer100", bn ? "প্যাকেজিং ৳/১০০ পিস" : "Packaging ৳/100 pcs"],
+              ["carrying", bn ? "ক্যারিং ৳ (ফ্ল্যাট)" : "Carrying ৳ (flat)"],
+            ] as const).map(([k, label]) => (
+              <label key={k} className="block">
+                <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
+                <input
+                  type="number"
+                  step="0.1"
+                  className={cn(inputCls, "mt-1")}
+                  value={rates.finishing[k]}
+                  onChange={(e) =>
+                    update({ finishing: { ...rates.finishing, [k]: +e.target.value || 0 } })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Margins */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+            {bn ? "ডিফল্ট প্রফিট ও VAT" : "Default Profit & VAT"}
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {bn ? "প্রফিট %" : "Profit %"}
+              </span>
+              <input
+                type="number"
+                step="0.5"
+                className={cn(inputCls, "mt-1")}
+                value={rates.margins.defaultProfitPct}
+                onChange={(e) =>
+                  update({ margins: { ...rates.margins, defaultProfitPct: +e.target.value || 0 } })
+                }
+              />
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {bn ? "VAT %" : "VAT %"}
+              </span>
+              <input
+                type="number"
+                step="0.5"
+                className={cn(inputCls, "mt-1")}
+                value={rates.margins.defaultVatPct}
+                onChange={(e) =>
+                  update({ margins: { ...rates.margins, defaultVatPct: +e.target.value || 0 } })
+                }
+              />
+            </label>
+          </div>
+        </div>
+
         <div className="flex items-center gap-3">
           <button
             onClick={save}
