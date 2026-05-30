@@ -141,6 +141,34 @@ export default function PressTray() {
   const addFillQty = (id: string, extraQty: number) =>
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: j.qty + extraQty } : j)));
 
+  function addFillFromPreset(presetId: string, qty: number) {
+    const p = presets.find((x) => x.id === presetId);
+    if (!p || qty <= 0) return;
+    setJobs((prev) => {
+      const presetName = bn ? p.nameBn : p.nameEn;
+      const existing = prev.find(
+        (j) => j.pieceW === p.pieceW && j.pieceH === p.pieceH && j.name === presetName
+      );
+      if (existing) {
+        return prev.map((j) => (j.id === existing.id ? { ...j, qty: j.qty + qty } : j));
+      }
+      return [
+        ...prev,
+        {
+          id: `${p.id}-${Date.now()}`,
+          name: presetName,
+          pieceW: p.pieceW,
+          pieceH: p.pieceH,
+          qty,
+          bleed: 0.125,
+          rotate: true,
+          grain: "free",
+          color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
+        },
+      ];
+    });
+  }
+
   function addCustom(w: number, h: number, qty: number) {
     setJobs((prev) => [
       ...prev,
