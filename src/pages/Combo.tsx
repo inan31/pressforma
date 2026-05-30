@@ -531,8 +531,118 @@ export default function Combo() {
             </table>
           </div>
 
-          {/* Cut sequence */}
-          {result.cutSequence.cuts.length > 0 && (
+          {/* === Big "Cost Compare" panel — primary insight === */}
+          <div className="rounded-xl border-2 border-success/40 bg-gradient-to-br from-success/10 via-success/5 to-transparent p-4 mb-4">
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
+              <TrendingDown className="h-5 w-5 text-success" />
+              <p className="font-display text-base font-bold">
+                {bn ? "কত টাকা বাঁচবে?" : "How much will combo save?"}
+              </p>
+              <div className="ml-auto flex items-center gap-2 flex-wrap">
+                <select
+                  className="rounded-md border border-border bg-surface px-2 py-1 text-xs"
+                  value={comparePaper}
+                  onChange={(e) => setComparePaper(e.target.value as PaperKey)}
+                >
+                  {Object.entries(PAPER_LABEL).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {bn ? v.bn : v.en}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="rounded-md border border-border bg-surface px-2 py-1 text-xs"
+                  value={platesPerJob}
+                  onChange={(e) => setPlatesPerJob(+e.target.value)}
+                >
+                  <option value={1}>1 {bn ? "প্লেট/job" : "plate/job"}</option>
+                  <option value={2}>2 {bn ? "প্লেট/job" : "plates/job"}</option>
+                  <option value={4}>4 {bn ? "প্লেট/job (CMYK)" : "plates/job (CMYK)"}</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid md:grid-cols-3 gap-3">
+              <div className="rounded-lg border border-border bg-background/60 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+                  {bn ? "আলাদা ছাপলে" : "If printed separately"}
+                </p>
+                <p className="font-display text-xl font-bold">
+                  ৳{Math.round(compare.separate.total).toLocaleString()}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  {compare.separate.totalPlates} {bn ? "প্লেট" : "plates"} · {compare.separate.totalSheets} {bn ? "শিট" : "sheets"}
+                </p>
+              </div>
+              <div className="rounded-lg border border-primary/40 bg-primary/10 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-primary mb-1">
+                  {bn ? "কম্বো করে ছাপলে" : "If printed as combo"}
+                </p>
+                <p className="font-display text-xl font-bold text-primary">
+                  ৳{Math.round(compare.combo.total).toLocaleString()}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  {compare.combo.plates} {bn ? "প্লেট" : "plates"} · {compare.combo.sheets} {bn ? "শিট" : "sheets"}
+                </p>
+              </div>
+              <div className="rounded-lg border-2 border-success/50 bg-success/15 p-3 flex flex-col justify-center">
+                <p className="text-[10px] uppercase tracking-wider text-success mb-1">
+                  {bn ? "আপনি বাঁচাচ্ছেন" : "You save"}
+                </p>
+                <p className="font-display text-2xl font-bold text-success">
+                  ৳{Math.round(Math.max(0, compare.savings)).toLocaleString()}
+                </p>
+                <p className="text-[11px] text-success/80 font-semibold mt-0.5">
+                  {compare.savingsPct > 0 ? compare.savingsPct.toFixed(1) : "0"}% {bn ? "কম খরচ" : "less"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* === Leftover Fill Suggestion === */}
+          {suggestions.length > 0 && (
+            <div className="rounded-xl border-2 border-accent/40 bg-accent/5 p-4 mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Lightbulb className="h-5 w-5 text-accent" />
+                <p className="font-display text-base font-bold">
+                  {bn ? "খালি জায়গায় আর কী ঢোকানো যাবে?" : "What else fits in the empty space?"}
+                </p>
+              </div>
+              <p className="text-xs text-muted-foreground mb-3">
+                {bn
+                  ? "ট্রে-তে থাকা job থেকে suggestion (আনুমানিক, প্যাকিং-এর উপর নির্ভর করে)।"
+                  : "Suggestions from your tray (approximate, depends on packing)."}
+              </p>
+              <div className="grid md:grid-cols-2 gap-2">
+                {suggestions.slice(0, 6).map((s) => (
+                  <div
+                    key={s.job.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold truncate">{s.job.name}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {s.job.pieceW}×{s.job.pieceH}mm · {bn ? "প্রতি শিটে" : "per sheet"} ~{s.fillsPerSheetLabel ?? s.fitsPerSheet} · {bn ? "মোট" : "total"} ~{s.totalFits}
+                        {s.coverageOfQty >= 1 && (
+                          <span className="ml-1 text-success font-semibold">
+                            ({bn ? "পুরোটাই" : "all"} {s.job.qty})
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => addSuggestion(s.job, Math.min(s.totalFits, s.job.qty))}
+                      className="shrink-0 rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground hover:opacity-90 transition"
+                    >
+                      {bn ? "যোগ" : "Add"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Cut sequence — Advanced only */}
+          {advanced && result.cutSequence.cuts.length > 0 && (
             <div className="rounded-lg border border-border bg-background/40 p-4 mb-4">
               <div className="flex items-center gap-2 mb-3">
                 <Scissors className="h-3.5 w-3.5 text-primary" />
