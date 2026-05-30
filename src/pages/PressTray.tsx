@@ -540,62 +540,141 @@ function SheetPreview({
   gripper: number;
   bn: boolean;
 }) {
+  const [zoom, setZoom] = useState(1);
+  const pinchRef = useRef<number | null>(null);
+
   if (!result || !result.sheets[0]) {
     return <div className="p-8 text-center text-sm text-muted-foreground">...</div>;
   }
   const firstSheet = result.sheets[0];
   const W = sheet.w, H = sheet.h;
   const maxH = 420, maxW = 600;
-  const scale = Math.min(maxW / W, maxH / H);
+  const baseScale = Math.min(maxW / W, maxH / H);
+  const scale = baseScale * zoom;
   const vw = W * scale, vh = H * scale;
 
-  return (
-    <div className="p-4 flex flex-col items-center gap-2">
-      <svg width={vw} height={vh} className="rounded shadow-sm bg-white border border-border">
-        {/* gripper */}
-        <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
-        <text x={vw / 2} y={gripper * scale * 0.7} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
+  const clamp = (z: number) => Math.max(0.4, Math.min(3, z));
 
-        {/* placements with labels */}
-        {firstSheet.placements.map((p, i) => {
-          const job = result.perJob.find((pj) => pj.job.id === p.jobId);
-          const color = job?.job.color ?? "#7c3aed";
-          const x = p.x * scale, y = p.y * scale;
-          const w = p.w * scale, h = p.h * scale;
-          // pick smaller dim for font sizing
-          const fontSize = Math.max(8, Math.min(13, Math.min(w, h) / 5));
-          const showLabel = w > 30 && h > 18;
-          const showCount = w > 50 && h > 32;
-          const name = job?.job.name ?? "";
-          const ups = job?.upsPerSheet ?? 0;
-          // truncate name to fit
-          const maxChars = Math.max(4, Math.floor(w / (fontSize * 0.55)));
-          const display = name.length > maxChars ? name.slice(0, maxChars - 1) + "…" : name;
-          return (
-            <g key={i}>
-              <rect x={x} y={y} width={w} height={h}
-                fill={color} fillOpacity={0.18}
-                stroke={color} strokeWidth={0.8} />
-              {showLabel && (
-                <text x={x + w / 2} y={y + h / 2 + (showCount ? -2 : fontSize / 3)}
-                  textAnchor="middle" fontSize={fontSize}
-                  fontWeight={600} fill={color} style={{ pointerEvents: "none" }}>
-                  {display}
-                </text>
-              )}
-              {showCount && (
-                <text x={x + w / 2} y={y + h / 2 + fontSize + 2}
-                  textAnchor="middle" fontSize={fontSize * 0.78}
-                  fill={color} fillOpacity={0.85} style={{ pointerEvents: "none" }}>
-                  {ups}/{bn ? "শিট" : "sheet"}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      <p className="text-[10px] text-muted-foreground font-mono">
-        {W}″ × {H}″ · sheet 1 of {result.totalSheets}
+  // largest rect per jobId — only that one shows the name (avoid repetition)
+  const labelRectIdx = new Map<string, number>();
+  firstSheet.placements.forEach((p, i) => {
+    const cur = labelRectIdx.get(p.jobId);
+    if (cur === undefined) { labelRectIdx.set(p.jobId, i); return; }
+    const prev = firstSheet.placements[cur];
+    if (p.w * p.h > prev.w * prev.h) labelRectIdx.set(p.jobId, i);
+  });
+
+  function handleWheel(e: React.WheelEvent) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setZoom((z) => clamp(z + (e.deltaY < 0 ? 0.15 : -0.15)));
+  }
+  function handleTouchMove(e: React.TouchEvent) {
+    if (e.touches.length !== 2) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    if (pinchRef.current != null) {
+      const ratio = dist / pinchRef.current;
+      setZoom((z) => clamp(z * ratio));
+    }
+    pinchRef.current = dist;
+  }
+
+  return (
+    <div className="p-3 flex flex-col items-center gap-2 w-full">
+      {/* Zoom controls */}
+      <div className="w-full flex items-center justify-between gap-2 text-xs">
+        <span className="text-muted-foreground font-mono">
+          {W}″ × {H}″ · {bn ? "শিট" : "sheet"} 1 / {result.totalSheets}
+        </span>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setZoom((z) => clamp(z - 0.2))}
+            className="h-7 w-7 grid place-items-center rounded border border-border hover:bg-muted"
+            title={bn ? "ছোট করুন" : "Zoom out"}>
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <button onClick={() => setZoom(1)}
+            className="h-7 px-2 rounded border border-border hover:bg-muted font-mono tabular-nums text-[11px]"
+            title={bn ? "ফিট" : "Fit"}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button onClick={() => setZoom((z) => clamp(z + 0.2))}
+            className="h-7 w-7 grid place-items-center rounded border border-border hover:bg-muted"
+            title={bn ? "বড় করুন" : "Zoom in"}>
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="w-full max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
+        onWheel={handleWheel}
+        onTouchStart={() => { pinchRef.current = null; }}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={() => { pinchRef.current = null; }}
+      >
+        <svg width={vw} height={vh} className="rounded shadow-sm bg-white border border-border shrink-0">
+          <defs>
+            {firstSheet.placements.map((p, i) => (
+              <clipPath key={i} id={`tray-clip-${i}`}>
+                <rect x={p.x * scale + 2} y={p.y * scale + 2}
+                  width={Math.max(0, p.w * scale - 4)} height={Math.max(0, p.h * scale - 4)} />
+              </clipPath>
+            ))}
+          </defs>
+
+          {/* gripper */}
+          <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
+          <text x={vw / 2} y={Math.max(8, gripper * scale * 0.7)} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
+
+          {firstSheet.placements.map((p, i) => {
+            const job = result.perJob.find((pj) => pj.job.id === p.jobId);
+            const color = job?.job.color ?? "#7c3aed";
+            const x = p.x * scale, y = p.y * scale;
+            const w = p.w * scale, h = p.h * scale;
+            const isLabelRect = labelRectIdx.get(p.jobId) === i;
+            const name = job?.job.name ?? "";
+            const ups = job?.upsPerSheet ?? 0;
+            const fontSize = Math.max(7, Math.min(14, Math.min(w, h) / 4.5));
+            const showName = isLabelRect && w > 28 && h > 16;
+            const showUps = isLabelRect && w > 44 && h > 30;
+            const innerW = Math.max(0, w - 8);
+            const maxChars = Math.max(2, Math.floor(innerW / (fontSize * 0.55)));
+            const display = name.length > maxChars ? name.slice(0, Math.max(1, maxChars - 1)) + "…" : name;
+            return (
+              <g key={i}>
+                <rect x={x} y={y} width={w} height={h}
+                  fill={color} fillOpacity={0.18}
+                  stroke={color} strokeWidth={0.8}>
+                  <title>{name} — {ups}/{bn ? "শিট" : "sheet"}</title>
+                </rect>
+                {showName && (
+                  <text x={x + w / 2} y={y + h / 2 + (showUps ? -2 : fontSize / 3)}
+                    textAnchor="middle" fontSize={fontSize}
+                    fontWeight={600} fill={color}
+                    clipPath={`url(#tray-clip-${i})`}
+                    style={{ pointerEvents: "none" }}>
+                    {display}
+                  </text>
+                )}
+                {showUps && (
+                  <text x={x + w / 2} y={y + h / 2 + fontSize + 2}
+                    textAnchor="middle" fontSize={fontSize * 0.75}
+                    fill={color} fillOpacity={0.85}
+                    clipPath={`url(#tray-clip-${i})`}
+                    style={{ pointerEvents: "none" }}>
+                    {ups}/{bn ? "শিট" : "sheet"}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <p className="text-[10px] text-muted-foreground italic text-center">
+        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · বক্সে হোভার করলে নাম দেখাবে"
+            : "Tip: Ctrl + scroll or pinch to zoom · hover any box for the full name"}
       </p>
     </div>
   );
