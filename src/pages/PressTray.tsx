@@ -60,7 +60,7 @@ export default function PressTray() {
   const [jobs, setJobs] = useState<TrayJob[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const dragJobRef = useRef<string | null>(null);
-  const [fillDraftQty, setFillDraftQty] = useState<Record<string, number>>({});
+  
 
   const [editingPreset, setEditingPreset] = useState<Preset | null>(null);
   const [presetOpen, setPresetOpen] = useState(false);
