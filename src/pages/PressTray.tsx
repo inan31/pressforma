@@ -32,6 +32,14 @@ type PresetFill = {
   score: number;
 };
 
+type PresetNoFit = {
+  preset: Preset;
+  neededW: number;
+  neededH: number;
+  largestSlotW: number;
+  largestSlotH: number;
+};
+
 type FillPreviewJobMap = Map<string, FillJobAllocation>;
 
 type TrayJob = ComboJob & {
