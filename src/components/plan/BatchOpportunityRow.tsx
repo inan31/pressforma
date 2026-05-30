@@ -20,7 +20,7 @@ export default function BatchOpportunityRow({ op }: { op: BatchOpportunity }) {
               : `${op.comboSheets} sheets · separate ৳${Math.round(op.separateTotal).toLocaleString()} → together ৳${Math.round(op.comboTotal).toLocaleString()}`}
           </p>
         </div>
-        <div className="shrink-0 flex items-center gap-1 rounded-md bg-success text-success-foreground px-2 py-1 text-xs font-bold">
+        <div className="shrink-0 flex items-center gap-1 rounded-md bg-success/20 text-success border border-success/40 px-2 py-1 text-xs font-bold">
           <PiggyBank className="h-3 w-3" />
           ৳{Math.round(op.savings).toLocaleString()}
         </div>
