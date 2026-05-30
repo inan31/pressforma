@@ -148,7 +148,7 @@ export function measureFillCapacity(
   kerf = 0
 ) {
   const perSheetCapacities = remainingSlotsBySheet.map((slots) =>
-    countFitInSlots(slots, job.pieceW, job.pieceH, job.bleed ?? 0.125, kerf)
+    countFitInSlots(mergeAdjacentSlots(slots), job.pieceW, job.pieceH, job.bleed ?? 0.125, kerf)
   );
   const totalFits = perSheetCapacities.reduce((sum, value) => sum + value, 0);
   const sheetsUsed = perSheetCapacities.filter((value) => value > 0).length;
