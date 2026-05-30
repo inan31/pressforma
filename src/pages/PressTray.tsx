@@ -10,16 +10,19 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
-import { compareCost, type FillSuggestion } from "@/lib/combo/suggest";
+import { compareCost } from "@/lib/combo/suggest";
 import { buildAlternatives, type Alternative } from "@/lib/combo/alternatives";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
 import type { Preset } from "@/lib/combo/presets";
+import { computeEmptySlots, countFitInSlots, type EmptySlot } from "@/lib/combo/slotFit";
 import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
 import { cn } from "@/lib/utils";
+
+type PresetFill = { preset: Preset; perSheet: number; totalFits: number };
 
 type TrayJob = ComboJob;
 
@@ -63,57 +66,45 @@ export default function PressTray() {
     });
   }, [jobs, result, rates, paperKey]);
 
-  const fills = useMemo<FillSuggestion[]>(() => {
-    if (!result || !sheet || jobs.length === 0 || result.unfitted.length > 0) return [];
+  const emptySlots: EmptySlot[] = useMemo(
+    () => (result ? computeEmptySlots(result, gripper) : []),
+    [result, gripper]
+  );
 
-    const baseSheets = result.totalSheets;
-    const stock = [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }];
+  const fills = useMemo<PresetFill[]>(() => {
+    if (!result || jobs.length === 0 || result.unfitted.length > 0) return [];
+    if (emptySlots.length === 0) return [];
 
-    const canKeepSameSheets = (jobId: string, extraQty: number) => {
-      if (extraQty <= 0) return true;
-
-      const next = calcCombo({
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper,
-        jobs: jobs.map((job) => (
-          job.id === jobId ? { ...job, qty: job.qty + extraQty } : job
-        )),
-        stocks: stock,
-      });
-
-      return next.unfitted.length === 0 && next.totalSheets === baseSheets;
-    };
-
-    return jobs
-      .map((job) => {
-        let high = Math.max(1, job.qty);
-
-        while (high < 200000 && canKeepSameSheets(job.id, high)) {
-          high *= 2;
-        }
-
-        let low = 0;
-        let upper = high;
-        while (low < upper) {
-          const mid = Math.floor((low + upper + 1) / 2);
-          if (canKeepSameSheets(job.id, mid)) low = mid;
-          else upper = mid - 1;
-        }
-
-        const totalFits = low;
-        if (totalFits <= 0) return null;
-
-        return {
-          job,
-          totalFits,
-          fitsPerSheet: totalFits / baseSheets,
-          coverageOfQty: job.qty > 0 ? Math.min(1, totalFits / job.qty) : 0,
-        };
+    return presets
+      .map<PresetFill | null>((p) => {
+        const perSheet = countFitInSlots(emptySlots, p.pieceW, p.pieceH);
+        if (perSheet <= 0) return null;
+        const totalFits = perSheet * result.totalSheets;
+        return { preset: p, perSheet, totalFits };
       })
-      .filter((item): item is FillSuggestion => item !== null)
+      .filter((x): x is PresetFill => x !== null)
       .sort((a, b) => b.totalFits - a.totalFits);
-  }, [result, sheet, jobs, gripper]);
+  }, [result, emptySlots, presets, jobs.length]);
+
+  const adviceFills = useMemo(
+    () =>
+      fills.map((f) => ({
+        job: {
+          id: f.preset.id,
+          name: bn ? f.preset.nameBn : f.preset.nameEn,
+          pieceW: f.preset.pieceW,
+          pieceH: f.preset.pieceH,
+          qty: 0,
+          bleed: 0.125,
+          rotate: true,
+          color: f.preset.color,
+        } as ComboJob,
+        fitsPerSheet: f.perSheet,
+        totalFits: f.totalFits,
+        coverageOfQty: 0,
+      })),
+    [fills, bn]
+  );
 
   const alternatives: Alternative[] = useMemo(() => {
     if (!result || !sheet) return [];
@@ -124,8 +115,8 @@ export default function PressTray() {
   }, [result, jobs, sheet?.id, papers, rates, paperKey]);
 
   const advice = useMemo(
-    () => buildAdvice({ jobs, result, fills, compare, bn }),
-    [jobs, result, fills, compare, bn]
+    () => buildAdvice({ jobs, result, fills: adviceFills, compare, bn }),
+    [jobs, result, adviceFills, compare, bn]
   );
 
   // ----- actions -----
@@ -149,6 +140,34 @@ export default function PressTray() {
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: Math.max(1, qty) } : j)));
   const addFillQty = (id: string, extraQty: number) =>
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: j.qty + extraQty } : j)));
+
+  function addFillFromPreset(presetId: string, qty: number) {
+    const p = presets.find((x) => x.id === presetId);
+    if (!p || qty <= 0) return;
+    setJobs((prev) => {
+      const presetName = bn ? p.nameBn : p.nameEn;
+      const existing = prev.find(
+        (j) => j.pieceW === p.pieceW && j.pieceH === p.pieceH && j.name === presetName
+      );
+      if (existing) {
+        return prev.map((j) => (j.id === existing.id ? { ...j, qty: j.qty + qty } : j));
+      }
+      return [
+        ...prev,
+        {
+          id: `${p.id}-${Date.now()}`,
+          name: presetName,
+          pieceW: p.pieceW,
+          pieceH: p.pieceH,
+          qty,
+          bleed: 0.125,
+          rotate: true,
+          grain: "free",
+          color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
+        },
+      ];
+    });
+  }
 
   function addCustom(w: number, h: number, qty: number) {
     setJobs((prev) => [
@@ -495,19 +514,28 @@ export default function PressTray() {
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
               <div className="space-y-1.5">
-                {fills.slice(0, 4).map((f) => (
-                  <button key={f.job.id}
-                    onClick={() => addFillQty(f.job.id, f.totalFits)}
-                    className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
-                    <span className="min-w-0 flex-1 truncate text-left">+ {f.job.name}</span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-sm font-semibold text-foreground">+{Math.floor(f.totalFits)} {bn ? "টি" : "pcs"}</span>
-                      <span className="block text-[10px] text-muted-foreground font-mono">
-                        ~{f.fitsPerSheet >= 1 ? f.fitsPerSheet.toFixed(0) : f.fitsPerSheet.toFixed(1)}/{bn ? "শিট" : "sheet"}
+                {fills.slice(0, 6).map((f) => {
+                  const name = bn ? f.preset.nameBn : f.preset.nameEn;
+                  return (
+                    <button key={f.preset.id}
+                      onClick={() => addFillFromPreset(f.preset.id, f.totalFits)}
+                      className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
+                      <span className="min-w-0 flex-1 truncate text-left flex items-center gap-1.5">
+                        <span className="text-base shrink-0">{f.preset.emoji}</span>
+                        <span className="truncate">+ {name}</span>
+                        <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                          {f.preset.pieceW}×{f.preset.pieceH}″
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                ))}
+                      <span className="shrink-0 text-right">
+                        <span className="block text-sm font-semibold text-foreground">+{f.totalFits} {bn ? "টি" : "pcs"}</span>
+                        <span className="block text-[10px] text-muted-foreground font-mono">
+                          {f.perSheet}/{bn ? "শিট" : "sheet"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                 {bn
@@ -586,7 +614,12 @@ function SheetPreview({
 }) {
   const [zoom, setZoom] = useState(1);
   const [sheetIdx, setSheetIdx] = useState(0);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const pinchRef = useRef<number | null>(null);
+
+  const fmt = (v: number) => (Math.round(v * 100) / 100).toString();
+  const slotLabel = (w: number, h: number) =>
+    bn ? `${fmt(w)}″ × ${fmt(h)}″` : `${fmt(w)}″ × ${fmt(h)}″`;
 
   const jobSignature = result?.perJob.map((p) => `${p.job.id}:${p.job.qty}`).join("|") ?? "";
 
@@ -738,65 +771,112 @@ function SheetPreview({
           {stripLeftovers.map((slot, i) => {
             const slotW = slot.w * scale;
             const slotH = slot.h * scale;
+            const slotId = `strip-${i}`;
+            const isSelected = selectedSlot === slotId;
+            const dimText = slotLabel(slot.w, slot.h);
             const showSlotHint = slotW > 58 && slotH > 24;
             return (
-              <g key={`strip-leftover-${i}`}>
+              <g
+                key={`strip-leftover-${i}`}
+                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
+                style={{ cursor: "pointer" }}
+              >
                 <rect
                   x={slot.x * scale}
                   y={slot.y * scale}
                   width={slotW}
                   height={slotH}
                   fill="hsl(var(--muted-foreground))"
-                  fillOpacity={0.08}
+                  fillOpacity={isSelected ? 0.18 : 0.08}
                   stroke="hsl(var(--muted-foreground))"
-                  strokeOpacity={0.45}
+                  strokeOpacity={isSelected ? 0.85 : 0.45}
                   strokeDasharray="6 4"
-                  strokeWidth={1}
-                />
-                {showSlotHint && (
+                  strokeWidth={isSelected ? 1.5 : 1}
+                >
+                  <title>{`${bn ? "খালি স্লট" : "Open slot"} — ${dimText}`}</title>
+                </rect>
+                {(showSlotHint || isSelected) && (
                   <text
                     x={(slot.x + slot.w / 2) * scale}
-                    y={(slot.y + slot.h / 2) * scale}
+                    y={(slot.y + slot.h / 2) * scale - (isSelected ? 4 : 0)}
                     textAnchor="middle"
                     fontSize={10}
                     fill="hsl(var(--muted-foreground))"
                     fontStyle="italic"
+                    style={{ pointerEvents: "none" }}
                   >
                     {bn ? "খালি স্লট" : "Open slot"}
+                  </text>
+                )}
+                {isSelected && (
+                  <text
+                    x={(slot.x + slot.w / 2) * scale}
+                    y={(slot.y + slot.h / 2) * scale + 10}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="hsl(var(--foreground))"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {dimText}
                   </text>
                 )}
               </g>
             );
           })}
 
-          {emptyBandH > 0 && (
-            <g>
-              <rect
-                x={0}
-                y={emptyBandY * scale}
-                width={vw}
-                height={emptyBandH * scale}
-                fill="#94a3b8"
-                fillOpacity={0.05}
-                stroke="#94a3b8"
-                strokeOpacity={0.5}
-                strokeDasharray="6 4"
-                strokeWidth={1}
-              />
-              {showEmptyHint && (
-                <text
-                  x={vw / 2}
-                  y={(emptyBandY + emptyBandH / 2) * scale}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fill="#64748b"
-                  fontStyle="italic"
+          {emptyBandH > 0 && (() => {
+            const bandId = "band";
+            const isSelected = selectedSlot === bandId;
+            const dimText = slotLabel(W, emptyBandH);
+            return (
+              <g
+                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : bandId); }}
+                style={{ cursor: "pointer" }}
+              >
+                <rect
+                  x={0}
+                  y={emptyBandY * scale}
+                  width={vw}
+                  height={emptyBandH * scale}
+                  fill="#94a3b8"
+                  fillOpacity={isSelected ? 0.12 : 0.05}
+                  stroke="#94a3b8"
+                  strokeOpacity={isSelected ? 0.85 : 0.5}
+                  strokeDasharray="6 4"
+                  strokeWidth={isSelected ? 1.5 : 1}
                 >
-                  {bn ? "খালি জায়গা — আরো ঢোকানো যাবে" : "Empty space — add more here"}
-                </text>
-              )}
-            </g>
-          )}
+                  <title>{`${bn ? "খালি জায়গা" : "Empty space"} — ${dimText}`}</title>
+                </rect>
+                {(showEmptyHint || isSelected) && (
+                  <text
+                    x={vw / 2}
+                    y={(emptyBandY + emptyBandH / 2) * scale - (isSelected ? 6 : 0)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="#64748b"
+                    fontStyle="italic"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {bn ? "খালি জায়গা — আরো ঢোকানো যাবে" : "Empty space — add more here"}
+                  </text>
+                )}
+                {isSelected && (
+                  <text
+                    x={vw / 2}
+                    y={(emptyBandY + emptyBandH / 2) * scale + 10}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="hsl(var(--foreground))"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {dimText}
+                  </text>
+                )}
+              </g>
+            );
+          })()}
 
           {currentSheet.placements.map((p, i) => {
             const job = result.perJob.find((pj) => pj.job.id === p.jobId);
@@ -843,8 +923,8 @@ function SheetPreview({
         </svg>
       </div>
       <p className="text-[10px] text-muted-foreground italic text-center">
-        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · বক্সে হোভার করলে নাম দেখাবে"
-            : "Tip: Ctrl + scroll or pinch to zoom · hover any box for the full name"}
+        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · খালি স্লটে হোভার বা ক্লিক করলে সাইজ দেখাবে"
+            : "Tip: Ctrl + scroll or pinch to zoom · hover or tap any empty slot to see its size"}
       </p>
     </div>
   );
