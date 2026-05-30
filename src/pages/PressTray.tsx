@@ -624,8 +624,13 @@ export default function PressTray() {
               hint={compare ? (bn ? `আলাদা ছাপলে ${compare.separate.totalSheets} শিট লাগত`
                                   : `Separately would need ${compare.separate.totalSheets} sheets`) : undefined} />
             <StatRow icon="💵" label={bn ? "মোট খরচ" : "Total cost"}
-              value={compare ? `৳${Math.round(compare.combo.total).toLocaleString()}` : "—"} big />
+              value={allocation ? `৳${Math.round(allocation.grandTotal).toLocaleString()}` : compare ? `৳${Math.round(compare.combo.total).toLocaleString()}` : "—"} big />
           </div>
+
+          {/* Per-product cost breakdown — Phase 1-5 */}
+          {allocation && allocation.perProduct.length > 0 && (
+            <PerProductCostTable allocation={allocation} bn={bn} />
+          )}
 
           {/* Advice */}
           <div className={cn(
