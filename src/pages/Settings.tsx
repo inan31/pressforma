@@ -113,6 +113,102 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* BD Plate Class price list (samity) */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            {bn ? "BD প্লেট ক্লাস (সমিতি রেট)" : "BD Plate Class (Samity rate list)"}
+          </p>
+          <p className="text-[11px] text-muted-foreground mb-3">
+            {bn
+              ? "প্রতিটি ক্লাসের নাম, সাইজ ও বাজার রেট। প্রয়োজনে রেট বদলে নাও।"
+              : "Each plate class with its size and current market rate. Edit prices as needed."}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "নাম" : "Name"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "ইঞ্চি" : "Inch"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">mm</th>
+                  <th className="text-right py-1.5 pl-2 font-medium">৳</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PLATE_CLASSES.map((p) => (
+                  <tr key={p.id} className="border-b border-border/50">
+                    <td className="py-1.5 pr-2">
+                      <div className="font-medium">{bn ? p.name_bn : p.name_en}</div>
+                      <div className="text-[10px] text-muted-foreground uppercase">{p.pressTier}</div>
+                    </td>
+                    <td className="py-1.5 px-2 tabular-nums">{p.widthIn}×{p.heightIn}</td>
+                    <td className="py-1.5 px-2 tabular-nums text-muted-foreground">{p.widthMm}×{p.heightMm}</td>
+                    <td className="py-1.5 pl-2">
+                      <input
+                        type="number"
+                        className={cn(inputCls, "text-right tabular-nums w-24 ml-auto")}
+                        value={rates.platePrices[p.id as PlateClassId] ?? 0}
+                        onChange={(e) =>
+                          update({
+                            platePrices: {
+                              ...rates.platePrices,
+                              [p.id]: +e.target.value || 0,
+                            },
+                          })
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Paper Catalog reference (read-only) */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            {bn ? "BD কাগজ ক্যাটালগ (রেফারেন্স)" : "BD Paper Catalog (Reference)"}
+          </p>
+          <p className="text-[11px] text-muted-foreground mb-3">
+            {bn
+              ? "বাজারে চলতি কাগজের নাম, সাইজ ও GSM। দাম কেবল উপরের 'কাগজের রেট' সেকশনে বসাও।"
+              : "Common paper names, sizes & GSM in the BD market. Pricing stays in the 'Paper rates' section above."}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "কাগজ" : "Paper"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "সাইজ (ইঞ্চি)" : "Sizes (inch)"}</th>
+                  <th className="text-left py-1.5 pl-2 font-medium">GSM</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PAPER_CATALOG.map((p) => (
+                  <tr key={p.id} className="border-b border-border/50 align-top">
+                    <td className="py-1.5 pr-2 font-medium whitespace-nowrap">
+                      {bn ? p.name_bn : p.name_en}
+                    </td>
+                    <td className="py-1.5 px-2 tabular-nums">
+                      {p.sizes.map((s, i) => (
+                        <span key={i} className="inline-block mr-2">
+                          {s.wIn}×{s.hIn}
+                          {s.label && <span className="text-muted-foreground"> ({s.label})</span>}
+                        </span>
+                      ))}
+                    </td>
+                    <td className="py-1.5 pl-2 tabular-nums text-muted-foreground">
+                      {p.gsm.length ? p.gsm.join(", ") : "NA"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+
+
         {/* Impression */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
