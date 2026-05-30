@@ -164,3 +164,22 @@
   }
   .glow-primary { box-shadow: var(--shadow-glow); }
 }
+
+/* ─── Print: only the Job Card ─── */
+@media print {
+  body * { visibility: hidden; }
+  [data-job-card], [data-job-card] * { visibility: visible; }
+  [data-job-card] [data-no-print],
+  [data-job-card] [data-no-print] * { visibility: hidden !important; display: none !important; }
+  [data-job-card] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 16px !important;
+    background: white !important;
+    border: none !important;
+  }
+  @page { margin: 12mm; }
+}
+
