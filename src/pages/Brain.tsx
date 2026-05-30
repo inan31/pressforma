@@ -44,7 +44,7 @@ function loadLastJob(): BrainJob {
   };
 }
 
-export default function Brain() {
+function BrainSingle() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const { unit } = useUnit();
