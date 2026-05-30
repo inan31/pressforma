@@ -45,32 +45,11 @@ export default function Plan() {
         </Link>
       </div>
 
-      {/* Quick Input placeholder — wired up in Phase 2 */}
-      <div className="rounded-xl border-2 border-dashed border-border bg-surface/40 p-8 text-center mb-6">
-        <Plus className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-        <p className="font-display text-lg font-semibold mb-1">
-          {bn ? "কী ছাপাতে চান?" : "What do you want to print?"}
-        </p>
-        <p className="text-sm text-muted-foreground mb-4">
-          {bn
-            ? "Phase ২-এ এখানে Quick Input বসবে — preset chips, সাইজ, পরিমাণ।"
-            : "Phase 2 will put the Quick Input here — preset chips, size, qty."}
-        </p>
-        <div className="flex items-center justify-center gap-2 flex-wrap">
-          <Link
-            to="/brain"
-            className="rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 transition"
-          >
-            {bn ? "এখন Brain ব্যবহার করুন" : "Use Brain for now"}
-          </Link>
-          <Link
-            to="/tray"
-            className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-semibold hover:bg-muted transition"
-          >
-            {bn ? "Press Tray" : "Press Tray"}
-          </Link>
-        </div>
+      {/* Quick Input — Phase 2 */}
+      <div className="mb-6">
+        <QuickInput />
       </div>
+
 
       {/* Job Inbox */}
       <div className="rounded-xl border border-border bg-surface/60 p-4">
