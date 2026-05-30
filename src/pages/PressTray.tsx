@@ -514,19 +514,28 @@ export default function PressTray() {
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
               <div className="space-y-1.5">
-                {fills.slice(0, 4).map((f) => (
-                  <button key={f.job.id}
-                    onClick={() => addFillQty(f.job.id, f.totalFits)}
-                    className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
-                    <span className="min-w-0 flex-1 truncate text-left">+ {f.job.name}</span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-sm font-semibold text-foreground">+{Math.floor(f.totalFits)} {bn ? "টি" : "pcs"}</span>
-                      <span className="block text-[10px] text-muted-foreground font-mono">
-                        ~{f.fitsPerSheet >= 1 ? f.fitsPerSheet.toFixed(0) : f.fitsPerSheet.toFixed(1)}/{bn ? "শিট" : "sheet"}
+                {fills.slice(0, 6).map((f) => {
+                  const name = bn ? f.preset.nameBn : f.preset.nameEn;
+                  return (
+                    <button key={f.preset.id}
+                      onClick={() => addFillFromPreset(f.preset.id, f.totalFits)}
+                      className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
+                      <span className="min-w-0 flex-1 truncate text-left flex items-center gap-1.5">
+                        <span className="text-base shrink-0">{f.preset.emoji}</span>
+                        <span className="truncate">+ {name}</span>
+                        <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                          {f.preset.pieceW}×{f.preset.pieceH}″
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                ))}
+                      <span className="shrink-0 text-right">
+                        <span className="block text-sm font-semibold text-foreground">+{f.totalFits} {bn ? "টি" : "pcs"}</span>
+                        <span className="block text-[10px] text-muted-foreground font-mono">
+                          {f.perSheet}/{bn ? "শিট" : "sheet"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                 {bn
