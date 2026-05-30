@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { BookOpen, Download, AlertTriangle, RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT, formatU } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { PAPERS, BINDINGS, calcSpine, type Binding, type PaperKind, type SpineResult } from "@/lib/spine";
+import UnitToggle from "@/components/UnitToggle";
+import MmInput from "@/components/MmInput";
 import jsPDF from "jspdf";
 
 type FormState = {
@@ -41,6 +45,8 @@ const inputCls = "w-full rounded-md border border-border bg-surface px-3 py-2 te
 
 export default function Spine() {
   const { t, lang } = useI18n();
+  const { unit } = useUnit();
+  const uShort = UNIT_LABEL_SHORT[unit];
   const bn = lang === "bn";
   const [form, setForm] = useState<FormState>(DEFAULT);
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -139,13 +145,16 @@ export default function Spine() {
             <p className="text-sm text-muted-foreground">{bn ? "বইয়ের spine width ও cover dimension exact হিসাব।" : "Exact book spine width and full cover dimensions."}</p>
           </div>
         </div>
-        <button
-          onClick={() => setForm(DEFAULT)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          {bn ? "রিসেট" : "Reset"}
-        </button>
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          <button
+            onClick={() => setForm(DEFAULT)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {bn ? "রিসেট" : "Reset"}
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[420px_1fr] gap-6">
@@ -178,27 +187,27 @@ export default function Spine() {
           </Field>
 
           <div className="pt-2 border-t border-border/60">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "কভার সাইজ (mm)" : "Cover trim (mm)"}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? `কভার সাইজ (${uShort})` : `Cover trim (${uShort})`}</p>
             <div className="grid grid-cols-2 gap-2">
               <Field label={bn ? "প্রস্থ" : "Width"}>
-                <input type="number" className={inputCls} value={form.trimW} onChange={(e) => update("trimW", +e.target.value)} />
+                <MmInput valueMm={form.trimW} onChangeMm={(v) => update("trimW", v)} />
               </Field>
               <Field label={bn ? "উচ্চতা" : "Height"}>
-                <input type="number" className={inputCls} value={form.trimH} onChange={(e) => update("trimH", +e.target.value)} />
+                <MmInput valueMm={form.trimH} onChangeMm={(v) => update("trimH", v)} />
               </Field>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <Field label={bn ? "ব্লিড" : "Bleed"} hint="mm">
-              <input type="number" className={inputCls} value={form.bleed} onChange={(e) => update("bleed", +e.target.value)} />
+            <Field label={bn ? "ব্লিড" : "Bleed"} hint={uShort}>
+              <MmInput valueMm={form.bleed} onChangeMm={(v) => update("bleed", v)} />
             </Field>
-            <Field label={bn ? "সেফটি" : "Safety"} hint="mm">
-              <input type="number" step="0.5" className={inputCls} value={form.safety} onChange={(e) => update("safety", +e.target.value)} />
+            <Field label={bn ? "সেফটি" : "Safety"} hint={uShort}>
+              <MmInput valueMm={form.safety} onChangeMm={(v) => update("safety", v)} />
             </Field>
             {form.binding === "hardcover" && (
-              <Field label={bn ? "বোর্ড" : "Board"} hint="mm">
-                <input type="number" step="0.5" className={inputCls} value={form.boardThickness} onChange={(e) => update("boardThickness", +e.target.value)} />
+              <Field label={bn ? "বোর্ড" : "Board"} hint={uShort}>
+                <MmInput valueMm={form.boardThickness} onChangeMm={(v) => update("boardThickness", v)} />
               </Field>
             )}
           </div>
@@ -207,10 +216,10 @@ export default function Spine() {
         {/* RESULT */}
         <div className="rounded-xl border border-border bg-surface/60 p-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-            <StatBox label={bn ? "স্পেইন" : "Spine"} value={`${result.spineMM.toFixed(2)} mm`} sub={`${result.spineIN.toFixed(3)} in`} primary />
-            <StatBox label={bn ? "প্রতি শিট" : "Per sheet"} value={`${result.thicknessPerSheet.toFixed(4)} mm`} sub={bn ? "১ পাতা" : "1 leaf"} />
-            <StatBox label={bn ? "মোট কভার W" : "Cover W"} value={`${result.coverWidthMM.toFixed(1)} mm`} />
-            <StatBox label={bn ? "মোট কভার H" : "Cover H"} value={`${result.coverHeightMM.toFixed(1)} mm`} />
+            <StatBox label={bn ? "স্পেইন" : "Spine"} value={`${formatU(result.spineMM, unit, 2)} ${uShort}`} sub={unit === "in" ? undefined : `${result.spineIN.toFixed(3)} in`} primary />
+            <StatBox label={bn ? "প্রতি শিট" : "Per sheet"} value={`${formatU(result.thicknessPerSheet, unit, 4)} ${uShort}`} sub={bn ? "১ পাতা" : "1 leaf"} />
+            <StatBox label={bn ? "মোট কভার W" : "Cover W"} value={`${formatU(result.coverWidthMM, unit)} ${uShort}`} />
+            <StatBox label={bn ? "মোট কভার H" : "Cover H"} value={`${formatU(result.coverHeightMM, unit)} ${uShort}`} />
           </div>
 
           {/* Visual cover diagram */}

@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Wallet, RefreshCw, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/lib/i18n";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT } from "@/lib/units";
 import { cn } from "@/lib/utils";
+import UnitToggle from "@/components/UnitToggle";
+import MmInput from "@/components/MmInput";
 import {
   calcCost,
   formatBDT,
@@ -46,6 +50,8 @@ const DEFAULT: CostInput = {
 
 export default function Cost() {
   const { lang } = useI18n();
+  const { unit } = useUnit();
+  const uShort = UNIT_LABEL_SHORT[unit];
   const bn = lang === "bn";
   const [input, setInput] = useState<CostInput>(DEFAULT);
   const result = useMemo(() => calcCost(input), [input]);
@@ -85,12 +91,15 @@ export default function Cost() {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => setInput(DEFAULT)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-        >
-          <RefreshCw className="h-3.5 w-3.5" /> {bn ? "রিসেট" : "Reset"}
-        </button>
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          <button
+            onClick={() => setInput(DEFAULT)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> {bn ? "রিসেট" : "Reset"}
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[1fr_400px] gap-6">
@@ -141,11 +150,11 @@ export default function Cost() {
             )}
             {input.paper.mode === "kg" && (
               <div className="grid grid-cols-2 gap-2 mt-2">
-                <Field label={bn ? "শিট প্রস্থ" : "Sheet W"} hint="mm">
-                  <input type="number" className={inputCls} value={input.paper.sheetW} onChange={(e) => updatePaper("sheetW", +e.target.value)} />
+                <Field label={bn ? "শিট প্রস্থ" : "Sheet W"} hint={uShort}>
+                  <MmInput valueMm={input.paper.sheetW} onChangeMm={(v) => updatePaper("sheetW", v)} />
                 </Field>
-                <Field label={bn ? "শিট উচ্চতা" : "Sheet H"} hint="mm">
-                  <input type="number" className={inputCls} value={input.paper.sheetH} onChange={(e) => updatePaper("sheetH", +e.target.value)} />
+                <Field label={bn ? "শিট উচ্চতা" : "Sheet H"} hint={uShort}>
+                  <MmInput valueMm={input.paper.sheetH} onChangeMm={(v) => updatePaper("sheetH", v)} />
                 </Field>
               </div>
             )}
