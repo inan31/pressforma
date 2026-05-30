@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText } from "lucide-react";
+import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText, Brain as BrainIcon, TrendingDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 export default function Home() {
@@ -35,6 +35,43 @@ export default function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Press Brain — flagship feature */}
+      <section className="container pb-12">
+        <Link
+          to="/brain"
+          className="group relative block overflow-hidden rounded-2xl border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-accent/8 to-warning/8 p-6 md:p-8 transition hover:border-primary/70 hover:shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.5)]"
+        >
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-[0_0_40px_hsl(var(--primary)/0.5)]">
+              <BrainIcon className="h-8 w-8" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-warning">NEW</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-primary">Real-life decision engine</span>
+              </div>
+              <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight mb-1.5">
+                {lang === "bn" ? "প্রেস ব্রেইন — একজন pressman যেভাবে চিন্তা করে" : "Press Brain — thinks like a senior pressman"}
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {lang === "bn"
+                  ? "একই জব ৮ ভাবে layout করে cheapest টা বের করে দেয় — full sheet, pre-cut, work-and-turn, ছোট প্রেস। সাথে অন্য pending job এর সাথে batch suggestion।"
+                  : "Generates 8 alternative layouts for the same job and finds the cheapest — full sheet, pre-cut, work-and-turn, small press. Plus batch suggestions with your pending jobs."}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-success">
+                  <TrendingDown className="h-3 w-3" /> {lang === "bn" ? "কস্ট ৪০% কমাও" : "Cut cost up to 40%"}
+                </span>
+                <span className="rounded-full bg-primary/10 px-2 py-1 text-primary">8 scenarios</span>
+                <span className="rounded-full bg-accent/10 px-2 py-1 text-accent">Batch finder</span>
+                <span className="rounded-full bg-warning/10 px-2 py-1 text-warning">Custom rates</span>
+              </div>
+            </div>
+            <ArrowRight className="hidden md:block h-6 w-6 text-primary transition group-hover:translate-x-1" />
+          </div>
+        </Link>
       </section>
 
       {/* Features */}

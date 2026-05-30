@@ -16,6 +16,8 @@ import Wastage from "@/pages/Wastage";
 import Cost from "@/pages/Cost";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
+import Brain from "@/pages/Brain";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -34,6 +36,8 @@ const App = () => (
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
+              <Route path="/brain" element={<Brain />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/calculator" element={<Calculator />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
