@@ -12,6 +12,7 @@ import Home from "@/pages/Home";
 import PressTray from "@/pages/PressTray";
 import Calculator from "@/pages/Calculator";
 import Brain from "@/pages/Brain";
+import Plan from "@/pages/Plan";
 import Spine from "@/pages/Spine";
 import Forma from "@/pages/Forma";
 import Wastage from "@/pages/Wastage";
@@ -20,6 +21,7 @@ import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
+
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false, retry: 0 } },
@@ -38,8 +40,10 @@ const App = () => (
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
+              <Route path="/plan" element={<Plan />} />
               <Route path="/tray" element={<PressTray />} />
               <Route path="/calculator" element={<Calculator />} />
+
               {/* Brain + Combo merged on the same page; /combo opens the combo tab */}
               <Route path="/brain" element={<Brain />} />
               <Route path="/combo" element={<Brain />} />
