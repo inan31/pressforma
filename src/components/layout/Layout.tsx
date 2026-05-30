@@ -74,12 +74,17 @@ function Header() {
               end={n.to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition",
-                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition inline-flex items-center gap-1",
+                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                  n.highlight && !isActive && "text-primary"
                 )
               }
             >
+              {n.highlight && <BrainIcon className="h-3.5 w-3.5" />}
               {n.label}
+              {n.highlight && (
+                <span className="rounded bg-warning/20 px-1 py-0 text-[8px] font-bold uppercase tracking-wider text-warning">NEW</span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -93,9 +98,11 @@ function Header() {
 }
 
 function MoreDrawer() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const items = [
+    { to: "/brain", label: bn ? "প্রেস ব্রেইন" : "Press Brain", icon: BrainIcon },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
     { to: "/combo", label: t("nav.combo"), icon: Layers },
