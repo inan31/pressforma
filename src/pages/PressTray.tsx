@@ -104,6 +104,28 @@ export default function PressTray() {
     });
   }, [baseJobs, result, rates, paperKey]);
 
+  // Per-product cost allocation — Phase 1 engine
+  const allocation = useMemo(() => {
+    if (!result || baseJobs.length === 0 || result.unfitted.length > 0) return null;
+    const metaByJob: Record<string, AllocJobMeta> = {};
+    for (const j of baseJobs) {
+      const m = getMeta(j.id);
+      metaByJob[j.id] = {
+        jobId: j.id,
+        colors: m.colors,
+        sides: m.sides,
+        finishing: m.finishing,
+      };
+    }
+    return allocateCombo({
+      result,
+      rates,
+      paper: paperKey,
+      gripper,
+      jobsMeta: metaByJob,
+    });
+  }, [result, baseJobs, rates, paperKey, jobMeta]);
+
   const baseEmptySlots: EmptySlot[] = useMemo(
     () => (result ? computeEmptySlots(result, gripper) : []),
     [result, gripper]
