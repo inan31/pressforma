@@ -312,7 +312,7 @@ export default function PressTray() {
       return [...reordered, ...fills];
     });
   }
-  }
+
 
   return (
     <div className={cn("min-h-[calc(100dvh-4rem)]", bn && "font-bn")}>
