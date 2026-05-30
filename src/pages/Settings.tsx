@@ -11,6 +11,9 @@ import {
   type Rates,
   type PaperKey,
 } from "@/lib/brain/rates";
+import { PLATE_CLASSES, type PlateClassId } from "@/lib/brain/plateClasses";
+import { PAPER_CATALOG } from "@/lib/brain/paperCatalog";
+
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
