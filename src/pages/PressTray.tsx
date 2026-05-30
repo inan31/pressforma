@@ -1161,3 +1161,40 @@ function CustomAdd({ onAdd, bn }: { onAdd: (w: number, h: number, qty: number) =
     </div>
   );
 }
+
+function MiniSheetPreview({ variant }: { variant: LayoutVariant }) {
+  const sheet = variant.result.sheets[0];
+  if (!sheet) return <div className="w-[88px] h-[60px] rounded border border-border bg-muted/40 shrink-0" />;
+  const W = sheet.stockW || variant.result.chosenStock.w;
+  const H = sheet.stockH || variant.result.chosenStock.h;
+  const vw = 88, vh = 60;
+  const scale = Math.min(vw / W, vh / H);
+  const w = W * scale, h = H * scale;
+  return (
+    <svg
+      width={w}
+      height={h}
+      className="shrink-0 rounded border border-border bg-white"
+      aria-hidden
+    >
+      {sheet.placements.map((p, i) => {
+        const job = variant.result.perJob.find((pj) => pj.job.id === p.jobId);
+        const color = job?.job.color ?? "#7c3aed";
+        return (
+          <rect
+            key={i}
+            x={p.x * scale}
+            y={p.y * scale}
+            width={Math.max(0.5, p.w * scale)}
+            height={Math.max(0.5, p.h * scale)}
+            fill={color}
+            fillOpacity={0.28}
+            stroke={color}
+            strokeWidth={0.4}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
