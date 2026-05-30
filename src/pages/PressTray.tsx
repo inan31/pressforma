@@ -10,16 +10,19 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
-import { compareCost, type FillSuggestion } from "@/lib/combo/suggest";
+import { compareCost } from "@/lib/combo/suggest";
 import { buildAlternatives, type Alternative } from "@/lib/combo/alternatives";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
 import type { Preset } from "@/lib/combo/presets";
+import { computeEmptySlots, countFitInSlots, type EmptySlot } from "@/lib/combo/slotFit";
 import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
 import { cn } from "@/lib/utils";
+
+type PresetFill = { preset: Preset; perSheet: number; totalFits: number };
 
 type TrayJob = ComboJob;
 
