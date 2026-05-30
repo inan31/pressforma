@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
-import { compareCost, suggestLeftoverFills } from "@/lib/combo/suggest";
+import { compareCost, type FillSuggestion } from "@/lib/combo/suggest";
 import { buildAlternatives, type Alternative } from "@/lib/combo/alternatives";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
@@ -63,19 +63,57 @@ export default function PressTray() {
     });
   }, [jobs, result, rates, paperKey]);
 
-  const fills = useMemo(() => {
-    if (!result) return [];
-    const candidates: ComboJob[] = presets
-      .filter((p) => !jobs.some((j) => j.id.startsWith(p.id)))
-      .map((p) => ({
-        id: `cand-${p.id}`,
-        name: bn ? p.nameBn : p.nameEn,
-        pieceW: p.pieceW, pieceH: p.pieceH,
-        qty: p.defaultQty, bleed: 0.125,
-        rotate: true, grain: "free", color: p.color,
-      }));
-    return suggestLeftoverFills(result, candidates, gripper, 0);
-  }, [result, jobs, bn, presets]);
+  const fills = useMemo<FillSuggestion[]>(() => {
+    if (!result || !sheet || jobs.length === 0 || result.unfitted.length > 0) return [];
+
+    const baseSheets = result.totalSheets;
+    const stock = [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }];
+
+    const canKeepSameSheets = (jobId: string, extraQty: number) => {
+      if (extraQty <= 0) return true;
+
+      const next = calcCombo({
+        sheetW: sheet.w,
+        sheetH: sheet.h,
+        gripper,
+        jobs: jobs.map((job) => (
+          job.id === jobId ? { ...job, qty: job.qty + extraQty } : job
+        )),
+        stocks: stock,
+      });
+
+      return next.unfitted.length === 0 && next.totalSheets === baseSheets;
+    };
+
+    return jobs
+      .map((job) => {
+        let high = Math.max(1, job.qty);
+
+        while (high < 200000 && canKeepSameSheets(job.id, high)) {
+          high *= 2;
+        }
+
+        let low = 0;
+        let upper = high;
+        while (low < upper) {
+          const mid = Math.floor((low + upper + 1) / 2);
+          if (canKeepSameSheets(job.id, mid)) low = mid;
+          else upper = mid - 1;
+        }
+
+        const totalFits = low;
+        if (totalFits <= 0) return null;
+
+        return {
+          job,
+          totalFits,
+          fitsPerSheet: Math.max(1, Math.floor(totalFits / baseSheets)),
+          coverageOfQty: job.qty > 0 ? Math.min(1, totalFits / job.qty) : 0,
+        };
+      })
+      .filter((item): item is FillSuggestion => item !== null)
+      .sort((a, b) => b.totalFits - a.totalFits);
+  }, [result, sheet, jobs, gripper]);
 
   const alternatives: Alternative[] = useMemo(() => {
     if (!result || !sheet) return [];
@@ -109,6 +147,8 @@ export default function PressTray() {
   const removeJob = (id: string) => setJobs((prev) => prev.filter((j) => j.id !== id));
   const setQty = (id: string, qty: number) =>
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: Math.max(1, qty) } : j)));
+  const addFillQty = (id: string, extraQty: number) =>
+    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: j.qty + extraQty } : j)));
 
   function addCustom(w: number, h: number, qty: number) {
     setJobs((prev) => [
