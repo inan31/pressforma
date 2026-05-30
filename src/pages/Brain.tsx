@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Brain as BrainIcon, Settings as SettingsIcon, Save, Lightbulb, TrendingDown, Sparkles } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Brain as BrainIcon, Settings as SettingsIcon, Save, Lightbulb, TrendingDown, Sparkles, Layers } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
@@ -12,6 +12,7 @@ import SnapshotTable, { type SnapshotCol } from "@/components/SnapshotTable";
 import QuotationBreakdown from "@/components/QuotationBreakdown";
 import PendingTray from "@/components/PendingTray";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import Combo from "@/pages/Combo";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { generateScenarios, findCheapest, type BrainJob, type Colors, type Sides } from "@/lib/brain/scenarios";
 import { usePendingTray, findBatchMatches } from "@/lib/brain/tray";
