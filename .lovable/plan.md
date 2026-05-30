@@ -1,79 +1,90 @@
-## Phase 2 — Spine Calculator + Forma Generator
+# Phase 3 — Combo Optimization + Smart Wastage Reduction
 
-দুইটা নতুন টুল যোগ হবে main nav এ। কোনো DB, কোনো login — সব client-side।
+Phase 3 এ press operators দের জন্য দুইটা advanced tool যোগ হবে — সবই client-side, কোনো DB/backend লাগবে না।
 
-### A) Spine Calculator (`/spine`)
+## A) Combo Calculator (`/combo`)
 
-বাংলাদেশী বইয়ের জন্য exact spine width বের করার tool।
+একসাথে একাধিক job এক sheet এ ফেলে paper বাঁচানোর tool। Local press এ খুবই common (visiting card + sticker + label একসাথে)।
 
-**ইনপুট:**
-- Page count (text pages, ভিতরের কাগজ)
-- Inner paper type + GSM (offset 70/80/100, art paper 100/115/128, newsprint 45/55)
-- Cover paper GSM (300/350 art card, etc.)
-- Binding type: Perfect bind / Saddle stitch / Hardcover (case bind)
-- Safety margin (default 1mm)
+**Inputs:**
+- Sheet size (W × H mm) + gripper (default 10mm)
+- Jobs list (add/remove rows), প্রতিটা job:
+  - নাম (e.g. "Card A")
+  - Piece size (W × H mm)
+  - Required quantity (pieces)
+  - Bleed (mm)
+  - Rotation allowed (toggle)
 
-**ফর্মুলা (বাংলাদেশ standard):**
-- Perfect bind: `spine_mm = (pages / 2) × (gsm × 0.0013) + safety` — adjusted per paper (bulk factor: offset 1.3, newsprint 1.5, art paper 0.9, art card 1.1)
-- Saddle stitch: `(pages / 4) × paper_thickness` — much thinner
-- Hardcover: perfect bind + 3mm board
+**Algorithm (`src/lib/combo/index.ts`):**
+- Guillotine-style 2D bin packing (shelf algorithm, rotation-aware)
+- Per job সর্বোচ্চ কতটা fit হয় হিসাব → "ups per sheet"
+- Run length = ceil(qty / ups) per job
+- Bottleneck job → total sheets = max(run lengths)
+- Leftover ups per other job → surplus calculation
+- Wastage % = unused area / total sheet area
 
-**আউটপুট:**
-- Spine width (mm + inch)
-- Cover total width: `front + spine + back + bleed`
-- Visual diagram: front | spine | back with measurements
-- Full cover layout dimension (for designer)
-- Download PDF (cover dieline showing fold lines)
+**Outputs:**
+- Visual SVG layout (color-coded per job, labels)
+- Table: job | ups | sheets needed | surplus
+- Total sheets + paper utilization %
+- Suggested alternative: "এই combination এ X% waste, try removing Job Y → Z% waste"
+- PDF export (layout + summary)
 
-### B) Forma Generator (`/forma`)
+## B) Smart Wastage Reducer (`/wastage`)
 
-৪+৪ জুরি পিন, ৮-পেজ B2B, ৮+৮ জুরি, ১৬-পেজ B2B — page pairing automatic।
+একটা job এর জন্য best sheet size suggest করবে paper waste কমানোর জন্য।
 
-**ইনপুট:**
-- Total pages (4 / 8 / 16 / 32)
-- Forma type:
-  - **৪+৪ Juri Pin** (4-page, 2 up, saddle stitch ready)
-  - **৮-পেজ B2B** (Back to Back, single sided 8-up)
-  - **৮+৮ Juri** (8-page juri fold, 2-sided)
-  - **১৬-পেজ B2B** (16-page, fold + cut)
-- Page size + sheet size
-- Bleed + gutter
+**Inputs:**
+- Piece size (W × H mm) + bleed + gripper
+- Required quantity
+- Available sheet sizes (preset checkboxes): 23×36, 25×36, 20×30, 22×34, 18×23, 19×25 inch + custom add
 
-**আউটপুট:**
-- Front side imposition grid with page numbers (1, 16, 13, 4, ...)
-- Back side imposition grid (2, 15, 14, 3, ...)
-- Auto page-pairing algorithm (standard print imposition rules)
-- Fold/cut/gripper marks visualization
-- Download PDF (front + back sheets, A3 landscape)
+**Logic (`src/lib/wastage/index.ts`):**
+- প্রতিটা sheet size এর জন্য:
+  - Max ups (grid + rotated grid, best টা নাও)
+  - Sheets needed
+  - Total paper area used
+  - Wastage % per sheet + total waste area
+  - Cost index (relative, যদি GSM/price input থাকে — optional)
+- Sort by lowest wastage
+- Top recommendation highlight, alternatives ranked
 
-**Page pairing rules implemented:**
-- 4-page: [4,1] / [2,3]
-- 8-page: [8,1,5,4] / [2,7,6,3]
-- 16-page: standard signature layout (industry standard)
-- Auto-rotation for back-side mirror
+**Outputs:**
+- Comparison table (sheet size | ups | sheets | waste% | total area)
+- Best option visual preview (SVG)
+- "Save X kg paper" estimate (যদি GSM input থাকে)
+- BN/EN toggle support
 
-### Navigation update
+## Navigation & Integration
 
-- Header desktop: Home · Calculator · **Spine** · **Forma** · About
-- Mobile bottom nav: 5 items (Home · Calc · Spine · Forma · More)
-- Homepage feature cards আপডেট — Spine + Forma এখন "Live" badge পাবে
+- Header (desktop) + bottom nav (mobile): "Combo" + "Wastage" items add (অথবা একটা "More" dropdown — বললে দেখাবো)
+- Homepage cards: Combo + Wastage cards "Live" badge সহ
+- i18n keys: `combo.*`, `wastage.*` (BN + EN)
+- Reuse existing: `jsPDF`, `Field`, `Layout`, SVG patterns from Calculator
 
-### Technical
+## Technical Details
 
-- নতুন ফাইল:
-  - `src/lib/spine/index.ts` — pure spine calc
-  - `src/lib/forma/index.ts` — pure forma pairing + imposition
-  - `src/pages/Spine.tsx`
-  - `src/pages/Forma.tsx`
-- Reuse: jsPDF, i18n, Field/Layout components
-- নতুন i18n keys: spine.*, forma.*
-- কোনো nouveau dependency নাই
+**New files:**
+- `src/lib/combo/index.ts` — bin packing logic
+- `src/lib/wastage/index.ts` — sheet comparison logic
+- `src/pages/Combo.tsx` — combo UI
+- `src/pages/Wastage.tsx` — wastage UI
 
-### QA Pass
+**Edited:**
+- `src/App.tsx` — 2 routes
+- `src/components/layout/Layout.tsx` — nav items
+- `src/lib/i18n.tsx` — translations
+- `src/pages/Home.tsx` — feature cards activate
 
-- Spine: 200 pages 80gsm offset perfect bind → ~10mm cross-check
-- Forma: 8-page B2B page numbers correct order, back-side mirrored
-- BN/EN toggle, mobile responsive
-- PDF visually clean
+**No new dependencies।** Existing jsPDF + React + Tailwind যথেষ্ট।
 
-Phase 2 শেষ হলে Phase 3 (Combo optimization + Smart wastage reduction) এর approval চাইব।
+## QA Checklist
+
+- Combo: 3 jobs (card 90×55, sticker 50×50, label 70×30) → packing visual correct, no overlap
+- Wastage: A4 piece (210×297) compare across 6 sheet sizes → lowest waste highlighted
+- Rotation toggle ON vs OFF results differ correctly
+- BN/EN toggle, mobile responsive (375px), PDF clean
+
+---
+
+**Approve করলে Phase 3 build শুরু করবো।** Phase 4 এ কী চাও জানাবা (ideas: ink coverage estimator, cost calculator, quotation generator, die-cut nesting)?

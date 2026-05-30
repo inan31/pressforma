@@ -9,6 +9,8 @@ import Home from "@/pages/Home";
 import Calculator from "@/pages/Calculator";
 import Spine from "@/pages/Spine";
 import Forma from "@/pages/Forma";
+import Combo from "@/pages/Combo";
+import Wastage from "@/pages/Wastage";
 import About from "@/pages/About";
 import NotFound from "@/pages/NotFound";
 
@@ -29,6 +31,8 @@ const App = () => (
               <Route path="/calculator" element={<Calculator />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
+              <Route path="/combo" element={<Combo />} />
+              <Route path="/wastage" element={<Wastage />} />
               <Route path="/about" element={<About />} />
               <Route path="*" element={<NotFound />} />
             </Route>
