@@ -1,11 +1,13 @@
-// Combo Calculator — backward-compatible wrapper around new MAXRECTS engine.
-// The new engine lives in ./nesting.ts and supports multi-stock, kerf, grain.
+// Combo Calculator — guillotine strip nesting engine.
+// All layouts produced are cuttable on a real guillotine.
 
-import { nestJobs, type Stock, type NestJob, type Grain, type SheetResult, type Placement, type NestResult } from "./nesting";
-import { extractCutSequence, type CutSequence } from "./cutSequence";
+import { nestJobsGuillotine, type Strip } from "./guillotine";
+import type { NestJob, Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
+import { buildCutSequence, type CutSequence } from "./cutSequence";
 
 export type { Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
 export type { CutLine, CutSequence } from "./cutSequence";
+export type { Strip, StripCol } from "./guillotine";
 
 export type ComboJob = {
   id: string;
@@ -20,11 +22,9 @@ export type ComboJob = {
 };
 
 export type ComboInput = {
-  /** Legacy single-sheet input — converted internally to a 1-stock list. */
   sheetW: number;
   sheetH: number;
   gripper: number;
-  /** Optional extra stocks; if provided alongside sheetW/H, engine picks best. */
   stocks?: Stock[];
   kerf?: number;
   jobs: ComboJob[];
@@ -61,10 +61,10 @@ export type ComboResult = {
   fitsAll: boolean;
   unusedBandH: number;
   warnings: string[];
-  // new fields (optional consumers)
   chosenStock: Stock;
   sheets: SheetResult[];
   cutSequence: CutSequence;
+  strips: Strip[];
   unfitted: { jobId: string; jobName: string; reason: string }[];
 };
 
@@ -75,7 +75,7 @@ export function calcCombo(input: ComboInput): ComboResult {
       : [{ id: "default", w: input.sheetW, h: input.sheetH }];
   const kerf = input.kerf ?? 0;
 
-  const nestInput = {
+  const r = nestJobsGuillotine({
     stocks,
     gripper: input.gripper,
     kerf,
@@ -90,9 +90,8 @@ export function calcCombo(input: ComboInput): ComboResult {
       rotate: j.rotate,
       color: j.color,
     })),
-  };
+  });
 
-  const r = nestJobs(nestInput);
   const firstSheet = r.sheets[0];
   const placements = firstSheet?.placements ?? [];
 
@@ -125,12 +124,7 @@ export function calcCombo(input: ComboInput): ComboResult {
   const warnings: string[] = [];
   for (const u of r.unfitted) warnings.push(`${u.jobName}: ${u.reason}`);
 
-  const cutSeq = extractCutSequence(
-    placements,
-    r.chosenStock.w,
-    r.chosenStock.h,
-    input.gripper
-  );
+  const cutSeq = buildCutSequence(r.strips, r.chosenStock.w, r.chosenStock.h, input.gripper);
 
   return {
     perJob,
@@ -146,6 +140,7 @@ export function calcCombo(input: ComboInput): ComboResult {
     chosenStock: r.chosenStock,
     sheets: r.sheets,
     cutSequence: cutSeq,
+    strips: r.strips,
     unfitted: r.unfitted,
   };
 }
