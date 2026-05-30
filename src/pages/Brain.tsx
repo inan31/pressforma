@@ -8,10 +8,14 @@ import { cn } from "@/lib/utils";
 import MmInput from "@/components/MmInput";
 import UnitToggle from "@/components/UnitToggle";
 import ScenarioTable from "@/components/ScenarioTable";
+import SnapshotTable, { type SnapshotCol } from "@/components/SnapshotTable";
+import QuotationBreakdown from "@/components/QuotationBreakdown";
 import PendingTray from "@/components/PendingTray";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { generateScenarios, findCheapest, type BrainJob, type Colors, type Sides } from "@/lib/brain/scenarios";
 import { usePendingTray, findBatchMatches } from "@/lib/brain/tray";
+import { defaultToggles, type QuotationToggles } from "@/lib/brain/quotation";
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
@@ -46,8 +50,8 @@ export default function Brain() {
   const uShort = UNIT_LABEL_SHORT[unit];
 
   const [job, setJob] = useState<BrainJob>(loadLastJob);
-  const [selectedId, setSelectedId] = useState<string>("A");
   const rates = useMemo(() => loadRates(), []);
+  const [toggles, setToggles] = useState<QuotationToggles>(() => defaultToggles(rates));
   const { add, tray } = usePendingTray();
 
   // persist last job
@@ -58,15 +62,45 @@ export default function Brain() {
   const scenarios = useMemo(() => generateScenarios(job, rates), [job, rates]);
   const cheapest = useMemo(() => findCheapest(scenarios), [scenarios]);
   const baseline = scenarios.find((s) => s.id === "A")?.cost.total ?? 0;
-  const selected = scenarios.find((s) => s.id === selectedId) ?? scenarios[0];
   const matches = useMemo(() => findBatchMatches(job, tray), [job, tray]);
 
+  // 4-size snapshot columns — Solution360 parity
+  const snapshotCols: SnapshotCol[] = useMemo(() => [
+    {
+      key: "F",
+      header: { en: "Small (D)", bn: "ছোট (D)" },
+      sub: { en: "9×11.5 quarter", bn: "৯×১১.৫ কোয়ার্টার" },
+      scenario: scenarios.find((s) => s.id === "F"),
+    },
+    {
+      key: "D",
+      header: { en: "Quarter (D)", bn: "কোয়ার্টার (D)" },
+      sub: { en: "18×11.5 half", bn: "১৮×১১.৫ হাফ" },
+      scenario: scenarios.find((s) => s.id === "D"),
+    },
+    {
+      key: "G",
+      header: { en: "Half (D)", bn: "হাফ (D)" },
+      sub: { en: "18×23 half cross", bn: "১৮×২৩ হাফ ক্রস" },
+      scenario: scenarios.find((s) => s.id === "G"),
+    },
+    {
+      key: "C",
+      header: { en: "Full (DD)", bn: "ফুল (DD)" },
+      sub: { en: "23×36 full sheet", bn: "২৩×৩৬ ফুল শিট" },
+      scenario: scenarios.find((s) => s.id === "C"),
+    },
+  ], [scenarios]);
+
+  // selectedId — defaults to cheapest, kept in sync across tabs
+  const [selectedId, setSelectedId] = useState<string>("C");
+  useEffect(() => {
+    if (cheapest) setSelectedId(cheapest.id);
+  }, [cheapest]);
+  const selected = scenarios.find((s) => s.id === selectedId) ?? scenarios[0];
+
   const update = (p: Partial<BrainJob>) => setJob((j) => ({ ...j, ...p }));
-
-  const saveToTray = () => {
-    add({ ...job, id: job.id });
-  };
-
+  const saveToTray = () => add({ ...job, id: job.id });
   const savings = cheapest ? baseline - cheapest.cost.total : 0;
 
   return (
@@ -261,67 +295,64 @@ export default function Brain() {
             </div>
           )}
 
-          {/* Scenario table */}
-          <div className="rounded-xl border border-border bg-surface/60 p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {bn ? `${scenarios.length} টি বিকল্প` : `${scenarios.length} alternatives`}
-              </p>
-              <p className="text-[10px] text-muted-foreground">
-                {bn ? "ক্লিক করে select করো" : "Click a row to inspect"}
-              </p>
-            </div>
-            <ScenarioTable
-              scenarios={scenarios}
-              cheapestId={cheapest?.id ?? null}
-              baselineTotal={baseline}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
+          {/* Tabs: Snapshot / All Scenarios */}
+          <Tabs defaultValue="snapshot">
+            <TabsList className="grid grid-cols-2 w-full max-w-md">
+              <TabsTrigger value="snapshot">
+                {bn ? "৪-সাইজ স্ন্যাপশট" : "4-Size Snapshot"}
+              </TabsTrigger>
+              <TabsTrigger value="all">
+                {bn ? `সব বিকল্প (${scenarios.length})` : `All Scenarios (${scenarios.length})`}
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="snapshot" className="mt-3">
+              <div className="rounded-xl border border-border bg-surface/60 p-4">
+                <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    {bn ? "৪ সাইজ পাশাপাশি" : "4 sizes side-by-side"}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {bn ? "কলামে ক্লিক করো — quotation নিচে" : "Click a column — quotation below"}
+                  </p>
+                </div>
+                <SnapshotTable
+                  cols={snapshotCols}
+                  selectedKey={selectedId}
+                  onSelect={setSelectedId}
+                  bn={bn}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="all" className="mt-3">
+              <div className="rounded-xl border border-border bg-surface/60 p-4">
+                <ScenarioTable
+                  scenarios={scenarios}
+                  cheapestId={cheapest?.id ?? null}
+                  baselineTotal={baseline}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  bn={bn}
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {/* Full Quotation under selected scenario */}
+          {selected && selected.feasible && (
+            <QuotationBreakdown
+              scenario={selected}
+              qty={job.qty}
+              jobName={job.name}
+              rates={rates}
+              toggles={toggles}
+              onTogglesChange={setToggles}
               bn={bn}
             />
-          </div>
-
-          {/* Selected detail */}
-          {selected && (
-            <div className="rounded-xl border border-border bg-surface/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-                {bn ? "নির্বাচিত বিকল্প" : "Selected scenario"} — {selected.rank}
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                <Stat label={bn ? "শিট সাইজ" : "Sheet"} value={selected.sheet.label} />
-                <Stat label="Ups" value={`${selected.ups}${selected.rotated ? " ↻" : ""}`} />
-                <Stat label={bn ? "প্লেট" : "Plates"} value={`${selected.cost.plates}`} />
-                <Stat label={bn ? "ইম্প্রেশন" : "Impressions"} value={`${selected.cost.totalImpressions}`} />
-                <Stat label={bn ? "শিট চালাবে" : "Sheets to run"} value={`${selected.sheetsToRun}`} />
-                <Stat label={bn ? "23×36 লাগবে" : "Full sheets to buy"} value={`${selected.fullSheetsConsumed}`} />
-                <Stat label={bn ? "প্রতি পিস" : "Per piece"} value={`৳${selected.cost.perPiece.toFixed(2)}`} />
-                <Stat label={bn ? "মোট" : "Total"} value={`৳${Math.round(selected.cost.total).toLocaleString()}`} primary />
-              </div>
-              {selected.notes.length > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  <strong>{bn ? "নোট: " : "Notes: "}</strong>
-                  {selected.notes.join(" · ")}
-                </p>
-              )}
-              {selected.warnings.length > 0 && (
-                <p className="text-xs text-warning mt-1">
-                  <strong>{bn ? "সতর্কতা: " : "Warning: "}</strong>
-                  {selected.warnings.join(" · ")}
-                </p>
-              )}
-            </div>
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-function Stat({ label, value, primary }: { label: string; value: string; primary?: boolean }) {
-  return (
-    <div className={cn("rounded-lg border p-2.5", primary ? "border-primary/40 bg-primary/5" : "border-border bg-surface-2")}>
-      <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground truncate">{label}</p>
-      <p className={cn("mt-0.5 font-display text-sm font-bold tracking-tight", primary && "text-primary")}>{value}</p>
     </div>
   );
 }
