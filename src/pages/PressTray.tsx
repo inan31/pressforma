@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
 import { compareCost } from "@/lib/combo/suggest";
 import { buildAlternatives, type Alternative } from "@/lib/combo/alternatives";
+import { buildLayoutVariants, type LayoutVariant } from "@/lib/combo/layoutVariants";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
