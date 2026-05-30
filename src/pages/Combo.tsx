@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { Layers, Plus, Trash2, Download, RefreshCw, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT, formatU } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { calcCombo, JOB_COLORS, type ComboJob } from "@/lib/combo";
+import UnitToggle from "@/components/UnitToggle";
+import MmInput from "@/components/MmInput";
 import jsPDF from "jspdf";
 
 const Field = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
