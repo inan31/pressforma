@@ -9,7 +9,55 @@
 
 @layer base {
   :root {
-    /* Surface */
+    /* ── LIGHT MODE (default) — premium, soft, technical ── */
+    --background: 210 40% 98%;
+    --surface: 0 0% 100%;
+    --surface-2: 210 40% 96%;
+    --foreground: 222 47% 11%;
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 40%;
+
+    --primary: 189 94% 36%;
+    --primary-glow: 189 94% 48%;
+    --primary-foreground: 0 0% 100%;
+
+    --accent: 28 95% 48%;
+    --accent-foreground: 0 0% 100%;
+
+    --piece: 199 89% 45%;
+    --combo: 28 95% 50%;
+    --waste: 0 72% 51%;
+    --gripper: 280 65% 50%;
+
+    --success: 142 71% 38%;
+    --warning: 38 92% 45%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --secondary: 210 40% 94%;
+    --secondary-foreground: 222 47% 11%;
+    --border: 220 13% 88%;
+    --input: 220 13% 88%;
+    --ring: 189 94% 36%;
+    --radius: 0.625rem;
+
+    --gradient-hero: radial-gradient(ellipse at top, hsl(189 94% 50% / 0.10), transparent 60%),
+                     radial-gradient(ellipse at bottom right, hsl(28 95% 60% / 0.10), transparent 60%),
+                     hsl(210 40% 98%);
+    --gradient-primary: linear-gradient(135deg, hsl(189 94% 36%) 0%, hsl(199 89% 48%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(28 95% 50%) 0%, hsl(14 95% 53%) 100%);
+
+    --shadow-glow: 0 0 60px hsl(189 94% 40% / 0.18);
+    --shadow-card: 0 1px 2px hsl(222 47% 11% / 0.04),
+                   0 8px 24px -12px hsl(222 47% 11% / 0.10);
+  }
+
+  .dark {
+    /* ── DARK MODE — original premium tool aesthetic ── */
     --background: 222 47% 6%;
     --surface: 217 33% 10%;
     --surface-2: 217 33% 13%;
@@ -17,25 +65,23 @@
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
 
-    /* Brand */
-    --primary: 189 94% 43%;        /* Electric cyan */
+    --primary: 189 94% 43%;
     --primary-glow: 189 94% 60%;
     --primary-foreground: 222 47% 6%;
 
-    --accent: 38 92% 50%;          /* Amber */
+    --accent: 38 92% 50%;
     --accent-foreground: 222 47% 6%;
 
-    --piece: 199 89% 48%;          /* Piece blue (layout) */
-    --combo: 38 92% 55%;           /* Combo orange (layout) */
-    --waste: 0 72% 51%;            /* Waste red (layout) */
-    --gripper: 280 65% 55%;        /* Gripper purple (layout) */
+    --piece: 199 89% 48%;
+    --combo: 38 92% 55%;
+    --waste: 0 72% 51%;
+    --gripper: 280 65% 55%;
 
     --success: 142 71% 45%;
     --warning: 38 92% 50%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
 
-    /* Components */
     --card: 217 33% 10%;
     --card-foreground: 210 40% 98%;
     --popover: 217 33% 13%;
@@ -45,16 +91,13 @@
     --border: 217 33% 20%;
     --input: 217 33% 17%;
     --ring: 189 94% 43%;
-    --radius: 0.625rem;
 
-    /* Gradients */
     --gradient-hero: radial-gradient(ellipse at top, hsl(189 94% 43% / 0.18), transparent 60%),
                      radial-gradient(ellipse at bottom right, hsl(280 65% 55% / 0.12), transparent 60%),
                      hsl(222 47% 6%);
     --gradient-primary: linear-gradient(135deg, hsl(189 94% 43%) 0%, hsl(199 89% 55%) 100%);
     --gradient-accent: linear-gradient(135deg, hsl(38 92% 50%) 0%, hsl(24 95% 53%) 100%);
 
-    /* Shadows */
     --shadow-glow: 0 0 60px hsl(189 94% 43% / 0.25);
     --shadow-card: 0 1px 0 hsl(210 40% 98% / 0.04) inset,
                    0 8px 24px -8px hsl(222 47% 0% / 0.5);
