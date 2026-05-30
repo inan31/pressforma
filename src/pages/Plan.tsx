@@ -1,10 +1,13 @@
+import * as React from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, Inbox, Trash2, Settings as SettingsIcon } from "lucide-react";
+import { Sparkles, Inbox, Trash2, Settings as SettingsIcon, ChevronDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { usePlanInbox } from "@/lib/plan/inbox";
 import { PAPER_LABEL } from "@/lib/brain/rates";
 import QuickInput from "@/components/plan/QuickInput";
+import ResultPreview from "@/components/plan/ResultPreview";
+
 
 
 export default function Plan() {
