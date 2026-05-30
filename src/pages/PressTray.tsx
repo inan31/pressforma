@@ -204,10 +204,26 @@ export default function PressTray() {
     });
   }, [result, baseJobs, sheet?.id, papers, rates, paperKey]);
 
+  const variants = useMemo<LayoutVariant[]>(() => {
+    if (!result || !sheet || baseJobs.length === 0 || result.unfitted.length > 0) return [];
+    return buildLayoutVariants({
+      jobs: baseJobs,
+      sheetW: sheet.w,
+      sheetH: sheet.h,
+      sheetId: sheet.id,
+      sheetLabel: sheet.label,
+      gripper,
+      rates,
+      paperKey,
+      maxVariants: 4,
+    });
+  }, [result, baseJobs, sheet?.id, sheet?.w, sheet?.h, sheet?.label, rates, paperKey]);
+
   const advice = useMemo(
     () => buildAdvice({ jobs, result, fills: adviceFills, compare, bn }),
     [jobs, result, adviceFills, compare, bn]
   );
+
 
   // ----- actions -----
   function addPreset(presetId: string) {
