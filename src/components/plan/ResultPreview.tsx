@@ -110,6 +110,35 @@ export default function ResultPreview({ job }: { job: PlanJob }) {
             </div>
           </div>
 
+          {/* Finishing breakdown (Phase 5) */}
+          {r.finishing.lines.length > 0 && (
+            <div className="rounded-xl border border-border bg-background p-4">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+                  {bn ? "ফিনিশিং খরচ" : "Finishing cost"}
+                </h4>
+                <span className="text-sm font-bold text-foreground">
+                  ৳{Math.round(r.finishing.total).toLocaleString()}
+                </span>
+              </div>
+              <ul className="space-y-1 text-xs">
+                {r.finishing.lines.map((l, i) => (
+                  <li key={i} className="flex items-start justify-between gap-3">
+                    <span className="text-muted-foreground">• {bn ? l.bn : l.en}</span>
+                    <span className="font-semibold tabular-nums shrink-0">
+                      ৳{Math.round(l.cost).toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[10px] text-muted-foreground mt-2 pt-2 border-t border-border/50">
+                {bn
+                  ? `প্রিন্ট কস্ট ৳${Math.round(r.printCost).toLocaleString()} + ফিনিশিং ৳${Math.round(r.finishing.total).toLocaleString()} = মোট ৳${Math.round(r.totalCost).toLocaleString()}`
+                  : `Print ৳${Math.round(r.printCost).toLocaleString()} + Finishing ৳${Math.round(r.finishing.total).toLocaleString()} = Total ৳${Math.round(r.totalCost).toLocaleString()}`}
+              </p>
+            </div>
+          )}
+
           {/* Diagram + Pricing two-column on md+, stacked on mobile */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl border border-border bg-background p-4">

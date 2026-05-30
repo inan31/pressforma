@@ -65,36 +65,6 @@ export function buildInstruction(scenario: Scenario, job: PlanJob): InstructionS
     costDelta: scenario.cost.impressionCost,
   });
 
-  // 5. Finishing placeholder (Phase 5 will price these)
-  const f = job.finishing;
-  if (f) {
-    const bits: string[] = [];
-    const bitsEn: string[] = [];
-    if (f.binding && f.binding !== "none") {
-      const map: Record<string, [string, string]> = {
-        stitched: ["সেলাই বাঁধাই", "stitched binding"],
-        perfect: ["পারফেক্ট বাঁধাই", "perfect binding"],
-        spiral: ["স্পাইরাল বাঁধাই", "spiral binding"],
-        "cashmemo-book": [`ক্যাশমেমো বই (${f.perBook ?? 50} পাতা/বই)`, `cash-memo book (${f.perBook ?? 50}/book)`],
-      };
-      const [b, e] = map[f.binding] ?? [f.binding, f.binding];
-      bits.push(b);
-      bitsEn.push(e);
-    }
-    if (f.lamination && f.lamination !== "none") {
-      bits.push(f.lamination === "matte" ? "ম্যাট লেমিনেশন" : "গ্লস লেমিনেশন");
-      bitsEn.push(`${f.lamination} lamination`);
-    }
-    if (f.spotUV) { bits.push("স্পট UV"); bitsEn.push("spot UV"); }
-    if (f.foil) { bits.push("ফয়েল"); bitsEn.push("foil"); }
-    if (bits.length > 0) {
-      steps.push({
-        kind: "finish",
-        bn: `ফিনিশিং: ${bits.join(", ")}`,
-        en: `Finishing: ${bitsEn.join(", ")}`,
-      });
-    }
-  }
-
+  // Finishing steps are appended by the engine (Phase 5) using calcFinishingCost.
   return steps;
 }

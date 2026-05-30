@@ -1,169 +1,123 @@
 
-# Phase 4 — Print-Ready Job Card
+# Phase 5 — Finishing Cost Calculator
 
-`ResultPreview` থেকে এক ধাপ এগিয়ে — প্রিন্ট/শেয়ার করার মতো পরিপাটি **Job Card** যেটা গ্রাহকের সামনে দেখানো যাবে, প্রেস ম্যানেজার সরাসরি ছাপাতে পারবে, এবং দোকানদার লাভ-সমেত দাম দিতে পারবে।
-
----
-
-## নতুন তিনটা অংশ Job Card-এ যোগ হবে
-
-### ১. Visual Cutting Diagram (SVG)
-- Recommended scenario-এর sheet-এ একটা শিটের লেআউট আঁকা থাকবে — কোথায় কতটা ups বসছে, gripper edge, cut lines সহ
-- যেহেতু Brain `Scenario` শুধু `ups` সংখ্যা দেয় (placement rect দেয় না), Phase 4-এ একটা ছোট helper `layoutSingleJob(scenario, job)` লিখব যেটা `calcCombo({ jobs: [job] })` চালিয়ে actual rects ফেরাবে — diagram তৈরি হবে সেই rects থেকে
-- Component: `<JobLayoutDiagram sheet ups placements />` (Combo-এর existing `ComboDiagram` p
-attern অনুসরণ করবে)
-- Sheet-এর label, dimensions (mm + inches), "প্রতি শিটে ৪ পিস" annotation
-- Cut lines (যদি `cutFromFull` হয়) — full 23×36 শিট কীভাবে cut হবে সেটাও মিনি-ডায়াগ্রামে
-
-### ২. Editable Pricing Strip
-নতুন বক্স: **"বিক্রি ও লাভ"**
-- ৩টা editable input row (inline):
-  - `costTotal` — recommended-এর মোট cost (read-only display)
-  - `profitPct` — default `rates.margins.defaultProfitPct` থেকে আসবে, slider/number input দিয়ে adjust
-  - `vatPct` — default `rates.margins.defaultVatPct`, optional
-- নিচে computed:
-  - `sellingTotal = cost × (1 + profit%) × (1 + vat%)`
-  - `sellingPerPiece` (English digits, ৳ prefix, ` / piece` suffix per memory rule)
-  - `profitAmount = sellingTotal - costTotal`
-- "Round to nearest ৳10/100" toggle (Bangladesh real-world habit — দোকানদাররা ৳1.27/piece বলে না, ৳1.50 বলে)
-- State per-job, persist in `pf.plan.pricing.<jobId>` localStorage (so refresh হলেও থাকে)
-
-### ৩. Print + Share Actions
-টপ-রাইটে toolbar:
-- **🖨 ছাপান** — `window.print()`, dedicated `@media print` CSS hide করবে inbox/header/footer, শুধু Job Card দেখাবে
-- **📋 কপি** — clean text summary clipboard-এ:
-  ```
-  Job: Acme Cash Memo (1000 pcs)
-  Plan: Pre-cut 11.5×18 → small press
-  Cost: ৳1,240  | Selling: ৳1,488 (20% profit)
-  Per piece: ৳1.49
-  Sheets: 63 × 80gsm Offset
-  Plates: 1   Impressions: 250
-  ```
-- **💬 WhatsApp** — same summary, `https://wa.me/?text=...` (memory rule: ► symbol দিয়ে formatted, English digits, ৳ prefix)
+Phase 2-এ user finishing options (lamination, spot UV, foil, binding) সিলেক্ট করতে পারে, কিন্তু এতদিন ওগুলো শুধু instruction-এ text হিসেবে আসত — **cost-এ যোগ হত না**। Phase 5-এ পুরো finishing pipeline real cost-এ রূপান্তর হবে এবং recommended total + per-piece + selling price-এ স্বয়ংক্রিয়ভাবে রিফ্লেক্ট হবে।
 
 ---
 
-## Job Card visual layout
+## কী যোগ হবে
 
-```text
-┌──────────────────────────────────────────────────┐
-│ Acme Cash Memo                  [🖨] [📋] [💬]   │  ← header + actions
-│ 1000 pcs · 140×216 mm · Offset 80gsm · 1/0       │
-├──────────────────────────────────────────────────┤
-│ ✓ সবচেয়ে সস্তা প্ল্যান                          │
-│ Pre-cut 11.5×18 → small press                    │
-│                                                  │
-│ ┌─────────────────────┐  ┌─────────────────────┐│
-│ │  [SVG layout: 1     │  │  Cost   ৳1,240      ││
-│ │   sheet w/ 4 ups,   │  │  Profit  20% ▾      ││
-│ │   gripper, labels]  │  │  VAT     0%         ││
-│ │                     │  │  ─────────────────  ││
-│ │  63 শিট × 4 ups     │  │  Sell   ৳1,488      ││
-│ │                     │  │  /piece ৳1.49 / pc  ││
-│ └─────────────────────┘  │  [Round to ৳10]     ││
-│                          └─────────────────────┘│
-├──────────────────────────────────────────────────┤
-│ 📋 কী করতে হবে: [InstructionList from Phase 3]   │
-├──────────────────────────────────────────────────┤
-│ 💡 অন্য বিকল্প: [AlternativeRow list]            │
-│ 🤝 Batch সুযোগ: [BatchOpportunityRow list]       │
-└──────────────────────────────────────────────────┘
-```
+### ১. Finishing cost engine (`src/lib/plan/finishing.ts`)
 
-Phase 3-এর InstructionList, AlternativeRow, BatchOpportunityRow — সব reuse। শুধু উপরের অংশ (header + diagram + pricing) যোগ হবে এবং print CSS।
-
----
-
-## Files
-
-**Create:**
-- `src/lib/plan/layout.ts` — `layoutSingleJob(scenario, job)` → returns `{ placements, sheetW, sheetH, gripper }` using a single-job `calcCombo` run
-- `src/lib/plan/pricing.ts` — `usePricingOverride(jobId)` hook (localStorage `pf.plan.pricing.<id>`), `calcSelling(cost, profitPct, vatPct, round)` pure function
-- `src/components/plan/JobLayoutDiagram.tsx` — SVG sheet preview (mini version of ComboDiagram, tuned for single job + cleaner labels)
-- `src/components/plan/PricingStrip.tsx` — editable cost→selling box with profit %, VAT, round toggle
-- `src/components/plan/JobCardActions.tsx` — print/copy/whatsapp button row + summary text builder
-
-**Modify:**
-- `src/components/plan/ResultPreview.tsx` — wrap recommended section in proper Job Card; mount diagram + pricing + actions
-- `src/index.css` — add `@media print` block: hide `[data-no-print]`, show `[data-job-card]` full-width; hide expand chevron, inbox header, etc.
-- `src/pages/Plan.tsx` — mark inbox header & QuickInput with `data-no-print`
-
-**Reuse (no rewrite):**
-- `calcCombo` from `@/lib/combo`
-- `loadRates().margins`
-- InstructionList, AlternativeRow, BatchOpportunityRow
-- Brain Scenario types
-
----
-
-## Pricing math (pure, deterministic)
+Pure function — Brain rates + job-এর finishing object + scenario-এর sheet count নিয়ে itemized cost ফেরাবে:
 
 ```ts
-function calcSelling(cost: number, profitPct: number, vatPct: number, round: 0 | 10 | 100) {
-  const withProfit = cost * (1 + profitPct / 100);
-  const withVat = withProfit * (1 + vatPct / 100);
-  if (round === 0) return withVat;
-  return Math.ceil(withVat / round) * round;  // always round UP (favors seller)
-}
+calcFinishingCost(args: {
+  finishing: Finishing;
+  qty: number;
+  sheetsToRun: number;   // recommended.fullSheetsNeeded
+  rates: Rates;
+}): FinishingCost
+
+type FinishingLine = {
+  kind: "lamination" | "spotUV" | "foil" | "binding" | "packaging" | "carrying";
+  bn: string;
+  en: string;
+  cost: number;
+};
+
+type FinishingCost = {
+  total: number;
+  lines: FinishingLine[];
+};
 ```
 
-Per-piece display: `(selling / qty).toFixed(2)` with `৳` prefix and ` / piece` suffix per project memory.
+### ২. Pricing formulas (Bangladesh-realistic defaults)
 
----
+| Item              | Formula                                                                 |
+|-------------------|-------------------------------------------------------------------------|
+| Matte lamination  | `sheets × rates.finishing.laminationMatte` (default ৳2.0/sheet)          |
+| Gloss lamination  | `sheets × rates.finishing.laminationGloss` (default ৳1.5/sheet)          |
+| Spot UV           | `rates.finishing.spotUvSetup + sheets × rates.finishing.spotUv`         |
+| Foil              | `rates.finishing.foilSetup + sheets × rates.finishing.foil`              |
+| Stitched          | flat `bindingRates.stitched` (default ৳200)                              |
+| Perfect           | books × `bindingRates.perfect` (default ৳12/book)                        |
+| Spiral            | books × `bindingRates.spiral` (default ৳15/book)                         |
+| Cash-memo book    | books × `bindingRates.cashmemoBook` (default ৳5/book)                    |
+| Packaging         | `ceil(qty/100) × rates.finishing.packagingPer100` (always added)         |
+| Carrying          | flat `rates.finishing.carrying` (always added; ৳300)                     |
 
-## Diagram layout strategy
+Where `books = ceil(qty / max(1, finishing.perBook ?? 50))`.
 
-For the recommended scenario:
-1. Resolve sheet from `scenario.sheet` (already includes `wMm`, `hMm`)
-2. Call `calcCombo({ sheetW, sheetH, gripper: 10, jobs: [toComboJob(job)] })` to get `perJob[0].rects`
-3. Render via standardized `<JobLayoutDiagram />` — max 480×280 px, scale to fit
-4. If `scenario.rotated`, pre-rotate the comboJob's pieceW/H before calling
-5. Show secondary "Pre-cut from 23×36" mini diagram if `cutFromFull` (just 4 colored rectangles inside the full sheet, no ups detail)
+### ৩. New binding rates in `rates.ts`
 
-Performance: single `calcCombo` call per recommended scenario, memoized in `ResultPreview`.
+Add `bindingRates: { stitched, perfect, spiral, cashmemoBook }` to the `FinishingRates` type with the defaults above. `loadRates()` merging logic already handles missing keys → existing user localStorage stays backward-compatible.
 
----
+### ৪. Engine integration (`src/lib/plan/engine.ts`)
 
-## Print CSS (`@media print`)
+After cheapest scenario is picked:
+- Compute `finishingCost = calcFinishingCost({ finishing: job.finishing, qty, sheetsToRun: cheapest.fullSheetsNeeded, rates })`
+- Augment `Recommendation`:
+  - `totalCost += finishingCost.total`
+  - `perPiece = totalCost / qty`
+  - Add a new `finishing: FinishingCost` field on `Recommendation`
+- Instruction list gets new step entries appended from `finishingCost.lines` (replaces the current static "finish" placeholder)
+- Alternatives — `diffFromBest` stays correct because finishing cost is same across scenarios that share the same sheet count? **No** — sheet count differs per scenario. So apply finishing to EACH alternative's cost too: `alt.totalCost = scenario.cost.total + calcFinishingCost(...).total`. Done in the same loop.
+- Batch combo cost is unchanged: finishing is per-job, not shared in batch (combo only shares plate/paper/impressions). Separate vs combo savings comparison still apples-to-apples since both sides include their own finishing.
 
-```css
-@media print {
-  body * { visibility: hidden; }
-  [data-job-card], [data-job-card] * { visibility: visible; }
-  [data-job-card] { position: absolute; left: 0; top: 0; width: 100%; }
-  [data-no-print] { display: none !important; }
-}
+### ৫. UI integration (`ResultPreview.tsx`)
+
+New collapsible "ফিনিশিং খরচ" panel between the Recommended banner and the Diagram/Pricing grid, ONLY rendered when `recommended.finishing.lines.length > 0`:
+
+```text
+┌──────────────────────────────────────────┐
+│ 🎨 ফিনিশিং খরচ                  ৳420    │
+│   • ম্যাট লেমিনেশন (63 শিট)     ৳126    │
+│   • স্পট UV (setup + 63 শিট)    ৳1,658   │
+│   • প্যাকেজিং (10 × 100)         ৳300    │
+│   • ক্যারিয়িং                    ৳300    │
+└──────────────────────────────────────────┘
 ```
 
-Job Card root gets `data-job-card`; everything else in `/plan` gets `data-no-print`.
+InstructionList automatically picks up finishing steps (already supports `kind: "finish"` icon).
+
+### ৬. Files
+
+**Create:**
+- `src/lib/plan/finishing.ts` — pure cost calculator + types
+
+**Modify:**
+- `src/lib/brain/rates.ts` — add `bindingRates` to FinishingRates, defaults, merge in `loadRates`
+- `src/lib/plan/engine.ts` — apply finishing to recommended + alternatives, expose on Recommendation
+- `src/lib/plan/instruction.ts` — drop the static finishing placeholder; append from `FinishingCost.lines` instead
+- `src/components/plan/ResultPreview.tsx` — render new finishing breakdown panel
+- `src/components/plan/JobCardActions.tsx` — include "Finishing: ৳X" line in copy/WhatsApp summary
+
+**Reuse:** Brain rates, PricingStrip (picks up new total automatically), all Phase 3/4 components untouched.
 
 ---
 
 ## Edge cases
 
-1. **Diagram fails** (single-job combo can't fit) — show fallback "Layout preview unavailable" without crashing the card
-2. **Profit 0%** — selling = cost, profit amount = ৳0, still valid
-3. **Round + tiny per-piece** — round only applies to total; per-piece always computed from rounded total
-4. **No recommended** — pricing/diagram hidden, only show "Cannot print" warning from Phase 3
-5. **Print on mobile** — print CSS uses absolute positioning; tested at 360px+
-6. **WhatsApp share** — escape `\n` as `%0A`, use `encodeURIComponent`
-7. **Pricing persistence collision** — keyed by `jobId` (uuid), no collisions
-8. **Rates change after card opened** — pricing strip re-reads default profit on mount only; user overrides win
+1. **No finishing chosen** — `lines = []`, panel hidden, packaging/carrying still added? → Decision: packaging & carrying are **operational defaults** always applied (matches Bangladesh real shop behavior). Add a `skipOperational` flag to `calcFinishingCost` for testing if needed.
+2. **Cash-memo book with qty=1** — books = 1, charged once.
+3. **Binding without perBook** — default to 50 (already in FinishingFields).
+4. **Spot UV + Foil setup costs** — these are flat one-time fees; with low qty they dominate per-piece (e.g. 100 cards + foil setup ৳2000 = ৳20/pc just for foil setup). That's correct & user-educational; surfaced clearly in breakdown.
+5. **Sheet count uses `fullSheetsNeeded`** (includes wastage) — finishing operators charge per actual sheet handled, including makeready. Realistic.
+6. **Backward compat** — old localStorage rates without `bindingRates` → loadRates merges defaults; no migration script needed.
+7. **Per-piece display** — already governed by memory rule (`৳X.XX / piece`). Just stays correct via existing PricingStrip math.
 
 ---
 
-## Acceptance criteria (Phase 4 done when)
+## Acceptance criteria
 
-1. Click inbox job → ResultPreview shows visual sheet diagram with correct ups count, gripper, and labels
-2. Pricing strip shows cost, default profit % (from rates), computed selling total and per-piece (with ৳ prefix, ` / piece` suffix per memory)
-3. Adjust profit % → selling updates immediately; override persists across page reload
-4. "Round to ৳10" toggle works and only rounds total (not per-piece source)
-5. 🖨 button opens print dialog showing ONLY the job card (no inbox/header/quick input)
-6. 📋 copy button puts clean bilingual-friendly summary on clipboard
-7. 💬 WhatsApp button opens `wa.me` URL with formatted summary using ► bullets, English digits, ৳ prefix
-8. Existing Phase 3 sections (instruction, alternatives, batch) still work unchanged
-9. No regression on `/brain`, `/tray`, `/calculator`, `/combo`, `/`
-10. Mobile 360px: diagram + pricing stack vertically; actions toolbar wraps cleanly
+1. Cash Memo preset (binding=cashmemo-book, perBook=50, qty=1000) → finishing breakdown shows `20 books × ৳5 = ৳100` plus packaging + carrying, and totals fold into recommended cost.
+2. Visiting Card preset (no finishing) → still shows packaging + carrying lines and adds them to total.
+3. Adding Matte lamination via "বিস্তারিত" → instantly increases recommended total by `sheets × ৳2` and per-piece updates.
+4. Spot UV + Foil together → setup fees + per-sheet costs both shown as separate lines.
+5. Alternatives' `diffFromBest` recomputed correctly with finishing applied to each.
+6. WhatsApp/copy summary includes a `► Finishing: ৳X` line when total > 0.
+7. Old jobs in localStorage (saved before Phase 5) still load without crash; finishing defaults to `{ binding: "none", lamination: "none", spotUV: false, foil: false }`.
+8. No regression on `/brain`, `/tray`, `/calculator`, `/combo`.
 
-Phase 5 (later) will add finishing cost calculation (lamination, spot UV, foil, binding, cash-memo book assembly) into the same Job Card. Approve পেলে শুরু করছি।
+Phase 6 will add a **multi-job mini-quote** (select 2+ inbox jobs → single combined quotation PDF + WhatsApp). Approve পেলে Phase 5 শুরু করছি।

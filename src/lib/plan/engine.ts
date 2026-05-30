@@ -14,6 +14,7 @@ import {
 import { calcCombo, JOB_COLORS, type ComboJob } from "@/lib/combo";
 import { buildInstruction, type InstructionStep } from "./instruction";
 import { costCombo } from "./costCombo";
+import { calcFinishingCost, type FinishingCost } from "./finishing";
 
 // ───── types ───────────────────────────────────────────────────────────────
 
@@ -29,6 +30,8 @@ export type Recommendation = {
   sheetLabel: string;
   workAndTurn: boolean;
   instruction: InstructionStep[];
+  printCost: number;       // cost before finishing
+  finishing: FinishingCost; // Phase 5
 };
 
 export type AlternativeOption = {
@@ -130,36 +133,65 @@ export function planJob(job: PlanJob, inbox: PlanJob[], rates: Rates): PlanResul
   // ── Recommendation
   let recommended: Recommendation | null = null;
   if (cheapest) {
+    const finishing = calcFinishingCost({
+      finishing: job.finishing,
+      qty: job.qty,
+      sheetsToRun: cheapest.cost.fullSheetsNeeded,
+      rates,
+    });
+    const printCost = cheapest.cost.total;
+    const totalCost = printCost + finishing.total;
+    const instruction = buildInstruction(cheapest, job);
+    for (const l of finishing.lines) {
+      instruction.push({ kind: "finish", bn: l.bn, en: l.en, costDelta: l.cost });
+    }
     recommended = {
       scenarioId: cheapest.id,
       title: cheapest.title,
       strategy: cheapest.strategy,
-      totalCost: cheapest.cost.total,
-      perPiece: cheapest.cost.perPiece,
+      totalCost,
+      perPiece: totalCost / Math.max(1, job.qty),
       fullSheetsNeeded: cheapest.cost.fullSheetsNeeded,
       plates: cheapest.cost.plates,
       ups: cheapest.ups,
       sheetLabel: cheapest.sheet.label,
       workAndTurn: cheapest.workAndTurn,
-      instruction: buildInstruction(cheapest, job),
+      instruction,
+      printCost,
+      finishing,
     };
   } else {
     warnings.push("এই সাইজ কোনো standard sheet-এ fit করছে না।");
   }
 
-  // ── Alternatives (top 3, excluding recommended, only feasible & strictly costlier)
+  // ── Alternatives (top 3, excluding recommended, only feasible & strictly costlier).
+  // Apply finishing per-scenario so diff-from-best stays apples-to-apples.
+  const bestTotal = recommended?.totalCost ?? 0;
   const alternatives: AlternativeOption[] = scenarios
     .filter((s) => s.feasible && s.id !== cheapest?.id)
-    .sort((a, b) => a.cost.total - b.cost.total)
+    .map((s) => {
+      const fin = calcFinishingCost({
+        finishing: job.finishing,
+        qty: job.qty,
+        sheetsToRun: s.cost.fullSheetsNeeded,
+        rates,
+      });
+      return { s, total: s.cost.total + fin.total };
+    })
+    .sort((a, b) => a.total - b.total)
     .slice(0, 3)
-    .map((s) => ({
-      scenarioId: s.id,
-      title: s.title,
-      totalCost: s.cost.total,
-      diffFromBest: cheapest ? s.cost.total - cheapest.cost.total : 0,
-      oneLinerBn: oneLiner(s, cheapest?.cost.total ?? 0, "bn"),
-      oneLinerEn: oneLiner(s, cheapest?.cost.total ?? 0, "en"),
-    }));
+    .map(({ s, total }) => {
+      const diff = Math.round(total - bestTotal);
+      const diffLabel = diff > 0 ? `+৳${diff}` : `${diff}`;
+      return {
+        scenarioId: s.id,
+        title: s.title,
+        totalCost: total,
+        diffFromBest: total - bestTotal,
+        oneLinerBn: `${s.title} — ${diffLabel}`,
+        oneLinerEn: `${s.title} — ${diffLabel}`,
+      };
+    });
 
   // ── Batch opportunities
   const batchOpportunities = findBatchOpportunities(job, inbox, rates, cheapest);

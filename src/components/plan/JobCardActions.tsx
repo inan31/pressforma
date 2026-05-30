@@ -8,7 +8,7 @@ import { PAPER_LABEL } from "@/lib/brain/rates";
 function buildSummary(job: PlanJob, r: Recommendation, sellingTotal: number, profitPct: number): string {
   const paperEn = PAPER_LABEL[job.paper].en;
   const perPiece = (sellingTotal / Math.max(1, job.qty)).toFixed(2);
-  return [
+  const lines = [
     `Sun Printing & Packaging`,
     `━━━━━━━━━━━━━━━━━━━━━`,
     `► Job: ${job.name} (${job.qty} pcs)`,
@@ -17,12 +17,19 @@ function buildSummary(job: PlanJob, r: Recommendation, sellingTotal: number, pro
     `► Plan: ${r.title}`,
     `► Sheets: ${r.fullSheetsNeeded} · Plates: ${r.plates} · Ups: ${r.ups}`,
     ``,
-    `► Cost: ৳${Math.round(r.totalCost).toLocaleString()}`,
+    `► Print cost: ৳${Math.round(r.printCost).toLocaleString()}`,
+  ];
+  if (r.finishing.total > 0) {
+    lines.push(`► Finishing: ৳${Math.round(r.finishing.total).toLocaleString()}`);
+  }
+  lines.push(
+    `► Total cost: ৳${Math.round(r.totalCost).toLocaleString()}`,
     `► Selling (${profitPct}% profit): ৳${Math.round(sellingTotal).toLocaleString()}`,
     `► Per piece: ৳${perPiece} / piece`,
     ``,
     `📞 +8801349241386`,
-  ].join("\n");
+  );
+  return lines.join("\n");
 }
 
 export default function JobCardActions({
