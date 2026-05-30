@@ -614,7 +614,12 @@ function SheetPreview({
 }) {
   const [zoom, setZoom] = useState(1);
   const [sheetIdx, setSheetIdx] = useState(0);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const pinchRef = useRef<number | null>(null);
+
+  const fmt = (v: number) => (Math.round(v * 100) / 100).toString();
+  const slotLabel = (w: number, h: number) =>
+    bn ? `${fmt(w)}″ × ${fmt(h)}″` : `${fmt(w)}″ × ${fmt(h)}″`;
 
   const jobSignature = result?.perJob.map((p) => `${p.job.id}:${p.job.qty}`).join("|") ?? "";
 
