@@ -1,57 +1,78 @@
-# Plan: BD Plate Class + Paper Catalog Integration
+## ভাই — আপনার আসল চাওয়াটা এখন পরিষ্কার
 
-User shared 6 reference images covering:
-1. **Plate price list** (Bangla samity-rate sheet) — GTO/Short Demai/Demai/Over Demai/Short DD/DD Short/DD/ODD/Ex.ODD with prices.
-2. **Plate size chart** (10 plate classes: MINI/BABY → LARGE DOUBLE DEMAI, in inches).
-3. **CTP/CTCP plate size chart** (same 10 classes in mm).
-4. **Design Bangla IT cost/estimate sheet** (15-row job estimate template).
-5. **Paper Size & GSM table #1** (Offset / Art / Art Card / Glossy Matt / Sticker / Plastic Sticker / Color / etc.).
-6. **Paper Size & GSM table #2** (Leadger / Carbon / Solid Card / Amboss / Swedish / Duplex / Linar).
+আপনি ৩টা আলাদা বিষয় বলেছেন। আমি প্রত্যেকটা আলাদা করে বলি, তারপর কী করব সেটা বলি।
 
-Per user instruction: **pricing চেঞ্জ করবো না** — only add structured catalog data + reference UI. User can edit rates in Settings.
+### আপনি যা বলেছেন
 
-## What to add
+1. **মূল চাওয়া (batch + leftover fill + compare)** — এক প্লেট/কাগজে Cash Memo + Leaflet + Prescription Pad একসাথে বসাও → তারপর **খালি জায়গায়** আরো কিছু ঢোকানো যায় কিনা দেখাও → তারপর **price compare** করো (একসাথে বনাম আলাদা)। গতকাল প্রেসের লোক যেভাবে চেষ্টা করছিল — exactly সেটা।
+2. **Bug** — Brain page-এ "Save to Pending Tray" দিলে আগেরটা থাকে না, নতুনটা আগেরটাকে replace করে দেয়।
+3. **UX** — অশিক্ষিত প্রেসের লোকজনের জন্য আরো সহজ ভাষা + সহজ চেহারা চাই।
 
-### 1. New file `src/lib/brain/plateClasses.ts`
-A canonical BD plate-class catalog (10 entries) with:
-- `id`, `name_en` (e.g. "MINI/BABY", "GTO", "HASHI", "SHORT DEMAI", "DEMAI", "OVER DEMAI", "SHORT DOUBLE DEMAI", "DOUBLE DEMAI", "OVER DOUBLE DEMAI", "LARGE DOUBLE DEMAI")
-- `name_bn` (জিটিও, হাশি, শর্ট ডিমাই, ডিমাই, ওভার ডিমাই, শর্ট ডিডি, ডিডি, ওডিডি, এক্স.ওডিডি, লার্জ ডিডি)
-- `widthIn`, `heightIn`, `widthMm`, `heightMm` (from image #2 and #3)
-- `pressTier`: "small" (≤ Hashi) | "medium" (Demai class) | "big" (DD class)
-- `defaultPrice` (BDT) seeded from image #1 (user-editable)
+### আমি কী বুঝলাম (সততার সাথে)
 
-### 2. Extend `src/lib/brain/rates.ts`
-- Add `platePrices: Record<PlateClassId, number>` (replaces old `plate: {small, medium, large}` OR keeps both with the new one as preferred). Keep backward-compat: derive `plate.small/medium/large` from class averages if not overridden.
-- Seed defaults from image #1 (GTO 120, Short Demai 180, Demai 200, Over Demai 260, Short DD 350, DD Short 370, DD 380, ODD 450, Ex.ODD 1020×800 → 480, Ex.ODD 1030×825 → 500). MINI/BABY and HASHI not in samity sheet → seeded by interpolation, user-editable.
+- **Brain page** = এক job-এর জন্য 8 scenario compare। এটা আপনি চান নাই — এটা ভুল ফোকাস ছিল আমার।
+- **Combo page** = ঠিক যেটা আপনি চাইছিলেন (multi-job 2D nesting)। কিন্তু এটা Brain-এর সাথে connect না, এবং "leftover-এ আরো কী ঢোকে?" suggest করে না।
+- **Tray bug** = `add()` ফাংশনে `filter(x => x.id !== job.id)` আছে, কিন্তু Brain-এ job-এর id কখনো বদলায় না, তাই save করলে সবসময় same id → আগেরটা মুছে যায়।
 
-### 3. New file `src/lib/brain/paperCatalog.ts`
-Structured catalog of all paper types from images #5+#6:
-- Each entry: `id`, `name_en`, `name_bn`, `commonSizesIn[]` (e.g. Offset: `[{w:23,h:36,label:"DD"}, {w:25,h:37}, {w:20,h:30,label:"DC"}, {w:25,h:35.5}]`), `gsmOptions[]`.
-- Covers: Offset, Art Paper, Art Card, Glossy Matt, Sticker, Plastic Sticker, Color Paper, Leadger, Carbon, Solid Card, Amboss Card, Swedish Board, Duplex Board, Linar Paper.
+---
 
-### 4. Settings UI updates (`src/pages/Settings.tsx`)
-- **New "Plate Class" section**: table of 10 rows (name BN/EN, size in inch + mm, editable price input). Save to `rates.platePrices`.
-- **New "Paper Catalog" reference section**: read-only accordion/table showing all paper types with their standard sizes & GSM options (helps user pick valid combinations; no price changes).
-- Keep existing paper price inputs as-is; just expand the `PaperKey` enum optionally with new keys (Swedish 250, Duplex 300, etc.) so user can price them if needed.
+## প্ল্যান (২টা ভাগ — ছোট ও পরিষ্কার)
 
-### 5. Brain page (`src/pages/Brain.tsx`) wiring
-- Sheet/plate selection in scenarios already maps to `small/medium/large` press. Add a thin adapter: when a scenario picks a sheet that matches a plate class size, use that class's specific price from `rates.platePrices` instead of the generic small/medium/large bucket. Falls back to old buckets when no match.
+### Part A — Tray bug ফিক্স (২ মিনিট)
+- `src/pages/Brain.tsx`-এ `saveToTray()` — save করার সময় **নতুন id** generate করবে (`crypto.randomUUID()`) এবং save এর পর input এর job-এ নতুন id বসাবে। ফলে প্রত্যেক save আলাদা entry হবে।
 
-### Out of scope
-- No automatic price scraping or live updates.
-- No change to Combo/Forma/Cost/Spine calculation logic.
-- Cost/Estimate sheet template (image #4) — **not** adding now; would be a separate Quotation template redesign task. Ask user if they want this next.
+### Part B — Combo page-কে main batch workflow করা (আসল কাজ)
+
+Combo page ইতিমধ্যে আছে — সেটাকে শুধু **আপনার ভাষায় + আপনার দরকার মতো** বানাবো:
+
+**B1. "Load from Tray" button যোগ** (Combo page-এর উপরে)
+- Tray-এ যত job save করা আছে সব এক ক্লিকে Combo-তে চলে আসবে।
+- Brain → tray → Combo — পুরা flow connected হবে।
+
+**B2. "Leftover Fill Suggestion" panel** (Combo result-এর পাশে)
+- Nesting শেষে যে খালি জায়গা থাকে সেটা মাপবে।
+- Tray-এ থাকা বাকি jobs থেকে suggest করবে: *"এই খালি জায়গায় আরো ৮০টা Visiting Card বা ৪০টা Sticker ঢোকানো যাবে"*।
+- পাশে button — "Add to combo" — ক্লিক করলে অটো যোগ হবে।
+
+**B3. "Cost Compare" panel** (নিচে নতুন section)
+- দুইটা column পাশাপাশি:
+  - **আলাদা ছাপলে**: প্রত্যেক job আলাদা plate + আলাদা paper → মোট ৳X
+  - **Combo করে ছাপলে**: ১ plate + ১ paper → মোট ৳Y
+- বড় করে দেখাবে: **"৳Z টাকা বাঁচবে"**
+- Rates আসবে `src/lib/brain/rates.ts` থেকে (plate, paper, impression)।
+
+**B4. সহজ ভাষা + সহজ চেহারা**
+- "MAXRECTS-BSSF nesting", "Kerf", "Utilization%" — এগুলো default এ লুকানো থাকবে, "Advanced" toggle এ থাকবে।
+- Default screen-এ শুধু:
+  - "এই jobs গুলো combo করো" (input)
+  - "এটাই layout — ৬০০ sheet লাগবে" (output)
+  - "খালি জায়গায় এই job ঢোকানো যাবে" (suggestion)
+  - "৳১২,০০০ বাঁচবে" (compare)
+- বড় বোতাম, বড় font, বাংলা first।
+- Job color blocks-এর উপর বাংলায় job name + qty বসবে (এখন শুধু color)।
+
+### যা **করব না** (scope ছোট রাখার জন্য)
+- নতুন কোনো page তৈরি করব না।
+- Brain page বদলাব না (শুধু tray bug ফিক্স)।
+- Plate class / paper catalog (গত step) ছোঁয়া হবে না।
+- Pricing logic / rates UI বদলাব না।
+
+---
 
 ## Files
 
-**Created:**
-- `src/lib/brain/plateClasses.ts`
-- `src/lib/brain/paperCatalog.ts`
-
 **Edited:**
-- `src/lib/brain/rates.ts` (add `platePrices`, extend `PaperKey` optionally)
-- `src/pages/Settings.tsx` (Plate Class editor + Paper Catalog reference)
-- `src/lib/brain/scenarios.ts` (optional: pick exact plate price by sheet size)
+- `src/pages/Brain.tsx` — tray save bug fix (নতুন id)
+- `src/pages/Combo.tsx` — Load from Tray button, Leftover suggestion panel, Cost compare panel, সহজ default view + Advanced toggle, bilingual labels
+- `src/lib/combo/index.ts` — leftover area calculate + suggest function add
+- `src/lib/brain/quotation.ts` বা নতুন helper — combo vs separate cost compare function
 
-## Question for you
-Image #4 (Design Bangla IT "Cost/Estimate Sheet" template with 15 rows: Art Card, Paper, Design/Compose, Positive Output, Plate, Proof, Printing, Lamination, Binding, Die Making, Die Cutting, Packing, Delivery, Conveyance, Wastage) — eta ki amake **Quotation page** e ekta notun "Classic Estimate Sheet" template hisebe add korte hobe? Naki sudhu plate+paper catalog tai ekhon add kori, oitar jonno por e alada plan?
+**Created (যদি লাগে):**
+- `src/components/combo/LeftoverSuggest.tsx`
+- `src/components/combo/CostCompare.tsx`
+
+---
+
+## Question
+
+ভাই, এই প্ল্যানে কি আপনি যা চাইছিলেন সেটাই আছে? **"Approve"** দিলে আমি শুরু করি — প্রথমে Tray bug, তারপর Combo-এর Load from Tray + Leftover + Compare। ১ ধাপে সব করব।
