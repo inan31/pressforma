@@ -17,7 +17,7 @@ import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
 import type { Preset } from "@/lib/combo/presets";
 import { computeEmptySlots, type EmptySlot } from "@/lib/combo/slotFit";
-import { allocateFillJobs, measureFillCapacity } from "@/lib/combo/fillAllocation";
+import { allocateFillJobs, measureFillCapacity, type FillJobAllocation } from "@/lib/combo/fillAllocation";
 import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
@@ -722,12 +722,21 @@ function StatRow({
 }
 
 function SheetPreview({
-  result, sheet: _sheet, gripper, bn,
+  result,
+  sheet: _sheet,
+  gripper,
+  bn,
+  remainingSlotsBySheet,
+  fillPlacementsBySheet,
+  fillJobMap,
 }: {
   result: ComboResult | null;
   sheet: { w: number; h: number };
   gripper: number;
   bn: boolean;
+  remainingSlotsBySheet: EmptySlot[][];
+  fillPlacementsBySheet: { x: number; y: number; w: number; h: number; jobId: string; rotated: boolean }[][];
+  fillJobMap: FillPreviewJobMap;
 }) {
   const [zoom, setZoom] = useState(1);
   const [sheetIdx, setSheetIdx] = useState(0);
@@ -756,6 +765,9 @@ function SheetPreview({
     return <div className="p-8 text-center text-sm text-muted-foreground">...</div>;
   }
   const currentSheet = result.sheets[sheetIdx] ?? result.sheets[0];
+  const fillPlacements = fillPlacementsBySheet[sheetIdx] ?? [];
+  const mergedPlacements = [...currentSheet.placements, ...fillPlacements];
+  const visibleSlots = remainingSlotsBySheet[sheetIdx] ?? [];
   const W = currentSheet.stockW || result.chosenStock.w;
   const H = currentSheet.stockH || result.chosenStock.h;
   const maxH = 420, maxW = 600;
@@ -767,36 +779,12 @@ function SheetPreview({
 
   // largest rect per jobId — only that one shows the name (avoid repetition)
   const labelRectIdx = new Map<string, number>();
-  currentSheet.placements.forEach((p, i) => {
+  mergedPlacements.forEach((p, i) => {
     const cur = labelRectIdx.get(p.jobId);
     if (cur === undefined) { labelRectIdx.set(p.jobId, i); return; }
-    const prev = currentSheet.placements[cur];
+    const prev = mergedPlacements[cur];
     if (p.w * p.h > prev.w * prev.h) labelRectIdx.set(p.jobId, i);
   });
-
-  const stripLeftovers = result.strips
-    .map((strip) => {
-      const usedRight = strip.cols.length
-        ? Math.max(...strip.cols.map((col) => col.x + col.w))
-        : 0;
-      const width = Math.max(0, strip.remainW);
-      return {
-        x: Math.max(0, usedRight),
-        y: strip.y,
-        w: width,
-        h: strip.h,
-      };
-    })
-    .filter((slot) => slot.w > 0.01 && slot.h > 0.01);
-
-  const lastFilledY = result.strips.length
-    ? Math.max(gripper, ...result.strips.map((strip) => strip.y + strip.h))
-    : currentSheet.placements.length
-      ? Math.max(gripper, ...currentSheet.placements.map((p) => p.y + p.h))
-      : gripper;
-  const emptyBandY = Math.min(H, lastFilledY);
-  const emptyBandH = Math.max(0, H - emptyBandY);
-  const showEmptyHint = emptyBandH * scale > 28;
 
   function handleWheel(e: React.WheelEvent) {
     if (!e.ctrlKey && !e.metaKey) return;
@@ -873,7 +861,7 @@ function SheetPreview({
       >
         <svg width={vw} height={vh} className="rounded border border-border bg-white shadow-sm shrink-0">
           <defs>
-            {currentSheet.placements.map((p, i) => (
+            {mergedPlacements.map((p, i) => (
               <clipPath key={i} id={`tray-clip-${i}`}>
                 <rect x={p.x * scale + 2} y={p.y * scale + 2}
                   width={Math.max(0, p.w * scale - 4)} height={Math.max(0, p.h * scale - 4)} />
@@ -885,16 +873,16 @@ function SheetPreview({
           <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
           <text x={vw / 2} y={Math.max(8, gripper * scale * 0.7)} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
 
-          {stripLeftovers.map((slot, i) => {
+          {visibleSlots.map((slot, i) => {
             const slotW = slot.w * scale;
             const slotH = slot.h * scale;
-            const slotId = `strip-${i}`;
+            const slotId = `${slot.kind}-${i}`;
             const isSelected = selectedSlot === slotId;
             const dimText = slotLabel(slot.w, slot.h);
             const showSlotHint = slotW > 58 && slotH > 24;
             return (
               <g
-                key={`strip-leftover-${i}`}
+                key={`remaining-slot-${i}`}
                 onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
                 style={{ cursor: "pointer" }}
               >
@@ -910,7 +898,7 @@ function SheetPreview({
                   strokeDasharray="6 4"
                   strokeWidth={isSelected ? 1.5 : 1}
                 >
-                  <title>{`${bn ? "খালি স্লট" : "Open slot"} — ${dimText}`}</title>
+                  <title>{`${slot.kind === "band" ? (bn ? "খালি জায়গা" : "Empty space") : (bn ? "খালি স্লট" : "Open slot")} — ${dimText}`}</title>
                 </rect>
                 {(showSlotHint || isSelected) && (
                   <text
@@ -922,7 +910,9 @@ function SheetPreview({
                     fontStyle="italic"
                     style={{ pointerEvents: "none" }}
                   >
-                    {bn ? "খালি স্লট" : "Open slot"}
+                    {slot.kind === "band"
+                      ? (bn ? "খালি জায়গা" : "Empty space")
+                      : (bn ? "খালি স্লট" : "Open slot")}
                   </text>
                 )}
                 {isSelected && (
@@ -941,68 +931,15 @@ function SheetPreview({
               </g>
             );
           })}
-
-          {emptyBandH > 0 && (() => {
-            const bandId = "band";
-            const isSelected = selectedSlot === bandId;
-            const dimText = slotLabel(W, emptyBandH);
-            return (
-              <g
-                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : bandId); }}
-                style={{ cursor: "pointer" }}
-              >
-                <rect
-                  x={0}
-                  y={emptyBandY * scale}
-                  width={vw}
-                  height={emptyBandH * scale}
-                  fill="#94a3b8"
-                  fillOpacity={isSelected ? 0.12 : 0.05}
-                  stroke="#94a3b8"
-                  strokeOpacity={isSelected ? 0.85 : 0.5}
-                  strokeDasharray="6 4"
-                  strokeWidth={isSelected ? 1.5 : 1}
-                >
-                  <title>{`${bn ? "খালি জায়গা" : "Empty space"} — ${dimText}`}</title>
-                </rect>
-                {(showEmptyHint || isSelected) && (
-                  <text
-                    x={vw / 2}
-                    y={(emptyBandY + emptyBandH / 2) * scale - (isSelected ? 6 : 0)}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fill="#64748b"
-                    fontStyle="italic"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {bn ? "খালি জায়গা — আরো ঢোকানো যাবে" : "Empty space — add more here"}
-                  </text>
-                )}
-                {isSelected && (
-                  <text
-                    x={vw / 2}
-                    y={(emptyBandY + emptyBandH / 2) * scale + 10}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fontWeight={600}
-                    fill="hsl(var(--foreground))"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {dimText}
-                  </text>
-                )}
-              </g>
-            );
-          })()}
-
-          {currentSheet.placements.map((p, i) => {
+          {mergedPlacements.map((p, i) => {
             const job = result.perJob.find((pj) => pj.job.id === p.jobId);
-            const color = job?.job.color ?? "#7c3aed";
+            const fillJob = fillJobMap.get(p.jobId);
+            const color = job?.job.color ?? fillJob?.job.color ?? "#7c3aed";
             const x = p.x * scale, y = p.y * scale;
             const w = p.w * scale, h = p.h * scale;
             const isLabelRect = labelRectIdx.get(p.jobId) === i;
-            const name = job?.job.name ?? "";
-            const ups = job?.upsPerSheet ?? 0;
+            const name = job?.job.name ?? fillJob?.job.name ?? "";
+            const ups = job?.upsPerSheet ?? fillJob?.sheetsUsed ?? 0;
             const fontSize = Math.max(7, Math.min(14, Math.min(w, h) / 4.5));
             const showName = isLabelRect && w > 28 && h > 16;
             const showUps = isLabelRect && w > 44 && h > 30;
