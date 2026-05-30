@@ -577,7 +577,7 @@ function StatRow({
 }
 
 function SheetPreview({
-  result, sheet, gripper, bn,
+  result, sheet: _sheet, gripper, bn,
 }: {
   result: ComboResult | null;
   sheet: { w: number; h: number };
@@ -606,7 +606,8 @@ function SheetPreview({
     return <div className="p-8 text-center text-sm text-muted-foreground">...</div>;
   }
   const currentSheet = result.sheets[sheetIdx] ?? result.sheets[0];
-  const W = sheet.w, H = sheet.h;
+  const W = currentSheet.stockW || result.chosenStock.w;
+  const H = currentSheet.stockH || result.chosenStock.h;
   const maxH = 420, maxW = 600;
   const baseScale = Math.min(maxW / W, maxH / H);
   const scale = baseScale * zoom;
