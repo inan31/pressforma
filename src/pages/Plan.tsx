@@ -14,6 +14,8 @@ export default function Plan() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const { inbox, remove, clear } = usePlanInbox();
+  const [expandedId, setExpandedId] = React.useState<string | null>(null);
+
 
   return (
     <div className={cn("container py-6 md:py-10 max-w-5xl", bn && "font-bn")}>
