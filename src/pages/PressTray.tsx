@@ -24,6 +24,9 @@ import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
 import { cn } from "@/lib/utils";
 import PromoteBanner from "@/components/plan/PromoteBanner";
+import PerProductColorPicker, { type PerProductMeta } from "@/components/tray/PerProductColorPicker";
+import PerProductCostTable from "@/components/tray/PerProductCostTable";
+import { allocateCombo, type AllocJobMeta } from "@/lib/tray/allocate";
 
 type PresetFill = {
   preset: Preset;
@@ -62,6 +65,7 @@ export default function PressTray() {
   const [paperId, setPaperId] = useState<string>(papers[0]?.id ?? "23x36");
   const [paperKey, setPaperKey] = useState<PaperKey>("art-card-300");
   const [jobs, setJobs] = useState<TrayJob[]>([]);
+  const [jobMeta, setJobMeta] = useState<Record<string, PerProductMeta>>({});
   const [dragOver, setDragOver] = useState(false);
   const dragJobRef = useRef<string | null>(null);
   
@@ -74,6 +78,12 @@ export default function PressTray() {
   const gripper = 0.5;
   const baseJobs = useMemo(() => jobs.filter((j) => j.fillMode !== "partial"), [jobs]);
   const fillJobs = useMemo(() => jobs.filter((j) => j.fillMode === "partial"), [jobs]);
+
+  // Default meta = 4/4 both sides, no finishing
+  const getMeta = (id: string): PerProductMeta =>
+    jobMeta[id] ?? { colors: "4/4", sides: "both" };
+  const updateMeta = (id: string, next: PerProductMeta) =>
+    setJobMeta((m) => ({ ...m, [id]: next }));
 
   // ----- engine -----
   const result: ComboResult | null = useMemo(() => {
@@ -93,6 +103,28 @@ export default function PressTray() {
       jobs: baseJobs, comboResult: result, rates, paper: paperKey, platesPerJob: 4, gripper,
     });
   }, [baseJobs, result, rates, paperKey]);
+
+  // Per-product cost allocation — Phase 1 engine
+  const allocation = useMemo(() => {
+    if (!result || baseJobs.length === 0 || result.unfitted.length > 0) return null;
+    const metaByJob: Record<string, AllocJobMeta> = {};
+    for (const j of baseJobs) {
+      const m = getMeta(j.id);
+      metaByJob[j.id] = {
+        jobId: j.id,
+        colors: m.colors,
+        sides: m.sides,
+        finishing: m.finishing,
+      };
+    }
+    return allocateCombo({
+      result,
+      rates,
+      paper: paperKey,
+      gripper,
+      jobsMeta: metaByJob,
+    });
+  }, [result, baseJobs, rates, paperKey, jobMeta]);
 
   const baseEmptySlots: EmptySlot[] = useMemo(
     () => (result ? computeEmptySlots(result, gripper) : []),
@@ -495,6 +527,18 @@ export default function PressTray() {
                           <X className="h-4 w-4" />
                         </button>
                       </div>
+                      {j.fillMode !== "partial" && (
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-muted-foreground">
+                            {bn ? "রং ও ফিনিশিং:" : "Colors & finishing:"}
+                          </span>
+                          <PerProductColorPicker
+                            meta={getMeta(j.id)}
+                            onChange={(next) => updateMeta(j.id, next)}
+                            bn={bn}
+                          />
+                        </div>
+                      )}
                       {(pj || fillMeta) && (
                         <div className="mt-1.5 text-[11px] flex flex-wrap gap-x-3 gap-y-0.5">
                           {fits ? (
@@ -580,8 +624,13 @@ export default function PressTray() {
               hint={compare ? (bn ? `আলাদা ছাপলে ${compare.separate.totalSheets} শিট লাগত`
                                   : `Separately would need ${compare.separate.totalSheets} sheets`) : undefined} />
             <StatRow icon="💵" label={bn ? "মোট খরচ" : "Total cost"}
-              value={compare ? `৳${Math.round(compare.combo.total).toLocaleString()}` : "—"} big />
+              value={allocation ? `৳${Math.round(allocation.grandTotal).toLocaleString()}` : compare ? `৳${Math.round(compare.combo.total).toLocaleString()}` : "—"} big />
           </div>
+
+          {/* Per-product cost breakdown — Phase 1-5 */}
+          {allocation && allocation.perProduct.length > 0 && (
+            <PerProductCostTable allocation={allocation} bn={bn} />
+          )}
 
           {/* Advice */}
           <div className={cn(
