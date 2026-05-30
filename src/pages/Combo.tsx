@@ -621,7 +621,7 @@ export default function Combo() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold truncate">{s.job.name}</p>
                       <p className="text-[11px] text-muted-foreground">
-                        {s.job.pieceW}×{s.job.pieceH}mm · {bn ? "প্রতি শিটে" : "per sheet"} ~{s.fillsPerSheetLabel ?? s.fitsPerSheet} · {bn ? "মোট" : "total"} ~{s.totalFits}
+                        {s.job.pieceW}×{s.job.pieceH}mm · {bn ? "প্রতি শিটে" : "per sheet"} ~{s.fitsPerSheet} · {bn ? "মোট" : "total"} ~{s.totalFits}
                         {s.coverageOfQty >= 1 && (
                           <span className="ml-1 text-success font-semibold">
                             ({bn ? "পুরোটাই" : "all"} {s.job.qty})
