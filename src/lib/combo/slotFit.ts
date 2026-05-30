@@ -44,6 +44,58 @@ export function computeEmptySlots(result: ComboResult, gripper: number): EmptySl
   return slots;
 }
 
+/** Merge empty rectangles that are perfectly adjacent (same x+w stacked
+ *  vertically, or same y+h side-by-side) into bigger usable rectangles.
+ *  Capacity / fit logic uses the merged result so two stacked 5.5×5.75
+ *  slots are treated as one 5.5×11.5 area. The original (un-merged) list
+ *  is what the preview draws. */
+export function mergeAdjacentSlots(slots: EmptySlot[]): EmptySlot[] {
+  if (slots.length <= 1) return slots.map((s) => ({ ...s }));
+  const EPS = 0.05;
+  let cur = slots.map((s) => ({ ...s }));
+
+  const pass = (vertical: boolean) => {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      outer: for (let i = 0; i < cur.length; i++) {
+        for (let j = i + 1; j < cur.length; j++) {
+          const a = cur[i];
+          const b = cur[j];
+          if (vertical) {
+            if (Math.abs(a.x - b.x) < EPS && Math.abs(a.w - b.w) < EPS) {
+              const top = a.y <= b.y ? a : b;
+              const bot = a.y <= b.y ? b : a;
+              if (Math.abs(top.y + top.h - bot.y) < EPS) {
+                cur.splice(j, 1);
+                cur.splice(i, 1, { ...top, h: top.h + bot.h });
+                changed = true;
+                break outer;
+              }
+            }
+          } else {
+            if (Math.abs(a.y - b.y) < EPS && Math.abs(a.h - b.h) < EPS) {
+              const left = a.x <= b.x ? a : b;
+              const right = a.x <= b.x ? b : a;
+              if (Math.abs(left.x + left.w - right.x) < EPS) {
+                cur.splice(j, 1);
+                cur.splice(i, 1, { ...left, w: left.w + right.w });
+                changed = true;
+                break outer;
+              }
+            }
+          }
+        }
+      }
+    }
+  };
+
+  pass(true);
+  pass(false);
+  pass(true);
+  return cur;
+}
+
 /** Count how many copies of pieceW×pieceH (inches, before bleed) fit
  *  inside every slot, summed. Tries both orientations per slot. */
 export function countFitInSlots(
