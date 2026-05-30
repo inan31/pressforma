@@ -66,57 +66,45 @@ export default function PressTray() {
     });
   }, [jobs, result, rates, paperKey]);
 
-  const fills = useMemo<FillSuggestion[]>(() => {
-    if (!result || !sheet || jobs.length === 0 || result.unfitted.length > 0) return [];
+  const emptySlots: EmptySlot[] = useMemo(
+    () => (result ? computeEmptySlots(result, gripper) : []),
+    [result, gripper]
+  );
 
-    const baseSheets = result.totalSheets;
-    const stock = [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }];
+  const fills = useMemo<PresetFill[]>(() => {
+    if (!result || jobs.length === 0 || result.unfitted.length > 0) return [];
+    if (emptySlots.length === 0) return [];
 
-    const canKeepSameSheets = (jobId: string, extraQty: number) => {
-      if (extraQty <= 0) return true;
-
-      const next = calcCombo({
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper,
-        jobs: jobs.map((job) => (
-          job.id === jobId ? { ...job, qty: job.qty + extraQty } : job
-        )),
-        stocks: stock,
-      });
-
-      return next.unfitted.length === 0 && next.totalSheets === baseSheets;
-    };
-
-    return jobs
-      .map((job) => {
-        let high = Math.max(1, job.qty);
-
-        while (high < 200000 && canKeepSameSheets(job.id, high)) {
-          high *= 2;
-        }
-
-        let low = 0;
-        let upper = high;
-        while (low < upper) {
-          const mid = Math.floor((low + upper + 1) / 2);
-          if (canKeepSameSheets(job.id, mid)) low = mid;
-          else upper = mid - 1;
-        }
-
-        const totalFits = low;
-        if (totalFits <= 0) return null;
-
-        return {
-          job,
-          totalFits,
-          fitsPerSheet: totalFits / baseSheets,
-          coverageOfQty: job.qty > 0 ? Math.min(1, totalFits / job.qty) : 0,
-        };
+    return presets
+      .map<PresetFill | null>((p) => {
+        const perSheet = countFitInSlots(emptySlots, p.pieceW, p.pieceH);
+        if (perSheet <= 0) return null;
+        const totalFits = perSheet * result.totalSheets;
+        return { preset: p, perSheet, totalFits };
       })
-      .filter((item): item is FillSuggestion => item !== null)
+      .filter((x): x is PresetFill => x !== null)
       .sort((a, b) => b.totalFits - a.totalFits);
-  }, [result, sheet, jobs, gripper]);
+  }, [result, emptySlots, presets, jobs.length]);
+
+  const adviceFills = useMemo(
+    () =>
+      fills.map((f) => ({
+        job: {
+          id: f.preset.id,
+          name: bn ? f.preset.nameBn : f.preset.nameEn,
+          pieceW: f.preset.pieceW,
+          pieceH: f.preset.pieceH,
+          qty: 0,
+          bleed: 0.125,
+          rotate: true,
+          color: f.preset.color,
+        } as ComboJob,
+        fitsPerSheet: f.perSheet,
+        totalFits: f.totalFits,
+        coverageOfQty: 0,
+      })),
+    [fills, bn]
+  );
 
   const alternatives: Alternative[] = useMemo(() => {
     if (!result || !sheet) return [];
@@ -127,8 +115,8 @@ export default function PressTray() {
   }, [result, jobs, sheet?.id, papers, rates, paperKey]);
 
   const advice = useMemo(
-    () => buildAdvice({ jobs, result, fills, compare, bn }),
-    [jobs, result, fills, compare, bn]
+    () => buildAdvice({ jobs, result, fills: adviceFills, compare, bn }),
+    [jobs, result, adviceFills, compare, bn]
   );
 
   // ----- actions -----
