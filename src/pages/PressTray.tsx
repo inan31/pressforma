@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { calcCombo, JOB_COLORS, type ComboJob, type ComboResult } from "@/lib/combo";
-import { compareCost, suggestLeftoverFills } from "@/lib/combo/suggest";
+import { compareCost, type FillSuggestion } from "@/lib/combo/suggest";
 import { buildAlternatives, type Alternative } from "@/lib/combo/alternatives";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
@@ -63,19 +63,57 @@ export default function PressTray() {
     });
   }, [jobs, result, rates, paperKey]);
 
-  const fills = useMemo(() => {
-    if (!result) return [];
-    const candidates: ComboJob[] = presets
-      .filter((p) => !jobs.some((j) => j.id.startsWith(p.id)))
-      .map((p) => ({
-        id: `cand-${p.id}`,
-        name: bn ? p.nameBn : p.nameEn,
-        pieceW: p.pieceW, pieceH: p.pieceH,
-        qty: p.defaultQty, bleed: 0.125,
-        rotate: true, grain: "free", color: p.color,
-      }));
-    return suggestLeftoverFills(result, candidates, gripper, 0);
-  }, [result, jobs, bn, presets]);
+  const fills = useMemo<FillSuggestion[]>(() => {
+    if (!result || !sheet || jobs.length === 0 || result.unfitted.length > 0) return [];
+
+    const baseSheets = result.totalSheets;
+    const stock = [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }];
+
+    const canKeepSameSheets = (jobId: string, extraQty: number) => {
+      if (extraQty <= 0) return true;
+
+      const next = calcCombo({
+        sheetW: sheet.w,
+        sheetH: sheet.h,
+        gripper,
+        jobs: jobs.map((job) => (
+          job.id === jobId ? { ...job, qty: job.qty + extraQty } : job
+        )),
+        stocks: stock,
+      });
+
+      return next.unfitted.length === 0 && next.totalSheets === baseSheets;
+    };
+
+    return jobs
+      .map((job) => {
+        let high = Math.max(1, job.qty);
+
+        while (high < 200000 && canKeepSameSheets(job.id, high)) {
+          high *= 2;
+        }
+
+        let low = 0;
+        let upper = high;
+        while (low < upper) {
+          const mid = Math.floor((low + upper + 1) / 2);
+          if (canKeepSameSheets(job.id, mid)) low = mid;
+          else upper = mid - 1;
+        }
+
+        const totalFits = low;
+        if (totalFits <= 0) return null;
+
+        return {
+          job,
+          totalFits,
+          fitsPerSheet: totalFits / baseSheets,
+          coverageOfQty: job.qty > 0 ? Math.min(1, totalFits / job.qty) : 0,
+        };
+      })
+      .filter((item): item is FillSuggestion => item !== null)
+      .sort((a, b) => b.totalFits - a.totalFits);
+  }, [result, sheet, jobs, gripper]);
 
   const alternatives: Alternative[] = useMemo(() => {
     if (!result || !sheet) return [];
@@ -109,6 +147,8 @@ export default function PressTray() {
   const removeJob = (id: string) => setJobs((prev) => prev.filter((j) => j.id !== id));
   const setQty = (id: string, qty: number) =>
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: Math.max(1, qty) } : j)));
+  const addFillQty = (id: string, extraQty: number) =>
+    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: j.qty + extraQty } : j)));
 
   function addCustom(w: number, h: number, qty: number) {
     setJobs((prev) => [
@@ -449,26 +489,30 @@ export default function PressTray() {
           )}
 
           {/* Fill empty space — only when nothing is unfitted */}
-          {result && result.unfitted.length === 0 && fills.length > 0 && fills[0].fitsPerSheet >= 1 && (
+          {result && result.unfitted.length === 0 && fills.length > 0 && (
             <div className="rounded-lg border border-border bg-surface/40 p-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
               <div className="space-y-1.5">
-                {fills.slice(0, 3).map((f) => (
+                {fills.slice(0, 4).map((f) => (
                   <button key={f.job.id}
-                    onClick={() => addPreset(f.job.id.replace("cand-", ""))}
+                    onClick={() => addFillQty(f.job.id, f.totalFits)}
                     className="w-full flex items-center justify-between gap-2 text-sm rounded-md border border-border bg-background hover:bg-primary/5 hover:border-primary px-2.5 py-1.5 transition">
-                    <span className="truncate">+ {f.job.name}</span>
-                    <span className="text-xs text-muted-foreground font-mono shrink-0">
-                      ~{f.fitsPerSheet}/{bn ? "শিট" : "sheet"}
+                    <span className="min-w-0 flex-1 truncate text-left">+ {f.job.name}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-semibold text-foreground">+{Math.floor(f.totalFits)} {bn ? "টি" : "pcs"}</span>
+                      <span className="block text-[10px] text-muted-foreground font-mono">
+                        ~{f.fitsPerSheet >= 1 ? f.fitsPerSheet.toFixed(0) : f.fitsPerSheet.toFixed(1)}/{bn ? "শিট" : "sheet"}
+                      </span>
                     </span>
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[10px] text-muted-foreground italic leading-relaxed">
-                {bn ? "টিপ: একই কাগজে আরো পণ্য যোগ করলে আলাদা প্লেট/সেটআপ লাগবে না — খরচ কমবে।"
-                    : "Tip: adding more products on the same sheet reuses the plate — saves setup cost."}
+              <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
+                {bn
+                  ? `টিপ: শিট ${result.totalSheets} টা একই থাকবে — শুধু বাছাই করা পণ্যের কাউন্ট বাড়বে।`
+                  : `Tip: sheet count stays at ${result.totalSheets} — only the selected product quantity increases.`}
               </p>
             </div>
           )}
@@ -608,7 +652,7 @@ function SheetPreview({
       </div>
 
       <div
-        className="w-full max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
+        className="w-full max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-center justify-center"
         onWheel={handleWheel}
         onTouchStart={() => { pinchRef.current = null; }}
         onTouchMove={handleTouchMove}

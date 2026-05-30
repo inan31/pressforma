@@ -55,8 +55,8 @@ export function buildAdvice(args: {
       tone: "info",
       title: bn ? "আরো বাঁচানো যায়" : "Save even more",
       body: bn
-        ? `প্রতি শিটে আরো ${top.fitsPerSheet} টা ${top.job.name} ঢোকানো যাবে — খালি জায়গা ব্যবহার হবে।`
-        : `${top.fitsPerSheet} more ${top.job.name} per sheet can fit in the leftover area.`,
+        ? `এই একই ${result.totalSheets} শিটে আরো ${Math.round(top.totalFits)} টি ${top.job.name} ঢোকানো যাবে (প্রায় ${top.fitsPerSheet.toFixed(top.fitsPerSheet >= 1 ? 0 : 1)} টি/শিট)।`
+        : `You can still add about ${Math.round(top.totalFits)} more ${top.job.name} on these ${result.totalSheets} sheets (~${top.fitsPerSheet.toFixed(top.fitsPerSheet >= 1 ? 0 : 1)}/sheet).`,
     };
   }
 
