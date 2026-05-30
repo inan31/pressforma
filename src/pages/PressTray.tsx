@@ -52,6 +52,8 @@ export default function PressTray() {
   const bn = lang === "bn";
   const rates = useMemo(() => loadRates(), []);
 
+  const fmt2 = (v: number) => (Math.round(v * 100) / 100).toString();
+
   const { presets, upsert: upsertPreset, remove: removePreset, reset: resetPresets } = usePresets();
   const { papers, setPapers, reset: resetPapers } = usePapers();
 
