@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText, Brain as BrainIcon, TrendingDown } from "lucide-react";
+import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText, Brain as BrainIcon, TrendingDown, Inbox } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 export default function Home() {
