@@ -85,36 +85,56 @@ export default function Plan() {
           </p>
         ) : (
           <ul className="space-y-2">
-            {inbox.map((j) => (
-              <li
-                key={j.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-sm truncate">{j.name}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {j.pieceW}×{j.pieceH}mm · {j.qty.toLocaleString()} {bn ? "পিস" : "pcs"} ·{" "}
-                    {bn ? PAPER_LABEL[j.paper]?.bn : PAPER_LABEL[j.paper]?.en} · {j.colors}
-                  </p>
-                </div>
-                <button
-                  onClick={() => remove(j.id)}
-                  className="rounded-md p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                  aria-label="Remove"
+            {inbox.map((j) => {
+              const open = expandedId === j.id;
+              return (
+                <li
+                  key={j.id}
+                  className="rounded-lg border border-border bg-background overflow-hidden"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </li>
-            ))}
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <button
+                      onClick={() => setExpandedId(open ? null : j.id)}
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left group"
+                    >
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 text-muted-foreground transition-transform shrink-0",
+                          open && "rotate-180"
+                        )}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm truncate group-hover:text-primary transition">
+                          {j.name}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {j.pieceW}×{j.pieceH}mm · {j.qty.toLocaleString()} {bn ? "পিস" : "pcs"} ·{" "}
+                          {bn ? PAPER_LABEL[j.paper]?.bn : PAPER_LABEL[j.paper]?.en} · {j.colors}
+                        </p>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => remove(j.id)}
+                      className="rounded-md p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition shrink-0"
+                      aria-label="Remove"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {open && <ResultPreview job={j} />}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
 
       <p className="text-[10px] text-muted-foreground text-center mt-4">
         {bn
-          ? "Phase ১ — ডেটা মডেল ও ইনবক্স প্রস্তুত। পরের phase-এ Quick Input ও Smart Engine আসবে।"
-          : "Phase 1 — data model & inbox ready. Quick Input & Smart Engine coming in next phases."}
+          ? "Phase ৩ — Smart Engine চালু। যেকোনো জব ক্লিক করে সবচেয়ে সস্তা প্ল্যান দেখুন।"
+          : "Phase 3 — Smart Engine live. Click any job to see the cheapest plan."}
       </p>
+
     </div>
   );
 }
