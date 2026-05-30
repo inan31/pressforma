@@ -69,16 +69,11 @@ function Header() {
               className={({ isActive }) =>
                 cn(
                   "rounded-md px-2.5 py-1.5 text-sm font-medium transition inline-flex items-center gap-1",
-                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                  n.highlight && !isActive && "text-primary"
+                  isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )
               }
             >
-              {n.highlight && <BrainIcon className="h-3.5 w-3.5" />}
               {n.label}
-              {n.highlight && (
-                <span className="rounded bg-warning/20 px-1 py-0 text-[8px] font-bold uppercase tracking-wider text-warning">NEW</span>
-              )}
             </NavLink>
           ))}
         </nav>
