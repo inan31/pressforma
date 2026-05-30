@@ -923,8 +923,8 @@ function SheetPreview({
         </svg>
       </div>
       <p className="text-[10px] text-muted-foreground italic text-center">
-        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · বক্সে হোভার করলে নাম দেখাবে"
-            : "Tip: Ctrl + scroll or pinch to zoom · hover any box for the full name"}
+        {bn ? "টিপ: Ctrl + স্ক্রল বা পিঞ্চ দিয়ে জুম · খালি স্লটে হোভার বা ক্লিক করলে সাইজ দেখাবে"
+            : "Tip: Ctrl + scroll or pinch to zoom · hover or tap any empty slot to see its size"}
       </p>
     </div>
   );
