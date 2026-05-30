@@ -7,6 +7,7 @@ import {
   impose, type ImposeResult,
 } from "@/lib/imposition";
 import jsPDF from "jspdf";
+import PromoteBanner from "@/components/plan/PromoteBanner";
 
 type FormState = {
   productId: string;
@@ -308,6 +309,7 @@ export default function Calculator() {
 
   return (
     <div className={cn("container py-8 md:py-12", bn && "font-bn")}>
+      <PromoteBanner />
       <div className="flex items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
