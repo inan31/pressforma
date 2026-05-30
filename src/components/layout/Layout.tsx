@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Home, Calculator as CalcIcon, Info, Languages, Scissors } from "lucide-react";
+import { Home, Calculator as CalcIcon, Info, Languages, Scissors, BookOpen, Grid3x3 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,8 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/calculator", label: t("nav.calculator") },
+    { to: "/spine", label: t("nav.spine") },
+    { to: "/forma", label: t("nav.forma") },
     { to: "/about", label: t("nav.about") },
   ];
   return (
@@ -64,11 +66,13 @@ function MobileNav() {
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
     { to: "/calculator", label: t("nav.calculator"), icon: CalcIcon },
+    { to: "/spine", label: t("nav.spine"), icon: BookOpen },
+    { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-xl">
-      <div className="grid grid-cols-3">
+      <div className="grid grid-cols-5">
         {items.map((it) => (
           <NavLink
             key={it.to}
@@ -76,7 +80,7 @@ function MobileNav() {
             end={it.to === "/"}
             className={({ isActive }) =>
               cn(
-                "flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition",
+                "flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition",
                 isActive ? "text-primary" : "text-muted-foreground"
               )
             }

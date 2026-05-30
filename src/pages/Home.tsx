@@ -41,11 +41,12 @@ export default function Home() {
       <section className="container pb-20">
         <div className="grid md:grid-cols-3 gap-4">
           {[
-            { icon: Layers, t: "home.feat1.title", b: "home.feat1.body", live: true },
-            { icon: Ruler, t: "home.feat2.title", b: "home.feat2.body", live: false },
-            { icon: FileText, t: "home.feat3.title", b: "home.feat3.body", live: false },
+            { icon: Layers, t: "home.feat1.title", b: "home.feat1.body", live: true, to: "/calculator" },
+            { icon: Ruler, t: "home.feat2.title", b: "home.feat2.body", live: true, to: "/spine" },
+            { icon: FileText, t: "home.feat3.title", b: "home.feat3.body", live: true, to: "/forma" },
           ].map((f) => (
-            <div
+            <Link
+              to={f.to}
               key={f.t}
               className="group relative rounded-xl border border-border bg-surface/60 p-6 transition hover:border-primary/40 hover:bg-surface"
             >
@@ -54,10 +55,10 @@ export default function Home() {
               </div>
               <h3 className="font-display text-lg font-semibold mb-1.5 flex items-center gap-2">
                 {t(f.t)}
-                {!f.live && <span className="text-[10px] font-mono uppercase tracking-wider rounded bg-accent/15 px-1.5 py-0.5 text-accent">Soon</span>}
+                <span className="text-[10px] font-mono uppercase tracking-wider rounded bg-primary/15 px-1.5 py-0.5 text-primary">Live</span>
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{t(f.b)}</p>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
