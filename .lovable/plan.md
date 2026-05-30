@@ -1,35 +1,40 @@
-## সমস্যা
-ব্যবহারকারীর নতুন screenshot অনুযায়ী আসল issue হলো preview-এর **sheet-এর ভেতরের ডান পাশের blank slot**। এগুলো bottom empty band নয়; বরং guillotine strip packing-এর `remainW` leftover area। বর্তমানে preview শুধু `placements` আঁকে, তাই strip-এর unused right-side slot সাদা থেকে যাচ্ছে এবং broken/cut-off মনে হচ্ছে।
+# Plan
 
-## Root cause
-- `src/lib/combo/guillotine.ts` প্রতিটি strip-এ `remainW` সংরক্ষণ করে।
-- `src/lib/combo/index.ts` এই `strips` result-এর মধ্যে পাঠায়।
-- কিন্তু `src/pages/PressTray.tsx` এর `SheetPreview` `result.strips` ব্যবহার না করে শুধু placed rectangles render করে।
-- তাই internal blank columns/slots visualized হচ্ছে না।
+## What I’ll fix
+1. Update the Press Tray sheet preview so the blank white areas inside the sheet are rendered as intentional leftover slots, not as broken/cut-off space.
+2. Improve the preview container sizing/scroll behavior so the full sheet stays understandable when content changes.
+3. Add route scroll reset so moving between pages doesn’t preserve a bad previous scroll position.
 
-## পরিবর্তন
+## Changes
 
-### ১. `src/pages/PressTray.tsx` — internal right-side leftover slot render
-- `result.strips` iterate করে প্রতিটি strip-এর `usedW` বের করা হবে (`cols.reduce(...)`)।
-- `strip.remainW > 0` হলে সেই strip-এর right-side blank slot-এ dashed subtle rectangle render করা হবে।
-- coordinate:
-  - `x = (sheet-left + usedW) * scale`
-  - `y = strip.y * scale`
-  - `width = strip.remainW * scale`
-  - `height = strip.h * scale`
-- small height/width হলে text না, শুধু shaded box। যথেষ্ট জায়গা হলে ছোট hint text।
+### 1. Render internal leftover slots in the sheet preview
+In `src/pages/PressTray.tsx`:
+- Use `result.strips` from the guillotine layout, not only `placements`.
+- For each strip, calculate the unused right-side area and draw it as a subtle dashed/shaded rectangle.
+- Keep the existing bottom empty-band hint, but separate it from these internal strip leftovers.
+- Only show helper text when there is enough visual space; otherwise show the shaded box only.
 
-### ২. bottom empty band logic refine
-- existing bottom empty band থাকবে, কিন্তু internal strip blanks-এর সাথে separate visualization হবে।
-- internal blanks = strip-level right-side unused area
-- bottom blank = final filled region-এর নিচে global unused area
+### 2. Fix preview container UX so it stops feeling stuck
+In `src/pages/PressTray.tsx`:
+- Refine the preview wrapper height rules so the SVG has enough visible space when jobs are added.
+- Keep overflow available for zoomed sheets, but prevent the container from visually “trapping” the layout.
+- Align the preview from the top and ensure the current sheet remains fully legible at default zoom.
 
-### ৩. UX outcome
-- user-marked red rectangle area আর plain white থাকবে না
-- preview visually complete লাগবে
-- page stuck / broken / next page আটকে গেছে — এই impression দূর হবে
+### 3. Reset page scroll on route changes
+Add a small `ScrollToTop` component and mount it under the router in `src/App.tsx`.
+- This prevents carrying over old scroll positions between routes.
+- It removes the “next part/page is stuck below” feeling when navigating back to `/tray`.
 
-## প্রভাবিত ফাইল
-- `src/pages/PressTray.tsx` — `SheetPreview`
+## Technical details
+- Files to change:
+  - `src/pages/PressTray.tsx`
+  - `src/App.tsx`
+  - new `src/components/ScrollToTop.tsx`
+- No backend or database changes.
+- No change to sheet count or combo/tray business logic.
+- No change to fill-empty-space calculation; only the preview and page scroll UX are being corrected.
 
-কোনো backend, database, tray algorithm, sheet count, বা fill-empty-space logic পরিবর্তন হবে না।
+## Expected outcome
+- The white right-side gaps inside the sheet will appear as valid leftover space.
+- The preview will no longer look cut off when combinations like the screenshot are added.
+- Returning to the page or switching routes won’t preserve a confusing scroll position.

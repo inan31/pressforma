@@ -623,9 +623,26 @@ function SheetPreview({
     if (p.w * p.h > prev.w * prev.h) labelRectIdx.set(p.jobId, i);
   });
 
-  const lastFilledY = currentSheet.placements.length
-    ? Math.max(gripper, ...currentSheet.placements.map((p) => p.y + p.h))
-    : gripper;
+  const stripLeftovers = result.strips
+    .map((strip) => {
+      const usedRight = strip.cols.length
+        ? Math.max(...strip.cols.map((col) => col.x + col.w))
+        : 0;
+      const width = Math.max(0, strip.remainW);
+      return {
+        x: Math.max(0, usedRight),
+        y: strip.y,
+        w: width,
+        h: strip.h,
+      };
+    })
+    .filter((slot) => slot.w > 0.01 && slot.h > 0.01);
+
+  const lastFilledY = result.strips.length
+    ? Math.max(gripper, ...result.strips.map((strip) => strip.y + strip.h))
+    : currentSheet.placements.length
+      ? Math.max(gripper, ...currentSheet.placements.map((p) => p.y + p.h))
+      : gripper;
   const emptyBandY = Math.min(H, lastFilledY);
   const emptyBandH = Math.max(0, H - emptyBandY);
   const showEmptyHint = emptyBandH * scale > 28;
@@ -697,7 +714,7 @@ function SheetPreview({
       </div>
 
       <div
-        className="w-full min-h-[320px] max-h-[480px] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
+        className="w-full min-h-[360px] md:min-h-[420px] max-h-[70dvh] overflow-auto rounded border border-border bg-muted/30 p-3 flex items-start justify-center"
         onWheel={handleWheel}
         onTouchStart={() => { pinchRef.current = null; }}
         onTouchMove={handleTouchMove}
@@ -716,6 +733,40 @@ function SheetPreview({
           {/* gripper */}
           <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
           <text x={vw / 2} y={Math.max(8, gripper * scale * 0.7)} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
+
+          {stripLeftovers.map((slot, i) => {
+            const slotW = slot.w * scale;
+            const slotH = slot.h * scale;
+            const showSlotHint = slotW > 58 && slotH > 24;
+            return (
+              <g key={`strip-leftover-${i}`}>
+                <rect
+                  x={slot.x * scale}
+                  y={slot.y * scale}
+                  width={slotW}
+                  height={slotH}
+                  fill="hsl(var(--muted-foreground))"
+                  fillOpacity={0.08}
+                  stroke="hsl(var(--muted-foreground))"
+                  strokeOpacity={0.45}
+                  strokeDasharray="6 4"
+                  strokeWidth={1}
+                />
+                {showSlotHint && (
+                  <text
+                    x={(slot.x + slot.w / 2) * scale}
+                    y={(slot.y + slot.h / 2) * scale}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="hsl(var(--muted-foreground))"
+                    fontStyle="italic"
+                  >
+                    {bn ? "খালি স্লট" : "Open slot"}
+                  </text>
+                )}
+              </g>
+            );
+          })}
 
           {emptyBandH > 0 && (
             <g>
