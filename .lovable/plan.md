@@ -1,72 +1,112 @@
 
-# Sun Press Calculator — Rebuild Plan
+# Sun Press — এক পেজের Drag & Drop Tray
 
-ভাই, আপনার কথা ঠিক। বর্তমান system দুটো সমস্যায় ভুগছে:
-
-1. **Layout engine ভুল** — MAXRECTS freeform বসায়, press-এ guillotine cutter দিয়ে কাটা অসম্ভব।
-2. **UI confusing** — Brain, Combo, Tray আলাদা পেজ। Press owner-কে চিন্তা করতে হয় কোথায় যাবো।
-
-## সমাধান — এক কথায়
-
-**একটাই পেজ** (`/`), যেখানে press owner শুধু job add করবে, বাকি সব system নিজে করবে এবং ছবি দিয়ে দেখাবে।
+ভাই, লক্ষ্য একটাই: **একটা শিশুও যেন চালাতে পারে**। Backend শক্তিশালী থাকবে (guillotine engine + costing), কিন্তু সামনে শুধু একটা ট্রে — বাঁ দিকে product, ডানে কাগজ, মাঝে drag করে ফেলে দিলেই দাম।
 
 ---
 
-## ১. নতুন Guillotine Strip Engine (`src/lib/combo/guillotine.ts` — নতুন)
+## ১. Route consolidation
 
-CutList Optimizer-এর মতো recursive guillotine algorithm:
+- `/` → নতুন **Press Tray** (এটাই হবে main app)
+- `/brain`, `/combo`, `/calculator` → সবগুলো `/` এ redirect
+- Navbar থেকে "Brain", "Combo", "Calculator" link মুছে যাবে। শুধু থাকবে: **হোম, কোটেশন, সেটিংস**
+- কোনো "Advanced" tab না — যা দরকার সব main screen এ visible
+
+পুরোনো page file গুলো (Brain.tsx, Combo.tsx, Calculator.tsx) delete হবে না — শুধু routing থেকে বাদ। পরে দরকার হলে রাখা থাকবে।
+
+---
+
+## ২. নতুন পেজ — `src/pages/PressTray.tsx`
+
+পুরো screen ৩ ভাগে:
 
 ```text
-Sheet (23×36)
- │
- ├─ Horizontal cut → Strip 1 (23×11)
- │                    └─ Vertical cuts → 8.5 | 8.5 | 5.5 ...
- ├─ Horizontal cut → Strip 2 (23×8.5)
- │                    └─ Vertical cuts → 5.5 | 5.5 | 5.5 ...
- └─ Leftover band   → fill suggestion
+┌──────────────┬───────────────────────────────┬──────────────┐
+│  বাঁ পাশ      │       মাঝখান (Sheet)          │  ডান পাশ      │
+│              │                               │              │
+│ পণ্য বাছুন    │   ┌───────────────────┐       │  হিসাব         │
+│              │   │                   │       │              │
+│ □ ভিজিটিং    │   │   23 × 36 কাগজ    │       │  শিট: ১২৩    │
+│   কার্ড       │   │  (drag here)      │       │  সাশ্রয়: ৩২%  │
+│ □ ক্যাশ মেমো  │   │                   │       │              │
+│ □ প্যাড       │   │ [card][card][...] │       │  মোট: ৳৫৪০০  │
+│ □ লেটারহেড    │   │                   │       │              │
+│ □ স্টিকার     │   └───────────────────┘       │  💡 মতামত:    │
+│ □ কাস্টম      │                               │  "মেমো-র     │
+│              │   কাগজ: [23×36 ▼]  মেশিন:[▼]  │   পাশে কার্ড  │
+│              │                               │   ঢুকালে আরো  │
+│              │   কাটিং নির্দেশনা ↓            │   ১৫% বাঁচবে"│
+│              │   ১) y=১১ এ কাটুন              │              │
+│              │   ২) উপরের স্ট্রিপে x=৮.৫...    │              │
+└──────────────┴───────────────────────────────┴──────────────┘
 ```
 
-**Algorithm:**
-- Group jobs by height (পিস-এর সমান উচ্চতা গুলো একসাথে = এক strip)
-- প্রতি strip-এ same-height pieces পাশাপাশি বসাবে
-- Recursive: strip-এর ভিতরেও sub-strip বানাতে পারবে যদি height ছোট pieces থাকে
-- Output: শুধু `placements[]` না, বরং **proper cut sequence** (strip cuts → piece cuts), যেটা press operator হুবহু follow করতে পারবে
-- Gripper edge respect করবে
-- Grain direction respect করবে
+### বাঁ পাশ — Product Library
 
-পুরোনো `nesting.ts` deprecate (file রাখব কিন্তু use হবে না), `combo/index.ts` নতুন engine call করবে।
+- ৭টা ready preset card: ভিজিটিং কার্ড (3.5×2), ক্যাশ মেমো (5.5×8.5), প্রেসক্রিপশন প্যাড (5.5×8.5), লেটারহেড (8.5×11), মানি রিসিট (4×6), স্টিকার (custom), **+ কাস্টম সাইজ**
+- প্রতিটা card draggable। Tap/click করলেও মাঝখানে চলে যাবে (mobile-friendly fallback)
+- প্রতিটায় শুধু একটা input: **কতগুলো লাগবে?** (qty)
 
-## ২. Unified Calculator Page (`src/pages/Home.tsx` — rewrite)
+### মাঝখান — Live Sheet Canvas
 
-Brain এবং Combo merge হয়ে একটাই workflow:
+- উপরে ২টা dropdown: কাগজ সাইজ (23×36, 22×34, 20×30…), মেশিন (SORD/SORM/Heidelberg)
+- কাগজের SVG preview — drag করে product ফেললে guillotine engine সাথে সাথে strip-by-strip বসিয়ে দেবে
+- প্রতিটা placed card-এ ছোট ×: সরিয়ে দেওয়া যাবে; qty change করলে instant re-layout
+- নিচে collapsible "কাটিং নির্দেশনা" — operator-friendly বাংলা step list
+
+### ডান পাশ — Smart Verdict Panel
+
+৪টা বড় number, কোনো term না:
 
 ```text
-┌─ ১. কাজ যোগ করুন ─────────────────────────┐
-│  [Quick add: Visiting Card | Memo | Pad |  │
-│   Letterhead | Sticker | Box | Custom]     │
-│  Job 1: ভিজিটিং কার্ড  3.5×2  qty 1000  ✕ │
-│  Job 2: প্রেসক্রিপশন   5.5×8.5 qty 500  ✕ │
-│  [+ আরো কাজ যোগ করুন]                       │
-└────────────────────────────────────────────┘
+📄 শিট লাগবে:        ১২৩ টা
+✂️ কাটিং স্ট্রিপ:     ৪ টা
+💰 সাশ্রয়:           ৩২%  (আলাদা ছাপলে ১৮০ শিট লাগত)
+💵 মোট খরচ:          ৳৫,৪০০
+```
 
-┌─ ২. কাগজ ও মেশিন ────────────────────────┐
-│  কাগজ: 23×36 Demy  [▼]   Gripper: 0.5"    │
-│  মেশিন: SORD  [▼]    Paper: Art Card [▼]  │
-└────────────────────────────────────────────┘
+নিচে **রুল-বেস্ড মতামত box** (AI না, simple if-else বাংলায়):
 
-┌─ ৩. Layout (auto) ───────────────────────┐
-│  [Strip-by-strip visual SVG]              │
-│  ★ Sheet 1 × 123 কপি                      │
-│  ★ Strip 1: 8.5 | 8.5 | 8.5 | 8.5         │
-│  ★ Strip 2: 5.5 | 5.5 | 5.5                │
-│  Wastage: 14%                              │
-└────────────────────────────────────────────┘
+- **ভালো হলে:** "চমৎকার! এই combination-এ ৩২% কাগজ বাঁচছে।"
+- **আরো সুযোগ থাকলে:** "মেমো-র পাশে আরো ৫০০ ভিজিটিং কার্ড ঢুকালে আরো ১৫% বাঁচবে।" (engine খালি জায়গা detect করে suggest করবে)
+- **বেশি দিলে:** "এক শিটে আর জায়গা নাই। ভিজিটিং কার্ড qty ৫০০ কমান, অথবা ২ শিট লাগবে।"
+- **Grain conflict / fits না:** "প্যাড-টা এই কাগজে fits করছে না। বড় কাগজ (23×36) ব্যবহার করুন।"
 
-┌─ ৪. কাটিং নির্দেশনা (operator-friendly) ─┐
-│  ১) প্রথমে y=11 তে কাটুন → ২ strip         │
-│  ২) উপরের strip-এ x=8.5, 17 কাটুন          │
-│  ৩) নিচের strip-এ x=5.5, 11, 16.5 কাটুন   │
-└────────────────────────────────────────────┘
+সবার নিচে **[কোটেশন বানান →]** button — `/quotation` এ চলে যাবে current setup নিয়ে।
 
-┌─ ৫. খরচের হিসাব ─────────────────────────┐
-│  আলাদা ছাপলে:  
+---
+
+## ৩. নতুন ফাইল ও পরিবর্তন
+
+| File | কী হবে |
+|------|--------|
+| `src/pages/PressTray.tsx` | **নতুন** — পুরো single-page UI |
+| `src/components/tray/ProductLibrary.tsx` | **নতুন** — বাঁ পাশের draggable card list |
+| `src/components/tray/SheetCanvas.tsx` | **নতুন** — মাঝখানের drop zone + SVG preview |
+| `src/components/tray/VerdictPanel.tsx` | **নতুন** — ডান পাশের number + advice |
+| `src/lib/combo/advisor.ts` | **নতুন** — rule-based বাংলা মতামত generator (engine output → বাক্য) |
+| `src/lib/combo/presets.ts` | **নতুন** — ৭টা product preset |
+| `src/App.tsx` | `/`, `/brain`, `/combo`, `/calculator` সব PressTray-এ |
+| `src/components/layout/Layout.tsx` | Navbar থেকে Brain/Combo/Calculator link বাদ |
+
+**Backend (guillotine.ts, cutSequence.ts, nesting.ts, index.ts) অপরিবর্তিত** — শুধু UI পরিবর্তন।
+
+---
+
+## ৪. Drag-drop technical note (অপশনাল details)
+
+- `@dnd-kit/core` ব্যবহার (lightweight, already React-friendly)। যদি install না থাকে, plain HTML5 drag events দিয়েও হবে — Mobile-এ tap-to-add fallback সর্বদা থাকবে।
+- State: একটাই `placedJobs: ComboJob[]` array। যেকোনো পরিবর্তনে `calcCombo()` re-run → result তিন panel-এ flow করবে।
+
+---
+
+## ৫. Scope-এর বাইরে (এই plan-এ না)
+
+- Foil, emboss, spot UV finishing toggle — পরে quotation page-এ
+- AI integration — দরকার নাই, rule-based যথেষ্ট
+- Settings/rates UI — যেমন আছে তেমন
+- Spine, Forma, Wastage, Cost পেজ — touch করব না
+
+---
+
+ভাই, approve করলে আমি এটা build করব। Backend শক্তি একই থাকবে, কিন্তু সামনে শুধু "drag → দাম দেখো
