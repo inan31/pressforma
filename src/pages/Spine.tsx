@@ -89,10 +89,10 @@ export default function Spine() {
     // dielines
     doc.setDrawColor(40, 40, 50); doc.setLineWidth(1);
     doc.rect(x + bleedPt, y + bleedPt, w - 2 * bleedPt, h - 2 * bleedPt); // trim
-    doc.setLineDash([4, 3]);
+    (doc as unknown as { setLineDashPattern: (p: number[], phase: number) => void }).setLineDashPattern([4, 3], 0);
     doc.line(x + bleedPt + trimWpt, y + bleedPt, x + bleedPt + trimWpt, y + h - bleedPt); // fold 1
     doc.line(x + bleedPt + trimWpt + spinePt, y + bleedPt, x + bleedPt + trimWpt + spinePt, y + h - bleedPt); // fold 2
-    doc.setLineDash([]);
+    (doc as unknown as { setLineDashPattern: (p: number[], phase: number) => void }).setLineDashPattern([], 0);
 
     // labels
     doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(60, 60, 80);
