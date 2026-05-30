@@ -23,36 +23,76 @@ export default function Home() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                to="/calculator"
+                to="/plan"
                 className="group inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.6)] hover:shadow-[0_12px_40px_-8px_hsl(var(--primary)/0.8)] transition"
               >
-                {t("home.cta")}
+                <Sparkles className="h-4 w-4" />
+                {lang === "bn" ? "স্মার্ট প্ল্যানার চালু করুন" : "Launch Smart Planner"}
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
-              <a href="#how" className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-medium hover:bg-muted transition">
-                {t("home.cta2")}
-              </a>
+              <Link
+                to="/calculator"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-medium hover:bg-muted transition"
+              >
+                {lang === "bn" ? "অ্যাডভান্স টুল" : "Advanced tools"}
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Press Tray — simple drag & drop entry */}
+      {/* Smart Planner — primary entry */}
       <section className="container pt-8 pb-2">
         <Link
+          to="/plan"
+          className="group relative block overflow-hidden rounded-2xl border-2 border-primary/50 bg-gradient-to-br from-primary/15 via-accent/10 to-warning/10 p-6 md:p-8 transition hover:border-primary/80 hover:shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.6)]"
+        >
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-[0_0_40px_hsl(var(--primary)/0.5)]">
+              <Sparkles className="h-8 w-8" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-warning">NEW</span>
+                <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">All-in-one</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-primary">Brain + Combo + Tray + Calculator</span>
+              </div>
+              <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight mb-1.5">
+                {lang === "bn" ? "স্মার্ট জব প্ল্যানার — সব একসাথে" : "Smart Job Planner — everything in one place"}
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {lang === "bn"
+                  ? "১২টা প্রিসেট থেকে বেছে নিন, কোয়ান্টিটি দিন — সিস্টেম সবচেয়ে সস্তা প্ল্যান, ভিজ্যুয়াল কাটিং ডায়াগ্রাম, ফিনিশিং খরচ ও সেলিং প্রাইস বের করে দেবে। Inbox-এ অন্য job থাকলে একসাথে ছাপালে কত সাশ্রয়ও দেখাবে।"
+                  : "Pick from 12 presets, enter quantity — get the cheapest plan, visual cutting diagram, finishing cost, and selling price. Inbox jobs auto-suggest batch savings."}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium">
+                <span className="rounded-full bg-success/10 px-2 py-1 text-success">{lang === "bn" ? "এক ক্লিক প্ল্যান" : "1-click plan"}</span>
+                <span className="rounded-full bg-primary/10 px-2 py-1 text-primary">{lang === "bn" ? "ব্যাচ সাশ্রয়" : "Batch savings"}</span>
+                <span className="rounded-full bg-accent/10 px-2 py-1 text-accent">{lang === "bn" ? "ফিনিশিং কস্ট" : "Finishing cost"}</span>
+                <span className="rounded-full bg-warning/10 px-2 py-1 text-warning">{lang === "bn" ? "WhatsApp শেয়ার" : "WhatsApp share"}</span>
+              </div>
+            </div>
+            <ArrowRight className="hidden md:block h-6 w-6 text-primary transition group-hover:translate-x-1" />
+          </div>
+        </Link>
+      </section>
+
+      {/* Legacy quick-entry cards (kept for advanced users) */}
+      <section className="container pt-4 pb-2">
+        <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">
+          {lang === "bn" ? "অ্যাডভান্সড টুল" : "Advanced tools"}
+        </p>
+        <Link
           to="/tray"
-          className="group flex items-center gap-4 rounded-xl border border-accent/40 bg-accent/5 p-4 transition hover:border-accent/70 hover:bg-accent/10"
+          className="group flex items-center gap-4 rounded-xl border border-accent/30 bg-accent/5 p-4 transition hover:border-accent/60 hover:bg-accent/10"
         >
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
             <Inbox className="h-6 w-6" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <h3 className="font-display text-base font-bold">
-                {lang === "bn" ? "সান প্রেস ট্রে — সহজ মোড" : "Sun Press Tray — Easy Mode"}
-              </h3>
-              <span className="rounded-full bg-warning/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">NEW</span>
-            </div>
+            <h3 className="font-display text-base font-bold mb-0.5">
+              {lang === "bn" ? "সান প্রেস ট্রে — সহজ মোড" : "Sun Press Tray — Easy Mode"}
+            </h3>
             <p className="text-xs text-muted-foreground">
               {lang === "bn"
                 ? "প্রোডাক্ট টেনে কাগজে বসান, সাথে সাথে শিট সংখ্যা ও খরচ দেখুন।"
