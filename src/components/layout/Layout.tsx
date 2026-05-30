@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Home, Calculator as CalcIcon, Info, Languages, Scissors, BookOpen, Grid3x3 } from "lucide-react";
+import { Home, Calculator as CalcIcon, Info, Languages, Scissors, BookOpen, Grid3x3, Layers, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,8 @@ function Header() {
     { to: "/calculator", label: t("nav.calculator") },
     { to: "/spine", label: t("nav.spine") },
     { to: "/forma", label: t("nav.forma") },
+    { to: "/combo", label: t("nav.combo") },
+    { to: "/wastage", label: t("nav.wastage") },
     { to: "/about", label: t("nav.about") },
   ];
   return (
@@ -68,11 +70,12 @@ function MobileNav() {
     { to: "/calculator", label: t("nav.calculator"), icon: CalcIcon },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
-    { to: "/about", label: t("nav.about"), icon: Info },
+    { to: "/combo", label: t("nav.combo"), icon: Layers },
+    { to: "/wastage", label: t("nav.wastage"), icon: Sparkles },
   ];
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-xl">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-6">
         {items.map((it) => (
           <NavLink
             key={it.to}
@@ -80,12 +83,12 @@ function MobileNav() {
             end={it.to === "/"}
             className={({ isActive }) =>
               cn(
-                "flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition",
+                "flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition",
                 isActive ? "text-primary" : "text-muted-foreground"
               )
             }
           >
-            <it.icon className="h-5 w-5" />
+            <it.icon className="h-[18px] w-[18px]" />
             {it.label}
           </NavLink>
         ))}
