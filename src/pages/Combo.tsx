@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
-import { Layers, Plus, Trash2, Download, RefreshCw, AlertTriangle, Scissors, Info } from "lucide-react";
+import { Layers, Plus, Trash2, Download, RefreshCw, AlertTriangle, Scissors, Info, Inbox, TrendingDown, Lightbulb, Settings2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT, fromMm } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { calcCombo, JOB_COLORS, type ComboJob, type Stock, type Grain } from "@/lib/combo";
+import { suggestLeftoverFills, compareCost } from "@/lib/combo/suggest";
+import { usePendingTray } from "@/lib/brain/tray";
+import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import UnitToggle from "@/components/UnitToggle";
 import MmInput from "@/components/MmInput";
 import jsPDF from "jspdf";
