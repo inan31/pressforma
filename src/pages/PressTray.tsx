@@ -113,7 +113,8 @@ export default function PressTray() {
   const remainingSlotsBySheet = useMemo<EmptySlot[][]>(() => {
     if (!result) return [];
     if (fillAllocation) return fillAllocation.remainingSlotsBySheet;
-    return Array.from({ length: result.totalSheets }, () => baseEmptySlots.map((slot) => ({ ...slot })));
+    const merged = mergeAdjacentSlots(baseEmptySlots);
+    return Array.from({ length: result.totalSheets }, () => merged.map((slot) => ({ ...slot })));
   }, [result, fillAllocation, baseEmptySlots]);
 
   const fillPlacementsBySheet = fillAllocation?.fillPlacementsBySheet ?? [];
