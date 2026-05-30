@@ -771,65 +771,112 @@ function SheetPreview({
           {stripLeftovers.map((slot, i) => {
             const slotW = slot.w * scale;
             const slotH = slot.h * scale;
+            const slotId = `strip-${i}`;
+            const isSelected = selectedSlot === slotId;
+            const dimText = slotLabel(slot.w, slot.h);
             const showSlotHint = slotW > 58 && slotH > 24;
             return (
-              <g key={`strip-leftover-${i}`}>
+              <g
+                key={`strip-leftover-${i}`}
+                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
+                style={{ cursor: "pointer" }}
+              >
                 <rect
                   x={slot.x * scale}
                   y={slot.y * scale}
                   width={slotW}
                   height={slotH}
                   fill="hsl(var(--muted-foreground))"
-                  fillOpacity={0.08}
+                  fillOpacity={isSelected ? 0.18 : 0.08}
                   stroke="hsl(var(--muted-foreground))"
-                  strokeOpacity={0.45}
+                  strokeOpacity={isSelected ? 0.85 : 0.45}
                   strokeDasharray="6 4"
-                  strokeWidth={1}
-                />
-                {showSlotHint && (
+                  strokeWidth={isSelected ? 1.5 : 1}
+                >
+                  <title>{`${bn ? "খালি স্লট" : "Open slot"} — ${dimText}`}</title>
+                </rect>
+                {(showSlotHint || isSelected) && (
                   <text
                     x={(slot.x + slot.w / 2) * scale}
-                    y={(slot.y + slot.h / 2) * scale}
+                    y={(slot.y + slot.h / 2) * scale - (isSelected ? 4 : 0)}
                     textAnchor="middle"
                     fontSize={10}
                     fill="hsl(var(--muted-foreground))"
                     fontStyle="italic"
+                    style={{ pointerEvents: "none" }}
                   >
                     {bn ? "খালি স্লট" : "Open slot"}
+                  </text>
+                )}
+                {isSelected && (
+                  <text
+                    x={(slot.x + slot.w / 2) * scale}
+                    y={(slot.y + slot.h / 2) * scale + 10}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="hsl(var(--foreground))"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {dimText}
                   </text>
                 )}
               </g>
             );
           })}
 
-          {emptyBandH > 0 && (
-            <g>
-              <rect
-                x={0}
-                y={emptyBandY * scale}
-                width={vw}
-                height={emptyBandH * scale}
-                fill="#94a3b8"
-                fillOpacity={0.05}
-                stroke="#94a3b8"
-                strokeOpacity={0.5}
-                strokeDasharray="6 4"
-                strokeWidth={1}
-              />
-              {showEmptyHint && (
-                <text
-                  x={vw / 2}
-                  y={(emptyBandY + emptyBandH / 2) * scale}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fill="#64748b"
-                  fontStyle="italic"
+          {emptyBandH > 0 && (() => {
+            const bandId = "band";
+            const isSelected = selectedSlot === bandId;
+            const dimText = slotLabel(W, emptyBandH);
+            return (
+              <g
+                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : bandId); }}
+                style={{ cursor: "pointer" }}
+              >
+                <rect
+                  x={0}
+                  y={emptyBandY * scale}
+                  width={vw}
+                  height={emptyBandH * scale}
+                  fill="#94a3b8"
+                  fillOpacity={isSelected ? 0.12 : 0.05}
+                  stroke="#94a3b8"
+                  strokeOpacity={isSelected ? 0.85 : 0.5}
+                  strokeDasharray="6 4"
+                  strokeWidth={isSelected ? 1.5 : 1}
                 >
-                  {bn ? "খালি জায়গা — আরো ঢোকানো যাবে" : "Empty space — add more here"}
-                </text>
-              )}
-            </g>
-          )}
+                  <title>{`${bn ? "খালি জায়গা" : "Empty space"} — ${dimText}`}</title>
+                </rect>
+                {(showEmptyHint || isSelected) && (
+                  <text
+                    x={vw / 2}
+                    y={(emptyBandY + emptyBandH / 2) * scale - (isSelected ? 6 : 0)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="#64748b"
+                    fontStyle="italic"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {bn ? "খালি জায়গা — আরো ঢোকানো যাবে" : "Empty space — add more here"}
+                  </text>
+                )}
+                {isSelected && (
+                  <text
+                    x={vw / 2}
+                    y={(emptyBandY + emptyBandH / 2) * scale + 10}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="hsl(var(--foreground))"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {dimText}
+                  </text>
+                )}
+              </g>
+            );
+          })()}
 
           {currentSheet.placements.map((p, i) => {
             const job = result.perJob.find((pj) => pj.job.id === p.jobId);
