@@ -1,7 +1,7 @@
 import type { ComboJob } from "./index";
 import type { Placement } from "./nesting";
 import type { EmptySlot } from "./slotFit";
-import { countFitInSlots } from "./slotFit";
+import { countFitInSlots, mergeAdjacentSlots } from "./slotFit";
 
 type WorkingSlot = EmptySlot & { slotId: string };
 
