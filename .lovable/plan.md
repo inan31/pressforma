@@ -1,123 +1,91 @@
 
-# Phase 5 — Finishing Cost Calculator
+# পরিষ্কার রিপোর্ট — ৫ ফেজে কী হয়েছে, এবং কেন তুমি কিছুই দেখতে পাওনি
 
-Phase 2-এ user finishing options (lamination, spot UV, foil, binding) সিলেক্ট করতে পারে, কিন্তু এতদিন ওগুলো শুধু instruction-এ text হিসেবে আসত — **cost-এ যোগ হত না**। Phase 5-এ পুরো finishing pipeline real cost-এ রূপান্তর হবে এবং recommended total + per-piece + selling price-এ স্বয়ংক্রিয়ভাবে রিফ্লেক্ট হবে।
+## আগে সত্যি কথা: কেন তুমি পুরনোটাই দেখছ
+
+৫টা ফেজে আমি যা বানিয়েছি সব **`/plan` route-এ**। কিন্তু:
+
+- তুমি এখন আছ **`/brain`**-এ — সেটা আগের পুরনো Brain পেজ, অপরিবর্তিত।
+- `Home.tsx` (হোম পেজ) এখনো লিঙ্ক করে `/calculator`, `/tray`, `/brain`-এ — **`/plan`-এ যাওয়ার কোনো লিঙ্কই নাই**।
+- Header navigation-এও `/plan` যোগ করা হয় নাই।
+- `/brain`, `/combo`, `/calculator`, `/tray` সব আগের মতো চলছে — কোনো redirect/বন্ধ করা হয় নাই।
+
+**সংক্ষেপে:** নতুন unified planner তৈরি আছে, কিন্তু সেটায় ঢোকার দরজাই বানানো হয় নাই। আমার ভুল — এটা Phase 1-এই করা উচিত ছিল। এজন্যই তোমার মনে হচ্ছে "সব আগের মতো"।
 
 ---
 
-## কী যোগ হবে
+## ৫টা ফেজে আসলে কী বানানো হয়েছে (`/plan`-এ গিয়ে দেখলে পাবা)
 
-### ১. Finishing cost engine (`src/lib/plan/finishing.ts`)
+| Phase | কী হয়েছে | ফাইল |
+|-------|----------|------|
+| **1. Data Model** | একটাই `PlanJob` type — Brain/Combo/Tray সবাই এটাই ব্যবহার করবে। Inbox (localStorage) — job save করা যায়। | `src/lib/plan/types.ts`, `inbox.ts` |
+| **2. Quick UI** | ১২টা preset chip (Cash Memo, Visiting Card, Leaflet ইত্যাদি) → ক্লিক করলে smart defaults সহ job তৈরি। Quantity stepper, "বিস্তারিত" expand-এ finishing fields। | `src/pages/Plan.tsx`, `PresetGrid.tsx`, `QuickInput.tsx`, `presets.ts` |
+| **3. Smart Engine** | একটা job select করলে: (a) সবচেয়ে সস্তা plan, (b) ৩টা alternative + price diff, (c) inbox-এর অন্য job-এর সাথে একসাথে ছাপালে কত সাশ্রয় (batch suggestion)। Bilingual step-by-step instruction। | `engine.ts`, `instruction.ts`, `costCombo.ts`, `ResultPreview.tsx` |
+| **4. Job Card** | Visual sheet layout (SVG diagram — কোথায় কয়টা ups বসবে দেখায়), pricing strip (profit %, VAT, rounding), Print/Copy/WhatsApp বাটন, print-CSS। | `JobLayoutDiagram.tsx`, `PricingStrip.tsx`, `JobCardActions.tsx`, `layout.ts`, `pricing.ts` |
+| **5. Finishing Cost** | Lamination, Spot UV, Foil, Binding (stitched/perfect/spiral/cashmemo-book), Packaging, Carrying — সবই itemized হিসাব হয়ে recommended total + per-piece + selling price-এ যোগ হয়। | `finishing.ts` + engine integration |
 
-Pure function — Brain rates + job-এর finishing object + scenario-এর sheet count নিয়ে itemized cost ফেরাবে:
+সব কাজ করছে — কিন্তু `/plan` URL-এ ম্যানুয়ালি গেলে তবেই দেখবা। তুমি `/brain`-এ থাকায় কিছুই দেখোনি।
 
-```ts
-calcFinishingCost(args: {
-  finishing: Finishing;
-  qty: number;
-  sheetsToRun: number;   // recommended.fullSheetsNeeded
-  rates: Rates;
-}): FinishingCost
+---
 
-type FinishingLine = {
-  kind: "lamination" | "spotUV" | "foil" | "binding" | "packaging" | "carrying";
-  bn: string;
-  en: string;
-  cost: number;
-};
+## এখন কী করা দরকার — Phase 6: "Unification" (যেটা আসলে Phase 1 হওয়া উচিত ছিল)
 
-type FinishingCost = {
-  total: number;
-  lines: FinishingLine[];
-};
-```
+তুমি বলেছিলে Brain + Combo + Calculator + Press Tray **একসাথে combine** করতে। আমি engine combine করেছি, কিন্তু **UI entry combine করি নাই**। সেটাই এখন করব:
 
-### ২. Pricing formulas (Bangladesh-realistic defaults)
+### ১. Home page পরিবর্তন (`src/pages/Home.tsx`)
+- বড় primary CTA: **"স্মার্ট জব প্ল্যানার"** → `/plan` (একটাই বাটন, সবচেয়ে দৃশ্যমান)
+- পুরনো ৩টা কার্ড (Brain, Combo/Tray, Calculator) ছোট "advanced tools" section-এ নামিয়ে দাও — যারা manual control চায় তাদের জন্য, কিন্তু default flow `/plan`।
 
-| Item              | Formula                                                                 |
-|-------------------|-------------------------------------------------------------------------|
-| Matte lamination  | `sheets × rates.finishing.laminationMatte` (default ৳2.0/sheet)          |
-| Gloss lamination  | `sheets × rates.finishing.laminationGloss` (default ৳1.5/sheet)          |
-| Spot UV           | `rates.finishing.spotUvSetup + sheets × rates.finishing.spotUv`         |
-| Foil              | `rates.finishing.foilSetup + sheets × rates.finishing.foil`              |
-| Stitched          | flat `bindingRates.stitched` (default ৳200)                              |
-| Perfect           | books × `bindingRates.perfect` (default ৳12/book)                        |
-| Spiral            | books × `bindingRates.spiral` (default ৳15/book)                         |
-| Cash-memo book    | books × `bindingRates.cashmemoBook` (default ৳5/book)                    |
-| Packaging         | `ceil(qty/100) × rates.finishing.packagingPer100` (always added)         |
-| Carrying          | flat `rates.finishing.carrying` (always added; ৳300)                     |
+### ২. Header navigation (`src/components/Header.tsx`)
+- "প্ল্যানার" link সবার বামে, highlighted।
+- Brain/Combo/Tray/Calculator একটা "টুলস" dropdown-এ গুটিয়ে দাও।
 
-Where `books = ceil(qty / max(1, finishing.perBook ?? 50))`.
+### ৩. `/brain`, `/combo`, `/calculator`, `/tray`-তে banner
+- প্রতিটার উপরে একটা ছোট bilingual banner:  
+  *"নতুন: এখন সব একসাথে — স্মার্ট প্ল্যানার চেষ্টা করুন →"* (clickable, যায় `/plan`-এ)।
+- Route গুলো এখনই **মুছব না** — যাতে কেউ bookmark থেকে এলে break না করে। শুধু gently redirect করব।
 
-### ৩. New binding rates in `rates.ts`
+### ৪. Press Tray integration → `/plan`-এ
+- `/plan`-এ inbox-এ ২+ job select করলে নতুন বাটন: **"Press Tray-তে দেখুন"** → selected jobs নিয়ে `/tray`-এ যায়, সেখানে layout করে।
+- এটা Tray-কে Plan-এর সাথে functionally জোড়ে — আলাদা tool না, Plan-এর একটা view।
 
-Add `bindingRates: { stitched, perfect, spiral, cashmemoBook }` to the `FinishingRates` type with the defaults above. `loadRates()` merging logic already handles missing keys → existing user localStorage stays backward-compatible.
+### ৫. Calculator integration
+- `/plan`-এর Job Card-এর pricing strip-এ "Advanced calculator" toggle — খুললে paper-by-paper manual override আসে। মানে Calculator-ও Plan-এর ভিতরে।
 
-### ৪. Engine integration (`src/lib/plan/engine.ts`)
+### ৬. Bottom nav (mobile)
+- ৬টা item-এর একটাকে **"প্ল্যান"** করে দাও, primary highlight সহ।
 
-After cheapest scenario is picked:
-- Compute `finishingCost = calcFinishingCost({ finishing: job.finishing, qty, sheetsToRun: cheapest.fullSheetsNeeded, rates })`
-- Augment `Recommendation`:
-  - `totalCost += finishingCost.total`
-  - `perPiece = totalCost / qty`
-  - Add a new `finishing: FinishingCost` field on `Recommendation`
-- Instruction list gets new step entries appended from `finishingCost.lines` (replaces the current static "finish" placeholder)
-- Alternatives — `diffFromBest` stays correct because finishing cost is same across scenarios that share the same sheet count? **No** — sheet count differs per scenario. So apply finishing to EACH alternative's cost too: `alt.totalCost = scenario.cost.total + calcFinishingCost(...).total`. Done in the same loop.
-- Batch combo cost is unchanged: finishing is per-job, not shared in batch (combo only shares plate/paper/impressions). Separate vs combo savings comparison still apples-to-apples since both sides include their own finishing.
+---
 
-### ৫. UI integration (`ResultPreview.tsx`)
-
-New collapsible "ফিনিশিং খরচ" panel between the Recommended banner and the Diagram/Pricing grid, ONLY rendered when `recommended.finishing.lines.length > 0`:
-
-```text
-┌──────────────────────────────────────────┐
-│ 🎨 ফিনিশিং খরচ                  ৳420    │
-│   • ম্যাট লেমিনেশন (63 শিট)     ৳126    │
-│   • স্পট UV (setup + 63 শিট)    ৳1,658   │
-│   • প্যাকেজিং (10 × 100)         ৳300    │
-│   • ক্যারিয়িং                    ৳300    │
-└──────────────────────────────────────────┘
-```
-
-InstructionList automatically picks up finishing steps (already supports `kind: "finish"` icon).
-
-### ৬. Files
-
-**Create:**
-- `src/lib/plan/finishing.ts` — pure cost calculator + types
+## ফাইল চেঞ্জ সারসংক্ষেপ
 
 **Modify:**
-- `src/lib/brain/rates.ts` — add `bindingRates` to FinishingRates, defaults, merge in `loadRates`
-- `src/lib/plan/engine.ts` — apply finishing to recommended + alternatives, expose on Recommendation
-- `src/lib/plan/instruction.ts` — drop the static finishing placeholder; append from `FinishingCost.lines` instead
-- `src/components/plan/ResultPreview.tsx` — render new finishing breakdown panel
-- `src/components/plan/JobCardActions.tsx` — include "Finishing: ৳X" line in copy/WhatsApp summary
+- `src/pages/Home.tsx` — hero/CTA পুরোপুরি প্ল্যানার-কেন্দ্রিক
+- `src/components/Header.tsx` — nav পুনর্বিন্যাস
+- `src/components/BottomNav.tsx` (যদি থাকে) — Plan primary করো
+- `src/pages/Brain.tsx`, `Calculator.tsx`, `PressTray.tsx` — উপরে redirect banner
+- `src/pages/Plan.tsx` — Press Tray-তে পাঠানোর action যোগ
 
-**Reuse:** Brain rates, PricingStrip (picks up new total automatically), all Phase 3/4 components untouched.
+**Create:**
+- `src/components/plan/PromoteBanner.tsx` — পুরনো পেজে দেখানোর জন্য reusable banner
 
----
-
-## Edge cases
-
-1. **No finishing chosen** — `lines = []`, panel hidden, packaging/carrying still added? → Decision: packaging & carrying are **operational defaults** always applied (matches Bangladesh real shop behavior). Add a `skipOperational` flag to `calcFinishingCost` for testing if needed.
-2. **Cash-memo book with qty=1** — books = 1, charged once.
-3. **Binding without perBook** — default to 50 (already in FinishingFields).
-4. **Spot UV + Foil setup costs** — these are flat one-time fees; with low qty they dominate per-piece (e.g. 100 cards + foil setup ৳2000 = ৳20/pc just for foil setup). That's correct & user-educational; surfaced clearly in breakdown.
-5. **Sheet count uses `fullSheetsNeeded`** (includes wastage) — finishing operators charge per actual sheet handled, including makeready. Realistic.
-6. **Backward compat** — old localStorage rates without `bindingRates` → loadRates merges defaults; no migration script needed.
-7. **Per-piece display** — already governed by memory rule (`৳X.XX / piece`). Just stays correct via existing PricingStrip math.
+**No backend changes, no schema, no migration** — শুধু routing + UI।
 
 ---
 
 ## Acceptance criteria
+1. হোম পেজ open করলে সবচেয়ে বড় বাটন = "স্মার্ট প্ল্যানার", এক ক্লিকে `/plan`।
+2. `/brain`, `/combo`, `/calculator`, `/tray` খুললে উপরে গুরুত্বসহ banner — "নতুন একসাথে চেষ্টা করুন"।
+3. `/plan` Inbox-এ ২+ job থাকলে "Press Tray-তে দেখুন" বাটন আসে।
+4. Mobile bottom nav-এ "প্ল্যান" hightlighted।
+5. কোনো পুরনো route ভাঙবে না — সবই কাজ করবে, কিন্তু Plan promoted।
 
-1. Cash Memo preset (binding=cashmemo-book, perBook=50, qty=1000) → finishing breakdown shows `20 books × ৳5 = ৳100` plus packaging + carrying, and totals fold into recommended cost.
-2. Visiting Card preset (no finishing) → still shows packaging + carrying lines and adds them to total.
-3. Adding Matte lamination via "বিস্তারিত" → instantly increases recommended total by `sheets × ৳2` and per-piece updates.
-4. Spot UV + Foil together → setup fees + per-sheet costs both shown as separate lines.
-5. Alternatives' `diffFromBest` recomputed correctly with finishing applied to each.
-6. WhatsApp/copy summary includes a `► Finishing: ৳X` line when total > 0.
-7. Old jobs in localStorage (saved before Phase 5) still load without crash; finishing defaults to `{ binding: "none", lamination: "none", spotUV: false, foil: false }`.
-8. No regression on `/brain`, `/tray`, `/calculator`, `/combo`.
+---
 
-Phase 6 will add a **multi-job mini-quote** (select 2+ inbox jobs → single combined quotation PDF + WhatsApp). Approve পেলে Phase 5 শুরু করছি।
+**তোমার সিদ্ধান্ত দরকার:**
+
+- (A) উপরের Phase 6 প্ল্যানমতো এগোই — Plan-কে main entry বানাই, পুরনোগুলো advanced tools হিসেবে রাখি।
+- (B) আরো aggressive — `/brain`, `/combo`, `/calculator`, `/tray` সরাসরি `/plan`-এ **redirect** করে দাও, পুরনো UI পুরোপুরি লুকাও।
+- (C) অন্য কিছু — তোমার vision বলো।
+
+Approve পেলে এক টানে বানাব।

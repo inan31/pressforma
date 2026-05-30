@@ -12,6 +12,7 @@ import SnapshotTable, { type SnapshotCol } from "@/components/SnapshotTable";
 import QuotationBreakdown from "@/components/QuotationBreakdown";
 import PendingTray from "@/components/PendingTray";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import PromoteBanner from "@/components/plan/PromoteBanner";
 import Combo from "@/pages/Combo";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { generateScenarios, findCheapest, type BrainJob, type Colors, type Sides } from "@/lib/brain/scenarios";
@@ -112,6 +113,7 @@ function BrainSingle() {
 
   return (
     <div className={cn("container py-6 md:py-10", bn && "font-bn")}>
+      <PromoteBanner />
       {/* Header */}
       <div className="flex items-start justify-between gap-3 mb-6 flex-wrap">
         <div className="flex items-center gap-3">

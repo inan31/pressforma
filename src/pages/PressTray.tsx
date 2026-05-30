@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
 import { cn } from "@/lib/utils";
+import PromoteBanner from "@/components/plan/PromoteBanner";
 
 type PresetFill = {
   preset: Preset;
@@ -317,6 +318,7 @@ export default function PressTray() {
 
   return (
     <div className={cn("min-h-[calc(100dvh-4rem)]", bn && "font-bn")}>
+      <div className="container pt-3"><PromoteBanner /></div>
       {/* Title bar */}
       <div className="border-b border-border bg-surface/40">
         <div className="container py-3 flex items-center justify-between gap-3 flex-wrap">
