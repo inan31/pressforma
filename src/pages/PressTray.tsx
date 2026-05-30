@@ -619,68 +619,78 @@ export default function PressTray() {
           )}
 
           {/* Fill empty space — only when nothing is unfitted */}
-          {result && result.unfitted.length === 0 && fills.length > 0 && (
+          {result && result.unfitted.length === 0 && (fills.length > 0 || noFits.length > 0) && (
             <div className="rounded-lg border border-border bg-surface/40 p-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 {bn ? "খালি জায়গা ভরুন" : "Fill empty space"}
               </h3>
-              <div className="space-y-1.5">
-                {fills.map((f) => {
-                  const name = bn ? f.preset.nameBn : f.preset.nameEn;
-                  const draftQty = Math.max(1, Math.min(f.maxFits, fillDraftQty[f.preset.id] ?? f.suggestedQty));
-                  const maxPerSheet = Math.max(...f.perSheetCapacities, 0);
-                  return (
-                    <div key={f.preset.id} className="rounded-md border border-border bg-background px-2.5 py-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="min-w-0 flex-1 text-left flex items-center gap-1.5">
-                          <span className="text-base shrink-0">{f.preset.emoji}</span>
-                          <span className="truncate">+ {name}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono shrink-0">
-                            {f.preset.pieceW}×{f.preset.pieceH}″
+              {fills.length > 0 && (
+                <div className="space-y-1.5">
+                  {fills.map((f) => {
+                    const name = bn ? f.preset.nameBn : f.preset.nameEn;
+                    const maxPerSheet = Math.max(...f.perSheetCapacities, 0);
+                    return (
+                      <button
+                        key={f.preset.id}
+                        onClick={() => addFillFromPreset(f.preset.id, f.maxFits)}
+                        className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-left hover:border-primary hover:bg-primary/5 transition"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="min-w-0 flex-1 flex items-center gap-1.5">
+                            <span className="text-base shrink-0">{f.preset.emoji}</span>
+                            <span className="truncate font-medium">+ {name}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                              {f.preset.pieceW}×{f.preset.pieceH}″
+                            </span>
                           </span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-sm font-semibold text-foreground">{f.maxFits} {bn ? "টি পর্যন্ত" : "max pcs"}</span>
-                          <span className="block text-[10px] text-muted-foreground font-mono">
-                            {f.sheetsUsed} {bn ? "শিটে" : "sheets"} · {maxPerSheet}/{bn ? "শিট max" : "sheet max"}
+                          <span className="shrink-0 text-right">
+                            <span className="block text-sm font-semibold text-primary">{f.maxFits} {bn ? "টি বসবে" : "fit"}</span>
+                            <span className="block text-[10px] text-muted-foreground font-mono">
+                              {f.sheetsUsed} {bn ? "শিটে" : "sheets"} · {maxPerSheet}/{bn ? "শিট" : "sh"}
+                            </span>
                           </span>
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={f.maxFits}
-                          value={draftQty}
-                          onChange={(e) => setFillDraftQty((prev) => ({
-                            ...prev,
-                            [f.preset.id]: Math.max(1, Math.min(f.maxFits, Number(e.target.value) || 1)),
-                          }))}
-                          className="h-8 w-24 text-center text-sm px-1"
-                        />
-                        <button
-                          onClick={() => addFillFromPreset(f.preset.id, draftQty)}
-                          className="inline-flex items-center justify-center rounded-md border border-primary bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
-                        >
-                          {bn ? "এই পরিমাণ বসান" : "Add this qty"}
-                        </button>
-                      </div>
-                      <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                        {bn
-                          ? `সর্বোচ্চ ${f.maxFits} টি বসতে পারে, কিন্তু আপনি চাইলে কম সংখ্যাও বসাতে পারবেন।`
-                          : `Up to ${f.maxFits} can fit, but you can add a smaller exact quantity.`}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                 {bn
-                  ? `টিপ: বেস কাজের শিট ${result.totalSheets} টা একই থাকবে — নতুন fill product যত শিটে দরকার তত শিটেই বসবে।`
-                  : `Tip: the base jobs keep ${result.totalSheets} sheets — a fill product uses only the sheets it actually needs.`}
+                  ? `টিপ: ক্লিক করলে যোগ হবে। পরে চিপ থেকে পরিমাণ কমালে শুধু সেইটুকুই বসবে — বাকি শিট বদলাবে না।`
+                  : `Tip: click to add. Lower the qty on the chip later and only that many will print — base sheets stay the same.`}
               </p>
+
+              {noFits.length > 0 && (
+                <details className="mt-3 border-t border-border pt-2">
+                  <summary className="text-[11px] font-semibold text-muted-foreground cursor-pointer">
+                    {bn ? `কেন বসছে না (${noFits.length})` : `Doesn't fit (${noFits.length})`}
+                  </summary>
+                  <ul className="mt-1.5 space-y-1">
+                    {noFits.map((nf) => {
+                      const name = bn ? nf.preset.nameBn : nf.preset.nameEn;
+                      const need = `${fmt2(nf.neededW)}×${fmt2(nf.neededH)}″`;
+                      const got = `${fmt2(nf.largestSlotW)}×${fmt2(nf.largestSlotH)}″`;
+                      return (
+                        <li key={nf.preset.id} className="text-[11px] text-muted-foreground leading-snug flex items-start gap-1.5">
+                          <span className="shrink-0">{nf.preset.emoji}</span>
+                          <span>
+                            <span className="font-medium text-foreground">{name}</span>{" "}
+                            <span className="font-mono">{nf.preset.pieceW}×{nf.preset.pieceH}″</span>
+                            {" — "}
+                            {bn
+                              ? `লাগে ${need} জায়গা, সবচেয়ে বড় খালি স্লট মাত্র ${got}`
+                              : `needs ${need}, biggest free slot is only ${got}`}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
             </div>
           )}
+
 
           {compare && jobs.length > 0 && result?.unfitted.length === 0 && (
             <Link to="/quotation"
