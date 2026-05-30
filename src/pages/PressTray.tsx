@@ -306,8 +306,8 @@ export default function PressTray() {
         if (original) reordered.push({ ...original, rotate: vj.rotate });
       }
       // append any base jobs that weren't in the variant (shouldn't normally happen)
-      for (const [id, j] of baseMap) {
-        if (!v.jobs.find((vj) => vj.id === id)) reordered.push(j);
+      for (const [, j] of baseMap) {
+        if (!v.jobs.find((vj) => vj.id === j.id)) reordered.push(j);
       }
       return [...reordered, ...fills];
     });
