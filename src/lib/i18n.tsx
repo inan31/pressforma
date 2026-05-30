@@ -1,0 +1,93 @@
+import * as React from "react";
+
+export type Lang = "en" | "bn";
+
+type Ctx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: string) => string;
+};
+
+const dict: Record<string, { en: string; bn: string }> = {
+  "nav.home": { en: "Home", bn: "হোম" },
+  "nav.calculator": { en: "Calculator", bn: "ক্যালকুলেটর" },
+  "nav.about": { en: "About", bn: "পরিচিতি" },
+  "nav.menu": { en: "Menu", bn: "মেনু" },
+
+  "home.eyebrow": { en: "PressForma · v0.1 — Phase 1", bn: "PressForma · v0.1 — ফেজ ১" },
+  "home.title": { en: "The world's smartest printing cutting calculator.", bn: "বিশ্বের সবচেয়ে স্মার্ট প্রিন্টিং কাটিং ক্যালকুলেটর।" },
+  "home.subtitle": {
+    en: "Built by press operators, for press operators. Pick your product, paper, and machine — get the best imposition layout, sheet count, and wastage instantly. Free. No login.",
+    bn: "প্রেস অপারেটরদের জন্য, প্রেস অপারেটরদের তৈরি। প্রোডাক্ট, কাগজ ও মেশিন বাছো — সেরা ইম্পোজিশন, শিট সংখ্যা ও ওয়েস্টেজ সাথে সাথেই পাবে। ফ্রি। লগইন নেই।",
+  },
+  "home.cta": { en: "Start Calculating", bn: "শুরু করো" },
+  "home.cta2": { en: "How it works", bn: "কিভাবে কাজ করে" },
+
+  "home.feat1.title": { en: "Smart Imposition", bn: "স্মার্ট ইম্পোজিশন" },
+  "home.feat1.body": { en: "Auto-fits the maximum pieces per sheet across both orientations. Gripper, bleed and plate margins respected.", bn: "দুই দিক ঘুরিয়ে সর্বাধিক পিস বসায়। গ্রিপার, ব্লিড, প্লেট মার্জিন সব হিসাব করে।" },
+  "home.feat2.title": { en: "Spine Calculator", bn: "স্পেইন ক্যালকুলেটর" },
+  "home.feat2.body": { en: "Exact book spine width from page count × GSM ÷ 2000. With folding safety margin. (Phase 2)", bn: "পেজ সংখ্যা × GSM ÷ ২০০০ — exact স্পেইন width। সেফটি মার্জিন সহ। (ফেজ ২)" },
+  "home.feat3.title": { en: "Forma Generator", bn: "ফর্মা জেনারেটর" },
+  "home.feat3.body": { en: "4+4 juri pin, 8-page B2B, 8+8 juri, 16-page B2B — auto page-pairing with downloadable forma sheet. (Phase 2)", bn: "৪+৪ জুরি পিন, ৮-পেজ B2B, ৮+৮ জুরি, ১৬-পেজ B2B — page pairing automatic, PDF download। (ফেজ ২)" },
+
+  "home.how1.title": { en: "1 · Tell us the job", bn: "১ · কাজের তথ্য দাও" },
+  "home.how1.body": { en: "Product type, cut size, quantity, paper & machine.", bn: "প্রোডাক্ট, কাট সাইজ, পরিমাণ, কাগজ ও মেশিন।" },
+  "home.how2.title": { en: "2 · We compute", bn: "২ · আমরা হিসাব করি" },
+  "home.how2.body": { en: "Best imposition, plate size, sheets needed, wastage %.", bn: "সেরা ইম্পোজিশন, প্লেট সাইজ, শিট সংখ্যা, ওয়েস্টেজ %।" },
+  "home.how3.title": { en: "3 · Print & share", bn: "৩ · প্রিন্ট ও শেয়ার" },
+  "home.how3.body": { en: "Download visual layout & job card PDF for the press floor.", bn: "Visual layout ও job card PDF download করে প্রেসে দাও।" },
+
+  "calc.title": { en: "Cutting Calculator", bn: "কাটিং ক্যালকুলেটর" },
+  "calc.product": { en: "Product type", bn: "প্রোডাক্ট টাইপ" },
+  "calc.cutSize": { en: "Cut size", bn: "কাট সাইজ" },
+  "calc.qty": { en: "Quantity", bn: "পরিমাণ" },
+  "calc.paper": { en: "Paper", bn: "কাগজ" },
+  "calc.paperType": { en: "Type", bn: "টাইপ" },
+  "calc.gsm": { en: "GSM", bn: "GSM" },
+  "calc.sheet": { en: "Sheet size", bn: "শিট সাইজ" },
+  "calc.machine": { en: "Machine", bn: "মেশিন" },
+  "calc.color": { en: "Color", bn: "কালার" },
+  "calc.gripper": { en: "Gripper", bn: "গ্রিপার" },
+  "calc.bleed": { en: "Bleed", bn: "ব্লিড" },
+  "calc.calc": { en: "Calculate", bn: "হিসাব করো" },
+  "calc.width": { en: "Width", bn: "প্রস্থ" },
+  "calc.height": { en: "Height", bn: "উচ্চতা" },
+  "calc.unit": { en: "Unit", bn: "ইউনিট" },
+  "calc.custom": { en: "Custom", bn: "কাস্টম" },
+
+  "result.piecesPerSheet": { en: "Pieces per sheet", bn: "পিস / শিট" },
+  "result.totalSheets": { en: "Sheets needed", bn: "মোট শিট" },
+  "result.wastage": { en: "Wastage", bn: "ওয়েস্টেজ" },
+  "result.plate": { en: "Plate size", bn: "প্লেট সাইজ" },
+  "result.layout": { en: "Layout", bn: "লে-আউট" },
+  "result.orientation": { en: "Orientation", bn: "ওরিয়েন্টেশন" },
+  "result.portrait": { en: "Portrait", bn: "পোর্ট্রেট" },
+  "result.landscape": { en: "Landscape", bn: "ল্যান্ডস্কেপ" },
+  "result.downloadLayout": { en: "Download Layout PDF", bn: "লে-আউট PDF" },
+  "result.downloadJob": { en: "Download Job Card", bn: "Job Card PDF" },
+  "result.placeholder": { en: "Enter the job details and press Calculate to see the layout.", bn: "কাজের তথ্য দিয়ে \"হিসাব করো\" চাপলে layout দেখাবে।" },
+
+  "footer.tag": { en: "World-class cutting & imposition for printing presses.", bn: "প্রিন্টিং প্রেসের জন্য world-class কাটিং ও ইম্পোজিশন।" },
+  "footer.built": { en: "Built with care, in Bangladesh.", bn: "যত্নে তৈরি, বাংলাদেশে।" },
+};
+
+const I18nContext = React.createContext<Ctx | null>(null);
+
+export function I18nProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = React.useState<Lang>(() => {
+    if (typeof window === "undefined") return "en";
+    return (localStorage.getItem("pf.lang") as Lang) || "en";
+  });
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    if (typeof window !== "undefined") localStorage.setItem("pf.lang", l);
+  };
+  const t = React.useCallback((key: string) => dict[key]?.[lang] ?? key, [lang]);
+  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n() {
+  const ctx = React.useContext(I18nContext);
+  if (!ctx) throw new Error("useI18n must be inside I18nProvider");
+  return ctx;
+}
