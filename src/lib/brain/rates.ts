@@ -1,6 +1,9 @@
 // Default Bangladesh press rates (BDT). User can override in /settings.
 // All sizes in inches for paper sheets (industry standard locally).
 
+import { DEFAULT_PLATE_PRICES, type PlateClassId } from "./plateClasses";
+
+
 export type PaperKey =
   | "offset-80"
   | "art-100"
@@ -46,6 +49,8 @@ export type Rates = {
   // new — Solution360 parity
   finishing: FinishingRates;
   margins: Margins;
+  // BD samity plate-class price list (per plate, BDT) — overrides plate.* bucket when matched
+  platePrices: Record<PlateClassId, number>;
 };
 
 export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
@@ -96,6 +101,7 @@ export const DEFAULT_RATES: Rates = {
   runWastagePct: 0.03,
   finishing: DEFAULT_FINISHING,
   margins: DEFAULT_MARGINS,
+  platePrices: DEFAULT_PLATE_PRICES,
 };
 
 const KEY = "pf.rates";
@@ -114,6 +120,7 @@ export function loadRates(): Rates {
       impression: { ...DEFAULT_RATES.impression, ...(parsed.impression || {}) },
       finishing: { ...DEFAULT_FINISHING, ...(parsed.finishing || {}) },
       margins: { ...DEFAULT_MARGINS, ...(parsed.margins || {}) },
+      platePrices: { ...DEFAULT_PLATE_PRICES, ...(parsed.platePrices || {}) },
     };
   } catch {
     return DEFAULT_RATES;
