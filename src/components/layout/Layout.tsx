@@ -41,7 +41,8 @@ function ThemeToggle() {
 }
 
 function Header() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const bn = lang === "bn";
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/brain", label: bn ? "ব্রেইন" : "Brain", highlight: true },
