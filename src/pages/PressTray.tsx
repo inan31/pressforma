@@ -656,6 +656,60 @@ export default function PressTray() {
             </div>
           )}
 
+          {/* Layout variants — same paper, different arrangements */}
+          {variants.length > 0 && (
+            <div className="rounded-xl border-2 border-accent/40 bg-accent/5 p-3 space-y-2">
+              <h3 className="text-xs font-semibold text-accent uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                {bn ? "বিকল্প সাজানো" : "Other arrangements"}
+                <span className="text-[10px] font-normal text-muted-foreground normal-case">
+                  ({bn ? `${variants.length} টি` : variants.length})
+                </span>
+              </h3>
+              <div className="space-y-1.5">
+                {variants.map((v) => {
+                  const cur = result!;
+                  const sheetDiff = v.result.totalSheets - cur.totalSheets;
+                  const better = sheetDiff < 0 || (sheetDiff === 0 && v.result.utilizationPct > cur.utilizationPct);
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => applyVariant(v)}
+                      className="w-full text-left rounded-md border border-border bg-background hover:border-accent hover:bg-accent/5 transition p-2 flex items-center gap-2.5"
+                    >
+                      <MiniSheetPreview variant={v} />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold truncate">
+                          {bn ? v.labelBn : v.label}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
+                          {v.result.totalSheets} {bn ? "শিট" : "sh"}
+                          {" · "}
+                          {v.result.utilizationPct.toFixed(0)}%
+                          {v.cost > 0 && (
+                            <> {" · "} ৳{Math.round(v.cost).toLocaleString()}</>
+                          )}
+                        </div>
+                      </div>
+                      {better && (
+                        <span className="shrink-0 text-[10px] font-semibold text-success bg-success/10 px-1.5 py-0.5 rounded">
+                          {bn ? "ভাল" : "better"}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                {bn
+                  ? "ক্লিক করলে শিটে সেইভাবে সাজানো হবে — কোনো পণ্য মুছবে না।"
+                  : "Click to apply — products stay, only the order/rotation changes."}
+              </p>
+            </div>
+          )}
+
+
+
           {/* Fill empty space — only when nothing is unfitted */}
           {result && result.unfitted.length === 0 && (fills.length > 0 || noFits.length > 0) && (
             <div className="rounded-lg border border-border bg-surface/40 p-3">
