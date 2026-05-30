@@ -96,8 +96,13 @@ function Footer() {
   return (
     <footer className="border-t border-border/60 py-8 mt-16 mb-16 md:mb-0">
       <div className="container flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
-        <p>{t("footer.tag")}</p>
-        <p className="font-mono text-xs">© {new Date().getFullYear()} · {t("footer.built")}</p>
+        <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4">
+          <p>{t("footer.tag")}</p>
+          <a href="tel:+8801349241386" className="font-mono text-xs text-primary hover:underline">
+            +8801349241386
+          </a>
+        </div>
+        <p className="font-mono text-xs">© {new Date().getFullYear()} PressForma · {t("footer.built")}</p>
       </div>
     </footer>
   );
