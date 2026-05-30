@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 import { UnitProvider } from "@/lib/useUnit";
-import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
 import Home from "@/pages/Home";
 import Calculator from "@/pages/Calculator";
