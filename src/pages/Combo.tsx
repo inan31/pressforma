@@ -34,6 +34,8 @@ export default function Combo() {
   const { lang } = useI18n();
   const bn = lang === "bn";
 
+  const { unit } = useUnit();
+  const uShort = UNIT_LABEL_SHORT[unit];
   const [sheetW, setSheetW] = useState(584.2);
   const [sheetH, setSheetH] = useState(914.4);
   const [gripper, setGripper] = useState(10);
@@ -153,13 +155,16 @@ export default function Combo() {
             </p>
           </div>
         </div>
-        <button
-          onClick={reset}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          {bn ? "রিসেট" : "Reset"}
-        </button>
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          <button
+            onClick={reset}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {bn ? "রিসেট" : "Reset"}
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[440px_1fr] gap-6">
@@ -170,14 +175,14 @@ export default function Combo() {
               {bn ? "শিট" : "Sheet"}
             </p>
             <div className="grid grid-cols-3 gap-2">
-              <Field label={bn ? "প্রস্থ" : "Width"} hint="mm">
-                <input type="number" className={inputCls} value={sheetW} onChange={(e) => setSheetW(+e.target.value)} />
+              <Field label={bn ? "প্রস্থ" : "Width"} hint={uShort}>
+                <MmInput valueMm={sheetW} onChangeMm={setSheetW} />
               </Field>
-              <Field label={bn ? "উচ্চতা" : "Height"} hint="mm">
-                <input type="number" className={inputCls} value={sheetH} onChange={(e) => setSheetH(+e.target.value)} />
+              <Field label={bn ? "উচ্চতা" : "Height"} hint={uShort}>
+                <MmInput valueMm={sheetH} onChangeMm={setSheetH} />
               </Field>
-              <Field label={bn ? "গ্রিপার" : "Gripper"} hint="mm">
-                <input type="number" className={inputCls} value={gripper} onChange={(e) => setGripper(+e.target.value)} />
+              <Field label={bn ? "গ্রিপার" : "Gripper"} hint={uShort}>
+                <MmInput valueMm={gripper} onChangeMm={setGripper} />
               </Field>
             </div>
           </div>
@@ -214,17 +219,17 @@ export default function Combo() {
                     </button>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
-                    <Field label={bn ? "প্রস্থ" : "W"}>
-                      <input type="number" className={inputCls} value={j.pieceW} onChange={(e) => updateJob(j.id, { pieceW: +e.target.value })} />
+                    <Field label={bn ? `প্রস্থ (${uShort})` : `W (${uShort})`}>
+                      <MmInput valueMm={j.pieceW} onChangeMm={(v) => updateJob(j.id, { pieceW: v })} />
                     </Field>
-                    <Field label={bn ? "উচ্চতা" : "H"}>
-                      <input type="number" className={inputCls} value={j.pieceH} onChange={(e) => updateJob(j.id, { pieceH: +e.target.value })} />
+                    <Field label={bn ? `উচ্চতা (${uShort})` : `H (${uShort})`}>
+                      <MmInput valueMm={j.pieceH} onChangeMm={(v) => updateJob(j.id, { pieceH: v })} />
                     </Field>
                     <Field label={bn ? "পরিমাণ" : "Qty"}>
                       <input type="number" className={inputCls} value={j.qty} onChange={(e) => updateJob(j.id, { qty: +e.target.value })} />
                     </Field>
-                    <Field label={bn ? "ব্লিড" : "Bleed"}>
-                      <input type="number" className={inputCls} value={j.bleed} onChange={(e) => updateJob(j.id, { bleed: +e.target.value })} />
+                    <Field label={bn ? `ব্লিড (${uShort})` : `Bleed (${uShort})`}>
+                      <MmInput valueMm={j.bleed} onChangeMm={(v) => updateJob(j.id, { bleed: v })} />
                     </Field>
                   </div>
                   <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
