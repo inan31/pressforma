@@ -16,8 +16,8 @@ import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { buildAdvice } from "@/lib/combo/advisor";
 import { usePresets, usePapers, type Paper } from "@/lib/tray/storage";
 import type { Preset } from "@/lib/combo/presets";
-import { computeEmptySlots, countFitInSlots, type EmptySlot } from "@/lib/combo/slotFit";
-import { allocateFillJobs, measureFillCapacity, type FillJobAllocation } from "@/lib/combo/fillAllocation";
+import { computeEmptySlots, type EmptySlot } from "@/lib/combo/slotFit";
+import { allocateFillJobs, measureFillCapacity } from "@/lib/combo/fillAllocation";
 import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import { EditPapersDialog } from "@/components/tray/EditPapersDialog";
@@ -204,8 +204,6 @@ export default function PressTray() {
   const removeJob = (id: string) => setJobs((prev) => prev.filter((j) => j.id !== id));
   const setQty = (id: string, qty: number) =>
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: Math.max(1, qty) } : j)));
-  const addFillQty = (id: string, extraQty: number) =>
-    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: j.qty + extraQty } : j)));
 
   function addFillFromPreset(presetId: string, qty: number) {
     const p = presets.find((x) => x.id === presetId);
@@ -213,10 +211,10 @@ export default function PressTray() {
     setJobs((prev) => {
       const presetName = bn ? p.nameBn : p.nameEn;
       const existing = prev.find(
-        (j) => j.pieceW === p.pieceW && j.pieceH === p.pieceH && j.name === presetName
+        (j) => j.fillMode === "partial" && j.sourcePresetId === p.id
       );
       if (existing) {
-        return prev.map((j) => (j.id === existing.id ? { ...j, qty: j.qty + qty } : j));
+        return prev.map((j) => (j.id === existing.id ? { ...j, qty } : j));
       }
       return [
         ...prev,
@@ -229,6 +227,8 @@ export default function PressTray() {
           bleed: 0.125,
           rotate: true,
           grain: "free",
+          fillMode: "partial",
+          sourcePresetId: p.id,
           color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
         },
       ];
