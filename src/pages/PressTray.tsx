@@ -1015,64 +1015,76 @@ function SheetPreview({
           <rect x={0} y={0} width={vw} height={gripper * scale} fill="#fef3c7" stroke="#f59e0b" strokeWidth={0.5} />
           <text x={vw / 2} y={Math.max(8, gripper * scale * 0.7)} textAnchor="middle" fontSize={9} fill="#92400e">gripper</text>
 
-          {visibleSlots.map((slot, i) => {
-            const slotW = slot.w * scale;
-            const slotH = slot.h * scale;
-            const slotId = `${slot.kind}-${i}`;
-            const isSelected = selectedSlot === slotId;
-            const dimText = slotLabel(slot.w, slot.h);
-            const showSlotHint = slotW > 58 && slotH > 24;
-            return (
-              <g
-                key={`remaining-slot-${i}`}
-                onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
-                style={{ cursor: "pointer" }}
-              >
-                <rect
-                  x={slot.x * scale}
-                  y={slot.y * scale}
-                  width={slotW}
-                  height={slotH}
-                  fill="hsl(var(--muted-foreground))"
-                  fillOpacity={isSelected ? 0.18 : 0.08}
-                  stroke="hsl(var(--muted-foreground))"
-                  strokeOpacity={isSelected ? 0.85 : 0.45}
-                  strokeDasharray="6 4"
-                  strokeWidth={isSelected ? 1.5 : 1}
-                >
-                  <title>{`${slot.kind === "band" ? (bn ? "খালি জায়গা" : "Empty space") : (bn ? "খালি স্লট" : "Open slot")} — ${dimText}`}</title>
-                </rect>
-                {(showSlotHint || isSelected) && (
-                  <text
-                    x={(slot.x + slot.w / 2) * scale}
-                    y={(slot.y + slot.h / 2) * scale - (isSelected ? 4 : 0)}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fill="hsl(var(--muted-foreground))"
-                    fontStyle="italic"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {slot.kind === "band"
-                      ? (bn ? "খালি জায়গা" : "Empty space")
-                      : (bn ? "খালি স্লট" : "Open slot")}
-                  </text>
-                )}
-                {isSelected && (
-                  <text
-                    x={(slot.x + slot.w / 2) * scale}
-                    y={(slot.y + slot.h / 2) * scale + 10}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fontWeight={600}
-                    fill="hsl(var(--foreground))"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {dimText}
-                  </text>
-                )}
-              </g>
+          {(() => {
+            const largestIdx = visibleSlots.reduce(
+              (bi, s, i) => (s.w * s.h > visibleSlots[bi].w * visibleSlots[bi].h ? i : bi),
+              0
             );
-          })}
+            return visibleSlots.map((slot, i) => {
+              const slotW = slot.w * scale;
+              const slotH = slot.h * scale;
+              const slotId = `${slot.kind}-${i}`;
+              const isSelected = selectedSlot === slotId;
+              const dimText = slotLabel(slot.w, slot.h);
+              const isLargest = i === largestIdx && visibleSlots.length > 0 && slot.w * slot.h > 4;
+              const showDim = slotW > 70 && slotH > 22;
+              const showKindLabel = slotW > 90 && slotH > 44;
+              return (
+                <g
+                  key={`remaining-slot-${i}`}
+                  onClick={(e) => { e.stopPropagation(); setSelectedSlot(isSelected ? null : slotId); }}
+                  style={{ cursor: "pointer" }}
+                >
+                  <rect
+                    x={slot.x * scale}
+                    y={slot.y * scale}
+                    width={slotW}
+                    height={slotH}
+                    fill={isLargest ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))"}
+                    fillOpacity={isSelected ? 0.22 : isLargest ? 0.14 : 0.08}
+                    stroke={isLargest ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))"}
+                    strokeOpacity={isSelected ? 0.9 : isLargest ? 0.75 : 0.45}
+                    strokeDasharray="6 4"
+                    strokeWidth={isSelected || isLargest ? 1.5 : 1}
+                    className={isLargest ? "animate-pulse" : undefined}
+                  >
+                    <title>
+                      {`${slot.kind === "band" ? (bn ? "খালি জায়গা" : "Empty space") : (bn ? "খালি স্লট" : "Open slot")} — ${dimText}${isLargest ? (bn ? " (সবচেয়ে বড়)" : " (largest)") : ""}`}
+                    </title>
+                  </rect>
+                  {showKindLabel && (
+                    <text
+                      x={(slot.x + slot.w / 2) * scale}
+                      y={(slot.y + slot.h / 2) * scale - 6}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fill="hsl(var(--muted-foreground))"
+                      fontStyle="italic"
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {slot.kind === "band"
+                        ? (bn ? "খালি জায়গা" : "Empty space")
+                        : (bn ? "খালি স্লট" : "Open slot")}
+                    </text>
+                  )}
+                  {showDim && (
+                    <text
+                      x={(slot.x + slot.w / 2) * scale}
+                      y={(slot.y + slot.h / 2) * scale + (showKindLabel ? 8 : 4)}
+                      textAnchor="middle"
+                      fontSize={11}
+                      fontWeight={600}
+                      fill={isLargest ? "hsl(var(--accent))" : "hsl(var(--foreground))"}
+                      style={{ pointerEvents: "none" }}
+                    >
+                      {dimText}
+                    </text>
+                  )}
+                </g>
+              );
+            });
+          })()}
+
           {mergedPlacements.map((p, i) => {
             const job = result.perJob.find((pj) => pj.job.id === p.jobId);
             const fillJob = fillJobMap.get(p.jobId);
