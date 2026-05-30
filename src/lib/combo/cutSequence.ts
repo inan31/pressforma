@@ -1,14 +1,15 @@
-// Extract a guillotine cut list from a packed sheet.
-// Approach: collect all unique X and Y edges (plus sheet borders),
-// then output them as horizontal/vertical cuts.
+// Strip-aware cut sequence — emits cuts in the exact order a guillotine
+// operator should make them: strip cuts (horizontal) first, then per-strip
+// column cuts (vertical), then per-column stack cuts (horizontal).
 
-import type { Placement } from "./nesting";
+import type { Strip } from "./guillotine";
 
 export type CutLine = {
   axis: "vertical" | "horizontal";
-  position: number; // mm from origin
+  position: number; // mm from origin (sheet top-left)
   length: number; // mm
-  step: number; // 1-indexed sequence
+  step: number; // 1-indexed
+  label?: string;
 };
 
 export type CutSequence = {
@@ -17,52 +18,85 @@ export type CutSequence = {
   horizontalCount: number;
 };
 
-const EPS = 0.5; // mm — merge cuts within 0.5mm
-
-function dedupe(values: number[]): number[] {
-  const sorted = [...values].sort((a, b) => a - b);
-  const out: number[] = [];
-  for (const v of sorted) {
-    if (out.length === 0 || Math.abs(v - out[out.length - 1]) > EPS) out.push(v);
-  }
-  return out;
-}
-
-export function extractCutSequence(
-  placements: Placement[],
+export function buildCutSequence(
+  strips: Strip[],
   sheetW: number,
   sheetH: number,
   gripper: number
 ): CutSequence {
-  if (placements.length === 0)
-    return { cuts: [], verticalCount: 0, horizontalCount: 0 };
-
-  const xEdges: number[] = [0, sheetW];
-  const yEdges: number[] = [gripper, sheetH];
-  for (const p of placements) {
-    xEdges.push(p.x, p.x + p.w);
-    yEdges.push(p.y, p.y + p.h);
-  }
-  const xs = dedupe(xEdges);
-  const ys = dedupe(yEdges);
-
   const cuts: CutLine[] = [];
   let step = 1;
-  // First: horizontal cuts (typically done first on a guillotine — head cuts to strips)
-  // Skip the very top (gripper edge if = 0) and very bottom (sheetH)
-  for (const y of ys) {
-    if (Math.abs(y - 0) < EPS || Math.abs(y - sheetH) < EPS) continue;
-    cuts.push({ axis: "horizontal", position: y, length: sheetW, step: step++ });
+
+  // 1) Horizontal cuts to separate strips (skip top edge if it equals gripper end)
+  for (let i = 0; i < strips.length; i++) {
+    const s = strips[i];
+    const bottomY = s.y + s.h;
+    // Only cut if there's something below (next strip OR usable area continues)
+    if (i < strips.length - 1 || bottomY < sheetH - 0.5) {
+      cuts.push({
+        axis: "horizontal",
+        position: bottomY,
+        length: sheetW,
+        step: step++,
+        label: `Strip ${i + 1} ↓`,
+      });
+    }
   }
-  // Then vertical cuts on the resulting strips
-  for (const x of xs) {
-    if (Math.abs(x - 0) < EPS || Math.abs(x - sheetW) < EPS) continue;
-    cuts.push({ axis: "vertical", position: x, length: sheetH, step: step++ });
+  // Also cut the gripper edge off the top if gripper > 0
+  if (gripper > 0.5) {
+    cuts.unshift({
+      axis: "horizontal",
+      position: gripper,
+      length: sheetW,
+      step: 0, // re-numbered below
+      label: "Gripper edge",
+    });
   }
+
+  // 2) Per-strip vertical column cuts
+  for (let i = 0; i < strips.length; i++) {
+    const s = strips[i];
+    // running cumulative x after each column (skip first start and final right edge)
+    let cumX = 0;
+    for (let c = 0; c < s.cols.length; c++) {
+      cumX += s.cols[c].w;
+      if (c < s.cols.length - 1 || cumX < sheetW - 0.5) {
+        cuts.push({
+          axis: "vertical",
+          position: cumX,
+          length: s.h,
+          step: step++,
+          label: `Strip ${i + 1} col ${c + 1} ↓`,
+        });
+      }
+    }
+  }
+
+  // 3) Per-column intra-stack horizontal cuts (only where rows > 1)
+  for (let i = 0; i < strips.length; i++) {
+    const s = strips[i];
+    for (let c = 0; c < s.cols.length; c++) {
+      const col = s.cols[c];
+      if (col.rows > 1) {
+        for (let r = 1; r < col.rows; r++) {
+          cuts.push({
+            axis: "horizontal",
+            position: s.y + r * col.pieceH,
+            length: col.w,
+            step: step++,
+            label: `Strip ${i + 1} col ${c + 1} row ${r}`,
+          });
+        }
+      }
+    }
+  }
+
+  // Re-number steps cleanly
+  cuts.forEach((c, idx) => (c.step = idx + 1));
 
   return {
     cuts,
-    horizontalCount: cuts.filter((c) => c.axis === "horizontal").length,
     verticalCount: cuts.filter((c) => c.axis === "vertical").length,
+    horizontalCount: cuts.filter((c) => c.axis === "horizontal").length,
   };
 }
