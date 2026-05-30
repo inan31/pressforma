@@ -742,6 +742,18 @@ function SheetPreview({
   const [sheetIdx, setSheetIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const pinchRef = useRef<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [containerW, setContainerW] = useState(560);
+
+  useEffect(() => {
+    if (!scrollRef.current) return;
+    const el = scrollRef.current;
+    const measure = () => setContainerW(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const fmt = (v: number) => (Math.round(v * 100) / 100).toString();
   const slotLabel = (w: number, h: number) =>
@@ -773,8 +785,12 @@ function SheetPreview({
   const visibleSlots = remainingSlotsBySheet[sheetIdx] ?? [];
   const W = currentSheet.stockW || result.chosenStock.w;
   const H = currentSheet.stockH || result.chosenStock.h;
-  const maxH = 420, maxW = 600;
-  const baseScale = Math.min(maxW / W, maxH / H);
+  // Responsive: fit fully inside the actual scroll container (minus its padding),
+  // so left/right edges never crop. Zoom only enlarges past base-fit.
+  const PAD = 24; // matches p-3 on the scroll container
+  const availW = Math.max(160, containerW - PAD);
+  const maxH = 460;
+  const baseScale = Math.min(availW / W, maxH / H);
   const scale = baseScale * zoom;
   const vw = W * scale, vh = H * scale;
 
