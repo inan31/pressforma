@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home, Calculator as CalcIcon, Info, Languages, Scissors,
   BookOpen, Grid3x3, Layers, Sparkles, Wallet, FileText, MoreHorizontal,
-  Sun, Moon, Brain as BrainIcon,
+  Sun, Moon, Brain as BrainIcon, Inbox,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -44,9 +44,12 @@ function Header() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const nav = [
-    { to: "/", label: bn ? "হোম" : "Home" },
+    { to: "/", label: t("nav.home") },
+    { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray", badge: "NEW" },
+    { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo" },
+    { to: "/calculator", label: t("nav.calculator") },
+    { to: "/cost", label: t("nav.cost") },
     { to: "/quotation", label: t("nav.quote") },
-    { to: "/settings", label: bn ? "সেটিংস" : "Settings" },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -74,6 +77,11 @@ function Header() {
               }
             >
               {n.label}
+              {n.badge && (
+                <span className="rounded-full bg-warning/20 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-warning">
+                  {n.badge}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -91,10 +99,12 @@ function MoreDrawer() {
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const items = [
-    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: BrainIcon },
+    { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray", icon: Inbox },
+    { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo", icon: BrainIcon },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
     { to: "/wastage", label: t("nav.wastage"), icon: Sparkles },
+    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: Layers },
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
   return (
@@ -139,8 +149,9 @@ function MobileNav() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const items = [
-    { to: "/", label: bn ? "হোম" : "Home", icon: Home },
-    { to: "/cost", label: t("nav.cost"), icon: Wallet },
+    { to: "/", label: t("nav.home"), icon: Home },
+    { to: "/calculator", label: t("nav.calculator"), icon: CalcIcon },
+    { to: "/brain", label: bn ? "ব্রেইন" : "Brain", icon: BrainIcon },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];
   return (

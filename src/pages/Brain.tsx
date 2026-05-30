@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Brain as BrainIcon, Settings as SettingsIcon, Save, Lightbulb, TrendingDown, Sparkles } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Brain as BrainIcon, Settings as SettingsIcon, Save, Lightbulb, TrendingDown, Sparkles, Layers } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
@@ -12,6 +12,7 @@ import SnapshotTable, { type SnapshotCol } from "@/components/SnapshotTable";
 import QuotationBreakdown from "@/components/QuotationBreakdown";
 import PendingTray from "@/components/PendingTray";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import Combo from "@/pages/Combo";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { generateScenarios, findCheapest, type BrainJob, type Colors, type Sides } from "@/lib/brain/scenarios";
 import { usePendingTray, findBatchMatches } from "@/lib/brain/tray";
@@ -43,7 +44,7 @@ function loadLastJob(): BrainJob {
   };
 }
 
-export default function Brain() {
+function BrainSingle() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const { unit } = useUnit();
@@ -359,6 +360,48 @@ export default function Brain() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+export default function BrainComboPage() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const loc = useLocation();
+  const navigate = useNavigate();
+  const initialTab = loc.pathname === "/combo" ? "combo" : "brain";
+  const [tab, setTab] = useState<string>(initialTab);
+
+  useEffect(() => {
+    setTab(loc.pathname === "/combo" ? "combo" : "brain");
+  }, [loc.pathname]);
+
+  const onTabChange = (v: string) => {
+    setTab(v);
+    const target = v === "combo" ? "/combo" : "/brain";
+    if (loc.pathname !== target) navigate(target, { replace: true });
+  };
+
+  return (
+    <div className={cn("container pt-5 md:pt-8", bn && "font-bn")}>
+      <Tabs value={tab} onValueChange={onTabChange}>
+        <TabsList className="grid grid-cols-2 w-full max-w-lg mx-auto">
+          <TabsTrigger value="brain" className="gap-1.5">
+            <BrainIcon className="h-4 w-4" />
+            {bn ? "ব্রেইন — একক জব" : "Brain — Single Job"}
+          </TabsTrigger>
+          <TabsTrigger value="combo" className="gap-1.5">
+            <Layers className="h-4 w-4" />
+            {bn ? "কম্বো — মাল্টি জব" : "Combo — Multi Job"}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="brain" className="mt-2">
+          <BrainSingle />
+        </TabsContent>
+        <TabsContent value="combo" className="mt-2">
+          <Combo />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

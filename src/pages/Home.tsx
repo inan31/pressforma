@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText, Brain as BrainIcon, TrendingDown } from "lucide-react";
+import { ArrowRight, Layers, Ruler, FileText, Sparkles, Boxes, Wallet, ReceiptText, Brain as BrainIcon, TrendingDown, Inbox } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 export default function Home() {
@@ -35,6 +35,32 @@ export default function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Press Tray — simple drag & drop entry */}
+      <section className="container pt-8 pb-2">
+        <Link
+          to="/tray"
+          className="group flex items-center gap-4 rounded-xl border border-accent/40 bg-accent/5 p-4 transition hover:border-accent/70 hover:bg-accent/10"
+        >
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
+            <Inbox className="h-6 w-6" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <h3 className="font-display text-base font-bold">
+                {lang === "bn" ? "সান প্রেস ট্রে — সহজ মোড" : "Sun Press Tray — Easy Mode"}
+              </h3>
+              <span className="rounded-full bg-warning/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">NEW</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {lang === "bn"
+                ? "প্রোডাক্ট টেনে কাগজে বসান, সাথে সাথে শিট সংখ্যা ও খরচ দেখুন।"
+                : "Drag products onto a sheet, see sheet count & cost instantly."}
+            </p>
+          </div>
+          <ArrowRight className="h-5 w-5 text-accent transition group-hover:translate-x-1" />
+        </Link>
       </section>
 
       {/* Press Brain — flagship feature */}
