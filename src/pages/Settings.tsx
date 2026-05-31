@@ -244,7 +244,9 @@ export default function Settings() {
             ))}
           </div>
         </div>
+          </TabsContent>
 
+          <TabsContent value="press" className="space-y-5 mt-5">
         {/* Press Tier Rates — fully editable */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <SectionHeader
@@ -348,7 +350,9 @@ export default function Settings() {
             </table>
           </div>
         </div>
+          </TabsContent>
 
+          <TabsContent value="catalog" className="space-y-5 mt-5">
         {/* BD Plate Class — fully editable */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <SectionHeader
@@ -523,7 +527,9 @@ export default function Settings() {
             ))}
           </div>
         </div>
+          </TabsContent>
 
+          <TabsContent value="finish" className="space-y-5 mt-5">
         {/* Impression */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
@@ -598,7 +604,83 @@ export default function Settings() {
               <input type="number" step="0.5" className={cn(inputCls, "mt-1")} value={rates.margins.defaultVatPct} onChange={(e) => update({ margins: { ...rates.margins, defaultVatPct: +e.target.value || 0 } })} />
             </label>
           </div>
-        </div>
+          </TabsContent>
+
+          <TabsContent value="presets" className="space-y-5 mt-5">
+            <div className="rounded-xl border border-border bg-surface/60 p-4">
+              <SectionHeader
+                title={bn ? "প্রোডাক্ট প্রিসেট (Smart Advisor / Calculator)" : "Product Presets (Smart Advisor / Calculator)"}
+                subtitle={bn ? "প্রতিটি প্রোডাক্টের নাম, ইমোজি, সাইজ-ভ্যারিয়েন্ট, ডিফল্ট কোয়ান্টিটি ও কাগজ এডিট করো।" : "Edit product name, emoji, size variants, default qty and paper for each preset."}
+                onReset={resetPresetsLocal}
+                onAdd={addPreset}
+              />
+              <div className="space-y-3">
+                {presets.map((p, pi) => (
+                  <div key={p.id} className="rounded-lg border border-border/60 bg-background/40 p-3">
+                    <div className="flex items-start gap-2 mb-2">
+                      <input className={cn(cellInput, "w-12 text-center text-lg")} value={p.emoji} onChange={(e) => updatePreset(pi, { emoji: e.target.value })} />
+                      <div className="flex-1 grid grid-cols-2 gap-2">
+                        <input className={cellInput} value={p.nameBn} onChange={(e) => updatePreset(pi, { nameBn: e.target.value })} placeholder={bn ? "বাংলা নাম" : "Bangla name"} />
+                        <input className={cellInput} value={p.nameEn} onChange={(e) => updatePreset(pi, { nameEn: e.target.value })} placeholder="English name" />
+                      </div>
+                      <RowDelete onClick={() => deletePreset(pi)} />
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-2">
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "ডিফল্ট কোয়ান্টিটি" : "Default Qty"}</span>
+                        <input type="number" className={cn(cellInput, "mt-0.5 w-full")} value={p.defaultQty} onChange={(e) => updatePreset(pi, { defaultQty: +e.target.value || 0 })} />
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "কাগজ" : "Paper"}</span>
+                        <select className={cn(cellInput, "mt-0.5 w-full")} value={p.paper} onChange={(e) => updatePreset(pi, { paper: e.target.value as PaperKey })}>
+                          {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
+                            <option key={k} value={k}>{bn ? PAPER_LABEL[k].bn : PAPER_LABEL[k].en}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "কালার" : "Colors"}</span>
+                        <select className={cn(cellInput, "mt-0.5 w-full")} value={p.colors} onChange={(e) => updatePreset(pi, { colors: e.target.value as AdvisorPreset["colors"] })}>
+                          {(["1/0","1/1","2/0","2/2","4/0","4/1","4/2","4/4"] as const).map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "সাইড" : "Sides"}</span>
+                        <select className={cn(cellInput, "mt-0.5 w-full")} value={p.sides} onChange={(e) => updatePreset(pi, { sides: e.target.value as AdvisorPreset["sides"] })}>
+                          <option value="single">{bn ? "একপাশ" : "single"}</option>
+                          <option value="both">{bn ? "দুইপাশ" : "both"}</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">{bn ? "সাইজ ভ্যারিয়েন্ট" : "Size Variants"}</span>
+                        <button onClick={() => addVariant(pi)} className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline">
+                          <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
+                        </button>
+                      </div>
+                      <div className="space-y-1">
+                        {p.variants.map((v, vi) => (
+                          <div key={v.id} className="flex items-center gap-1.5">
+                            <input className={cn(cellInput, "flex-1")} value={v.label} onChange={(e) => updateVariant(pi, vi, { label: e.target.value })} placeholder={bn ? "লেবেল" : "label"} />
+                            <input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={v.wIn} onChange={(e) => updateVariant(pi, vi, { wIn: +e.target.value || 0 })} />
+                            <span className="text-xs text-muted-foreground">×</span>
+                            <input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={v.hIn} onChange={(e) => updateVariant(pi, vi, { hIn: +e.target.value || 0 })} />
+                            <button onClick={() => deleteVariant(pi, vi)} className="text-muted-foreground hover:text-destructive">
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
 
         <div className="flex items-center gap-3 sticky bottom-3 z-10 bg-background/95 backdrop-blur border border-border rounded-lg p-3 shadow-lg">
           <button onClick={save} className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95 transition">
