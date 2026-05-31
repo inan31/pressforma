@@ -604,6 +604,7 @@ export default function Settings() {
               <input type="number" step="0.5" className={cn(inputCls, "mt-1")} value={rates.margins.defaultVatPct} onChange={(e) => update({ margins: { ...rates.margins, defaultVatPct: +e.target.value || 0 } })} />
             </label>
           </div>
+        </div>
           </TabsContent>
 
           <TabsContent value="presets" className="space-y-5 mt-5">
