@@ -152,7 +152,7 @@ export default function Calculator() {
   const downloadJobCardPDF = () => {
     if (!result) return;
     const product = PRODUCTS.find((p) => p.id === form.productId)!;
-    const machine = MACHINES.find((m) => m.id === form.machineId)!;
+    const machine = MACHINES.find((m) => m.id === form.machineId) ?? MACHINES[0];
     const paper = PAPER_TYPES.find((p) => p.id === form.paperTypeId)!;
     const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
     commonHeader(doc, "Job Card");
