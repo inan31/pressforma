@@ -23,11 +23,11 @@ export default function Home() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                to="/plan"
+                to="/advisor"
                 className="group inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.6)] hover:shadow-[0_12px_40px_-8px_hsl(var(--primary)/0.8)] transition"
               >
                 <Sparkles className="h-4 w-4" />
-                {lang === "bn" ? "স্মার্ট প্ল্যানার চালু করুন" : "Launch Smart Planner"}
+                {lang === "bn" ? "স্মার্ট অ্যাডভাইজার চালু করুন" : "Launch Smart Advisor"}
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
               <Link

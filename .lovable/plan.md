@@ -1,104 +1,169 @@
-## লক্ষ্য
 
-নতুন একটা **"কাগজ কাটিং" (Paper Cutting / Sheet Splitter)** সিস্টেম — user যে কোনো paper sheet size দিবে, algorithm সেটা **২, ৩, ৪, ৫, ৬, ৮, ১২, ১৬...** ভাগে কাটার সব practical option বের করে **ছবি (SVG diagram) সহ** দেখাবে; ঠিক যেমন user-এর আঁকা whiteboard ও Illustrator screenshots-এ আছে।
+# Smart Press Advisor (একক ইনপুট → সম্পূর্ণ প্ল্যান)
 
-## কী থাকবে
+লক্ষ্য: কাস্টমার শুধু **প্রোডাক্ট + সাইজ + কোয়ান্টিটি** (+ paper family) দিবে। সিস্টেম **Settings এ আগে থেকেই দেওয়া** সব ডেটা (paper catalog, sheet sizes, press tiers, plate classes, machines, rates) ব্যবহার করে এক ক্লিকে **best end-to-end plan** + **2–3 alternatives** বের করবে।
 
-### A. Input panel (mobile-first)
-- শিট W × H (inch) — সরাসরি input + Settings-এর custom sheet list থেকে quick-pick (23×36 / 22×28 / 20×30 ইত্যাদি)
-- **Bleed/trim** (default 0″) — প্রতিটা cut-এ ছুরির trim বাদ যাবে কিনা
-- **Target pieces** — "auto (সব option দেখাও)" বা specific N (যেমন 4)
-- **Mode toggle:**
-  - "অর্ধেক করে কাটো" (halving — A0→A2→A3→A4...)
-  - "সমান ভাগে কাটো" (N-way grid, যেমন 6 = 3×2)
-  - "কাস্টম" (rows × cols manually)
+বর্তমান বিচ্ছিন্ন সিস্টেমগুলো (Brain, Combo, Press Tray, Paper Cutting, Plan) সব backend লাইব্রেরি হিসেবে আছে — এই ফেজে সেগুলোকে **এক Orchestrator** এ joint করে নতুন UI দিব।
 
-### B. Algorithm (`src/lib/cutting/splitter.ts`)
+---
 
-#### B1. Recursive halving (`enumerateHalvings`)
-Input: `{w, h, maxDepth=4}` → returns chain of `[{pieces, pieceW, pieceH, cutAxis}]`
-- প্রতি step-এ longer side কে অর্ধেক করে (BD A-series rule)
-- Example 23×36: → 18×23 (2 pcs) → 11.5×18 (4 pcs) → 9×11.5 (8 pcs) → 5.75×9 (16 pcs)
-- দুই variant return: "long side halved" এবং "short side halved" — কারণ image-130 দেখায় 23 কেও half করা যায় (→11.5×18) আবার 18 কেও (→ 9×23)
+## নতুন পেজ: `/advisor` — "Smart Advisor"
 
-#### B2. N-way grid (`enumerateGrids`)
-Input: `{w, h, n}` → all `(cols × rows)` যেখানে `cols*rows === n`, দুই orientation
-- Each candidate: `pieceW = w/cols`, `pieceH = h/rows`
-- Return sorted by **waste = 0** (always 0 for exact), but rank by **closer-to-square piece ratio** OR **larger piece size** (user pref)
-- Example n=4: 4×1, 2×2, 1×4 → diagram তিনটাই দেখাব
+একটাই ফর্ম, একটাই বড় result card:
 
-#### B3. Best-fit "auto" mode
-যদি user just sheet দেয় target না দেয়:
-- Halving chain (2, 4, 8, 16)
-- প্লাস popular grids (3, 5, 6, 9, 12) — only those producing a "usable" piece (≥ 3″ × 3″)
+```text
+┌─ Input ──────────────────────────────────────────┐
+│ Product preset: [Cash Memo ▾]   Qty: [5000]      │
+│ Piece size: auto (5.5×8.5 / 4×7 / 7.5×10) ▾      │
+│ Paper family: [Offset ▾]  GSM: [80 ▾]            │
+│ Colors: [1/0]  Sides: [single]                   │
+│ [ Find Best Plan ]                               │
+└──────────────────────────────────────────────────┘
 
-#### B4. A-series tagging (`matchAseries`)
-BD standard নাম map করা (image-138 অনুযায়ী):
+┌─ ★ Best Plan ─────────────────────────────  ৳12,340 │
+│ Stage 1: Buy 23×36 Offset 80gsm — 42 sheets        │
+│ Stage 2: Cut to 11.5×18 (4-up halving)             │
+│ Stage 3: Print on GTO (1 plate, 1/0)               │
+│ Stage 4: Final cut 5.5×8.5 (4 pcs per piece)       │
+│ [Diagram]  [Why this?]  [Cost breakdown]           │
+└────────────────────────────────────────────────────┘
+
+┌─ Alternative A — 20×30 sheet ────────────  ৳13,100 │
+│ +৳760 vs best · uses 7.5×10 piece variant          │
+└────────────────────────────────────────────────────┘
+
+┌─ Alternative B — Combo with 2 pending jobs ─ ৳9,800│
+│ −৳2,540 saved · pairs with "Wedding Card #12"      │
+└────────────────────────────────────────────────────┘
 ```
-A0  23×36      A2  18×23      A3  11.5×18 / 12×23
-A4  8.5×11.25  A5  7×10       A6  7.5×8.6
-A8  5.5×8.5    A16 5.5×4.25
+
+---
+
+## Core ধারণা: Orchestrator যেভাবে চিন্তা করবে
+
+প্রতিটা candidate plan = একটা **chain** of decisions:
+
+```text
+PaperFamily → SheetSize(s) allowed for that family
+        ↓
+PieceSizeVariant (preset এর সব allowed sizes)
+        ↓
+CuttingChain  (splitter.ts — halvings + grids)
+        ↓
+PressTier     (pressTiers.ts — smallest-fits-first)
+        ↓
+PlateClass    (plateClasses.ts)
+        ↓
+LayoutUps     (combo nesting on chosen press sheet)
+        ↓
+Cost          (paper + plate + impression + cutting + wastage)
 ```
-Tolerance ±0.3″ — match হলে badge দেখাবে।
 
-### C. Visualizer (`src/components/cutting/CutDiagram.tsx`)
-- Pure SVG, responsive (viewBox)
-- Sheet outline → cut lines (dashed red) → প্রতিটা piece-এ size label + sheet number (Sheet-01, 02...)
-- Color: alternating shades (image-133/134/136 inspired) — `bg-primary/80` ও `bg-primary/40`
-- প্রতি piece-এ "W × H" inch label
-- Header chip: "৪ pieces · 11×14"" → ঠিক user-এর screenshot-এর style
+Orchestrator সব combinations enumerate করে, প্রতিটার **total cost + per-piece** হিসাব করে, top-N rank করে।
 
-### D. Result list (`PaperCutting.tsx` page)
-- Top: input form (collapsible on mobile)
-- নিচে result cards, প্রতিটাতে:
-  - Title: "অর্ধেক · 2 pieces" / "Grid 3×2 · 6 pieces" / "A4 size"
-  - A-series badge (যদি match)
-  - SVG diagram
-  - "এই plate-এ fit হবে?" — auto-check against Press Tiers (GTO/Demai/DC/DD) → green check বা red cross
-  - **Per-piece cost hint** (optional, phase-2): "GTO তে ছাপলে: plate ৳180 + print ৳250 = ৳430"
+---
 
-### E. Navigation
-- Sidebar/topnav-এ নতুন link **"কাটিং"** (`/cutting`)
-- Home page-এ feature card (Cost/Forma-এর পাশে)
+## কাজের ধাপ (8 stages)
 
-## Files
+### Stage 1 — Paper-family ↔ Sheet-size linking
+`src/lib/advisor/paperFamily.ts`
+- `paperCatalog.ts` ব্যবহার করে family-specific allowed sheets বের করা।
+- Offset → 23×36, 25×37, 20×30, 25×35.5
+- Sticker → 20×30 only
+- Swedish Board → 28×44, 35×47 only
+- Output: `getSheetsForPaper(paperKey): SheetSize[]`
 
-**New:**
-- `src/lib/cutting/splitter.ts` — pure algorithm + A-series matcher + tests
-- `src/lib/cutting/aseries.ts` — BD A-series catalog
-- `src/components/cutting/CutDiagram.tsx` — SVG visualizer
-- `src/components/cutting/CutResultCard.tsx` — single result card
-- `src/pages/PaperCutting.tsx` — route page
-- `src/lib/cutting/__tests__/splitter.test.ts` — verify the 8 user screenshots:
-  - 23×36 → halve → 18×23 ✓
-  - 18×23 → halve → 11.5×18 (GTO size) ✓
-  - 18×23 → vertical halve → 9×23 ✓
-  - 20×30 → DC base ✓
-  - 28×22 → 4 pcs of 11×14 ✓
-  - 28×22 → 6 pcs of 9.25×11 ✓
-  - 28×22 → 5 pcs of 9.25×12.75 (irregular) ✓
-  - 28×22 → 8 pcs of 7×11 ✓
+### Stage 2 — Product presets with multi-size variants
+`src/lib/advisor/productPresets.ts`
+- Cash Memo: variants `[5.5×8.5, 4×7, 7.5×10]` + পছন্দের sheet hint per variant
+- Visiting Card, Letterhead, Wedding Card, Sticker label, Box ইত্যাদি
+- প্রতি variant এ: piece size + কোন paper-family সবচেয়ে natural
 
-**Edited:**
-- `src/App.tsx` — add `/cutting` route
-- `src/components/layout/Layout.tsx` — nav link (will check actual nav file)
-- `src/pages/Home.tsx` — feature card (যদি other feature card pattern থাকে)
+### Stage 3 — Cut-chain enumerator (existing `splitter.ts` reuse)
+`src/lib/advisor/cutPlan.ts`
+- ইনপুট: sheet (e.g. 23×36) + target piece (e.g. 5.5×8.5)
+- Halving + grid উভয় চেষ্টা করে valid chains বের করে।
+- প্রতি chain এ: intermediate cuts + final pieces-per-sheet + waste %.
 
-## Acceptance
+### Stage 4 — Press-tier picker (existing `pressTiers.ts` reuse)
+- Intermediate cut piece (e.g. 11.5×18) → smallest-fits-first tier (GTO / Demai / DC / Big)
+- যদি না fits → এই chain discard।
 
-1. User 23×36 দিলে auto mode-এ ৪টা option দেখাবে: 2pcs (18×23), 4pcs (11.5×18), 8pcs (9×11.5), 16pcs
-2. প্রতিটাতে SVG diagram + A-series badge (A2, A3, A4 etc.)
-3. 28×22 + target=4 দিলে দুই variant: 4×1 (7×22), 2×2 (14×11), 1×4 (28×5.5) — সব diagram সহ
-4. Custom mode-এ rows=3 cols=2 দিলে instant ৬-piece diagram
-5. প্রতি piece size English digits + `″` suffix, bilingual UI (BN default)
-6. Press Tier fit indicator: 11.5×18 piece → "GTO তে fit" ✓
-7. সব unit tests pass
+### Stage 5 — Combo opportunity scanner (existing `engine.ts` reuse)
+`src/lib/advisor/comboScan.ts`
+- Inbox-এ compatible (same paper/sides) pending jobs থাকলে combo plan generate করে।
+- Savings ≥ ৳50 হলে alternative হিসেবে যোগ করে।
 
-## Out of scope (পরে scale করার জন্য)
+### Stage 6 — Orchestrator (নতুন brain)
+`src/lib/advisor/orchestrator.ts`
+- প্রতিটা (variant × sheet × cutChain × tier) combo enumerate
+- Cost = paper(sheets+wastage) + plates + impressions + cutting passes + finishing(skip per request)
+- Rank by `totalCost`; tie-break by simpler chain (fewer cuts), then lower waste
+- Return: `{ best: Plan, alternatives: Plan[] (top 3) }`
 
-- ছুরির mm trim allowance (basic version 0″)
-- Mixed-piece nesting (এক sheet-এ different size — সেটা `/combo` page-এ আছে)
-- Cost calculation per piece — phase-2-এ Press Tier engine থেকে inject করব
-- PDF export of diagrams
-- Saving cut plans to localStorage
-- Embedding in PressTray / Calculator (পরের phase)
+### Stage 7 — UI: AdvisorPage
+`src/pages/Advisor.tsx` + components:
+- `src/components/advisor/AdvisorInput.tsx` — preset + qty + paper/gsm + colors
+- `src/components/advisor/PlanCard.tsx` — best plan with 4-stage timeline
+- `src/components/advisor/CutChainDiagram.tsx` — reuse `CutDiagram` recursively (sheet → mid → final)
+- `src/components/advisor/AlternativesList.tsx`
+- `src/components/advisor/WhyThisDrawer.tsx` — explains each decision
+
+### Stage 8 — Navigation & polish
+- `Layout.tsx` nav: "Smart Advisor" link (primary highlight)
+- `Home.tsx`: feature card pointing to `/advisor`
+- `App.tsx`: route `/advisor`
+
+---
+
+## Technical details
+
+**File map:**
+```text
+src/lib/advisor/
+  paperFamily.ts        — family ↔ allowed sheets
+  productPresets.ts     — multi-variant presets
+  cutPlan.ts            — chain enumerator (wraps splitter)
+  comboScan.ts          — calls engine.ts batch search
+  orchestrator.ts       — main enumerate + rank
+  types.ts              — AdvisorInput, CandidatePlan, Stage
+src/components/advisor/
+  AdvisorInput.tsx
+  PlanCard.tsx
+  CutChainDiagram.tsx
+  AlternativesList.tsx
+  WhyThisDrawer.tsx
+src/pages/Advisor.tsx
+```
+
+**Reused modules (no changes):** `paperCatalog`, `pressTiers`, `plateClasses`, `rates`, `splitter`, `combo`, `plan/engine`.
+
+**Cost model:** identical to `plan/engine.ts` so Advisor numbers stay consistent with existing Plan page; finishing skipped per user request.
+
+**Ranking:**
+1. `totalCost` ASC
+2. `cutChain.length` ASC (simpler)
+3. `wastePct` ASC
+
+**Performance:** candidate space bounded — for each input: ≤4 variants × ≤4 sheets × ≤6 cut chains × 1 tier ≈ 96 candidates. Synchronous, instant.
+
+---
+
+## Acceptance criteria
+
+1. Cash Memo 5000 qty, Offset 80gsm → best plan shows: 23×36 sheet → cut to 11.5×18 (4-up) → GTO → final 4×5.5×8.5 = 16 pcs/sheet → 313 sheets + wastage.
+2. Auto-suggests **7.5×10 variant** when 20×30 sheet gives better yield than 5.5×8.5 on 23×36.
+3. Sticker product → only shows 20×30 options.
+4. Swedish Board product → only 28×44 / 35×47 options.
+5. If pending inbox has compatible jobs → combo alternative appears with savings.
+6. "Why this?" drawer explains each stage in Bangla + English one-liners.
+7. All numbers match existing `plan/engine.ts` for single-job case (regression-safe).
+
+---
+
+## Out of scope (পরে)
+
+- Finishing/binding cost (user বলেছে স্কিপ)
+- PDF export
+- Saving advisor plans to inbox (clone of existing Plan flow)
+- Real-time editing of intermediate cuts (Phase 2)
