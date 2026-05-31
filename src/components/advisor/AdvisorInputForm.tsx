@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ADVISOR_PRESETS, getAdvisorPreset } from "@/lib/advisor/productPresets";
+import { useMemo, useState } from "react";
+import { loadPresets, getPresetById } from "@/lib/settings/productPresetsStore";
 import type { AdvisorInput } from "@/lib/advisor/types";
 import { PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import type { Colors, Sides } from "@/lib/brain/scenarios";
@@ -19,7 +19,8 @@ const PAPERS: PaperKey[] = [
 ];
 
 export default function AdvisorInput({ value, onChange, onSubmit, bn }: Props) {
-  const preset = getAdvisorPreset(value.productId);
+  const allPresets = useMemo(() => loadPresets(), []);
+  const preset = getPresetById(value.productId);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const variants = preset?.variants ?? [];
@@ -33,7 +34,7 @@ export default function AdvisorInput({ value, onChange, onSubmit, bn }: Props) {
           {bn ? "পণ্য নির্বাচন করুন" : "Pick product"}
         </label>
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-          {ADVISOR_PRESETS.map((p) => {
+          {allPresets.map((p) => {
             const active = p.id === value.productId;
             return (
               <button
