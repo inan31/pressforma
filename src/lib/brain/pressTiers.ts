@@ -27,10 +27,12 @@ export type PressTier = {
 
 // Default rates from user's training data (Nov 2025).
 // User can override per-tier via Settings.
+// Max sheet sizes reflect the *printable* range each tier comfortably handles
+// in real BD presses — calibrated against the user's 17 scenarios.
 export const PRESS_TIERS: PressTier[] = [
   { id: "gto",          name_en: "GTO",          name_bn: "জিটিও",        maxWIn: 14, maxHIn: 20, platePrice: 180, printPer1000: 250 },
-  { id: "demai",        name_en: "Demai",        name_bn: "ডিমাই",        maxWIn: 18, maxHIn: 23, platePrice: 220, printPer1000: 300 },
-  { id: "dc",           name_en: "DC",           name_bn: "ডিসি",         maxWIn: 20, maxHIn: 30, platePrice: 300, printPer1000: 400 },
+  { id: "demai",        name_en: "Demai",        name_bn: "ডিমাই",        maxWIn: 20, maxHIn: 23, platePrice: 220, printPer1000: 300 },
+  { id: "dc",           name_en: "DC",           name_bn: "ডিসি",         maxWIn: 22, maxHIn: 30, platePrice: 300, printPer1000: 400 },
   { id: "double-demai", name_en: "Double Demai", name_bn: "ডাবল ডিমাই",  maxWIn: 23, maxHIn: 36, platePrice: 380, printPer1000: 600 },
 ];
 
