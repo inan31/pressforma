@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Settings as SettingsIcon, RotateCcw, Save, Check, Plus, Trash2 } from "lucide-react";
+import { Settings as SettingsIcon, RotateCcw, Save, Check, Plus, Trash2, FileText, Cog, Layers as LayersIcon, Scissors, Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   loadRates,
   saveRates,
@@ -15,6 +16,8 @@ import { DEFAULT_PRESS_TIERS, type PressTier } from "@/lib/brain/pressTiers";
 import { PLATE_CLASSES, type PlateClass } from "@/lib/brain/plateClasses";
 import { PAPER_CATALOG, type PaperCatalogEntry } from "@/lib/brain/paperCatalog";
 import { MACHINES as DEFAULT_MACHINES, SHEETS as DEFAULT_SHEETS, type MachinePreset, type SheetPreset } from "@/lib/imposition";
+import { loadPresets, savePresets, resetPresets, DEFAULT_PRODUCT_PRESETS } from "@/lib/settings/productPresetsStore";
+import type { AdvisorPreset, AdvisorVariant } from "@/lib/advisor/productPresets";
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
