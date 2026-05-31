@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home, Calculator as CalcIcon, Info, Languages, Scissors,
   BookOpen, Grid3x3, Layers, Sparkles, Wallet, FileText, MoreHorizontal,
-  Sun, Moon, Brain as BrainIcon, Inbox,
+  Sun, Moon, Brain as BrainIcon, Inbox, Settings as SettingsIcon,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -88,6 +88,21 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <NavLink
+            to="/settings"
+            title="Universal Settings — সব দাম, কাগজ, মেশিন, প্লেট, প্রোডাক্ট এক জায়গায়"
+            className={({ isActive }) =>
+              cn(
+                "inline-flex items-center justify-center rounded-md border h-[30px] w-[30px] transition",
+                isActive
+                  ? "border-primary/50 bg-primary/15 text-primary"
+                  : "border-border bg-surface text-foreground hover:bg-muted"
+              )
+            }
+            aria-label="Settings"
+          >
+            <SettingsIcon className="h-3.5 w-3.5" />
+          </NavLink>
           <ThemeToggle />
           <LangToggle />
         </div>
