@@ -71,6 +71,10 @@ export default function Calculator() {
   const [inputsOpen, setInputsOpen] = useState(true);
   const resultRef = useRef<HTMLDivElement | null>(null);
 
+  // User-editable catalogs (managed in /settings)
+  const SHEETS = useMemo(() => getSheets(), []);
+  const MACHINES = useMemo(() => getMachines(), []);
+
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const onProductChange = (id: string) => {
@@ -80,8 +84,8 @@ export default function Calculator() {
 
   const sheet = useMemo(() => {
     if (form.sheetId === "custom") return { id: "custom", label: "Custom", w: form.customSheetW, h: form.customSheetH };
-    return SHEETS.find((s) => s.id === form.sheetId)!;
-  }, [form.sheetId, form.customSheetW, form.customSheetH]);
+    return SHEETS.find((s) => s.id === form.sheetId) ?? SHEETS[0];
+  }, [form.sheetId, form.customSheetW, form.customSheetH, SHEETS]);
 
   function validate(): string[] {
     const errs: string[] = [];
