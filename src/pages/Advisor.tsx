@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import AdvisorInputForm from "@/components/advisor/AdvisorInputForm";
 import PlanCard from "@/components/advisor/PlanCard";
 import { advise } from "@/lib/advisor/orchestrator";
-import { getPresetById } from "@/lib/settings/productPresetsStore";
+import { getPresetById, loadPresets } from "@/lib/settings/productPresetsStore";
 import { loadRates } from "@/lib/brain/rates";
 import type { AdvisorInput, AdvisorResult } from "@/lib/advisor/types";
 
@@ -12,7 +12,7 @@ export default function Advisor() {
   const { lang } = useI18n();
   const bn = lang === "bn";
 
-  const defaultPreset = getPresetById("cash-memo") ?? getPresetById(loadPresets()[0]?.id ?? "");
+  const defaultPreset = getPresetById("cash-memo") ?? loadPresets()[0];
   const [input, setInput] = useState<AdvisorInput>({
     productId: defaultPreset.id,
     variantId: undefined, // try all variants
