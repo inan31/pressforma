@@ -10,6 +10,7 @@ import { usePendingTray } from "@/lib/brain/tray";
 import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import UnitToggle from "@/components/UnitToggle";
 import MmInput from "@/components/MmInput";
+import { ComboDiagram } from "@/components/combo/ComboDiagram";
 import jsPDF from "jspdf";
 
 const Field = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
@@ -71,11 +72,12 @@ export default function Combo() {
       kerf,
       stocks,
       jobs,
-    }),
-    [stocks, gripper, kerf, jobs]
+    }, rates, comparePaper),
+    [stocks, gripper, kerf, jobs, rates, comparePaper]
   );
 
   const [activeSheet, setActiveSheet] = useState(0);
+  const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
   const sheetIdx = Math.min(activeSheet, Math.max(0, result.totalSheets - 1));
 
   // Leftover-fill candidates: tray jobs not already in combo.
@@ -499,6 +501,7 @@ export default function Combo() {
               sheetH={sheetH}
               gripper={gripper}
               perJob={result.perJob}
+              bn={bn}
             />
           </div>
 
@@ -509,7 +512,9 @@ export default function Combo() {
                 <tr className="text-left text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                   <th className="py-1.5">Job</th>
                   <th>{bn ? "ইউপস" : "Ups"}</th>
-                  <th>{bn ? "শিট" : "Sheets"}</th>
+                  <th>{bn ? "এরিয়া %" : "Area %"}</th>
+                  <th>{bn ? "মোট খরচ" : "Total Cost"}</th>
+                  <th>{bn ? "প্রতি পিস" : "Unit Cost"}</th>
                   <th>{bn ? "উদ্বৃত্ত" : "Surplus"}</th>
                   <th>{bn ? "ঘোরানো" : "Rot"}</th>
                 </tr>
@@ -522,7 +527,9 @@ export default function Combo() {
                       {r.job.name}
                     </td>
                     <td>{r.upsPerSheet}</td>
-                    <td>{r.sheetsNeeded}</td>
+                    <td className="text-muted-foreground">{r.areaPct.toFixed(1)}%</td>
+                    <td className="font-semibold">৳{Math.round(r.allocatedCost).toLocaleString()}</td>
+                    <td className="text-accent font-medium">৳{r.unitCost.toFixed(2)}</td>
                     <td className={r.surplus > 0 ? "text-accent" : ""}>+{r.surplus}</td>
                     <td className="text-xs text-muted-foreground">{r.rotated ? "✓" : "—"}</td>
                   </tr>
@@ -725,60 +732,3 @@ function StatBox({ label, value, primary }: { label: string; value: string; prim
   );
 }
 
-function ComboDiagram({
-  sheetW, sheetH, gripper, perJob,
-}: {
-  sheetW: number;
-  sheetH: number;
-  gripper: number;
-  perJob: ReturnType<typeof calcCombo>["perJob"];
-}) {
-  const maxW = 720, maxH = 420;
-  if (sheetW <= 0 || sheetH <= 0) {
-    return <p className="text-xs text-muted-foreground text-center py-12">No stock defined</p>;
-  }
-  const scale = Math.min(maxW / sheetW, maxH / sheetH);
-  const w = sheetW * scale, h = sheetH * scale;
-  return (
-    <div className="flex justify-center">
-      <svg width={w + 40} height={h + 30} viewBox={`0 0 ${w + 40} ${h + 30}`} className="max-w-full">
-        <g transform="translate(20, 10)">
-          <rect x={0} y={0} width={w} height={h} fill="hsl(var(--background))" stroke="hsl(var(--foreground) / 0.6)" strokeWidth={1} />
-          <rect x={0} y={0} width={w} height={gripper * scale} fill="hsl(var(--waste) / 0.25)" />
-          <text x={4} y={gripper * scale - 2} fontSize={8} fill="hsl(var(--muted-foreground))" fontFamily="JetBrains Mono">
-            GRIPPER {gripper}mm
-          </text>
-          {perJob.map((r) =>
-            r.rects.map((rect, i) => (
-              <g key={`${r.job.id}-${i}`}>
-                <rect
-                  x={rect.x * scale}
-                  y={rect.y * scale}
-                  width={rect.w * scale}
-                  height={rect.h * scale}
-                  fill={r.job.color}
-                  fillOpacity={0.3}
-                  stroke={r.job.color}
-                  strokeWidth={0.8}
-                />
-                {rect.w * scale > 40 && rect.h * scale > 20 && (
-                  <text
-                    x={rect.x * scale + (rect.w * scale) / 2}
-                    y={rect.y * scale + (rect.h * scale) / 2}
-                    fontSize={9}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill="hsl(var(--foreground))"
-                    fontFamily="JetBrains Mono"
-                  >
-                    {r.job.name}
-                  </text>
-                )}
-              </g>
-            ))
-          )}
-        </g>
-      </svg>
-    </div>
-  );
-}
