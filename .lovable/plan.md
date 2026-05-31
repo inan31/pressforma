@@ -1,169 +1,103 @@
+# Unified Settings = Single Source of Truth (SSoT) + Advisor multi-sheet fix
 
-# Smart Press Advisor (একক ইনপুট → সম্পূর্ণ প্ল্যান)
+## সমস্যা ২টা
 
-লক্ষ্য: কাস্টমার শুধু **প্রোডাক্ট + সাইজ + কোয়ান্টিটি** (+ paper family) দিবে। সিস্টেম **Settings এ আগে থেকেই দেওয়া** সব ডেটা (paper catalog, sheet sizes, press tiers, plate classes, machines, rates) ব্যবহার করে এক ক্লিকে **best end-to-end plan** + **2–3 alternatives** বের করবে।
+**1. Advisor শুধু 23×36 দেখাচ্ছে — 20×30 / 25×37 try করছে না।**
+- কারণ ১: `rates.paper[paperKey]` একটাই দাম রাখে (label বলে "per 23×36 sheet")। 20×30 শীটও same দাম ধরে cost করছে — তাই ছোট শীটের asol সস্তা rate কখনো বের হয় না।
+- কারণ ২: Orchestrator candidates compute করে কিন্তু "best + top 3" দেখায়, তিনটাই 23×36-এর variant হয়ে যাচ্ছে। 20×30-র candidate থাকলেও de-dup-এ চাপা পড়ে।
 
-বর্তমান বিচ্ছিন্ন সিস্টেমগুলো (Brain, Combo, Press Tray, Paper Cutting, Plan) সব backend লাইব্রেরি হিসেবে আছে — এই ফেজে সেগুলোকে **এক Orchestrator** এ joint করে নতুন UI দিব।
+**2. Pricing fragmented।** `rates.paper` (PaperKey→price), `customPaperCatalog` (family→sizes/gsm, no price), `customTiers` (plate+print), `customMachines`, `customSheets` — চারটা আলাদা list, কোথাও price-per-size নেই। Advisor/Brain/Combo/Plan সবাই different shape consume করে।
 
 ---
 
-## নতুন পেজ: `/advisor` — "Smart Advisor"
+## সমাধান: এক সেটিং থেকে সব
 
-একটাই ফর্ম, একটাই বড় result card:
+### A) `customPaperCatalog` কে SSoT বানাও
 
-```text
-┌─ Input ──────────────────────────────────────────┐
-│ Product preset: [Cash Memo ▾]   Qty: [5000]      │
-│ Piece size: auto (5.5×8.5 / 4×7 / 7.5×10) ▾      │
-│ Paper family: [Offset ▾]  GSM: [80 ▾]            │
-│ Colors: [1/0]  Sides: [single]                   │
-│ [ Find Best Plan ]                               │
-└──────────────────────────────────────────────────┘
+প্রতিটা paper family-এর প্রতিটা size + প্রতিটা GSM-এর জন্য price field যোগ:
 
-┌─ ★ Best Plan ─────────────────────────────  ৳12,340 │
-│ Stage 1: Buy 23×36 Offset 80gsm — 42 sheets        │
-│ Stage 2: Cut to 11.5×18 (4-up halving)             │
-│ Stage 3: Print on GTO (1 plate, 1/0)               │
-│ Stage 4: Final cut 5.5×8.5 (4 pcs per piece)       │
-│ [Diagram]  [Why this?]  [Cost breakdown]           │
-└────────────────────────────────────────────────────┘
-
-┌─ Alternative A — 20×30 sheet ────────────  ৳13,100 │
-│ +৳760 vs best · uses 7.5×10 piece variant          │
-└────────────────────────────────────────────────────┘
-
-┌─ Alternative B — Combo with 2 pending jobs ─ ৳9,800│
-│ −৳2,540 saved · pairs with "Wedding Card #12"      │
-└────────────────────────────────────────────────────┘
+```ts
+// paperCatalog.ts
+export type PaperSize = {
+  wIn: number; hIn: number;
+  label?: string;       // "DD", "DC"
+  // NEW: per-GSM price for this size. Key = gsm number, value = ৳/sheet
+  prices: Record<number, number>;
+};
 ```
 
----
+ফলাফল: Offset family-এর row-এ ৪টা size × ৭টা GSM = price matrix সরাসরি Settings-এ edit করা যাবে।
 
-## Core ধারণা: Orchestrator যেভাবে চিন্তা করবে
+### B) Legacy `rates.paper[PaperKey]` deprecate
 
-প্রতিটা candidate plan = একটা **chain** of decisions:
+PaperKey ("offset-80", "art-card-230") এখনো UI selector হিসেবে থাকবে কিন্তু price এখন আসবে:
+```
+price = customPaperCatalog[family].sizes[size].prices[gsm]
+```
+fallback: পুরনো `rates.paper[key]` (migration safety)।
 
-```text
-PaperFamily → SheetSize(s) allowed for that family
-        ↓
-PieceSizeVariant (preset এর সব allowed sizes)
-        ↓
-CuttingChain  (splitter.ts — halvings + grids)
-        ↓
-PressTier     (pressTiers.ts — smallest-fits-first)
-        ↓
-PlateClass    (plateClasses.ts)
-        ↓
-LayoutUps     (combo nesting on chosen press sheet)
-        ↓
-Cost          (paper + plate + impression + cutting + wastage)
+### C) Advisor flow re-wire
+
+`AdvisorInput` এ:
+- `paperFamilyId` (offset / art-card / sticker / swedish-board…) — dropdown source = `customPaperCatalog`
+- `gsm` (selected family-র gsm[] থেকে)
+
+Orchestrator:
+```
+sheets = catalog[family].sizes        // ALL sizes (20×30, 23×36, 25×37…)
+for each sheet in sheets:
+  paperCost = fullSheetsBought × sheet.prices[gsm]
+  ...enumerate cut chains × tiers
 ```
 
-Orchestrator সব combinations enumerate করে, প্রতিটার **total cost + per-piece** হিসাব করে, top-N rank করে।
+### D) Alternatives diversification
 
----
-
-## কাজের ধাপ (8 stages)
-
-### Stage 1 — Paper-family ↔ Sheet-size linking
-`src/lib/advisor/paperFamily.ts`
-- `paperCatalog.ts` ব্যবহার করে family-specific allowed sheets বের করা।
-- Offset → 23×36, 25×37, 20×30, 25×35.5
-- Sticker → 20×30 only
-- Swedish Board → 28×44, 35×47 only
-- Output: `getSheetsForPaper(paperKey): SheetSize[]`
-
-### Stage 2 — Product presets with multi-size variants
-`src/lib/advisor/productPresets.ts`
-- Cash Memo: variants `[5.5×8.5, 4×7, 7.5×10]` + পছন্দের sheet hint per variant
-- Visiting Card, Letterhead, Wedding Card, Sticker label, Box ইত্যাদি
-- প্রতি variant এ: piece size + কোন paper-family সবচেয়ে natural
-
-### Stage 3 — Cut-chain enumerator (existing `splitter.ts` reuse)
-`src/lib/advisor/cutPlan.ts`
-- ইনপুট: sheet (e.g. 23×36) + target piece (e.g. 5.5×8.5)
-- Halving + grid উভয় চেষ্টা করে valid chains বের করে।
-- প্রতি chain এ: intermediate cuts + final pieces-per-sheet + waste %.
-
-### Stage 4 — Press-tier picker (existing `pressTiers.ts` reuse)
-- Intermediate cut piece (e.g. 11.5×18) → smallest-fits-first tier (GTO / Demai / DC / Big)
-- যদি না fits → এই chain discard।
-
-### Stage 5 — Combo opportunity scanner (existing `engine.ts` reuse)
-`src/lib/advisor/comboScan.ts`
-- Inbox-এ compatible (same paper/sides) pending jobs থাকলে combo plan generate করে।
-- Savings ≥ ৳50 হলে alternative হিসেবে যোগ করে।
-
-### Stage 6 — Orchestrator (নতুন brain)
-`src/lib/advisor/orchestrator.ts`
-- প্রতিটা (variant × sheet × cutChain × tier) combo enumerate
-- Cost = paper(sheets+wastage) + plates + impressions + cutting passes + finishing(skip per request)
-- Rank by `totalCost`; tie-break by simpler chain (fewer cuts), then lower waste
-- Return: `{ best: Plan, alternatives: Plan[] (top 3) }`
-
-### Stage 7 — UI: AdvisorPage
-`src/pages/Advisor.tsx` + components:
-- `src/components/advisor/AdvisorInput.tsx` — preset + qty + paper/gsm + colors
-- `src/components/advisor/PlanCard.tsx` — best plan with 4-stage timeline
-- `src/components/advisor/CutChainDiagram.tsx` — reuse `CutDiagram` recursively (sheet → mid → final)
-- `src/components/advisor/AlternativesList.tsx`
-- `src/components/advisor/WhyThisDrawer.tsx` — explains each decision
-
-### Stage 8 — Navigation & polish
-- `Layout.tsx` nav: "Smart Advisor" link (primary highlight)
-- `Home.tsx`: feature card pointing to `/advisor`
-- `App.tsx`: route `/advisor`
-
----
-
-## Technical details
-
-**File map:**
-```text
-src/lib/advisor/
-  paperFamily.ts        — family ↔ allowed sheets
-  productPresets.ts     — multi-variant presets
-  cutPlan.ts            — chain enumerator (wraps splitter)
-  comboScan.ts          — calls engine.ts batch search
-  orchestrator.ts       — main enumerate + rank
-  types.ts              — AdvisorInput, CandidatePlan, Stage
-src/components/advisor/
-  AdvisorInput.tsx
-  PlanCard.tsx
-  CutChainDiagram.tsx
-  AlternativesList.tsx
-  WhyThisDrawer.tsx
-src/pages/Advisor.tsx
+De-dup key বদলাও যেন প্রতিটা `fullSheet` থেকে অন্তত একটা best candidate দেখা যায়:
 ```
+key = `${variant}|${fullSheetLabel}|${tier}`
+```
+"Best plan" + প্রতিটা ভিন্ন full-sheet-এর top candidate (top-3 cap)। ফলে 23×36 best হলেও 20×30 ও 25×37-এর comparison card user দেখবে।
 
-**Reused modules (no changes):** `paperCatalog`, `pressTiers`, `plateClasses`, `rates`, `splitter`, `combo`, `plan/engine`.
+### E) সব segment SSoT-এ migrate
 
-**Cost model:** identical to `plan/engine.ts` so Advisor numbers stay consistent with existing Plan page; finishing skipped per user request.
+| Module | বর্তমান | পরিবর্তন |
+|---|---|---|
+| `Brain` (Calculator) | `rates.paper[key]` flat | helper `getPaperPrice(family, size, gsm)` |
+| `Combo` | একই flat rate | একই helper |
+| `Plan/engine` | একই | একই helper |
+| `PressTray` | `customSheets` (আলাদা list) | derived from `customPaperCatalog.sizes` |
+| Plate cost | `rates.plate.small/med/large` + `customTiers.platePrice` দুই জায়গায় | শুধু `customTiers.platePrice` রাখো |
 
-**Ranking:**
-1. `totalCost` ASC
-2. `cutChain.length` ASC (simpler)
-3. `wastePct` ASC
+### F) Settings UI update
 
-**Performance:** candidate space bounded — for each input: ≤4 variants × ≤4 sheets × ≤6 cut chains × 1 tier ≈ 96 candidates. Synchronous, instant.
+`customPaperCatalog` section-এ প্রতিটা family expand করলে একটা grid:
+```
+Size ↓ / GSM →   55   70   80   100  120  150
+23×36 (DD)      [_]  [_]  [18] [_]  [_]  [_]
+20×30 (DC)      [_]  [_]  [14] [_]  [_]  [_]
+25×37           [_]  [_]  [22] [_]  [_]  [_]
+```
+সব cell editable, খালি = "এই size+gsm available না"।
+
+পুরনো "Paper rates per 23×36" section + duplicate "Calculator Sheets" section সরাও — সব একটা জায়গায়।
 
 ---
 
-## Acceptance criteria
+## ফাইল cover
 
-1. Cash Memo 5000 qty, Offset 80gsm → best plan shows: 23×36 sheet → cut to 11.5×18 (4-up) → GTO → final 4×5.5×8.5 = 16 pcs/sheet → 313 sheets + wastage.
-2. Auto-suggests **7.5×10 variant** when 20×30 sheet gives better yield than 5.5×8.5 on 23×36.
-3. Sticker product → only shows 20×30 options.
-4. Swedish Board product → only 28×44 / 35×47 options.
-5. If pending inbox has compatible jobs → combo alternative appears with savings.
-6. "Why this?" drawer explains each stage in Bangla + English one-liners.
-7. All numbers match existing `plan/engine.ts` for single-job case (regression-safe).
+**Edit:**
+- `src/lib/brain/paperCatalog.ts` — `PaperSize.prices` যোগ, default prices populate
+- `src/lib/brain/rates.ts` — migration: old `rates.paper[key]` → new catalog prices; `getPaperPrice()` helper export
+- `src/lib/advisor/types.ts` — input shape: `paperFamilyId` + `gsm`
+- `src/lib/advisor/paperFamily.ts` — sheets + price lookup
+- `src/lib/advisor/orchestrator.ts` — use per-size price; diversify de-dup key
+- `src/components/advisor/AdvisorInputForm.tsx` — family + gsm dropdown
+- `src/pages/Settings.tsx` — new grid editor, remove duplicate sections
+- `src/lib/brain/quotation.ts`, `src/lib/plan/engine.ts`, `src/lib/combo/*` — switch to `getPaperPrice()`
 
----
+**Acceptance:**
+- Cash Memo 7.5×10″ / 1000 / 80gsm Offset → Advisor result-এ ৩টা card দেখাবে: 23×36 (best), 20×30, 25×37 — actual per-size price দিয়ে cost।
+- Settings-এ Offset → 80gsm → 20×30 দাম change করলে Advisor / Brain / Combo / Plan সবগুলো instantly new dam ব্যবহার করবে।
+- কোনো জায়গায় hard-coded "23×36 only" reference থাকবে না।
 
-## Out of scope (পরে)
-
-- Finishing/binding cost (user বলেছে স্কিপ)
-- PDF export
-- Saving advisor plans to inbox (clone of existing Plan flow)
-- Real-time editing of intermediate cuts (Phase 2)
+**Scope out:** Sticker/Swedish-board family-এর extra constraint কিছু change হবে না; UI restyle হবে না; নতুন route নাই।
