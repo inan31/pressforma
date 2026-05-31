@@ -105,7 +105,7 @@ export function calcCombo(input: ComboInput, rates?: any, paperKey?: string): Co
 
   let totalRunCost = 0;
   if (rates && paperKey) {
-    const paperPrice = getPaperPrice(rates, paperKey, r.chosenStock.w / 25.4, r.chosenStock.h / 25.4);
+    const paperPrice = getPaperPrice(rates, paperKey as any, r.chosenStock.w / 25.4, r.chosenStock.h / 25.4);
     const paperCost = r.totalSheets * paperPrice;
     const plateCost = 4 * rates.plate.large; // Assume 4 plates
     const impressionCost = (r.totalSheets / 1000) * rates.impression.big;
