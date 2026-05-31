@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Settings as SettingsIcon, RotateCcw, Save, Check } from "lucide-react";
+import { Settings as SettingsIcon, RotateCcw, Save, Check, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -11,13 +11,17 @@ import {
   type Rates,
   type PaperKey,
 } from "@/lib/brain/rates";
-import { PLATE_CLASSES, type PlateClassId } from "@/lib/brain/plateClasses";
-import { PAPER_CATALOG } from "@/lib/brain/paperCatalog";
-import { PRESS_TIERS, type PressTierId } from "@/lib/brain/pressTiers";
-
+import { DEFAULT_PRESS_TIERS, type PressTier } from "@/lib/brain/pressTiers";
+import { PLATE_CLASSES, type PlateClass } from "@/lib/brain/plateClasses";
+import { PAPER_CATALOG, type PaperCatalogEntry } from "@/lib/brain/paperCatalog";
+import { MACHINES as DEFAULT_MACHINES, SHEETS as DEFAULT_SHEETS, type MachinePreset, type SheetPreset } from "@/lib/imposition";
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
+
+const cellInput = cn(inputCls, "px-2 py-1 text-xs");
+
+const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 7)}`;
 
 export default function Settings() {
   const { lang } = useI18n();
@@ -39,8 +43,99 @@ export default function Settings() {
     setRates(DEFAULT_RATES);
   };
 
+  // ============ List helpers (generic CRUD on a custom* array) ============
+  const setList = <K extends keyof Rates>(key: K, list: Rates[K]) => update({ [key]: list } as Partial<Rates>);
+
+  const updateTier = (i: number, patch: Partial<PressTier>) => {
+    const arr = [...rates.customTiers];
+    arr[i] = { ...arr[i], ...patch };
+    setList("customTiers", arr);
+  };
+  const deleteTier = (i: number) => setList("customTiers", rates.customTiers.filter((_, idx) => idx !== i));
+  const addTier = () => setList("customTiers", [...rates.customTiers, {
+    id: newId("tier"), name_en: "New Press", name_bn: "নতুন মেশিন",
+    maxWIn: 20, maxHIn: 28, platePrice: 200, printPer1000: 300,
+  }]);
+  const resetTiers = () => setList("customTiers", DEFAULT_PRESS_TIERS.map((t) => ({ ...t })));
+
+  const updateMachine = (i: number, patch: Partial<MachinePreset>) => {
+    const arr = [...rates.customMachines];
+    arr[i] = { ...arr[i], ...patch };
+    setList("customMachines", arr);
+  };
+  const deleteMachine = (i: number) => setList("customMachines", rates.customMachines.filter((_, idx) => idx !== i));
+  const addMachine = () => setList("customMachines", [...rates.customMachines, {
+    id: newId("mc"), name: "New Machine", printArea: [20, 28], gripper: 0.5,
+  }]);
+  const resetMachines = () => setList("customMachines", DEFAULT_MACHINES.map((m) => ({ ...m, printArea: [...m.printArea] as [number, number] })));
+
+  const updateSheet = (i: number, patch: Partial<SheetPreset>) => {
+    const arr = [...rates.customSheets];
+    arr[i] = { ...arr[i], ...patch };
+    setList("customSheets", arr);
+  };
+  const deleteSheet = (i: number) => setList("customSheets", rates.customSheets.filter((_, idx) => idx !== i));
+  const addSheet = () => setList("customSheets", [...rates.customSheets, {
+    id: newId("sh"), label: "New sheet", w: 22, h: 28,
+  }]);
+  const resetSheets = () => setList("customSheets", DEFAULT_SHEETS.map((s) => ({ ...s })));
+
+  const updatePlate = (i: number, patch: Partial<PlateClass>) => {
+    const arr = [...rates.customPlateClasses];
+    arr[i] = { ...arr[i], ...patch };
+    setList("customPlateClasses", arr);
+  };
+  const deletePlate = (i: number) => setList("customPlateClasses", rates.customPlateClasses.filter((_, idx) => idx !== i));
+  const addPlate = () => setList("customPlateClasses", [...rates.customPlateClasses, {
+    id: newId("pl"), name_en: "New Plate", name_bn: "নতুন প্লেট",
+    widthIn: 20, heightIn: 28, widthMm: 508, heightMm: 711,
+    pressTier: "medium", defaultPrice: 200,
+  }]);
+  const resetPlates = () => setList("customPlateClasses", PLATE_CLASSES.map((p) => ({ ...p })));
+
+  const updatePaper = (i: number, patch: Partial<PaperCatalogEntry>) => {
+    const arr = [...rates.customPaperCatalog];
+    arr[i] = { ...arr[i], ...patch };
+    setList("customPaperCatalog", arr);
+  };
+  const deletePaper = (i: number) => setList("customPaperCatalog", rates.customPaperCatalog.filter((_, idx) => idx !== i));
+  const addPaper = () => setList("customPaperCatalog", [...rates.customPaperCatalog, {
+    id: newId("pp"), name_en: "New Paper", name_bn: "নতুন কাগজ",
+    sizes: [{ wIn: 22, hIn: 28 }], gsm: [],
+  }]);
+  const resetPapers = () => setList("customPaperCatalog", PAPER_CATALOG.map((p) => ({ ...p, sizes: p.sizes.map((s) => ({ ...s })), gsm: [...p.gsm] })));
+
+  // ===========================================================
+
+  const SectionHeader = ({ title, subtitle, onReset, onAdd }: { title: string; subtitle?: string; onReset?: () => void; onAdd?: () => void }) => (
+    <div className="flex items-start justify-between gap-3 mb-3">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">{title}</p>
+        {subtitle && <p className="text-[11px] text-muted-foreground mt-0.5">{subtitle}</p>}
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {onReset && (
+          <button onClick={onReset} className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted transition">
+            <RotateCcw className="h-3 w-3" /> {bn ? "ডিফল্ট" : "Reset"}
+          </button>
+        )}
+        {onAdd && (
+          <button onClick={onAdd} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20 transition">
+            <Plus className="h-3 w-3" /> {bn ? "নতুন" : "Add"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const RowDelete = ({ onClick }: { onClick: () => void }) => (
+    <button onClick={onClick} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition" title={bn ? "মুছে ফেলো" : "Delete"}>
+      <Trash2 className="h-3.5 w-3.5" />
+    </button>
+  );
+
   return (
-    <div className={cn("container py-6 md:py-10 max-w-3xl", bn && "font-bn")}>
+    <div className={cn("container py-6 md:py-10 max-w-4xl", bn && "font-bn")}>
       <div className="flex items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -52,17 +147,14 @@ export default function Settings() {
             </h1>
             <p className="text-sm text-muted-foreground">
               {bn
-                ? "তোমার প্রেসের আসল রেট বসাও — Press Brain এই অনুযায়ী হিসাব করবে।"
-                : "Set your real press rates — Press Brain will use these for every calculation."}
+                ? "তোমার প্রেসের আসল রেট, মেশিন ও কাগজ যোগ-বদল-মুছে নাও।"
+                : "Add, edit and delete your real machines, sheets and rates."}
             </p>
           </div>
         </div>
-        <button
-          onClick={reset}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-        >
+        <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition">
           <RotateCcw className="h-3.5 w-3.5" />
-          {bn ? "ডিফল্ট" : "Reset"}
+          {bn ? "সব ডিফল্ট" : "Reset All"}
         </button>
       </div>
 
@@ -80,12 +172,7 @@ export default function Settings() {
                 </span>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">৳</span>
-                  <input
-                    type="number"
-                    className={inputCls}
-                    value={rates.paper[k]}
-                    onChange={(e) => updPaper(k, +e.target.value || 0)}
-                  />
+                  <input type="number" className={inputCls} value={rates.paper[k]} onChange={(e) => updPaper(k, +e.target.value || 0)} />
                 </div>
               </label>
             ))}
@@ -103,137 +190,77 @@ export default function Settings() {
                 <span className="text-[11px] font-medium text-muted-foreground capitalize">
                   {bn ? (s === "small" ? "ছোট" : s === "medium" ? "মাঝারি" : "বড়") : s}
                 </span>
-                <input
-                  type="number"
-                  className={cn(inputCls, "mt-1")}
-                  value={rates.plate[s]}
-                  onChange={(e) => update({ plate: { ...rates.plate, [s]: +e.target.value || 0 } })}
-                />
+                <input type="number" className={cn(inputCls, "mt-1")} value={rates.plate[s]} onChange={(e) => update({ plate: { ...rates.plate, [s]: +e.target.value || 0 } })} />
               </label>
             ))}
           </div>
         </div>
 
-
-        {/* Press Tier Rates (Phase 7) */}
+        {/* Press Tier Rates — fully editable */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
-            {bn ? "প্রেস টায়ার রেট (GTO / Demai / DC / Double Demai)" : "Press Tier Rates (GTO / Demai / DC / Double Demai)"}
-          </p>
-          <p className="text-[11px] text-muted-foreground mb-3">
-            {bn
-              ? "তোমার এলাকার আসল মেশিন রেট বসাও — Tier Compare Strip এই অনুযায়ী হিসাব করবে।"
-              : "Set your local real machine rates — the Tier Compare Strip uses these."}
-          </p>
+          <SectionHeader
+            title={bn ? "প্রেস টায়ার (GTO / Demai / DC / Double Demai ...)" : "Press Tiers (GTO / Demai / DC / Double Demai ...)"}
+            subtitle={bn ? "মেশিনের নাম, সর্বোচ্চ সাইজ ও রেট — সব বদলানো যাবে। নতুন মেশিন যোগ করো / পুরনো মুছে দাও।" : "Edit name, max size and rates. Add or delete tiers as needed."}
+            onReset={resetTiers}
+            onAdd={addTier}
+          />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border">
-                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "মেশিন" : "Machine"}</th>
-                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "সর্বোচ্চ সাইজ" : "Max sheet"}</th>
+                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "নাম (বাংলা)" : "Name (BN)"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "নাম (ইংরেজি)" : "Name (EN)"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "সর্বোচ্চ W″" : "Max W″"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "সর্বোচ্চ H″" : "Max H″"}</th>
                   <th className="text-right py-1.5 px-2 font-medium">{bn ? "প্লেট ৳" : "Plate ৳"}</th>
-                  <th className="text-right py-1.5 pl-2 font-medium">{bn ? "প্রিন্ট ৳/১০০০" : "Print ৳/1000"}</th>
+                  <th className="text-right py-1.5 px-2 font-medium">{bn ? "প্রিন্ট ৳/১০০০" : "Print ৳/1000"}</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {PRESS_TIERS.map((t) => {
-                  const o = rates.tierRates?.[t.id as PressTierId] ?? {};
-                  return (
-                    <tr key={t.id} className="border-b border-border/50">
-                      <td className="py-1.5 pr-2 font-medium">
-                        {bn ? t.name_bn : t.name_en}
-                      </td>
-                      <td className="py-1.5 px-2 tabular-nums text-muted-foreground">
-                        {t.maxWIn}×{t.maxHIn}″
-                      </td>
-                      <td className="py-1.5 px-2">
-                        <input
-                          type="number"
-                          className={cn(inputCls, "text-right tabular-nums w-24 ml-auto")}
-                          value={o.platePrice ?? t.platePrice}
-                          onChange={(e) =>
-                            update({
-                              tierRates: {
-                                ...rates.tierRates,
-                                [t.id]: {
-                                  ...(rates.tierRates?.[t.id as PressTierId] ?? {}),
-                                  platePrice: +e.target.value || 0,
-                                },
-                              },
-                            })
-                          }
-                        />
-                      </td>
-                      <td className="py-1.5 pl-2">
-                        <input
-                          type="number"
-                          className={cn(inputCls, "text-right tabular-nums w-24 ml-auto")}
-                          value={o.printPer1000 ?? t.printPer1000}
-                          onChange={(e) =>
-                            update({
-                              tierRates: {
-                                ...rates.tierRates,
-                                [t.id]: {
-                                  ...(rates.tierRates?.[t.id as PressTierId] ?? {}),
-                                  printPer1000: +e.target.value || 0,
-                                },
-                              },
-                            })
-                          }
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
+                {rates.customTiers.map((t, i) => (
+                  <tr key={t.id} className="border-b border-border/50">
+                    <td className="py-1 pr-2"><input className={cellInput} value={t.name_bn} onChange={(e) => updateTier(i, { name_bn: e.target.value })} /></td>
+                    <td className="py-1 px-2"><input className={cellInput} value={t.name_en} onChange={(e) => updateTier(i, { name_en: e.target.value })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={t.maxWIn} onChange={(e) => updateTier(i, { maxWIn: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={t.maxHIn} onChange={(e) => updateTier(i, { maxHIn: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" className={cn(cellInput, "w-20 text-right tabular-nums")} value={t.platePrice} onChange={(e) => updateTier(i, { platePrice: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" className={cn(cellInput, "w-20 text-right tabular-nums")} value={t.printPer1000} onChange={(e) => updateTier(i, { printPer1000: +e.target.value || 0 })} /></td>
+                    <td className="py-1 pl-1"><RowDelete onClick={() => deleteTier(i)} /></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </div>
 
-        {/* BD Plate Class price list (samity) */}
+        {/* Calculator Machines */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
-            {bn ? "BD প্লেট ক্লাস (সমিতি রেট)" : "BD Plate Class (Samity rate list)"}
-          </p>
-          <p className="text-[11px] text-muted-foreground mb-3">
-            {bn
-              ? "প্রতিটি ক্লাসের নাম, সাইজ ও বাজার রেট। প্রয়োজনে রেট বদলে নাও।"
-              : "Each plate class with its size and current market rate. Edit prices as needed."}
-          </p>
+          <SectionHeader
+            title={bn ? "ক্যালকুলেটর মেশিন (Imposition)" : "Calculator Machines (Imposition)"}
+            subtitle={bn ? "/calculator-এ যেই মেশিন dropdown-এ দেখায় — এখানে edit / add / delete করো।" : "Machines shown in /calculator dropdown — edit / add / delete here."}
+            onReset={resetMachines}
+            onAdd={addMachine}
+          />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border">
                   <th className="text-left py-1.5 pr-2 font-medium">{bn ? "নাম" : "Name"}</th>
-                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "ইঞ্চি" : "Inch"}</th>
-                  <th className="text-left py-1.5 px-2 font-medium">mm</th>
-                  <th className="text-right py-1.5 pl-2 font-medium">৳</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "প্রিন্ট W″" : "Print W″"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "প্রিন্ট H″" : "Print H″"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "গ্রিপার″" : "Gripper″"}</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {PLATE_CLASSES.map((p) => (
-                  <tr key={p.id} className="border-b border-border/50">
-                    <td className="py-1.5 pr-2">
-                      <div className="font-medium">{bn ? p.name_bn : p.name_en}</div>
-                      <div className="text-[10px] text-muted-foreground uppercase">{p.pressTier}</div>
-                    </td>
-                    <td className="py-1.5 px-2 tabular-nums">{p.widthIn}×{p.heightIn}</td>
-                    <td className="py-1.5 px-2 tabular-nums text-muted-foreground">{p.widthMm}×{p.heightMm}</td>
-                    <td className="py-1.5 pl-2">
-                      <input
-                        type="number"
-                        className={cn(inputCls, "text-right tabular-nums w-24 ml-auto")}
-                        value={rates.platePrices[p.id as PlateClassId] ?? 0}
-                        onChange={(e) =>
-                          update({
-                            platePrices: {
-                              ...rates.platePrices,
-                              [p.id]: +e.target.value || 0,
-                            },
-                          })
-                        }
-                      />
-                    </td>
+                {rates.customMachines.map((m, i) => (
+                  <tr key={m.id} className="border-b border-border/50">
+                    <td className="py-1 pr-2"><input className={cellInput} value={m.name} onChange={(e) => updateMachine(i, { name: e.target.value })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-20 tabular-nums")} value={m.printArea[0]} onChange={(e) => updateMachine(i, { printArea: [+e.target.value || 0, m.printArea[1]] })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-20 tabular-nums")} value={m.printArea[1]} onChange={(e) => updateMachine(i, { printArea: [m.printArea[0], +e.target.value || 0] })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={m.gripper} onChange={(e) => updateMachine(i, { gripper: +e.target.value || 0 })} /></td>
+                    <td className="py-1 pl-1"><RowDelete onClick={() => deleteMachine(i)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -241,42 +268,31 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* Paper Catalog reference (read-only) */}
+        {/* Calculator Sheets */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
-            {bn ? "BD কাগজ ক্যাটালগ (রেফারেন্স)" : "BD Paper Catalog (Reference)"}
-          </p>
-          <p className="text-[11px] text-muted-foreground mb-3">
-            {bn
-              ? "বাজারে চলতি কাগজের নাম, সাইজ ও GSM। দাম কেবল উপরের 'কাগজের রেট' সেকশনে বসাও।"
-              : "Common paper names, sizes & GSM in the BD market. Pricing stays in the 'Paper rates' section above."}
-          </p>
+          <SectionHeader
+            title={bn ? "ক্যালকুলেটর শিট সাইজ" : "Calculator Sheet Sizes"}
+            subtitle={bn ? "/calculator-এ শিট dropdown-এর জন্য preset সাইজ।" : "Sheet presets shown in /calculator dropdown."}
+            onReset={resetSheets}
+            onAdd={addSheet}
+          />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border">
-                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "কাগজ" : "Paper"}</th>
-                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "সাইজ (ইঞ্চি)" : "Sizes (inch)"}</th>
-                  <th className="text-left py-1.5 pl-2 font-medium">GSM</th>
+                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "লেবেল" : "Label"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">W″</th>
+                  <th className="text-left py-1.5 px-2 font-medium">H″</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {PAPER_CATALOG.map((p) => (
-                  <tr key={p.id} className="border-b border-border/50 align-top">
-                    <td className="py-1.5 pr-2 font-medium whitespace-nowrap">
-                      {bn ? p.name_bn : p.name_en}
-                    </td>
-                    <td className="py-1.5 px-2 tabular-nums">
-                      {p.sizes.map((s, i) => (
-                        <span key={i} className="inline-block mr-2">
-                          {s.wIn}×{s.hIn}
-                          {s.label && <span className="text-muted-foreground"> ({s.label})</span>}
-                        </span>
-                      ))}
-                    </td>
-                    <td className="py-1.5 pl-2 tabular-nums text-muted-foreground">
-                      {p.gsm.length ? p.gsm.join(", ") : "NA"}
-                    </td>
+                {rates.customSheets.map((s, i) => (
+                  <tr key={s.id} className="border-b border-border/50">
+                    <td className="py-1 pr-2"><input className={cellInput} value={s.label} onChange={(e) => updateSheet(i, { label: e.target.value })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-20 tabular-nums")} value={s.w} onChange={(e) => updateSheet(i, { w: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-20 tabular-nums")} value={s.h} onChange={(e) => updateSheet(i, { h: +e.target.value || 0 })} /></td>
+                    <td className="py-1 pl-1"><RowDelete onClick={() => deleteSheet(i)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -284,7 +300,125 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* BD Plate Class — fully editable */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <SectionHeader
+            title={bn ? "BD প্লেট ক্লাস (সমিতি রেট)" : "BD Plate Class (Samity rate list)"}
+            subtitle={bn ? "নাম, ইঞ্চি সাইজ, mm ও দাম — সব edit করো।" : "Edit name, inch & mm size, and price."}
+            onReset={resetPlates}
+            onAdd={addPlate}
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "নাম" : "Name"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">W″</th>
+                  <th className="text-left py-1.5 px-2 font-medium">H″</th>
+                  <th className="text-left py-1.5 px-2 font-medium">W mm</th>
+                  <th className="text-left py-1.5 px-2 font-medium">H mm</th>
+                  <th className="text-left py-1.5 px-2 font-medium">Tier</th>
+                  <th className="text-right py-1.5 px-2 font-medium">৳</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rates.customPlateClasses.map((p, i) => (
+                  <tr key={p.id} className="border-b border-border/50">
+                    <td className="py-1 pr-2">
+                      <input className={cn(cellInput, "mb-1")} value={p.name_bn} onChange={(e) => updatePlate(i, { name_bn: e.target.value })} placeholder="বাংলা" />
+                      <input className={cellInput} value={p.name_en} onChange={(e) => updatePlate(i, { name_en: e.target.value })} placeholder="English" />
+                    </td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={p.widthIn} onChange={(e) => updatePlate(i, { widthIn: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={p.heightIn} onChange={(e) => updatePlate(i, { heightIn: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" className={cn(cellInput, "w-16 tabular-nums")} value={p.widthMm} onChange={(e) => updatePlate(i, { widthMm: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2"><input type="number" className={cn(cellInput, "w-16 tabular-nums")} value={p.heightMm} onChange={(e) => updatePlate(i, { heightMm: +e.target.value || 0 })} /></td>
+                    <td className="py-1 px-2">
+                      <select className={cn(cellInput, "w-20")} value={p.pressTier} onChange={(e) => updatePlate(i, { pressTier: e.target.value as PlateClass["pressTier"] })}>
+                        <option value="small">small</option>
+                        <option value="medium">medium</option>
+                        <option value="big">big</option>
+                      </select>
+                    </td>
+                    <td className="py-1 px-2"><input type="number" className={cn(cellInput, "w-20 text-right tabular-nums")} value={p.defaultPrice} onChange={(e) => updatePlate(i, { defaultPrice: +e.target.value || 0 })} /></td>
+                    <td className="py-1 pl-1"><RowDelete onClick={() => deletePlate(i)} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
 
+        {/* BD Paper Catalog — fully editable */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <SectionHeader
+            title={bn ? "BD কাগজ ক্যাটালগ" : "BD Paper Catalog"}
+            subtitle={bn ? "কাগজের নাম, সব সাইজ (W×H, লেবেল) ও GSM তালিকা edit করো।" : "Edit paper name, sizes (W×H, label) and GSM list."}
+            onReset={resetPapers}
+            onAdd={addPaper}
+          />
+          <div className="space-y-3">
+            {rates.customPaperCatalog.map((p, i) => (
+              <div key={p.id} className="rounded-lg border border-border/60 bg-background/40 p-3">
+                <div className="flex items-start gap-2 mb-2">
+                  <div className="flex-1 grid grid-cols-2 gap-2">
+                    <input className={cellInput} value={p.name_bn} onChange={(e) => updatePaper(i, { name_bn: e.target.value })} placeholder={bn ? "বাংলা নাম" : "Bangla name"} />
+                    <input className={cellInput} value={p.name_en} onChange={(e) => updatePaper(i, { name_en: e.target.value })} placeholder="English name" />
+                  </div>
+                  <RowDelete onClick={() => deletePaper(i)} />
+                </div>
+
+                {/* Sizes */}
+                <div className="mb-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] font-semibold uppercase text-muted-foreground">{bn ? "সাইজ" : "Sizes"}</span>
+                    <button
+                      onClick={() => updatePaper(i, { sizes: [...p.sizes, { wIn: 22, hIn: 28 }] })}
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline"
+                    >
+                      <Plus className="h-3 w-3" /> {bn ? "সাইজ যোগ" : "Add size"}
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {p.sizes.map((s, si) => (
+                      <div key={si} className="flex items-center gap-1.5">
+                        <input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={s.wIn} onChange={(e) => {
+                          const next = [...p.sizes]; next[si] = { ...next[si], wIn: +e.target.value || 0 };
+                          updatePaper(i, { sizes: next });
+                        }} />
+                        <span className="text-xs text-muted-foreground">×</span>
+                        <input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={s.hIn} onChange={(e) => {
+                          const next = [...p.sizes]; next[si] = { ...next[si], hIn: +e.target.value || 0 };
+                          updatePaper(i, { sizes: next });
+                        }} />
+                        <input className={cn(cellInput, "flex-1")} placeholder={bn ? "লেবেল (ঐচ্ছিক)" : "label (optional)"} value={s.label ?? ""} onChange={(e) => {
+                          const next = [...p.sizes]; next[si] = { ...next[si], label: e.target.value || undefined };
+                          updatePaper(i, { sizes: next });
+                        }} />
+                        <button onClick={() => updatePaper(i, { sizes: p.sizes.filter((_, x) => x !== si) })} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* GSM */}
+                <div>
+                  <span className="text-[10px] font-semibold uppercase text-muted-foreground">GSM</span>
+                  <input
+                    className={cn(cellInput, "mt-1")}
+                    value={p.gsm.join(", ")}
+                    onChange={(e) => updatePaper(i, {
+                      gsm: e.target.value.split(",").map((v) => parseInt(v.trim(), 10)).filter((v) => Number.isFinite(v)),
+                    })}
+                    placeholder={bn ? "যেমন: 80, 100, 120" : "e.g. 80, 100, 120"}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Impression */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
@@ -293,78 +427,38 @@ export default function Settings() {
           </p>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "ছোট প্রেস (SORM / GTO)" : "Small press (SORM / GTO)"}
-              </span>
-              <input
-                type="number"
-                className={cn(inputCls, "mt-1")}
-                value={rates.impression.small}
-                onChange={(e) => update({ impression: { ...rates.impression, small: +e.target.value || 0 } })}
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "ছোট প্রেস (SORM / GTO)" : "Small press (SORM / GTO)"}</span>
+              <input type="number" className={cn(inputCls, "mt-1")} value={rates.impression.small} onChange={(e) => update({ impression: { ...rates.impression, small: +e.target.value || 0 } })} />
             </label>
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "বড় প্রেস (Heidelberg 4-color)" : "Big press (Heidelberg 4-color)"}
-              </span>
-              <input
-                type="number"
-                className={cn(inputCls, "mt-1")}
-                value={rates.impression.big}
-                onChange={(e) => update({ impression: { ...rates.impression, big: +e.target.value || 0 } })}
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "বড় প্রেস (Heidelberg 4-color)" : "Big press (Heidelberg 4-color)"}</span>
+              <input type="number" className={cn(inputCls, "mt-1")} value={rates.impression.big} onChange={(e) => update({ impression: { ...rates.impression, big: +e.target.value || 0 } })} />
             </label>
           </div>
         </div>
 
         {/* Wastage & cutting */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {bn ? "কাটিং ও ওয়েস্টেজ" : "Cutting & Wastage"}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "কাটিং ও ওয়েস্টেজ" : "Cutting & Wastage"}</p>
           <div className="grid sm:grid-cols-3 gap-3">
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "কাটিং ৳ / ১০০ শিট" : "Cutting ৳ / 100 sheets"}
-              </span>
-              <input
-                type="number"
-                className={cn(inputCls, "mt-1")}
-                value={rates.cutting}
-                onChange={(e) => update({ cutting: +e.target.value || 0 })}
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "কাটিং ৳ / ১০০ শিট" : "Cutting ৳ / 100 sheets"}</span>
+              <input type="number" className={cn(inputCls, "mt-1")} value={rates.cutting} onChange={(e) => update({ cutting: +e.target.value || 0 })} />
             </label>
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "মেকরেডি ওয়েস্ট (শিট)" : "Makeready waste (sheets)"}
-              </span>
-              <input
-                type="number"
-                className={cn(inputCls, "mt-1")}
-                value={rates.makereadyWastage}
-                onChange={(e) => update({ makereadyWastage: +e.target.value || 0 })}
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "মেকরেডি ওয়েস্ট (শিট)" : "Makeready waste (sheets)"}</span>
+              <input type="number" className={cn(inputCls, "mt-1")} value={rates.makereadyWastage} onChange={(e) => update({ makereadyWastage: +e.target.value || 0 })} />
             </label>
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "রান ওয়েস্ট %" : "Run waste %"}
-              </span>
-              <input
-                type="number"
-                step="0.1"
-                className={cn(inputCls, "mt-1")}
-                value={(rates.runWastagePct * 100).toFixed(1)}
-                onChange={(e) => update({ runWastagePct: (+e.target.value || 0) / 100 })}
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "রান ওয়েস্ট %" : "Run waste %"}</span>
+              <input type="number" step="0.1" className={cn(inputCls, "mt-1")} value={(rates.runWastagePct * 100).toFixed(1)} onChange={(e) => update({ runWastagePct: (+e.target.value || 0) / 100 })} />
             </label>
           </div>
         </div>
 
         {/* Finishing rates */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {bn ? "ফিনিশিং রেট" : "Finishing rates"}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "ফিনিশিং রেট" : "Finishing rates"}</p>
           <div className="grid sm:grid-cols-2 gap-3">
             {([
               ["laminationGloss", bn ? "ল্যামি গ্লস ৳/শিট" : "Lamination Gloss ৳/sheet"],
@@ -381,15 +475,7 @@ export default function Settings() {
             ] as const).map(([k, label]) => (
               <label key={k} className="block">
                 <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  className={cn(inputCls, "mt-1")}
-                  value={rates.finishing[k]}
-                  onChange={(e) =>
-                    update({ finishing: { ...rates.finishing, [k]: +e.target.value || 0 } })
-                  }
-                />
+                <input type="number" step="0.1" className={cn(inputCls, "mt-1")} value={rates.finishing[k]} onChange={(e) => update({ finishing: { ...rates.finishing, [k]: +e.target.value || 0 } })} />
               </label>
             ))}
           </div>
@@ -397,53 +483,26 @@ export default function Settings() {
 
         {/* Margins */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {bn ? "ডিফল্ট প্রফিট ও VAT" : "Default Profit & VAT"}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "ডিফল্ট প্রফিট ও VAT" : "Default Profit & VAT"}</p>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "প্রফিট %" : "Profit %"}
-              </span>
-              <input
-                type="number"
-                step="0.5"
-                className={cn(inputCls, "mt-1")}
-                value={rates.margins.defaultProfitPct}
-                onChange={(e) =>
-                  update({ margins: { ...rates.margins, defaultProfitPct: +e.target.value || 0 } })
-                }
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "প্রফিট %" : "Profit %"}</span>
+              <input type="number" step="0.5" className={cn(inputCls, "mt-1")} value={rates.margins.defaultProfitPct} onChange={(e) => update({ margins: { ...rates.margins, defaultProfitPct: +e.target.value || 0 } })} />
             </label>
             <label className="block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {bn ? "VAT %" : "VAT %"}
-              </span>
-              <input
-                type="number"
-                step="0.5"
-                className={cn(inputCls, "mt-1")}
-                value={rates.margins.defaultVatPct}
-                onChange={(e) =>
-                  update({ margins: { ...rates.margins, defaultVatPct: +e.target.value || 0 } })
-                }
-              />
+              <span className="text-[11px] font-medium text-muted-foreground">VAT %</span>
+              <input type="number" step="0.5" className={cn(inputCls, "mt-1")} value={rates.margins.defaultVatPct} onChange={(e) => update({ margins: { ...rates.margins, defaultVatPct: +e.target.value || 0 } })} />
             </label>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={save}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95 transition"
-          >
+        <div className="flex items-center gap-3 sticky bottom-3 z-10 bg-background/95 backdrop-blur border border-border rounded-lg p-3 shadow-lg">
+          <button onClick={save} className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95 transition">
             {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-            {saved ? (bn ? "সেভ হয়েছে" : "Saved") : bn ? "সেভ করো" : "Save rates"}
+            {saved ? (bn ? "সেভ হয়েছে" : "Saved") : bn ? "সেভ করো" : "Save all"}
           </button>
           <p className="text-xs text-muted-foreground">
-            {bn
-              ? "Browser এ save হবে — login লাগবে না।"
-              : "Saved in your browser — no login needed."}
+            {bn ? "Browser এ save হবে — login লাগবে না।" : "Saved in your browser — no login needed."}
           </p>
         </div>
       </div>

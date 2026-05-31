@@ -1,8 +1,10 @@
 // Default Bangladesh press rates (BDT). User can override in /settings.
 // All sizes in inches for paper sheets (industry standard locally).
 
-import { DEFAULT_PLATE_PRICES, type PlateClassId } from "./plateClasses";
-import { PRESS_TIERS, type PressTierId, type TierRateOverrides } from "./pressTiers";
+import { DEFAULT_PLATE_PRICES, PLATE_CLASSES, type PlateClass, type PlateClassId } from "./plateClasses";
+import { PAPER_CATALOG, type PaperCatalogEntry } from "./paperCatalog";
+import { DEFAULT_PRESS_TIERS, type PressTier, type TierRateOverrides } from "./pressTiers";
+import { MACHINES as DEFAULT_MACHINES, SHEETS as DEFAULT_SHEETS, type MachinePreset, type SheetPreset } from "@/lib/imposition";
 
 
 export type PaperKey =
@@ -16,59 +18,51 @@ export type PaperKey =
   | "board-350";
 
 export type FinishingRates = {
-  laminationGloss: number; // per sheet
-  laminationMatte: number; // per sheet
-  uvFull: number; // per sheet
-  spotUv: number; // per sheet
-  spotUvSetup: number; // flat per job
-  foil: number; // per sheet
-  foilSetup: number; // flat per job
-  dieCut: number; // per sheet
-  dieCutSetup: number; // flat per job
-  packagingPer100: number; // per 100 pieces
-  carrying: number; // flat per job
+  laminationGloss: number;
+  laminationMatte: number;
+  uvFull: number;
+  spotUv: number;
+  spotUvSetup: number;
+  foil: number;
+  foilSetup: number;
+  dieCut: number;
+  dieCutSetup: number;
+  packagingPer100: number;
+  carrying: number;
 };
 
 export type BindingRates = {
-  stitched: number;       // flat per job
-  perfect: number;        // per book
-  spiral: number;         // per book
-  cashmemoBook: number;   // per book
+  stitched: number;
+  perfect: number;
+  spiral: number;
+  cashmemoBook: number;
 };
 
-export type Margins = {
-  defaultProfitPct: number;
-  defaultVatPct: number;
-};
+export type Margins = { defaultProfitPct: number; defaultVatPct: number };
 
 export type Rates = {
-  // per sheet 23×36 inch, BDT
   paper: Record<PaperKey, number>;
-  // per plate, BDT
   plate: { small: number; medium: number; large: number };
-  // per 1000 impressions, BDT
   impression: { small: number; big: number };
-  // per 100 sheets, BDT
   cutting: number;
-  // sheets
   makereadyWastage: number;
-  // 0..1
   runWastagePct: number;
-  // new — Solution360 parity
   finishing: FinishingRates;
   bindingRates: BindingRates;
   margins: Margins;
-  // BD samity plate-class price list (per plate, BDT) — overrides plate.* bucket when matched
   platePrices: Record<PlateClassId, number>;
-  // Phase 7: real BD press-tier overrides (GTO / Demai / DC / Double Demai)
+  /** @deprecated use customTiers */
   tierRates: TierRateOverrides;
+  // Editable catalogs (Phase 8) — full lists, user can add/edit/delete
+  customTiers: PressTier[];
+  customPlateClasses: PlateClass[];
+  customPaperCatalog: PaperCatalogEntry[];
+  customMachines: MachinePreset[];
+  customSheets: SheetPreset[];
 };
 
 export const DEFAULT_BINDING_RATES: BindingRates = {
-  stitched: 200,
-  perfect: 12,
-  spiral: 15,
-  cashmemoBook: 5,
+  stitched: 200, perfect: 12, spiral: 15, cashmemoBook: 5,
 };
 
 export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
@@ -83,34 +77,26 @@ export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
 };
 
 export const DEFAULT_FINISHING: FinishingRates = {
-  laminationGloss: 1.5,
-  laminationMatte: 2.0,
-  uvFull: 1.0,
-  spotUv: 2.5,
-  spotUvSetup: 1500,
-  foil: 3.0,
-  foilSetup: 2000,
-  dieCut: 0.8,
-  dieCutSetup: 2500,
-  packagingPer100: 30,
-  carrying: 300,
+  laminationGloss: 1.5, laminationMatte: 2.0, uvFull: 1.0,
+  spotUv: 2.5, spotUvSetup: 1500, foil: 3.0, foilSetup: 2000,
+  dieCut: 0.8, dieCutSetup: 2500, packagingPer100: 30, carrying: 300,
 };
 
-export const DEFAULT_MARGINS: Margins = {
-  defaultProfitPct: 20,
-  defaultVatPct: 0,
-};
+export const DEFAULT_MARGINS: Margins = { defaultProfitPct: 20, defaultVatPct: 0 };
+
+const cloneDefaults = () => ({
+  customTiers: DEFAULT_PRESS_TIERS.map((t) => ({ ...t })),
+  customPlateClasses: PLATE_CLASSES.map((p) => ({ ...p })),
+  customPaperCatalog: PAPER_CATALOG.map((p) => ({ ...p, sizes: p.sizes.map((s) => ({ ...s })), gsm: [...p.gsm] })),
+  customMachines: DEFAULT_MACHINES.map((m) => ({ ...m, printArea: [...m.printArea] as [number, number] })),
+  customSheets: DEFAULT_SHEETS.map((s) => ({ ...s })),
+});
 
 export const DEFAULT_RATES: Rates = {
   paper: {
-    "offset-80": 18,
-    "art-100": 28,
-    "art-120": 34,
-    "art-card-230": 55,
-    "art-card-250": 62,
-    "art-card-300": 72,
-    "board-300": 78,
-    "board-350": 95,
+    "offset-80": 18, "art-100": 28, "art-120": 34,
+    "art-card-230": 55, "art-card-250": 62, "art-card-300": 72,
+    "board-300": 78, "board-350": 95,
   },
   plate: { small: 150, medium: 200, large: 280 },
   impression: { small: 400, big: 1200 },
@@ -121,9 +107,8 @@ export const DEFAULT_RATES: Rates = {
   bindingRates: DEFAULT_BINDING_RATES,
   margins: DEFAULT_MARGINS,
   platePrices: DEFAULT_PLATE_PRICES,
-  tierRates: Object.fromEntries(
-    PRESS_TIERS.map((t) => [t.id, { platePrice: t.platePrice, printPer1000: t.printPer1000 }]),
-  ) as TierRateOverrides,
+  tierRates: {},
+  ...cloneDefaults(),
 };
 
 const KEY = "pf.rates";
@@ -134,7 +119,8 @@ export function loadRates(): Rates {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT_RATES;
     const parsed = JSON.parse(raw);
-    return {
+    const seeded = cloneDefaults();
+    const merged: Rates = {
       ...DEFAULT_RATES,
       ...parsed,
       paper: { ...DEFAULT_RATES.paper, ...(parsed.paper || {}) },
@@ -144,8 +130,21 @@ export function loadRates(): Rates {
       bindingRates: { ...DEFAULT_BINDING_RATES, ...(parsed.bindingRates || {}) },
       margins: { ...DEFAULT_MARGINS, ...(parsed.margins || {}) },
       platePrices: { ...DEFAULT_PLATE_PRICES, ...(parsed.platePrices || {}) },
-      tierRates: { ...DEFAULT_RATES.tierRates, ...(parsed.tierRates || {}) },
+      tierRates: parsed.tierRates || {},
+      customTiers: Array.isArray(parsed.customTiers) && parsed.customTiers.length ? parsed.customTiers : seeded.customTiers,
+      customPlateClasses: Array.isArray(parsed.customPlateClasses) && parsed.customPlateClasses.length ? parsed.customPlateClasses : seeded.customPlateClasses,
+      customPaperCatalog: Array.isArray(parsed.customPaperCatalog) && parsed.customPaperCatalog.length ? parsed.customPaperCatalog : seeded.customPaperCatalog,
+      customMachines: Array.isArray(parsed.customMachines) && parsed.customMachines.length ? parsed.customMachines : seeded.customMachines,
+      customSheets: Array.isArray(parsed.customSheets) && parsed.customSheets.length ? parsed.customSheets : seeded.customSheets,
     };
+    // Migrate old tierRates overrides onto customTiers (first load only).
+    if (parsed.tierRates && (!parsed.customTiers || !parsed.customTiers.length)) {
+      merged.customTiers = merged.customTiers.map((t) => {
+        const o = parsed.tierRates[t.id];
+        return o ? { ...t, platePrice: o.platePrice ?? t.platePrice, printPer1000: o.printPer1000 ?? t.printPer1000 } : t;
+      });
+    }
+    return merged;
   } catch {
     return DEFAULT_RATES;
   }
@@ -160,3 +159,10 @@ export function resetRates() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(KEY);
 }
+
+// Convenience getters used across the app
+export const getTiers = () => loadRates().customTiers;
+export const getMachines = () => loadRates().customMachines;
+export const getSheets = () => loadRates().customSheets;
+export const getPlateClassesCatalog = () => loadRates().customPlateClasses;
+export const getPaperCatalogList = () => loadRates().customPaperCatalog;

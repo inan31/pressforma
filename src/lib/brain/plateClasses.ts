@@ -2,19 +2,7 @@
 // Sizes sourced from local industry reference (Design Bangla IT chart) +
 // samity-issued price list. Prices are user-editable in /settings.
 
-export type PlateClassId =
-  | "mini-baby"
-  | "gto"
-  | "hashi"
-  | "short-demai"
-  | "demai"
-  | "over-demai"
-  | "short-dd"
-  | "dd-short"
-  | "dd"
-  | "odd"
-  | "ex-odd-1020"
-  | "ex-odd-1030";
+export type PlateClassId = string;
 
 export type PressTier = "small" | "medium" | "big";
 

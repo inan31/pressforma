@@ -29,7 +29,7 @@ export default function TierCompareStrip({ job }: { job: PlanJob }) {
         sides: job.sides,
         rotate: job.rotate,
       },
-      rates.tierRates,
+      rates.customTiers,
     );
   }, [job.pieceW, job.pieceH, job.bleed, job.qty, job.colors, job.sides, job.rotate]);
 

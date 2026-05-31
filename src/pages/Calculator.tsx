@@ -3,9 +3,10 @@ import { Calculator as CalcIcon, Download, FileText, RotateCw, AlertTriangle, Re
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
-  PRODUCTS, SHEETS, MACHINES, PAPER_TYPES,
+  PRODUCTS, PAPER_TYPES,
   impose, type ImposeResult,
 } from "@/lib/imposition";
+import { getMachines, getSheets } from "@/lib/brain/rates";
 import jsPDF from "jspdf";
 import PromoteBanner from "@/components/plan/PromoteBanner";
 
@@ -70,6 +71,10 @@ export default function Calculator() {
   const [inputsOpen, setInputsOpen] = useState(true);
   const resultRef = useRef<HTMLDivElement | null>(null);
 
+  // User-editable catalogs (managed in /settings)
+  const SHEETS = useMemo(() => getSheets(), []);
+  const MACHINES = useMemo(() => getMachines(), []);
+
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const onProductChange = (id: string) => {
@@ -79,8 +84,8 @@ export default function Calculator() {
 
   const sheet = useMemo(() => {
     if (form.sheetId === "custom") return { id: "custom", label: "Custom", w: form.customSheetW, h: form.customSheetH };
-    return SHEETS.find((s) => s.id === form.sheetId)!;
-  }, [form.sheetId, form.customSheetW, form.customSheetH]);
+    return SHEETS.find((s) => s.id === form.sheetId) ?? SHEETS[0];
+  }, [form.sheetId, form.customSheetW, form.customSheetH, SHEETS]);
 
   function validate(): string[] {
     const errs: string[] = [];
@@ -147,7 +152,7 @@ export default function Calculator() {
   const downloadJobCardPDF = () => {
     if (!result) return;
     const product = PRODUCTS.find((p) => p.id === form.productId)!;
-    const machine = MACHINES.find((m) => m.id === form.machineId)!;
+    const machine = MACHINES.find((m) => m.id === form.machineId) ?? MACHINES[0];
     const paper = PAPER_TYPES.find((p) => p.id === form.paperTypeId)!;
     const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
     commonHeader(doc, "Job Card");
