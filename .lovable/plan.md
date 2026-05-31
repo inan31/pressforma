@@ -1,88 +1,104 @@
-## সমস্যা
+## লক্ষ্য
 
-এখন Settings ও /calculator-এ অনেক জায়গায় default catalog (মেশিনের নাম, max sheet size, plate class size, paper catalog size/GSM, sheet preset list) হার্ডকোডেড — user শুধু কিছু price field বদলাতে পারে, কিন্তু **size / নাম / row add-delete** কিছুই করতে পারে না। যেমন:
+নতুন একটা **"কাগজ কাটিং" (Paper Cutting / Sheet Splitter)** সিস্টেম — user যে কোনো paper sheet size দিবে, algorithm সেটা **২, ৩, ৪, ৫, ৬, ৮, ১২, ১৬...** ভাগে কাটার সব practical option বের করে **ছবি (SVG diagram) সহ** দেখাবে; ঠিক যেমন user-এর আঁকা whiteboard ও Illustrator screenshots-এ আছে।
 
-- Settings → Press Tier Rates: "সর্বোচ্চ সাইজ" (14×20, 20×23 ...) static text — edit করা যায় না, নতুন tier add করা যায় না, পুরনো delete করা যায় না।
-- Settings → BD Plate Class: নাম/সাইজ static, শুধু দাম edit হয়।
-- Settings → BD Paper Catalog: পুরোটাই read-only।
-- /calculator → মেশিন dropdown (Heidelberg GTO 52 ইত্যাদি): hardcoded, user নিজের প্রেসের মেশিন add করতে পারে না।
-- /calculator → শিট সাইজ dropdown: শুধু "custom" option, কিন্তু permanent নতুন size save হয় না।
+## কী থাকবে
 
-## সমাধান — Universal Editable Catalogs
+### A. Input panel (mobile-first)
+- শিট W × H (inch) — সরাসরি input + Settings-এর custom sheet list থেকে quick-pick (23×36 / 22×28 / 20×30 ইত্যাদি)
+- **Bleed/trim** (default 0″) — প্রতিটা cut-এ ছুরির trim বাদ যাবে কিনা
+- **Target pieces** — "auto (সব option দেখাও)" বা specific N (যেমন 4)
+- **Mode toggle:**
+  - "অর্ধেক করে কাটো" (halving — A0→A2→A3→A4...)
+  - "সমান ভাগে কাটো" (N-way grid, যেমন 6 = 3×2)
+  - "কাস্টম" (rows × cols manually)
 
-সব default list-কে একইভাবে behave করানো:
-1. Default গুলো built-in থাকবে (seed হিসাবে)।
-2. User edit/add/delete করতে পারবে → localStorage এ override save হবে।
-3. "Reset to defaults" button প্রতিটা section-এ থাকবে।
+### B. Algorithm (`src/lib/cutting/splitter.ts`)
 
-## যা যা editable হবে
+#### B1. Recursive halving (`enumerateHalvings`)
+Input: `{w, h, maxDepth=4}` → returns chain of `[{pieces, pieceW, pieceH, cutAxis}]`
+- প্রতি step-এ longer side কে অর্ধেক করে (BD A-series rule)
+- Example 23×36: → 18×23 (2 pcs) → 11.5×18 (4 pcs) → 9×11.5 (8 pcs) → 5.75×9 (16 pcs)
+- দুই variant return: "long side halved" এবং "short side halved" — কারণ image-130 দেখায় 23 কেও half করা যায় (→11.5×18) আবার 18 কেও (→ 9×23)
 
-### A. Press Tier (Settings)
-- "সর্বোচ্চ সাইজ" → text → 2টা number input (W × H inch)
-- মেশিনের নাম (bn + en) → editable
-- Plate ৳ + Print ৳/1000 (already editable)
-- প্রতিটা row-তে delete (🗑) button
-- নিচে "+ নতুন মেশিন যোগ করো" button (custom id auto-generate)
+#### B2. N-way grid (`enumerateGrids`)
+Input: `{w, h, n}` → all `(cols × rows)` যেখানে `cols*rows === n`, দুই orientation
+- Each candidate: `pieceW = w/cols`, `pieceH = h/rows`
+- Return sorted by **waste = 0** (always 0 for exact), but rank by **closer-to-square piece ratio** OR **larger piece size** (user pref)
+- Example n=4: 4×1, 2×2, 1×4 → diagram তিনটাই দেখাব
 
-### B. BD Plate Class (Settings)
-- নাম (bn + en), Inch (W×H), mm auto-calculate (inch × 25.4)
-- Press tier dropdown (uses Press Tier list)
-- দাম (already editable)
-- Delete + Add new row
+#### B3. Best-fit "auto" mode
+যদি user just sheet দেয় target না দেয়:
+- Halving chain (2, 4, 8, 16)
+- প্লাস popular grids (3, 5, 6, 9, 12) — only those producing a "usable" piece (≥ 3″ × 3″)
 
-### C. BD Paper Catalog (Settings) — currently read-only
-- নাম (bn + en), Sizes array (W×H + label), GSM array
-- Add/remove individual size rows + GSM chips
-- Delete whole paper + Add new paper
+#### B4. A-series tagging (`matchAseries`)
+BD standard নাম map করা (image-138 অনুযায়ী):
+```
+A0  23×36      A2  18×23      A3  11.5×18 / 12×23
+A4  8.5×11.25  A5  7×10       A6  7.5×8.6
+A8  5.5×8.5    A16 5.5×4.25
+```
+Tolerance ±0.3″ — match হলে badge দেখাবে।
 
-### D. /calculator মেশিন list
-- Settings → "Calculator Machines" নামে নতুন section
-- নাম, Print area W×H, Gripper — সব editable
-- Add/delete
-- /calculator মেশিন dropdown এই custom list থেকে পড়বে
+### C. Visualizer (`src/components/cutting/CutDiagram.tsx`)
+- Pure SVG, responsive (viewBox)
+- Sheet outline → cut lines (dashed red) → প্রতিটা piece-এ size label + sheet number (Sheet-01, 02...)
+- Color: alternating shades (image-133/134/136 inspired) — `bg-primary/80` ও `bg-primary/40`
+- প্রতি piece-এ "W × H" inch label
+- Header chip: "৪ pieces · 11×14"" → ঠিক user-এর screenshot-এর style
 
-### E. /calculator শিট list
-- Settings → "Calculator Sheets" নামে নতুন section
-- Label, W, H — editable
-- Add/delete
-- /calculator শিট dropdown এই list থেকে পড়বে ("Custom" option থাকবে)
+### D. Result list (`PaperCutting.tsx` page)
+- Top: input form (collapsible on mobile)
+- নিচে result cards, প্রতিটাতে:
+  - Title: "অর্ধেক · 2 pieces" / "Grid 3×2 · 6 pieces" / "A4 size"
+  - A-series badge (যদি match)
+  - SVG diagram
+  - "এই plate-এ fit হবে?" — auto-check against Press Tiers (GTO/Demai/DC/DD) → green check বা red cross
+  - **Per-piece cost hint** (optional, phase-2): "GTO তে ছাপলে: plate ৳180 + print ৳250 = ৳430"
 
-## Technical Changes
+### E. Navigation
+- Sidebar/topnav-এ নতুন link **"কাটিং"** (`/cutting`)
+- Home page-এ feature card (Cost/Forma-এর পাশে)
 
-**Files edited:**
-- `src/lib/brain/pressTiers.ts` — `PRESS_TIERS` কে seed হিসাবে রাখা; নতুন `getCustomTiers()` যা localStorage থেকে load করে, না থাকলে seed
-- `src/lib/brain/rates.ts` — `Rates` এ যোগ:
-  - `customTiers: PressTier[]` (পুরো list, override নয়)
-  - `customPlateClasses: PlateClass[]`
-  - `customPaperCatalog: PaperCatalogItem[]`
-  - `customMachines: MachinePreset[]`
-  - `customSheets: SheetPreset[]`
-  - Default values seed থেকে copy
-- `src/lib/brain/plateClasses.ts` — type export ঠিক রাখা
-- `src/lib/brain/paperCatalog.ts` — type export
-- `src/lib/imposition/index.ts` — `MACHINES`/`SHEETS` export seed হিসেবে রাখা
-- `src/pages/Settings.tsx` — ৫টি section কে editable table-এ convert (add/edit/delete row, reset section)
-- `src/pages/Calculator.tsx` — `MACHINES`/`SHEETS` import এর বদলে `loadRates().customMachines/customSheets` ব্যবহার
-- `src/components/plan/TierCompareStrip.tsx` ও `pickBestTier` — `customTiers` থেকে পড়া
-- `src/lib/brain/scenarios.ts` / যেখানেই `PRESS_TIERS` সরাসরি import হয় — `getEffectiveTiers()` দিয়ে replace
+## Files
 
-**New helper:** `src/lib/brain/customCatalog.ts` — সব catalog এর CRUD helpers (add/update/delete/reset by id)
+**New:**
+- `src/lib/cutting/splitter.ts` — pure algorithm + A-series matcher + tests
+- `src/lib/cutting/aseries.ts` — BD A-series catalog
+- `src/components/cutting/CutDiagram.tsx` — SVG visualizer
+- `src/components/cutting/CutResultCard.tsx` — single result card
+- `src/pages/PaperCutting.tsx` — route page
+- `src/lib/cutting/__tests__/splitter.test.ts` — verify the 8 user screenshots:
+  - 23×36 → halve → 18×23 ✓
+  - 18×23 → halve → 11.5×18 (GTO size) ✓
+  - 18×23 → vertical halve → 9×23 ✓
+  - 20×30 → DC base ✓
+  - 28×22 → 4 pcs of 11×14 ✓
+  - 28×22 → 6 pcs of 9.25×11 ✓
+  - 28×22 → 5 pcs of 9.25×12.75 (irregular) ✓
+  - 28×22 → 8 pcs of 7×11 ✓
 
-## Migration safety
-
-- `loadRates()` যদি দেখে `customTiers` ইত্যাদি পুরনো save-এ নাই → seed inject করবে, কিছু হারাবে না
-- Tier id stable রাখা (gto/demai/dc/double-demai) যাতে আগের `tierRates` override কাজ করতে থাকে — কিন্তু এখন থেকে `customTiers` এই দাম রাখবে, পুরনো `tierRates` deprecated
+**Edited:**
+- `src/App.tsx` — add `/cutting` route
+- `src/components/layout/Layout.tsx` — nav link (will check actual nav file)
+- `src/pages/Home.tsx` — feature card (যদি other feature card pattern থাকে)
 
 ## Acceptance
 
-1. Settings → Press Tier table-এ "সর্বোচ্চ সাইজ" 14 → 15 বদলালে instantly TierCompareStrip-এ fit calculation বদলায়
-2. "+ Add machine" দিয়ে "Komori (25×38)" add করলে Calculator-এর মেশিন dropdown-এ দেখা যায়
-3. "🗑 Delete" দিয়ে Double Demai remove করলে Compare Strip-এ আর দেখায় না
-4. "Reset section" দিলে ওই section-এর default ফিরে আসে
-5. পুরনো save করা data হারায় না
+1. User 23×36 দিলে auto mode-এ ৪টা option দেখাবে: 2pcs (18×23), 4pcs (11.5×18), 8pcs (9×11.5), 16pcs
+2. প্রতিটাতে SVG diagram + A-series badge (A2, A3, A4 etc.)
+3. 28×22 + target=4 দিলে দুই variant: 4×1 (7×22), 2×2 (14×11), 1×4 (28×5.5) — সব diagram সহ
+4. Custom mode-এ rows=3 cols=2 দিলে instant ৬-piece diagram
+5. প্রতি piece size English digits + `″` suffix, bilingual UI (BN default)
+6. Press Tier fit indicator: 11.5×18 piece → "GTO তে fit" ✓
+7. সব unit tests pass
 
-## Scope (এই plan-এ যা নাই)
+## Out of scope (পরে scale করার জন্য)
 
-- Cloud sync (পরে যদি লাগে)
-- Per-tier color/gradient customization
-- Catalog import/export (JSON)
+- ছুরির mm trim allowance (basic version 0″)
+- Mixed-piece nesting (এক sheet-এ different size — সেটা `/combo` page-এ আছে)
+- Cost calculation per piece — phase-2-এ Press Tier engine থেকে inject করব
+- PDF export of diagrams
+- Saving cut plans to localStorage
+- Embedding in PressTray / Calculator (পরের phase)
