@@ -30,6 +30,7 @@ export default function Settings() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const [rates, setRates] = useState<Rates>(() => loadRates());
+  const [presets, setPresets] = useState<AdvisorPreset[]>(() => loadPresets());
   const [saved, setSaved] = useState(false);
 
   const update = (patch: Partial<Rates>) => setRates((r) => ({ ...r, ...patch }));
@@ -38,12 +39,41 @@ export default function Settings() {
 
   const save = () => {
     saveRates(rates);
+    savePresets(presets);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
   const reset = () => {
     resetRates();
+    resetPresets();
     setRates(DEFAULT_RATES);
+    setPresets(DEFAULT_PRODUCT_PRESETS);
+  };
+
+  // Product preset helpers
+  const updatePreset = (i: number, patch: Partial<AdvisorPreset>) => {
+    const arr = [...presets]; arr[i] = { ...arr[i], ...patch }; setPresets(arr);
+  };
+  const deletePreset = (i: number) => setPresets(presets.filter((_, idx) => idx !== i));
+  const addPreset = () => setPresets([...presets, {
+    id: newId("pr"), nameBn: "নতুন প্রোডাক্ট", nameEn: "New Product", emoji: "📦",
+    variants: [{ id: newId("v"), label: "5 × 7″", wIn: 5, hIn: 7 }],
+    defaultQty: 1000, paper: "offset-80", colors: "1/0", sides: "single",
+  }]);
+  const resetPresetsLocal = () => setPresets(DEFAULT_PRODUCT_PRESETS);
+  const updateVariant = (pi: number, vi: number, patch: Partial<AdvisorVariant>) => {
+    const arr = [...presets]; const vs = [...arr[pi].variants];
+    vs[vi] = { ...vs[vi], ...patch }; arr[pi] = { ...arr[pi], variants: vs }; setPresets(arr);
+  };
+  const addVariant = (pi: number) => {
+    const arr = [...presets];
+    arr[pi] = { ...arr[pi], variants: [...arr[pi].variants, { id: newId("v"), label: "New", wIn: 4, hIn: 6 }] };
+    setPresets(arr);
+  };
+  const deleteVariant = (pi: number, vi: number) => {
+    const arr = [...presets];
+    arr[pi] = { ...arr[pi], variants: arr[pi].variants.filter((_, x) => x !== vi) };
+    setPresets(arr);
   };
 
   // ============ List helpers (generic CRUD on a custom* array) ============
