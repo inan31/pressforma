@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ADVISOR_PRESETS, getAdvisorPreset } from "@/lib/advisor/productPresets";
 import type { AdvisorInput } from "@/lib/advisor/types";
 import { PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
