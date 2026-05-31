@@ -1,103 +1,79 @@
-# Unified Settings = Single Source of Truth (SSoT) + Advisor multi-sheet fix
+# Universal Settings — দৃশ্যমান + একীভূত
 
-## সমস্যা ২টা
-
-**1. Advisor শুধু 23×36 দেখাচ্ছে — 20×30 / 25×37 try করছে না।**
-- কারণ ১: `rates.paper[paperKey]` একটাই দাম রাখে (label বলে "per 23×36 sheet")। 20×30 শীটও same দাম ধরে cost করছে — তাই ছোট শীটের asol সস্তা rate কখনো বের হয় না।
-- কারণ ২: Orchestrator candidates compute করে কিন্তু "best + top 3" দেখায়, তিনটাই 23×36-এর variant হয়ে যাচ্ছে। 20×30-র candidate থাকলেও de-dup-এ চাপা পড়ে।
-
-**2. Pricing fragmented।** `rates.paper` (PaperKey→price), `customPaperCatalog` (family→sizes/gsm, no price), `customTiers` (plate+print), `customMachines`, `customSheets` — চারটা আলাদা list, কোথাও price-per-size নেই। Advisor/Brain/Combo/Plan সবাই different shape consume করে।
+## লক্ষ্য
+1. `/settings` পেজ সবজায়গা থেকে এক ক্লিকে যাওয়া যাবে।
+2. সব রকম ইনফরমেশন (কাগজ, প্লেট, মেশিন, কাটিং, প্রোডাক্ট) **একটাই** ট্যাবড পেজে — অন্য কোথাও আলাদা hard-coded ভ্যালু থাকবে না।
 
 ---
 
-## সমাধান: এক সেটিং থেকে সব
+## Part A — Settings দৃশ্যমান করা
 
-### A) `customPaperCatalog` কে SSoT বানাও
+- **Top header**-এ (Layout.tsx) ⚙️ Settings আইকন বাটন যোগ — সব পেজে দেখাবে, mobile + desktop উভয়ে।
+- **Home hero** এবং **Advisor / Calculator / PaperCutting** পেজের উপরে ছোট link/badge: "⚙️ দাম ও সেটিংস এডিট করুন → /settings"।
+- Sidebar এ Settings আইটেমকে উপরে তুলে highlight (primary স্টাইল)।
+- Mobile bottom-nav এ Settings স্লট নিশ্চিত করা (যদি না থাকে)।
 
-প্রতিটা paper family-এর প্রতিটা size + প্রতিটা GSM-এর জন্য price field যোগ:
+## Part B — Settings এক জায়গায় সব
 
-```ts
-// paperCatalog.ts
-export type PaperSize = {
-  wIn: number; hIn: number;
-  label?: string;       // "DD", "DC"
-  // NEW: per-GSM price for this size. Key = gsm number, value = ৳/sheet
-  prices: Record<number, number>;
-};
+বর্তমান `Settings.tsx` (572 লাইন) একটা flat scroll। সেটাকে **shadcn Tabs** দিয়ে ৫টা সেকশনে সাজানো:
+
+```
+[ 📄 কাগজ ] [ 🖨 মেশিন ] [ 🔲 প্লেট ও কালি ] [ ✂️ কাটিং ] [ 📦 প্রোডাক্ট প্রিসেট ]
 ```
 
-ফলাফল: Offset family-এর row-এ ৪টা size × ৭টা GSM = price matrix সরাসরি Settings-এ edit করা যাবে।
+### Tab 1 — কাগজ (Paper Catalog + Size×GSM Price Matrix)
+- প্রতি family (Offset, Art Card, Sticker, …): allowed sizes, gsm list, **per-size × per-gsm দাম** (ইতিমধ্যে যোগ হওয়া matrix UI এখানেই থাকবে)।
+- পুরনো `rates.paper[key]` flat ফিল্ড UI থেকে সরানো (legacy fallback টিকে থাকবে কিন্তু লুকানো)।
 
-### B) Legacy `rates.paper[PaperKey]` deprecate
+### Tab 2 — মেশিন (Press Machines)
+- `customMachines`: নাম, printArea, max sheet, impression rate, min impression।
 
-PaperKey ("offset-80", "art-card-230") এখনো UI selector হিসেবে থাকবে কিন্তু price এখন আসবে:
-```
-price = customPaperCatalog[family].sizes[size].prices[gsm]
-```
-fallback: পুরনো `rates.paper[key]` (migration safety)।
+### Tab 3 — প্লেট ও কালি (Plate + Ink + Press Tiers)
+- `customTiers`: tier-wise plate cost, ink cost, makeready।
+- নতুন একটা সাব-সেকশন: **Global plate পার-pcs cost** (যদি কোনো জায়গায় hard-code থাকে এখানে আনা)।
 
-### C) Advisor flow re-wire
+### Tab 4 — কাটিং (Cutting Fees + Sheet Sizes)
+- `customSheets`: full sheet sizes + per-sheet কাটিং fee।
+- Paper Cutting page এর fee এখান থেকে পড়বে।
 
-`AdvisorInput` এ:
-- `paperFamilyId` (offset / art-card / sticker / swedish-board…) — dropdown source = `customPaperCatalog`
-- `gsm` (selected family-র gsm[] থেকে)
-
-Orchestrator:
-```
-sheets = catalog[family].sizes        // ALL sizes (20×30, 23×36, 25×37…)
-for each sheet in sheets:
-  paperCost = fullSheetsBought × sheet.prices[gsm]
-  ...enumerate cut chains × tiers
-```
-
-### D) Alternatives diversification
-
-De-dup key বদলাও যেন প্রতিটা `fullSheet` থেকে অন্তত একটা best candidate দেখা যায়:
-```
-key = `${variant}|${fullSheetLabel}|${tier}`
-```
-"Best plan" + প্রতিটা ভিন্ন full-sheet-এর top candidate (top-3 cap)। ফলে 23×36 best হলেও 20×30 ও 25×37-এর comparison card user দেখবে।
-
-### E) সব segment SSoT-এ migrate
-
-| Module | বর্তমান | পরিবর্তন |
-|---|---|---|
-| `Brain` (Calculator) | `rates.paper[key]` flat | helper `getPaperPrice(family, size, gsm)` |
-| `Combo` | একই flat rate | একই helper |
-| `Plan/engine` | একই | একই helper |
-| `PressTray` | `customSheets` (আলাদা list) | derived from `customPaperCatalog.sizes` |
-| Plate cost | `rates.plate.small/med/large` + `customTiers.platePrice` দুই জায়গায় | শুধু `customTiers.platePrice` রাখো |
-
-### F) Settings UI update
-
-`customPaperCatalog` section-এ প্রতিটা family expand করলে একটা grid:
-```
-Size ↓ / GSM →   55   70   80   100  120  150
-23×36 (DD)      [_]  [_]  [18] [_]  [_]  [_]
-20×30 (DC)      [_]  [_]  [14] [_]  [_]  [_]
-25×37           [_]  [_]  [22] [_]  [_]  [_]
-```
-সব cell editable, খালি = "এই size+gsm available না"।
-
-পুরনো "Paper rates per 23×36" section + duplicate "Calculator Sheets" section সরাও — সব একটা জায়গায়।
+### Tab 5 — প্রোডাক্ট প্রিসেট (Product Presets)
+- `productPresets.ts` এর hard-coded list → localStorage-backed editable list।
+- Cash Memo, Bill Book, Visiting Card ইত্যাদির variants (size, default qty, default paper family/gsm) এডিট করা যাবে।
+- Advisor + Calculator এখান থেকে পড়বে (আর hard-code নয়)।
 
 ---
 
-## ফাইল cover
+## Part C — Single Source of Truth wiring
 
-**Edit:**
-- `src/lib/brain/paperCatalog.ts` — `PaperSize.prices` যোগ, default prices populate
-- `src/lib/brain/rates.ts` — migration: old `rates.paper[key]` → new catalog prices; `getPaperPrice()` helper export
-- `src/lib/advisor/types.ts` — input shape: `paperFamilyId` + `gsm`
-- `src/lib/advisor/paperFamily.ts` — sheets + price lookup
-- `src/lib/advisor/orchestrator.ts` — use per-size price; diversify de-dup key
-- `src/components/advisor/AdvisorInputForm.tsx` — family + gsm dropdown
-- `src/pages/Settings.tsx` — new grid editor, remove duplicate sections
-- `src/lib/brain/quotation.ts`, `src/lib/plan/engine.ts`, `src/lib/combo/*` — switch to `getPaperPrice()`
+পরীক্ষা করে নিশ্চিত করা যে নিচের সব মডিউল **শুধুমাত্র** `useRates()` / `getPaperPrice()` থেকে পড়ে, কোথাও hard-coded ভ্যালু নেই:
 
-**Acceptance:**
-- Cash Memo 7.5×10″ / 1000 / 80gsm Offset → Advisor result-এ ৩টা card দেখাবে: 23×36 (best), 20×30, 25×37 — actual per-size price দিয়ে cost।
-- Settings-এ Offset → 80gsm → 20×30 দাম change করলে Advisor / Brain / Combo / Plan সবগুলো instantly new dam ব্যবহার করবে।
-- কোনো জায়গায় hard-coded "23×36 only" reference থাকবে না।
+- `src/lib/advisor/orchestrator.ts`
+- `src/lib/advisor/paperFamily.ts`
+- `src/lib/brain/scenarios.ts`
+- `src/lib/plan/costCombo.ts`
+- `src/lib/tray/allocate.ts`
+- `src/lib/combo/{alternatives,suggest}.ts`
+- `src/pages/{Calculator,PaperCutting,Advisor}.tsx`
 
-**Scope out:** Sticker/Swedish-board family-এর extra constraint কিছু change হবে না; UI restyle হবে না; নতুন route নাই।
+যেকোনো জায়গায় magic number পেলে → Settings থেকে পড়ার জন্য রিফ্যাক্টর।
+
+---
+
+## ফাইল পরিবর্তন (আনুমানিক)
+
+- **edit** `src/pages/Settings.tsx` → Tabs structure এ পুনর্বিন্যাস
+- **edit** `src/components/layout/Layout.tsx` → header ⚙️ button + sidebar promotion
+- **new**  `src/lib/settings/productPresetsStore.ts` → localStorage-backed presets
+- **edit** `src/lib/advisor/productPresets.ts` → store থেকে পড়বে, default seed দেবে
+- **edit** `src/pages/{Home,Advisor,Calculator,PaperCutting}.tsx` → "⚙️ Settings এডিট করুন" link/banner
+- audit pass over the brain/advisor/combo/tray modules তালিকা উপরে
+
+## গ্রহণযোগ্যতা (Acceptance)
+- যেকোনো পেজ থেকে এক ক্লিকে `/settings`।
+- Settings এ ৫টা ট্যাব, সব রকম দাম/সাইজ এডিট করা যায়।
+- Settings এ একটা দাম বদলালে — Advisor, Calculator, Paper Cutting, Combo সর্বত্র সাথে সাথে রিফ্লেক্ট হয়।
+- কোনো module-এ আর hard-coded paper/plate/machine price অবশিষ্ট থাকবে না।
+
+## Scope-out
+- নতুন business feature (নতুন প্রোডাক্ট logic, নতুন cutting algo) — শুধু consolidation।
+- Supabase migration — সব settings localStorage এ-ই থাকবে আপাতত।
