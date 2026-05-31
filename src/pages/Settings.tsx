@@ -192,6 +192,16 @@ export default function Settings() {
       </div>
 
       <div className="space-y-5">
+        <Tabs defaultValue="paper" className="w-full">
+          <TabsList className="w-full grid grid-cols-2 md:grid-cols-5 h-auto gap-1 bg-muted/40 p-1">
+            <TabsTrigger value="paper" className="gap-1.5 text-xs"><FileText className="h-3.5 w-3.5" />{bn ? "কাগজ" : "Paper"}</TabsTrigger>
+            <TabsTrigger value="press" className="gap-1.5 text-xs"><Cog className="h-3.5 w-3.5" />{bn ? "প্রেস ও মেশিন" : "Press & Machine"}</TabsTrigger>
+            <TabsTrigger value="plate" className="gap-1.5 text-xs"><LayersIcon className="h-3.5 w-3.5" />{bn ? "প্লেট ও কালি" : "Plate & Ink"}</TabsTrigger>
+            <TabsTrigger value="finish" className="gap-1.5 text-xs"><Scissors className="h-3.5 w-3.5" />{bn ? "কাটিং ও ফিনিশিং" : "Cutting & Finish"}</TabsTrigger>
+            <TabsTrigger value="presets" className="gap-1.5 text-xs"><Package className="h-3.5 w-3.5" />{bn ? "প্রোডাক্ট" : "Products"}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="paper" className="space-y-5 mt-5">
         {/* Paper rates — fallback / reference */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
