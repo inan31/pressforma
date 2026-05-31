@@ -1,7 +1,7 @@
 // Combo cost helper — reuses Brain rate model on top of a ComboResult.
 // Assumes combo is run on the 23×36 big press (largest savings happen there).
 
-import type { Rates, PaperKey } from "@/lib/brain/rates";
+import { getPaperPrice, type Rates, type PaperKey } from "@/lib/brain/rates";
 import type { ComboResult } from "@/lib/combo";
 import type { Colors, Sides } from "@/lib/brain/scenarios";
 
@@ -32,7 +32,7 @@ export function costCombo(args: {
 
   const plates = colorsCount(sharedColors, sides).total;
   const plateCost = plates * rates.plate.large; // 23×36 big plates
-  const paperCost = totalSheets * (rates.paper[paper] ?? 0);
+  const paperCost = totalSheets * getPaperPrice(rates, paper, 23, 36);
   const impressions = sides === "both" ? totalSheets * 2 : totalSheets;
   const impressionCost = (impressions / 1000) * rates.impression.big;
   const cuttingCost = Math.ceil(totalSheets / 100) * rates.cutting;
