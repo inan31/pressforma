@@ -2,6 +2,7 @@
 // All sizes in inches for paper sheets (industry standard locally).
 
 import { DEFAULT_PLATE_PRICES, type PlateClassId } from "./plateClasses";
+import { PRESS_TIERS, type PressTierId, type TierRateOverrides } from "./pressTiers";
 
 
 export type PaperKey =
@@ -59,6 +60,8 @@ export type Rates = {
   margins: Margins;
   // BD samity plate-class price list (per plate, BDT) — overrides plate.* bucket when matched
   platePrices: Record<PlateClassId, number>;
+  // Phase 7: real BD press-tier overrides (GTO / Demai / DC / Double Demai)
+  tierRates: TierRateOverrides;
 };
 
 export const DEFAULT_BINDING_RATES: BindingRates = {
@@ -118,6 +121,9 @@ export const DEFAULT_RATES: Rates = {
   bindingRates: DEFAULT_BINDING_RATES,
   margins: DEFAULT_MARGINS,
   platePrices: DEFAULT_PLATE_PRICES,
+  tierRates: Object.fromEntries(
+    PRESS_TIERS.map((t) => [t.id, { platePrice: t.platePrice, printPer1000: t.printPer1000 }]),
+  ) as TierRateOverrides,
 };
 
 const KEY = "pf.rates";
@@ -138,6 +144,7 @@ export function loadRates(): Rates {
       bindingRates: { ...DEFAULT_BINDING_RATES, ...(parsed.bindingRates || {}) },
       margins: { ...DEFAULT_MARGINS, ...(parsed.margins || {}) },
       platePrices: { ...DEFAULT_PLATE_PRICES, ...(parsed.platePrices || {}) },
+      tierRates: { ...DEFAULT_RATES.tierRates, ...(parsed.tierRates || {}) },
     };
   } catch {
     return DEFAULT_RATES;
