@@ -159,10 +159,15 @@ export default function Settings() {
       </div>
 
       <div className="space-y-5">
-        {/* Paper rates */}
+        {/* Paper rates — fallback / reference */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {bn ? "কাগজের রেট (৳ / শিট 23×36)" : "Paper rates (৳ per 23×36 sheet)"}
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            {bn ? "কাগজের বেস রেট (৳ / 23×36 শিট)" : "Paper base rate (৳ per 23×36 sheet)"}
+          </p>
+          <p className="text-[11px] text-muted-foreground mb-3">
+            {bn
+              ? "নিচের 'কাগজ ক্যাটালগ' এ প্রতি সাইজ-GSM-এর আলাদা দাম বসালে সেটাই priority পাবে। এই বেস রেট খালি fallback (এলাকা অনুপাতে স্কেল হয়)।"
+              : "If you fill per-size × per-GSM prices in the Paper Catalog below, those win. This base rate is a fallback (area-scaled for other sheet sizes)."}
           </p>
           <div className="grid sm:grid-cols-2 gap-3">
             {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
@@ -178,6 +183,7 @@ export default function Settings() {
             ))}
           </div>
         </div>
+
 
         {/* Plate */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
