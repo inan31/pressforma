@@ -74,18 +74,20 @@ export function runRealScenarios(): { passed: number; failed: number; failures: 
   return { passed, failed, failures };
 }
 
-// Auto-run when invoked directly (bun / node)
+// Auto-run when invoked directly via bun (e.g. `bun run src/lib/brain/__tests__/realScenarios.test.ts`)
+// We guard with `globalThis` so this file remains browser-safe (no `process` reference at compile time).
+declare const globalThis: any;
+const g: any = globalThis;
 const isMain =
-  typeof import.meta !== "undefined" &&
+  typeof g.process !== "undefined" &&
   // @ts-ignore -- bun/node-only field
-  ((import.meta as any).main === true ||
-    (typeof process !== "undefined" &&
-      process.argv?.[1]?.endsWith("realScenarios.test.ts")));
+  g.process.argv?.[1]?.endsWith?.("realScenarios.test.ts");
 
 if (isMain) {
   const r = runRealScenarios();
+  // eslint-disable-next-line no-console
   console.log(`\nReal-Scenario Test Results: ${r.passed} passed, ${r.failed} failed\n`);
   for (const f of r.failures) console.log("  ✗ " + f);
-  if (r.failed > 0) process.exit(1);
+  if (r.failed > 0) g.process.exit(1);
   else console.log("All scenarios match ✓");
 }
