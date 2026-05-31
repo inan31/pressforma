@@ -4,6 +4,7 @@
 import { nestJobsGuillotine, type Strip } from "./guillotine";
 import type { NestJob, Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
 import { buildCutSequence, type CutSequence } from "./cutSequence";
+import { getPaperPrice } from "@/lib/brain/rates";
 
 export type { Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
 export type { CutLine, CutSequence } from "./cutSequence";
@@ -102,10 +103,8 @@ export function calcCombo(input: ComboInput, rates?: any, paperKey?: string): Co
   const firstSheet = r.sheets[0];
   const placements = firstSheet?.placements ?? [];
 
-  // Calculate total production cost if rates are provided
   let totalRunCost = 0;
   if (rates && paperKey) {
-    const { getPaperPrice } = require("@/lib/brain/rates");
     const paperPrice = getPaperPrice(rates, paperKey, r.chosenStock.w / 25.4, r.chosenStock.h / 25.4);
     const paperCost = r.totalSheets * paperPrice;
     const plateCost = 4 * rates.plate.large; // Assume 4 plates
