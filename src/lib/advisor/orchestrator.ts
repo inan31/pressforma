@@ -9,7 +9,8 @@ import type { Colors, Sides } from "@/lib/brain/scenarios";
 import { pieceFitsTier, platesFromColors, type PressTier } from "@/lib/brain/pressTiers";
 import { enumerateHalvings, type CutPlan } from "@/lib/cutting/splitter";
 import { getSheetsForPaper } from "./paperFamily";
-import { getAdvisorPreset, type AdvisorVariant } from "./productPresets";
+import { type AdvisorVariant } from "./productPresets";
+import { getPresetById } from "@/lib/settings/productPresetsStore";
 import type { AdvisorInput, CandidatePlan, AdvisorResult, CandidateStage } from "./types";
 
 const IN_TO_MM = 25.4;
@@ -197,7 +198,7 @@ function fmtIn(n: number): string {
 const MIN_PRESS_SHEET_IN = 8; // anything smaller than 8" doesn't make sense to print on
 
 export function advise(input: AdvisorInput, rates: Rates): AdvisorResult {
-  const preset = getAdvisorPreset(input.productId);
+  const preset = getPresetById(input.productId);
   if (!preset) {
     return {
       input, best: null, alternatives: [], rejected: 0,

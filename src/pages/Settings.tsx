@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Settings as SettingsIcon, RotateCcw, Save, Check, Plus, Trash2 } from "lucide-react";
+import { Settings as SettingsIcon, RotateCcw, Save, Check, Plus, Trash2, FileText, Cog, Layers as LayersIcon, Scissors, Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   loadRates,
   saveRates,
@@ -15,6 +16,8 @@ import { DEFAULT_PRESS_TIERS, type PressTier } from "@/lib/brain/pressTiers";
 import { PLATE_CLASSES, type PlateClass } from "@/lib/brain/plateClasses";
 import { PAPER_CATALOG, type PaperCatalogEntry } from "@/lib/brain/paperCatalog";
 import { MACHINES as DEFAULT_MACHINES, SHEETS as DEFAULT_SHEETS, type MachinePreset, type SheetPreset } from "@/lib/imposition";
+import { loadPresets, savePresets, resetPresets, DEFAULT_PRODUCT_PRESETS } from "@/lib/settings/productPresetsStore";
+import type { AdvisorPreset, AdvisorVariant } from "@/lib/advisor/productPresets";
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
@@ -27,6 +30,7 @@ export default function Settings() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const [rates, setRates] = useState<Rates>(() => loadRates());
+  const [presets, setPresets] = useState<AdvisorPreset[]>(() => loadPresets());
   const [saved, setSaved] = useState(false);
 
   const update = (patch: Partial<Rates>) => setRates((r) => ({ ...r, ...patch }));
@@ -35,12 +39,41 @@ export default function Settings() {
 
   const save = () => {
     saveRates(rates);
+    savePresets(presets);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
   const reset = () => {
     resetRates();
+    resetPresets();
     setRates(DEFAULT_RATES);
+    setPresets(DEFAULT_PRODUCT_PRESETS);
+  };
+
+  // Product preset helpers
+  const updatePreset = (i: number, patch: Partial<AdvisorPreset>) => {
+    const arr = [...presets]; arr[i] = { ...arr[i], ...patch }; setPresets(arr);
+  };
+  const deletePreset = (i: number) => setPresets(presets.filter((_, idx) => idx !== i));
+  const addPreset = () => setPresets([...presets, {
+    id: newId("pr"), nameBn: "নতুন প্রোডাক্ট", nameEn: "New Product", emoji: "📦",
+    variants: [{ id: newId("v"), label: "5 × 7″", wIn: 5, hIn: 7 }],
+    defaultQty: 1000, paper: "offset-80", colors: "1/0", sides: "single",
+  }]);
+  const resetPresetsLocal = () => setPresets(DEFAULT_PRODUCT_PRESETS);
+  const updateVariant = (pi: number, vi: number, patch: Partial<AdvisorVariant>) => {
+    const arr = [...presets]; const vs = [...arr[pi].variants];
+    vs[vi] = { ...vs[vi], ...patch }; arr[pi] = { ...arr[pi], variants: vs }; setPresets(arr);
+  };
+  const addVariant = (pi: number) => {
+    const arr = [...presets];
+    arr[pi] = { ...arr[pi], variants: [...arr[pi].variants, { id: newId("v"), label: "New", wIn: 4, hIn: 6 }] };
+    setPresets(arr);
+  };
+  const deleteVariant = (pi: number, vi: number) => {
+    const arr = [...presets];
+    arr[pi] = { ...arr[pi], variants: arr[pi].variants.filter((_, x) => x !== vi) };
+    setPresets(arr);
   };
 
   // ============ List helpers (generic CRUD on a custom* array) ============
@@ -159,6 +192,16 @@ export default function Settings() {
       </div>
 
       <div className="space-y-5">
+        <Tabs defaultValue="paper" className="w-full">
+          <TabsList className="w-full grid grid-cols-2 md:grid-cols-5 h-auto gap-1 bg-muted/40 p-1">
+            <TabsTrigger value="paper" className="gap-1.5 text-xs"><FileText className="h-3.5 w-3.5" />{bn ? "বেস রেট" : "Base Rates"}</TabsTrigger>
+            <TabsTrigger value="press" className="gap-1.5 text-xs"><Cog className="h-3.5 w-3.5" />{bn ? "প্রেস ও মেশিন" : "Press & Machine"}</TabsTrigger>
+            <TabsTrigger value="catalog" className="gap-1.5 text-xs"><LayersIcon className="h-3.5 w-3.5" />{bn ? "ক্যাটালগ + দাম" : "Detail Catalog"}</TabsTrigger>
+            <TabsTrigger value="finish" className="gap-1.5 text-xs"><Scissors className="h-3.5 w-3.5" />{bn ? "কস্ট ও ফিনিশিং" : "Cost & Finish"}</TabsTrigger>
+            <TabsTrigger value="presets" className="gap-1.5 text-xs"><Package className="h-3.5 w-3.5" />{bn ? "প্রোডাক্ট" : "Products"}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="paper" className="space-y-5 mt-5">
         {/* Paper rates — fallback / reference */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
@@ -201,7 +244,9 @@ export default function Settings() {
             ))}
           </div>
         </div>
+          </TabsContent>
 
+          <TabsContent value="press" className="space-y-5 mt-5">
         {/* Press Tier Rates — fully editable */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <SectionHeader
@@ -305,7 +350,9 @@ export default function Settings() {
             </table>
           </div>
         </div>
+          </TabsContent>
 
+          <TabsContent value="catalog" className="space-y-5 mt-5">
         {/* BD Plate Class — fully editable */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <SectionHeader
@@ -480,7 +527,9 @@ export default function Settings() {
             ))}
           </div>
         </div>
+          </TabsContent>
 
+          <TabsContent value="finish" className="space-y-5 mt-5">
         {/* Impression */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
@@ -556,6 +605,83 @@ export default function Settings() {
             </label>
           </div>
         </div>
+          </TabsContent>
+
+          <TabsContent value="presets" className="space-y-5 mt-5">
+            <div className="rounded-xl border border-border bg-surface/60 p-4">
+              <SectionHeader
+                title={bn ? "প্রোডাক্ট প্রিসেট (Smart Advisor / Calculator)" : "Product Presets (Smart Advisor / Calculator)"}
+                subtitle={bn ? "প্রতিটি প্রোডাক্টের নাম, ইমোজি, সাইজ-ভ্যারিয়েন্ট, ডিফল্ট কোয়ান্টিটি ও কাগজ এডিট করো।" : "Edit product name, emoji, size variants, default qty and paper for each preset."}
+                onReset={resetPresetsLocal}
+                onAdd={addPreset}
+              />
+              <div className="space-y-3">
+                {presets.map((p, pi) => (
+                  <div key={p.id} className="rounded-lg border border-border/60 bg-background/40 p-3">
+                    <div className="flex items-start gap-2 mb-2">
+                      <input className={cn(cellInput, "w-12 text-center text-lg")} value={p.emoji} onChange={(e) => updatePreset(pi, { emoji: e.target.value })} />
+                      <div className="flex-1 grid grid-cols-2 gap-2">
+                        <input className={cellInput} value={p.nameBn} onChange={(e) => updatePreset(pi, { nameBn: e.target.value })} placeholder={bn ? "বাংলা নাম" : "Bangla name"} />
+                        <input className={cellInput} value={p.nameEn} onChange={(e) => updatePreset(pi, { nameEn: e.target.value })} placeholder="English name" />
+                      </div>
+                      <RowDelete onClick={() => deletePreset(pi)} />
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-2">
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "ডিফল্ট কোয়ান্টিটি" : "Default Qty"}</span>
+                        <input type="number" className={cn(cellInput, "mt-0.5 w-full")} value={p.defaultQty} onChange={(e) => updatePreset(pi, { defaultQty: +e.target.value || 0 })} />
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "কাগজ" : "Paper"}</span>
+                        <select className={cn(cellInput, "mt-0.5 w-full")} value={p.paper} onChange={(e) => updatePreset(pi, { paper: e.target.value as PaperKey })}>
+                          {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
+                            <option key={k} value={k}>{bn ? PAPER_LABEL[k].bn : PAPER_LABEL[k].en}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "কালার" : "Colors"}</span>
+                        <select className={cn(cellInput, "mt-0.5 w-full")} value={p.colors} onChange={(e) => updatePreset(pi, { colors: e.target.value as AdvisorPreset["colors"] })}>
+                          {(["1/0","1/1","2/0","2/2","4/0","4/1","4/2","4/4"] as const).map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] text-muted-foreground">{bn ? "সাইড" : "Sides"}</span>
+                        <select className={cn(cellInput, "mt-0.5 w-full")} value={p.sides} onChange={(e) => updatePreset(pi, { sides: e.target.value as AdvisorPreset["sides"] })}>
+                          <option value="single">{bn ? "একপাশ" : "single"}</option>
+                          <option value="both">{bn ? "দুইপাশ" : "both"}</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">{bn ? "সাইজ ভ্যারিয়েন্ট" : "Size Variants"}</span>
+                        <button onClick={() => addVariant(pi)} className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline">
+                          <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
+                        </button>
+                      </div>
+                      <div className="space-y-1">
+                        {p.variants.map((v, vi) => (
+                          <div key={v.id} className="flex items-center gap-1.5">
+                            <input className={cn(cellInput, "flex-1")} value={v.label} onChange={(e) => updateVariant(pi, vi, { label: e.target.value })} placeholder={bn ? "লেবেল" : "label"} />
+                            <input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={v.wIn} onChange={(e) => updateVariant(pi, vi, { wIn: +e.target.value || 0 })} />
+                            <span className="text-xs text-muted-foreground">×</span>
+                            <input type="number" step="0.1" className={cn(cellInput, "w-16 tabular-nums")} value={v.hIn} onChange={(e) => updateVariant(pi, vi, { hIn: +e.target.value || 0 })} />
+                            <button onClick={() => deleteVariant(pi, vi)} className="text-muted-foreground hover:text-destructive">
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
 
         <div className="flex items-center gap-3 sticky bottom-3 z-10 bg-background/95 backdrop-blur border border-border rounded-lg p-3 shadow-lg">
           <button onClick={save} className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95 transition">
