@@ -3,9 +3,10 @@ import { Calculator as CalcIcon, Download, FileText, RotateCw, AlertTriangle, Re
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
-  PRODUCTS, SHEETS, MACHINES, PAPER_TYPES,
+  PRODUCTS, PAPER_TYPES,
   impose, type ImposeResult,
 } from "@/lib/imposition";
+import { getMachines, getSheets } from "@/lib/brain/rates";
 import jsPDF from "jspdf";
 import PromoteBanner from "@/components/plan/PromoteBanner";
 
