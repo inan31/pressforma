@@ -194,10 +194,10 @@ export default function Settings() {
       <div className="space-y-5">
         <Tabs defaultValue="paper" className="w-full">
           <TabsList className="w-full grid grid-cols-2 md:grid-cols-5 h-auto gap-1 bg-muted/40 p-1">
-            <TabsTrigger value="paper" className="gap-1.5 text-xs"><FileText className="h-3.5 w-3.5" />{bn ? "কাগজ" : "Paper"}</TabsTrigger>
+            <TabsTrigger value="paper" className="gap-1.5 text-xs"><FileText className="h-3.5 w-3.5" />{bn ? "বেস রেট" : "Base Rates"}</TabsTrigger>
             <TabsTrigger value="press" className="gap-1.5 text-xs"><Cog className="h-3.5 w-3.5" />{bn ? "প্রেস ও মেশিন" : "Press & Machine"}</TabsTrigger>
-            <TabsTrigger value="plate" className="gap-1.5 text-xs"><LayersIcon className="h-3.5 w-3.5" />{bn ? "প্লেট ও কালি" : "Plate & Ink"}</TabsTrigger>
-            <TabsTrigger value="finish" className="gap-1.5 text-xs"><Scissors className="h-3.5 w-3.5" />{bn ? "কাটিং ও ফিনিশিং" : "Cutting & Finish"}</TabsTrigger>
+            <TabsTrigger value="catalog" className="gap-1.5 text-xs"><LayersIcon className="h-3.5 w-3.5" />{bn ? "ক্যাটালগ + দাম" : "Detail Catalog"}</TabsTrigger>
+            <TabsTrigger value="finish" className="gap-1.5 text-xs"><Scissors className="h-3.5 w-3.5" />{bn ? "কস্ট ও ফিনিশিং" : "Cost & Finish"}</TabsTrigger>
             <TabsTrigger value="presets" className="gap-1.5 text-xs"><Package className="h-3.5 w-3.5" />{bn ? "প্রোডাক্ট" : "Products"}</TabsTrigger>
           </TabsList>
 
