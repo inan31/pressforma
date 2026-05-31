@@ -159,10 +159,15 @@ export default function Settings() {
       </div>
 
       <div className="space-y-5">
-        {/* Paper rates */}
+        {/* Paper rates — fallback / reference */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {bn ? "কাগজের রেট (৳ / শিট 23×36)" : "Paper rates (৳ per 23×36 sheet)"}
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            {bn ? "কাগজের বেস রেট (৳ / 23×36 শিট)" : "Paper base rate (৳ per 23×36 sheet)"}
+          </p>
+          <p className="text-[11px] text-muted-foreground mb-3">
+            {bn
+              ? "নিচের 'কাগজ ক্যাটালগ' এ প্রতি সাইজ-GSM-এর আলাদা দাম বসালে সেটাই priority পাবে। এই বেস রেট খালি fallback (এলাকা অনুপাতে স্কেল হয়)।"
+              : "If you fill per-size × per-GSM prices in the Paper Catalog below, those win. This base rate is a fallback (area-scaled for other sheet sizes)."}
           </p>
           <div className="grid sm:grid-cols-2 gap-3">
             {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
@@ -178,6 +183,7 @@ export default function Settings() {
             ))}
           </div>
         </div>
+
 
         {/* Plate */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
@@ -415,6 +421,61 @@ export default function Settings() {
                     placeholder={bn ? "যেমন: 80, 100, 120" : "e.g. 80, 100, 120"}
                   />
                 </div>
+
+                {/* Per-size × per-GSM price matrix (SSoT) */}
+                {p.sizes.length > 0 && p.gsm.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">
+                      {bn ? "প্রতি সাইজ × GSM দাম (৳ / শিট)" : "Price per size × GSM (৳ / sheet)"}
+                    </p>
+                    <div className="overflow-x-auto rounded-md border border-border/60">
+                      <table className="w-full text-[11px]">
+                        <thead className="bg-muted/30">
+                          <tr>
+                            <th className="text-left py-1 px-2 font-medium text-muted-foreground">{bn ? "সাইজ" : "Size"}</th>
+                            {p.gsm.map((g) => (
+                              <th key={g} className="text-right py-1 px-2 font-medium text-muted-foreground">{g}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {p.sizes.map((s, si) => (
+                            <tr key={si} className="border-t border-border/40">
+                              <td className="py-1 px-2 whitespace-nowrap font-mono tabular-nums">
+                                {s.wIn}×{s.hIn}{s.label ? ` (${s.label})` : ""}
+                              </td>
+                              {p.gsm.map((g) => (
+                                <td key={g} className="py-1 px-1">
+                                  <input
+                                    type="number"
+                                    className={cn(cellInput, "w-16 text-right tabular-nums")}
+                                    value={s.prices?.[g] ?? ""}
+                                    placeholder="—"
+                                    onChange={(e) => {
+                                      const v = parseFloat(e.target.value);
+                                      const nextSizes = [...p.sizes];
+                                      const cur = { ...(nextSizes[si].prices ?? {}) };
+                                      if (!Number.isFinite(v) || v <= 0) delete cur[g];
+                                      else cur[g] = v;
+                                      nextSizes[si] = { ...nextSizes[si], prices: cur };
+                                      updatePaper(i, { sizes: nextSizes });
+                                    }}
+                                  />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {bn
+                        ? "খালি = এই সাইজ-GSM সেট নাই → বেস রেট থেকে এলাকা-অনুপাতে স্কেল হবে।"
+                        : "Blank = not stocked at this size/GSM → falls back to area-scaled base rate."}
+                    </p>
+                  </div>
+                )}
+
               </div>
             ))}
           </div>

@@ -2,7 +2,7 @@
 // Area-based approximation — designed to be readable for non-technical users.
 
 import type { ComboJob, ComboResult } from "./index";
-import type { Rates, PaperKey } from "@/lib/brain/rates";
+import { getPaperPrice, type Rates, type PaperKey } from "@/lib/brain/rates";
 
 export type FillSuggestion = {
   job: ComboJob;
@@ -96,7 +96,7 @@ export function compareCost(input: CompareInput): CompareResult {
   const { jobs, comboResult, rates, paper, platesPerJob, gripper } = input;
   const sheetW = comboResult.chosenStock.w;
   const sheetH = comboResult.chosenStock.h;
-  const paperPrice = rates.paper[paper] ?? 0;
+  const paperPrice = getPaperPrice(rates, paper, 23, 36);
   const platePrice = rates.plate.large; // simple flat assumption
   const impressionPer1000 = rates.impression.big;
   const kerf = 0; // ignore kerf for alone comparison parity

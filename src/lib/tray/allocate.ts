@@ -15,7 +15,7 @@
 // Make-ready wastage is absorbed inside sheet count (already in ComboResult).
 
 import type { ComboResult } from "@/lib/combo";
-import type { Rates, PaperKey } from "@/lib/brain/rates";
+import { getPaperPrice, type Rates, type PaperKey } from "@/lib/brain/rates";
 import type { Colors, Sides } from "@/lib/brain/scenarios";
 import type { Finishing } from "@/lib/plan/types";
 import { calcFinishingCost } from "@/lib/plan/finishing";
@@ -97,7 +97,7 @@ export function allocateCombo(args: {
   jobsMeta: Record<string, AllocJobMeta>;  // by jobId
 }): AllocationResult {
   const { result, rates, paper, gripper, jobsMeta } = args;
-  const paperPrice = rates.paper[paper] ?? 0;
+  const paperPrice = getPaperPrice(rates, paper, 23, 36);
   const cuttingPer100 = rates.cutting;
   const impressionPer1000 = rates.impression.big;
   const platePrice = rates.plate.large;

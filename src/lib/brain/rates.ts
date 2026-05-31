@@ -166,3 +166,55 @@ export const getMachines = () => loadRates().customMachines;
 export const getSheets = () => loadRates().customSheets;
 export const getPlateClassesCatalog = () => loadRates().customPlateClasses;
 export const getPaperCatalogList = () => loadRates().customPaperCatalog;
+
+// ─── Single Source of Truth: per-size, per-GSM paper price ────────────────
+// Resolves a PaperKey ("offset-80", "art-card-230") + sheet size to its real
+// ৳/sheet price. Falls back to legacy `rates.paper[key]` (which represents the
+// 23×36 reference price) scaled by area when no per-size entry exists.
+
+/** PaperKey → catalog family id. */
+export function paperKeyToFamilyId(key: PaperKey): string {
+  if (key.startsWith("offset")) return "offset";
+  if (key.startsWith("art-card")) return "art-card";
+  if (key.startsWith("art-")) return "art-paper";
+  if (key.startsWith("board")) return "duplex-board";
+  return "offset";
+}
+
+/** PaperKey → GSM number (80, 100, 230 …). */
+export function paperKeyToGsm(key: PaperKey): number {
+  const m = key.match(/(\d+)$/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+const REF_AREA = 23 * 36; // legacy `rates.paper[key]` is per 23×36 sheet
+
+/**
+ * ৳/sheet for the given paper at the given sheet size.
+ * If no sheet size passed, returns the legacy 23×36 reference price.
+ */
+export function getPaperPrice(
+  rates: Rates,
+  key: PaperKey,
+  sheetWIn?: number,
+  sheetHIn?: number,
+): number {
+  const famId = paperKeyToFamilyId(key);
+  const gsm = paperKeyToGsm(key);
+  if (sheetWIn != null && sheetHIn != null) {
+    const fam = rates.customPaperCatalog.find((p) => p.id === famId);
+    if (fam) {
+      const size = fam.sizes.find(
+        (s) => Math.abs(s.wIn - sheetWIn) < 0.6 && Math.abs(s.hIn - sheetHIn) < 0.6,
+      );
+      const cell = size?.prices?.[gsm];
+      if (cell && cell > 0) return cell;
+    }
+  }
+  // Fallback: area-scale the legacy flat rate so different sheet sizes
+  // produce different costs even before the user fills the price grid.
+  const base = rates.paper[key] ?? 0;
+  if (sheetWIn == null || sheetHIn == null) return base;
+  return base * ((sheetWIn * sheetHIn) / REF_AREA);
+}
+

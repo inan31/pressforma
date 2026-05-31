@@ -4,6 +4,7 @@
 // All inputs in inches. Internal conversion to mm only for tier-fit checks.
 
 import type { Rates, PaperKey } from "@/lib/brain/rates";
+import { getPaperPrice } from "@/lib/brain/rates";
 import type { Colors, Sides } from "@/lib/brain/scenarios";
 import { pieceFitsTier, platesFromColors, type PressTier } from "@/lib/brain/pressTiers";
 import { enumerateHalvings, type CutPlan } from "@/lib/cutting/splitter";
@@ -114,7 +115,7 @@ function buildCandidate(args: BuildArgs): CandidatePlan | null {
   const plates = platesFromColors(colors, sides);
   const sidesMul = sides === "both" ? 2 : 1;
 
-  const paperCost = fullSheetsBought * (rates.paper[paper] ?? 0);
+  const paperCost = fullSheetsBought * getPaperPrice(rates, paper, fullSheetWIn, fullSheetHIn);
   const plateCost = plates * tier.platePrice;
   const printRounds = Math.ceil(qty / 1000) * sidesMul;
   const impressionCost = printRounds * tier.printPer1000;
@@ -266,17 +267,35 @@ export function advise(input: AdvisorInput, rates: Rates): AdvisorResult {
     return b.ups - a.ups;
   });
 
-  // De-duplicate near-identical alternatives (same variant + tier + similar cost)
+  // De-duplicate: keep one card per (variant + full-sheet + tier + cut-chain).
+  // Including fullSheetLabel ensures 20×30 and 25×37 alternatives stay visible
+  // even when 23×36 wins on price.
   const seen = new Set<string>();
   const unique = candidates.filter((c) => {
-    const k = `${c.variantLabel}|${c.tierId}|${c.cutsFromFull}|${Math.round(c.total / 10)}`;
+    const k = `${c.variantLabel}|${c.fullSheetLabel}|${c.tierId}|${c.cutsFromFull}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
 
+  // Make sure at least one candidate per distinct full-sheet is surfaced.
   const best = unique[0];
-  const alternatives = unique.slice(1, 4);
+  const restRanked = unique.slice(1);
+  const seenSheet = new Set<string>([best.fullSheetLabel]);
+  const perSheetPicks: typeof unique = [];
+  for (const c of restRanked) {
+    if (seenSheet.has(c.fullSheetLabel)) continue;
+    seenSheet.add(c.fullSheetLabel);
+    perSheetPicks.push(c);
+    if (perSheetPicks.length >= 3) break;
+  }
+  // Pad with next-best regardless of sheet if we still have room.
+  const alternatives = perSheetPicks.slice();
+  for (const c of restRanked) {
+    if (alternatives.length >= 4) break;
+    if (alternatives.includes(c)) continue;
+    alternatives.push(c);
+  }
 
   return {
     input,

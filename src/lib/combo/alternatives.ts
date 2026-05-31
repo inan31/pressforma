@@ -4,7 +4,7 @@
 
 import { calcCombo, type ComboJob } from "./index";
 import { compareCost } from "./suggest";
-import type { Rates, PaperKey } from "@/lib/brain/rates";
+import { getPaperPrice, type Rates, type PaperKey } from "@/lib/brain/rates";
 import type { Paper } from "@/lib/tray/storage";
 
 export type AltBiggerPaper = {
@@ -137,7 +137,7 @@ export function buildAlternatives(args: {
       }
       if (sepFound && comboSheets > 0) {
         const totalSheets = comboSheets + sepSheets;
-        const paperPrice = rates.paper[paperKey] ?? 0;
+        const paperPrice = getPaperPrice(rates, paperKey, 23, 36);
         const platePrice = rates.plate.large;
         const impressionPer1000 = rates.impression.big;
         const platesTotal = 4 * (1 + separate.length); // combo + one per separate

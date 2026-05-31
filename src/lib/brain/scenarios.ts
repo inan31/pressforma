@@ -2,7 +2,7 @@
 // Given one job, generates 6-8 alternative ways to print it and costs each.
 // All sizes in mm. Sheet sizes are presets (full 23×36, half 18×11.5, quarter 9×11.5).
 
-import { DEFAULT_RATES, type PaperKey, type Rates } from "./rates";
+import { DEFAULT_RATES, getPaperPrice, type PaperKey, type Rates } from "./rates";
 
 export type Colors = "1/0" | "2/0" | "4/0" | "4/4" | "1/1" | "2/2";
 export type Sides = "single" | "both";
@@ -120,7 +120,7 @@ function priceCost(args: {
     fullSheetsConsumed = Math.ceil(totalSheetsToRun / cutsPerFull);
   }
 
-  const paperCost = fullSheetsConsumed * (rates.paper[paper] ?? 0);
+  const paperCost = fullSheetsConsumed * getPaperPrice(rates, paper, 23, 36);
   const plateCost = plates * rates.plate[sheet.plate];
   const impressionCost = (impressions / 1000) * rates.impression[sheet.press];
   // cutting only if we pre-cut

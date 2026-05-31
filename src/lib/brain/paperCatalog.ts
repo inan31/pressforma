@@ -1,7 +1,13 @@
 // Bangladesh paper market reference catalog — sizes + GSM options.
 // Used as a read-only reference in /settings; does NOT drive pricing.
 
-export type PaperSize = { wIn: number; hIn: number; label?: string };
+export type PaperSize = {
+  wIn: number;
+  hIn: number;
+  label?: string;
+  /** Per-GSM price (৳ per sheet). Key = gsm number. Optional — falls back to area-scaled legacy rate. */
+  prices?: Record<number, number>;
+};
 
 export type PaperCatalogEntry = {
   id: string;
