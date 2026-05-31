@@ -45,12 +45,12 @@ function Header() {
   const bn = lang === "bn";
   const nav = [
     { to: "/", label: t("nav.home") },
-    { to: "/plan", label: bn ? "স্মার্ট প্ল্যানার" : "Smart Planner", badge: "NEW", primary: true },
-    { to: "/cutting", label: bn ? "কাটিং" : "Cutting", badge: "NEW" },
+    { to: "/advisor", label: bn ? "স্মার্ট অ্যাডভাইজার" : "Smart Advisor", badge: "NEW", primary: true },
+    { to: "/plan", label: bn ? "প্ল্যানার" : "Planner" },
+    { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray" },
     { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo" },
     { to: "/calculator", label: t("nav.calculator") },
-    { to: "/quotation", label: t("nav.quote") },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -153,8 +153,8 @@ function MobileNav() {
   const bn = lang === "bn";
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
-    { to: "/plan", label: bn ? "প্ল্যান" : "Plan", icon: Sparkles, primary: true },
-    { to: "/brain", label: bn ? "ব্রেইন" : "Brain", icon: BrainIcon },
+    { to: "/advisor", label: bn ? "অ্যাডভাইজার" : "Advisor", icon: Sparkles, primary: true },
+    { to: "/plan", label: bn ? "প্ল্যান" : "Plan", icon: BrainIcon },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];
   return (

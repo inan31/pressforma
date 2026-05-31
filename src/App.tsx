@@ -21,6 +21,7 @@ import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import Settings from "@/pages/Settings";
 import PaperCutting from "@/pages/PaperCutting";
+import Advisor from "@/pages/Advisor";
 import NotFound from "@/pages/NotFound";
 
 
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/quotation" element={<Quotation />} />
               <Route path="/about" element={<About />} />
               <Route path="/cutting" element={<PaperCutting />} />
+              <Route path="/advisor" element={<Advisor />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<NotFound />} />
             </Route>
