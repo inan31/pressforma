@@ -15,6 +15,7 @@ import BatchOpportunityRow from "./BatchOpportunityRow";
 import JobLayoutDiagram from "./JobLayoutDiagram";
 import PricingStrip from "./PricingStrip";
 import JobCardActions from "./JobCardActions";
+import TierCompareStrip from "./TierCompareStrip";
 
 export default function ResultPreview({ job }: { job: PlanJob }) {
   const { lang } = useI18n();
@@ -109,6 +110,9 @@ export default function ResultPreview({ job }: { job: PlanJob }) {
               </div>
             </div>
           </div>
+
+          {/* Tier compare strip (Phase 7B) — educational "why this machine?" */}
+          <TierCompareStrip job={job} />
 
           {/* Finishing breakdown (Phase 5) */}
           {r.finishing.lines.length > 0 && (

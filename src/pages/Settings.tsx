@@ -13,6 +13,7 @@ import {
 } from "@/lib/brain/rates";
 import { PLATE_CLASSES, type PlateClassId } from "@/lib/brain/plateClasses";
 import { PAPER_CATALOG } from "@/lib/brain/paperCatalog";
+import { PRESS_TIERS, type PressTierId } from "@/lib/brain/pressTiers";
 
 
 const inputCls =
@@ -110,6 +111,82 @@ export default function Settings() {
                 />
               </label>
             ))}
+          </div>
+        </div>
+
+
+        {/* Press Tier Rates (Phase 7) */}
+        <div className="rounded-xl border border-border bg-surface/60 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1">
+            {bn ? "প্রেস টায়ার রেট (GTO / Demai / DC / Double Demai)" : "Press Tier Rates (GTO / Demai / DC / Double Demai)"}
+          </p>
+          <p className="text-[11px] text-muted-foreground mb-3">
+            {bn
+              ? "তোমার এলাকার আসল মেশিন রেট বসাও — Tier Compare Strip এই অনুযায়ী হিসাব করবে।"
+              : "Set your local real machine rates — the Tier Compare Strip uses these."}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th className="text-left py-1.5 pr-2 font-medium">{bn ? "মেশিন" : "Machine"}</th>
+                  <th className="text-left py-1.5 px-2 font-medium">{bn ? "সর্বোচ্চ সাইজ" : "Max sheet"}</th>
+                  <th className="text-right py-1.5 px-2 font-medium">{bn ? "প্লেট ৳" : "Plate ৳"}</th>
+                  <th className="text-right py-1.5 pl-2 font-medium">{bn ? "প্রিন্ট ৳/১০০০" : "Print ৳/1000"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PRESS_TIERS.map((t) => {
+                  const o = rates.tierRates?.[t.id as PressTierId] ?? {};
+                  return (
+                    <tr key={t.id} className="border-b border-border/50">
+                      <td className="py-1.5 pr-2 font-medium">
+                        {bn ? t.name_bn : t.name_en}
+                      </td>
+                      <td className="py-1.5 px-2 tabular-nums text-muted-foreground">
+                        {t.maxWIn}×{t.maxHIn}″
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="number"
+                          className={cn(inputCls, "text-right tabular-nums w-24 ml-auto")}
+                          value={o.platePrice ?? t.platePrice}
+                          onChange={(e) =>
+                            update({
+                              tierRates: {
+                                ...rates.tierRates,
+                                [t.id]: {
+                                  ...(rates.tierRates?.[t.id as PressTierId] ?? {}),
+                                  platePrice: +e.target.value || 0,
+                                },
+                              },
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="py-1.5 pl-2">
+                        <input
+                          type="number"
+                          className={cn(inputCls, "text-right tabular-nums w-24 ml-auto")}
+                          value={o.printPer1000 ?? t.printPer1000}
+                          onChange={(e) =>
+                            update({
+                              tierRates: {
+                                ...rates.tierRates,
+                                [t.id]: {
+                                  ...(rates.tierRates?.[t.id as PressTierId] ?? {}),
+                                  printPer1000: +e.target.value || 0,
+                                },
+                              },
+                            })
+                          }
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
 
