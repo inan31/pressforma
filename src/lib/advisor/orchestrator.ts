@@ -4,6 +4,7 @@
 // All inputs in inches. Internal conversion to mm only for tier-fit checks.
 
 import type { Rates, PaperKey } from "@/lib/brain/rates";
+import { getPaperPrice } from "@/lib/brain/rates";
 import type { Colors, Sides } from "@/lib/brain/scenarios";
 import { pieceFitsTier, platesFromColors, type PressTier } from "@/lib/brain/pressTiers";
 import { enumerateHalvings, type CutPlan } from "@/lib/cutting/splitter";
@@ -114,7 +115,7 @@ function buildCandidate(args: BuildArgs): CandidatePlan | null {
   const plates = platesFromColors(colors, sides);
   const sidesMul = sides === "both" ? 2 : 1;
 
-  const paperCost = fullSheetsBought * (rates.paper[paper] ?? 0);
+  const paperCost = fullSheetsBought * getPaperPrice(rates, paper, fullSheetWIn, fullSheetHIn);
   const plateCost = plates * tier.platePrice;
   const printRounds = Math.ceil(qty / 1000) * sidesMul;
   const impressionCost = printRounds * tier.printPer1000;
