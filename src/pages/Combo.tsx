@@ -71,11 +71,12 @@ export default function Combo() {
       kerf,
       stocks,
       jobs,
-    }),
-    [stocks, gripper, kerf, jobs]
+    }, rates, comparePaper),
+    [stocks, gripper, kerf, jobs, rates, comparePaper]
   );
 
   const [activeSheet, setActiveSheet] = useState(0);
+  const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
   const sheetIdx = Math.min(activeSheet, Math.max(0, result.totalSheets - 1));
 
   // Leftover-fill candidates: tray jobs not already in combo.

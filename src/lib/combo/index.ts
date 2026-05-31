@@ -48,6 +48,10 @@ export type ComboJobResult = {
   rects: PlacedRect[];
   bandY: number;
   bandH: number;
+  // Cost allocation fields
+  areaPct: number;
+  allocatedCost: number;
+  unitCost: number;
 };
 
 export type ComboResult = {
@@ -66,14 +70,17 @@ export type ComboResult = {
   cutSequence: CutSequence;
   strips: Strip[];
   unfitted: { jobId: string; jobName: string; reason: string }[];
+  // Total cost for the entire run
+  totalRunCost?: number;
 };
 
-export function calcCombo(input: ComboInput): ComboResult {
+export function calcCombo(input: ComboInput, rates?: any, paperKey?: string): ComboResult {
   const stocks: Stock[] =
     input.stocks && input.stocks.length > 0
       ? input.stocks
       : [{ id: "default", w: input.sheetW, h: input.sheetH }];
   const kerf = input.kerf ?? 0;
+  const gripper = input.gripper;
 
   const r = nestJobsGuillotine({
     stocks,
@@ -95,6 +102,25 @@ export function calcCombo(input: ComboInput): ComboResult {
   const firstSheet = r.sheets[0];
   const placements = firstSheet?.placements ?? [];
 
+  // Calculate total production cost if rates are provided
+  let totalRunCost = 0;
+  if (rates && paperKey) {
+    const { getPaperPrice } = require("@/lib/brain/rates");
+    const paperPrice = getPaperPrice(rates, paperKey, r.chosenStock.w / 25.4, r.chosenStock.h / 25.4);
+    const paperCost = r.totalSheets * paperPrice;
+    const plateCost = 4 * rates.plate.large; // Assume 4 plates
+    const impressionCost = (r.totalSheets / 1000) * rates.impression.big;
+    totalRunCost = paperCost + plateCost + impressionCost;
+  }
+
+  const totalUsedArea = r.perJob.reduce((acc, p) => {
+    const j = input.jobs.find(x => x.id === p.jobId);
+    if (!j) return acc;
+    const w = j.pieceW + j.bleed * 2 + kerf;
+    const h = j.pieceH + j.bleed * 2 + kerf;
+    return acc + p.upsPerSheet * w * h;
+  }, 0);
+
   const perJob: ComboJobResult[] = input.jobs.map((job) => {
     const pj = r.perJob.find((p) => p.jobId === job.id);
     const rects = placements
@@ -109,6 +135,15 @@ export function calcCombo(input: ComboInput): ComboResult {
       }));
     const minY = rects.length ? Math.min(...rects.map((rr) => rr.y)) : input.gripper;
     const maxY = rects.length ? Math.max(...rects.map((rr) => rr.y + rr.h)) : input.gripper;
+    
+    const jobW = job.pieceW + job.bleed * 2 + kerf;
+    const jobH = job.pieceH + job.bleed * 2 + kerf;
+    const jobArea = (pj?.upsPerSheet ?? 0) * jobW * jobH;
+    const areaPct = totalUsedArea > 0 ? (jobArea / totalUsedArea) * 100 : 0;
+    const allocatedCost = (areaPct / 100) * totalRunCost;
+    const produced = (pj?.upsPerSheet ?? 0) * r.totalSheets;
+    const unitCost = produced > 0 ? allocatedCost / produced : 0;
+
     return {
       job,
       upsPerSheet: pj?.upsPerSheet ?? 0,
@@ -118,6 +153,9 @@ export function calcCombo(input: ComboInput): ComboResult {
       rects,
       bandY: minY,
       bandH: Math.max(0, maxY - minY),
+      areaPct,
+      allocatedCost,
+      unitCost,
     };
   });
 
@@ -142,6 +180,7 @@ export function calcCombo(input: ComboInput): ComboResult {
     cutSequence: cutSeq,
     strips: r.strips,
     unfitted: r.unfitted,
+    totalRunCost,
   };
 }
 
