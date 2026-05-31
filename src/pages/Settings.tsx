@@ -421,6 +421,61 @@ export default function Settings() {
                     placeholder={bn ? "যেমন: 80, 100, 120" : "e.g. 80, 100, 120"}
                   />
                 </div>
+
+                {/* Per-size × per-GSM price matrix (SSoT) */}
+                {p.sizes.length > 0 && p.gsm.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-[10px] font-semibold uppercase text-muted-foreground mb-1">
+                      {bn ? "প্রতি সাইজ × GSM দাম (৳ / শিট)" : "Price per size × GSM (৳ / sheet)"}
+                    </p>
+                    <div className="overflow-x-auto rounded-md border border-border/60">
+                      <table className="w-full text-[11px]">
+                        <thead className="bg-muted/30">
+                          <tr>
+                            <th className="text-left py-1 px-2 font-medium text-muted-foreground">{bn ? "সাইজ" : "Size"}</th>
+                            {p.gsm.map((g) => (
+                              <th key={g} className="text-right py-1 px-2 font-medium text-muted-foreground">{g}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {p.sizes.map((s, si) => (
+                            <tr key={si} className="border-t border-border/40">
+                              <td className="py-1 px-2 whitespace-nowrap font-mono tabular-nums">
+                                {s.wIn}×{s.hIn}{s.label ? ` (${s.label})` : ""}
+                              </td>
+                              {p.gsm.map((g) => (
+                                <td key={g} className="py-1 px-1">
+                                  <input
+                                    type="number"
+                                    className={cn(cellInput, "w-16 text-right tabular-nums")}
+                                    value={s.prices?.[g] ?? ""}
+                                    placeholder="—"
+                                    onChange={(e) => {
+                                      const v = parseFloat(e.target.value);
+                                      const nextSizes = [...p.sizes];
+                                      const cur = { ...(nextSizes[si].prices ?? {}) };
+                                      if (!Number.isFinite(v) || v <= 0) delete cur[g];
+                                      else cur[g] = v;
+                                      nextSizes[si] = { ...nextSizes[si], prices: cur };
+                                      updatePaper(i, { sizes: nextSizes });
+                                    }}
+                                  />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {bn
+                        ? "খালি = এই সাইজ-GSM সেট নাই → বেস রেট থেকে এলাকা-অনুপাতে স্কেল হবে।"
+                        : "Blank = not stocked at this size/GSM → falls back to area-scaled base rate."}
+                    </p>
+                  </div>
+                )}
+
               </div>
             ))}
           </div>
