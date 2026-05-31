@@ -46,6 +46,7 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/plan", label: bn ? "স্মার্ট প্ল্যানার" : "Smart Planner", badge: "NEW", primary: true },
+    { to: "/cutting", label: bn ? "কাটিং" : "Cutting", badge: "NEW" },
     { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray" },
     { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo" },
     { to: "/calculator", label: t("nav.calculator") },
@@ -102,6 +103,7 @@ function MoreDrawer() {
   const items = [
     { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray", icon: Inbox },
     { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo", icon: BrainIcon },
+    { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
     { to: "/wastage", label: t("nav.wastage"), icon: Sparkles },
