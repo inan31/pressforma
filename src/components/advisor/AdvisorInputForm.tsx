@@ -1,5 +1,3 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, Info } from "lucide-react";
 import { ADVISOR_PRESETS, getAdvisorPreset } from "@/lib/advisor/productPresets";
 import type { AdvisorInput } from "@/lib/advisor/types";
 import { PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";

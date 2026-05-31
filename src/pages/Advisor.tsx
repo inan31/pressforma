@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Sparkles, Zap } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import AdvisorInputForm from "@/components/advisor/AdvisorInputForm";
