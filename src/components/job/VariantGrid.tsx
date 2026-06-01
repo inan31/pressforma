@@ -64,11 +64,11 @@ export default function VariantGrid({
             onKeyDown={(e) => handleKey(e, idx)}
             aria-label={`${bn ? v.labelBn : v.label} — ${v.ups} ups, ${v.sheets} sheets${hasCost ? `, ${formatBDT(v.cost!)}` : ""}`}
             className={cn(
-              "group relative flex flex-col gap-2 rounded-lg border-2 bg-background p-2 text-left transition-all min-h-11",
-              "hover:border-primary/60 hover:shadow-md",
+              "group relative flex flex-col gap-2 rounded-lg border bg-card p-2 text-left transition-all min-h-11",
+              "hover:border-primary/60 hover:shadow-sm",
               selected
-                ? "border-primary shadow-md ring-2 ring-primary/20"
-                : "border-border",
+                ? "border-primary shadow-sm ring-1 ring-primary/30"
+                : "border-border/60",
             )}
           >
             <div className="absolute top-1.5 right-1.5 flex flex-col gap-1 items-end z-10">
