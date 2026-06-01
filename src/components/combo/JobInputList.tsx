@@ -80,6 +80,8 @@ export default function JobInputList({
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, qty: Math.max(1, qty) } : j)));
   const updateMeta = (id: string, meta: PerProductMeta) =>
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, meta } : j)));
+  const updateFinishings = (id: string, finishings: FinishingType[]) =>
+    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, finishings } : j)));
 
   return (
     <div className="space-y-2">
