@@ -26,6 +26,11 @@ function buildQuoteText(cost: JobCostResult, paperLabel: string, bn: boolean): s
       lines.push(
         `${i + 1}. ${p.name} — ${p.qty.toLocaleString("en-US")} পিস = ${formatBDT(p.withMarkup)} (${formatBDTPrecise(p.perPiece)}/পিস)`,
       );
+      const fins = Object.keys(p.finishingBreakdown) as FinishingType[];
+      if (fins.length > 0) {
+        const list = fins.map((t) => FINISHING_LABELS[t].bn).join(", ");
+        lines.push(`   • ফিনিশিং: ${list} — ${formatBDT(p.finishingTotal)}`);
+      }
     });
     lines.push("─────────────────");
     lines.push(`মোট: ${formatBDT(cost.totals.grandTotal)}`);
@@ -40,6 +45,11 @@ function buildQuoteText(cost: JobCostResult, paperLabel: string, bn: boolean): s
       lines.push(
         `${i + 1}. ${p.name} — ${p.qty.toLocaleString("en-US")} pcs = ${formatBDT(p.withMarkup)} (${formatBDTPrecise(p.perPiece)}/pc)`,
       );
+      const fins = Object.keys(p.finishingBreakdown) as FinishingType[];
+      if (fins.length > 0) {
+        const list = fins.map((t) => FINISHING_LABELS[t].en).join(", ");
+        lines.push(`   • Finishing: ${list} — ${formatBDT(p.finishingTotal)}`);
+      }
     });
     lines.push("─────────────────");
     lines.push(`Total: ${formatBDT(cost.totals.grandTotal)}`);
