@@ -89,30 +89,36 @@ export function PressOperatorView({ result, gripper, kerf, bn, onAddSuggestion }
   const freeArea = Math.max(0, totalArea - usedArea);
   const freePct = totalArea > 0 ? (freeArea / totalArea) * 100 : 0;
 
-  // Suggest common small items that could fit
+  // Suggest common small items that could fit (inches)
   const suggestedFits = useMemo(() => {
-    const suggestions: { name: string; w: number; h: number; fits: number; why: string }[] = [];
+    const suggestions: {
+      name: string;
+      pieceW: number;
+      pieceH: number;
+      qty: number;
+      fits: number;
+      why: string;
+    }[] = [];
     if (freeArea <= 0) return suggestions;
 
     const testItems = [
-      { name: bn ? "ভিজিটিং কার্ড (90×55mm)" : "Business Card (90×55mm)", w: 90, h: 55 },
-      { name: bn ? "স্টিকার 2×2\" (51×51mm)" : "Sticker 2×2\" (51×51mm)", w: 51, h: 51 },
-      { name: bn ? "স্টিকার 3×1\" (76×25mm)" : "Sticker 3×1\" (76×25mm)", w: 76, h: 25 },
-      { name: bn ? "লেবেল 4×2\" (102×51mm)" : "Label 4×2\" (102×51mm)", w: 102, h: 51 },
-      { name: bn ? "ট্যাগ 3×3\" (76×76mm)" : "Tag 3×3\" (76×76mm)", w: 76, h: 76 },
+      { name: bn ? "ভিজিটিং কার্ড" : "Business Card", pieceW: 3.5, pieceH: 2, qty: 1000 },
+      { name: bn ? "স্টিকার 2×2″" : "Sticker 2×2″", pieceW: 2, pieceH: 2, qty: 500 },
+      { name: bn ? "স্টিকার 3×1″" : "Sticker 3×1″", pieceW: 3, pieceH: 1, qty: 500 },
+      { name: bn ? "লেবেল 4×2″" : "Label 4×2″", pieceW: 4, pieceH: 2, qty: 500 },
+      { name: bn ? "আইডি কার্ড" : "ID Card", pieceW: 3.375, pieceH: 2.125, qty: 500 },
     ];
 
     for (const item of testItems) {
-      // Simple grid fit approximation
-      const across = Math.floor(sheetW / (item.w + kerf));
-      const down = Math.floor(usableH / (item.h + kerf));
+      const across = Math.floor(sheetW / (item.pieceW + kerf));
+      const down = Math.floor(usableH / (item.pieceH + kerf));
       const fits = across * down;
       if (fits > 0) {
         suggestions.push({
           ...item,
           fits,
-          why: bn 
-            ? `${across} × ${down} = ${fits} টি প্রতি শীটে ফিট হবে`
+          why: bn
+            ? `${across} × ${down} = ${fits} টি প্রতি শীটে`
             : `${across} × ${down} = ${fits} per sheet`,
         });
       }
