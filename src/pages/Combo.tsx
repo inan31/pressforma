@@ -553,6 +553,16 @@ export default function Combo() {
             </table>
           </div>
 
+          {/* Detailed per-job breakdown */}
+          <JobBreakdown result={result} bn={bn} />
+
+          {/* Press Operator Mode */}
+          {operatorMode && (
+            <div className="mt-4">
+              <PressOperatorView result={result} gripper={gripper} kerf={kerf} bn={bn} />
+            </div>
+          )}
+
           {/* === Big "Cost Compare" panel — primary insight === */}
           <div className="rounded-xl border-2 border-success/40 bg-gradient-to-br from-success/10 via-success/5 to-transparent p-4 mb-4">
             <div className="flex items-center gap-2 mb-3 flex-wrap">
