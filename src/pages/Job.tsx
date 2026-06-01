@@ -97,6 +97,46 @@ export default function Job() {
   const [markupPct, setMarkupPct] = useState<number>(defaultMarkup);
   const costRef = useRef<HTMLElement | null>(null);
 
+  // Stage 8 — finishing rates (read once from localStorage, refresh on focus)
+  const [finishingRates, setFinishingRates] = useState(() => loadFinishingRates());
+  useEffect(() => {
+    const refresh = () => setFinishingRates(loadFinishingRates());
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
+  // Stage 9 — saved-quote editing context
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editingQuoteId = searchParams.get("quoteId");
+  const [editingQuote, setEditingQuote] = useState<SavedQuote | null>(null);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const loadedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!editingQuoteId || loadedRef.current === editingQuoteId) return;
+    const q = loadQuote(editingQuoteId);
+    if (!q) {
+      toast.error(bn ? "কোটেশন পাওয়া যায়নি" : "Quote not found");
+      setSearchParams({});
+      return;
+    }
+    loadedRef.current = editingQuoteId;
+    setEditingQuote(q);
+    setMode(q.mode);
+    if (q.mode === "single" && q.single) setSingle(q.single);
+    if (q.mode === "multi" && q.multi) setMulti(q.multi);
+    setPaperKey(q.paperKey);
+    setSheetId(q.sheetId);
+    setSelectedVariantId(q.variantId);
+    setMarkupPct(q.markupPct);
+    setLayoutFinal(true);
+    toast.success(bn ? `${q.customerName} এর কোটেশন লোড হয়েছে` : `Loaded quote for ${q.customerName}`);
+  }, [editingQuoteId, bn, setSearchParams]);
+
   // ── persist
   useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
   useEffect(() => { try { localStorage.setItem(STORAGE.single, JSON.stringify(single)); } catch {} }, [single]);
