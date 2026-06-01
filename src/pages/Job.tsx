@@ -375,38 +375,70 @@ export default function Job() {
         )}
       </section>
 
-      {/* Step 4 — Cost (locked placeholder until Stage 6) */}
-      <section
-        ref={costRef}
-        className={cn(
-          "rounded-xl border px-4 py-4 flex items-center gap-3 transition-colors",
-          mode === "multi" && !layoutFinal
-            ? "border-dashed border-border bg-muted/20"
-            : "border-primary/30 bg-primary/5",
+      {/* Step 4 — Cost (Stage 6: reveal on click) */}
+      <section ref={costRef} className="space-y-3">
+        {!costRevealed ? (
+          <div
+            className={cn(
+              "rounded-xl border px-4 py-4 flex flex-col md:flex-row md:items-center gap-3 transition-colors",
+              canReveal
+                ? "border-primary/40 bg-primary/5"
+                : "border-dashed border-border bg-muted/20",
+            )}
+          >
+            <Lock
+              className={cn(
+                "h-4 w-4 shrink-0",
+                canReveal ? "text-primary" : "text-muted-foreground",
+              )}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                {bn ? "মূল্য হিসাব" : "Calculate price"}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {!result || engineJobs.length === 0
+                  ? bn
+                    ? "আগে জব ও লেআউট তৈরি করুন।"
+                    : "Add a job and layout first."
+                  : mode === "multi" && !layoutFinal
+                    ? bn
+                      ? "মাল্টি জব মোডে আগে লেআউট লক করুন।"
+                      : "Lock the layout first in multi mode."
+                    : bn
+                      ? "এক ক্লিকে per-জব দাম ও কোটেশন দেখাবে।"
+                      : "One click — per-job cost + WhatsApp quote."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleReveal}
+              disabled={!canReveal}
+              className={cn(
+                "rounded-md px-4 py-2 text-xs font-semibold transition-colors",
+                canReveal
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                  : "bg-muted text-muted-foreground cursor-not-allowed",
+              )}
+              title={
+                !canReveal && mode === "multi" && !layoutFinal
+                  ? bn ? "আগে লেআউট লক করুন" : "Lock layout first"
+                  : undefined
+              }
+            >
+              {bn ? "মূল্য হিসাব করুন" : "Calculate Price"}
+            </button>
+          </div>
+        ) : (
+          <CostPanel
+            cost={cost}
+            markupPct={markupPct}
+            onMarkupChange={setMarkupPct}
+            paperLabel={paperLabel}
+            variantLabel={variantLabel}
+            bn={bn}
+          />
         )}
-      >
-        <Lock className={cn("h-4 w-4 shrink-0", mode === "multi" && !layoutFinal ? "text-muted-foreground" : "text-primary")} />
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground">
-            {bn ? "মূল্য হিসাব" : "Calculate price"}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {mode === "multi" && !layoutFinal
-              ? bn
-                ? "লেআউট লক করলে দাম দেখা যাবে।"
-                : "Lock the layout to see cost."
-              : bn
-                ? "Stage 6-এ এক ক্লিকে সব দাম দেখাবে।"
-                : "Stage 6 will reveal all costs in one click."}
-          </p>
-        </div>
-        <button
-          disabled
-          className="rounded-md bg-primary/40 text-primary-foreground px-4 py-2 text-xs font-semibold cursor-not-allowed"
-          title={bn ? "Stage 6-এ আসছে" : "Coming in Stage 6"}
-        >
-          {bn ? "মূল্য হিসাব করুন" : "Calculate price"}
-        </button>
       </section>
     </div>
   );
