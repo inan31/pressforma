@@ -165,6 +165,15 @@
   .glow-primary { box-shadow: var(--shadow-glow); }
 }
 
+/* ─── Stage 11: consistent focus ring across hand-rolled buttons ─── */
+@layer base {
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
 /* ─── Print: only the Job Card ─── */
 @media print {
   body * { visibility: hidden; }
