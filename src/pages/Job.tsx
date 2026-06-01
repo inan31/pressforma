@@ -130,7 +130,7 @@ export default function Job() {
     }));
   }, [sheet, engineJobs, bleedIn, advanced.rotateAllowed]);
 
-  // ── variants
+  // ── variants (cost-aware when rates/paper available)
   const variants: JobVariant[] = useMemo(() => {
     if (!sheet || baseJobs.length === 0) return [];
     return buildVariants({
@@ -142,8 +142,11 @@ export default function Job() {
       gripper: gripperIn,
       kerf: kerfIn,
       max: 4,
+      rates,
+      paperKey,
+      markupPct,
     });
-  }, [sheet, baseJobs, gripperIn, kerfIn]);
+  }, [sheet, baseJobs, gripperIn, kerfIn, rates, paperKey, markupPct]);
 
   // Make sure selected id stays valid as variants change
   useEffect(() => {
@@ -163,9 +166,10 @@ export default function Job() {
     [variants, selectedVariantId],
   );
 
-  // Reset "Layout Final" whenever the underlying inputs change.
+  // Reset "Layout Final" + collapse cost whenever the underlying inputs change.
   useEffect(() => {
     setLayoutFinal(false);
+    setCostRevealed(false);
   }, [baseJobs, paperKey, sheetId, selectedVariantId, advanced.rotateAllowed]);
 
   const result = activeVariant?.result ?? null;
