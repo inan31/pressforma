@@ -177,6 +177,15 @@ export default function Job() {
     }));
   }, [sheet, engineJobs, bleedIn, advanced.rotateAllowed]);
 
+  // Build a per-job finishings map for cost calc.
+  const finishingsMap: JobFinishingMap = useMemo(() => {
+    const m: JobFinishingMap = {};
+    for (const j of engineJobs) {
+      if (j.finishings && j.finishings.length > 0) m[j.id] = j.finishings;
+    }
+    return m;
+  }, [engineJobs]);
+
   // ── variants (cost-aware when rates/paper available)
   const variants: JobVariant[] = useMemo(() => {
     if (!sheet || baseJobs.length === 0) return [];
@@ -192,8 +201,10 @@ export default function Job() {
       rates,
       paperKey,
       markupPct,
+      finishings: finishingsMap,
+      finishingRates,
     });
-  }, [sheet, baseJobs, gripperIn, kerfIn, rates, paperKey, markupPct]);
+  }, [sheet, baseJobs, gripperIn, kerfIn, rates, paperKey, markupPct, finishingsMap, finishingRates]);
 
   // Make sure selected id stays valid as variants change
   useEffect(() => {
