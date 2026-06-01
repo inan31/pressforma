@@ -8,9 +8,11 @@ import { JOB_COLORS, type ComboJob } from "@/lib/combo";
 import type { PaperKey } from "@/lib/brain/rates";
 import { PAPER_LABEL } from "@/lib/brain/rates";
 import type { PerProductMeta } from "@/components/tray/PerProductColorPicker";
+import FinishingPicker from "@/components/job/FinishingPicker";
+import type { FinishingType } from "@/lib/job/finishing";
 import { cn } from "@/lib/utils";
 
-export type SingleJob = ComboJob & { meta: PerProductMeta };
+export type SingleJob = ComboJob & { meta: PerProductMeta; finishings?: FinishingType[] };
 
 interface Props {
   value: SingleJob;
