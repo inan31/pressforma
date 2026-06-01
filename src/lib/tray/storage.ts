@@ -77,10 +77,21 @@ export function usePapers() {
   useEffect(() => {
     try {
       localStorage.setItem(KEY_PAPERS, JSON.stringify(papers));
+      window.dispatchEvent(new CustomEvent("pf:settings-changed"));
     } catch {
       // ignore
     }
   }, [papers]);
+
+  useEffect(() => {
+    const refresh = () => setPapers(loadJSON(KEY_PAPERS, DEFAULT_PAPERS));
+    window.addEventListener("pf:settings-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("pf:settings-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const upsert = useCallback((p: Paper) => {
     setPapers((prev) => {
