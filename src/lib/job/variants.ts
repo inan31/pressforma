@@ -1,8 +1,11 @@
-// Stage 4 — pure-layout variant builder (no ৳ cost).
+// Stage 4 + 7 — layout variant builder (optional ৳ cost).
 // Tries several reorder + rotation strategies, dedupes by layout signature,
-// and returns the current layout + up to N best alternatives.
+// and returns the current layout + up to N best alternatives. When rates +
+// paperKey supplied, also computes per-variant grand-total cost.
 
 import { calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
+import { calcJobCost } from "@/lib/job/cost";
+import type { Rates, PaperKey } from "@/lib/brain/rates";
 
 export type JobVariant = {
   id: string;
@@ -14,7 +17,10 @@ export type JobVariant = {
   sheets: number;
   utilizationPct: number;
   isCurrent: boolean;
-  isBest: boolean;
+  isBest: boolean;            // fewest sheets (layout winner)
+  isCheapest: boolean;        // lowest ৳ (cost winner; may differ from isBest)
+  cost?: number;              // grand-total ৳ with markup (only when rates/paper provided)
+  costPerPiece?: number;
   hint?: { en: string; bn: string };
 };
 
