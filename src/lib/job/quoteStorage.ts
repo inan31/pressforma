@@ -89,6 +89,7 @@ export function saveQuote(input: SaveQuoteInput): SavedQuote {
   const quote: SavedQuote = {
     ...input,
     id: makeId(),
+    quoteNumber: input.quoteNumber ?? nextQuoteNumber(),
     status: input.status ?? "draft",
     createdAt: now,
     updatedAt: now,
