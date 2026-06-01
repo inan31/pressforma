@@ -44,8 +44,8 @@ export default function Settings() {
     setTimeout(() => setSaved(false), 2000);
   };
   const reset = () => {
-    resetRates();
-    resetPresets();
+    // Stage 1: unified reset wipes rates, product presets and tray papers.
+    resetSettings();
     setRates(DEFAULT_RATES);
     setPresets(DEFAULT_PRODUCT_PRESETS);
   };
