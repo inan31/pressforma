@@ -48,7 +48,7 @@ function Header() {
     { to: "/advisor", label: bn ? "স্মার্ট অ্যাডভাইজার" : "Smart Advisor", badge: "NEW", primary: true },
     { to: "/plan", label: bn ? "প্ল্যানার" : "Planner" },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
-    { to: "/combo", label: bn ? "কম্বো প্লেট" : "Combo Plate" },
+    { to: "/job", label: bn ? "জব / লেআউট" : "Job / Layout" },
     { to: "/brain", label: bn ? "ব্রেইন" : "Brain" },
     { to: "/calculator", label: t("nav.calculator") },
   ];
