@@ -43,7 +43,7 @@ export default function StickyCostBar({ grandTotal, targetRef, onDownloadPdf, bn
         paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
       }}
     >
-      <div className="flex items-center gap-2 rounded-xl border-2 border-primary/40 bg-background shadow-lg px-3 py-2">
+      <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-card/95 backdrop-blur shadow-lg px-3 py-2">
         <div className="flex-1 min-w-0">
           <div className="text-[9px] uppercase tracking-wider text-muted-foreground leading-none">
             {bn ? "চূড়ান্ত মূল্য" : "Grand Total"}
