@@ -26,9 +26,16 @@ const STATUS_META: Record<QuoteStatus | "all", { bn: string; en: string; cls: st
 export default function Quotes() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<QuoteStatus | "all">("all");
   const [version, setVersion] = useState(0); // bump to refresh
+
+  const handlePdf = (q: SavedQuote) => {
+    toast.info(bn ? "PDF এর জন্য কোটেশন খোলা হচ্ছে..." : "Opening quote for PDF...");
+    navigate(`/job?quoteId=${q.id}&autopdf=1`);
+  };
+
 
   const items = useMemo(
     () => listQuotes({ query, status }),
