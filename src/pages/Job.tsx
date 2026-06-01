@@ -111,10 +111,10 @@ export default function Job() {
   const kerfIn = advanced.kerfMm / MM_PER_IN;
   const bleedIn = advanced.bleedMm / MM_PER_IN;
 
-  // ── layout engine
-  const result = useMemo(() => {
-    if (!sheet || engineJobs.length === 0) return null;
-    const stripped: ComboJob[] = engineJobs.map((j) => ({
+  // ── base engine (current ordering, for fallback + single suggestions)
+  const baseJobs = useMemo<ComboJob[]>(() => {
+    if (!sheet) return [];
+    return engineJobs.map((j) => ({
       id: j.id,
       name: j.name,
       pieceW: j.pieceW,
@@ -125,18 +125,47 @@ export default function Job() {
       grain: j.grain,
       color: j.color,
     }));
-    return calcCombo(
-      {
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper: gripperIn,
-        kerf: kerfIn,
-        jobs: stripped,
-      },
-      rates,
-      paperKey,
-    );
-  }, [sheet, engineJobs, gripperIn, kerfIn, bleedIn, advanced.rotateAllowed, rates, paperKey]);
+  }, [sheet, engineJobs, bleedIn, advanced.rotateAllowed]);
+
+  // ── variants
+  const variants: JobVariant[] = useMemo(() => {
+    if (!sheet || baseJobs.length === 0) return [];
+    return buildVariants({
+      jobs: baseJobs,
+      sheetW: sheet.w,
+      sheetH: sheet.h,
+      sheetId: sheet.id,
+      sheetLabel: sheet.label,
+      gripper: gripperIn,
+      kerf: kerfIn,
+      max: 4,
+    });
+  }, [sheet, baseJobs, gripperIn, kerfIn]);
+
+  // Make sure selected id stays valid as variants change
+  useEffect(() => {
+    if (variants.length === 0) return;
+    if (!variants.some((v) => v.id === selectedVariantId)) {
+      const cur = variants.find((v) => v.isCurrent) ?? variants[0];
+      setSelectedVariantId(cur.id);
+    }
+  }, [variants, selectedVariantId]);
+
+  const activeVariant = useMemo(
+    () =>
+      variants.find((v) => v.id === selectedVariantId) ??
+      variants.find((v) => v.isCurrent) ??
+      variants[0] ??
+      null,
+    [variants, selectedVariantId],
+  );
+
+  // Reset "Layout Final" whenever the underlying inputs change.
+  useEffect(() => {
+    setLayoutFinal(false);
+  }, [baseJobs, paperKey, sheetId, selectedVariantId, advanced.rotateAllowed]);
+
+  const result = activeVariant?.result ?? null;
 
   // ── single-mode smart suggestions
   const suggest = useMemo(() => {
