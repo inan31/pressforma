@@ -174,6 +174,8 @@ export function buildVariants(args: {
           rates: args.rates!,
           markupPct: args.markupPct ?? 0,
           platesPerJob: args.platesPerJob,
+          finishings: args.finishings,
+          finishingRates: args.finishingRates,
         });
         cost = c.totals.grandTotal;
         const totalQty = ordered.reduce((sum, j) => sum + (j.qty || 0), 0);
