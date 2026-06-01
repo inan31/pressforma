@@ -82,9 +82,10 @@ export default function CostPanel({
     try {
       await navigator.clipboard.writeText(quoteText);
       setCopied(true);
+      toast.success(bn ? "কপি হয়েছে" : "Copied to clipboard");
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // noop
+      toast.error(bn ? "কপি করা যায়নি" : "Copy failed");
     }
   };
 
