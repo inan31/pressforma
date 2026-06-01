@@ -1,7 +1,8 @@
 // Stage 9 — saved quotes list page (/quotes).
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus, FileDown } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -25,9 +26,16 @@ const STATUS_META: Record<QuoteStatus | "all", { bn: string; en: string; cls: st
 export default function Quotes() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<QuoteStatus | "all">("all");
   const [version, setVersion] = useState(0); // bump to refresh
+
+  const handlePdf = (q: SavedQuote) => {
+    toast.info(bn ? "PDF এর জন্য কোটেশন খোলা হচ্ছে..." : "Opening quote for PDF...");
+    navigate(`/job?quoteId=${q.id}&autopdf=1`);
+  };
+
 
   const items = useMemo(
     () => listQuotes({ query, status }),
@@ -133,13 +141,18 @@ export default function Quotes() {
             >
               <div className="flex items-start gap-3">
                 <Link to={`/job?quoteId=${q.id}`} className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
                       {q.customerName}
                     </h3>
                     <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider", STATUS_META[q.status].cls)}>
                       {bn ? STATUS_META[q.status].bn : STATUS_META[q.status].en}
                     </span>
+                    {q.quoteNumber && (
+                      <span className="text-[9px] font-mono text-muted-foreground bg-muted/40 px-1.5 py-0.5 rounded">
+                        {q.quoteNumber}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customerPhone && (
@@ -181,13 +194,23 @@ export default function Quotes() {
                     </button>
                   ))}
                 </div>
-                <button
-                  onClick={() => handleDelete(q)}
-                  className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                  aria-label="Delete"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handlePdf(q)}
+                    className="grid h-7 w-7 place-items-center rounded text-primary hover:bg-primary/10 transition"
+                    aria-label={bn ? "PDF ডাউনলোড" : "Download PDF"}
+                    title={bn ? "PDF ডাউনলোড" : "Download PDF"}
+                  >
+                    <FileDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(q)}
+                    className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                    aria-label={bn ? "মুছে ফেলুন" : "Delete"}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </li>
           ))}

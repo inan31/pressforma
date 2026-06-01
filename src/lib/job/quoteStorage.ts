@@ -7,11 +7,13 @@ import type { CJob } from "@/components/combo/JobInputList";
 import type { PaperKey } from "@/lib/brain/rates";
 import type { FinishingRate } from "@/lib/job/finishing";
 import type { JobMode } from "@/components/job/ModeToggle";
+import { nextQuoteNumber } from "@/lib/job/pdfQuote";
 
 export type QuoteStatus = "draft" | "sent" | "won" | "lost";
 
 export interface SavedQuote {
   id: string;
+  quoteNumber?: string;
   customerName: string;
   customerPhone: string;
   notes?: string;
@@ -87,6 +89,7 @@ export function saveQuote(input: SaveQuoteInput): SavedQuote {
   const quote: SavedQuote = {
     ...input,
     id: makeId(),
+    quoteNumber: input.quoteNumber ?? nextQuoteNumber(),
     status: input.status ?? "draft",
     createdAt: now,
     updatedAt: now,

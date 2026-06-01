@@ -1,6 +1,7 @@
-// Stage 6 — revealed cost breakdown with markup slider + WhatsApp/Copy export.
+// Stage 6 + 10 — revealed cost breakdown with markup slider + WhatsApp/Copy/PDF export.
 import { useState } from "react";
-import { Copy, MessageCircle, Check, Receipt } from "lucide-react";
+import { toast } from "sonner";
+import { Copy, MessageCircle, Check, Receipt, FileDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBDT, formatBDTPrecise, type JobCostResult } from "@/lib/job/cost";
 import { FINISHING_LABELS, type FinishingType } from "@/lib/job/finishing";
@@ -12,6 +13,7 @@ interface Props {
   paperLabel: string;
   variantLabel: string;
   bn?: boolean;
+  onDownloadPdf?: () => void | Promise<void>;
 }
 
 const WHATSAPP_NUMBER = "8801349241386";
@@ -67,8 +69,10 @@ export default function CostPanel({
   paperLabel,
   variantLabel,
   bn,
+  onDownloadPdf,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   if (!cost) return null;
 
@@ -78,9 +82,10 @@ export default function CostPanel({
     try {
       await navigator.clipboard.writeText(quoteText);
       setCopied(true);
+      toast.success(bn ? "কপি হয়েছে" : "Copied to clipboard");
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // noop
+      toast.error(bn ? "কপি করা যায়নি" : "Copy failed");
     }
   };
 
@@ -215,22 +220,40 @@ export default function CostPanel({
             {formatBDT(cost.totals.grandTotal)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={handleCopy}
+            aria-label={bn ? "কোটেশন কপি করুন" : "Copy quote text"}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold",
+              "inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 min-h-11 md:min-h-0 md:py-2 text-xs font-semibold",
               "hover:bg-muted transition-colors",
             )}
           >
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? (bn ? "কপি হয়েছে" : "Copied") : bn ? "কোটেশন কপি" : "Copy Quote"}
           </button>
+          {onDownloadPdf && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (pdfBusy) return;
+                setPdfBusy(true);
+                try { await onDownloadPdf(); } finally { setPdfBusy(false); }
+              }}
+              disabled={pdfBusy}
+              aria-label={bn ? "PDF কোটেশন ডাউনলোড করুন" : "Download PDF quote"}
+              className="inline-flex items-center gap-1.5 rounded-md border-2 border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary px-3 min-h-11 md:min-h-0 md:py-2 text-xs font-semibold transition-colors disabled:opacity-60"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              {pdfBusy ? (bn ? "তৈরি হচ্ছে..." : "Generating...") : bn ? "PDF ডাউনলোড" : "Download PDF"}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleWhatsApp}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors"
+            aria-label={bn ? "হোয়াটসঅ্যাপে পাঠান" : "Send via WhatsApp"}
+            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 px-3 min-h-11 md:min-h-0 md:py-2 text-xs font-semibold text-white transition-colors"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {bn ? "হোয়াটসঅ্যাপ" : "WhatsApp"}

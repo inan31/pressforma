@@ -33,6 +33,8 @@ import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
 import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
+import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
+import StickyCostBar from "@/components/job/StickyCostBar";
 
 const MM_PER_IN = 25.4;
 
@@ -134,8 +136,12 @@ export default function Job() {
     setSelectedVariantId(q.variantId);
     setMarkupPct(q.markupPct);
     setLayoutFinal(true);
+    setCostRevealed(true);
     toast.success(bn ? `${q.customerName} এর কোটেশন লোড হয়েছে` : `Loaded quote for ${q.customerName}`);
   }, [editingQuoteId, bn, setSearchParams]);
+
+  // Auto-trigger PDF flag (consumed by effect after handleDownloadPdf is defined)
+  const autoPdfRef = useRef(false);
 
   // ── persist
   useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
@@ -336,8 +342,69 @@ export default function Job() {
     ? bn ? activeVariant.labelBn : activeVariant.label
     : "—";
 
+  // Stage 10 — PDF download
+  const handleDownloadPdf = async () => {
+    if (!cost) return;
+    const quoteNumber = editingQuote?.quoteNumber ?? nextQuoteNumber();
+    toast.info(bn ? "PDF তৈরি হচ্ছে..." : "Generating PDF...");
+    try {
+      const blob = await buildQuotePdf({
+        cost,
+        paperLabel,
+        variantLabel,
+        markupPct,
+        customerName: editingQuote?.customerName,
+        customerPhone: editingQuote?.customerPhone,
+        notes: editingQuote?.notes,
+        quoteNumber,
+        bn,
+      });
+      const name = safeFilename(editingQuote?.customerName || "draft");
+      downloadQuotePdf(blob, `Quotation-${name}-${quoteNumber}.pdf`);
+      toast.success(bn ? "PDF ডাউনলোড শুরু" : "PDF download started");
+    } catch (e) {
+      console.error(e);
+      toast.error(bn ? "PDF তৈরি ব্যর্থ" : "PDF generation failed");
+    }
+  };
+
+  // Stage 11 — keyboard shortcuts (desktop)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "s") {
+        if (cost) {
+          e.preventDefault();
+          setSaveDialogOpen(true);
+        }
+      } else if (mod && e.key.toLowerCase() === "p") {
+        if (cost) {
+          e.preventDefault();
+          handleDownloadPdf();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cost, editingQuote, bn, markupPct, paperLabel, variantLabel]);
+
+  // Stage 10 — auto-download PDF when navigated with ?autopdf=1
+  useEffect(() => {
+    if (autoPdfRef.current) return;
+    if (searchParams.get("autopdf") !== "1") return;
+    if (!editingQuote || !cost) return;
+    autoPdfRef.current = true;
+    handleDownloadPdf().finally(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete("autopdf");
+      setSearchParams(next, { replace: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingQuote, cost]);
+
   return (
-    <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
+    <main className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4 pb-24 md:pb-6">
       {/* Top bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -585,6 +652,7 @@ export default function Job() {
               paperLabel={paperLabel}
               variantLabel={variantLabel}
               bn={bn}
+              onDownloadPdf={handleDownloadPdf}
             />
             {cost && (
               <div className="flex justify-end gap-2">
@@ -632,7 +700,14 @@ export default function Job() {
         } : undefined}
         onSubmit={handleSaveQuote}
       />
-    </div>
+
+      <StickyCostBar
+        grandTotal={cost?.totals.grandTotal ?? null}
+        targetRef={costRef}
+        onDownloadPdf={cost ? handleDownloadPdf : undefined}
+        bn={bn}
+      />
+    </main>
   );
 }
 
