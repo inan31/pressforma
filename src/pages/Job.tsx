@@ -273,6 +273,64 @@ export default function Job() {
     }, 80);
   };
 
+  // Stage 9 — save handler (wired via SaveQuoteDialog)
+  const handleSaveQuote = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
+    if (!cost) return;
+    const { saveQuote, updateQuote } = await import("@/lib/job/quoteStorage");
+    const payload = {
+      ...data,
+      mode,
+      single: mode === "single" ? single : undefined,
+      multi: mode === "multi" ? multi : undefined,
+      paperKey,
+      sheetId,
+      variantId: activeVariant?.id ?? "as-is",
+      markupPct,
+      finishingRatesSnapshot: finishingRates,
+      subtotal: cost.totals.subtotal,
+      grandTotal: cost.totals.grandTotal,
+    };
+    if (editingQuote) {
+      const next = updateQuote(editingQuote.id, payload);
+      if (next) {
+        setEditingQuote(next);
+        toast.success(bn ? "কোটেশন আপডেট হয়েছে" : "Quote updated");
+      }
+    } else {
+      const saved = saveQuote(payload);
+      setEditingQuote(saved);
+      setSearchParams({ quoteId: saved.id });
+      toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quote saved");
+    }
+  };
+
+  const handleSaveAsNew = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
+    if (!cost) return;
+    const { saveQuote } = await import("@/lib/job/quoteStorage");
+    const saved = saveQuote({
+      ...data,
+      mode,
+      single: mode === "single" ? single : undefined,
+      multi: mode === "multi" ? multi : undefined,
+      paperKey,
+      sheetId,
+      variantId: activeVariant?.id ?? "as-is",
+      markupPct,
+      finishingRatesSnapshot: finishingRates,
+      subtotal: cost.totals.subtotal,
+      grandTotal: cost.totals.grandTotal,
+    });
+    setEditingQuote(saved);
+    setSearchParams({ quoteId: saved.id });
+    toast.success(bn ? "নতুন কোটেশন সেভ হয়েছে" : "New quote saved");
+  };
+
+  const clearEditing = () => {
+    setEditingQuote(null);
+    loadedRef.current = null;
+    setSearchParams({});
+  };
+
   const paperLabel = PAPER_LABEL[paperKey]
     ? bn ? PAPER_LABEL[paperKey].bn : PAPER_LABEL[paperKey].en
     : paperKey;
