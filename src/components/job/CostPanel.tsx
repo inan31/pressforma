@@ -68,8 +68,10 @@ export default function CostPanel({
   paperLabel,
   variantLabel,
   bn,
+  onDownloadPdf,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   if (!cost) return null;
 
