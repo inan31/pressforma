@@ -116,7 +116,7 @@ function MoreDrawer() {
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const items = [
-    { to: "/combo", label: bn ? "কম্বো প্লেট" : "Combo Plate", icon: Inbox },
+    { to: "/job", label: bn ? "জব / লেআউট" : "Job / Layout", icon: Inbox },
     { to: "/brain", label: bn ? "ব্রেইন" : "Brain", icon: BrainIcon },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
