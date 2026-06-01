@@ -357,8 +357,41 @@ export default function Job() {
             </p>
           </div>
         </div>
-        <ModeToggle value={mode} onChange={setMode} bn={bn} />
+        <div className="flex items-center gap-2">
+          <Link
+            to="/quotes"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            {bn ? "সেভড কোটেশন" : "Saved Quotes"}
+          </Link>
+          <ModeToggle value={mode} onChange={setMode} bn={bn} />
+        </div>
       </div>
+
+      {/* Editing banner */}
+      {editingQuote && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border-2 border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 px-3 py-2">
+          <div className="text-xs">
+            <span className="font-semibold text-amber-700 dark:text-amber-300">
+              {bn ? "এডিটিং:" : "Editing:"}
+            </span>{" "}
+            <span className="font-bold">{editingQuote.customerName}</span>
+            {editingQuote.customerPhone && (
+              <span className="text-muted-foreground font-mono ml-2">
+                {editingQuote.customerPhone}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={clearEditing}
+            className="grid h-6 w-6 place-items-center rounded text-amber-700 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-900/40 transition"
+            aria-label="Close"
+          >
+            <XIcon className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Step 1 — Job */}
       <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
