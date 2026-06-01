@@ -305,7 +305,6 @@ export default function Job() {
 
   const handleSaveAsNew = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
     if (!cost) return;
-    const { saveQuote } = await import("@/lib/job/quoteStorage");
     const saved = saveQuote({
       ...data,
       mode,
