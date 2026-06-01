@@ -1,7 +1,8 @@
 // Stage 9 — saved quotes list page (/quotes).
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus, FileDown } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
