@@ -1,16 +1,24 @@
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { ComboResult, ComboJob } from "@/lib/combo";
-import { Ruler, Maximize2, ArrowRight } from "lucide-react";
+import { Ruler, Maximize2, ArrowRight, Plus } from "lucide-react";
+
+interface SuggestionAdd {
+  name: string;
+  pieceW: number; // inches
+  pieceH: number; // inches
+  qty: number;
+}
 
 interface PressOperatorViewProps {
   result: ComboResult;
   gripper: number;
   kerf: number;
   bn?: boolean;
+  onAddSuggestion?: (job: SuggestionAdd) => void;
 }
 
-export function PressOperatorView({ result, gripper, kerf, bn }: PressOperatorViewProps) {
+export function PressOperatorView({ result, gripper, kerf, bn, onAddSuggestion }: PressOperatorViewProps) {
   const sheetW = result.chosenStock.w;
   const sheetH = result.chosenStock.h;
   const usableH = Math.max(0, sheetH - gripper);
