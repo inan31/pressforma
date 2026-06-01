@@ -6,7 +6,9 @@
 // Cost reveal is intentionally LOCKED — unlocks in Stage 6.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Layers, Lock } from "lucide-react";
+import { Layers, Lock, Save, FolderOpen, X as XIcon } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { JOB_COLORS, type ComboJob } from "@/lib/combo";
@@ -23,11 +25,14 @@ import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
 import LayoutStats from "@/components/job/LayoutStats";
 import VariantGrid from "@/components/job/VariantGrid";
 import LayoutFinalButton from "@/components/job/LayoutFinalButton";
+import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
 import { buildVariants, type JobVariant } from "@/lib/job/variants";
-import { calcJobCost } from "@/lib/job/cost";
+import { calcJobCost, type JobFinishingMap } from "@/lib/job/cost";
 import CostPanel from "@/components/job/CostPanel";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
+import { loadFinishingRates } from "@/lib/job/finishing";
+import { loadQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 
 const MM_PER_IN = 25.4;
 
