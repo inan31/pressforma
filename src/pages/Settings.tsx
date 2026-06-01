@@ -15,7 +15,7 @@ import { DEFAULT_PRESS_TIERS, type PressTier } from "@/lib/brain/pressTiers";
 import { PLATE_CLASSES, type PlateClass } from "@/lib/brain/plateClasses";
 import { PAPER_CATALOG, type PaperCatalogEntry } from "@/lib/brain/paperCatalog";
 import { MACHINES as DEFAULT_MACHINES, SHEETS as DEFAULT_SHEETS, type MachinePreset, type SheetPreset } from "@/lib/imposition";
-import { loadPresets, savePresets, resetPresets, DEFAULT_PRODUCT_PRESETS } from "@/lib/settings/productPresetsStore";
+import { loadPresets, savePresets, DEFAULT_PRODUCT_PRESETS } from "@/lib/settings/productPresetsStore";
 import { resetSettings, SETTINGS_VERSION } from "@/lib/settings/store";
 import type { AdvisorPreset, AdvisorVariant } from "@/lib/advisor/productPresets";
 
