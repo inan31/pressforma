@@ -33,6 +33,8 @@ import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
 import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
+import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
+import StickyCostBar from "@/components/job/StickyCostBar";
 
 const MM_PER_IN = 25.4;
 
