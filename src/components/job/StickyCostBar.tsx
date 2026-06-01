@@ -67,7 +67,7 @@ export default function StickyCostBar({ grandTotal, targetRef, onDownloadPdf, bn
           <button
             type="button"
             onClick={onDownloadPdf}
-            className="grid place-items-center rounded-lg border-2 border-primary/40 bg-background text-primary min-h-11 min-w-11 active:scale-95 transition"
+            className="grid place-items-center rounded-lg border border-primary/30 bg-background text-primary min-h-11 min-w-11 active:scale-95 transition"
             aria-label={bn ? "PDF ডাউনলোড" : "Download PDF"}
           >
             <FileDown className="h-4 w-4" />
