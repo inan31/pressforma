@@ -307,6 +307,18 @@ export default function Combo() {
             {bn ? "অ্যাডভান্সড" : "Advanced"}
           </button>
           <button
+            onClick={() => setOperatorMode((o) => !o)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition",
+              operatorMode
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : "border-border bg-surface text-muted-foreground hover:text-foreground hover:bg-muted"
+            )}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            {bn ? "অপারেটর মোড" : "Operator"}
+          </button>
+          <button
             onClick={reset}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
           >
