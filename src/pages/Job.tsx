@@ -589,7 +589,10 @@ export default function Job() {
                 <LayoutFinalButton
                   locked={layoutFinal}
                   disabled={!result || engineJobs.length === 0}
-                  onLock={() => setLayoutFinal(true)}
+                  onLock={() => {
+                    setLayoutFinal(true);
+                    toast.success(bn ? "লেআউট লক করা হয়েছে" : "Layout locked");
+                  }}
                   onScrollToCost={() =>
                     costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
                   }
@@ -719,6 +722,8 @@ export default function Job() {
         onDownloadPdf={cost ? handleDownloadPdf : undefined}
         bn={bn}
       />
+
+      <KeyboardHintBar bn={bn} />
     </main>
   );
 }
