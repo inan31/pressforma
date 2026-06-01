@@ -48,8 +48,8 @@ function Header() {
     { to: "/advisor", label: bn ? "স্মার্ট অ্যাডভাইজার" : "Smart Advisor", badge: "NEW", primary: true },
     { to: "/plan", label: bn ? "প্ল্যানার" : "Planner" },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
-    { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray" },
-    { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo" },
+    { to: "/combo", label: bn ? "কম্বো প্লেট" : "Combo Plate" },
+    { to: "/brain", label: bn ? "ব্রেইন" : "Brain" },
     { to: "/calculator", label: t("nav.calculator") },
   ];
   return (
@@ -116,8 +116,8 @@ function MoreDrawer() {
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const items = [
-    { to: "/tray", label: bn ? "প্রেস ট্রে" : "Press Tray", icon: Inbox },
-    { to: "/brain", label: bn ? "ব্রেইন + কম্বো" : "Brain + Combo", icon: BrainIcon },
+    { to: "/combo", label: bn ? "কম্বো প্লেট" : "Combo Plate", icon: Inbox },
+    { to: "/brain", label: bn ? "ব্রেইন" : "Brain", icon: BrainIcon },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
