@@ -386,7 +386,7 @@ export default function Job() {
   }, [cost, editingQuote, bn, markupPct, paperLabel, variantLabel]);
 
   return (
-    <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
+    <main className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4 pb-24 md:pb-6">
       {/* Top bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2.5">
