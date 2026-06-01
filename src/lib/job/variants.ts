@@ -4,7 +4,8 @@
 // paperKey supplied, also computes per-variant grand-total cost.
 
 import { calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
-import { calcJobCost } from "@/lib/job/cost";
+import { calcJobCost, type JobFinishingMap } from "@/lib/job/cost";
+import type { FinishingRate } from "@/lib/job/finishing";
 import type { Rates, PaperKey } from "@/lib/brain/rates";
 
 export type JobVariant = {
