@@ -536,9 +536,68 @@ export default function Job() {
               {papers.map((p) => (
                 <option key={p.id} value={p.id}>{p.label} — {p.w}×{p.h}″</option>
               ))}
+              <option value={CUSTOM_SHEET_ID}>
+                {bn ? "➕ কাস্টম সাইজ…" : "➕ Custom size…"}
+              </option>
             </select>
           </label>
         </div>
+
+        {sheetId === CUSTOM_SHEET_ID && (
+          <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 space-y-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+              {bn ? "কাস্টম শীট সাইজ (ইঞ্চি)" : "Custom sheet size (inches)"}
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+              <label className="block">
+                <span className="block text-[10px] text-muted-foreground mb-1">
+                  {bn ? "প্রস্থ (W)" : "Width (W)"}
+                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.25"
+                  min={1}
+                  value={customSheet.w}
+                  onChange={(e) => setCustomSheet({ ...customSheet, w: Number(e.target.value) || 0 })}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
+                />
+              </label>
+              <label className="block">
+                <span className="block text-[10px] text-muted-foreground mb-1">
+                  {bn ? "উচ্চতা (H)" : "Height (H)"}
+                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.25"
+                  min={1}
+                  value={customSheet.h}
+                  onChange={(e) => setCustomSheet({ ...customSheet, h: Number(e.target.value) || 0 })}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
+                />
+              </label>
+              <label className="block md:col-span-1 col-span-2">
+                <span className="block text-[10px] text-muted-foreground mb-1">
+                  {bn ? "লেবেল (ঐচ্ছিক)" : "Label (optional)"}
+                </span>
+                <input
+                  type="text"
+                  value={customSheet.label}
+                  onChange={(e) => setCustomSheet({ ...customSheet, label: e.target.value })}
+                  placeholder={bn ? `কাস্টম ${customSheet.w}×${customSheet.h}″` : `Custom ${customSheet.w}×${customSheet.h}″`}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
+                />
+              </label>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              {bn
+                ? "এই সাইজ শুধু এই সেশনের জন্য — পার্মানেন্ট যোগ করতে Settings → Papers এ যান।"
+                : "Session-only — add permanently in Settings → Papers."}
+            </p>
+          </div>
+        )}
+
         <p className="text-[10px] text-muted-foreground">
           {bn
             ? "তালিকা সেটিংস থেকে আসে — Settings → Papers এ এডিট করুন।"
