@@ -619,7 +619,7 @@ export default function Job() {
       <AdvancedDrawer value={advanced} onChange={setAdvanced} bn={bn} />
 
       {/* Step 3 — Layout */}
-      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-4">
+      <section className="rounded-lg border border-border bg-surface/30 p-3 md:p-4 space-y-4">
         <StepHeader n={3} title={bn ? "লেআউট" : "Layout"} />
         {!result || !sheet || engineJobs.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
