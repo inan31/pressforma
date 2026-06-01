@@ -98,6 +98,10 @@ export default function Job() {
   const [sheetId, setSheetId] = useState<string>(
     () => localStorage.getItem(STORAGE.sheet) || papers[0]?.id || "23x36",
   );
+  const [customSheet, setCustomSheet] = useState<CustomSheet>(
+    () => loadJSON(STORAGE.customSheet, defaultCustomSheet()),
+  );
+
   const [advanced, setAdvanced] = useState<AdvancedSettings>(
     () => ({ ...defaultAdvanced, ...loadJSON(STORAGE.adv, {}) }),
   );
