@@ -141,6 +141,7 @@ export default function CostPanel({
           <caption className="sr-only">
             {bn ? "জব-অনুযায়ী মূল্য ভাঙ্গন" : "Per-job cost breakdown with quantity, ups, finishing, total and per-piece price"}
           </caption>
+          <thead className="bg-muted/40">
             <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
               <th className="text-left px-2 py-1.5">{bn ? "জব" : "Job"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "পিস" : "Qty"}</th>
