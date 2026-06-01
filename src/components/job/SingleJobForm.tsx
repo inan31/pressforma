@@ -102,6 +102,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
         <Field label={bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}>
           <input
             type="number"
+            inputMode="decimal"
             step="0.125"
             value={value.pieceW}
             onChange={(e) => onChange({ ...value, pieceW: Number(e.target.value) || 0 })}
@@ -111,6 +112,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
         <Field label={bn ? "উচ্চতা (ইঞ্চি)" : "Height (in)"}>
           <input
             type="number"
+            inputMode="decimal"
             step="0.125"
             value={value.pieceH}
             onChange={(e) => onChange({ ...value, pieceH: Number(e.target.value) || 0 })}
@@ -120,34 +122,45 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
         <Field label={bn ? "পরিমাণ" : "Quantity"}>
           <div className="flex items-center gap-0.5 rounded-md border border-border bg-background">
             <button
+              type="button"
               onClick={() => onChange({ ...value, qty: Math.max(1, value.qty - 100) })}
-              className="grid h-7 w-7 place-items-center text-muted-foreground hover:text-foreground"
-              aria-label="decrease"
+              className="grid h-9 w-9 md:h-7 md:w-7 min-h-11 min-w-11 md:min-h-0 md:min-w-0 place-items-center text-muted-foreground hover:text-foreground"
+              aria-label={bn ? "পরিমাণ কমান ১০০" : "Decrease quantity by 100"}
             >
               <Minus className="h-3 w-3" />
             </button>
             <input
               type="number"
+              inputMode="numeric"
               value={value.qty}
               onChange={(e) => onChange({ ...value, qty: Math.max(1, Number(e.target.value) || 1) })}
+              aria-label={bn ? "পরিমাণ" : "Quantity"}
               className="flex-1 bg-transparent px-1 py-1 text-center text-xs font-mono focus:outline-none"
             />
             <button
+              type="button"
               onClick={() => onChange({ ...value, qty: value.qty + 100 })}
-              className="grid h-7 w-7 place-items-center text-muted-foreground hover:text-foreground"
-              aria-label="increase"
+              className="grid h-9 w-9 md:h-7 md:w-7 min-h-11 min-w-11 md:min-h-0 md:min-w-0 place-items-center text-muted-foreground hover:text-foreground"
+              aria-label={bn ? "পরিমাণ বাড়ান ১০০" : "Increase quantity by 100"}
             >
               <Plus className="h-3 w-3" />
             </button>
           </div>
         </Field>
         <Field label={bn ? "রং" : "Colors"}>
-          <div className="inline-flex w-full items-center rounded-md border border-border bg-background p-0.5">
+          <div
+            role="radiogroup"
+            aria-label={bn ? "প্রিন্ট রং" : "Print colors"}
+            className="inline-flex w-full items-center rounded-md border border-border bg-background p-0.5"
+          >
             {COLOR_OPTS.map((c) => {
               const active = value.meta.colors === c.id;
               return (
                 <button
                   key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
                   onClick={() => onChange({ ...value, meta: { ...value.meta, colors: c.id } })}
                   className={cn(
                     "flex-1 rounded px-1 py-1 text-[11px] font-mono transition",
@@ -161,6 +174,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
           </div>
         </Field>
       </div>
+
 
       {/* Paper picker */}
       <div>
