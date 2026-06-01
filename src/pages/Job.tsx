@@ -83,6 +83,9 @@ export default function Job() {
   const [advanced, setAdvanced] = useState<AdvancedSettings>(
     () => ({ ...defaultAdvanced, ...loadJSON(STORAGE.adv, {}) }),
   );
+  const [selectedVariantId, setSelectedVariantId] = useState<string>("as-is");
+  const [layoutFinal, setLayoutFinal] = useState<boolean>(false);
+  const costRef = useRef<HTMLElement | null>(null);
 
   // ── persist
   useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
