@@ -6,7 +6,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   loadRates,
   saveRates,
-  resetRates,
   DEFAULT_RATES,
   PAPER_LABEL,
   type Rates,
@@ -16,7 +15,8 @@ import { DEFAULT_PRESS_TIERS, type PressTier } from "@/lib/brain/pressTiers";
 import { PLATE_CLASSES, type PlateClass } from "@/lib/brain/plateClasses";
 import { PAPER_CATALOG, type PaperCatalogEntry } from "@/lib/brain/paperCatalog";
 import { MACHINES as DEFAULT_MACHINES, SHEETS as DEFAULT_SHEETS, type MachinePreset, type SheetPreset } from "@/lib/imposition";
-import { loadPresets, savePresets, resetPresets, DEFAULT_PRODUCT_PRESETS } from "@/lib/settings/productPresetsStore";
+import { loadPresets, savePresets, DEFAULT_PRODUCT_PRESETS } from "@/lib/settings/productPresetsStore";
+import { resetSettings, SETTINGS_VERSION } from "@/lib/settings/store";
 import type { AdvisorPreset, AdvisorVariant } from "@/lib/advisor/productPresets";
 
 const inputCls =
@@ -44,8 +44,8 @@ export default function Settings() {
     setTimeout(() => setSaved(false), 2000);
   };
   const reset = () => {
-    resetRates();
-    resetPresets();
+    // Stage 1: unified reset wipes rates, product presets and tray papers.
+    resetSettings();
     setRates(DEFAULT_RATES);
     setPresets(DEFAULT_PRODUCT_PRESETS);
   };
@@ -185,10 +185,15 @@ export default function Settings() {
             </p>
           </div>
         </div>
-        <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition">
-          <RotateCcw className="h-3.5 w-3.5" />
-          {bn ? "সব ডিফল্ট" : "Reset All"}
-        </button>
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-1 text-[10px] font-medium text-muted-foreground" title="Unified settings store version">
+            v{SETTINGS_VERSION}
+          </span>
+          <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition">
+            <RotateCcw className="h-3.5 w-3.5" />
+            {bn ? "সব ডিফল্ট" : "Reset All"}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-5">

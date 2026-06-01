@@ -23,7 +23,12 @@ import Settings from "@/pages/Settings";
 import PaperCutting from "@/pages/PaperCutting";
 import Advisor from "@/pages/Advisor";
 import NotFound from "@/pages/NotFound";
+import { runMigrationIfNeeded } from "@/lib/settings/migrate";
+import { installDebugHelpers } from "@/lib/settings/debug";
 
+// Stage 1: run settings migration + install dev helpers exactly once on boot.
+runMigrationIfNeeded();
+installDebugHelpers();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false, retry: 0 } },

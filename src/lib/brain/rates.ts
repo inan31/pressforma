@@ -153,11 +153,21 @@ export function loadRates(): Rates {
 export function saveRates(r: Rates) {
   if (typeof window === "undefined") return;
   localStorage.setItem(KEY, JSON.stringify(r));
+  try {
+    window.dispatchEvent(new CustomEvent("pf:settings-changed"));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function resetRates() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(KEY);
+  try {
+    window.dispatchEvent(new CustomEvent("pf:settings-changed"));
+  } catch {
+    /* ignore */
+  }
 }
 
 // Convenience getters used across the app

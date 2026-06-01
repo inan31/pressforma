@@ -22,11 +22,21 @@ export function loadPresets(): AdvisorPreset[] {
 export function savePresets(list: AdvisorPreset[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem(KEY, JSON.stringify(list));
+  try {
+    window.dispatchEvent(new CustomEvent("pf:settings-changed"));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function resetPresets() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(KEY);
+  try {
+    window.dispatchEvent(new CustomEvent("pf:settings-changed"));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function getPresetById(id: string): AdvisorPreset | undefined {
