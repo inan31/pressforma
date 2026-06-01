@@ -50,6 +50,7 @@ function BrainSingle() {
   const bn = lang === "bn";
   const { unit } = useUnit();
   const uShort = UNIT_LABEL_SHORT[unit];
+  const navigate = useNavigate();
 
   const [job, setJob] = useState<BrainJob>(loadLastJob);
   const rates = useMemo(() => loadRates(), []);
@@ -232,6 +233,19 @@ function BrainSingle() {
               >
                 <Save className="h-4 w-4" />
                 {bn ? "ট্রে তে save করো" : "Save to Pending Tray"}
+              </button>
+
+              <button
+                onClick={() => {
+                  try {
+                    localStorage.setItem("pf.combo.handoff", JSON.stringify({ ...job, id: crypto.randomUUID() }));
+                    navigate("/combo");
+                  } catch {}
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition shadow"
+              >
+                <Layers className="h-4 w-4" />
+                {bn ? "কম্বো প্লেটে যোগ করো" : "Add to Combo Plate"}
               </button>
             </div>
           </div>
