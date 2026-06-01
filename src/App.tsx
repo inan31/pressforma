@@ -49,12 +49,13 @@ const App = () => (
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
-              <Route path="/tray" element={<Navigate to="/combo" replace />} />
+              {/* Stage 2+3: unified /job hub. /tray and /combo redirect here. */}
+              <Route path="/job" element={<Job />} />
+              <Route path="/tray" element={<Navigate to="/job" replace />} />
+              <Route path="/combo" element={<Navigate to="/job" replace />} />
               <Route path="/calculator" element={<Calculator />} />
 
-              {/* Unified Combo Plate — Tray + Combo merged */}
               <Route path="/brain" element={<Brain />} />
-              <Route path="/combo" element={<Combo />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
               <Route path="/wastage" element={<Wastage />} />
