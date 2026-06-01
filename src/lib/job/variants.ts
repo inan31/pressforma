@@ -120,6 +120,9 @@ export function buildVariants(args: {
   paperKey?: PaperKey;
   markupPct?: number;
   platesPerJob?: number;
+  // Stage 8 — optional finishing in cost computation
+  finishings?: JobFinishingMap;
+  finishingRates?: FinishingRate[];
 }): JobVariant[] {
   const { jobs, sheetW, sheetH, sheetId, gripper } = args;
   if (jobs.length === 0) return [];
