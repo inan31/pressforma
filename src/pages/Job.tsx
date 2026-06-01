@@ -338,6 +338,53 @@ export default function Job() {
     ? bn ? activeVariant.labelBn : activeVariant.label
     : "—";
 
+  // Stage 10 — PDF download
+  const handleDownloadPdf = async () => {
+    if (!cost) return;
+    const quoteNumber = editingQuote?.quoteNumber ?? nextQuoteNumber();
+    toast.info(bn ? "PDF তৈরি হচ্ছে..." : "Generating PDF...");
+    try {
+      const blob = await buildQuotePdf({
+        cost,
+        paperLabel,
+        variantLabel,
+        markupPct,
+        customerName: editingQuote?.customerName,
+        customerPhone: editingQuote?.customerPhone,
+        notes: editingQuote?.notes,
+        quoteNumber,
+        bn,
+      });
+      const name = safeFilename(editingQuote?.customerName || "draft");
+      downloadQuotePdf(blob, `Quotation-${name}-${quoteNumber}.pdf`);
+      toast.success(bn ? "PDF ডাউনলোড শুরু" : "PDF download started");
+    } catch (e) {
+      console.error(e);
+      toast.error(bn ? "PDF তৈরি ব্যর্থ" : "PDF generation failed");
+    }
+  };
+
+  // Stage 11 — keyboard shortcuts (desktop)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "s") {
+        if (cost) {
+          e.preventDefault();
+          setSaveDialogOpen(true);
+        }
+      } else if (mod && e.key.toLowerCase() === "p") {
+        if (cost) {
+          e.preventDefault();
+          handleDownloadPdf();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cost, editingQuote, bn, markupPct, paperLabel, variantLabel]);
+
   return (
     <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
       {/* Top bar */}
