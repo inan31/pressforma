@@ -192,6 +192,34 @@ export default function Job() {
   const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
 
+  // ── Stage 6: full cost computation (only when revealed)
+  const cost = useMemo(() => {
+    if (!costRevealed || !result || !sheet) return null;
+    return calcJobCost({
+      result,
+      paperKey,
+      rates,
+      markupPct,
+    });
+  }, [costRevealed, result, sheet, paperKey, rates, markupPct]);
+
+  const canReveal = !!result && engineJobs.length > 0 && (mode === "single" || layoutFinal);
+
+  const handleReveal = () => {
+    setCostRevealed(true);
+    // wait for panel mount, then scroll
+    setTimeout(() => {
+      costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  };
+
+  const paperLabel = PAPER_LABEL[paperKey]
+    ? bn ? PAPER_LABEL[paperKey].bn : PAPER_LABEL[paperKey].en
+    : paperKey;
+  const variantLabel = activeVariant
+    ? bn ? activeVariant.labelBn : activeVariant.label
+    : "—";
+
   return (
     <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
       {/* Top bar */}
