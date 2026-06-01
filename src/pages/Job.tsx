@@ -36,6 +36,7 @@ import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/qu
 import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
 import StickyCostBar from "@/components/job/StickyCostBar";
 import KeyboardHintBar from "@/components/job/KeyboardHintBar";
+import MultiJobTrayInterface from "@/components/job/MultiJobTrayInterface";
 
 const MM_PER_IN = 25.4;
 
@@ -500,7 +501,13 @@ export default function Job() {
             bn={bn}
           />
         ) : (
-          <JobInputList jobs={multi} setJobs={setMulti} bn={bn} />
+          <MultiJobTrayInterface
+            jobs={multi}
+            onJobsChange={setMulti}
+            sheet={sheet ?? null}
+            gripper={gripperIn}
+            bn={bn}
+          />
         )}
       </section>
 
