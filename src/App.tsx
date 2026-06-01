@@ -10,6 +10,7 @@ import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
+import Quotes from "@/pages/Quotes";
 import Calculator from "@/pages/Calculator";
 import Brain from "@/pages/Brain";
 import Plan from "@/pages/Plan";
