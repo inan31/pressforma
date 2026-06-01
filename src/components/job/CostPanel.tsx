@@ -218,22 +218,40 @@ export default function CostPanel({
             {formatBDT(cost.totals.grandTotal)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={handleCopy}
+            aria-label={bn ? "কোটেশন কপি করুন" : "Copy quote text"}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold",
+              "inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 min-h-11 md:min-h-0 md:py-2 text-xs font-semibold",
               "hover:bg-muted transition-colors",
             )}
           >
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? (bn ? "কপি হয়েছে" : "Copied") : bn ? "কোটেশন কপি" : "Copy Quote"}
           </button>
+          {onDownloadPdf && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (pdfBusy) return;
+                setPdfBusy(true);
+                try { await onDownloadPdf(); } finally { setPdfBusy(false); }
+              }}
+              disabled={pdfBusy}
+              aria-label={bn ? "PDF কোটেশন ডাউনলোড করুন" : "Download PDF quote"}
+              className="inline-flex items-center gap-1.5 rounded-md border-2 border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary px-3 min-h-11 md:min-h-0 md:py-2 text-xs font-semibold transition-colors disabled:opacity-60"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              {pdfBusy ? (bn ? "তৈরি হচ্ছে..." : "Generating...") : bn ? "PDF ডাউনলোড" : "Download PDF"}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleWhatsApp}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors"
+            aria-label={bn ? "হোয়াটসঅ্যাপে পাঠান" : "Send via WhatsApp"}
+            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 px-3 min-h-11 md:min-h-0 md:py-2 text-xs font-semibold text-white transition-colors"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {bn ? "হোয়াটসঅ্যাপ" : "WhatsApp"}
