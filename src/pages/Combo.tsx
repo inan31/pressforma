@@ -61,6 +61,7 @@ export default function Combo() {
   ]);
 
   const [advanced, setAdvanced] = useState(false);
+  const [operatorMode, setOperatorMode] = useState(false);
   const [comparePaper, setComparePaper] = useState<PaperKey>("art-card-300");
   const [platesPerJob, setPlatesPerJob] = useState(4);
   const rates = useMemo(() => loadRates(), []);
