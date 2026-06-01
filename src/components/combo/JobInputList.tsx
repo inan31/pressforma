@@ -236,6 +236,13 @@ export default function JobInputList({
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+             </div>
+             <FinishingPicker
+               value={j.finishings ?? []}
+               onChange={(next) => updateFinishings(j.id, next)}
+               bn={bn}
+               compact
+             />
             </li>
           ))}
         </ul>
