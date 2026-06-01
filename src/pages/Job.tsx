@@ -435,28 +435,24 @@ export default function Job() {
   }, [editingQuote, cost]);
 
   return (
-    <main className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4 pb-24 md:pb-6">
-      {/* Top bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Layers className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <h1 className="font-display text-lg font-bold leading-none">
-              {bn ? "জব / লেআউট" : "Job / Layout"}
-            </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              {bn
-                ? "আগে লেআউট সাজান, পরে মূল্য হিসাব করুন।"
-                : "Plan the layout first, calculate price later."}
-            </p>
-          </div>
+    <main className="min-h-[calc(100dvh-4rem)] bg-gradient-to-b from-primary/[0.04] via-background to-background pb-24 md:pb-6">
+     <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
+      {/* Title bar — Press Tray style */}
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 pb-1">
+        <div>
+          <h1 className="font-display text-lg md:text-xl font-bold tracking-tight">
+            {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
+          </h1>
+          <p className="text-[11px] md:text-xs text-muted-foreground mt-0.5">
+            {bn
+              ? "জব দিন → কাগজ ছাড়ুন → হিসাব পান"
+              : "Add job → pick paper → get the cost"}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             to="/quotes"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
           >
             <FolderOpen className="h-3.5 w-3.5" />
             {bn ? "সেভড কোটেশন" : "Saved Quotes"}
