@@ -389,6 +389,20 @@ export default function Job() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cost, editingQuote, bn, markupPct, paperLabel, variantLabel]);
 
+  // Stage 10 — auto-download PDF when navigated with ?autopdf=1
+  useEffect(() => {
+    if (autoPdfRef.current) return;
+    if (searchParams.get("autopdf") !== "1") return;
+    if (!editingQuote || !cost) return;
+    autoPdfRef.current = true;
+    handleDownloadPdf().finally(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete("autopdf");
+      setSearchParams(next, { replace: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingQuote, cost]);
+
   return (
     <main className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4 pb-24 md:pb-6">
       {/* Top bar */}
