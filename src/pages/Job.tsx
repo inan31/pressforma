@@ -39,14 +39,21 @@ import KeyboardHintBar from "@/components/job/KeyboardHintBar";
 
 const MM_PER_IN = 25.4;
 
+const CUSTOM_SHEET_ID = "__custom__";
+
 const STORAGE = {
   mode: "pf.job.mode",
   single: "pf.job.single",
   multi: "pf.combo.jobs",   // reuse Combo key for migration continuity
   paper: "pf.job.paper",
   sheet: "pf.job.sheet",
+  customSheet: "pf.job.customSheet",
   adv: "pf.combo.advanced", // shared with Combo
 };
+
+type CustomSheet = { w: number; h: number; label: string };
+const defaultCustomSheet = (): CustomSheet => ({ w: 23, h: 36, label: "" });
+
 
 const defaultSingle = (): SingleJob => ({
   id: `vcard-${Date.now()}`,
