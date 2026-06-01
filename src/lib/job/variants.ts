@@ -282,6 +282,3 @@ export function buildVariants(args: {
 
   return out;
 }
-
-  return out;
-}
