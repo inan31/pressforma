@@ -486,7 +486,7 @@ export default function Job() {
       )}
 
       {/* Step 1 — Job */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-3">
         <StepHeader n={1} title={bn ? "জব" : "Job"} />
         {mode === "single" ? (
           <SingleJobForm
@@ -508,7 +508,7 @@ export default function Job() {
       </section>
 
       {/* Step 2 — Paper / sheet */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-3">
         <StepHeader n={2} title={bn ? "কাগজ ও শীট সাইজ" : "Paper & sheet"} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {mode === "multi" && (
@@ -612,7 +612,7 @@ export default function Job() {
       <AdvancedDrawer value={advanced} onChange={setAdvanced} bn={bn} />
 
       {/* Step 3 — Layout */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-4">
+      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-4">
         <StepHeader n={3} title={bn ? "লেআউট" : "Layout"} />
         {!result || !sheet || engineJobs.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
