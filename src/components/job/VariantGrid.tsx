@@ -1,7 +1,8 @@
-// Stage 4 — 4 layout thumbnail cards. Click to switch active layout.
+// Stage 4 + 7 — 4 layout thumbnail cards w/ optional ৳ chip. Click to switch.
 import { cn } from "@/lib/utils";
 import MiniDiagram from "./MiniDiagram";
 import type { JobVariant } from "@/lib/job/variants";
+import { formatBDT } from "@/lib/job/cost";
 
 interface Props {
   variants: JobVariant[];
@@ -24,6 +25,7 @@ export default function VariantGrid({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {variants.map((v) => {
         const selected = v.id === selectedId;
+        const hasCost = typeof v.cost === "number";
         return (
           <button
             key={v.id}
@@ -39,9 +41,14 @@ export default function VariantGrid({
           >
             {/* badges */}
             <div className="absolute top-1.5 right-1.5 flex flex-col gap-1 items-end z-10">
+              {v.isCheapest && (
+                <span className="rounded-full bg-accent text-accent-foreground text-[9px] font-bold px-1.5 py-0.5 leading-none shadow-sm">
+                  {bn ? "৳ সস্তা" : "৳ Cheapest"}
+                </span>
+              )}
               {v.isBest && (
                 <span className="rounded-full bg-emerald-500 text-white text-[9px] font-bold px-1.5 py-0.5 leading-none">
-                  {bn ? "সেরা" : "Best"}
+                  {bn ? "কম শীট" : "Fewest sheets"}
                 </span>
               )}
               {v.isCurrent && (
@@ -63,15 +70,30 @@ export default function VariantGrid({
             </div>
 
             {/* label */}
-            <div className="px-0.5">
+            <div className="px-0.5 space-y-0.5">
               <p className="text-[11px] font-semibold leading-tight truncate">
                 {bn ? v.labelBn : v.label}
               </p>
-              <p className="text-[9px] text-muted-foreground font-mono mt-0.5">
+              <p className="text-[9px] text-muted-foreground font-mono">
                 {v.ups} ups • {v.sheets} {bn ? "শীট" : "sh"} • {v.utilizationPct.toFixed(0)}%
               </p>
+              {hasCost && (
+                <p
+                  className={cn(
+                    "text-[10px] font-mono font-bold tabular-nums",
+                    v.isCheapest ? "text-accent-foreground" : "text-foreground",
+                  )}
+                >
+                  {formatBDT(v.cost!)}
+                  {typeof v.costPerPiece === "number" && (
+                    <span className="text-muted-foreground font-normal ml-1">
+                      ({v.costPerPiece.toFixed(2)}/{bn ? "পিস" : "pc"})
+                    </span>
+                  )}
+                </p>
+              )}
               {v.hint && (
-                <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 truncate">
+                <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
                   ↑ {bn ? v.hint.bn : v.hint.en}
                 </p>
               )}

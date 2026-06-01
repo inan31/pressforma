@@ -1,8 +1,11 @@
-// Stage 4 — pure-layout variant builder (no ৳ cost).
+// Stage 4 + 7 — layout variant builder (optional ৳ cost).
 // Tries several reorder + rotation strategies, dedupes by layout signature,
-// and returns the current layout + up to N best alternatives.
+// and returns the current layout + up to N best alternatives. When rates +
+// paperKey supplied, also computes per-variant grand-total cost.
 
 import { calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
+import { calcJobCost } from "@/lib/job/cost";
+import type { Rates, PaperKey } from "@/lib/brain/rates";
 
 export type JobVariant = {
   id: string;
@@ -14,7 +17,10 @@ export type JobVariant = {
   sheets: number;
   utilizationPct: number;
   isCurrent: boolean;
-  isBest: boolean;
+  isBest: boolean;            // fewest sheets (layout winner)
+  isCheapest: boolean;        // lowest ৳ (cost winner; may differ from isBest)
+  cost?: number;              // grand-total ৳ with markup (only when rates/paper provided)
+  costPerPiece?: number;
   hint?: { en: string; bn: string };
 };
 
@@ -108,6 +114,11 @@ export function buildVariants(args: {
   gripper: number;
   kerf?: number;
   max?: number;
+  // Stage 7 — optional cost computation
+  rates?: Rates;
+  paperKey?: PaperKey;
+  markupPct?: number;
+  platesPerJob?: number;
 }): JobVariant[] {
   const { jobs, sheetW, sheetH, sheetId, gripper } = args;
   if (jobs.length === 0) return [];
@@ -115,11 +126,13 @@ export function buildVariants(args: {
   const isSingle = jobs.length === 1;
   const max = args.max ?? 4;
   const sheetLabel = args.sheetLabel ?? sheetId;
+  const canCost = !!(args.rates && args.paperKey);
 
   const seen = new Map<string, JobVariant>();
   let currentKey: string | null = null;
   let asIsSheets = Infinity;
   let asIsUtil = 0;
+  let asIsCost = Infinity;
 
   for (const s of STRATEGIES) {
     if (isSingle && s.multiOnly) continue;
@@ -145,10 +158,32 @@ export function buildVariants(args: {
     if (result.unfitted.length > 0 || result.totalSheets <= 0) continue;
 
     const key = sigOf(result);
+
+    // Cost (optional)
+    let cost: number | undefined;
+    let costPerPiece: number | undefined;
+    if (canCost) {
+      try {
+        const c = calcJobCost({
+          result,
+          paperKey: args.paperKey!,
+          rates: args.rates!,
+          markupPct: args.markupPct ?? 0,
+          platesPerJob: args.platesPerJob,
+        });
+        cost = c.totals.grandTotal;
+        const totalQty = ordered.reduce((sum, j) => sum + (j.qty || 0), 0);
+        costPerPiece = totalQty > 0 ? cost / totalQty : undefined;
+      } catch {
+        cost = undefined;
+      }
+    }
+
     if (s.id === "as-is") {
       currentKey = key;
       asIsSheets = result.totalSheets;
       asIsUtil = result.utilizationPct;
+      if (cost !== undefined) asIsCost = cost;
     }
     if (seen.has(key)) continue;
 
@@ -164,21 +199,34 @@ export function buildVariants(args: {
       utilizationPct: result.utilizationPct,
       isCurrent: false,
       isBest: false,
+      isCheapest: false,
+      cost,
+      costPerPiece,
     });
   }
 
-  let all = Array.from(seen.values());
+  const all = Array.from(seen.values());
   if (currentKey) {
     const cur = all.find((v) => sigOf(v.result) === currentKey);
     if (cur) cur.isCurrent = true;
   }
 
-  // Hint annotations (vs as-is baseline)
+  // Hint annotations (vs as-is baseline) — cost-hint takes priority when available.
   for (const v of all) {
     if (v.isCurrent) continue;
     const sheetsSaved = asIsSheets - v.sheets;
     const utilGain = v.utilizationPct - asIsUtil;
-    if (v.id === "rotated" && sheetsSaved >= 1) {
+    const costSaved =
+      v.cost !== undefined && asIsCost !== Infinity ? asIsCost - v.cost : 0;
+    const costSavedPct = asIsCost > 0 ? (costSaved / asIsCost) * 100 : 0;
+
+    if (costSaved > 0 && costSavedPct >= 5) {
+      const amt = Math.round(costSaved).toLocaleString("en-US");
+      v.hint = {
+        en: `Saves ৳${amt} (${costSavedPct.toFixed(0)}%)`,
+        bn: `৳${amt} কম (${costSavedPct.toFixed(0)}%)`,
+      };
+    } else if (v.id === "rotated" && sheetsSaved >= 1) {
       v.hint = {
         en: `Rotating saves ${sheetsSaved} sheet${sheetsSaved > 1 ? "s" : ""}`,
         bn: `ঘুরালে ${sheetsSaved} শিট কম`,
@@ -221,6 +269,16 @@ export function buildVariants(args: {
     else if (v.sheets === best.sheets && v.utilizationPct > best.utilizationPct) best = v;
   }
   if (best && out.length > 1) best.isBest = true;
+
+  // Cheapest = lowest cost (when defined). May coincide with best.
+  if (canCost && out.length > 1) {
+    let cheapest: JobVariant | null = null;
+    for (const v of out) {
+      if (v.cost === undefined) continue;
+      if (!cheapest || v.cost < cheapest.cost!) cheapest = v;
+    }
+    if (cheapest) cheapest.isCheapest = true;
+  }
 
   return out;
 }
