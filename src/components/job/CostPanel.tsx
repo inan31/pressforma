@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Copy, MessageCircle, Check, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBDT, formatBDTPrecise, type JobCostResult } from "@/lib/job/cost";
+import { FINISHING_LABELS, type FinishingType } from "@/lib/job/finishing";
 
 interface Props {
   cost: JobCostResult | null;
