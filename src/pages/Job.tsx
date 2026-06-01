@@ -463,7 +463,7 @@ export default function Job() {
 
       {/* Editing banner */}
       {editingQuote && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border-2 border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2">
           <div className="text-xs">
             <span className="font-semibold text-amber-700 dark:text-amber-300">
               {bn ? "এডিটিং:" : "Editing:"}
