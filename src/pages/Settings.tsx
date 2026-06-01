@@ -596,6 +596,9 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* Stage 8 — Job page finishing chips (per-piece / per-sheet / per-job) */}
+        <JobFinishingRatesEditor bn={bn} />
+
         {/* Margins */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "ডিফল্ট প্রফিট ও VAT" : "Default Profit & VAT"}</p>
