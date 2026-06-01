@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Layers, Plus, Trash2, Download, RefreshCw, AlertTriangle, Scissors, Info, Inbox, TrendingDown, Lightbulb, Settings2 } from "lucide-react";
+import { Layers, Plus, Trash2, Download, RefreshCw, AlertTriangle, Scissors, Info, Inbox, TrendingDown, Lightbulb, Settings2, Eye } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT, fromMm } from "@/lib/units";
@@ -11,6 +11,8 @@ import { loadRates, PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import UnitToggle from "@/components/UnitToggle";
 import MmInput from "@/components/MmInput";
 import { ComboDiagram } from "@/components/combo/ComboDiagram";
+import { PressOperatorView } from "@/components/combo/PressOperatorView";
+import { JobBreakdown } from "@/components/combo/JobBreakdown";
 import jsPDF from "jspdf";
 
 const Field = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
