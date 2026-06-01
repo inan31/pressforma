@@ -5,7 +5,7 @@
 // Step 1: জব (jobs)  →  Step 2: কাগজ (paper + sheet)  →  Step 3: লেআউট (layout).
 // Cost reveal is intentionally LOCKED — unlocks in Stage 6.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Layers, Lock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,9 @@ import JobInputList, { type CJob } from "@/components/combo/JobInputList";
 import ModeToggle, { type JobMode } from "@/components/job/ModeToggle";
 import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
 import LayoutStats from "@/components/job/LayoutStats";
+import VariantGrid from "@/components/job/VariantGrid";
+import LayoutFinalButton from "@/components/job/LayoutFinalButton";
+import { buildVariants, type JobVariant } from "@/lib/job/variants";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
 
