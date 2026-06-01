@@ -191,9 +191,10 @@ export default function JobInputList({
           {jobs.map((j) => (
             <li
               key={j.id}
-              className="rounded-lg border border-border bg-surface px-2.5 py-2 flex items-center gap-2"
+              className="rounded-lg border border-border bg-surface px-2.5 py-2 space-y-2"
               style={{ borderLeft: `4px solid ${j.color}` }}
             >
+             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold truncate">{j.name}</div>
                 <div className="text-[10px] text-muted-foreground font-mono">
