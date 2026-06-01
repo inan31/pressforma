@@ -33,12 +33,15 @@ export default function StickyCostBar({ grandTotal, targetRef, onDownloadPdf, bn
   return (
     <div
       className={cn(
-        "md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-3 pt-2",
+        "md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-2",
         "bg-gradient-to-t from-background via-background/95 to-background/0",
-        "transition-all duration-300",
+        "transition-all duration-300 animate-in slide-in-from-bottom",
         hidden ? "translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100",
       )}
-      style={{ touchAction: "manipulation" }}
+      style={{
+        touchAction: "manipulation",
+        paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+      }}
     >
       <div className="flex items-center gap-2 rounded-xl border-2 border-primary/40 bg-background shadow-lg px-3 py-2">
         <div className="flex-1 min-w-0">

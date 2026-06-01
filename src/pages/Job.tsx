@@ -35,6 +35,7 @@ import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
 import StickyCostBar from "@/components/job/StickyCostBar";
+import KeyboardHintBar from "@/components/job/KeyboardHintBar";
 
 const MM_PER_IN = 25.4;
 
@@ -273,11 +274,22 @@ export default function Job() {
 
   const handleReveal = () => {
     setCostRevealed(true);
+    toast.success(bn ? "মূল্য হিসাব হয়েছে" : "Price calculated");
     // wait for panel mount, then scroll
     setTimeout(() => {
       costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
   };
+
+  // Stage 11 — toast when variant changes after cost was revealed (now stale)
+  const prevVariantRef = useRef<string>(selectedVariantId);
+  useEffect(() => {
+    if (prevVariantRef.current !== selectedVariantId && costRevealed === false && prevVariantRef.current) {
+      // Cost was revealed and is now hidden again because variant changed
+      toast.info(bn ? "লেআউট পরিবর্তন — পুনরায় হিসাব করুন" : "Layout changed — recalculate price");
+    }
+    prevVariantRef.current = selectedVariantId;
+  }, [selectedVariantId, costRevealed, bn]);
 
   // Stage 9 — save handler (wired via SaveQuoteDialog)
   const handleSaveQuote = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
@@ -577,7 +589,10 @@ export default function Job() {
                 <LayoutFinalButton
                   locked={layoutFinal}
                   disabled={!result || engineJobs.length === 0}
-                  onLock={() => setLayoutFinal(true)}
+                  onLock={() => {
+                    setLayoutFinal(true);
+                    toast.success(bn ? "লেআউট লক করা হয়েছে" : "Layout locked");
+                  }}
                   onScrollToCost={() =>
                     costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
                   }
@@ -707,6 +722,8 @@ export default function Job() {
         onDownloadPdf={cost ? handleDownloadPdf : undefined}
         bn={bn}
       />
+
+      <KeyboardHintBar bn={bn} />
     </main>
   );
 }

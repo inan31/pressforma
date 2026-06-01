@@ -114,16 +114,19 @@ export default function CostPanel({
 
         {/* Markup slider */}
         <div className="flex items-center gap-2 flex-1 md:flex-none md:min-w-[280px]">
-          <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+          <label htmlFor="cost-markup-slider" className="text-[10px] text-muted-foreground whitespace-nowrap">
             {bn ? "লাভ" : "Markup"}
-          </span>
+          </label>
           <input
+            id="cost-markup-slider"
             type="range"
             min={0}
             max={100}
             step={1}
             value={markupPct}
             onChange={(e) => onMarkupChange(Number(e.target.value))}
+            aria-valuetext={`${markupPct}%`}
+            aria-label={bn ? "মার্কআপ শতাংশ" : "Markup percentage"}
             className="flex-1 accent-primary cursor-pointer"
           />
           <span className="text-xs font-bold font-mono tabular-nums w-12 text-right text-primary">
@@ -135,6 +138,9 @@ export default function CostPanel({
       {/* Per-job table */}
       <div className="rounded-lg border border-border bg-background overflow-x-auto">
         <table className="w-full text-xs">
+          <caption className="sr-only">
+            {bn ? "জব-অনুযায়ী মূল্য ভাঙ্গন" : "Per-job cost breakdown with quantity, ups, finishing, total and per-piece price"}
+          </caption>
           <thead className="bg-muted/40">
             <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
               <th className="text-left px-2 py-1.5">{bn ? "জব" : "Job"}</th>

@@ -183,9 +183,12 @@ export default function JobInputList({
 
       {/* Job list */}
       {jobs.length === 0 ? (
-        <p className="text-center text-xs text-muted-foreground py-6 italic">
-          {bn ? "কোনো জব যোগ করা হয়নি — উপরে চাপুন" : "No jobs yet — add one above"}
-        </p>
+        <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-8 text-center">
+          <Plus className="h-6 w-6 mx-auto text-muted-foreground/50 mb-1.5" />
+          <p className="text-xs text-muted-foreground">
+            {bn ? "এখনো কোনো জব নেই — উপরের বোতাম দিয়ে যোগ করুন" : "No jobs yet — add one using the buttons above"}
+          </p>
+        </div>
       ) : (
         <ul className="space-y-1.5">
           {jobs.map((j) => (
