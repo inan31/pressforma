@@ -50,6 +50,7 @@ function BrainSingle() {
   const bn = lang === "bn";
   const { unit } = useUnit();
   const uShort = UNIT_LABEL_SHORT[unit];
+  const navigate = useNavigate();
 
   const [job, setJob] = useState<BrainJob>(loadLastJob);
   const rates = useMemo(() => loadRates(), []);
