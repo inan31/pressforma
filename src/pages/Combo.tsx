@@ -252,7 +252,7 @@ export default function Combo() {
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                   {bn ? "প্রতি জবের বিবরণ" : "Per-job breakdown"}
                 </h3>
-                <JobBreakdown perJob={result.perJob} bn={bn} />
+                <JobBreakdown result={result} bn={bn} />
               </div>
             </div>
           )}
