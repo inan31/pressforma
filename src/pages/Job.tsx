@@ -804,6 +804,7 @@ export default function Job() {
       />
 
       <KeyboardHintBar bn={bn} />
+     </div>
     </main>
   );
 }
