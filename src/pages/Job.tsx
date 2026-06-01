@@ -250,7 +250,7 @@ export default function Job() {
   const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
 
-  // ── Stage 6: full cost computation (only when revealed)
+  // ── Stage 6 + 8: full cost computation (only when revealed)
   const cost = useMemo(() => {
     if (!costRevealed || !result || !sheet) return null;
     return calcJobCost({
@@ -258,8 +258,10 @@ export default function Job() {
       paperKey,
       rates,
       markupPct,
+      finishings: finishingsMap,
+      finishingRates,
     });
-  }, [costRevealed, result, sheet, paperKey, rates, markupPct]);
+  }, [costRevealed, result, sheet, paperKey, rates, markupPct, finishingsMap, finishingRates]);
 
   const canReveal = !!result && engineJobs.length > 0 && (mode === "single" || layoutFinal);
 
