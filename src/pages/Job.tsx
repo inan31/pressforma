@@ -32,7 +32,7 @@ import CostPanel from "@/components/job/CostPanel";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
 import { loadFinishingRates } from "@/lib/job/finishing";
-import { loadQuote, type SavedQuote } from "@/lib/job/quoteStorage";
+import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 
 const MM_PER_IN = 25.4;
 
@@ -276,7 +276,6 @@ export default function Job() {
   // Stage 9 — save handler (wired via SaveQuoteDialog)
   const handleSaveQuote = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
     if (!cost) return;
-    const { saveQuote, updateQuote } = await import("@/lib/job/quoteStorage");
     const payload = {
       ...data,
       mode,
@@ -306,7 +305,6 @@ export default function Job() {
 
   const handleSaveAsNew = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
     if (!cost) return;
-    const { saveQuote } = await import("@/lib/job/quoteStorage");
     const saved = saveQuote({
       ...data,
       mode,
