@@ -169,24 +169,24 @@ export default function MultiJobTrayInterface({
 
   // ── render ──────────────────────────────────────────────────────────
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-3">
+    <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4">
       {/* ===== LEFT: Product library ===== */}
       <aside className="space-y-2">
-        <div className="flex items-center justify-between px-0.5">
-          <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">
             {bn ? "পণ্য বাছুন" : "Pick a product"}
-          </h3>
+          </h2>
           <button
             type="button"
             onClick={resetPresets}
             title={bn ? "ডিফল্টে ফেরান" : "Reset"}
             className="text-muted-foreground hover:text-foreground"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+        <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
           {presets.map((p) => (
             <div
               key={p.id}
@@ -198,7 +198,7 @@ export default function MultiJobTrayInterface({
               onDragEnd={() => {
                 dragPresetRef.current = null;
               }}
-              className="group relative flex items-center gap-2 rounded-lg border border-border/60 bg-card p-2 hover:border-primary/60 hover:bg-primary/5 transition cursor-grab active:cursor-grabbing"
+              className="group relative flex items-center gap-2 rounded-lg border-2 border-border bg-surface p-2.5 hover:border-primary hover:bg-primary/5 transition cursor-grab active:cursor-grabbing"
               style={{ borderLeftColor: p.color, borderLeftWidth: 4 }}
             >
               <button
@@ -206,16 +206,16 @@ export default function MultiJobTrayInterface({
                 onClick={() => addPreset(p.id)}
                 className="flex flex-1 items-center gap-2 text-left min-w-0"
               >
-                <span className="text-xl shrink-0">{p.emoji}</span>
+                <span className="text-2xl shrink-0">{p.emoji}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold truncate">
+                  <div className="text-sm font-semibold truncate">
                     {bn ? p.nameBn : p.nameEn}
                   </div>
                   <div className="text-[10px] text-muted-foreground font-mono">
                     {p.pieceW}×{p.pieceH}″
                   </div>
                 </div>
-                <Plus className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
+                <Plus className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0" />
               </button>
               <button
                 type="button"
@@ -225,7 +225,7 @@ export default function MultiJobTrayInterface({
                   setPresetDialogOpen(true);
                 }}
                 title={bn ? "সম্পাদনা" : "Edit"}
-                className="absolute top-0.5 right-0.5 h-5 w-5 grid place-items-center rounded text-muted-foreground/60 hover:text-primary hover:bg-primary/10 opacity-0 group-hover:opacity-100 transition"
+                className="absolute top-1 right-1 h-5 w-5 grid place-items-center rounded text-muted-foreground/60 hover:text-primary hover:bg-primary/10 opacity-0 group-hover:opacity-100 transition"
               >
                 <Pencil className="h-3 w-3" />
               </button>
@@ -238,75 +238,74 @@ export default function MultiJobTrayInterface({
               setEditingPreset(null);
               setPresetDialogOpen(true);
             }}
-            className="rounded-lg border border-dashed border-border/70 bg-card/60 p-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1"
+            className="rounded-lg border-2 border-dashed border-border bg-surface p-2.5 text-sm font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             {bn ? "নতুন পণ্য" : "New product"}
           </button>
 
-          {/* One-off custom */}
           {!customOpen ? (
             <button
               type="button"
               onClick={() => setCustomOpen(true)}
-              className="rounded-lg border border-dashed border-border/70 bg-card/60 p-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1"
+              className="rounded-lg border-2 border-dashed border-border bg-surface p-2.5 text-sm font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1.5"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
               {bn ? "একবারের জন্য কাস্টম" : "One-off custom"}
             </button>
           ) : (
-            <div className="rounded-lg border-2 border-dashed border-primary/40 bg-primary/5 p-2 space-y-1.5">
+            <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-2.5 space-y-2">
               <input
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={bn ? "নাম (ঐচ্ছিক)" : "Name (optional)"}
-                className="w-full rounded border border-border bg-background px-2 py-1 text-[11px]"
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
               />
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-2">
                 <label className="block">
-                  <span className="text-[9px] text-muted-foreground">W (in)</span>
+                  <span className="text-[10px] text-muted-foreground">W (in)</span>
                   <input
                     type="number"
                     step="0.125"
                     value={customW}
                     onChange={(e) => setCustomW(Number(e.target.value) || 0)}
-                    className="mt-0.5 w-full rounded border border-border bg-background px-1.5 py-1 text-[11px] font-mono"
+                    className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-[9px] text-muted-foreground">H (in)</span>
+                  <span className="text-[10px] text-muted-foreground">H (in)</span>
                   <input
                     type="number"
                     step="0.125"
                     value={customH}
                     onChange={(e) => setCustomH(Number(e.target.value) || 0)}
-                    className="mt-0.5 w-full rounded border border-border bg-background px-1.5 py-1 text-[11px] font-mono"
+                    className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                   />
                 </label>
               </div>
               <label className="block">
-                <span className="text-[9px] text-muted-foreground">
+                <span className="text-[10px] text-muted-foreground">
                   {bn ? "পরিমাণ" : "Quantity"}
                 </span>
                 <input
                   type="number"
                   value={customQty}
                   onChange={(e) => setCustomQty(Number(e.target.value) || 0)}
-                  className="mt-0.5 w-full rounded border border-border bg-background px-1.5 py-1 text-[11px] font-mono"
+                  className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                 />
               </label>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={addCustom}
-                  className="flex-1 rounded-md bg-primary text-primary-foreground px-2 py-1 text-[11px] font-semibold hover:bg-primary/90 transition"
+                  className="flex-1 rounded-md bg-primary text-primary-foreground px-2 py-1.5 text-xs font-semibold hover:bg-primary/90 transition"
                 >
                   {bn ? "যোগ" : "Add"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCustomOpen(false)}
-                  className="rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium hover:bg-muted transition"
+                  className="rounded-md border border-border bg-background px-2 py-1.5 text-xs font-medium hover:bg-muted transition"
                 >
                   {bn ? "বাতিল" : "Cancel"}
                 </button>
@@ -315,6 +314,7 @@ export default function MultiJobTrayInterface({
           )}
         </div>
       </aside>
+
 
       {/* ===== RIGHT: Drop zone + jobs list + fill panel ===== */}
       <section className="space-y-3 min-w-0">
