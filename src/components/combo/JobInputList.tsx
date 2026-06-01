@@ -7,9 +7,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import PerProductColorPicker, { type PerProductMeta } from "@/components/tray/PerProductColorPicker";
 import { PRESETS } from "@/lib/combo/presets";
 import { JOB_COLORS, type ComboJob } from "@/lib/combo";
+import FinishingPicker from "@/components/job/FinishingPicker";
+import type { FinishingType } from "@/lib/job/finishing";
 import { cn } from "@/lib/utils";
 
-export type CJob = ComboJob & { meta: PerProductMeta };
+export type CJob = ComboJob & { meta: PerProductMeta; finishings?: FinishingType[] };
 
 const defaultMeta: PerProductMeta = { colors: "4/4", sides: "both" };
 
