@@ -141,13 +141,18 @@ export default function Quotes() {
             >
               <div className="flex items-start gap-3">
                 <Link to={`/job?quoteId=${q.id}`} className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
                       {q.customerName}
                     </h3>
                     <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider", STATUS_META[q.status].cls)}>
                       {bn ? STATUS_META[q.status].bn : STATUS_META[q.status].en}
                     </span>
+                    {q.quoteNumber && (
+                      <span className="text-[9px] font-mono text-muted-foreground bg-muted/40 px-1.5 py-0.5 rounded">
+                        {q.quoteNumber}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customerPhone && (
