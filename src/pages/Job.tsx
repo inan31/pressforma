@@ -24,6 +24,8 @@ import LayoutStats from "@/components/job/LayoutStats";
 import VariantGrid from "@/components/job/VariantGrid";
 import LayoutFinalButton from "@/components/job/LayoutFinalButton";
 import { buildVariants, type JobVariant } from "@/lib/job/variants";
+import { calcJobCost } from "@/lib/job/cost";
+import CostPanel from "@/components/job/CostPanel";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
 
