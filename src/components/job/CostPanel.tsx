@@ -135,36 +135,54 @@ export default function CostPanel({
               <th className="text-left px-2 py-1.5">{bn ? "জব" : "Job"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "পিস" : "Qty"}</th>
               <th className="text-right px-2 py-1.5">Ups</th>
+              <th className="text-right px-2 py-1.5">{bn ? "ফিনিশিং" : "Finishing"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "মোট" : "Total"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "পিস প্রতি" : "Per piece"}</th>
             </tr>
           </thead>
           <tbody>
-            {cost.perJob.map((p) => (
-              <tr key={p.jobId} className="border-t border-border/60">
-                <td className="px-2 py-1.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="inline-block h-3 w-3 rounded-sm shrink-0"
-                      style={{ background: p.color }}
-                    />
-                    <span className="truncate font-medium">{p.name}</span>
-                  </div>
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums">
-                  {p.qty.toLocaleString("en-US")}
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums text-muted-foreground">
-                  {p.upsPerSheet}
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums font-semibold">
-                  {formatBDT(p.withMarkup)}
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums text-primary font-semibold">
-                  {formatBDTPrecise(p.perPiece)}
-                </td>
-              </tr>
-            ))}
+            {cost.perJob.map((p) => {
+              const fins = Object.keys(p.finishingBreakdown) as FinishingType[];
+              return (
+                <tr key={p.jobId} className="border-t border-border/60 align-top">
+                  <td className="px-2 py-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="inline-block h-3 w-3 rounded-sm shrink-0"
+                        style={{ background: p.color }}
+                      />
+                      <span className="truncate font-medium">{p.name}</span>
+                    </div>
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums">
+                    {p.qty.toLocaleString("en-US")}
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums text-muted-foreground">
+                    {p.upsPerSheet}
+                  </td>
+                  <td className="text-right px-2 py-1.5">
+                    {fins.length === 0 ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className="font-mono tabular-nums text-accent font-semibold">
+                          {formatBDT(p.finishingTotal)}
+                        </span>
+                        <span className="text-[9px] text-muted-foreground truncate max-w-[140px]">
+                          {fins.map((t) => (bn ? FINISHING_LABELS[t].bn : FINISHING_LABELS[t].en)).join(", ")}
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums font-semibold">
+                    {formatBDT(p.withMarkup)}
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums text-primary font-semibold">
+                    {formatBDTPrecise(p.perPiece)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
