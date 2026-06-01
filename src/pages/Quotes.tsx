@@ -194,13 +194,23 @@ export default function Quotes() {
                     </button>
                   ))}
                 </div>
-                <button
-                  onClick={() => handleDelete(q)}
-                  className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                  aria-label="Delete"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handlePdf(q)}
+                    className="grid h-7 w-7 place-items-center rounded text-primary hover:bg-primary/10 transition"
+                    aria-label={bn ? "PDF ডাউনলোড" : "Download PDF"}
+                    title={bn ? "PDF ডাউনলোড" : "Download PDF"}
+                  >
+                    <FileDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(q)}
+                    className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                    aria-label={bn ? "মুছে ফেলুন" : "Delete"}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </li>
           ))}
