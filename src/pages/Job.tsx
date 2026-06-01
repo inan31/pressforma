@@ -501,7 +501,13 @@ export default function Job() {
             bn={bn}
           />
         ) : (
-          <JobInputList jobs={multi} setJobs={setMulti} bn={bn} />
+          <MultiJobTrayInterface
+            jobs={multi}
+            onJobsChange={setMulti}
+            sheet={sheet ?? null}
+            gripper={gripperIn}
+            bn={bn}
+          />
         )}
       </section>
 
