@@ -6,7 +6,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   loadRates,
   saveRates,
-  resetRates,
   DEFAULT_RATES,
   PAPER_LABEL,
   type Rates,
