@@ -269,45 +269,98 @@ export default function Job() {
       <AdvancedDrawer value={advanced} onChange={setAdvanced} bn={bn} />
 
       {/* Step 3 — Layout */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-4">
         <StepHeader n={3} title={bn ? "লেআউট" : "Layout"} />
         {!result || !sheet || engineJobs.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
             {bn ? "জব যোগ করলে লেআউট দেখা যাবে।" : "Add a job to see the layout."}
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr,280px] gap-4">
-            <div className="rounded-lg border border-border bg-background overflow-hidden">
-              <ComboDiagram
-                sheetW={result.chosenStock.w}
-                sheetH={result.chosenStock.h}
-                gripper={gripperIn}
-                perJob={result.perJob}
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr,280px] gap-4">
+              <div className="rounded-lg border border-border bg-background overflow-hidden">
+                <ComboDiagram
+                  sheetW={result.chosenStock.w}
+                  sheetH={result.chosenStock.h}
+                  gripper={gripperIn}
+                  perJob={result.perJob}
+                  bn={bn}
+                />
+              </div>
+              <LayoutStats
+                ups={upsTotal}
+                utilization={utilization}
+                sheetsNeeded={sheetsNeeded}
+                suggest={mode === "single" ? suggest : null}
                 bn={bn}
               />
             </div>
-            <LayoutStats
-              ups={upsTotal}
-              utilization={utilization}
-              sheetsNeeded={sheetsNeeded}
-              suggest={mode === "single" ? suggest : null}
-              bn={bn}
-            />
-          </div>
+
+            {/* Step 3.5 — Variants */}
+            {variants.length > 1 && (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-primary text-[10px] font-bold">
+                    ◆
+                  </span>
+                  <h3 className="text-xs font-semibold">
+                    {bn ? "বিকল্প লেআউট তুলনা" : "Compare layout options"}
+                  </h3>
+                  <span className="text-[10px] text-muted-foreground">
+                    {bn ? "যেটা বেশি ভালো লাগে সেটা বাছুন" : "Pick the one that looks better"}
+                  </span>
+                </div>
+                <VariantGrid
+                  variants={variants}
+                  selectedId={activeVariant?.id ?? "as-is"}
+                  onSelect={setSelectedVariantId}
+                  gripper={gripperIn}
+                  bn={bn}
+                />
+              </div>
+            )}
+
+            {/* Stage 5 — multi-mode "Layout Final" gate */}
+            {mode === "multi" && (
+              <div className="flex justify-end pt-1">
+                <LayoutFinalButton
+                  locked={layoutFinal}
+                  disabled={!result || engineJobs.length === 0}
+                  onLock={() => setLayoutFinal(true)}
+                  onScrollToCost={() =>
+                    costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  bn={bn}
+                />
+              </div>
+            )}
+          </>
         )}
       </section>
 
-      {/* Locked cost CTA */}
-      <section className="rounded-xl border border-dashed border-border bg-muted/30 px-4 py-4 flex items-center gap-3">
-        <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+      {/* Step 4 — Cost (locked placeholder until Stage 6) */}
+      <section
+        ref={costRef}
+        className={cn(
+          "rounded-xl border px-4 py-4 flex items-center gap-3 transition-colors",
+          mode === "multi" && !layoutFinal
+            ? "border-dashed border-border bg-muted/20"
+            : "border-primary/30 bg-primary/5",
+        )}
+      >
+        <Lock className={cn("h-4 w-4 shrink-0", mode === "multi" && !layoutFinal ? "text-muted-foreground" : "text-primary")} />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground">
             {bn ? "মূল্য হিসাব" : "Calculate price"}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {bn
-              ? "লেআউট চূড়ান্ত হলে পরের ধাপে এক ক্লিকে সব দাম দেখাবে।"
-              : "Once the layout is final, one click reveals all costs."}
+            {mode === "multi" && !layoutFinal
+              ? bn
+                ? "লেআউট লক করলে দাম দেখা যাবে।"
+                : "Lock the layout to see cost."
+              : bn
+                ? "Stage 6-এ এক ক্লিকে সব দাম দেখাবে।"
+                : "Stage 6 will reveal all costs in one click."}
           </p>
         </div>
         <button
