@@ -1,0 +1,299 @@
+// /job — unified Layout-First hub (Stage 2 + 3).
+// Replaces /tray, /combo, and (eventually) /brain + /calculator + /plan + /advisor.
+//
+// Mode: "একক জব" (single) or "একাধিক জব" (multi).
+// Step 1: জব (jobs)  →  Step 2: কাগজ (paper + sheet)  →  Step 3: লেআউট (layout).
+// Cost reveal is intentionally LOCKED — unlocks in Stage 6.
+
+import { useEffect, useMemo, useState } from "react";
+import { Layers, Lock } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { calcCombo, JOB_COLORS, type ComboJob } from "@/lib/combo";
+import { PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
+import { ComboDiagram } from "@/components/combo/ComboDiagram";
+import {
+  AdvancedDrawer,
+  defaultAdvanced,
+  type AdvancedSettings,
+} from "@/components/combo/AdvancedDrawer";
+import JobInputList, { type CJob } from "@/components/combo/JobInputList";
+import ModeToggle, { type JobMode } from "@/components/job/ModeToggle";
+import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
+import LayoutStats from "@/components/job/LayoutStats";
+import { suggestForSingleJob } from "@/lib/job/singleSuggest";
+import { useSettings } from "@/lib/settings/useSettings";
+
+const MM_PER_IN = 25.4;
+
+const STORAGE = {
+  mode: "pf.job.mode",
+  single: "pf.job.single",
+  multi: "pf.combo.jobs",   // reuse Combo key for migration continuity
+  paper: "pf.job.paper",
+  sheet: "pf.job.sheet",
+  adv: "pf.combo.advanced", // shared with Combo
+};
+
+const defaultSingle = (): SingleJob => ({
+  id: `vcard-${Date.now()}`,
+  name: "Visiting Card",
+  pieceW: 3.5,
+  pieceH: 2,
+  qty: 1000,
+  bleed: 0.125,
+  rotate: true,
+  grain: "free",
+  color: JOB_COLORS[0],
+  meta: { colors: "4/4", sides: "both" },
+});
+
+function loadJSON<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function Job() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const { settings } = useSettings();
+  const papers = settings.trayPapers;
+  const rates = settings.rates;
+
+  const [mode, setMode] = useState<JobMode>(() =>
+    (localStorage.getItem(STORAGE.mode) as JobMode) || "single",
+  );
+  const [single, setSingle] = useState<SingleJob>(() => loadJSON(STORAGE.single, defaultSingle()));
+  const [multi, setMulti] = useState<CJob[]>(() => loadJSON<CJob[]>(STORAGE.multi, []));
+  const [paperKey, setPaperKey] = useState<PaperKey>(
+    () => (localStorage.getItem(STORAGE.paper) as PaperKey) || "art-card-300",
+  );
+  const [sheetId, setSheetId] = useState<string>(
+    () => localStorage.getItem(STORAGE.sheet) || papers[0]?.id || "23x36",
+  );
+  const [advanced, setAdvanced] = useState<AdvancedSettings>(
+    () => ({ ...defaultAdvanced, ...loadJSON(STORAGE.adv, {}) }),
+  );
+
+  // ── persist
+  useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
+  useEffect(() => { try { localStorage.setItem(STORAGE.single, JSON.stringify(single)); } catch {} }, [single]);
+  useEffect(() => { try { localStorage.setItem(STORAGE.multi, JSON.stringify(multi)); } catch {} }, [multi]);
+  useEffect(() => { try { localStorage.setItem(STORAGE.paper, paperKey); } catch {} }, [paperKey]);
+  useEffect(() => { try { localStorage.setItem(STORAGE.sheet, sheetId); } catch {} }, [sheetId]);
+  useEffect(() => { try { localStorage.setItem(STORAGE.adv, JSON.stringify(advanced)); } catch {} }, [advanced]);
+
+  // ── sheet resolution
+  const sheet = useMemo(
+    () => papers.find((p) => p.id === sheetId) || papers[0],
+    [papers, sheetId],
+  );
+
+  // ── jobs feeding the engine (always CJob[] for one engine path)
+  const engineJobs: CJob[] = useMemo(() => {
+    if (mode === "single") return [single];
+    return multi;
+  }, [mode, single, multi]);
+
+  const gripperIn = advanced.gripperMm / MM_PER_IN;
+  const kerfIn = advanced.kerfMm / MM_PER_IN;
+  const bleedIn = advanced.bleedMm / MM_PER_IN;
+
+  // ── layout engine
+  const result = useMemo(() => {
+    if (!sheet || engineJobs.length === 0) return null;
+    const stripped: ComboJob[] = engineJobs.map((j) => ({
+      id: j.id,
+      name: j.name,
+      pieceW: j.pieceW,
+      pieceH: j.pieceH,
+      qty: j.qty,
+      bleed: bleedIn || j.bleed,
+      rotate: advanced.rotateAllowed && j.rotate,
+      grain: j.grain,
+      color: j.color,
+    }));
+    return calcCombo(
+      {
+        sheetW: sheet.w,
+        sheetH: sheet.h,
+        gripper: gripperIn,
+        kerf: kerfIn,
+        jobs: stripped,
+      },
+      rates,
+      paperKey,
+    );
+  }, [sheet, engineJobs, gripperIn, kerfIn, bleedIn, advanced.rotateAllowed, rates, paperKey]);
+
+  // ── single-mode smart suggestions
+  const suggest = useMemo(() => {
+    if (mode !== "single" || !sheet) return null;
+    return suggestForSingleJob({
+      pieceW: single.pieceW,
+      pieceH: single.pieceH,
+      sheetW: sheet.w,
+      sheetH: sheet.h,
+      bleed: bleedIn || single.bleed,
+      gripper: gripperIn,
+      qty: single.qty,
+    });
+  }, [mode, sheet, single, bleedIn, gripperIn]);
+
+  const upsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
+  const utilization = (result?.utilizationPct ?? 0) / 100;
+  const sheetsNeeded = result?.totalSheets ?? 0;
+
+  return (
+    <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
+      {/* Top bar */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <Layers className="h-4.5 w-4.5" />
+          </div>
+          <div>
+            <h1 className="font-display text-lg font-bold leading-none">
+              {bn ? "জব / লেআউট" : "Job / Layout"}
+            </h1>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              {bn
+                ? "আগে লেআউট সাজান, পরে মূল্য হিসাব করুন।"
+                : "Plan the layout first, calculate price later."}
+            </p>
+          </div>
+        </div>
+        <ModeToggle value={mode} onChange={setMode} bn={bn} />
+      </div>
+
+      {/* Step 1 — Job */}
+      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+        <StepHeader n={1} title={bn ? "জব" : "Job"} />
+        {mode === "single" ? (
+          <SingleJobForm
+            value={single}
+            onChange={setSingle}
+            paperKey={paperKey}
+            onPaperChange={setPaperKey}
+            bn={bn}
+          />
+        ) : (
+          <JobInputList jobs={multi} setJobs={setMulti} bn={bn} />
+        )}
+      </section>
+
+      {/* Step 2 — Paper / sheet */}
+      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+        <StepHeader n={2} title={bn ? "কাগজ ও শীট সাইজ" : "Paper & sheet"} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {mode === "multi" && (
+            <label className="block">
+              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+                {bn ? "কাগজের ধরন" : "Paper type"}
+              </span>
+              <select
+                value={paperKey}
+                onChange={(e) => setPaperKey(e.target.value as PaperKey)}
+                className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
+              >
+                {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
+                  <option key={k} value={k}>{bn ? PAPER_LABEL[k].bn : PAPER_LABEL[k].en}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="block">
+            <span className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+              {bn ? "শীট সাইজ" : "Sheet size"}
+            </span>
+            <select
+              value={sheetId}
+              onChange={(e) => setSheetId(e.target.value)}
+              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
+            >
+              {papers.map((p) => (
+                <option key={p.id} value={p.id}>{p.label} — {p.w}×{p.h}″</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="text-[10px] text-muted-foreground">
+          {bn
+            ? "তালিকা সেটিংস থেকে আসে — Settings → Papers এ এডিট করুন।"
+            : "List comes from Settings → Papers."}
+        </p>
+      </section>
+
+      {/* Advanced */}
+      <AdvancedDrawer value={advanced} onChange={setAdvanced} bn={bn} />
+
+      {/* Step 3 — Layout */}
+      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+        <StepHeader n={3} title={bn ? "লেআউট" : "Layout"} />
+        {!result || !sheet || engineJobs.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
+            {bn ? "জব যোগ করলে লেআউট দেখা যাবে।" : "Add a job to see the layout."}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr,280px] gap-4">
+            <div className="rounded-lg border border-border bg-background overflow-hidden">
+              <ComboDiagram
+                sheetW={result.chosenStock.w}
+                sheetH={result.chosenStock.h}
+                gripper={gripperIn}
+                perJob={result.perJob}
+                bn={bn}
+              />
+            </div>
+            <LayoutStats
+              ups={upsTotal}
+              utilization={utilization}
+              sheetsNeeded={sheetsNeeded}
+              suggest={mode === "single" ? suggest : null}
+              bn={bn}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Locked cost CTA */}
+      <section className="rounded-xl border border-dashed border-border bg-muted/30 px-4 py-4 flex items-center gap-3">
+        <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">
+            {bn ? "মূল্য হিসাব" : "Calculate price"}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {bn
+              ? "লেআউট চূড়ান্ত হলে পরের ধাপে এক ক্লিকে সব দাম দেখাবে।"
+              : "Once the layout is final, one click reveals all costs."}
+          </p>
+        </div>
+        <button
+          disabled
+          className="rounded-md bg-primary/40 text-primary-foreground px-4 py-2 text-xs font-semibold cursor-not-allowed"
+          title={bn ? "Stage 6-এ আসছে" : "Coming in Stage 6"}
+        >
+          {bn ? "মূল্য হিসাব করুন" : "Calculate price"}
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function StepHeader({ n, title }: { n: number; title: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground text-[11px] font-bold">
+        {n}
+      </span>
+      <h2 className={cn("text-sm font-semibold")}>{title}</h2>
+    </div>
+  );
+}

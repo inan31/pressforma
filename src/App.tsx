@@ -9,7 +9,7 @@ import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
-import Combo from "@/pages/Combo";
+import Job from "@/pages/Job";
 import Calculator from "@/pages/Calculator";
 import Brain from "@/pages/Brain";
 import Plan from "@/pages/Plan";
@@ -48,12 +48,13 @@ const App = () => (
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
-              <Route path="/tray" element={<Navigate to="/combo" replace />} />
+              {/* Stage 2+3: unified /job hub. /tray and /combo redirect here. */}
+              <Route path="/job" element={<Job />} />
+              <Route path="/tray" element={<Navigate to="/job" replace />} />
+              <Route path="/combo" element={<Navigate to="/job" replace />} />
               <Route path="/calculator" element={<Calculator />} />
 
-              {/* Unified Combo Plate — Tray + Combo merged */}
               <Route path="/brain" element={<Brain />} />
-              <Route path="/combo" element={<Combo />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
               <Route path="/wastage" element={<Wastage />} />
