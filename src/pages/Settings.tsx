@@ -186,10 +186,15 @@ export default function Settings() {
             </p>
           </div>
         </div>
-        <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition">
-          <RotateCcw className="h-3.5 w-3.5" />
-          {bn ? "সব ডিফল্ট" : "Reset All"}
-        </button>
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-1 text-[10px] font-medium text-muted-foreground" title="Unified settings store version">
+            v{SETTINGS_VERSION}
+          </span>
+          <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition">
+            <RotateCcw className="h-3.5 w-3.5" />
+            {bn ? "সব ডিফল্ট" : "Reset All"}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-5">
