@@ -67,7 +67,8 @@ export default function Job() {
   const bn = lang === "bn";
   const { settings } = useSettings();
   const papers = settings.trayPapers;
-  // rates available via settings if a future stage needs cost preview
+  const rates = settings.rates;
+  const defaultMarkup = settings.defaults?.markupPct ?? 30;
 
   const [mode, setMode] = useState<JobMode>(() =>
     (localStorage.getItem(STORAGE.mode) as JobMode) || "single",
@@ -85,6 +86,8 @@ export default function Job() {
   );
   const [selectedVariantId, setSelectedVariantId] = useState<string>("as-is");
   const [layoutFinal, setLayoutFinal] = useState<boolean>(false);
+  const [costRevealed, setCostRevealed] = useState<boolean>(false);
+  const [markupPct, setMarkupPct] = useState<number>(defaultMarkup);
   const costRef = useRef<HTMLElement | null>(null);
 
   // ── persist
