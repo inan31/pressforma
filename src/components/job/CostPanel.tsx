@@ -1,6 +1,6 @@
-// Stage 6 — revealed cost breakdown with markup slider + WhatsApp/Copy export.
+// Stage 6 + 10 — revealed cost breakdown with markup slider + WhatsApp/Copy/PDF export.
 import { useState } from "react";
-import { Copy, MessageCircle, Check, Receipt } from "lucide-react";
+import { Copy, MessageCircle, Check, Receipt, FileDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBDT, formatBDTPrecise, type JobCostResult } from "@/lib/job/cost";
 import { FINISHING_LABELS, type FinishingType } from "@/lib/job/finishing";
@@ -12,6 +12,7 @@ interface Props {
   paperLabel: string;
   variantLabel: string;
   bn?: boolean;
+  onDownloadPdf?: () => void | Promise<void>;
 }
 
 const WHATSAPP_NUMBER = "8801349241386";
