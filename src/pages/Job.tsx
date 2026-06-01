@@ -490,9 +490,9 @@ export default function Job() {
       )}
 
       {/* Step 1 — Job */}
-      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-3">
-        <StepHeader n={1} title={bn ? "জব" : "Job"} />
-        {mode === "single" ? (
+      {mode === "single" ? (
+        <section className="rounded-lg border border-border bg-surface/30 p-3 md:p-4 space-y-3">
+          <StepHeader n={1} title={bn ? "জব" : "Job"} />
           <SingleJobForm
             value={single}
             onChange={setSingle}
@@ -500,7 +500,9 @@ export default function Job() {
             onPaperChange={setPaperKey}
             bn={bn}
           />
-        ) : (
+        </section>
+      ) : (
+        <section className="space-y-3">
           <MultiJobTrayInterface
             jobs={multi}
             onJobsChange={setMulti}
@@ -508,11 +510,12 @@ export default function Job() {
             gripper={gripperIn}
             bn={bn}
           />
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Step 2 — Paper / sheet */}
-      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-3">
+      <section className="rounded-lg border border-border bg-surface/30 p-3 md:p-4 space-y-3">
+
         <StepHeader n={2} title={bn ? "কাগজ ও শীট সাইজ" : "Paper & sheet"} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {mode === "multi" && (
