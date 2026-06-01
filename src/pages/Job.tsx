@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Layers, Lock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { calcCombo, JOB_COLORS, type ComboJob } from "@/lib/combo";
+import { JOB_COLORS, type ComboJob } from "@/lib/combo";
 import { PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
 import { ComboDiagram } from "@/components/combo/ComboDiagram";
 import {
@@ -67,7 +67,7 @@ export default function Job() {
   const bn = lang === "bn";
   const { settings } = useSettings();
   const papers = settings.trayPapers;
-  const rates = settings.rates;
+  // rates available via settings if a future stage needs cost preview
 
   const [mode, setMode] = useState<JobMode>(() =>
     (localStorage.getItem(STORAGE.mode) as JobMode) || "single",
