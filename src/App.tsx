@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,7 +9,7 @@ import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
-import PressTray from "@/pages/PressTray";
+import Combo from "@/pages/Combo";
 import Calculator from "@/pages/Calculator";
 import Brain from "@/pages/Brain";
 import Plan from "@/pages/Plan";
@@ -43,12 +43,12 @@ const App = () => (
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
-              <Route path="/tray" element={<PressTray />} />
+              <Route path="/tray" element={<Navigate to="/combo" replace />} />
               <Route path="/calculator" element={<Calculator />} />
 
-              {/* Brain + Combo merged on the same page; /combo opens the combo tab */}
+              {/* Unified Combo Plate — Tray + Combo merged */}
               <Route path="/brain" element={<Brain />} />
-              <Route path="/combo" element={<Brain />} />
+              <Route path="/combo" element={<Combo />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
               <Route path="/wastage" element={<Wastage />} />
