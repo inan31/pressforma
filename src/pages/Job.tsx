@@ -579,16 +579,61 @@ export default function Job() {
             </button>
           </div>
         ) : (
-          <CostPanel
-            cost={cost}
-            markupPct={markupPct}
-            onMarkupChange={setMarkupPct}
-            paperLabel={paperLabel}
-            variantLabel={variantLabel}
-            bn={bn}
-          />
+          <div className="space-y-3">
+            <CostPanel
+              cost={cost}
+              markupPct={markupPct}
+              onMarkupChange={setMarkupPct}
+              paperLabel={paperLabel}
+              variantLabel={variantLabel}
+              bn={bn}
+            />
+            {cost && (
+              <div className="flex justify-end gap-2">
+                {editingQuote && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSaveAsNew({
+                        customerName: editingQuote.customerName + (bn ? " (কপি)" : " (copy)"),
+                        customerPhone: editingQuote.customerPhone,
+                        notes: editingQuote.notes,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {bn ? "নতুন হিসেবে সেভ" : "Save as new"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSaveDialogOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {editingQuote
+                    ? bn ? "আপডেট" : "Update Quote"
+                    : bn ? "কোটেশন সেভ" : "Save Quote"}
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </section>
+
+      <SaveQuoteDialog
+        open={saveDialogOpen}
+        onOpenChange={setSaveDialogOpen}
+        bn={bn}
+        isUpdate={!!editingQuote}
+        initial={editingQuote ? {
+          customerName: editingQuote.customerName,
+          customerPhone: editingQuote.customerPhone,
+          notes: editingQuote.notes,
+        } : undefined}
+        onSubmit={handleSaveQuote}
+      />
     </div>
   );
 }
