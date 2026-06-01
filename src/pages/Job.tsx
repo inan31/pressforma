@@ -276,7 +276,6 @@ export default function Job() {
   // Stage 9 — save handler (wired via SaveQuoteDialog)
   const handleSaveQuote = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
     if (!cost) return;
-    const { saveQuote, updateQuote } = await import("@/lib/job/quoteStorage");
     const payload = {
       ...data,
       mode,
