@@ -634,6 +634,7 @@ export default function Job() {
               paperLabel={paperLabel}
               variantLabel={variantLabel}
               bn={bn}
+              onDownloadPdf={handleDownloadPdf}
             />
             {cost && (
               <div className="flex justify-end gap-2">
