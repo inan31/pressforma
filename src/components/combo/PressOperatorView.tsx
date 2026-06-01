@@ -191,13 +191,33 @@ export function PressOperatorView({ result, gripper, kerf, bn, onAddSuggestion }
             {suggestedFits.map((fit) => (
               <div
                 key={fit.name}
-                className="flex items-center justify-between rounded-md border border-border bg-background/60 px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/60 px-3 py-2"
               >
-                <div>
-                  <p className="text-xs font-semibold">{fit.name}</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold truncate">{fit.name}</p>
                   <p className="text-[10px] text-muted-foreground">{fit.why}</p>
                 </div>
-                <span className="text-xs font-bold text-accent">{fit.fits} {bn ? "টি" : ""}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs font-bold text-accent tabular-nums">
+                    {fit.fits}
+                  </span>
+                  {onAddSuggestion && (
+                    <button
+                      onClick={() =>
+                        onAddSuggestion({
+                          name: fit.name,
+                          pieceW: fit.pieceW,
+                          pieceH: fit.pieceH,
+                          qty: fit.qty,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-md bg-accent/15 hover:bg-accent/25 text-accent px-2 py-0.5 text-[10px] font-semibold transition"
+                    >
+                      <Plus className="h-3 w-3" />
+                      {bn ? "যোগ" : "Add"}
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
