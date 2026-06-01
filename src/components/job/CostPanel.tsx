@@ -188,10 +188,11 @@ export default function CostPanel({
       </div>
 
       {/* Totals breakdown */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[11px]">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-2 text-[11px]">
         <Stat label={bn ? "কাগজ" : "Paper"} value={formatBDT(cost.totals.paper)} />
         <Stat label={bn ? "প্লেট" : "Plate"} value={formatBDT(cost.totals.plate)} />
         <Stat label={bn ? "ইমপ্রেশন" : "Impression"} value={formatBDT(cost.totals.impression)} />
+        <Stat label={bn ? "ফিনিশিং" : "Finishing"} value={formatBDT(cost.totals.finishing)} />
         <Stat
           label={bn ? "সাবটোটাল" : "Subtotal"}
           value={formatBDT(cost.totals.subtotal)}
