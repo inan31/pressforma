@@ -32,7 +32,7 @@ import CostPanel from "@/components/job/CostPanel";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
 import { loadFinishingRates } from "@/lib/job/finishing";
-import { loadQuote, type SavedQuote } from "@/lib/job/quoteStorage";
+import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 
 const MM_PER_IN = 25.4;
 
