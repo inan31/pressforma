@@ -161,13 +161,20 @@ export default function Job() {
   useEffect(() => { try { localStorage.setItem(STORAGE.multi, JSON.stringify(multi)); } catch {} }, [multi]);
   useEffect(() => { try { localStorage.setItem(STORAGE.paper, paperKey); } catch {} }, [paperKey]);
   useEffect(() => { try { localStorage.setItem(STORAGE.sheet, sheetId); } catch {} }, [sheetId]);
+  useEffect(() => { try { localStorage.setItem(STORAGE.customSheet, JSON.stringify(customSheet)); } catch {} }, [customSheet]);
   useEffect(() => { try { localStorage.setItem(STORAGE.adv, JSON.stringify(advanced)); } catch {} }, [advanced]);
 
   // ── sheet resolution
-  const sheet = useMemo(
-    () => papers.find((p) => p.id === sheetId) || papers[0],
-    [papers, sheetId],
-  );
+  const sheet = useMemo(() => {
+    if (sheetId === CUSTOM_SHEET_ID) {
+      const w = customSheet.w > 0 ? customSheet.w : 1;
+      const h = customSheet.h > 0 ? customSheet.h : 1;
+      const label = customSheet.label.trim() || (bn ? `কাস্টম ${w}×${h}″` : `Custom ${w}×${h}″`);
+      return { id: CUSTOM_SHEET_ID, label, w, h };
+    }
+    return papers.find((p) => p.id === sheetId) || papers[0];
+  }, [papers, sheetId, customSheet, bn]);
+
 
   // ── jobs feeding the engine (always CJob[] for one engine path)
   const engineJobs: CJob[] = useMemo(() => {
