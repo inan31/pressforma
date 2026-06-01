@@ -10,6 +10,7 @@ import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
+import Quotes from "@/pages/Quotes";
 import Calculator from "@/pages/Calculator";
 import Brain from "@/pages/Brain";
 import Plan from "@/pages/Plan";
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/plan" element={<Plan />} />
               {/* Stage 2+3: unified /job hub. /tray and /combo redirect here. */}
               <Route path="/job" element={<Job />} />
+              <Route path="/quotes" element={<Quotes />} />
               <Route path="/tray" element={<Navigate to="/job" replace />} />
               <Route path="/combo" element={<Navigate to="/job" replace />} />
               <Route path="/calculator" element={<Calculator />} />

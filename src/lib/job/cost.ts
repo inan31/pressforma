@@ -1,9 +1,16 @@
-// Stage 6 — simple unified cost engine for /job page.
+// Stage 6 + 8 — unified cost engine for /job page.
 // Allocates shared combo costs (paper, plate, impression) fairly across jobs,
-// then applies a flat markup. No finishing/packaging (Stage 8 territory).
+// adds per-job finishing costs, then applies a flat markup.
 
 import type { ComboResult } from "@/lib/combo";
 import { getPaperPrice, type Rates, type PaperKey } from "@/lib/brain/rates";
+import {
+  calcFinishingCost,
+  type FinishingRate,
+  type FinishingType,
+} from "@/lib/job/finishing";
+
+export type JobFinishingMap = Record<string, FinishingType[]>;
 
 export type JobCostInput = {
   result: ComboResult;
@@ -11,6 +18,9 @@ export type JobCostInput = {
   rates: Rates;
   markupPct: number;          // 0..200
   platesPerJob?: number;      // default 4 (CMYK)
+  // Stage 8 — finishing
+  finishings?: JobFinishingMap;          // jobId -> selected finishings
+  finishingRates?: FinishingRate[];      // catalog of rates
 };
 
 export type PerJobCost = {
@@ -22,6 +32,8 @@ export type PerJobCost = {
   paperShare: number;
   plateShare: number;
   impressionShare: number;
+  finishingTotal: number;
+  finishingBreakdown: Partial<Record<FinishingType, number>>;
   subtotal: number;
   withMarkup: number;
   perPiece: number;
@@ -33,6 +45,7 @@ export type JobCostResult = {
     paper: number;
     plate: number;
     impression: number;
+    finishing: number;
     subtotal: number;
     markupAmount: number;
     grandTotal: number;
@@ -45,12 +58,13 @@ export function calcJobCost(input: JobCostInput): JobCostResult {
   const sheetW = result.chosenStock.w;
   const sheetH = result.chosenStock.h;
   const totalSheets = Math.max(0, result.totalSheets);
+  const finishings = input.finishings ?? {};
+  const finishingRates = input.finishingRates ?? [];
 
   // ── Total costs (combo-level, shared)
   const paperPrice = getPaperPrice(rates, paperKey, sheetW, sheetH);
   const totalPaper = totalSheets * paperPrice;
 
-  // One set of plates for the whole combo (shared); fallback to small if large missing
   const platePrice = rates.plate?.large ?? rates.plate?.medium ?? rates.plate?.small ?? 0;
   const totalPlate = plates * platePrice;
 
@@ -60,20 +74,27 @@ export function calcJobCost(input: JobCostInput): JobCostResult {
   // ── Per-job allocation
   const jobs = result.perJob;
   const sumUps = jobs.reduce((s, j) => s + j.upsPerSheet, 0) || 1;
-
-  // area weights (piece area × ups) — bleed excluded so jobs aren't penalised for trim
   const areaW = jobs.map((j) => j.job.pieceW * j.job.pieceH * j.upsPerSheet);
   const sumArea = areaW.reduce((a, b) => a + b, 0) || 1;
 
   const perJob: PerJobCost[] = jobs.map((j, i) => {
     const areaPct = areaW[i] / sumArea;
     const upsPct = j.upsPerSheet / sumUps;
-    const platePct = 1 / jobs.length; // equal split of shared plate set
+    const platePct = 1 / jobs.length;
 
     const paperShare = totalPaper * areaPct;
     const plateShare = totalPlate * platePct;
     const impressionShare = totalImpression * upsPct;
-    const subtotal = paperShare + plateShare + impressionShare;
+
+    const selected = finishings[j.job.id] ?? [];
+    const fin = calcFinishingCost({
+      selected,
+      rates: finishingRates,
+      qty: j.job.qty,
+      sheetShare: totalSheets * upsPct,
+    });
+
+    const subtotal = paperShare + plateShare + impressionShare + fin.total;
     const withMarkup = subtotal * (1 + markupPct / 100);
     const perPiece = j.job.qty > 0 ? withMarkup / j.job.qty : 0;
 
@@ -86,13 +107,16 @@ export function calcJobCost(input: JobCostInput): JobCostResult {
       paperShare,
       plateShare,
       impressionShare,
+      finishingTotal: fin.total,
+      finishingBreakdown: fin.breakdown,
       subtotal,
       withMarkup,
       perPiece,
     };
   });
 
-  const subtotal = totalPaper + totalPlate + totalImpression;
+  const totalFinishing = perJob.reduce((s, p) => s + p.finishingTotal, 0);
+  const subtotal = totalPaper + totalPlate + totalImpression + totalFinishing;
   const grandTotal = subtotal * (1 + markupPct / 100);
   const markupAmount = grandTotal - subtotal;
 
@@ -102,6 +126,7 @@ export function calcJobCost(input: JobCostInput): JobCostResult {
       paper: totalPaper,
       plate: totalPlate,
       impression: totalImpression,
+      finishing: totalFinishing,
       subtotal,
       markupAmount,
       grandTotal,

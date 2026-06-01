@@ -596,6 +596,9 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* Stage 8 — Job page finishing chips (per-piece / per-sheet / per-job) */}
+        <JobFinishingRatesEditor bn={bn} />
+
         {/* Margins */}
         <div className="rounded-xl border border-border bg-surface/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-3">{bn ? "ডিফল্ট প্রফিট ও VAT" : "Default Profit & VAT"}</p>
@@ -697,6 +700,123 @@ export default function Settings() {
             {bn ? "Browser এ save হবে — login লাগবে না।" : "Saved in your browser — no login needed."}
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Stage 8 — Job-page finishing rates editor ─────────────────────────
+import {
+  DEFAULT_FINISHING_RATES,
+  FINISHING_LABELS,
+  FINISHING_ORDER,
+  loadFinishingRates,
+  saveFinishingRates,
+  type FinishingRate,
+  type FinishingBasis,
+  type FinishingType,
+} from "@/lib/job/finishing";
+import { useEffect as useEffectFin, useState as useStateFin } from "react";
+import { toast as toastFin } from "sonner";
+
+function JobFinishingRatesEditor({ bn }: { bn: boolean }) {
+  const [finRates, setFinRates] = useStateFin<FinishingRate[]>(() => loadFinishingRates());
+
+  useEffectFin(() => {
+    setFinRates(loadFinishingRates());
+  }, []);
+
+  const updateRow = (type: FinishingType, patch: Partial<Omit<FinishingRate, "type">>) => {
+    setFinRates((prev) => prev.map((r) => (r.type === type ? { ...r, ...patch } : r)));
+  };
+
+  const saveAll = () => {
+    saveFinishingRates(finRates);
+    toastFin.success(bn ? "ফিনিশিং রেট সেভ হয়েছে" : "Finishing rates saved");
+  };
+
+  const resetAll = () => {
+    setFinRates(DEFAULT_FINISHING_RATES);
+  };
+
+  const basisLabel = (b: FinishingBasis) =>
+    b === "per_piece" ? (bn ? "পিস" : "Piece")
+      : b === "per_sheet" ? (bn ? "শিট" : "Sheet")
+      : bn ? "জব" : "Job";
+
+  return (
+    <div className="rounded-xl border border-border bg-surface/60 p-4">
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+            {bn ? "জব পেজের ফিনিশিং চিপ রেট" : "Job page finishing chip rates"}
+          </p>
+          <p className="text-[10px] text-muted-foreground mt-0.5">
+            {bn ? "/job পেজের প্রতিটি জব-এ চিপ হিসেবে দেখা যাবে।" : "Used by the chip selector on the /job page."}
+          </p>
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={resetAll}
+            className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold hover:bg-muted"
+          >
+            {bn ? "ডিফল্ট" : "Defaults"}
+          </button>
+          <button
+            type="button"
+            onClick={saveAll}
+            className="rounded-md bg-primary text-primary-foreground px-2.5 py-1 text-[11px] font-semibold hover:bg-primary/90"
+          >
+            {bn ? "সেভ" : "Save"}
+          </button>
+        </div>
+      </div>
+      <div className="overflow-x-auto rounded-md border border-border">
+        <table className="w-full text-xs">
+          <thead className="bg-muted/40">
+            <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <th className="text-left px-2 py-1.5">{bn ? "নাম" : "Name"}</th>
+              <th className="text-right px-2 py-1.5">{bn ? "রেট (৳)" : "Rate (৳)"}</th>
+              <th className="text-center px-2 py-1.5">{bn ? "ভিত্তি" : "Basis"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {FINISHING_ORDER.map((type) => {
+              const r = finRates.find((x) => x.type === type) ?? DEFAULT_FINISHING_RATES.find((d) => d.type === type)!;
+              return (
+                <tr key={type} className="border-t border-border/60">
+                  <td className="px-2 py-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm">{FINISHING_LABELS[type].emoji}</span>
+                      <span className="font-medium">{bn ? FINISHING_LABELS[type].bn : FINISHING_LABELS[type].en}</span>
+                    </div>
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="number"
+                      step="0.05"
+                      value={r.rate}
+                      onChange={(e) => updateRow(type, { rate: Number(e.target.value) || 0 })}
+                      className="w-full rounded border border-border bg-background px-2 py-1 text-right text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <select
+                      value={r.basis}
+                      onChange={(e) => updateRow(type, { basis: e.target.value as FinishingBasis })}
+                      className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    >
+                      <option value="per_piece">{basisLabel("per_piece")}</option>
+                      <option value="per_sheet">{basisLabel("per_sheet")}</option>
+                      <option value="per_job">{basisLabel("per_job")}</option>
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );

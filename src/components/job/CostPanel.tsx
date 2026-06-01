@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Copy, MessageCircle, Check, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBDT, formatBDTPrecise, type JobCostResult } from "@/lib/job/cost";
+import { FINISHING_LABELS, type FinishingType } from "@/lib/job/finishing";
 
 interface Props {
   cost: JobCostResult | null;
@@ -25,6 +26,11 @@ function buildQuoteText(cost: JobCostResult, paperLabel: string, bn: boolean): s
       lines.push(
         `${i + 1}. ${p.name} — ${p.qty.toLocaleString("en-US")} পিস = ${formatBDT(p.withMarkup)} (${formatBDTPrecise(p.perPiece)}/পিস)`,
       );
+      const fins = Object.keys(p.finishingBreakdown) as FinishingType[];
+      if (fins.length > 0) {
+        const list = fins.map((t) => FINISHING_LABELS[t].bn).join(", ");
+        lines.push(`   • ফিনিশিং: ${list} — ${formatBDT(p.finishingTotal)}`);
+      }
     });
     lines.push("─────────────────");
     lines.push(`মোট: ${formatBDT(cost.totals.grandTotal)}`);
@@ -39,6 +45,11 @@ function buildQuoteText(cost: JobCostResult, paperLabel: string, bn: boolean): s
       lines.push(
         `${i + 1}. ${p.name} — ${p.qty.toLocaleString("en-US")} pcs = ${formatBDT(p.withMarkup)} (${formatBDTPrecise(p.perPiece)}/pc)`,
       );
+      const fins = Object.keys(p.finishingBreakdown) as FinishingType[];
+      if (fins.length > 0) {
+        const list = fins.map((t) => FINISHING_LABELS[t].en).join(", ");
+        lines.push(`   • Finishing: ${list} — ${formatBDT(p.finishingTotal)}`);
+      }
     });
     lines.push("─────────────────");
     lines.push(`Total: ${formatBDT(cost.totals.grandTotal)}`);
@@ -124,45 +135,64 @@ export default function CostPanel({
               <th className="text-left px-2 py-1.5">{bn ? "জব" : "Job"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "পিস" : "Qty"}</th>
               <th className="text-right px-2 py-1.5">Ups</th>
+              <th className="text-right px-2 py-1.5">{bn ? "ফিনিশিং" : "Finishing"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "মোট" : "Total"}</th>
               <th className="text-right px-2 py-1.5">{bn ? "পিস প্রতি" : "Per piece"}</th>
             </tr>
           </thead>
           <tbody>
-            {cost.perJob.map((p) => (
-              <tr key={p.jobId} className="border-t border-border/60">
-                <td className="px-2 py-1.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="inline-block h-3 w-3 rounded-sm shrink-0"
-                      style={{ background: p.color }}
-                    />
-                    <span className="truncate font-medium">{p.name}</span>
-                  </div>
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums">
-                  {p.qty.toLocaleString("en-US")}
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums text-muted-foreground">
-                  {p.upsPerSheet}
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums font-semibold">
-                  {formatBDT(p.withMarkup)}
-                </td>
-                <td className="text-right px-2 py-1.5 font-mono tabular-nums text-primary font-semibold">
-                  {formatBDTPrecise(p.perPiece)}
-                </td>
-              </tr>
-            ))}
+            {cost.perJob.map((p) => {
+              const fins = Object.keys(p.finishingBreakdown) as FinishingType[];
+              return (
+                <tr key={p.jobId} className="border-t border-border/60 align-top">
+                  <td className="px-2 py-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="inline-block h-3 w-3 rounded-sm shrink-0"
+                        style={{ background: p.color }}
+                      />
+                      <span className="truncate font-medium">{p.name}</span>
+                    </div>
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums">
+                    {p.qty.toLocaleString("en-US")}
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums text-muted-foreground">
+                    {p.upsPerSheet}
+                  </td>
+                  <td className="text-right px-2 py-1.5">
+                    {fins.length === 0 ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className="font-mono tabular-nums text-accent font-semibold">
+                          {formatBDT(p.finishingTotal)}
+                        </span>
+                        <span className="text-[9px] text-muted-foreground truncate max-w-[140px]">
+                          {fins.map((t) => (bn ? FINISHING_LABELS[t].bn : FINISHING_LABELS[t].en)).join(", ")}
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums font-semibold">
+                    {formatBDT(p.withMarkup)}
+                  </td>
+                  <td className="text-right px-2 py-1.5 font-mono tabular-nums text-primary font-semibold">
+                    {formatBDTPrecise(p.perPiece)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Totals breakdown */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[11px]">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-2 text-[11px]">
         <Stat label={bn ? "কাগজ" : "Paper"} value={formatBDT(cost.totals.paper)} />
         <Stat label={bn ? "প্লেট" : "Plate"} value={formatBDT(cost.totals.plate)} />
         <Stat label={bn ? "ইমপ্রেশন" : "Impression"} value={formatBDT(cost.totals.impression)} />
+        <Stat label={bn ? "ফিনিশিং" : "Finishing"} value={formatBDT(cost.totals.finishing)} />
         <Stat
           label={bn ? "সাবটোটাল" : "Subtotal"}
           value={formatBDT(cost.totals.subtotal)}

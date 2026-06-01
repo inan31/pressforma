@@ -1,0 +1,198 @@
+// Stage 9 — saved quotes list page (/quotes).
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import {
+  listQuotes,
+  deleteQuote,
+  setQuoteStatus,
+  type QuoteStatus,
+  type SavedQuote,
+} from "@/lib/job/quoteStorage";
+import { formatBDT } from "@/lib/job/cost";
+
+const STATUS_META: Record<QuoteStatus | "all", { bn: string; en: string; cls: string }> = {
+  all:   { bn: "সব",     en: "All",    cls: "bg-muted text-foreground" },
+  draft: { bn: "ড্রাফট",  en: "Draft",  cls: "bg-muted text-muted-foreground" },
+  sent:  { bn: "পাঠানো",  en: "Sent",   cls: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
+  won:   { bn: "অর্ডার",   en: "Won",    cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
+  lost:  { bn: "মিস",     en: "Lost",   cls: "bg-rose-500/15 text-rose-600 dark:text-rose-400" },
+};
+
+export default function Quotes() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<QuoteStatus | "all">("all");
+  const [version, setVersion] = useState(0); // bump to refresh
+
+  const items = useMemo(
+    () => listQuotes({ query, status }),
+    [query, status, version],
+  );
+
+  const handleDelete = (q: SavedQuote) => {
+    if (!confirm(bn ? `"${q.customerName}" এর কোটেশন মুছবেন?` : `Delete quote for "${q.customerName}"?`)) return;
+    if (deleteQuote(q.id)) {
+      toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
+      setVersion((v) => v + 1);
+    }
+  };
+
+  const handleStatusChange = (q: SavedQuote, next: QuoteStatus) => {
+    setQuoteStatus(q.id, next);
+    setVersion((v) => v + 1);
+  };
+
+  return (
+    <div className="container max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/job"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-surface text-muted-foreground hover:text-foreground hover:bg-muted transition"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <FileText className="h-4 w-4" />
+          </div>
+          <div>
+            <h1 className="font-display text-lg font-bold leading-none">
+              {bn ? "সেভড কোটেশন" : "Saved Quotes"}
+            </h1>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              {bn ? "গ্রাহকের নাম বা ফোন দিয়ে খুঁজুন" : "Search by customer name or phone"}
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/job"
+          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          {bn ? "নতুন কোটেশন" : "New Quote"}
+        </Link>
+      </div>
+
+      {/* Filters */}
+      <div className="rounded-xl border border-border bg-surface/40 p-3 space-y-2">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={bn ? "নাম বা ফোন..." : "Name or phone..."}
+            className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {(["all", "draft", "sent", "won", "lost"] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatus(s)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-[11px] font-semibold transition",
+                status === s
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {bn ? STATUS_META[s].bn : STATUS_META[s].en}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* List */}
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border bg-background/40 px-4 py-16 text-center">
+          <FileText className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
+          <p className="text-sm text-muted-foreground">
+            {bn ? "কোনো কোটেশন নেই" : "No quotes yet"}
+          </p>
+          <Link
+            to="/job"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {bn ? "প্রথম কোটেশন তৈরি" : "Create first quote"}
+          </Link>
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((q) => (
+            <li
+              key={q.id}
+              className="rounded-lg border border-border bg-surface px-3 py-2.5 hover:border-primary/40 hover:shadow-sm transition group"
+            >
+              <div className="flex items-start gap-3">
+                <Link to={`/job?quoteId=${q.id}`} className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
+                      {q.customerName}
+                    </h3>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider", STATUS_META[q.status].cls)}>
+                      {bn ? STATUS_META[q.status].bn : STATUS_META[q.status].en}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
+                    {q.customerPhone && (
+                      <span className="font-mono">{q.customerPhone}</span>
+                    )}
+                    <span>{q.mode === "multi" ? `${q.multi?.length ?? 0} ${bn ? "জব" : "jobs"}` : (q.single?.name ?? "—")}</span>
+                    <span>{new Date(q.updatedAt).toLocaleDateString(bn ? "bn-BD" : "en-US")}</span>
+                  </div>
+                  {q.notes && (
+                    <p className="text-[11px] text-muted-foreground mt-1 line-clamp-1 italic">
+                      "{q.notes}"
+                    </p>
+                  )}
+                </Link>
+                <div className="text-right shrink-0">
+                  <div className="text-base font-bold font-mono tabular-nums text-primary leading-none">
+                    {formatBDT(q.grandTotal)}
+                  </div>
+                  <div className="text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5">
+                    {bn ? "মোট" : "Total"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-dashed border-border/60">
+                <div className="flex gap-1">
+                  {(["draft", "sent", "won", "lost"] as const).map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => handleStatusChange(q, s)}
+                      className={cn(
+                        "rounded px-2 py-0.5 text-[10px] font-semibold transition",
+                        q.status === s
+                          ? STATUS_META[s].cls
+                          : "text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      {bn ? STATUS_META[s].bn : STATUS_META[s].en}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => handleDelete(q)}
+                  className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                  aria-label="Delete"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

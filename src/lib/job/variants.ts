@@ -4,7 +4,8 @@
 // paperKey supplied, also computes per-variant grand-total cost.
 
 import { calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
-import { calcJobCost } from "@/lib/job/cost";
+import { calcJobCost, type JobFinishingMap } from "@/lib/job/cost";
+import type { FinishingRate } from "@/lib/job/finishing";
 import type { Rates, PaperKey } from "@/lib/brain/rates";
 
 export type JobVariant = {
@@ -119,6 +120,9 @@ export function buildVariants(args: {
   paperKey?: PaperKey;
   markupPct?: number;
   platesPerJob?: number;
+  // Stage 8 — optional finishing in cost computation
+  finishings?: JobFinishingMap;
+  finishingRates?: FinishingRate[];
 }): JobVariant[] {
   const { jobs, sheetW, sheetH, sheetId, gripper } = args;
   if (jobs.length === 0) return [];
@@ -170,6 +174,8 @@ export function buildVariants(args: {
           rates: args.rates!,
           markupPct: args.markupPct ?? 0,
           platesPerJob: args.platesPerJob,
+          finishings: args.finishings,
+          finishingRates: args.finishingRates,
         });
         cost = c.totals.grandTotal;
         const totalQty = ordered.reduce((sum, j) => sum + (j.qty || 0), 0);

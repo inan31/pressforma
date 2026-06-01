@@ -6,7 +6,9 @@
 // Cost reveal is intentionally LOCKED — unlocks in Stage 6.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Layers, Lock } from "lucide-react";
+import { Layers, Lock, Save, FolderOpen, X as XIcon } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { JOB_COLORS, type ComboJob } from "@/lib/combo";
@@ -23,11 +25,14 @@ import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
 import LayoutStats from "@/components/job/LayoutStats";
 import VariantGrid from "@/components/job/VariantGrid";
 import LayoutFinalButton from "@/components/job/LayoutFinalButton";
+import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
 import { buildVariants, type JobVariant } from "@/lib/job/variants";
-import { calcJobCost } from "@/lib/job/cost";
+import { calcJobCost, type JobFinishingMap } from "@/lib/job/cost";
 import CostPanel from "@/components/job/CostPanel";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { useSettings } from "@/lib/settings/useSettings";
+import { loadFinishingRates } from "@/lib/job/finishing";
+import { loadQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 
 const MM_PER_IN = 25.4;
 
@@ -92,6 +97,46 @@ export default function Job() {
   const [markupPct, setMarkupPct] = useState<number>(defaultMarkup);
   const costRef = useRef<HTMLElement | null>(null);
 
+  // Stage 8 — finishing rates (read once from localStorage, refresh on focus)
+  const [finishingRates, setFinishingRates] = useState(() => loadFinishingRates());
+  useEffect(() => {
+    const refresh = () => setFinishingRates(loadFinishingRates());
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
+  // Stage 9 — saved-quote editing context
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editingQuoteId = searchParams.get("quoteId");
+  const [editingQuote, setEditingQuote] = useState<SavedQuote | null>(null);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const loadedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!editingQuoteId || loadedRef.current === editingQuoteId) return;
+    const q = loadQuote(editingQuoteId);
+    if (!q) {
+      toast.error(bn ? "কোটেশন পাওয়া যায়নি" : "Quote not found");
+      setSearchParams({});
+      return;
+    }
+    loadedRef.current = editingQuoteId;
+    setEditingQuote(q);
+    setMode(q.mode);
+    if (q.mode === "single" && q.single) setSingle(q.single);
+    if (q.mode === "multi" && q.multi) setMulti(q.multi);
+    setPaperKey(q.paperKey);
+    setSheetId(q.sheetId);
+    setSelectedVariantId(q.variantId);
+    setMarkupPct(q.markupPct);
+    setLayoutFinal(true);
+    toast.success(bn ? `${q.customerName} এর কোটেশন লোড হয়েছে` : `Loaded quote for ${q.customerName}`);
+  }, [editingQuoteId, bn, setSearchParams]);
+
   // ── persist
   useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
   useEffect(() => { try { localStorage.setItem(STORAGE.single, JSON.stringify(single)); } catch {} }, [single]);
@@ -132,6 +177,15 @@ export default function Job() {
     }));
   }, [sheet, engineJobs, bleedIn, advanced.rotateAllowed]);
 
+  // Build a per-job finishings map for cost calc.
+  const finishingsMap: JobFinishingMap = useMemo(() => {
+    const m: JobFinishingMap = {};
+    for (const j of engineJobs) {
+      if (j.finishings && j.finishings.length > 0) m[j.id] = j.finishings;
+    }
+    return m;
+  }, [engineJobs]);
+
   // ── variants (cost-aware when rates/paper available)
   const variants: JobVariant[] = useMemo(() => {
     if (!sheet || baseJobs.length === 0) return [];
@@ -147,8 +201,10 @@ export default function Job() {
       rates,
       paperKey,
       markupPct,
+      finishings: finishingsMap,
+      finishingRates,
     });
-  }, [sheet, baseJobs, gripperIn, kerfIn, rates, paperKey, markupPct]);
+  }, [sheet, baseJobs, gripperIn, kerfIn, rates, paperKey, markupPct, finishingsMap, finishingRates]);
 
   // Make sure selected id stays valid as variants change
   useEffect(() => {
@@ -194,7 +250,7 @@ export default function Job() {
   const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
 
-  // ── Stage 6: full cost computation (only when revealed)
+  // ── Stage 6 + 8: full cost computation (only when revealed)
   const cost = useMemo(() => {
     if (!costRevealed || !result || !sheet) return null;
     return calcJobCost({
@@ -202,8 +258,10 @@ export default function Job() {
       paperKey,
       rates,
       markupPct,
+      finishings: finishingsMap,
+      finishingRates,
     });
-  }, [costRevealed, result, sheet, paperKey, rates, markupPct]);
+  }, [costRevealed, result, sheet, paperKey, rates, markupPct, finishingsMap, finishingRates]);
 
   const canReveal = !!result && engineJobs.length > 0 && (mode === "single" || layoutFinal);
 
@@ -213,6 +271,64 @@ export default function Job() {
     setTimeout(() => {
       costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
+  };
+
+  // Stage 9 — save handler (wired via SaveQuoteDialog)
+  const handleSaveQuote = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
+    if (!cost) return;
+    const { saveQuote, updateQuote } = await import("@/lib/job/quoteStorage");
+    const payload = {
+      ...data,
+      mode,
+      single: mode === "single" ? single : undefined,
+      multi: mode === "multi" ? multi : undefined,
+      paperKey,
+      sheetId,
+      variantId: activeVariant?.id ?? "as-is",
+      markupPct,
+      finishingRatesSnapshot: finishingRates,
+      subtotal: cost.totals.subtotal,
+      grandTotal: cost.totals.grandTotal,
+    };
+    if (editingQuote) {
+      const next = updateQuote(editingQuote.id, payload);
+      if (next) {
+        setEditingQuote(next);
+        toast.success(bn ? "কোটেশন আপডেট হয়েছে" : "Quote updated");
+      }
+    } else {
+      const saved = saveQuote(payload);
+      setEditingQuote(saved);
+      setSearchParams({ quoteId: saved.id });
+      toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quote saved");
+    }
+  };
+
+  const handleSaveAsNew = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
+    if (!cost) return;
+    const { saveQuote } = await import("@/lib/job/quoteStorage");
+    const saved = saveQuote({
+      ...data,
+      mode,
+      single: mode === "single" ? single : undefined,
+      multi: mode === "multi" ? multi : undefined,
+      paperKey,
+      sheetId,
+      variantId: activeVariant?.id ?? "as-is",
+      markupPct,
+      finishingRatesSnapshot: finishingRates,
+      subtotal: cost.totals.subtotal,
+      grandTotal: cost.totals.grandTotal,
+    });
+    setEditingQuote(saved);
+    setSearchParams({ quoteId: saved.id });
+    toast.success(bn ? "নতুন কোটেশন সেভ হয়েছে" : "New quote saved");
+  };
+
+  const clearEditing = () => {
+    setEditingQuote(null);
+    loadedRef.current = null;
+    setSearchParams({});
   };
 
   const paperLabel = PAPER_LABEL[paperKey]
@@ -241,8 +357,41 @@ export default function Job() {
             </p>
           </div>
         </div>
-        <ModeToggle value={mode} onChange={setMode} bn={bn} />
+        <div className="flex items-center gap-2">
+          <Link
+            to="/quotes"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            {bn ? "সেভড কোটেশন" : "Saved Quotes"}
+          </Link>
+          <ModeToggle value={mode} onChange={setMode} bn={bn} />
+        </div>
       </div>
+
+      {/* Editing banner */}
+      {editingQuote && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border-2 border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 px-3 py-2">
+          <div className="text-xs">
+            <span className="font-semibold text-amber-700 dark:text-amber-300">
+              {bn ? "এডিটিং:" : "Editing:"}
+            </span>{" "}
+            <span className="font-bold">{editingQuote.customerName}</span>
+            {editingQuote.customerPhone && (
+              <span className="text-muted-foreground font-mono ml-2">
+                {editingQuote.customerPhone}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={clearEditing}
+            className="grid h-6 w-6 place-items-center rounded text-amber-700 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-900/40 transition"
+            aria-label="Close"
+          >
+            <XIcon className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Step 1 — Job */}
       <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
@@ -430,16 +579,61 @@ export default function Job() {
             </button>
           </div>
         ) : (
-          <CostPanel
-            cost={cost}
-            markupPct={markupPct}
-            onMarkupChange={setMarkupPct}
-            paperLabel={paperLabel}
-            variantLabel={variantLabel}
-            bn={bn}
-          />
+          <div className="space-y-3">
+            <CostPanel
+              cost={cost}
+              markupPct={markupPct}
+              onMarkupChange={setMarkupPct}
+              paperLabel={paperLabel}
+              variantLabel={variantLabel}
+              bn={bn}
+            />
+            {cost && (
+              <div className="flex justify-end gap-2">
+                {editingQuote && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSaveAsNew({
+                        customerName: editingQuote.customerName + (bn ? " (কপি)" : " (copy)"),
+                        customerPhone: editingQuote.customerPhone,
+                        notes: editingQuote.notes,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {bn ? "নতুন হিসেবে সেভ" : "Save as new"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSaveDialogOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {editingQuote
+                    ? bn ? "আপডেট" : "Update Quote"
+                    : bn ? "কোটেশন সেভ" : "Save Quote"}
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </section>
+
+      <SaveQuoteDialog
+        open={saveDialogOpen}
+        onOpenChange={setSaveDialogOpen}
+        bn={bn}
+        isUpdate={!!editingQuote}
+        initial={editingQuote ? {
+          customerName: editingQuote.customerName,
+          customerPhone: editingQuote.customerPhone,
+          notes: editingQuote.notes,
+        } : undefined}
+        onSubmit={handleSaveQuote}
+      />
     </div>
   );
 }
