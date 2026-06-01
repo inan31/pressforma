@@ -36,10 +36,21 @@ export function usePresets() {
   useEffect(() => {
     try {
       localStorage.setItem(KEY_PRESETS, JSON.stringify(presets));
+      window.dispatchEvent(new CustomEvent("pf:settings-changed"));
     } catch {
       // ignore quota errors
     }
   }, [presets]);
+
+  useEffect(() => {
+    const refresh = () => setPresets(loadJSON(KEY_PRESETS, DEFAULT_PRESETS));
+    window.addEventListener("pf:settings-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("pf:settings-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const upsert = useCallback((p: Preset) => {
     setPresets((prev) => {
