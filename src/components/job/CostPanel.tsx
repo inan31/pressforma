@@ -217,7 +217,7 @@ export default function CostPanel({
       </div>
 
       {/* Grand total + actions */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t-2 border-dashed border-primary/30">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t border-border/60">
         <div>
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
             {bn ? "চূড়ান্ত মূল্য" : "Grand Total"}
