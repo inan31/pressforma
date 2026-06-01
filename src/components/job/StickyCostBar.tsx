@@ -43,7 +43,7 @@ export default function StickyCostBar({ grandTotal, targetRef, onDownloadPdf, bn
         paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
       }}
     >
-      <div className="flex items-center gap-2 rounded-xl border-2 border-primary/40 bg-background shadow-lg px-3 py-2">
+      <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-card/95 backdrop-blur shadow-lg px-3 py-2">
         <div className="flex-1 min-w-0">
           <div className="text-[9px] uppercase tracking-wider text-muted-foreground leading-none">
             {bn ? "চূড়ান্ত মূল্য" : "Grand Total"}
@@ -67,7 +67,7 @@ export default function StickyCostBar({ grandTotal, targetRef, onDownloadPdf, bn
           <button
             type="button"
             onClick={onDownloadPdf}
-            className="grid place-items-center rounded-lg border-2 border-primary/40 bg-background text-primary min-h-11 min-w-11 active:scale-95 transition"
+            className="grid place-items-center rounded-lg border border-primary/30 bg-background text-primary min-h-11 min-w-11 active:scale-95 transition"
             aria-label={bn ? "PDF ডাউনলোড" : "Download PDF"}
           >
             <FileDown className="h-4 w-4" />

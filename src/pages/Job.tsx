@@ -435,28 +435,24 @@ export default function Job() {
   }, [editingQuote, cost]);
 
   return (
-    <main className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4 pb-24 md:pb-6">
-      {/* Top bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Layers className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <h1 className="font-display text-lg font-bold leading-none">
-              {bn ? "জব / লেআউট" : "Job / Layout"}
-            </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              {bn
-                ? "আগে লেআউট সাজান, পরে মূল্য হিসাব করুন।"
-                : "Plan the layout first, calculate price later."}
-            </p>
-          </div>
+    <main className="min-h-[calc(100dvh-4rem)] bg-gradient-to-b from-primary/[0.04] via-background to-background pb-24 md:pb-6">
+     <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
+      {/* Title bar — Press Tray style */}
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 pb-1">
+        <div>
+          <h1 className="font-display text-lg md:text-xl font-bold tracking-tight">
+            {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
+          </h1>
+          <p className="text-[11px] md:text-xs text-muted-foreground mt-0.5">
+            {bn
+              ? "জব দিন → কাগজ ছাড়ুন → হিসাব পান"
+              : "Add job → pick paper → get the cost"}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             to="/quotes"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background/60 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
           >
             <FolderOpen className="h-3.5 w-3.5" />
             {bn ? "সেভড কোটেশন" : "Saved Quotes"}
@@ -467,7 +463,7 @@ export default function Job() {
 
       {/* Editing banner */}
       {editingQuote && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border-2 border-amber-400/50 bg-amber-50 dark:bg-amber-950/30 px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2">
           <div className="text-xs">
             <span className="font-semibold text-amber-700 dark:text-amber-300">
               {bn ? "এডিটিং:" : "Editing:"}
@@ -490,7 +486,7 @@ export default function Job() {
       )}
 
       {/* Step 1 — Job */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-3">
         <StepHeader n={1} title={bn ? "জব" : "Job"} />
         {mode === "single" ? (
           <SingleJobForm
@@ -512,7 +508,7 @@ export default function Job() {
       </section>
 
       {/* Step 2 — Paper / sheet */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
+      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-3">
         <StepHeader n={2} title={bn ? "কাগজ ও শীট সাইজ" : "Paper & sheet"} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {mode === "multi" && (
@@ -616,7 +612,7 @@ export default function Job() {
       <AdvancedDrawer value={advanced} onChange={setAdvanced} bn={bn} />
 
       {/* Step 3 — Layout */}
-      <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-4">
+      <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm p-3 md:p-4 shadow-sm space-y-4">
         <StepHeader n={3} title={bn ? "লেআউট" : "Layout"} />
         {!result || !sheet || engineJobs.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
@@ -808,6 +804,7 @@ export default function Job() {
       />
 
       <KeyboardHintBar bn={bn} />
+     </div>
     </main>
   );
 }
@@ -815,10 +812,10 @@ export default function Job() {
 function StepHeader({ n, title }: { n: number; title: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground text-[11px] font-bold">
+      <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-primary text-[10px] font-bold">
         {n}
       </span>
-      <h2 className={cn("text-sm font-semibold")}>{title}</h2>
+      <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
     </div>
   );
 }

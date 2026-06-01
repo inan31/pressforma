@@ -95,7 +95,7 @@ export default function CostPanel({
   };
 
   return (
-    <section className="rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <section className="rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm shadow-sm p-4 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -217,7 +217,7 @@ export default function CostPanel({
       </div>
 
       {/* Grand total + actions */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t-2 border-dashed border-primary/30">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t border-border/60">
         <div>
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
             {bn ? "চূড়ান্ত মূল্য" : "Grand Total"}

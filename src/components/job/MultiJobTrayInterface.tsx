@@ -198,7 +198,7 @@ export default function MultiJobTrayInterface({
               onDragEnd={() => {
                 dragPresetRef.current = null;
               }}
-              className="group relative flex items-center gap-2 rounded-lg border-2 border-border bg-surface p-2 hover:border-primary hover:bg-primary/5 transition cursor-grab active:cursor-grabbing"
+              className="group relative flex items-center gap-2 rounded-lg border border-border/60 bg-card p-2 hover:border-primary/60 hover:bg-primary/5 transition cursor-grab active:cursor-grabbing"
               style={{ borderLeftColor: p.color, borderLeftWidth: 4 }}
             >
               <button
@@ -238,7 +238,7 @@ export default function MultiJobTrayInterface({
               setEditingPreset(null);
               setPresetDialogOpen(true);
             }}
-            className="rounded-lg border-2 border-dashed border-border bg-surface p-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1"
+            className="rounded-lg border border-dashed border-border/70 bg-card/60 p-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1"
           >
             <Plus className="h-3.5 w-3.5" />
             {bn ? "নতুন পণ্য" : "New product"}
@@ -249,7 +249,7 @@ export default function MultiJobTrayInterface({
             <button
               type="button"
               onClick={() => setCustomOpen(true)}
-              className="rounded-lg border-2 border-dashed border-border bg-surface p-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1"
+              className="rounded-lg border border-dashed border-border/70 bg-card/60 p-2 text-xs font-medium text-muted-foreground hover:border-primary hover:text-primary transition flex items-center justify-center gap-1"
             >
               <Plus className="h-3.5 w-3.5" />
               {bn ? "একবারের জন্য কাস্টম" : "One-off custom"}
@@ -334,7 +334,7 @@ export default function MultiJobTrayInterface({
             }
           }}
           className={cn(
-            "rounded-xl border-2 border-dashed transition bg-surface/40",
+            "rounded-xl border border-dashed transition bg-card/40",
             dragOver ? "border-primary bg-primary/10" : "border-border",
             jobs.length === 0 && "min-h-[160px] flex items-center justify-center",
           )}
@@ -424,7 +424,7 @@ export default function MultiJobTrayInterface({
 
         {/* "আরো ভরতে পারেন" — fill empty slots */}
         {fills.length > 0 && (
-          <div className="rounded-xl border-2 border-accent/40 bg-accent/5 p-3 space-y-2">
+          <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 space-y-2">
             <h3 className="text-[11px] font-semibold text-accent uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5" />
               {bn ? "আরো ভরতে পারেন" : "You can also fit"}
