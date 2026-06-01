@@ -179,6 +179,13 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
           ))}
         </select>
       </div>
+
+      {/* Stage 8 — Finishing picker */}
+      <FinishingPicker
+        value={value.finishings ?? []}
+        onChange={(next) => onChange({ ...value, finishings: next })}
+        bn={bn}
+      />
     </div>
   );
 }
