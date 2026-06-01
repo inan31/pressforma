@@ -681,7 +681,14 @@ export default function Job() {
         } : undefined}
         onSubmit={handleSaveQuote}
       />
-    </div>
+
+      <StickyCostBar
+        grandTotal={cost?.totals.grandTotal ?? null}
+        targetRef={costRef}
+        onDownloadPdf={cost ? handleDownloadPdf : undefined}
+        bn={bn}
+      />
+    </main>
   );
 }
 
