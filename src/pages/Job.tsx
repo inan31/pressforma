@@ -136,8 +136,24 @@ export default function Job() {
     setSelectedVariantId(q.variantId);
     setMarkupPct(q.markupPct);
     setLayoutFinal(true);
+    setCostRevealed(true);
     toast.success(bn ? `${q.customerName} এর কোটেশন লোড হয়েছে` : `Loaded quote for ${q.customerName}`);
   }, [editingQuoteId, bn, setSearchParams]);
+
+  // Auto-trigger PDF when ?autopdf=1
+  const autoPdfRef = useRef(false);
+  useEffect(() => {
+    if (autoPdfRef.current) return;
+    if (searchParams.get("autopdf") !== "1") return;
+    if (!editingQuote || !cost) return;
+    autoPdfRef.current = true;
+    handleDownloadPdf().finally(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete("autopdf");
+      setSearchParams(next, { replace: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingQuote, cost]);
 
   // ── persist
   useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
