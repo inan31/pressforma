@@ -51,6 +51,7 @@ const App = () => (
               <Route path="/plan" element={<Plan />} />
               {/* Stage 2+3: unified /job hub. /tray and /combo redirect here. */}
               <Route path="/job" element={<Job />} />
+              <Route path="/quotes" element={<Quotes />} />
               <Route path="/tray" element={<Navigate to="/job" replace />} />
               <Route path="/combo" element={<Navigate to="/job" replace />} />
               <Route path="/calculator" element={<Calculator />} />
