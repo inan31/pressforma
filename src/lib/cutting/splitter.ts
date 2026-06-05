@@ -150,8 +150,8 @@ const MIN_PIECE_IN = 3; // anything smaller is considered not useful
  * pieces ≥ MIN_PIECE_IN on both axes. Sorted by piece count ascending.
  */
 export function enumerateAuto(sheetW: number, sheetH: number): CutPlan[] {
-  const halvings = enumerateHalvings(sheetW, sheetH, 4);
-  const gridCounts = [3, 5, 6, 9, 12];
+  const halvings = enumerateHalvings(sheetW, sheetH, 5);
+  const gridCounts = [3, 5, 6, 9, 12, 16, 20, 24, 32];
   const grids = gridCounts.flatMap((n) => enumerateGrids(sheetW, sheetH, n));
 
   const all = [...halvings, ...grids].filter(
