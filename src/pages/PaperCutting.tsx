@@ -16,10 +16,13 @@ type Mode = "auto" | "halving" | "grid" | "custom";
 
 const QUICK_SHEETS: Array<{ label: string; w: number; h: number }> = [
   { label: "23 × 36 (DD)", w: 23, h: 36 },
-  { label: "22 × 28", w: 22, h: 28 },
+  { label: "25 × 37", w: 25, h: 37 },
+  { label: "25 × 35.5", w: 25, h: 35.5 },
+  { label: "22 × 28 (Art)", w: 22, h: 28 },
   { label: "20 × 30 (DC)", w: 20, h: 30 },
   { label: "18 × 23 (Demai)", w: 18, h: 23 },
-  { label: "25 × 35.5", w: 25, h: 35.5 },
+  { label: "31.5 × 41.5 (Duplex)", w: 31.5, h: 41.5 },
+  { label: "44 × 28 (Swedish)", w: 44, h: 28 },
 ];
 
 const inputCls =
