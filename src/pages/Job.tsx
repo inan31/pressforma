@@ -309,9 +309,14 @@ export default function Job() {
     );
   }, [fillResult, GRIPPER_IN]);
 
+  const hasAnyEmptySlot = useMemo(
+    () => remainingSlotsBySheet.some((slots) => slots.length > 0),
+    [remainingSlotsBySheet],
+  );
+
   const fills: FillSuggestion[] = useMemo(() => {
-    if (!fillResult || fillResult.unfitted.length > 0) return [];
-    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
+    if (!fillResult) return [];
+    if (!hasAnyEmptySlot) return [];
     return presets
       .map((p) => {
         const probe: ComboJob = {
