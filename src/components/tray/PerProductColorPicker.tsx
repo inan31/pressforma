@@ -6,7 +6,14 @@ import * as React from "react";
 import { Palette, Sparkles } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Colors, Sides } from "@/lib/brain/scenarios";
-import type { Finishing } from "@/lib/plan/types";
+
+// Inlined from former @/lib/plan/types (deleted in Stage 4). Local-only.
+export type Finishing = {
+  lamination?: "none" | "matte" | "gloss";
+  spotUV?: boolean;
+  foil?: boolean;
+  binding?: "none" | "perfect" | "saddle" | "hardcover";
+};
 import { cn } from "@/lib/utils";
 
 const COLOR_OPTIONS: { value: Colors; label: string }[] = [
