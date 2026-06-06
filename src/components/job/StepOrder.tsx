@@ -166,11 +166,9 @@ export default function StepOrder({
           onCustomChange={onCustomChange}
           selectedStock={selectedStock}
           bn={bn}
+          advancedSlot={<AdvancedDrawer value={advanced} onChange={onAdvancedChange} bn={bn} />}
         />
       </div>
-
-      {/* ── Advanced settings (Stage 8) ─────────────────────────── */}
-      <AdvancedDrawer value={advanced} onChange={onAdvancedChange} bn={bn} />
     </div>
   );
 }
