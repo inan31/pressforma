@@ -263,6 +263,6 @@ export default function InlinePaperPicker({
           )}
         </div>
       </div>
-
+    </div>
   );
 }
