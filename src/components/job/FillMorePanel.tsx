@@ -10,6 +10,8 @@ export interface FillSuggestion {
   maxFits: number;
   maxPerSheet: number;
   sheetsUsed: number;
+  /** Extra sheets the solver would actually add if this preset is clicked. 0 = fits in existing sheets. */
+  addsSheets: number;
 }
 
 interface Props {
