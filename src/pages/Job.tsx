@@ -267,17 +267,23 @@ export default function Job() {
   };
 
   // Stage 5 — clear stale machineOverride when the sheet no longer fits.
+  // Stage 6 — debounce the revert toast so rapid paper cycling doesn't spam.
+  const lastRevertToastRef = useRef<number>(0);
   useEffect(() => {
     if (!machineOverride) return;
     const m = settings.machines.find((x) => x.id === machineOverride);
     if (!m) { setMachineOverride(undefined); return; }
     if (!machineFitsSheet(m, sheet)) {
       setMachineOverride(undefined);
-      toast.info(
-        bn
-          ? "মেশিন অটো‑পিকে ফিরিয়ে আনা হয়েছে (শীট সাইজ পাল্টেছে)"
-          : "Reverted to auto-picked machine (sheet size changed)",
-      );
+      const now = Date.now();
+      if (now - lastRevertToastRef.current > 1000) {
+        lastRevertToastRef.current = now;
+        toast.info(
+          bn
+            ? "মেশিন অটো‑পিকে ফিরিয়ে আনা হয়েছে (শীট সাইজ পাল্টেছে)"
+            : "Reverted to auto-picked machine (sheet size changed)",
+        );
+      }
     }
   }, [sheet?.id, sheet?.w, sheet?.h, machineOverride, settings.machines, bn]);
 
@@ -288,6 +294,13 @@ export default function Job() {
     }
     return autoMachine;
   }, [machineOverride, autoMachine, settings.machines, sheet]);
+
+  // Stage 6 — picking the auto-machine explicitly clears the override so
+  // the "Picked" badge doesn't pin onto what is already the auto choice.
+  const handleSelectMachine = (id: Machine["id"]) => {
+    if (autoMachine && autoMachine.id === id) setMachineOverride(undefined);
+    else setMachineOverride(id);
+  };
 
   // ── cost (v2)
   const cost = useMemo(() => {
