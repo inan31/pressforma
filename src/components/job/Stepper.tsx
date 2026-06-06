@@ -40,6 +40,7 @@ export default function Stepper({ current, furthest, onJump, bn }: Props) {
             type="button"
             onClick={() => reachable && onJump(s.id)}
             disabled={!reachable}
+            title={!reachable ? (bn ? "আগে আগের ধাপ পূর্ণ করুন" : "Complete prior step first") : undefined}
             aria-current={active ? "step" : undefined}
             className={cn(
               "flex-1 min-w-0 group flex flex-col gap-1 rounded-md border px-1.5 py-1.5 md:px-2 md:py-2 text-left transition-all",

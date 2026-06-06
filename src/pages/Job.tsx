@@ -80,7 +80,10 @@ function loadDraft(): Partial<Draft> {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return {};
     return JSON.parse(raw);
-  } catch { return {}; }
+  } catch (e) {
+    console.warn("[Job] Failed to parse draft, ignoring.", e);
+    return {};
+  }
 }
 
 export default function Job() {
@@ -264,17 +267,23 @@ export default function Job() {
   };
 
   // Stage 5 — clear stale machineOverride when the sheet no longer fits.
+  // Stage 6 — debounce the revert toast so rapid paper cycling doesn't spam.
+  const lastRevertToastRef = useRef<number>(0);
   useEffect(() => {
     if (!machineOverride) return;
     const m = settings.machines.find((x) => x.id === machineOverride);
     if (!m) { setMachineOverride(undefined); return; }
     if (!machineFitsSheet(m, sheet)) {
       setMachineOverride(undefined);
-      toast.info(
-        bn
-          ? "মেশিন অটো‑পিকে ফিরিয়ে আনা হয়েছে (শীট সাইজ পাল্টেছে)"
-          : "Reverted to auto-picked machine (sheet size changed)",
-      );
+      const now = Date.now();
+      if (now - lastRevertToastRef.current > 1000) {
+        lastRevertToastRef.current = now;
+        toast.info(
+          bn
+            ? "মেশিন অটো‑পিকে ফিরিয়ে আনা হয়েছে (শীট সাইজ পাল্টেছে)"
+            : "Reverted to auto-picked machine (sheet size changed)",
+        );
+      }
     }
   }, [sheet?.id, sheet?.w, sheet?.h, machineOverride, settings.machines, bn]);
 
@@ -285,6 +294,13 @@ export default function Job() {
     }
     return autoMachine;
   }, [machineOverride, autoMachine, settings.machines, sheet]);
+
+  // Stage 6 — picking the auto-machine explicitly clears the override so
+  // the "Picked" badge doesn't pin onto what is already the auto choice.
+  const handleSelectMachine = (id: Machine["id"]) => {
+    if (autoMachine && autoMachine.id === id) setMachineOverride(undefined);
+    else setMachineOverride(id);
+  };
 
   // ── cost (v2)
   const cost = useMemo(() => {
@@ -579,7 +595,7 @@ export default function Job() {
               selectedMachineId={activeMachine?.id ?? "gto"}
               autoMachineId={autoMachine?.id ?? null}
               overrideId={machineOverride ?? null}
-              onSelectMachine={setMachineOverride}
+              onSelectMachine={handleSelectMachine}
               onClearOverride={() => setMachineOverride(undefined)}
               hasUsableJob={!!result}
               bn={bn}
@@ -618,18 +634,33 @@ export default function Job() {
             {bn ? "পিছনে" : "Back"}
           </button>
           {step < 4 ? (
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={!canAdvance[step]}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition",
-                !canAdvance[step] ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/90",
+            <div className="flex items-center gap-2">
+              {!canAdvance[step] && (
+                <span className="text-[10px] text-muted-foreground italic max-w-[200px] text-right leading-tight">
+                  {step === 1
+                    ? bn
+                      ? "জব ও কাগজ দিন"
+                      : "Enter job & paper"
+                    : step === 2
+                      ? bn ? "লেআউট তৈরি হয়নি" : "No layout yet"
+                      : step === 3
+                        ? bn ? "ফিট-করা মেশিন বাছুন" : "Pick a fitting machine"
+                        : ""}
+                </span>
               )}
-            >
-              {bn ? "পরবর্তী" : "Next"}
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={!canAdvance[step]}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition",
+                  !canAdvance[step] ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/90",
+                )}
+              >
+                {bn ? "পরবর্তী" : "Next"}
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           ) : <span />}
         </div>
 

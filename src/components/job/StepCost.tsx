@@ -36,7 +36,7 @@ export default function StepCost({
   bn,
 }: Props) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-20 md:pb-0">
       <div>
         <h2 className="text-sm font-bold leading-tight">
           {bn ? "কস্ট" : "Cost"}
@@ -48,11 +48,15 @@ export default function StepCost({
 
       {!hasUsableJob ? (
         <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center text-xs text-muted-foreground">
-          {bn ? "আগে জব ও লেআউট তৈরি করুন।" : "Add a job and layout first."}
+          {bn
+            ? "কস্ট দেখতে আগে অর্ডার, কাগজ ও লেআউট ঠিক করুন।"
+            : "Complete Order, Paper and Layout to see cost."}
         </div>
       ) : !cost ? (
         <div className="rounded-lg border border-amber-400/40 bg-amber-50/60 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-700 dark:text-amber-300">
-          {bn ? "মেশিন বাছাই বা সাইজ মেলালে কস্ট দেখাবে।" : "Pick a fitting machine to see cost."}
+          {bn
+            ? "কোনো মেশিন এই শীট নিতে পারছে না — Step 3-এ ফিরে অন্য মেশিন বা ছোট শীট বাছুন।"
+            : "No machine fits the current sheet — go back to Step 3 and pick another, or choose a smaller sheet."}
         </div>
       ) : (
         <div className="space-y-3">
