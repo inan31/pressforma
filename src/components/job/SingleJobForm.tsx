@@ -45,13 +45,13 @@ export default function SingleJobForm({ value, onChange, bn }: Props) {
     }
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
+    // Do NOT overwrite qty — user enters qty after picking the product.
     onChange({
       ...value,
       id: `${p.id}-${Date.now()}`,
-      name: bn ? p.nameBn : p.nameEn,
+      name: (p.nameBn || p.nameEn).trim(),
       pieceW: p.pieceW,
       pieceH: p.pieceH,
-      qty: p.defaultQty,
       color: p.color,
     });
   };
