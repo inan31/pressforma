@@ -168,6 +168,9 @@ export default function StepOrder({
           bn={bn}
         />
       </div>
+
+      {/* ── Advanced settings (Stage 8) ─────────────────────────── */}
+      <AdvancedDrawer value={advanced} onChange={onAdvancedChange} bn={bn} />
     </div>
   );
 }
