@@ -11,18 +11,12 @@ import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
 import Quotes from "@/pages/Quotes";
-import Calculator from "@/pages/Calculator";
-import Brain from "@/pages/Brain";
-import Plan from "@/pages/Plan";
 import Spine from "@/pages/Spine";
 import Forma from "@/pages/Forma";
-import Wastage from "@/pages/Wastage";
-import Cost from "@/pages/Cost";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import Settings from "@/pages/Settings";
 import PaperCutting from "@/pages/PaperCutting";
-import Advisor from "@/pages/Advisor";
 import NotFound from "@/pages/NotFound";
 import { runMigrationIfNeeded } from "@/lib/settings/migrate";
 import { installDebugHelpers } from "@/lib/settings/debug";
@@ -37,6 +31,9 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false, retry: 0 } },
 });
 
+// Stage 4: legacy URLs now redirect to /job so old bookmarks never 404.
+const LEGACY_REDIRECTS = ["/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
   <ThemeProvider>
@@ -50,24 +47,17 @@ const App = () => (
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
-              <Route path="/plan" element={<Plan />} />
-              {/* Stage 2+3: unified /job hub. /tray and /combo redirect here. */}
               <Route path="/job" element={<Job />} />
-              <Route path="/quotes" element={<Quotes />} />
-              <Route path="/tray" element={<Navigate to="/job" replace />} />
-              <Route path="/combo" element={<Navigate to="/job" replace />} />
-              <Route path="/calculator" element={<Calculator />} />
-
-              <Route path="/brain" element={<Brain />} />
+              <Route path="/cutting" element={<PaperCutting />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
-              <Route path="/wastage" element={<Wastage />} />
-              <Route path="/cost" element={<Cost />} />
               <Route path="/quotation" element={<Quotation />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/cutting" element={<PaperCutting />} />
-              <Route path="/advisor" element={<Advisor />} />
+              <Route path="/quotes" element={<Quotes />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/about" element={<About />} />
+              {LEGACY_REDIRECTS.map((p) => (
+                <Route key={p} path={p} element={<Navigate to="/job" replace />} />
+              ))}
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

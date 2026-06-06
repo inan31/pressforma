@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  Home, Calculator as CalcIcon, Info, Languages, Scissors,
-  BookOpen, Grid3x3, Layers, Sparkles, Wallet, FileText, MoreHorizontal,
-  Sun, Moon, Brain as BrainIcon, Inbox, Settings as SettingsIcon,
+  Home, Info, Languages, Scissors,
+  BookOpen, Grid3x3, FileText, MoreHorizontal,
+  Sun, Moon, Settings as SettingsIcon, Inbox, Receipt,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -45,12 +45,12 @@ function Header() {
   const bn = lang === "bn";
   const nav = [
     { to: "/", label: t("nav.home") },
-    { to: "/advisor", label: bn ? "স্মার্ট অ্যাডভাইজার" : "Smart Advisor", badge: "NEW", primary: true },
-    { to: "/plan", label: bn ? "প্ল্যানার" : "Planner" },
+    { to: "/job", label: bn ? "জব" : "Job", primary: true },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
-    { to: "/job", label: bn ? "জব / লেআউট" : "Job / Layout" },
-    { to: "/brain", label: bn ? "ব্রেইন" : "Brain" },
-    { to: "/calculator", label: t("nav.calculator") },
+    { to: "/spine", label: t("nav.spine") },
+    { to: "/forma", label: t("nav.forma") },
+    { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
+    { to: "/quotes", label: bn ? "সেভড" : "Saved" },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -72,25 +72,20 @@ function Header() {
               end={n.to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition inline-flex items-center gap-1",
+                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition",
                   n.primary && !isActive && "text-primary bg-primary/5 ring-1 ring-primary/30 hover:bg-primary/10",
                   isActive ? "text-primary bg-primary/10" : !n.primary && "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )
               }
             >
               {n.label}
-              {n.badge && (
-                <span className="rounded-full bg-warning/20 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-warning">
-                  {n.badge}
-                </span>
-              )}
             </NavLink>
           ))}
         </nav>
         <div className="flex items-center gap-2">
           <NavLink
             to="/settings"
-            title="Universal Settings — সব দাম, কাগজ, মেশিন, প্লেট, প্রোডাক্ট এক জায়গায়"
+            title={bn ? "সেটিংস — কাগজ, বোর্ড, মেশিন, রেট" : "Settings — papers, boards, machines, rates"}
             className={({ isActive }) =>
               cn(
                 "inline-flex items-center justify-center rounded-md border h-[30px] w-[30px] transition",
@@ -116,13 +111,11 @@ function MoreDrawer() {
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const items = [
-    { to: "/job", label: bn ? "জব / লেআউট" : "Job / Layout", icon: Inbox },
-    { to: "/brain", label: bn ? "ব্রেইন" : "Brain", icon: BrainIcon },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
-    { to: "/wastage", label: t("nav.wastage"), icon: Sparkles },
-    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: Layers },
+    { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
+    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: SettingsIcon },
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
   return (
@@ -168,8 +161,8 @@ function MobileNav() {
   const bn = lang === "bn";
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
-    { to: "/advisor", label: bn ? "অ্যাডভাইজার" : "Advisor", icon: Sparkles, primary: true },
-    { to: "/plan", label: bn ? "প্ল্যান" : "Plan", icon: BrainIcon },
+    { to: "/job", label: bn ? "জব" : "Job", icon: Inbox, primary: true },
+    { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];
   return (

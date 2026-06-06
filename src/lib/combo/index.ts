@@ -3,11 +3,13 @@
 
 import { nestJobsGuillotine, type Strip } from "./guillotine";
 import type { NestJob, Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
-import { buildCutSequence, type CutSequence } from "./cutSequence";
 import { getPaperPrice } from "@/lib/brain/rates";
 
+// Stage 4: cutSequence module removed. Stub kept so legacy ComboResult shape
+// (cutSequence: { lines: [] }) still resolves for any old consumers.
+export type CutLine = { x1: number; y1: number; x2: number; y2: number; kind?: string };
+export type CutSequence = { lines: CutLine[] };
 export type { Stock, Grain, Placement, SheetResult, NestResult } from "./nesting";
-export type { CutLine, CutSequence } from "./cutSequence";
 export type { Strip, StripCol } from "./guillotine";
 
 export type ComboJob = {
@@ -161,7 +163,7 @@ export function calcCombo(input: ComboInput, rates?: any, paperKey?: string): Co
   const warnings: string[] = [];
   for (const u of r.unfitted) warnings.push(`${u.jobName}: ${u.reason}`);
 
-  const cutSeq = buildCutSequence(r.strips, r.chosenStock.w, r.chosenStock.h, input.gripper);
+  const cutSeq: CutSequence = { lines: [] };
 
   return {
     perJob,
