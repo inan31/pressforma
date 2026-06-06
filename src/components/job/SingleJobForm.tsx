@@ -1,12 +1,12 @@
 // SingleJobForm — minimal form for one job in "একক জব" mode.
 // Output shape matches CJob from JobInputList so the same engine + SVG works.
+// Stage 2: legacy paper <select> removed — paper is now picked via the
+// inline picker in StepOrder. paperKey/onPaperChange props removed.
 
 import * as React from "react";
 import { Minus, Plus } from "lucide-react";
 import { PRESETS } from "@/lib/combo/presets";
 import { JOB_COLORS, type ComboJob } from "@/lib/combo";
-import type { PaperKey } from "@/lib/brain/rates";
-import { PAPER_LABEL } from "@/lib/brain/rates";
 import type { PerProductMeta } from "@/components/tray/PerProductColorPicker";
 import FinishingPicker from "@/components/job/FinishingPicker";
 import type { FinishingType } from "@/lib/job/finishing";
@@ -18,8 +18,6 @@ export type SingleJob = ComboJob & { meta: PerProductMeta; finishings?: Finishin
 interface Props {
   value: SingleJob;
   onChange: (next: SingleJob) => void;
-  paperKey: PaperKey;
-  onPaperChange: (k: PaperKey) => void;
   bn: boolean;
 }
 
@@ -29,7 +27,8 @@ const COLOR_OPTS: { id: PerProductMeta["colors"]; label: string }[] = [
   { id: "4/4", label: "4/4" },
 ];
 
-export default function SingleJobForm({ value, onChange, paperKey, onPaperChange, bn }: Props) {
+export default function SingleJobForm({ value, onChange, bn }: Props) {
+
   const presetId = value.id.split("-")[0];
 
   const applyPreset = (id: string) => {
@@ -171,23 +170,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
       </div>
 
 
-      {/* Paper picker */}
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-          {bn ? "কাগজ" : "Paper"}
-        </p>
-        <select
-          value={paperKey}
-          onChange={(e) => onPaperChange(e.target.value as PaperKey)}
-          className={cn(fieldCls, "w-full md:w-72")}
-        >
-          {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
-            <option key={k} value={k}>
-              {bn ? PAPER_LABEL[k].bn : PAPER_LABEL[k].en}
-            </option>
-          ))}
-        </select>
-      </div>
+
 
       {/* Stage 8 — Finishing picker */}
       <FinishingPicker
