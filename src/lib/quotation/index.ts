@@ -1,4 +1,5 @@
 // Quotation data model + PDF generator (jsPDF, no autotable dep).
+// Stage 5 — Sun Printing & Packaging branding + polished template.
 import jsPDF from "jspdf";
 import { formatBDT } from "@/lib/cost";
 
@@ -32,10 +33,59 @@ export type QuotationData = {
   logoDataUrl?: string;
 };
 
+// ── Branding defaults ────────────────────────────────────────────────────────
+export const BRAND_NAME = "Sun Printing & Packaging";
+export const BRAND_PHONE = "+8801349241386";
+export const BRAND_ADDRESS = "Mirpur Road, Dhaka";
+
+export const DEFAULT_FROM: QuotationData["from"] = {
+  name: BRAND_NAME,
+  phone: BRAND_PHONE,
+  email: "",
+  address: BRAND_ADDRESS,
+};
+
+export const DEFAULT_NOTES =
+  "৫০% অগ্রিম প্রয়োজন। আর্টওয়ার্ক approval-এর পর ৫ কর্মদিবসে ডেলিভারি।\n50% advance required. Delivery within 5 working days from artwork approval.";
+
+const COUNTER_KEY = "pf.quotation.counter";
+
 export function newQuotationNumber(): string {
   const d = new Date();
   const pad = (n: number) => n.toString().padStart(2, "0");
-  return `PF-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  const day = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  let seq = 1;
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem(COUNTER_KEY);
+      const cur = raw ? (JSON.parse(raw) as { day: string; seq: number }) : null;
+      seq = cur && cur.day === day ? cur.seq + 1 : 1;
+      localStorage.setItem(COUNTER_KEY, JSON.stringify({ day, seq }));
+    } catch {
+      seq = Math.floor(Math.random() * 900) + 100;
+    }
+  }
+  return `SPP-${day}-${seq.toString().padStart(3, "0")}`;
+}
+
+export function defaultQuotationData(): QuotationData {
+  return {
+    number: newQuotationNumber(),
+    date: new Date().toISOString(),
+    validityDays: 7,
+    client: { name: "", company: "", phone: "", email: "", address: "" },
+    from: { ...DEFAULT_FROM },
+    lines: [
+      {
+        id: crypto.randomUUID(),
+        description: "Visiting Card — 4/0 Art Card 300gsm",
+        qty: 1000,
+        unitPrice: 2.5,
+      },
+    ],
+    vatPct: 7.5,
+    notes: DEFAULT_NOTES,
+  };
 }
 
 export function quotationTotals(q: QuotationData) {
@@ -45,60 +95,104 @@ export function quotationTotals(q: QuotationData) {
   return { subtotal, vat, grand };
 }
 
+// ── PDF ─────────────────────────────────────────────────────────────────────
+// Primary brand color: hsl(259, 94%, 51%) ≈ rgb(107, 36, 247)
+const BRAND_RGB: [number, number, number] = [107, 36, 247];
+const stripTk = (s: string) => s.replace(/^Tk\s*/, "");
+
 export function buildQuotationPDF(q: QuotationData): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 40;
 
-  // Header: logo + title
+  // Top color bar
+  doc.setFillColor(...BRAND_RGB);
+  doc.rect(0, 0, pageW, 6, "F");
+
+  // ── Header ────────────────────────────────────────────────────────────────
+  let headerTop = 30;
   if (q.logoDataUrl) {
     try {
-      doc.addImage(q.logoDataUrl, "PNG", margin, 36, 64, 64);
-    } catch { /* ignore */ }
+      doc.addImage(q.logoDataUrl, "PNG", margin, headerTop, 52, 52);
+    } catch {
+      /* ignore */
+    }
   }
-  doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor(20, 20, 30);
-  doc.text("QUOTATION", pageW - margin, 60, { align: "right" });
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(120, 120, 130);
-  doc.text(`No: ${q.number}`, pageW - margin, 76, { align: "right" });
-  doc.text(`Date: ${new Date(q.date).toLocaleDateString()}`, pageW - margin, 90, { align: "right" });
-  doc.text(`Valid: ${q.validityDays} days`, pageW - margin, 104, { align: "right" });
+  const brandX = q.logoDataUrl ? margin + 64 : margin;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.setTextColor(...BRAND_RGB);
+  doc.text(q.from.name || BRAND_NAME, brandX, headerTop + 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(90, 90, 110);
+  doc.text(q.from.address || BRAND_ADDRESS, brandX, headerTop + 32);
+  doc.text(q.from.phone || BRAND_PHONE, brandX, headerTop + 44);
+  if (q.from.email) doc.text(q.from.email, brandX, headerTop + 56);
 
-  doc.setDrawColor(220, 220, 225); doc.line(margin, 120, pageW - margin, 120);
+  // Right side: QUOTATION block
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.setTextColor(30, 30, 40);
+  doc.text("QUOTATION", pageW - margin, headerTop + 18, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(110, 110, 125);
+  doc.text(`No: ${q.number}`, pageW - margin, headerTop + 34, { align: "right" });
+  doc.text(
+    `Date: ${new Date(q.date).toLocaleDateString("en-GB")}`,
+    pageW - margin,
+    headerTop + 46,
+    { align: "right" },
+  );
+  doc.text(`Valid: ${q.validityDays} days`, pageW - margin, headerTop + 58, {
+    align: "right",
+  });
 
-  // From / To blocks
-  let y = 140;
-  const colW = (pageW - margin * 2 - 30) / 2;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(100, 100, 120);
-  doc.text("FROM", margin, y);
-  doc.text("TO", margin + colW + 30, y);
+  doc.setDrawColor(225, 225, 232);
+  doc.line(margin, headerTop + 78, pageW - margin, headerTop + 78);
+
+  // ── Bill To ───────────────────────────────────────────────────────────────
+  let y = headerTop + 100;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(...BRAND_RGB);
+  doc.text("BILL TO", margin, y);
   y += 14;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20, 20, 30);
-  doc.text(q.from.name || "", margin, y);
-  doc.text(q.client.company || q.client.name || "", margin + colW + 30, y);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(20, 20, 30);
+  doc.text(q.client.company || q.client.name || "—", margin, y);
   y += 14;
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(60, 60, 80);
-  const fromLines = [q.from.address, q.from.phone, q.from.email].filter(Boolean);
-  const toLines = [q.client.name && q.client.company ? `Attn: ${q.client.name}` : "", q.client.address, q.client.phone, q.client.email].filter(Boolean);
-  const maxLines = Math.max(fromLines.length, toLines.length);
-  for (let i = 0; i < maxLines; i++) {
-    if (fromLines[i]) doc.text(fromLines[i], margin, y + i * 12);
-    if (toLines[i]) doc.text(toLines[i], margin + colW + 30, y + i * 12);
-  }
-  y += maxLines * 12 + 20;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(70, 70, 90);
+  const toLines = [
+    q.client.name && q.client.company ? `Attn: ${q.client.name}` : "",
+    q.client.address,
+    q.client.phone,
+    q.client.email,
+  ].filter(Boolean);
+  toLines.forEach((ln) => {
+    doc.text(ln, margin, y);
+    y += 12;
+  });
+  y += 12;
 
-  // Table
-  doc.setDrawColor(220, 220, 225);
-  doc.setFillColor(245, 245, 250);
-  doc.rect(margin, y, pageW - margin * 2, 22, "F");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(60, 60, 80);
+  // ── Table header ──────────────────────────────────────────────────────────
   const colX = {
     no: margin + 8,
     desc: margin + 36,
-    qty: pageW - margin - 220,
+    qty: pageW - margin - 230,
     rate: pageW - margin - 130,
     amt: pageW - margin - 8,
   };
+  doc.setFillColor(...BRAND_RGB);
+  doc.rect(margin, y, pageW - margin * 2, 22, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
   doc.text("#", colX.no, y + 15);
   doc.text("DESCRIPTION", colX.desc, y + 15);
   doc.text("QTY", colX.qty, y + 15, { align: "right" });
@@ -106,35 +200,46 @@ export function buildQuotationPDF(q: QuotationData): jsPDF {
   doc.text("AMOUNT", colX.amt, y + 15, { align: "right" });
   y += 22;
 
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(30, 30, 40);
+  // ── Table rows ────────────────────────────────────────────────────────────
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(30, 30, 40);
   q.lines.forEach((line, idx) => {
-    if (y > pageH - 200) {
-      doc.addPage(); y = 60;
+    const descLines = doc.splitTextToSize(
+      line.description || "—",
+      colX.qty - colX.desc - 10,
+    ) as string[];
+    const rowH = Math.max(22, descLines.length * 12 + 10);
+    if (y + rowH > pageH - 200) {
+      doc.addPage();
+      y = 60;
     }
-    const lineH = 22;
     if (idx % 2 === 1) {
-      doc.setFillColor(250, 250, 252);
-      doc.rect(margin, y, pageW - margin * 2, lineH, "F");
+      doc.setFillColor(248, 248, 252);
+      doc.rect(margin, y, pageW - margin * 2, rowH, "F");
     }
     const amt = line.qty * line.unitPrice;
     doc.text(`${idx + 1}`, colX.no, y + 14);
-    // wrap description
-    const descLines = doc.splitTextToSize(line.description || "—", colX.qty - colX.desc - 10) as string[];
-    doc.text(descLines[0] ?? "", colX.desc, y + 14);
+    descLines.forEach((ln, i) => doc.text(ln, colX.desc, y + 14 + i * 12));
     doc.text(`${line.qty}`, colX.qty, y + 14, { align: "right" });
-    doc.text(formatBDT(line.unitPrice).replace("Tk ", ""), colX.rate, y + 14, { align: "right" });
-    doc.text(formatBDT(amt).replace("Tk ", ""), colX.amt, y + 14, { align: "right" });
-    y += lineH;
+    doc.text(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 14, {
+      align: "right",
+    });
+    doc.text(stripTk(formatBDT(amt)), colX.amt, y + 14, { align: "right" });
+    y += rowH;
   });
 
-  doc.setDrawColor(220, 220, 225); doc.line(margin, y, pageW - margin, y);
-  y += 16;
+  doc.setDrawColor(225, 225, 232);
+  doc.line(margin, y, pageW - margin, y);
+  y += 18;
 
-  // Totals
+  // ── Totals ────────────────────────────────────────────────────────────────
   const { subtotal, vat, grand } = quotationTotals(q);
   const totalsX = pageW - margin - 8;
-  const labelX = pageW - margin - 160;
-  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(60, 60, 80);
+  const labelX = pageW - margin - 180;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(70, 70, 90);
   doc.text("Subtotal", labelX, y);
   doc.text(formatBDT(subtotal), totalsX, y, { align: "right" });
   y += 16;
@@ -143,37 +248,71 @@ export function buildQuotationPDF(q: QuotationData): jsPDF {
     doc.text(formatBDT(vat), totalsX, y, { align: "right" });
     y += 16;
   }
-  doc.setDrawColor(40, 40, 50); doc.line(labelX, y, pageW - margin, y);
-  y += 16;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(20, 20, 30);
-  doc.text("TOTAL", labelX, y);
-  doc.text(formatBDT(grand), totalsX, y, { align: "right" });
-  y += 30;
+  // Grand total band
+  doc.setFillColor(...BRAND_RGB);
+  doc.rect(labelX - 12, y - 2, pageW - margin - (labelX - 12), 26, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(255, 255, 255);
+  doc.text("GRAND TOTAL", labelX, y + 16);
+  doc.text(formatBDT(grand), totalsX, y + 16, { align: "right" });
+  y += 42;
 
-  // Notes
+  // ── Notes ─────────────────────────────────────────────────────────────────
   if (q.notes) {
-    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(100, 100, 120);
-    doc.text("NOTES & TERMS", margin, y); y += 14;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(60, 60, 80);
+    if (y > pageH - 140) {
+      doc.addPage();
+      y = 60;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(...BRAND_RGB);
+    doc.text("NOTES & TERMS", margin, y);
+    y += 14;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(70, 70, 90);
     const noteLines = doc.splitTextToSize(q.notes, pageW - margin * 2) as string[];
     noteLines.forEach((ln) => {
-      if (y > pageH - 80) { doc.addPage(); y = 60; }
+      if (y > pageH - 80) {
+        doc.addPage();
+        y = 60;
+      }
       doc.text(ln, margin, y);
       y += 12;
     });
+    y += 8;
   }
 
-  // Signature
-  if (y < pageH - 100) y = pageH - 100;
-  doc.setDrawColor(180, 180, 190);
+  // ── Signature line ────────────────────────────────────────────────────────
+  if (y < pageH - 110) y = pageH - 110;
+  doc.setDrawColor(180, 180, 195);
   doc.line(margin, y, margin + 160, y);
   doc.line(pageW - margin - 160, y, pageW - margin, y);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(120, 120, 130);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(120, 120, 135);
   doc.text("Authorized Signature", margin, y + 14);
   doc.text("Client Acceptance", pageW - margin, y + 14, { align: "right" });
 
-  doc.setFontSize(8); doc.setTextColor(150, 150, 160);
-  doc.text(`PressForma · ${q.from.phone || "+8801349241386"}`, pageW / 2, pageH - 24, { align: "center" });
+  // ── Footer ────────────────────────────────────────────────────────────────
+  const pageCount = doc.getNumberOfPages();
+  for (let p = 1; p <= pageCount; p++) {
+    doc.setPage(p);
+    doc.setFillColor(...BRAND_RGB);
+    doc.rect(0, pageH - 22, pageW, 22, "F");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(255, 255, 255);
+    doc.text(
+      `Thank you for your business — ${BRAND_NAME} | ${q.from.phone || BRAND_PHONE}`,
+      margin,
+      pageH - 8,
+    );
+    doc.text(`Page ${p} / ${pageCount}`, pageW - margin, pageH - 8, {
+      align: "right",
+    });
+  }
 
   return doc;
 }

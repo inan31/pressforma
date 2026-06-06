@@ -4,9 +4,10 @@
 // VariantGrid, MultiJobTrayInterface, CostPanel, StickyCostBar, SaveQuoteDialog.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { FolderOpen, X as XIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { quotationLinesFromJob, stashJobBridge } from "@/lib/quotation/fromJob";
 
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,7 @@ export default function Job() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const settings = useSettingsV2();
+  const navigate = useNavigate();
 
   const stocks = useMemo(() => stockOptionsFromV2(settings, bn), [settings, bn]);
 
@@ -343,6 +345,42 @@ export default function Job() {
 
   const clearEditing = () => { setEditingQuote(null); loadedRef.current = null; setSearchParams({}); };
 
+  const handleSendToQuotation = () => {
+    if (!cost) {
+      toast.error(bn ? "আগে কস্ট হিসাব করুন" : "Calculate cost first");
+      return;
+    }
+    const colorsLabel = mode === "single" ? (single.meta?.colors ?? "") : "";
+    const pieceLabel =
+      mode === "single"
+        ? `${single.pieceW}×${single.pieceH}″`
+        : undefined;
+    const lines = quotationLinesFromJob({
+      mode,
+      cost,
+      paperLabel,
+      jobName: mode === "single" ? single.name : "Combo job",
+      colorsLabel: colorsLabel ? `${colorsLabel} color` : undefined,
+      pieceLabel,
+    });
+    if (lines.length === 0) {
+      toast.error(bn ? "লাইন তৈরি করা যায়নি" : "Could not build lines");
+      return;
+    }
+    stashJobBridge({
+      source: "job",
+      jobName: mode === "single" ? single.name : "Combo",
+      paperLabel,
+      variantLabel,
+      lines,
+      customer: editingQuote
+        ? { name: editingQuote.customerName, phone: editingQuote.customerPhone }
+        : undefined,
+    });
+    navigate("/quotation?from=job");
+  };
+
+
   return (
     <main className={cn("min-h-[calc(100dvh-4rem)] bg-background pb-24 md:pb-6", bn && "font-bn")}>
       <div className="border-b border-border bg-surface/40">
@@ -444,6 +482,7 @@ export default function Job() {
               onDownloadPdf={handleDownloadPdf}
               onSaveQuote={() => setSaveDialogOpen(true)}
               onSaveAsNew={editingQuote ? handleSaveAsNew : undefined}
+              onSendToQuotation={handleSendToQuotation}
               isEditing={!!editingQuote}
               hasUsableJob={!!result}
               bn={bn}

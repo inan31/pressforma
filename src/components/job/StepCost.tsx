@@ -1,7 +1,7 @@
 // Stage 3 — Step 4: Machine & Cost.
 // Machine auto-pick from v2 + manual override + CostPanel + Save actions.
 
-import { Save, Check } from "lucide-react";
+import { Save, Check, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CostPanel from "@/components/job/CostPanel";
 import type { JobCostResult } from "@/lib/job/cost";
@@ -20,6 +20,7 @@ interface Props {
   onDownloadPdf: () => void | Promise<void>;
   onSaveQuote: () => void;
   onSaveAsNew?: () => void;
+  onSendToQuotation?: () => void;
   isEditing: boolean;
   hasUsableJob: boolean;
   bn: boolean;
@@ -37,6 +38,7 @@ export default function StepCost({
   onDownloadPdf,
   onSaveQuote,
   onSaveAsNew,
+  onSendToQuotation,
   isEditing,
   hasUsableJob,
   bn,
@@ -115,6 +117,16 @@ export default function StepCost({
             onDownloadPdf={onDownloadPdf}
           />
           <div className="flex justify-end gap-2 flex-wrap">
+            {onSendToQuotation && (
+              <button
+                type="button"
+                onClick={onSendToQuotation}
+                className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10 transition"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                {bn ? "কোটেশনে পাঠাও" : "Send to Quotation"}
+              </button>
+            )}
             {isEditing && onSaveAsNew && (
               <button
                 type="button"
