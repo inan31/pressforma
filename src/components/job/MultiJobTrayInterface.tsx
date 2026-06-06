@@ -47,7 +47,6 @@ export default function MultiJobTrayInterface({
   const [customOpen, setCustomOpen] = React.useState(false);
   const [customW, setCustomW] = React.useState(3.5);
   const [customH, setCustomH] = React.useState(2);
-  const [customQty, setCustomQty] = React.useState(1000);
   const [customName, setCustomName] = React.useState("");
 
   // ── actions ──────────────────────────────────────────────────────────
