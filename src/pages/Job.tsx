@@ -671,6 +671,7 @@ export default function Job() {
             hasJobs={engineJobs.length > 0}
             bn={bn}
             fills={mode === "multi" ? fills : []}
+            hasAnyEmptySlot={mode === "multi" && hasAnyEmptySlot}
             onAddFill={addPresetToMulti}
           />
         </div>
