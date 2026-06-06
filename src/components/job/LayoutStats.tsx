@@ -7,16 +7,20 @@ import type { SuggestResult } from "@/lib/job/singleSuggest";
 
 interface Props {
   ups: number;
+  /** Uncapped sheet capacity. Shown as a small secondary note when it
+   *  differs from `ups` (huge sheet vs small order). */
+  rawUps?: number;
   utilization: number; // 0..1
   sheetsNeeded: number;
   suggest?: SuggestResult | null;
   bn: boolean;
 }
 
-export default function LayoutStats({ ups, utilization, sheetsNeeded, suggest, bn }: Props) {
+export default function LayoutStats({ ups, rawUps, utilization, sheetsNeeded, suggest, bn }: Props) {
   const utilPct = Math.round(utilization * 100);
   const utilTone =
     utilPct >= 80 ? "text-success" : utilPct >= 60 ? "text-warning" : "text-destructive";
+  const showCapacityNote = typeof rawUps === "number" && rawUps > ups && ups > 0;
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4 space-y-4">
@@ -28,6 +32,13 @@ export default function LayoutStats({ ups, utilization, sheetsNeeded, suggest, b
           <span className="font-display text-3xl font-bold tabular-nums">{ups}</span>
           <span className="text-xs text-muted-foreground">ups</span>
         </div>
+        {showCapacityNote && (
+          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+            {bn
+              ? `এই শীটে আরো ${rawUps - ups} টা বসত — কিন্তু অর্ডার অনুযায়ী শুধু ${ups} দরকার।`
+              : `Sheet could fit ${rawUps} — only ${ups} needed for the order.`}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
