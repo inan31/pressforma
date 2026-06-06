@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { FORMAS, calcForma, type FormaType, type FormaResult } from "@/lib/forma";
 import UnitToggle from "@/components/UnitToggle";
 import MmInput from "@/components/MmInput";
+import FormaCostPanel from "@/components/forma/FormaCostPanel";
 import jsPDF from "jspdf";
 
 type FormState = {
@@ -231,6 +232,13 @@ export default function Forma() {
             <Download className="h-4 w-4" />
             {bn ? "Forma PDF (Front + Back)" : "Download Forma PDF (Front + Back)"}
           </button>
+
+          <FormaCostPanel
+            signatures={result.signatures}
+            sheetWMm={form.sheetW}
+            sheetHMm={form.sheetH}
+            bn={bn}
+          />
         </div>
       </div>
     </div>

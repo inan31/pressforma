@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { PAPERS, BINDINGS, calcSpine, type Binding, type PaperKind, type SpineResult } from "@/lib/spine";
 import UnitToggle from "@/components/UnitToggle";
 import MmInput from "@/components/MmInput";
+import SpineCostPanel from "@/components/spine/SpineCostPanel";
 import jsPDF from "jspdf";
 
 type FormState = {
@@ -241,6 +242,14 @@ export default function Spine() {
             <Download className="h-4 w-4" />
             {bn ? "কভার Dieline PDF" : "Download Cover Dieline PDF"}
           </button>
+
+          <SpineCostPanel
+            pages={form.pages}
+            trimWMm={form.trimW}
+            trimHMm={form.trimH}
+            binding={form.binding}
+            bn={bn}
+          />
         </div>
       </div>
     </div>
