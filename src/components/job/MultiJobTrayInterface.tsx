@@ -47,7 +47,6 @@ export default function MultiJobTrayInterface({
   const [customOpen, setCustomOpen] = React.useState(false);
   const [customW, setCustomW] = React.useState(3.5);
   const [customH, setCustomH] = React.useState(2);
-  const [customQty, setCustomQty] = React.useState(1000);
   const [customName, setCustomName] = React.useState("");
 
   // ── actions ──────────────────────────────────────────────────────────
@@ -58,10 +57,10 @@ export default function MultiJobTrayInterface({
       ...prev,
       {
         id: `${p.id}-${Date.now()}`,
-        name: bn ? p.nameBn : p.nameEn,
+        name: (p.nameBn || p.nameEn).trim(),
         pieceW: p.pieceW,
         pieceH: p.pieceH,
-        qty: p.defaultQty,
+        qty: 0,
         bleed: 0.125,
         rotate: true,
         grain: "free",
@@ -72,7 +71,7 @@ export default function MultiJobTrayInterface({
   };
 
   const addCustom = () => {
-    if (customW <= 0 || customH <= 0 || customQty <= 0) return;
+    if (customW <= 0 || customH <= 0) return;
     const name =
       customName.trim() ||
       (bn ? `কাস্টম ${customW}×${customH}` : `Custom ${customW}×${customH}`);
@@ -83,7 +82,7 @@ export default function MultiJobTrayInterface({
         name,
         pieceW: customW,
         pieceH: customH,
-        qty: customQty,
+        qty: 0,
         bleed: 0.125,
         rotate: true,
         grain: "free",
@@ -150,7 +149,7 @@ export default function MultiJobTrayInterface({
                 <span className="text-2xl shrink-0">{p.emoji}</span>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">
-                    {bn ? p.nameBn : p.nameEn}
+                    {(p.nameBn || p.nameEn).trim()}
                   </div>
                   <div className="text-[10px] text-muted-foreground font-mono">
                     {p.pieceW}×{p.pieceH}″
@@ -220,15 +219,6 @@ export default function MultiJobTrayInterface({
                   />
                 </label>
               </div>
-              <label className="block">
-                <span className="text-[10px] text-muted-foreground">
-                  {bn ? "পরিমাণ" : "Quantity"}
-                </span>
-                <NumField  value={customQty}
-                  onChange={(v) => setCustomQty(v)}
-                  className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
-                />
-              </label>
               <div className="flex gap-2">
                 <button
                   type="button"

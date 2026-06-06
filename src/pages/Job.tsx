@@ -217,8 +217,11 @@ export default function Job() {
     ? { w: selectedStock.wIn, h: selectedStock.hIn, id: selectedStock.id, label: selectedStock.label }
     : null;
 
-  // ── jobs feeding the engine
-  const engineJobs: CJob[] = mode === "single" ? [single as CJob] : multi;
+  // ── jobs feeding the engine — skip qty<=0 so freshly-added presets
+  // (qty entered later in the cart) don't break the solver.
+  const engineJobs: CJob[] = (mode === "single" ? [single as CJob] : multi).filter(
+    (j) => (j.qty ?? 0) > 0,
+  );
 
   const baseJobs = useMemo<ComboJob[]>(() => {
     if (!sheet) return [];
@@ -357,7 +360,7 @@ export default function Job() {
           name: bn ? p.nameBn : p.nameEn,
           pieceW: p.pieceW,
           pieceH: p.pieceH,
-          qty: p.defaultQty,
+          qty: 1,
           bleed: BLEED_IN || 0.125,
           rotate: advanced.rotateAllowed,
           color: p.color,
@@ -365,47 +368,63 @@ export default function Job() {
         const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
         if (capacity.totalFits <= 0) return null;
 
-        // Simulate: re-run solver with this preset added at a quantity the
-        // existing sheets can actually swallow, so we can honestly tell the
-        // user whether clicking will or will not add new sheets.
-        let addsSheets = 0;
-        try {
-          const trialQty = Math.max(1, Math.min(p.defaultQty, capacity.totalFits));
-          const sim = calcCombo({
-            sheetW: sheet!.w,
-            sheetH: sheet!.h,
-            gripper: GRIPPER_IN,
-            jobs: [...baseJobs, { ...probe, qty: trialQty }],
-            stocks: [{ id: sheet!.id, w: sheet!.w, h: sheet!.h, label: sheet!.label }],
-          });
-          addsSheets = Math.max(0, sim.totalSheets - baseSheets);
-        } catch {
-          addsSheets = 0;
+        // Binary-search the largest qty that fits WITHOUT adding sheets.
+        // Solver re-packing can break the original combo, so geometric
+        // capacity alone isn't trustworthy — verify with calcCombo.
+        const tryQty = (q: number): boolean => {
+          try {
+            const sim = calcCombo({
+              sheetW: sheet!.w,
+              sheetH: sheet!.h,
+              gripper: GRIPPER_IN,
+              jobs: [...baseJobs, { ...probe, qty: q }],
+              stocks: [{ id: sheet!.id, w: sheet!.w, h: sheet!.h, label: sheet!.label }],
+            });
+            return sim.totalSheets <= baseSheets;
+          } catch {
+            return false;
+          }
+        };
+
+        let lo = 1;
+        let hi = capacity.totalFits;
+        let best = 0;
+        while (lo <= hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (tryQty(mid)) {
+            best = mid;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
         }
+        if (best <= 0) return null;
 
         return {
           preset: p,
-          maxFits: capacity.totalFits,
+          maxFits: best,
           sheetsUsed: capacity.sheetsUsed,
           maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
-          addsSheets,
+          addsSheets: 0,
         };
       })
       .filter((x): x is FillSuggestion => x !== null)
-      .sort((a, b) => {
-        // Fits-in-existing-sheets first, then by area filled.
-        if (a.addsSheets !== b.addsSheets) return a.addsSheets - b.addsSheets;
-        return (
+      .sort(
+        (a, b) =>
           b.maxFits * b.preset.pieceW * b.preset.pieceH -
-          a.maxFits * a.preset.pieceW * a.preset.pieceH
-        );
-      })
+          a.maxFits * a.preset.pieceW * a.preset.pieceH,
+      )
       .slice(0, 5);
   }, [fillResult, hasAnyEmptySlot, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed, sheet, baseJobs, GRIPPER_IN]);
 
   const addPresetToMulti = (presetId: string) => {
     const p = presets.find((x) => x.id === presetId);
     if (!p) return;
+    // If this came from a fill suggestion, use maxFits as qty so the
+    // promised count is exactly added. Otherwise add empty (qty=0) so
+    // the user types qty in the cart row.
+    const fill = fills.find((f) => f.preset.id === presetId);
+    const qty = fill ? fill.maxFits : 0;
     setMulti((prev) => [
       ...prev,
       {
@@ -413,7 +432,7 @@ export default function Job() {
         name: bn ? p.nameBn : p.nameEn,
         pieceW: p.pieceW,
         pieceH: p.pieceH,
-        qty: p.defaultQty,
+        qty,
         bleed: 0.125,
         rotate: true,
         grain: "free",

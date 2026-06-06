@@ -1,16 +1,17 @@
-// FillMorePanel — Stage 8.
-// Presentational "আরো ভরতে পারেন" chips. Moved out of MultiJobTrayInterface
-// so it can live in the Layout section's right column.
+// FillMorePanel — Stage 8/9.
+// Only suggests presets that fit WITHOUT adding extra sheets.
+// Empty state shows an info popover explaining why no suggestion is shown.
 
-import { Sparkles } from "lucide-react";
+import { Sparkles, Info } from "lucide-react";
 import type { Preset } from "@/lib/tray/storage";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export interface FillSuggestion {
   preset: Preset;
   maxFits: number;
   maxPerSheet: number;
   sheetsUsed: number;
-  /** Extra sheets the solver would actually add if this preset is clicked. 0 = fits in existing sheets. */
+  /** Always 0 — suggestions that need extra sheets are filtered out. Kept for type stability. */
   addsSheets: number;
 }
 
@@ -23,22 +24,58 @@ interface Props {
 
 export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = false }: Props) {
   if (fills.length === 0) {
-    // Stage 9 — show muted hint instead of hiding entirely, so user
-    // understands *why* no suggestion appears.
-    const msg = !hasAnyEmptySlot
-      ? bn
-        ? "শিট প্রায় পূর্ণ — অতিরিক্ত জায়গা নেই।"
-        : "Sheet is almost full — no extra space."
-      : bn
-        ? "ফাঁকা জায়গা আছে, কিন্তু কোনো প্রিসেট এত ছোট নয় যে বসবে। ছোট সাইজের পণ্য যোগ করুন।"
-        : "Empty space exists, but no preset is small enough to fit. Add a smaller product.";
     return (
       <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3">
-        <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-1">
-          <Sparkles className="h-3.5 w-3.5" />
-          {bn ? "আরো ভরতে পারেন" : "You can also fit"}
-        </h3>
-        <p className="text-[11px] text-muted-foreground leading-relaxed">{msg}</p>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5" />
+            {bn ? "আরো ভরতে পারেন" : "You can also fit"}
+          </h3>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition"
+                aria-label={bn ? "কেন খালি?" : "Why empty?"}
+                title={bn ? "কেন খালি?" : "Why empty?"}
+              >
+                <Info className="h-3.5 w-3.5" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 text-[11px] leading-relaxed">
+              <p className="font-semibold text-foreground mb-1.5">
+                {bn ? "কেন এখন কিছু দেখাচ্ছে না?" : "Why nothing is shown?"}
+              </p>
+              <ul className="space-y-1 text-muted-foreground list-disc pl-4">
+                {!hasAnyEmptySlot ? (
+                  <li>
+                    {bn
+                      ? "শিট প্রায় পূর্ণ — অতিরিক্ত জায়গা নেই।"
+                      : "Sheet is almost full — no spare area."}
+                  </li>
+                ) : (
+                  <>
+                    <li>
+                      {bn
+                        ? "ফাঁকা জায়গা আছে, কিন্তু কোনো প্রিসেট এতে বসে না।"
+                        : "Empty space exists, but no preset fits in it."}
+                    </li>
+                    <li>
+                      {bn
+                        ? "যেগুলো বসে, সেগুলো যোগ করলে শিট সংখ্যা বেড়ে যেত — তাই বাদ।"
+                        : "Anything that could fit would have forced extra sheets — filtered out."}
+                    </li>
+                    <li>
+                      {bn
+                        ? "ছোট সাইজের পণ্য Settings → Product থেকে যোগ করুন।"
+                        : "Add a smaller product from Settings → Product."}
+                    </li>
+                  </>
+                )}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
     );
   }
@@ -51,7 +88,6 @@ export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = fals
       <div className="grid grid-cols-1 gap-1.5">
         {fills.map((f) => {
           const name = bn ? f.preset.nameBn : f.preset.nameEn;
-          const fitsExisting = f.addsSheets === 0;
           return (
             <button
               key={f.preset.id}
@@ -74,17 +110,9 @@ export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = fals
                 </span>
               </div>
               <div className="mt-1">
-                {fitsExisting ? (
-                  <span className="inline-block rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-semibold px-1.5 py-0.5">
-                    {bn ? "শিট বাড়বে না" : "No extra sheet"}
-                  </span>
-                ) : (
-                  <span className="inline-block rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[9px] font-semibold px-1.5 py-0.5">
-                    {bn
-                      ? `+${f.addsSheets} শিট লাগবে`
-                      : `+${f.addsSheets} sheet${f.addsSheets > 1 ? "s" : ""}`}
-                  </span>
-                )}
+                <span className="inline-block rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-semibold px-1.5 py-0.5">
+                  {bn ? "শিট বাড়বে না" : "No extra sheet"}
+                </span>
               </div>
             </button>
           );
@@ -92,8 +120,8 @@ export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = fals
       </div>
       <p className="text-[10px] text-muted-foreground leading-relaxed">
         {bn
-          ? "সবুজ ব্যাজ = বর্তমান শিটেই বসে যাবে। হলুদ ব্যাজ = অতিরিক্ত শিট লাগবে।"
-          : "Green = fits on current sheets. Amber = will need extra sheets."}
+          ? "শুধু সেই পণ্যগুলো দেখানো হচ্ছে যা বর্তমান শিটেই বসে যাবে।"
+          : "Only products that fit within current sheets are shown."}
       </p>
     </div>
   );

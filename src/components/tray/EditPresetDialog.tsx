@@ -31,14 +31,15 @@ export function EditPresetDialog({
   }, [preset, open]);
 
   function save() {
-    if (!form.nameBn && !form.nameEn) return;
+    const name = (form.nameBn || form.nameEn).trim();
+    if (!name) return;
     onSave({
       ...form,
-      nameBn: form.nameBn || form.nameEn,
-      nameEn: form.nameEn || form.nameBn,
+      nameBn: name,
+      nameEn: name,
       pieceW: Math.max(0.1, Number(form.pieceW) || 0.1),
       pieceH: Math.max(0.1, Number(form.pieceH) || 0.1),
-      defaultQty: Math.max(1, Number(form.defaultQty) || 1),
+      defaultQty: 0,
     });
     onOpenChange(false);
   }
@@ -55,15 +56,13 @@ export function EditPresetDialog({
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2 grid grid-cols-2 gap-2">
-            <div>
-              <Label className="text-xs">{bn ? "নাম (বাংলা)" : "Name (Bn)"}</Label>
-              <Input value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} />
-            </div>
-            <div>
-              <Label className="text-xs">{bn ? "নাম (English)" : "Name (En)"}</Label>
-              <Input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
-            </div>
+          <div className="col-span-2">
+            <Label className="text-xs">{bn ? "নাম" : "Name"}</Label>
+            <Input
+              value={form.nameBn || form.nameEn}
+              onChange={(e) => setForm({ ...form, nameBn: e.target.value, nameEn: e.target.value })}
+              placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting Card"}
+            />
           </div>
           <div>
             <Label className="text-xs">{bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}</Label>
@@ -74,11 +73,6 @@ export function EditPresetDialog({
             <Label className="text-xs">{bn ? "উচ্চতা (ইঞ্চি)" : "Height (in)"}</Label>
             <NumField  step="0.25" value={form.pieceH}
               onChange={(v) => setForm({ ...form, pieceH: v })} />
-          </div>
-          <div>
-            <Label className="text-xs">{bn ? "ডিফল্ট পরিমাণ" : "Default qty"}</Label>
-            <NumField  value={form.defaultQty}
-              onChange={(v) => setForm({ ...form, defaultQty: v })} />
           </div>
           <div>
             <Label className="text-xs">{bn ? "ইমোজি" : "Emoji"}</Label>
@@ -132,7 +126,7 @@ function blankPreset(): Preset {
     emoji: "📦",
     pieceW: 4,
     pieceH: 6,
-    defaultQty: 500,
+    defaultQty: 0,
     color: COLOR_CHOICES[0],
   };
 }
