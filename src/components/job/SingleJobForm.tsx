@@ -171,23 +171,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
       </div>
 
 
-      {/* Paper picker */}
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-          {bn ? "কাগজ" : "Paper"}
-        </p>
-        <select
-          value={paperKey}
-          onChange={(e) => onPaperChange(e.target.value as PaperKey)}
-          className={cn(fieldCls, "w-full md:w-72")}
-        >
-          {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
-            <option key={k} value={k}>
-              {bn ? PAPER_LABEL[k].bn : PAPER_LABEL[k].en}
-            </option>
-          ))}
-        </select>
-      </div>
+
 
       {/* Stage 8 — Finishing picker */}
       <FinishingPicker
