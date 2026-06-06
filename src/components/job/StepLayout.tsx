@@ -1,5 +1,8 @@
 // Stage 3 — Step 3: Layout (variants + diagram + stats).
+// Stage 6 — header shows a transient "Layout reset" chip whenever the
+// selectedVariantId snaps back to the engine default (e.g. after paper change).
 
+import { useEffect, useRef, useState } from "react";
 import { ComboDiagram } from "@/components/combo/ComboDiagram";
 import LayoutStats from "@/components/job/LayoutStats";
 import VariantGrid from "@/components/job/VariantGrid";
@@ -34,17 +37,44 @@ export default function StepLayout({
   bn,
 }: Props) {
   const result = activeVariant?.result ?? null;
+
+  // Stage 6 — local 2-second "reset" chip when variant id snaps back to
+  // the engine's default ("as-is"). Avoids toast spam during rapid paper
+  // switching while still letting the user know a reset just happened.
+  const [showReset, setShowReset] = useState(false);
+  const prevIdRef = useRef<string>(selectedVariantId);
+  useEffect(() => {
+    if (prevIdRef.current !== selectedVariantId && selectedVariantId === "as-is") {
+      setShowReset(true);
+      const t = setTimeout(() => setShowReset(false), 2000);
+      prevIdRef.current = selectedVariantId;
+      return () => clearTimeout(t);
+    }
+    prevIdRef.current = selectedVariantId;
+  }, [selectedVariantId]);
+
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-sm font-bold leading-tight">
-          {bn ? "লেআউট" : "Layout"}
-        </h2>
-        <p className="text-[11px] text-muted-foreground">
-          {bn
-            ? "শিটে কয়টা ups, ভেঙে কেমন বসছে — দেখুন ও বাছুন"
-            : "How many ups, how it nests — review and pick"}
-        </p>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="text-sm font-bold leading-tight">
+            {bn ? "লেআউট" : "Layout"}
+          </h2>
+          <p className="text-[11px] text-muted-foreground">
+            {bn
+              ? "শিটে কয়টা ups, ভেঙে কেমন বসছে — দেখুন ও বাছুন"
+              : "How many ups, how it nests — review and pick"}
+          </p>
+        </div>
+        {showReset && (
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10px] font-semibold px-2 py-0.5 animate-in fade-in"
+          >
+            {bn ? "লেআউট রিসেট হয়েছে" : "Layout reset"}
+          </span>
+        )}
       </div>
 
       {!result || !hasJobs ? (
