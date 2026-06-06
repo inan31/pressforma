@@ -8,12 +8,9 @@
 // the real cost pipeline keeps running in Job.tsx untouched.
 
 import * as React from "react";
-import { Plus, Minus, X, Move, Pencil, Sparkles, RotateCcw } from "lucide-react";
-import { JOB_COLORS, calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
+import { Plus, Minus, X, Move, Pencil, RotateCcw } from "lucide-react";
+import { JOB_COLORS, type ComboJob } from "@/lib/combo";
 import { usePresets, type Preset } from "@/lib/tray/storage";
-import { computeEmptySlots, mergeAdjacentSlots, type EmptySlot } from "@/lib/combo/slotFit";
-import { measureFillCapacity } from "@/lib/combo/fillAllocation";
-import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import PerProductColorPicker, { type PerProductMeta } from "@/components/tray/PerProductColorPicker";
 import FinishingPicker from "@/components/job/FinishingPicker";
@@ -110,63 +107,6 @@ export default function MultiJobTrayInterface({
     onJobsChange((prev) =>
       prev.map((j) => (j.id === id ? { ...j, finishings } : j)),
     );
-
-  // ── fill suggestions (lightweight, only for this panel) ─────────────
-  const fillResult: ComboResult | null = React.useMemo(() => {
-    if (!sheet || jobs.length === 0) return null;
-    try {
-      return calcCombo({
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper,
-        jobs: jobs as ComboJob[],
-        stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
-      });
-    } catch {
-      return null;
-    }
-  }, [sheet?.id, sheet?.w, sheet?.h, sheet?.label, gripper, jobs]);
-
-  const remainingSlotsBySheet: EmptySlot[][] = React.useMemo(() => {
-    if (!fillResult) return [];
-    const merged = mergeAdjacentSlots(computeEmptySlots(fillResult, gripper));
-    return Array.from({ length: fillResult.totalSheets }, () =>
-      merged.map((s) => ({ ...s })),
-    );
-  }, [fillResult, gripper]);
-
-  const fills = React.useMemo(() => {
-    if (!fillResult || fillResult.unfitted.length > 0) return [];
-    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
-    return presets
-      .map((p) => {
-        const probe: ComboJob = {
-          id: p.id,
-          name: bn ? p.nameBn : p.nameEn,
-          pieceW: p.pieceW,
-          pieceH: p.pieceH,
-          qty: p.defaultQty,
-          bleed: 0.125,
-          rotate: true,
-          color: p.color,
-        };
-        const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
-        if (capacity.totalFits <= 0) return null;
-        return {
-          preset: p,
-          maxFits: capacity.totalFits,
-          sheetsUsed: capacity.sheetsUsed,
-          maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
-      .sort(
-        (a, b) =>
-          b.maxFits * b.preset.pieceW * b.preset.pieceH -
-          a.maxFits * a.preset.pieceW * a.preset.pieceH,
-      )
-      .slice(0, 5);
-  }, [fillResult, remainingSlotsBySheet, presets, bn]);
 
   // ── render ──────────────────────────────────────────────────────────
   return (
@@ -415,48 +355,7 @@ export default function MultiJobTrayInterface({
           )}
         </div>
 
-        {/* "আরো ভরতে পারেন" — fill empty slots */}
-        {fills.length > 0 && (
-          <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 space-y-2">
-            <h3 className="text-[11px] font-semibold text-accent uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5" />
-              {bn ? "আরো ভরতে পারেন" : "You can also fit"}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              {fills.map((f) => {
-                const name = bn ? f.preset.nameBn : f.preset.nameEn;
-                return (
-                  <button
-                    key={f.preset.id}
-                    type="button"
-                    onClick={() => addPreset(f.preset.id)}
-                    className="text-left rounded-md border border-border bg-background px-2.5 py-1.5 hover:border-accent hover:bg-accent/5 transition"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="min-w-0 flex-1 flex items-center gap-1.5">
-                        <span className="text-base shrink-0">{f.preset.emoji}</span>
-                        <span className="truncate text-xs font-medium">+ {name}</span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-xs font-semibold text-accent">
-                          {f.maxFits} {bn ? "টি বসবে" : "fit"}
-                        </span>
-                        <span className="block text-[10px] text-muted-foreground font-mono">
-                          {f.maxPerSheet}/{bn ? "শিট" : "sh"}
-                        </span>
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
-              {bn
-                ? "ক্লিক করলে যোগ হবে — খালি জায়গায় বসে যাবে।"
-                : "Click to add — fills the empty space on existing sheets."}
-            </p>
-          </div>
-        )}
+        {/* Stage 8: "আরো ভরতে পারেন" panel has moved to StepLayout's right column. */}
       </section>
 
       <EditPresetDialog

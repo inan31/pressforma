@@ -21,27 +21,31 @@ import {
   type StockOption,
 } from "@/lib/job/v2Adapter";
 
-import { JOB_COLORS, type ComboJob } from "@/lib/combo";
+import { JOB_COLORS, calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
 import { buildVariants, type JobVariant } from "@/lib/job/variants";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
+import { computeEmptySlots, mergeAdjacentSlots, type EmptySlot } from "@/lib/combo/slotFit";
+import { measureFillCapacity } from "@/lib/combo/fillAllocation";
+import { usePresets } from "@/lib/tray/storage";
 
 import StepOrder from "@/components/job/StepOrder";
 import StepLayout from "@/components/job/StepLayout";
 import StepMachine from "@/components/job/StepMachine";
 import StepCost from "@/components/job/StepCost";
 import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
+import type { FillSuggestion } from "@/components/job/FillMorePanel";
+import { defaultAdvanced, type AdvancedSettings } from "@/components/combo/AdvancedDrawer";
 import type { JobMode } from "@/components/job/ModeToggle";
 import type { SingleJob } from "@/components/job/SingleJobForm";
 import type { CJob } from "@/components/combo/JobInputList";
 import type { Machine } from "@/lib/settings/v2/types";
 
 const MM_PER_IN = 25.4;
-const GRIPPER_IN = 10 / MM_PER_IN;
-const KERF_IN = 0;
-const BLEED_IN = 0.125;
+const DEFAULT_GRIPPER_IN = 10 / MM_PER_IN;
+const DEFAULT_BLEED_IN = 0.125;
 
 const DRAFT_KEY = "pf.job.draft.v2";
 
@@ -58,6 +62,7 @@ type Draft = {
   selectedVariantId: string;
   machineOverride?: Machine["id"];
   profitPct?: number;
+  advanced?: AdvancedSettings;
 };
 
 const defaultSingle = (): SingleJob => ({
@@ -66,7 +71,7 @@ const defaultSingle = (): SingleJob => ({
   pieceW: 3.5,
   pieceH: 2,
   qty: 1000,
-  bleed: BLEED_IN,
+  bleed: DEFAULT_BLEED_IN,
   rotate: true,
   grain: "free",
   color: JOB_COLORS[0],
@@ -132,6 +137,12 @@ export default function Job() {
   const [selectedVariantId, setSelectedVariantId] = useState<string>(draft.selectedVariantId ?? "as-is");
   const [machineOverride, setMachineOverride] = useState<Machine["id"] | undefined>(draft.machineOverride);
   const [profitPct, setProfitPct] = useState<number>(draft.profitPct ?? settings.misc.defaultProfitPct);
+  const [advanced, setAdvanced] = useState<AdvancedSettings>(draft.advanced ?? defaultAdvanced);
+
+  // Derived inches from Advanced Settings (Stage 8)
+  const GRIPPER_IN = advanced.gripperMm / MM_PER_IN;
+  const KERF_IN = advanced.kerfMm / MM_PER_IN;
+  const BLEED_IN = advanced.bleedMm / MM_PER_IN;
 
   // Initialize stockId once stocks load.
   useEffect(() => {
@@ -182,12 +193,12 @@ export default function Job() {
       const d: Draft = {
         step: 1, furthest: 4,
         mode, single, multi, stockId, customMode, customSheet,
-        selectedVariantId, machineOverride, profitPct,
+        selectedVariantId, machineOverride, profitPct, advanced,
       };
       try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch {}
     }, 400);
     return () => clearTimeout(t);
-  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct]);
+  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct, advanced]);
 
   // ── resolved stock (with custom sheet override)
   const selectedStock: StockOption | null = useMemo(() => {
@@ -213,9 +224,11 @@ export default function Job() {
     if (!sheet) return [];
     return engineJobs.map((j) => ({
       id: j.id, name: j.name, pieceW: j.pieceW, pieceH: j.pieceH, qty: j.qty,
-      bleed: BLEED_IN || j.bleed, rotate: j.rotate, grain: j.grain, color: j.color,
+      bleed: BLEED_IN || j.bleed,
+      rotate: advanced.rotateAllowed ? j.rotate : false,
+      grain: j.grain, color: j.color,
     }));
-  }, [sheet, engineJobs]);
+  }, [sheet, engineJobs, BLEED_IN, advanced.rotateAllowed]);
 
   // ── variants
   const variants: JobVariant[] = useMemo(() => {
@@ -270,6 +283,84 @@ export default function Job() {
   const upsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
   const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
+
+  // ── Stage 8: fill-suggestions for Layout right column (multi mode only)
+  const { presets } = usePresets();
+  const fillResult: ComboResult | null = useMemo(() => {
+    if (mode !== "multi" || !sheet || multi.length === 0) return null;
+    try {
+      return calcCombo({
+        sheetW: sheet.w,
+        sheetH: sheet.h,
+        gripper: GRIPPER_IN,
+        jobs: baseJobs,
+        stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
+      });
+    } catch {
+      return null;
+    }
+  }, [mode, sheet, multi.length, baseJobs, GRIPPER_IN]);
+
+  const remainingSlotsBySheet: EmptySlot[][] = useMemo(() => {
+    if (!fillResult) return [];
+    const merged = mergeAdjacentSlots(computeEmptySlots(fillResult, GRIPPER_IN));
+    return Array.from({ length: fillResult.totalSheets }, () =>
+      merged.map((s) => ({ ...s })),
+    );
+  }, [fillResult, GRIPPER_IN]);
+
+  const fills: FillSuggestion[] = useMemo(() => {
+    if (!fillResult || fillResult.unfitted.length > 0) return [];
+    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
+    return presets
+      .map((p) => {
+        const probe: ComboJob = {
+          id: p.id,
+          name: bn ? p.nameBn : p.nameEn,
+          pieceW: p.pieceW,
+          pieceH: p.pieceH,
+          qty: p.defaultQty,
+          bleed: BLEED_IN || 0.125,
+          rotate: advanced.rotateAllowed,
+          color: p.color,
+        };
+        const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
+        if (capacity.totalFits <= 0) return null;
+        return {
+          preset: p,
+          maxFits: capacity.totalFits,
+          sheetsUsed: capacity.sheetsUsed,
+          maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
+        };
+      })
+      .filter((x): x is FillSuggestion => x !== null)
+      .sort(
+        (a, b) =>
+          b.maxFits * b.preset.pieceW * b.preset.pieceH -
+          a.maxFits * a.preset.pieceW * a.preset.pieceH,
+      )
+      .slice(0, 5);
+  }, [fillResult, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed]);
+
+  const addPresetToMulti = (presetId: string) => {
+    const p = presets.find((x) => x.id === presetId);
+    if (!p) return;
+    setMulti((prev) => [
+      ...prev,
+      {
+        id: `${p.id}-${Date.now()}`,
+        name: bn ? p.nameBn : p.nameEn,
+        pieceW: p.pieceW,
+        pieceH: p.pieceH,
+        qty: p.defaultQty,
+        bleed: 0.125,
+        rotate: true,
+        grain: "free",
+        color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
+        meta: { colors: "4/4", sides: "both" },
+      },
+    ]);
+  };
 
   // ── machine pick
   const { picked: autoMachine, candidates } = useMemo(() => {
@@ -554,6 +645,8 @@ export default function Job() {
             onEditMultiAsSingle={editMultiAsSingle}
             onResetSingle={resetSingle}
             onResetMulti={resetMulti}
+            advanced={advanced}
+            onAdvancedChange={setAdvanced}
           />
         </div>
 
@@ -572,6 +665,8 @@ export default function Job() {
             suggest={suggest}
             hasJobs={engineJobs.length > 0}
             bn={bn}
+            fills={mode === "multi" ? fills : []}
+            onAddFill={addPresetToMulti}
           />
         </div>
 
