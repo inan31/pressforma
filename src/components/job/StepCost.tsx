@@ -38,6 +38,7 @@ export default function StepCost({
   onDownloadPdf,
   onSaveQuote,
   onSaveAsNew,
+  onSendToQuotation,
   isEditing,
   hasUsableJob,
   bn,
