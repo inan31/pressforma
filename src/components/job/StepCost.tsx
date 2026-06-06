@@ -1,7 +1,7 @@
 // Stage 3 — Step 4: Machine & Cost.
 // Machine auto-pick from v2 + manual override + CostPanel + Save actions.
 
-import { Save, Check } from "lucide-react";
+import { Save, Check, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CostPanel from "@/components/job/CostPanel";
 import type { JobCostResult } from "@/lib/job/cost";
@@ -20,6 +20,7 @@ interface Props {
   onDownloadPdf: () => void | Promise<void>;
   onSaveQuote: () => void;
   onSaveAsNew?: () => void;
+  onSendToQuotation?: () => void;
   isEditing: boolean;
   hasUsableJob: boolean;
   bn: boolean;
