@@ -126,7 +126,7 @@ function blankPreset(): Preset {
     emoji: "📦",
     pieceW: 4,
     pieceH: 6,
-    defaultQty: 500,
+    defaultQty: 0,
     color: COLOR_CHOICES[0],
   };
 }
