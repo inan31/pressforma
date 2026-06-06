@@ -93,13 +93,14 @@ export default function StepLayout({
                 sheetW={result.chosenStock.w}
                 sheetH={result.chosenStock.h}
                 gripper={gripperIn}
-                perJob={result.perJob}
+                perJob={displayPerJob ?? result.perJob}
                 bn={bn}
               />
             </div>
             <div className="space-y-3">
               <LayoutStats
                 ups={ups}
+                rawUps={rawUps}
                 utilization={utilization}
                 sheetsNeeded={sheetsNeeded}
                 suggest={suggest}
