@@ -372,9 +372,7 @@ export default function MultiJobTrayInterface({
                       >
                         <Minus className="h-3 w-3" />
                       </button>
-                      <Input
-                        type="number"
-                        value={j.qty}
+                      <NumField  value={j.qty}
                         onChange={(e) =>
                           updateQty(j.id, Number(e.target.value) || 1)
                         }

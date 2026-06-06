@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Preset } from "@/lib/combo/presets";
+import NumField from "@/components/ui/NumField";
 
 const COLOR_CHOICES = ["#7c3aed", "#f59e0b", "#06b6d4", "#ec4899", "#10b981", "#ef4444", "#3b82f6", "#8b5cf6"];
 
@@ -66,17 +67,17 @@ export function EditPresetDialog({
           </div>
           <div>
             <Label className="text-xs">{bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}</Label>
-            <Input type="number" step="0.25" value={form.pieceW}
+            <NumField  step="0.25" value={form.pieceW}
               onChange={(e) => setForm({ ...form, pieceW: Number(e.target.value) })} />
           </div>
           <div>
             <Label className="text-xs">{bn ? "উচ্চতা (ইঞ্চি)" : "Height (in)"}</Label>
-            <Input type="number" step="0.25" value={form.pieceH}
+            <NumField  step="0.25" value={form.pieceH}
               onChange={(e) => setForm({ ...form, pieceH: Number(e.target.value) })} />
           </div>
           <div>
             <Label className="text-xs">{bn ? "ডিফল্ট পরিমাণ" : "Default qty"}</Label>
-            <Input type="number" value={form.defaultQty}
+            <NumField  value={form.defaultQty}
               onChange={(e) => setForm({ ...form, defaultQty: Number(e.target.value) })} />
           </div>
           <div>

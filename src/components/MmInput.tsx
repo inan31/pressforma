@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useUnit } from "@/lib/useUnit";
 import { fromMm, toMm, defaultDigits } from "@/lib/units";
 import { cn } from "@/lib/utils";
-import NumField from "@/components/ui/NumField";
 
 type Props = {
   /** Value stored in millimeters. */
@@ -37,7 +36,9 @@ export default function MmInput({
   }, [valueMm, unit, d]);
 
   return (
-    <NumField  inputMode="decimal"
+    <input
+      type="text"
+      inputMode="decimal"
       step={step ?? (unit === "mm" ? 0.1 : 0.01)}
       min={min}
       placeholder={placeholder}
