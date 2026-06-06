@@ -38,6 +38,8 @@ export default function StepLayout({
   suggest,
   hasJobs,
   bn,
+  fills = [],
+  onAddFill,
 }: Props) {
   const result = activeVariant?.result ?? null;
 
