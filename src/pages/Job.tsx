@@ -87,6 +87,7 @@ export default function Job() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const settings = useSettingsV2();
+  const navigate = useNavigate();
 
   const stocks = useMemo(() => stockOptionsFromV2(settings, bn), [settings, bn]);
 
