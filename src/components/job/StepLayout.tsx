@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ComboDiagram } from "@/components/combo/ComboDiagram";
 import LayoutStats from "@/components/job/LayoutStats";
 import VariantGrid from "@/components/job/VariantGrid";
+import FillMorePanel, { type FillSuggestion } from "@/components/job/FillMorePanel";
 import type { JobVariant } from "@/lib/job/variants";
 import type { SuggestResult } from "@/lib/job/singleSuggest";
 
@@ -21,6 +22,8 @@ interface Props {
   suggest: SuggestResult | null;
   hasJobs: boolean;
   bn: boolean;
+  fills?: FillSuggestion[];
+  onAddFill?: (presetId: string) => void;
 }
 
 export default function StepLayout({
