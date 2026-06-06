@@ -9,6 +9,7 @@ import ModeToggle, { type JobMode } from "@/components/job/ModeToggle";
 import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
 import MultiJobTrayInterface from "@/components/job/MultiJobTrayInterface";
 import InlinePaperPicker from "@/components/job/InlinePaperPicker";
+import { AdvancedDrawer, type AdvancedSettings } from "@/components/combo/AdvancedDrawer";
 import type { CJob } from "@/components/combo/JobInputList";
 import type { StockOption } from "@/lib/job/v2Adapter";
 
@@ -39,6 +40,10 @@ interface Props {
   onEditMultiAsSingle: () => void;
   onResetSingle: () => void;
   onResetMulti: () => void;
+
+  // Stage 8 — Advanced settings drawer
+  advanced: AdvancedSettings;
+  onAdvancedChange: (next: AdvancedSettings) => void;
 }
 
 export default function StepOrder({
