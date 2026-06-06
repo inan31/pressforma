@@ -30,8 +30,8 @@ import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "
 
 import Stepper, { type StepId } from "@/components/job/Stepper";
 import StepOrder from "@/components/job/StepOrder";
-import StepPaper from "@/components/job/StepPaper";
 import StepLayout from "@/components/job/StepLayout";
+import StepMachine from "@/components/job/StepMachine";
 import StepCost from "@/components/job/StepCost";
 import StickyCostBar from "@/components/job/StickyCostBar";
 import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
@@ -255,9 +255,11 @@ export default function Job() {
 
   // ── step navigation
   const canAdvance: Record<StepId, boolean> = {
-    1: mode === "single" ? single.qty > 0 && single.pieceW > 0 && single.pieceH > 0 : multi.length > 0,
-    2: !!selectedStock,
-    3: !!result,
+    1: (mode === "single"
+        ? single.qty > 0 && single.pieceW > 0 && single.pieceH > 0
+        : multi.length > 0) && !!selectedStock,
+    2: !!result,
+    3: !!activeMachine,
     4: true,
   };
 
@@ -390,7 +392,7 @@ export default function Job() {
               {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
             </h1>
             <p className="text-[11px] md:text-xs text-muted-foreground mt-0.5">
-              {bn ? "অর্ডার → কাগজ → লেআউট → কস্ট" : "Order → Paper → Layout → Cost"}
+              {bn ? "অর্ডার ও কাগজ → লেআউট → মেশিন → কস্ট" : "Order & Paper → Layout → Machine → Cost"}
             </p>
           </div>
           <Link
@@ -437,24 +439,17 @@ export default function Job() {
               single={single} onSingleChange={setSingle}
               multi={multi} onMultiChange={setMulti}
               sheet={sheet} gripper={GRIPPER_IN} bn={bn}
+              stocks={stocks}
+              stockId={stockId}
+              onStockSelect={setStockId}
+              customMode={customMode}
+              onCustomToggle={setCustomMode}
+              customSheet={customSheet}
+              onCustomChange={setCustomSheet}
+              selectedStock={selectedStock}
             />
           )}
           {step === 2 && (
-            <StepPaper
-              stocks={stocks}
-              selectedId={stockId}
-              onSelect={setStockId}
-              customMode={customMode}
-              onCustomToggle={setCustomMode}
-              customW={customSheet.w}
-              customH={customSheet.h}
-              customLabel={customSheet.label}
-              onCustomChange={setCustomSheet}
-              selectedStock={selectedStock}
-              bn={bn}
-            />
-          )}
-          {step === 3 && (
             <StepLayout
               variants={variants}
               selectedVariantId={activeVariant?.id ?? "as-is"}
@@ -469,11 +464,17 @@ export default function Job() {
               bn={bn}
             />
           )}
-          {step === 4 && (
-            <StepCost
+          {step === 3 && (
+            <StepMachine
               candidates={candidates}
               selectedMachineId={activeMachine?.id ?? "gto"}
               onSelectMachine={setMachineOverride}
+              hasUsableJob={!!result}
+              bn={bn}
+            />
+          )}
+          {step === 4 && (
+            <StepCost
               cost={cost}
               profitPct={profitPct}
               onProfitChange={setProfitPct}
