@@ -12,13 +12,34 @@ export type EmptySlot = {
   kind: "strip" | "band";
 };
 
-/** Visible empty rectangles on one printed sheet, in inches. */
+/** Visible empty rectangles on one printed sheet, in inches.
+ *  Captures three kinds of leftovers:
+ *   1) strip right remainder (after the last column)
+ *   2) per-column bottom leftover inside a strip (column underfilled vs strip height)
+ *   3) bottom band below all strips
+ */
 export function computeEmptySlots(result: ComboResult, gripper: number): EmptySlot[] {
   const slots: EmptySlot[] = [];
   const W = result.chosenStock.w;
   const H = result.chosenStock.h;
 
   for (const strip of result.strips) {
+    // (2) per-column bottom leftover — filler columns where rows*pieceH < strip.h
+    for (const c of strip.cols) {
+      const usedH = c.rows * c.pieceH;
+      const leftH = strip.h - usedH;
+      if (leftH > 0.05 && c.w > 0.05) {
+        slots.push({
+          x: c.x,
+          y: strip.y + usedH,
+          w: c.w,
+          h: leftH,
+          kind: "strip",
+        });
+      }
+    }
+
+    // (1) right remainder of the strip
     const usedRight = strip.cols.length
       ? Math.max(...strip.cols.map((c) => c.x + c.w))
       : 0;
@@ -34,6 +55,7 @@ export function computeEmptySlots(result: ComboResult, gripper: number): EmptySl
     }
   }
 
+  // (3) bottom band below all strips
   const lastFilledY = result.strips.length
     ? Math.max(gripper, ...result.strips.map((s) => s.y + s.h))
     : gripper;
