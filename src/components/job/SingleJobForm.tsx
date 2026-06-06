@@ -78,7 +78,7 @@ export default function SingleJobForm({ value, onChange, bn }: Props) {
                 )}
               >
                 <span className="text-sm leading-none">{p.emoji}</span>
-                <span className="truncate max-w-[110px]">{bn ? p.nameBn : p.nameEn}</span>
+                <span className="truncate max-w-[110px]">{(p.nameBn || p.nameEn).trim()}</span>
               </button>
             );
           })}
