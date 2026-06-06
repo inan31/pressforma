@@ -264,18 +264,5 @@ export default function InlinePaperPicker({
         </div>
       </div>
 
-      {/* Selected summary */}
-      {selectedStock && (
-        <div className="text-[11px] text-muted-foreground">
-          <span className="text-foreground/80 font-semibold">
-            {bn ? "নির্বাচিত:" : "Selected:"}
-          </span>{" "}
-          <span className="font-mono">
-            {selectedStock.label} · {selectedStock.wIn}×{selectedStock.hIn}″ · ৳
-            {selectedStock.pricePerSheet.toFixed(2)}/sheet
-          </span>
-        </div>
-      )}
-    </div>
   );
 }
