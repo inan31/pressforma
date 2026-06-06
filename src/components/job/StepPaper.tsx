@@ -3,6 +3,7 @@
 import { Link } from "react-router-dom";
 import { Settings as SettingsIcon } from "lucide-react";
 import type { StockOption } from "@/lib/job/v2Adapter";
+import NumField from "@/components/ui/NumField";
 
 interface Props {
   stocks: StockOption[];
@@ -115,14 +116,14 @@ export default function StepPaper({
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             <label className="block">
               <span className="block text-[10px] text-muted-foreground mb-1">{bn ? "প্রস্থ (W)" : "Width (W)"}</span>
-              <input type="number" inputMode="decimal" step="0.25" min={1}
+              <NumField  inputMode="decimal" step="0.25" min={1}
                 value={customW}
                 onChange={(e) => onCustomChange({ w: Number(e.target.value) || 0, h: customH, label: customLabel })}
                 className={inputCls} />
             </label>
             <label className="block">
               <span className="block text-[10px] text-muted-foreground mb-1">{bn ? "উচ্চতা (H)" : "Height (H)"}</span>
-              <input type="number" inputMode="decimal" step="0.25" min={1}
+              <NumField  inputMode="decimal" step="0.25" min={1}
                 value={customH}
                 onChange={(e) => onCustomChange({ w: customW, h: Number(e.target.value) || 0, label: customLabel })}
                 className={inputCls} />

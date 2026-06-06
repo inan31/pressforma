@@ -11,6 +11,7 @@ import {
 } from "@/lib/cutting/splitter";
 import { loadRates } from "@/lib/brain/rates";
 import CutResultCard from "@/components/cutting/CutResultCard";
+import NumField from "@/components/ui/NumField";
 
 type Mode = "auto" | "halving" | "grid" | "custom";
 
@@ -95,9 +96,7 @@ export default function PaperCutting() {
           <div className="grid grid-cols-2 gap-3 max-w-sm">
             <label className="block">
               <span className="text-[11px] text-muted-foreground">W</span>
-              <input
-                type="number"
-                inputMode="decimal"
+              <NumField  inputMode="decimal"
                 step="0.25"
                 value={w}
                 onChange={(e) => setW(parseFloat(e.target.value) || 0)}
@@ -106,9 +105,7 @@ export default function PaperCutting() {
             </label>
             <label className="block">
               <span className="text-[11px] text-muted-foreground">H</span>
-              <input
-                type="number"
-                inputMode="decimal"
+              <NumField  inputMode="decimal"
                 step="0.25"
                 value={h}
                 onChange={(e) => setH(parseFloat(e.target.value) || 0)}
@@ -167,9 +164,7 @@ export default function PaperCutting() {
           <div className="max-w-xs">
             <label className="block">
               <span className="text-[11px] text-muted-foreground">{bn ? "কত টুকরা?" : "Pieces?"}</span>
-              <input
-                type="number"
-                min={2}
+              <NumField  min={2}
                 max={64}
                 value={targetN}
                 onChange={(e) => setTargetN(parseInt(e.target.value) || 1)}
@@ -199,9 +194,7 @@ export default function PaperCutting() {
           <div className="grid grid-cols-2 gap-3 max-w-xs">
             <label className="block">
               <span className="text-[11px] text-muted-foreground">{bn ? "কলাম" : "Cols"}</span>
-              <input
-                type="number"
-                min={1}
+              <NumField  min={1}
                 max={20}
                 value={customCols}
                 onChange={(e) => setCustomCols(parseInt(e.target.value) || 1)}
@@ -210,9 +203,7 @@ export default function PaperCutting() {
             </label>
             <label className="block">
               <span className="text-[11px] text-muted-foreground">{bn ? "সারি" : "Rows"}</span>
-              <input
-                type="number"
-                min={1}
+              <NumField  min={1}
                 max={20}
                 value={customRows}
                 onChange={(e) => setCustomRows(parseInt(e.target.value) || 1)}

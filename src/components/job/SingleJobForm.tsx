@@ -11,6 +11,7 @@ import type { PerProductMeta } from "@/components/tray/PerProductColorPicker";
 import FinishingPicker from "@/components/job/FinishingPicker";
 import type { FinishingType } from "@/lib/job/finishing";
 import { cn } from "@/lib/utils";
+import NumField from "@/components/ui/NumField";
 
 export type SingleJob = ComboJob & { meta: PerProductMeta; finishings?: FinishingType[] };
 
@@ -100,9 +101,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
       {/* Size + qty grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Field label={bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}>
-          <input
-            type="number"
-            inputMode="decimal"
+          <NumField  inputMode="decimal"
             step="0.125"
             value={value.pieceW}
             onChange={(e) => onChange({ ...value, pieceW: Number(e.target.value) || 0 })}
@@ -110,9 +109,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
           />
         </Field>
         <Field label={bn ? "উচ্চতা (ইঞ্চি)" : "Height (in)"}>
-          <input
-            type="number"
-            inputMode="decimal"
+          <NumField  inputMode="decimal"
             step="0.125"
             value={value.pieceH}
             onChange={(e) => onChange({ ...value, pieceH: Number(e.target.value) || 0 })}
@@ -129,9 +126,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
             >
               <Minus className="h-3 w-3" />
             </button>
-            <input
-              type="number"
-              inputMode="numeric"
+            <NumField  inputMode="numeric"
               value={value.qty}
               onChange={(e) => onChange({ ...value, qty: Math.max(1, Number(e.target.value) || 1) })}
               aria-label={bn ? "পরিমাণ" : "Quantity"}

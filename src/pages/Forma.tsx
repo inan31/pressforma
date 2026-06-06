@@ -9,6 +9,7 @@ import UnitToggle from "@/components/UnitToggle";
 import MmInput from "@/components/MmInput";
 import FormaCostPanel from "@/components/forma/FormaCostPanel";
 import jsPDF from "jspdf";
+import NumField from "@/components/ui/NumField";
 
 type FormState = {
   type: FormaType;
@@ -166,7 +167,7 @@ export default function Forma() {
           </Field>
 
           <Field label={bn ? "মোট পেজ" : "Total pages"}>
-            <input type="number" min={4} step={result.option.pagesPerSheet} className={inputCls} value={form.totalPages} onChange={(e) => update("totalPages", +e.target.value)} />
+            <NumField  min={4} step={result.option.pagesPerSheet} className={inputCls} value={form.totalPages} onChange={(e) => update("totalPages", +e.target.value)} />
           </Field>
 
           <div className="pt-2 border-t border-border/60">

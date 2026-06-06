@@ -10,6 +10,7 @@ import { JOB_COLORS, type ComboJob } from "@/lib/combo";
 import FinishingPicker from "@/components/job/FinishingPicker";
 import type { FinishingType } from "@/lib/job/finishing";
 import { cn } from "@/lib/utils";
+import NumField from "@/components/ui/NumField";
 
 export type CJob = ComboJob & { meta: PerProductMeta; finishings?: FinishingType[] };
 
@@ -141,9 +142,7 @@ export default function JobInputList({
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="text-[10px] text-muted-foreground">W (in)</span>
-                <input
-                  type="number"
-                  step="0.125"
+                <NumField  step="0.125"
                   value={customW}
                   onChange={(e) => setCustomW(Number(e.target.value) || 0)}
                   className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
@@ -151,9 +150,7 @@ export default function JobInputList({
               </label>
               <label className="block">
                 <span className="text-[10px] text-muted-foreground">H (in)</span>
-                <input
-                  type="number"
-                  step="0.125"
+                <NumField  step="0.125"
                   value={customH}
                   onChange={(e) => setCustomH(Number(e.target.value) || 0)}
                   className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
@@ -164,9 +161,7 @@ export default function JobInputList({
               <span className="text-[10px] text-muted-foreground">
                 {bn ? "পরিমাণ" : "Quantity"}
               </span>
-              <input
-                type="number"
-                value={customQty}
+              <NumField  value={customQty}
                 onChange={(e) => setCustomQty(Number(e.target.value) || 0)}
                 className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
               />
@@ -213,9 +208,7 @@ export default function JobInputList({
                 >
                   <Minus className="h-3 w-3" />
                 </button>
-                <input
-                  type="number"
-                  value={j.qty}
+                <NumField  value={j.qty}
                   onChange={(e) => updateQty(j.id, Number(e.target.value) || 1)}
                   className="w-14 bg-transparent text-center text-xs font-mono focus:outline-none"
                 />

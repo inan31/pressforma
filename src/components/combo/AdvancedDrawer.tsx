@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import NumField from "@/components/ui/NumField";
 
 export interface AdvancedSettings {
   gripperMm: number;        // default 10mm  (~0.4")
@@ -124,9 +125,7 @@ function NumField({
       <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
-      <input
-        type="number"
-        value={value || ""}
+      <NumField  value={value || ""}
         min={min}
         max={max}
         step={0.5}

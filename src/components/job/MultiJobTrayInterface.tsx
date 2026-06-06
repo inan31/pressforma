@@ -20,6 +20,7 @@ import FinishingPicker from "@/components/job/FinishingPicker";
 import type { FinishingType } from "@/lib/job/finishing";
 import type { CJob } from "@/components/combo/JobInputList";
 import { cn } from "@/lib/utils";
+import NumField from "@/components/ui/NumField";
 
 const defaultMeta: PerProductMeta = { colors: "4/4", sides: "both" };
 
@@ -264,9 +265,7 @@ export default function MultiJobTrayInterface({
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">
                   <span className="text-[10px] text-muted-foreground">W (in)</span>
-                  <input
-                    type="number"
-                    step="0.125"
+                  <NumField  step="0.125"
                     value={customW}
                     onChange={(e) => setCustomW(Number(e.target.value) || 0)}
                     className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
@@ -274,9 +273,7 @@ export default function MultiJobTrayInterface({
                 </label>
                 <label className="block">
                   <span className="text-[10px] text-muted-foreground">H (in)</span>
-                  <input
-                    type="number"
-                    step="0.125"
+                  <NumField  step="0.125"
                     value={customH}
                     onChange={(e) => setCustomH(Number(e.target.value) || 0)}
                     className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
@@ -287,9 +284,7 @@ export default function MultiJobTrayInterface({
                 <span className="text-[10px] text-muted-foreground">
                   {bn ? "পরিমাণ" : "Quantity"}
                 </span>
-                <input
-                  type="number"
-                  value={customQty}
+                <NumField  value={customQty}
                   onChange={(e) => setCustomQty(Number(e.target.value) || 0)}
                   className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                 />
