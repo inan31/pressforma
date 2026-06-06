@@ -193,12 +193,12 @@ export default function Job() {
       const d: Draft = {
         step: 1, furthest: 4,
         mode, single, multi, stockId, customMode, customSheet,
-        selectedVariantId, machineOverride, profitPct,
+        selectedVariantId, machineOverride, profitPct, advanced,
       };
       try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch {}
     }, 400);
     return () => clearTimeout(t);
-  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct]);
+  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct, advanced]);
 
   // ── resolved stock (with custom sheet override)
   const selectedStock: StockOption | null = useMemo(() => {
