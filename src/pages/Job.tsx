@@ -595,7 +595,7 @@ export default function Job() {
               selectedMachineId={activeMachine?.id ?? "gto"}
               autoMachineId={autoMachine?.id ?? null}
               overrideId={machineOverride ?? null}
-              onSelectMachine={setMachineOverride}
+              onSelectMachine={handleSelectMachine}
               onClearOverride={() => setMachineOverride(undefined)}
               hasUsableJob={!!result}
               bn={bn}
