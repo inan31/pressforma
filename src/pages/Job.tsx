@@ -4,9 +4,10 @@
 // VariantGrid, MultiJobTrayInterface, CostPanel, StickyCostBar, SaveQuoteDialog.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { FolderOpen, X as XIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { quotationLinesFromJob, stashJobBridge } from "@/lib/quotation/fromJob";
 
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
