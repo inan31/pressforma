@@ -721,11 +721,13 @@ export default function Job() {
             activeVariant={activeVariant}
             gripperIn={GRIPPER_IN}
             ups={upsTotal}
+            rawUps={rawUpsTotal}
             utilization={utilization}
             sheetsNeeded={sheetsNeeded}
             suggest={suggest}
             hasJobs={engineJobs.length > 0}
             bn={bn}
+            displayPerJob={displayPerJob}
             fills={mode === "multi" ? fills : []}
             hasAnyEmptySlot={mode === "multi" && hasAnyEmptySlot}
             onAddFill={addPresetToMulti}
