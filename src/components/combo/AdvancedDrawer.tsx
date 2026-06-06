@@ -125,7 +125,7 @@ function NumLabel({
       <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
-      <NumLabel
+      <NumField
         value={value}
         min={min}
         max={max}
