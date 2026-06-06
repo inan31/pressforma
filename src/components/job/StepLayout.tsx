@@ -23,6 +23,7 @@ interface Props {
   hasJobs: boolean;
   bn: boolean;
   fills?: FillSuggestion[];
+  hasAnyEmptySlot?: boolean;
   onAddFill?: (presetId: string) => void;
 }
 
