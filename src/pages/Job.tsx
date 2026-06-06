@@ -201,6 +201,25 @@ export default function Job() {
     });
   }, [sheet, baseJobs]);
 
+  // Stage 4 — variant auto-reset hygiene.
+  // When inputs that *define* the variant set change (paper, mode, job geometry),
+  // drop the user's pick so the engine snaps back to `isCurrent`.
+  const variantInputsKey = useMemo(() => {
+    const jobsSig = engineJobs
+      .map((j) => `${j.id}:${j.pieceW}x${j.pieceH}:${j.qty}:${j.rotate ? 1 : 0}:${j.grain}`)
+      .join("|");
+    return `${mode}|${sheet?.id ?? "-"}|${sheet?.w ?? 0}x${sheet?.h ?? 0}|${jobsSig}`;
+  }, [mode, sheet?.id, sheet?.w, sheet?.h, engineJobs]);
+
+  const lastVariantKeyRef = useRef<string>(variantInputsKey);
+  useEffect(() => {
+    if (lastVariantKeyRef.current !== variantInputsKey) {
+      lastVariantKeyRef.current = variantInputsKey;
+      setSelectedVariantId("as-is");
+    }
+  }, [variantInputsKey]);
+
+  // Safety net: if the chosen id literally no longer exists, snap to isCurrent.
   useEffect(() => {
     if (variants.length === 0) return;
     if (!variants.some((v) => v.id === selectedVariantId)) {
@@ -235,13 +254,37 @@ export default function Job() {
     return pickMachineForSheet(settings.machines, sheet.w, sheet.h);
   }, [settings.machines, sheet]);
 
+  // Stage 5 — sheet ↔ machine fit helper (mirrors v2Adapter.sheetFits).
+  const machineFitsSheet = (m: Machine, s: { w: number; h: number } | null): boolean => {
+    if (!s) return true;
+    return (
+      (s.w <= m.maxWIn && s.h <= m.maxHIn) ||
+      (s.h <= m.maxWIn && s.w <= m.maxHIn)
+    );
+  };
+
+  // Stage 5 — clear stale machineOverride when the sheet no longer fits.
+  useEffect(() => {
+    if (!machineOverride) return;
+    const m = settings.machines.find((x) => x.id === machineOverride);
+    if (!m) { setMachineOverride(undefined); return; }
+    if (!machineFitsSheet(m, sheet)) {
+      setMachineOverride(undefined);
+      toast.info(
+        bn
+          ? "মেশিন অটো‑পিকে ফিরিয়ে আনা হয়েছে (শীট সাইজ পাল্টেছে)"
+          : "Reverted to auto-picked machine (sheet size changed)",
+      );
+    }
+  }, [sheet?.id, sheet?.w, sheet?.h, machineOverride, settings.machines, bn]);
+
   const activeMachine: Machine | null = useMemo(() => {
     if (machineOverride) {
       const m = settings.machines.find((x) => x.id === machineOverride);
-      if (m) return m;
+      if (m && machineFitsSheet(m, sheet)) return m;
     }
     return autoMachine;
-  }, [machineOverride, autoMachine, settings.machines]);
+  }, [machineOverride, autoMachine, settings.machines, sheet]);
 
   // ── cost (v2)
   const cost = useMemo(() => {
