@@ -105,7 +105,7 @@ export function AdvancedDrawer({ value, onChange, bn }: AdvancedDrawerProps) {
   );
 }
 
-function NumField({
+function NumLabel({
   label,
   value,
   onChange,
@@ -125,7 +125,8 @@ function NumField({
       <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
-      <NumField  value={value || ""}
+      <NumField
+        value={value}
         min={min}
         max={max}
         step={0.5}
@@ -138,3 +139,4 @@ function NumField({
     </label>
   );
 }
+
