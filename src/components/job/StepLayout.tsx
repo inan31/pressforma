@@ -40,6 +40,7 @@ export default function StepLayout({
   hasJobs,
   bn,
   fills = [],
+  hasAnyEmptySlot = false,
   onAddFill,
 }: Props) {
   const result = activeVariant?.result ?? null;
