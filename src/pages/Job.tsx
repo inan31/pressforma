@@ -382,6 +382,67 @@ export default function Job() {
     navigate("/quotation?from=job");
   };
 
+  // ── Stage 3 — non-destructive mode helpers
+  // single/multi state live independently and are never cleared on setMode.
+  const isSingleDirty = (() => {
+    // Default visiting card: name="Visiting Card", pieceW=3.5, pieceH=2, qty=1000, 4/4.
+    if (single.name !== "Visiting Card") return true;
+    if (single.pieceW !== 3.5 || single.pieceH !== 2) return true;
+    if (single.qty !== 1000) return true;
+    if (single.meta?.colors !== "4/4") return true;
+    if ((single.finishings?.length ?? 0) > 0) return true;
+    return false;
+  })();
+
+  const promoteSingleToMulti = () => {
+    if (multi.length > 0) {
+      const ok = window.confirm(
+        bn
+          ? "একাধিক জবে ইতোমধ্যে কাজ আছে — এই জবটি যোগ করব?"
+          : "Multi mode already has jobs — append this one?",
+      );
+      if (!ok) return;
+    }
+    const promoted: CJob = {
+      ...(single as CJob),
+      id: `${single.id.split("-")[0] || "job"}-${Date.now()}`,
+    };
+    setMulti((prev) => [...prev, promoted]);
+    setMode("multi");
+    toast.success(bn ? "একাধিক মোডে যোগ হয়েছে" : "Added to Multi mode");
+  };
+
+  const editMultiAsSingle = () => {
+    if (multi.length !== 1) return;
+    const j = multi[0];
+    setSingle({
+      ...(j as SingleJob),
+      meta: (j as SingleJob).meta ?? { colors: "4/4", sides: "both" },
+    });
+    setMode("single");
+    toast.success(bn ? "এককে এডিট করা হচ্ছে" : "Editing in Single mode");
+  };
+
+  const resetSingle = () => {
+    const ok = window.confirm(
+      bn ? "একক জব রিসেট করবেন? এটি multi-কে স্পর্শ করবে না।" : "Reset single job? Multi is untouched.",
+    );
+    if (!ok) return;
+    setSingle(defaultSingle());
+    toast.success(bn ? "একক জব রিসেট হয়েছে" : "Single job reset");
+  };
+
+  const resetMulti = () => {
+    const ok = window.confirm(
+      bn ? "একাধিক জব রিসেট করবেন? এটি single-কে স্পর্শ করবে না।" : "Reset multi jobs? Single is untouched.",
+    );
+    if (!ok) return;
+    setMulti([]);
+    toast.success(bn ? "একাধিক জব রিসেট হয়েছে" : "Multi jobs reset");
+  };
+
+
+
 
   return (
     <main className={cn("min-h-[calc(100dvh-4rem)] bg-background pb-24 md:pb-6", bn && "font-bn")}>
@@ -447,6 +508,11 @@ export default function Job() {
               customSheet={customSheet}
               onCustomChange={setCustomSheet}
               selectedStock={selectedStock}
+              singleHasWork={isSingleDirty}
+              onPromoteToMulti={promoteSingleToMulti}
+              onEditMultiAsSingle={editMultiAsSingle}
+              onResetSingle={resetSingle}
+              onResetMulti={resetMulti}
             />
           )}
           {step === 2 && (
