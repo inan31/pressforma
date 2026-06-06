@@ -108,63 +108,6 @@ export default function MultiJobTrayInterface({
       prev.map((j) => (j.id === id ? { ...j, finishings } : j)),
     );
 
-  // ── fill suggestions (lightweight, only for this panel) ─────────────
-  const fillResult: ComboResult | null = React.useMemo(() => {
-    if (!sheet || jobs.length === 0) return null;
-    try {
-      return calcCombo({
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper,
-        jobs: jobs as ComboJob[],
-        stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
-      });
-    } catch {
-      return null;
-    }
-  }, [sheet?.id, sheet?.w, sheet?.h, sheet?.label, gripper, jobs]);
-
-  const remainingSlotsBySheet: EmptySlot[][] = React.useMemo(() => {
-    if (!fillResult) return [];
-    const merged = mergeAdjacentSlots(computeEmptySlots(fillResult, gripper));
-    return Array.from({ length: fillResult.totalSheets }, () =>
-      merged.map((s) => ({ ...s })),
-    );
-  }, [fillResult, gripper]);
-
-  const fills = React.useMemo(() => {
-    if (!fillResult || fillResult.unfitted.length > 0) return [];
-    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
-    return presets
-      .map((p) => {
-        const probe: ComboJob = {
-          id: p.id,
-          name: bn ? p.nameBn : p.nameEn,
-          pieceW: p.pieceW,
-          pieceH: p.pieceH,
-          qty: p.defaultQty,
-          bleed: 0.125,
-          rotate: true,
-          color: p.color,
-        };
-        const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
-        if (capacity.totalFits <= 0) return null;
-        return {
-          preset: p,
-          maxFits: capacity.totalFits,
-          sheetsUsed: capacity.sheetsUsed,
-          maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
-      .sort(
-        (a, b) =>
-          b.maxFits * b.preset.pieceW * b.preset.pieceH -
-          a.maxFits * a.preset.pieceW * a.preset.pieceH,
-      )
-      .slice(0, 5);
-  }, [fillResult, remainingSlotsBySheet, presets, bn]);
-
   // ── render ──────────────────────────────────────────────────────────
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4">
