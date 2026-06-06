@@ -36,15 +36,8 @@ export default function StepCost({
   bn,
 }: Props) {
   return (
-    <div className="space-y-4 pb-20 md:pb-0">
-      <div>
-        <h2 className="text-sm font-bold leading-tight">
-          {bn ? "কস্ট" : "Cost"}
-        </h2>
-        <p className="text-[11px] text-muted-foreground">
-          {bn ? "চূড়ান্ত হিসাব — সেভ বা PDF করুন" : "Final calculation — save or export PDF"}
-        </p>
-      </div>
+    <div className="space-y-4">
+
 
       {!hasUsableJob ? (
         <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center text-xs text-muted-foreground">
