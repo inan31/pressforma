@@ -12,7 +12,8 @@ export type Finishing = {
   lamination?: "none" | "matte" | "gloss";
   spotUV?: boolean;
   foil?: boolean;
-  binding?: "none" | "perfect" | "saddle" | "hardcover";
+  binding?: "none" | "stitched" | "perfect" | "spiral" | "cashmemo-book";
+  perBook?: number;
 };
 import { cn } from "@/lib/utils";
 
