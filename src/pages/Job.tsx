@@ -80,7 +80,10 @@ function loadDraft(): Partial<Draft> {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return {};
     return JSON.parse(raw);
-  } catch { return {}; }
+  } catch (e) {
+    console.warn("[Job] Failed to parse draft, ignoring.", e);
+    return {};
+  }
 }
 
 export default function Job() {
