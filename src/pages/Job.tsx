@@ -1,12 +1,12 @@
-// /job — Stage 3 wizard (Order → Paper → Layout → Machine & Cost).
-// Settings v2 sourced: papers / boards / machines / misc.  Legacy `loadRates`
-// no longer called from this page.  Existing components reused: ComboDiagram,
-// VariantGrid, MultiJobTrayInterface, CostPanel, StickyCostBar, SaveQuoteDialog.
+// /job — Stage 7: single continuous page.
+// All sections (Order+Paper, Layout, Machine, Cost) are visible top-to-bottom.
+// No Stepper, no Back/Next, no StickyCostBar. Cost engine, draft schema,
+// quotation bridge, PDF — all unchanged.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { FolderOpen, X as XIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { FolderOpen, X as XIcon } from "lucide-react";
 import { quotationLinesFromJob, stashJobBridge } from "@/lib/quotation/fromJob";
 
 import { useI18n } from "@/lib/i18n";
@@ -28,12 +28,10 @@ import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
 
-import Stepper, { type StepId } from "@/components/job/Stepper";
 import StepOrder from "@/components/job/StepOrder";
 import StepLayout from "@/components/job/StepLayout";
 import StepMachine from "@/components/job/StepMachine";
 import StepCost from "@/components/job/StepCost";
-import StickyCostBar from "@/components/job/StickyCostBar";
 import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
 import type { JobMode } from "@/components/job/ModeToggle";
 import type { SingleJob } from "@/components/job/SingleJobForm";
@@ -48,8 +46,9 @@ const BLEED_IN = 0.125;
 const DRAFT_KEY = "pf.job.draft.v2";
 
 type Draft = {
-  step: StepId;
-  furthest: StepId;
+  // step/furthest kept for backward draft compat — not used by UI any more.
+  step: 1 | 2 | 3 | 4;
+  furthest: 1 | 2 | 3 | 4;
   mode: JobMode;
   single: SingleJob;
   multi: CJob[];
@@ -86,6 +85,33 @@ function loadDraft(): Partial<Draft> {
   }
 }
 
+// ── inline section divider ──────────────────────────────────────────────
+interface SectionDividerProps {
+  index: number;
+  labelBn: string;
+  labelEn: string;
+  bn: boolean;
+  done?: boolean;
+}
+function SectionDivider({ index, labelBn, labelEn, bn, done }: SectionDividerProps) {
+  return (
+    <div className="flex items-center gap-3 pt-2">
+      <span
+        className={cn(
+          "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums",
+          done ? "bg-emerald-500 text-white" : "bg-primary text-primary-foreground",
+        )}
+      >
+        {index}
+      </span>
+      <h2 className="text-sm md:text-base font-bold tracking-tight whitespace-nowrap">
+        {bn ? labelBn : labelEn}
+      </h2>
+      <span className="flex-1 h-px bg-border" />
+    </div>
+  );
+}
+
 export default function Job() {
   const { lang } = useI18n();
   const bn = lang === "bn";
@@ -97,8 +123,6 @@ export default function Job() {
   // ── state (with draft restore)
   const draft = useRef<Partial<Draft>>(loadDraft()).current;
 
-  const [step, setStep] = useState<StepId>(draft.step ?? 1);
-  const [furthest, setFurthest] = useState<StepId>(draft.furthest ?? 1);
   const [mode, setMode] = useState<JobMode>(draft.mode ?? "single");
   const [single, setSingle] = useState<SingleJob>(draft.single ?? defaultSingle());
   const [multi, setMulti] = useState<CJob[]>(draft.multi ?? []);
@@ -114,7 +138,7 @@ export default function Job() {
     if (!stockId && stocks.length > 0) setStockId(stocks[0].id);
   }, [stocks, stockId]);
 
-  // ── finishing rates (legacy, for non-lamination types)
+  // ── finishing rates
   const [finishingRates, setFinishingRates] = useState(() => loadFinishingRates());
   useEffect(() => {
     const refresh = () => setFinishingRates(loadFinishingRates());
@@ -146,25 +170,24 @@ export default function Job() {
     setMode(q.mode);
     if (q.mode === "single" && q.single) setSingle(q.single);
     if (q.mode === "multi" && q.multi) setMulti(q.multi);
-    // try to match stock by stored sheetId (v2 ids start with paper:/board:)
     if (q.sheetId && stocks.some((s) => s.id === q.sheetId)) setStockId(q.sheetId);
     setSelectedVariantId(q.variantId);
     setProfitPct(q.markupPct);
-    setStep(4); setFurthest(4);
     toast.success(bn ? `${q.customerName} এর কোটেশন লোড হয়েছে` : `Loaded quote for ${q.customerName}`);
   }, [editingQuoteId, bn, setSearchParams, stocks]);
 
-  // ── persist draft (debounced)
+  // ── persist draft (debounced) — step/furthest pinned for backward compat
   useEffect(() => {
     const t = setTimeout(() => {
       const d: Draft = {
-        step, furthest, mode, single, multi, stockId, customMode, customSheet,
+        step: 1, furthest: 4,
+        mode, single, multi, stockId, customMode, customSheet,
         selectedVariantId, machineOverride, profitPct,
       };
       try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch {}
     }, 400);
     return () => clearTimeout(t);
-  }, [step, furthest, mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct]);
+  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct]);
 
   // ── resolved stock (with custom sheet override)
   const selectedStock: StockOption | null = useMemo(() => {
@@ -194,7 +217,7 @@ export default function Job() {
     }));
   }, [sheet, engineJobs]);
 
-  // ── variants (no cost — Stage 4 cost happens via v2 path)
+  // ── variants
   const variants: JobVariant[] = useMemo(() => {
     if (!sheet || baseJobs.length === 0) return [];
     return buildVariants({
@@ -205,8 +228,6 @@ export default function Job() {
   }, [sheet, baseJobs]);
 
   // Stage 4 — variant auto-reset hygiene.
-  // When inputs that *define* the variant set change (paper, mode, job geometry),
-  // drop the user's pick so the engine snaps back to `isCurrent`.
   const variantInputsKey = useMemo(() => {
     const jobsSig = engineJobs
       .map((j) => `${j.id}:${j.pieceW}x${j.pieceH}:${j.qty}:${j.rotate ? 1 : 0}:${j.grain}`)
@@ -222,7 +243,6 @@ export default function Job() {
     }
   }, [variantInputsKey]);
 
-  // Safety net: if the chosen id literally no longer exists, snap to isCurrent.
   useEffect(() => {
     if (variants.length === 0) return;
     if (!variants.some((v) => v.id === selectedVariantId)) {
@@ -257,7 +277,6 @@ export default function Job() {
     return pickMachineForSheet(settings.machines, sheet.w, sheet.h);
   }, [settings.machines, sheet]);
 
-  // Stage 5 — sheet ↔ machine fit helper (mirrors v2Adapter.sheetFits).
   const machineFitsSheet = (m: Machine, s: { w: number; h: number } | null): boolean => {
     if (!s) return true;
     return (
@@ -266,8 +285,6 @@ export default function Job() {
     );
   };
 
-  // Stage 5 — clear stale machineOverride when the sheet no longer fits.
-  // Stage 6 — debounce the revert toast so rapid paper cycling doesn't spam.
   const lastRevertToastRef = useRef<number>(0);
   useEffect(() => {
     if (!machineOverride) return;
@@ -295,8 +312,6 @@ export default function Job() {
     return autoMachine;
   }, [machineOverride, autoMachine, settings.machines, sheet]);
 
-  // Stage 6 — picking the auto-machine explicitly clears the override so
-  // the "Picked" badge doesn't pin onto what is already the auto choice.
   const handleSelectMachine = (id: Machine["id"]) => {
     if (autoMachine && autoMachine.id === id) setMachineOverride(undefined);
     else setMachineOverride(id);
@@ -312,32 +327,7 @@ export default function Job() {
     });
   }, [result, selectedStock, activeMachine, settings, engineJobs, profitPct, finishingRates]);
 
-  // ── step navigation
-  const canAdvance: Record<StepId, boolean> = {
-    1: (mode === "single"
-        ? single.qty > 0 && single.pieceW > 0 && single.pieceH > 0
-        : multi.length > 0) && !!selectedStock,
-    2: !!result,
-    3: !!activeMachine,
-    4: true,
-  };
-
-  const goNext = () => {
-    const next = Math.min(4, step + 1) as StepId;
-    if (!canAdvance[step]) {
-      toast.error(bn ? "এই ধাপ পূর্ণ করুন" : "Complete this step first");
-      return;
-    }
-    setStep(next);
-    if (next > furthest) setFurthest(next);
-  };
-  const goBack = () => setStep(Math.max(1, step - 1) as StepId);
-  const jump = (id: StepId) => { if (id <= furthest) setStep(id); };
-
-  // Track furthest auto when step changes
-  useEffect(() => { if (step > furthest) setFurthest(step); }, [step, furthest]);
-
-  // ── labels for CostPanel / WhatsApp
+  // ── labels
   const paperLabel = selectedStock ? selectedStock.label : "—";
   const variantLabel = activeVariant ? (bn ? activeVariant.labelBn : activeVariant.label) : "—";
 
@@ -346,7 +336,7 @@ export default function Job() {
     mode,
     single: mode === "single" ? single : undefined,
     multi: mode === "multi" ? multi : undefined,
-    paperKey: "art-card-300" as const, // legacy field — kept for SavedQuote compat
+    paperKey: "art-card-300" as const,
     sheetId: selectedStock?.id ?? "",
     variantId: activeVariant?.id ?? "as-is",
     markupPct: profitPct,
@@ -402,8 +392,6 @@ export default function Job() {
     }
   };
 
-  const costRef = useRef<HTMLElement | null>(null);
-
   const clearEditing = () => { setEditingQuote(null); loadedRef.current = null; setSearchParams({}); };
 
   const handleSendToQuotation = () => {
@@ -417,9 +405,7 @@ export default function Job() {
         ? `${single.pieceW}×${single.pieceH}″`
         : undefined;
     const lines = quotationLinesFromJob({
-      mode,
-      cost,
-      paperLabel,
+      mode, cost, paperLabel,
       jobName: mode === "single" ? single.name : "Combo job",
       colorsLabel: colorsLabel ? `${colorsLabel} color` : undefined,
       pieceLabel,
@@ -431,9 +417,7 @@ export default function Job() {
     stashJobBridge({
       source: "job",
       jobName: mode === "single" ? single.name : "Combo",
-      paperLabel,
-      variantLabel,
-      lines,
+      paperLabel, variantLabel, lines,
       customer: editingQuote
         ? { name: editingQuote.customerName, phone: editingQuote.customerPhone }
         : undefined,
@@ -442,9 +426,7 @@ export default function Job() {
   };
 
   // ── Stage 3 — non-destructive mode helpers
-  // single/multi state live independently and are never cleared on setMode.
   const isSingleDirty = (() => {
-    // Default visiting card: name="Visiting Card", pieceW=3.5, pieceH=2, qty=1000, 4/4.
     if (single.name !== "Visiting Card") return true;
     if (single.pieceW !== 3.5 || single.pieceH !== 2) return true;
     if (single.qty !== 1000) return true;
@@ -500,11 +482,15 @@ export default function Job() {
     toast.success(bn ? "একাধিক জব রিসেট হয়েছে" : "Multi jobs reset");
   };
 
-
-
+  // ── progress flags (used only for divider check-mark)
+  const orderDone = !!selectedStock && (mode === "single"
+    ? single.qty > 0 && single.pieceW > 0 && single.pieceH > 0
+    : multi.length > 0);
+  const layoutDone = !!result;
+  const machineDone = !!activeMachine;
 
   return (
-    <main className={cn("min-h-[calc(100dvh-4rem)] bg-background pb-24 md:pb-6", bn && "font-bn")}>
+    <main className={cn("min-h-[calc(100dvh-4rem)] bg-background pb-12", bn && "font-bn")}>
       <div className="border-b border-border bg-surface/40">
         <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
           <div>
@@ -525,9 +511,7 @@ export default function Job() {
         </div>
       </div>
 
-      <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 space-y-4">
-        <Stepper current={step} furthest={furthest} onJump={jump} bn={bn} />
-
+      <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 space-y-2">
         {editingQuote && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2">
             <div className="text-xs">
@@ -549,119 +533,80 @@ export default function Job() {
           </div>
         )}
 
-        <section
-          ref={(el) => { if (step === 4) costRef.current = el; }}
-          className="rounded-lg border border-border bg-surface/30 p-3 md:p-4"
-        >
-          {step === 1 && (
-            <StepOrder
-              mode={mode} onModeChange={setMode}
-              single={single} onSingleChange={setSingle}
-              multi={multi} onMultiChange={setMulti}
-              sheet={sheet} gripper={GRIPPER_IN} bn={bn}
-              stocks={stocks}
-              stockId={stockId}
-              onStockSelect={setStockId}
-              customMode={customMode}
-              onCustomToggle={setCustomMode}
-              customSheet={customSheet}
-              onCustomChange={setCustomSheet}
-              selectedStock={selectedStock}
-              singleHasWork={isSingleDirty}
-              onPromoteToMulti={promoteSingleToMulti}
-              onEditMultiAsSingle={editMultiAsSingle}
-              onResetSingle={resetSingle}
-              onResetMulti={resetMulti}
-            />
-          )}
-          {step === 2 && (
-            <StepLayout
-              variants={variants}
-              selectedVariantId={activeVariant?.id ?? "as-is"}
-              onSelectVariant={setSelectedVariantId}
-              activeVariant={activeVariant}
-              gripperIn={GRIPPER_IN}
-              ups={upsTotal}
-              utilization={utilization}
-              sheetsNeeded={sheetsNeeded}
-              suggest={suggest}
-              hasJobs={engineJobs.length > 0}
-              bn={bn}
-            />
-          )}
-          {step === 3 && (
-            <StepMachine
-              candidates={candidates}
-              selectedMachineId={activeMachine?.id ?? "gto"}
-              autoMachineId={autoMachine?.id ?? null}
-              overrideId={machineOverride ?? null}
-              onSelectMachine={handleSelectMachine}
-              onClearOverride={() => setMachineOverride(undefined)}
-              hasUsableJob={!!result}
-              bn={bn}
-            />
-          )}
-          {step === 4 && (
-            <StepCost
-              cost={cost}
-              profitPct={profitPct}
-              onProfitChange={setProfitPct}
-              paperLabel={paperLabel}
-              variantLabel={variantLabel}
-              onDownloadPdf={handleDownloadPdf}
-              onSaveQuote={() => setSaveDialogOpen(true)}
-              onSaveAsNew={editingQuote ? handleSaveAsNew : undefined}
-              onSendToQuotation={handleSendToQuotation}
-              isEditing={!!editingQuote}
-              hasUsableJob={!!result}
-              bn={bn}
-            />
-          )}
-        </section>
+        {/* ── 1. Order & Paper ─────────────────────────────────── */}
+        <SectionDivider index={1} labelBn="অর্ডার ও কাগজ" labelEn="Order & Paper" bn={bn} done={orderDone} />
+        <div className="pt-2 pb-4">
+          <StepOrder
+            mode={mode} onModeChange={setMode}
+            single={single} onSingleChange={setSingle}
+            multi={multi} onMultiChange={setMulti}
+            sheet={sheet} gripper={GRIPPER_IN} bn={bn}
+            stocks={stocks}
+            stockId={stockId}
+            onStockSelect={setStockId}
+            customMode={customMode}
+            onCustomToggle={setCustomMode}
+            customSheet={customSheet}
+            onCustomChange={setCustomSheet}
+            selectedStock={selectedStock}
+            singleHasWork={isSingleDirty}
+            onPromoteToMulti={promoteSingleToMulti}
+            onEditMultiAsSingle={editMultiAsSingle}
+            onResetSingle={resetSingle}
+            onResetMulti={resetMulti}
+          />
+        </div>
 
-        {/* Nav buttons */}
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={goBack}
-            disabled={step === 1}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold transition",
-              step === 1 ? "opacity-50 cursor-not-allowed" : "hover:bg-muted",
-            )}
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            {bn ? "পিছনে" : "Back"}
-          </button>
-          {step < 4 ? (
-            <div className="flex items-center gap-2">
-              {!canAdvance[step] && (
-                <span className="text-[10px] text-muted-foreground italic max-w-[200px] text-right leading-tight">
-                  {step === 1
-                    ? bn
-                      ? "জব ও কাগজ দিন"
-                      : "Enter job & paper"
-                    : step === 2
-                      ? bn ? "লেআউট তৈরি হয়নি" : "No layout yet"
-                      : step === 3
-                        ? bn ? "ফিট-করা মেশিন বাছুন" : "Pick a fitting machine"
-                        : ""}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={goNext}
-                disabled={!canAdvance[step]}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition",
-                  !canAdvance[step] ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/90",
-                )}
-              >
-                {bn ? "পরবর্তী" : "Next"}
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : <span />}
+        {/* ── 2. Layout ────────────────────────────────────────── */}
+        <SectionDivider index={2} labelBn="লেআউট" labelEn="Layout" bn={bn} done={layoutDone} />
+        <div className="pt-2 pb-4">
+          <StepLayout
+            variants={variants}
+            selectedVariantId={activeVariant?.id ?? "as-is"}
+            onSelectVariant={setSelectedVariantId}
+            activeVariant={activeVariant}
+            gripperIn={GRIPPER_IN}
+            ups={upsTotal}
+            utilization={utilization}
+            sheetsNeeded={sheetsNeeded}
+            suggest={suggest}
+            hasJobs={engineJobs.length > 0}
+            bn={bn}
+          />
+        </div>
+
+        {/* ── 3. Machine ───────────────────────────────────────── */}
+        <SectionDivider index={3} labelBn="মেশিন" labelEn="Machine" bn={bn} done={machineDone} />
+        <div className="pt-2 pb-4">
+          <StepMachine
+            candidates={candidates}
+            selectedMachineId={activeMachine?.id ?? "gto"}
+            autoMachineId={autoMachine?.id ?? null}
+            overrideId={machineOverride ?? null}
+            onSelectMachine={handleSelectMachine}
+            onClearOverride={() => setMachineOverride(undefined)}
+            hasUsableJob={!!result}
+            bn={bn}
+          />
+        </div>
+
+        {/* ── 4. Cost ──────────────────────────────────────────── */}
+        <SectionDivider index={4} labelBn="কস্ট" labelEn="Cost" bn={bn} done={!!cost} />
+        <div className="pt-2 pb-4">
+          <StepCost
+            cost={cost}
+            profitPct={profitPct}
+            onProfitChange={setProfitPct}
+            paperLabel={paperLabel}
+            variantLabel={variantLabel}
+            onDownloadPdf={handleDownloadPdf}
+            onSaveQuote={() => setSaveDialogOpen(true)}
+            onSaveAsNew={editingQuote ? handleSaveAsNew : undefined}
+            onSendToQuotation={handleSendToQuotation}
+            isEditing={!!editingQuote}
+            hasUsableJob={!!result}
+            bn={bn}
+          />
         </div>
 
         <SaveQuoteDialog
@@ -675,13 +620,6 @@ export default function Job() {
             notes: editingQuote.notes,
           } : undefined}
           onSubmit={handleSaveQuote}
-        />
-
-        <StickyCostBar
-          grandTotal={cost?.totals.grandTotal ?? null}
-          targetRef={costRef as React.RefObject<HTMLElement>}
-          onDownloadPdf={cost ? handleDownloadPdf : undefined}
-          bn={bn}
         />
       </div>
     </main>
