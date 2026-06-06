@@ -9,6 +9,7 @@ import VariantGrid from "@/components/job/VariantGrid";
 import FillMorePanel, { type FillSuggestion } from "@/components/job/FillMorePanel";
 import type { JobVariant } from "@/lib/job/variants";
 import type { SuggestResult } from "@/lib/job/singleSuggest";
+import type { ComboJobResult } from "@/lib/combo";
 
 interface Props {
   variants: JobVariant[];
@@ -17,11 +18,14 @@ interface Props {
   activeVariant: JobVariant | null;
   gripperIn: number;
   ups: number;
+  rawUps?: number;
   utilization: number;
   sheetsNeeded: number;
   suggest: SuggestResult | null;
   hasJobs: boolean;
   bn: boolean;
+  /** Optional qty-capped perJob used purely for visual rendering. */
+  displayPerJob?: ComboJobResult[];
   fills?: FillSuggestion[];
   hasAnyEmptySlot?: boolean;
   onAddFill?: (presetId: string) => void;
@@ -34,11 +38,13 @@ export default function StepLayout({
   activeVariant,
   gripperIn,
   ups,
+  rawUps,
   utilization,
   sheetsNeeded,
   suggest,
   hasJobs,
   bn,
+  displayPerJob,
   fills = [],
   hasAnyEmptySlot = false,
   onAddFill,
@@ -87,13 +93,14 @@ export default function StepLayout({
                 sheetW={result.chosenStock.w}
                 sheetH={result.chosenStock.h}
                 gripper={gripperIn}
-                perJob={result.perJob}
+                perJob={displayPerJob ?? result.perJob}
                 bn={bn}
               />
             </div>
             <div className="space-y-3">
               <LayoutStats
                 ups={ups}
+                rawUps={rawUps}
                 utilization={utilization}
                 sheetsNeeded={sheetsNeeded}
                 suggest={suggest}

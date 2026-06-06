@@ -10,6 +10,8 @@ export interface FillSuggestion {
   maxFits: number;
   maxPerSheet: number;
   sheetsUsed: number;
+  /** Extra sheets the solver would actually add if this preset is clicked. 0 = fits in existing sheets. */
+  addsSheets: number;
 }
 
 interface Props {
@@ -49,6 +51,7 @@ export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = fals
       <div className="grid grid-cols-1 gap-1.5">
         {fills.map((f) => {
           const name = bn ? f.preset.nameBn : f.preset.nameEn;
+          const fitsExisting = f.addsSheets === 0;
           return (
             <button
               key={f.preset.id}
@@ -70,14 +73,27 @@ export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = fals
                   </span>
                 </span>
               </div>
+              <div className="mt-1">
+                {fitsExisting ? (
+                  <span className="inline-block rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-semibold px-1.5 py-0.5">
+                    {bn ? "শিট বাড়বে না" : "No extra sheet"}
+                  </span>
+                ) : (
+                  <span className="inline-block rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[9px] font-semibold px-1.5 py-0.5">
+                    {bn
+                      ? `+${f.addsSheets} শিট লাগবে`
+                      : `+${f.addsSheets} sheet${f.addsSheets > 1 ? "s" : ""}`}
+                  </span>
+                )}
+              </div>
             </button>
           );
         })}
       </div>
       <p className="text-[10px] text-muted-foreground leading-relaxed">
         {bn
-          ? "ক্লিক করলে যোগ হবে — খালি জায়গায় বসে যাবে।"
-          : "Click to add — fills the empty space on existing sheets."}
+          ? "সবুজ ব্যাজ = বর্তমান শিটেই বসে যাবে। হলুদ ব্যাজ = অতিরিক্ত শিট লাগবে।"
+          : "Green = fits on current sheets. Amber = will need extra sheets."}
       </p>
     </div>
   );

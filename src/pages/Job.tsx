@@ -280,9 +280,41 @@ export default function Job() {
     });
   }, [mode, sheet, single]);
 
-  const upsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
-  const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
+
+  // ── Display-cap: respect ordered qty so a tiny job on a huge sheet
+  // does not visually claim hundreds of ups. Cost engine still uses
+  // the raw `result` for unaffected math.
+  const displayPerJob = useMemo(() => {
+    if (!result) return [];
+    const sheets = Math.max(1, result.totalSheets);
+    return result.perJob.map((p) => {
+      const need = Math.max(0, p.job.qty);
+      const cap = Math.min(p.upsPerSheet, Math.max(1, Math.ceil(need / sheets)));
+      const effective = need > 0 ? cap : p.upsPerSheet;
+      return {
+        ...p,
+        upsPerSheet: effective,
+        rects: p.rects.slice(0, effective),
+      };
+    });
+  }, [result]);
+
+  const upsTotal = displayPerJob.reduce((s, j) => s + j.upsPerSheet, 0);
+  const utilization = useMemo(() => {
+    if (!result) return 0;
+    const sheetArea = result.chosenStock.w * result.chosenStock.h;
+    if (sheetArea <= 0) return 0;
+    const used = displayPerJob.reduce(
+      (s, j) => s + j.rects.reduce((a, r) => a + r.w * r.h, 0),
+      0,
+    );
+    return Math.min(1, used / sheetArea);
+  }, [result, displayPerJob]);
+
+  // Raw (uncapped) ups across the whole sheet — shown as a small secondary
+  // note when it differs from displayed ups (huge sheet, tiny order).
+  const rawUpsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
 
   // ── Stage 8: fill-suggestions for Layout right column (multi mode only)
   const { presets } = usePresets();
@@ -317,6 +349,7 @@ export default function Job() {
   const fills: FillSuggestion[] = useMemo(() => {
     if (!fillResult) return [];
     if (!hasAnyEmptySlot) return [];
+    const baseSheets = fillResult.totalSheets;
     return presets
       .map((p) => {
         const probe: ComboJob = {
@@ -331,21 +364,44 @@ export default function Job() {
         };
         const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
         if (capacity.totalFits <= 0) return null;
+
+        // Simulate: re-run solver with this preset added at a quantity the
+        // existing sheets can actually swallow, so we can honestly tell the
+        // user whether clicking will or will not add new sheets.
+        let addsSheets = 0;
+        try {
+          const trialQty = Math.max(1, Math.min(p.defaultQty, capacity.totalFits));
+          const sim = calcCombo({
+            sheetW: sheet!.w,
+            sheetH: sheet!.h,
+            gripper: GRIPPER_IN,
+            jobs: [...baseJobs, { ...probe, qty: trialQty }],
+            stocks: [{ id: sheet!.id, w: sheet!.w, h: sheet!.h, label: sheet!.label }],
+          });
+          addsSheets = Math.max(0, sim.totalSheets - baseSheets);
+        } catch {
+          addsSheets = 0;
+        }
+
         return {
           preset: p,
           maxFits: capacity.totalFits,
           sheetsUsed: capacity.sheetsUsed,
           maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
+          addsSheets,
         };
       })
       .filter((x): x is FillSuggestion => x !== null)
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        // Fits-in-existing-sheets first, then by area filled.
+        if (a.addsSheets !== b.addsSheets) return a.addsSheets - b.addsSheets;
+        return (
           b.maxFits * b.preset.pieceW * b.preset.pieceH -
-          a.maxFits * a.preset.pieceW * a.preset.pieceH,
-      )
+          a.maxFits * a.preset.pieceW * a.preset.pieceH
+        );
+      })
       .slice(0, 5);
-  }, [fillResult, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed]);
+  }, [fillResult, hasAnyEmptySlot, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed, sheet, baseJobs, GRIPPER_IN]);
 
   const addPresetToMulti = (presetId: string) => {
     const p = presets.find((x) => x.id === presetId);
@@ -665,11 +721,13 @@ export default function Job() {
             activeVariant={activeVariant}
             gripperIn={GRIPPER_IN}
             ups={upsTotal}
+            rawUps={rawUpsTotal}
             utilization={utilization}
             sheetsNeeded={sheetsNeeded}
             suggest={suggest}
             hasJobs={engineJobs.length > 0}
             bn={bn}
+            displayPerJob={displayPerJob}
             fills={mode === "multi" ? fills : []}
             hasAnyEmptySlot={mode === "multi" && hasAnyEmptySlot}
             onAddFill={addPresetToMulti}
