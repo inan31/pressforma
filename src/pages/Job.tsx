@@ -482,6 +482,7 @@ export default function Job() {
               onDownloadPdf={handleDownloadPdf}
               onSaveQuote={() => setSaveDialogOpen(true)}
               onSaveAsNew={editingQuote ? handleSaveAsNew : undefined}
+              onSendToQuotation={handleSendToQuotation}
               isEditing={!!editingQuote}
               hasUsableJob={!!result}
               bn={bn}
