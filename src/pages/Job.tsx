@@ -352,7 +352,6 @@ export default function Job() {
   const fills: FillSuggestion[] = useMemo(() => {
     if (!fillResult) return [];
     if (!hasAnyEmptySlot) return [];
-    const baseSheets = fillResult.totalSheets;
     return presets
       .map((p) => {
         const probe: ComboJob = {
@@ -365,44 +364,15 @@ export default function Job() {
           rotate: advanced.rotateAllowed,
           color: p.color,
         };
+        // Geometric-only check: how many fit in the leftover slots of the
+        // already-packed sheets. No solver re-pack — that would falsely
+        // reject everything because calcCombo re-optimizes from scratch.
         const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
         if (capacity.totalFits <= 0) return null;
 
-        // Binary-search the largest qty that fits WITHOUT adding sheets.
-        // Solver re-packing can break the original combo, so geometric
-        // capacity alone isn't trustworthy — verify with calcCombo.
-        const tryQty = (q: number): boolean => {
-          try {
-            const sim = calcCombo({
-              sheetW: sheet!.w,
-              sheetH: sheet!.h,
-              gripper: GRIPPER_IN,
-              jobs: [...baseJobs, { ...probe, qty: q }],
-              stocks: [{ id: sheet!.id, w: sheet!.w, h: sheet!.h, label: sheet!.label }],
-            });
-            return sim.totalSheets <= baseSheets;
-          } catch {
-            return false;
-          }
-        };
-
-        let lo = 1;
-        let hi = capacity.totalFits;
-        let best = 0;
-        while (lo <= hi) {
-          const mid = Math.floor((lo + hi) / 2);
-          if (tryQty(mid)) {
-            best = mid;
-            lo = mid + 1;
-          } else {
-            hi = mid - 1;
-          }
-        }
-        if (best <= 0) return null;
-
         return {
           preset: p,
-          maxFits: best,
+          maxFits: capacity.totalFits,
           sheetsUsed: capacity.sheetsUsed,
           maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
           addsSheets: 0,
@@ -415,7 +385,8 @@ export default function Job() {
           a.maxFits * a.preset.pieceW * a.preset.pieceH,
       )
       .slice(0, 5);
-  }, [fillResult, hasAnyEmptySlot, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed, sheet, baseJobs, GRIPPER_IN]);
+  }, [fillResult, hasAnyEmptySlot, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed]);
+
 
   const addPresetToMulti = (presetId: string) => {
     const p = presets.find((x) => x.id === presetId);
