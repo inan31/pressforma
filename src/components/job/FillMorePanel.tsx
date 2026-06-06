@@ -1,0 +1,64 @@
+// FillMorePanel — Stage 8.
+// Presentational "আরো ভরতে পারেন" chips. Moved out of MultiJobTrayInterface
+// so it can live in the Layout section's right column.
+
+import { Sparkles } from "lucide-react";
+import type { Preset } from "@/lib/tray/storage";
+
+export interface FillSuggestion {
+  preset: Preset;
+  maxFits: number;
+  maxPerSheet: number;
+  sheetsUsed: number;
+}
+
+interface Props {
+  fills: FillSuggestion[];
+  onAdd: (presetId: string) => void;
+  bn: boolean;
+}
+
+export default function FillMorePanel({ fills, onAdd, bn }: Props) {
+  if (fills.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 space-y-2">
+      <h3 className="text-[11px] font-semibold text-accent uppercase tracking-wider flex items-center gap-1.5">
+        <Sparkles className="h-3.5 w-3.5" />
+        {bn ? "আরো ভরতে পারেন" : "You can also fit"}
+      </h3>
+      <div className="grid grid-cols-1 gap-1.5">
+        {fills.map((f) => {
+          const name = bn ? f.preset.nameBn : f.preset.nameEn;
+          return (
+            <button
+              key={f.preset.id}
+              type="button"
+              onClick={() => onAdd(f.preset.id)}
+              className="text-left rounded-md border border-border bg-background px-2.5 py-1.5 hover:border-accent hover:bg-accent/5 transition"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 flex-1 flex items-center gap-1.5">
+                  <span className="text-base shrink-0">{f.preset.emoji}</span>
+                  <span className="truncate text-xs font-medium">+ {name}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-xs font-semibold text-accent">
+                    {f.maxFits} {bn ? "টি বসবে" : "fit"}
+                  </span>
+                  <span className="block text-[10px] text-muted-foreground font-mono">
+                    {f.maxPerSheet}/{bn ? "শিট" : "sh"}
+                  </span>
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[10px] text-muted-foreground leading-relaxed">
+        {bn
+          ? "ক্লিক করলে যোগ হবে — খালি জায়গায় বসে যাবে।"
+          : "Click to add — fills the empty space on existing sheets."}
+      </p>
+    </div>
+  );
+}
