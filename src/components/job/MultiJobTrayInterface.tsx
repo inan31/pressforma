@@ -8,12 +8,9 @@
 // the real cost pipeline keeps running in Job.tsx untouched.
 
 import * as React from "react";
-import { Plus, Minus, X, Move, Pencil, Sparkles, RotateCcw } from "lucide-react";
-import { JOB_COLORS, calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
+import { Plus, Minus, X, Move, Pencil, RotateCcw } from "lucide-react";
+import { JOB_COLORS, type ComboJob } from "@/lib/combo";
 import { usePresets, type Preset } from "@/lib/tray/storage";
-import { computeEmptySlots, mergeAdjacentSlots, type EmptySlot } from "@/lib/combo/slotFit";
-import { measureFillCapacity } from "@/lib/combo/fillAllocation";
-import { Input } from "@/components/ui/input";
 import { EditPresetDialog } from "@/components/tray/EditPresetDialog";
 import PerProductColorPicker, { type PerProductMeta } from "@/components/tray/PerProductColorPicker";
 import FinishingPicker from "@/components/job/FinishingPicker";
