@@ -117,6 +117,16 @@ export default function StepCost({
             onDownloadPdf={onDownloadPdf}
           />
           <div className="flex justify-end gap-2 flex-wrap">
+            {onSendToQuotation && (
+              <button
+                type="button"
+                onClick={onSendToQuotation}
+                className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10 transition"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                {bn ? "কোটেশনে পাঠাও" : "Send to Quotation"}
+              </button>
+            )}
             {isEditing && onSaveAsNew && (
               <button
                 type="button"
