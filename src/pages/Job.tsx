@@ -420,6 +420,11 @@ export default function Job() {
   const addPresetToMulti = (presetId: string) => {
     const p = presets.find((x) => x.id === presetId);
     if (!p) return;
+    // If this came from a fill suggestion, use maxFits as qty so the
+    // promised count is exactly added. Otherwise add empty (qty=0) so
+    // the user types qty in the cart row.
+    const fill = fills.find((f) => f.preset.id === presetId);
+    const qty = fill ? fill.maxFits : 0;
     setMulti((prev) => [
       ...prev,
       {
@@ -427,7 +432,7 @@ export default function Job() {
         name: bn ? p.nameBn : p.nameEn,
         pieceW: p.pieceW,
         pieceH: p.pieceH,
-        qty: p.defaultQty,
+        qty,
         bleed: 0.125,
         rotate: true,
         grain: "free",
