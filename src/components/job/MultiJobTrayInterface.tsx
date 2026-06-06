@@ -150,7 +150,7 @@ export default function MultiJobTrayInterface({
                 <span className="text-2xl shrink-0">{p.emoji}</span>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">
-                    {bn ? p.nameBn : p.nameEn}
+                    {(p.nameBn || p.nameEn).trim()}
                   </div>
                   <div className="text-[10px] text-muted-foreground font-mono">
                     {p.pieceW}×{p.pieceH}″
