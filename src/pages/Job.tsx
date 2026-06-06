@@ -280,9 +280,41 @@ export default function Job() {
     });
   }, [mode, sheet, single]);
 
-  const upsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
-  const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
+
+  // ── Display-cap: respect ordered qty so a tiny job on a huge sheet
+  // does not visually claim hundreds of ups. Cost engine still uses
+  // the raw `result` for unaffected math.
+  const displayPerJob = useMemo(() => {
+    if (!result) return [];
+    const sheets = Math.max(1, result.totalSheets);
+    return result.perJob.map((p) => {
+      const need = Math.max(0, p.job.qty);
+      const cap = Math.min(p.upsPerSheet, Math.max(1, Math.ceil(need / sheets)));
+      const effective = need > 0 ? cap : p.upsPerSheet;
+      return {
+        ...p,
+        upsPerSheet: effective,
+        rects: p.rects.slice(0, effective),
+      };
+    });
+  }, [result]);
+
+  const upsTotal = displayPerJob.reduce((s, j) => s + j.upsPerSheet, 0);
+  const utilization = useMemo(() => {
+    if (!result) return 0;
+    const sheetArea = result.chosenStock.w * result.chosenStock.h;
+    if (sheetArea <= 0) return 0;
+    const used = displayPerJob.reduce(
+      (s, j) => s + j.rects.reduce((a, r) => a + r.w * r.h, 0),
+      0,
+    );
+    return Math.min(1, used / sheetArea);
+  }, [result, displayPerJob]);
+
+  // Raw (uncapped) ups across the whole sheet — shown as a small secondary
+  // note when it differs from displayed ups (huge sheet, tiny order).
+  const rawUpsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
 
   // ── Stage 8: fill-suggestions for Layout right column (multi mode only)
   const { presets } = usePresets();
