@@ -645,6 +645,8 @@ export default function Job() {
             onEditMultiAsSingle={editMultiAsSingle}
             onResetSingle={resetSingle}
             onResetMulti={resetMulti}
+            advanced={advanced}
+            onAdvancedChange={setAdvanced}
           />
         </div>
 
@@ -663,6 +665,8 @@ export default function Job() {
             suggest={suggest}
             hasJobs={engineJobs.length > 0}
             bn={bn}
+            fills={mode === "multi" ? fills : []}
+            onAddFill={addPresetToMulti}
           />
         </div>
 
