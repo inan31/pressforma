@@ -31,14 +31,15 @@ export function EditPresetDialog({
   }, [preset, open]);
 
   function save() {
-    if (!form.nameBn && !form.nameEn) return;
+    const name = (form.nameBn || form.nameEn).trim();
+    if (!name) return;
     onSave({
       ...form,
-      nameBn: form.nameBn || form.nameEn,
-      nameEn: form.nameEn || form.nameBn,
+      nameBn: name,
+      nameEn: name,
       pieceW: Math.max(0.1, Number(form.pieceW) || 0.1),
       pieceH: Math.max(0.1, Number(form.pieceH) || 0.1),
-      defaultQty: Math.max(1, Number(form.defaultQty) || 1),
+      defaultQty: 0,
     });
     onOpenChange(false);
   }
