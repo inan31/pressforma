@@ -577,7 +577,10 @@ export default function Job() {
             <StepMachine
               candidates={candidates}
               selectedMachineId={activeMachine?.id ?? "gto"}
+              autoMachineId={autoMachine?.id ?? null}
+              overrideId={machineOverride ?? null}
               onSelectMachine={setMachineOverride}
+              onClearOverride={() => setMachineOverride(undefined)}
               hasUsableJob={!!result}
               bn={bn}
             />
