@@ -220,15 +220,6 @@ export default function MultiJobTrayInterface({
                   />
                 </label>
               </div>
-              <label className="block">
-                <span className="text-[10px] text-muted-foreground">
-                  {bn ? "পরিমাণ" : "Quantity"}
-                </span>
-                <NumField  value={customQty}
-                  onChange={(v) => setCustomQty(v)}
-                  className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
-                />
-              </label>
               <div className="flex gap-2">
                 <button
                   type="button"
