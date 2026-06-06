@@ -224,9 +224,11 @@ export default function Job() {
     if (!sheet) return [];
     return engineJobs.map((j) => ({
       id: j.id, name: j.name, pieceW: j.pieceW, pieceH: j.pieceH, qty: j.qty,
-      bleed: BLEED_IN || j.bleed, rotate: j.rotate, grain: j.grain, color: j.color,
+      bleed: BLEED_IN || j.bleed,
+      rotate: advanced.rotateAllowed ? j.rotate : false,
+      grain: j.grain, color: j.color,
     }));
-  }, [sheet, engineJobs]);
+  }, [sheet, engineJobs, BLEED_IN, advanced.rotateAllowed]);
 
   // ── variants
   const variants: JobVariant[] = useMemo(() => {
