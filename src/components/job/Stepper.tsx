@@ -11,10 +11,10 @@ export interface StepDef {
 }
 
 export const JOB_STEPS: StepDef[] = [
-  { id: 1, labelBn: "অর্ডার",   labelEn: "Order" },
-  { id: 2, labelBn: "কাগজ",    labelEn: "Paper" },
-  { id: 3, labelBn: "লেআউট",   labelEn: "Layout" },
-  { id: 4, labelBn: "মেশিন ও কস্ট", labelEn: "Machine & Cost" },
+  { id: 1, labelBn: "অর্ডার ও কাগজ", labelEn: "Order & Paper" },
+  { id: 2, labelBn: "লেআউট",        labelEn: "Layout" },
+  { id: 3, labelBn: "মেশিন",         labelEn: "Machine" },
+  { id: 4, labelBn: "কস্ট",          labelEn: "Cost" },
 ];
 
 interface Props {
