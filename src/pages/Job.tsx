@@ -1,60 +1,64 @@
-// /job — unified Layout-First hub (Stage 2 + 3).
-// Replaces /tray, /combo, and (eventually) /brain + /calculator + /plan + /advisor.
-//
-// Mode: "একক জব" (single) or "একাধিক জব" (multi).
-// Step 1: জব (jobs)  →  Step 2: কাগজ (paper + sheet)  →  Step 3: লেআউট (layout).
-// Cost reveal is intentionally LOCKED — unlocks in Stage 6.
+// /job — Stage 3 wizard (Order → Paper → Layout → Machine & Cost).
+// Settings v2 sourced: papers / boards / machines / misc.  Legacy `loadRates`
+// no longer called from this page.  Existing components reused: ComboDiagram,
+// VariantGrid, MultiJobTrayInterface, CostPanel, StickyCostBar, SaveQuoteDialog.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Layers, Lock, Save, FolderOpen, X as XIcon } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { FolderOpen, X as XIcon, ChevronLeft, ChevronRight } from "lucide-react";
+
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { JOB_COLORS, type ComboJob } from "@/lib/combo";
-import { PAPER_LABEL, type PaperKey } from "@/lib/brain/rates";
-import { ComboDiagram } from "@/components/combo/ComboDiagram";
+import { useSettingsV2 } from "@/lib/settings/v2/store";
 import {
-  AdvancedDrawer,
-  defaultAdvanced,
-  type AdvancedSettings,
-} from "@/components/combo/AdvancedDrawer";
-import JobInputList, { type CJob } from "@/components/combo/JobInputList";
-import ModeToggle, { type JobMode } from "@/components/job/ModeToggle";
-import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
-import LayoutStats from "@/components/job/LayoutStats";
-import VariantGrid from "@/components/job/VariantGrid";
-import LayoutFinalButton from "@/components/job/LayoutFinalButton";
-import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
+  stockOptionsFromV2,
+  withCustomSheet,
+  pickMachineForSheet,
+  costFromV2,
+  jobsMetaFromCjobs,
+  type StockOption,
+} from "@/lib/job/v2Adapter";
+
+import { JOB_COLORS, type ComboJob } from "@/lib/combo";
 import { buildVariants, type JobVariant } from "@/lib/job/variants";
-import { calcJobCost, type JobFinishingMap } from "@/lib/job/cost";
-import CostPanel from "@/components/job/CostPanel";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
-import { useSettings } from "@/lib/settings/useSettings";
 import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
+
+import Stepper, { type StepId } from "@/components/job/Stepper";
+import StepOrder from "@/components/job/StepOrder";
+import StepPaper from "@/components/job/StepPaper";
+import StepLayout from "@/components/job/StepLayout";
+import StepCost from "@/components/job/StepCost";
 import StickyCostBar from "@/components/job/StickyCostBar";
-import KeyboardHintBar from "@/components/job/KeyboardHintBar";
-import MultiJobTrayInterface from "@/components/job/MultiJobTrayInterface";
+import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
+import type { JobMode } from "@/components/job/ModeToggle";
+import type { SingleJob } from "@/components/job/SingleJobForm";
+import type { CJob } from "@/components/combo/JobInputList";
+import type { Machine } from "@/lib/settings/v2/types";
 
 const MM_PER_IN = 25.4;
+const GRIPPER_IN = 10 / MM_PER_IN;
+const KERF_IN = 0;
+const BLEED_IN = 0.125;
 
-const CUSTOM_SHEET_ID = "__custom__";
+const DRAFT_KEY = "pf.job.draft.v2";
 
-const STORAGE = {
-  mode: "pf.job.mode",
-  single: "pf.job.single",
-  multi: "pf.combo.jobs",   // reuse Combo key for migration continuity
-  paper: "pf.job.paper",
-  sheet: "pf.job.sheet",
-  customSheet: "pf.job.customSheet",
-  adv: "pf.combo.advanced", // shared with Combo
+type Draft = {
+  step: StepId;
+  furthest: StepId;
+  mode: JobMode;
+  single: SingleJob;
+  multi: CJob[];
+  stockId: string;
+  customMode: boolean;
+  customSheet: { w: number; h: number; label: string };
+  selectedVariantId: string;
+  machineOverride?: Machine["id"];
+  profitPct?: number;
 };
-
-type CustomSheet = { w: number; h: number; label: string };
-const defaultCustomSheet = (): CustomSheet => ({ w: 23, h: 36, label: "" });
-
 
 const defaultSingle = (): SingleJob => ({
   id: `vcard-${Date.now()}`,
@@ -62,57 +66,50 @@ const defaultSingle = (): SingleJob => ({
   pieceW: 3.5,
   pieceH: 2,
   qty: 1000,
-  bleed: 0.125,
+  bleed: BLEED_IN,
   rotate: true,
   grain: "free",
   color: JOB_COLORS[0],
   meta: { colors: "4/4", sides: "both" },
 });
 
-function loadJSON<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
+function loadDraft(): Partial<Draft> {
+  if (typeof window === "undefined") return {};
   try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch { return {}; }
 }
 
 export default function Job() {
   const { lang } = useI18n();
   const bn = lang === "bn";
-  const { settings } = useSettings();
-  const papers = settings.trayPapers;
-  const rates = settings.rates;
-  const defaultMarkup = settings.defaults?.markupPct ?? 30;
+  const settings = useSettingsV2();
 
-  const [mode, setMode] = useState<JobMode>(() =>
-    (localStorage.getItem(STORAGE.mode) as JobMode) || "single",
-  );
-  const [single, setSingle] = useState<SingleJob>(() => loadJSON(STORAGE.single, defaultSingle()));
-  const [multi, setMulti] = useState<CJob[]>(() => loadJSON<CJob[]>(STORAGE.multi, []));
-  const [paperKey, setPaperKey] = useState<PaperKey>(
-    () => (localStorage.getItem(STORAGE.paper) as PaperKey) || "art-card-300",
-  );
-  const [sheetId, setSheetId] = useState<string>(
-    () => localStorage.getItem(STORAGE.sheet) || papers[0]?.id || "23x36",
-  );
-  const [customSheet, setCustomSheet] = useState<CustomSheet>(
-    () => loadJSON(STORAGE.customSheet, defaultCustomSheet()),
-  );
+  const stocks = useMemo(() => stockOptionsFromV2(settings, bn), [settings, bn]);
 
-  const [advanced, setAdvanced] = useState<AdvancedSettings>(
-    () => ({ ...defaultAdvanced, ...loadJSON(STORAGE.adv, {}) }),
-  );
-  const [selectedVariantId, setSelectedVariantId] = useState<string>("as-is");
-  const [layoutFinal, setLayoutFinal] = useState<boolean>(false);
-  const [costRevealed, setCostRevealed] = useState<boolean>(false);
-  const [markupPct, setMarkupPct] = useState<number>(defaultMarkup);
-  const costRef = useRef<HTMLElement | null>(null);
+  // ── state (with draft restore)
+  const draft = useRef<Partial<Draft>>(loadDraft()).current;
 
-  // Stage 8 — finishing rates (read once from localStorage, refresh on focus)
+  const [step, setStep] = useState<StepId>(draft.step ?? 1);
+  const [furthest, setFurthest] = useState<StepId>(draft.furthest ?? 1);
+  const [mode, setMode] = useState<JobMode>(draft.mode ?? "single");
+  const [single, setSingle] = useState<SingleJob>(draft.single ?? defaultSingle());
+  const [multi, setMulti] = useState<CJob[]>(draft.multi ?? []);
+  const [stockId, setStockId] = useState<string>(draft.stockId ?? "");
+  const [customMode, setCustomMode] = useState<boolean>(!!draft.customMode);
+  const [customSheet, setCustomSheet] = useState(draft.customSheet ?? { w: 23, h: 36, label: "" });
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(draft.selectedVariantId ?? "as-is");
+  const [machineOverride, setMachineOverride] = useState<Machine["id"] | undefined>(draft.machineOverride);
+  const [profitPct, setProfitPct] = useState<number>(draft.profitPct ?? settings.misc.defaultProfitPct);
+
+  // Initialize stockId once stocks load.
+  useEffect(() => {
+    if (!stockId && stocks.length > 0) setStockId(stocks[0].id);
+  }, [stocks, stockId]);
+
+  // ── finishing rates (legacy, for non-lamination types)
   const [finishingRates, setFinishingRates] = useState(() => loadFinishingRates());
   useEffect(() => {
     const refresh = () => setFinishingRates(loadFinishingRates());
@@ -124,7 +121,7 @@ export default function Job() {
     };
   }, []);
 
-  // Stage 9 — saved-quote editing context
+  // ── saved-quote editing
   const [searchParams, setSearchParams] = useSearchParams();
   const editingQuoteId = searchParams.get("quoteId");
   const [editingQuote, setEditingQuote] = useState<SavedQuote | null>(null);
@@ -144,194 +141,163 @@ export default function Job() {
     setMode(q.mode);
     if (q.mode === "single" && q.single) setSingle(q.single);
     if (q.mode === "multi" && q.multi) setMulti(q.multi);
-    setPaperKey(q.paperKey);
-    setSheetId(q.sheetId);
+    // try to match stock by stored sheetId (v2 ids start with paper:/board:)
+    if (q.sheetId && stocks.some((s) => s.id === q.sheetId)) setStockId(q.sheetId);
     setSelectedVariantId(q.variantId);
-    setMarkupPct(q.markupPct);
-    setLayoutFinal(true);
-    setCostRevealed(true);
+    setProfitPct(q.markupPct);
+    setStep(4); setFurthest(4);
     toast.success(bn ? `${q.customerName} এর কোটেশন লোড হয়েছে` : `Loaded quote for ${q.customerName}`);
-  }, [editingQuoteId, bn, setSearchParams]);
+  }, [editingQuoteId, bn, setSearchParams, stocks]);
 
-  // Auto-trigger PDF flag (consumed by effect after handleDownloadPdf is defined)
-  const autoPdfRef = useRef(false);
+  // ── persist draft (debounced)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const d: Draft = {
+        step, furthest, mode, single, multi, stockId, customMode, customSheet,
+        selectedVariantId, machineOverride, profitPct,
+      };
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [step, furthest, mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct]);
 
-  // ── persist
-  useEffect(() => { try { localStorage.setItem(STORAGE.mode, mode); } catch {} }, [mode]);
-  useEffect(() => { try { localStorage.setItem(STORAGE.single, JSON.stringify(single)); } catch {} }, [single]);
-  useEffect(() => { try { localStorage.setItem(STORAGE.multi, JSON.stringify(multi)); } catch {} }, [multi]);
-  useEffect(() => { try { localStorage.setItem(STORAGE.paper, paperKey); } catch {} }, [paperKey]);
-  useEffect(() => { try { localStorage.setItem(STORAGE.sheet, sheetId); } catch {} }, [sheetId]);
-  useEffect(() => { try { localStorage.setItem(STORAGE.customSheet, JSON.stringify(customSheet)); } catch {} }, [customSheet]);
-  useEffect(() => { try { localStorage.setItem(STORAGE.adv, JSON.stringify(advanced)); } catch {} }, [advanced]);
-
-  // ── sheet resolution
-  const sheet = useMemo(() => {
-    if (sheetId === CUSTOM_SHEET_ID) {
+  // ── resolved stock (with custom sheet override)
+  const selectedStock: StockOption | null = useMemo(() => {
+    const base = stocks.find((s) => s.id === stockId) ?? stocks[0] ?? null;
+    if (!base) return null;
+    if (customMode) {
       const w = customSheet.w > 0 ? customSheet.w : 1;
       const h = customSheet.h > 0 ? customSheet.h : 1;
-      const label = customSheet.label.trim() || (bn ? `কাস্টম ${w}×${h}″` : `Custom ${w}×${h}″`);
-      return { id: CUSTOM_SHEET_ID, label, w, h };
+      const label = customSheet.label || `Custom ${w}×${h}″`;
+      return withCustomSheet(base, w, h, label);
     }
-    return papers.find((p) => p.id === sheetId) || papers[0];
-  }, [papers, sheetId, customSheet, bn]);
+    return base;
+  }, [stocks, stockId, customMode, customSheet]);
 
+  const sheet = selectedStock
+    ? { w: selectedStock.wIn, h: selectedStock.hIn, id: selectedStock.id, label: selectedStock.label }
+    : null;
 
-  // ── jobs feeding the engine (always CJob[] for one engine path)
-  const engineJobs: CJob[] = useMemo(() => {
-    if (mode === "single") return [single];
-    return multi;
-  }, [mode, single, multi]);
+  // ── jobs feeding the engine
+  const engineJobs: CJob[] = mode === "single" ? [single as CJob] : multi;
 
-  const gripperIn = advanced.gripperMm / MM_PER_IN;
-  const kerfIn = advanced.kerfMm / MM_PER_IN;
-  const bleedIn = advanced.bleedMm / MM_PER_IN;
-
-  // ── base engine (current ordering, for fallback + single suggestions)
   const baseJobs = useMemo<ComboJob[]>(() => {
     if (!sheet) return [];
     return engineJobs.map((j) => ({
-      id: j.id,
-      name: j.name,
-      pieceW: j.pieceW,
-      pieceH: j.pieceH,
-      qty: j.qty,
-      bleed: bleedIn || j.bleed,
-      rotate: advanced.rotateAllowed && j.rotate,
-      grain: j.grain,
-      color: j.color,
+      id: j.id, name: j.name, pieceW: j.pieceW, pieceH: j.pieceH, qty: j.qty,
+      bleed: BLEED_IN || j.bleed, rotate: j.rotate, grain: j.grain, color: j.color,
     }));
-  }, [sheet, engineJobs, bleedIn, advanced.rotateAllowed]);
+  }, [sheet, engineJobs]);
 
-  // Build a per-job finishings map for cost calc.
-  const finishingsMap: JobFinishingMap = useMemo(() => {
-    const m: JobFinishingMap = {};
-    for (const j of engineJobs) {
-      if (j.finishings && j.finishings.length > 0) m[j.id] = j.finishings;
-    }
-    return m;
-  }, [engineJobs]);
-
-  // ── variants (cost-aware when rates/paper available)
+  // ── variants (no cost — Stage 4 cost happens via v2 path)
   const variants: JobVariant[] = useMemo(() => {
     if (!sheet || baseJobs.length === 0) return [];
     return buildVariants({
-      jobs: baseJobs,
-      sheetW: sheet.w,
-      sheetH: sheet.h,
-      sheetId: sheet.id,
-      sheetLabel: sheet.label,
-      gripper: gripperIn,
-      kerf: kerfIn,
-      max: 4,
-      rates,
-      paperKey,
-      markupPct,
-      finishings: finishingsMap,
-      finishingRates,
+      jobs: baseJobs, sheetW: sheet.w, sheetH: sheet.h,
+      sheetId: sheet.id, sheetLabel: sheet.label,
+      gripper: GRIPPER_IN, kerf: KERF_IN, max: 4,
     });
-  }, [sheet, baseJobs, gripperIn, kerfIn, rates, paperKey, markupPct, finishingsMap, finishingRates]);
+  }, [sheet, baseJobs]);
 
-  // Make sure selected id stays valid as variants change
   useEffect(() => {
     if (variants.length === 0) return;
     if (!variants.some((v) => v.id === selectedVariantId)) {
-      const cur = variants.find((v) => v.isCurrent) ?? variants[0];
-      setSelectedVariantId(cur.id);
+      setSelectedVariantId(variants.find((v) => v.isCurrent)?.id ?? variants[0].id);
     }
   }, [variants, selectedVariantId]);
 
-  const activeVariant = useMemo(
-    () =>
-      variants.find((v) => v.id === selectedVariantId) ??
-      variants.find((v) => v.isCurrent) ??
-      variants[0] ??
-      null,
-    [variants, selectedVariantId],
-  );
-
-  // Reset "Layout Final" + collapse cost whenever the underlying inputs change.
-  useEffect(() => {
-    setLayoutFinal(false);
-    setCostRevealed(false);
-  }, [baseJobs, paperKey, sheetId, selectedVariantId, advanced.rotateAllowed]);
+  const activeVariant =
+    variants.find((v) => v.id === selectedVariantId) ??
+    variants.find((v) => v.isCurrent) ??
+    variants[0] ??
+    null;
 
   const result = activeVariant?.result ?? null;
 
-  // ── single-mode smart suggestions
   const suggest = useMemo(() => {
     if (mode !== "single" || !sheet) return null;
     return suggestForSingleJob({
-      pieceW: single.pieceW,
-      pieceH: single.pieceH,
-      sheetW: sheet.w,
-      sheetH: sheet.h,
-      bleed: bleedIn || single.bleed,
-      gripper: gripperIn,
-      qty: single.qty,
+      pieceW: single.pieceW, pieceH: single.pieceH,
+      sheetW: sheet.w, sheetH: sheet.h,
+      bleed: BLEED_IN, gripper: GRIPPER_IN, qty: single.qty,
     });
-  }, [mode, sheet, single, bleedIn, gripperIn]);
+  }, [mode, sheet, single]);
 
   const upsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
   const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
 
-  // ── Stage 6 + 8: full cost computation (only when revealed)
+  // ── machine pick
+  const { picked: autoMachine, candidates } = useMemo(() => {
+    if (!sheet) return { picked: null, candidates: [] };
+    return pickMachineForSheet(settings.machines, sheet.w, sheet.h);
+  }, [settings.machines, sheet]);
+
+  const activeMachine: Machine | null = useMemo(() => {
+    if (machineOverride) {
+      const m = settings.machines.find((x) => x.id === machineOverride);
+      if (m) return m;
+    }
+    return autoMachine;
+  }, [machineOverride, autoMachine, settings.machines]);
+
+  // ── cost (v2)
   const cost = useMemo(() => {
-    if (!costRevealed || !result || !sheet) return null;
-    return calcJobCost({
-      result,
-      paperKey,
-      rates,
-      markupPct,
-      finishings: finishingsMap,
-      finishingRates,
+    if (!result || !selectedStock || !activeMachine || engineJobs.length === 0) return null;
+    return costFromV2({
+      result, stock: selectedStock, machine: activeMachine, settings,
+      jobsMeta: jobsMetaFromCjobs(engineJobs),
+      profitPct, finishingRates,
     });
-  }, [costRevealed, result, sheet, paperKey, rates, markupPct, finishingsMap, finishingRates]);
+  }, [result, selectedStock, activeMachine, settings, engineJobs, profitPct, finishingRates]);
 
-  const canReveal = !!result && engineJobs.length > 0 && (mode === "single" || layoutFinal);
-
-  const handleReveal = () => {
-    setCostRevealed(true);
-    toast.success(bn ? "মূল্য হিসাব হয়েছে" : "Price calculated");
-    // wait for panel mount, then scroll
-    setTimeout(() => {
-      costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 80);
+  // ── step navigation
+  const canAdvance: Record<StepId, boolean> = {
+    1: mode === "single" ? single.qty > 0 && single.pieceW > 0 && single.pieceH > 0 : multi.length > 0,
+    2: !!selectedStock,
+    3: !!result,
+    4: true,
   };
 
-  // Stage 11 — toast when variant changes after cost was revealed (now stale)
-  const prevVariantRef = useRef<string>(selectedVariantId);
-  useEffect(() => {
-    if (prevVariantRef.current !== selectedVariantId && costRevealed === false && prevVariantRef.current) {
-      // Cost was revealed and is now hidden again because variant changed
-      toast.info(bn ? "লেআউট পরিবর্তন — পুনরায় হিসাব করুন" : "Layout changed — recalculate price");
+  const goNext = () => {
+    const next = Math.min(4, step + 1) as StepId;
+    if (!canAdvance[step]) {
+      toast.error(bn ? "এই ধাপ পূর্ণ করুন" : "Complete this step first");
+      return;
     }
-    prevVariantRef.current = selectedVariantId;
-  }, [selectedVariantId, costRevealed, bn]);
+    setStep(next);
+    if (next > furthest) setFurthest(next);
+  };
+  const goBack = () => setStep(Math.max(1, step - 1) as StepId);
+  const jump = (id: StepId) => { if (id <= furthest) setStep(id); };
 
-  // Stage 9 — save handler (wired via SaveQuoteDialog)
+  // Track furthest auto when step changes
+  useEffect(() => { if (step > furthest) setFurthest(step); }, [step, furthest]);
+
+  // ── labels for CostPanel / WhatsApp
+  const paperLabel = selectedStock ? selectedStock.label : "—";
+  const variantLabel = activeVariant ? (bn ? activeVariant.labelBn : activeVariant.label) : "—";
+
+  // ── save / PDF
+  const buildSavePayload = () => ({
+    mode,
+    single: mode === "single" ? single : undefined,
+    multi: mode === "multi" ? multi : undefined,
+    paperKey: "art-card-300" as const, // legacy field — kept for SavedQuote compat
+    sheetId: selectedStock?.id ?? "",
+    variantId: activeVariant?.id ?? "as-is",
+    markupPct: profitPct,
+    finishingRatesSnapshot: finishingRates,
+    subtotal: cost?.totals.subtotal ?? 0,
+    grandTotal: cost?.totals.grandTotal ?? 0,
+  });
+
   const handleSaveQuote = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
     if (!cost) return;
-    const payload = {
-      ...data,
-      mode,
-      single: mode === "single" ? single : undefined,
-      multi: mode === "multi" ? multi : undefined,
-      paperKey,
-      sheetId,
-      variantId: activeVariant?.id ?? "as-is",
-      markupPct,
-      finishingRatesSnapshot: finishingRates,
-      subtotal: cost.totals.subtotal,
-      grandTotal: cost.totals.grandTotal,
-    };
+    const payload = { ...data, ...buildSavePayload() };
     if (editingQuote) {
-      const next = updateQuote(editingQuote.id, payload);
-      if (next) {
-        setEditingQuote(next);
-        toast.success(bn ? "কোটেশন আপডেট হয়েছে" : "Quote updated");
-      }
+      const next = updateQuote(editingQuote.id, payload as Partial<SavedQuote>);
+      if (next) { setEditingQuote(next); toast.success(bn ? "কোটেশন আপডেট হয়েছে" : "Quote updated"); }
     } else {
       const saved = saveQuote(payload);
       setEditingQuote(saved);
@@ -340,58 +306,32 @@ export default function Job() {
     }
   };
 
-  const handleSaveAsNew = async (data: { customerName: string; customerPhone: string; notes?: string }) => {
-    if (!cost) return;
+  const handleSaveAsNew = () => {
+    if (!cost || !editingQuote) return;
     const saved = saveQuote({
-      ...data,
-      mode,
-      single: mode === "single" ? single : undefined,
-      multi: mode === "multi" ? multi : undefined,
-      paperKey,
-      sheetId,
-      variantId: activeVariant?.id ?? "as-is",
-      markupPct,
-      finishingRatesSnapshot: finishingRates,
-      subtotal: cost.totals.subtotal,
-      grandTotal: cost.totals.grandTotal,
+      customerName: editingQuote.customerName + (bn ? " (কপি)" : " (copy)"),
+      customerPhone: editingQuote.customerPhone,
+      notes: editingQuote.notes,
+      ...buildSavePayload(),
     });
     setEditingQuote(saved);
     setSearchParams({ quoteId: saved.id });
     toast.success(bn ? "নতুন কোটেশন সেভ হয়েছে" : "New quote saved");
   };
 
-  const clearEditing = () => {
-    setEditingQuote(null);
-    loadedRef.current = null;
-    setSearchParams({});
-  };
-
-  const paperLabel = PAPER_LABEL[paperKey]
-    ? bn ? PAPER_LABEL[paperKey].bn : PAPER_LABEL[paperKey].en
-    : paperKey;
-  const variantLabel = activeVariant
-    ? bn ? activeVariant.labelBn : activeVariant.label
-    : "—";
-
-  // Stage 10 — PDF download
   const handleDownloadPdf = async () => {
     if (!cost) return;
     const quoteNumber = editingQuote?.quoteNumber ?? nextQuoteNumber();
     toast.info(bn ? "PDF তৈরি হচ্ছে..." : "Generating PDF...");
     try {
       const blob = await buildQuotePdf({
-        cost,
-        paperLabel,
-        variantLabel,
-        markupPct,
+        cost, paperLabel, variantLabel, markupPct: profitPct,
         customerName: editingQuote?.customerName,
         customerPhone: editingQuote?.customerPhone,
         notes: editingQuote?.notes,
-        quoteNumber,
-        bn,
+        quoteNumber, bn,
       });
-      const name = safeFilename(editingQuote?.customerName || "draft");
-      downloadQuotePdf(blob, `Quotation-${name}-${quoteNumber}.pdf`);
+      downloadQuotePdf(blob, `Quotation-${safeFilename(editingQuote?.customerName || "draft")}-${quoteNumber}.pdf`);
       toast.success(bn ? "PDF ডাউনলোড শুরু" : "PDF download started");
     } catch (e) {
       console.error(e);
@@ -399,430 +339,168 @@ export default function Job() {
     }
   };
 
-  // Stage 11 — keyboard shortcuts (desktop)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "s") {
-        if (cost) {
-          e.preventDefault();
-          setSaveDialogOpen(true);
-        }
-      } else if (mod && e.key.toLowerCase() === "p") {
-        if (cost) {
-          e.preventDefault();
-          handleDownloadPdf();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cost, editingQuote, bn, markupPct, paperLabel, variantLabel]);
+  const costRef = useRef<HTMLElement | null>(null);
 
-  // Stage 10 — auto-download PDF when navigated with ?autopdf=1
-  useEffect(() => {
-    if (autoPdfRef.current) return;
-    if (searchParams.get("autopdf") !== "1") return;
-    if (!editingQuote || !cost) return;
-    autoPdfRef.current = true;
-    handleDownloadPdf().finally(() => {
-      const next = new URLSearchParams(searchParams);
-      next.delete("autopdf");
-      setSearchParams(next, { replace: true });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingQuote, cost]);
+  const clearEditing = () => { setEditingQuote(null); loadedRef.current = null; setSearchParams({}); };
 
   return (
     <main className={cn("min-h-[calc(100dvh-4rem)] bg-background pb-24 md:pb-6", bn && "font-bn")}>
-     {/* Title bar — Press Tray style */}
-     <div className="border-b border-border bg-surface/40">
-       <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
-         <div>
-           <h1 className="font-display text-lg md:text-xl font-bold tracking-tight">
-             {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
-           </h1>
-           <p className="text-[11px] md:text-xs text-muted-foreground mt-0.5">
-             {bn
-               ? "জব দিন → কাগজ ছাড়ুন → হিসাব পান"
-               : "Add job → pick paper → get the cost"}
-           </p>
-         </div>
-         <div className="flex items-center gap-2">
-           <Link
-             to="/quotes"
-             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
-           >
-             <FolderOpen className="h-3.5 w-3.5" />
-             {bn ? "সেভড কোটেশন" : "Saved Quotes"}
-           </Link>
-           <ModeToggle value={mode} onChange={setMode} bn={bn} />
-         </div>
-       </div>
-     </div>
-
-     <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 md:py-5 space-y-4">
-
-
-      {/* Editing banner */}
-      {editingQuote && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2">
-          <div className="text-xs">
-            <span className="font-semibold text-amber-700 dark:text-amber-300">
-              {bn ? "এডিটিং:" : "Editing:"}
-            </span>{" "}
-            <span className="font-bold">{editingQuote.customerName}</span>
-            {editingQuote.customerPhone && (
-              <span className="text-muted-foreground font-mono ml-2">
-                {editingQuote.customerPhone}
-              </span>
-            )}
-          </div>
-          <button
-            onClick={clearEditing}
-            className="grid h-6 w-6 place-items-center rounded text-amber-700 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-900/40 transition"
-            aria-label="Close"
-          >
-            <XIcon className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Step 1 — Job */}
-      {mode === "single" ? (
-        <section className="rounded-lg border border-border bg-surface/30 p-3 md:p-4 space-y-3">
-          <StepHeader n={1} title={bn ? "জব" : "Job"} />
-          <SingleJobForm
-            value={single}
-            onChange={setSingle}
-            paperKey={paperKey}
-            onPaperChange={setPaperKey}
-            bn={bn}
-          />
-        </section>
-      ) : (
-        <section className="space-y-3">
-          <MultiJobTrayInterface
-            jobs={multi}
-            onJobsChange={setMulti}
-            sheet={sheet ?? null}
-            gripper={gripperIn}
-            bn={bn}
-          />
-        </section>
-      )}
-
-      {/* Step 2 — Paper / sheet */}
-      <section className="rounded-lg border border-border bg-surface/30 p-3 md:p-4 space-y-3">
-
-        <StepHeader n={2} title={bn ? "কাগজ ও শীট সাইজ" : "Paper & sheet"} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {mode === "multi" && (
-            <label className="block">
-              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
-                {bn ? "কাগজের ধরন" : "Paper type"}
-              </span>
-              <select
-                value={paperKey}
-                onChange={(e) => setPaperKey(e.target.value as PaperKey)}
-                className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
-              >
-                {(Object.keys(PAPER_LABEL) as PaperKey[]).map((k) => (
-                  <option key={k} value={k}>{bn ? PAPER_LABEL[k].bn : PAPER_LABEL[k].en}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="block">
-            <span className="block text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
-              {bn ? "শীট সাইজ" : "Sheet size"}
-            </span>
-            <select
-              value={sheetId}
-              onChange={(e) => setSheetId(e.target.value)}
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
-            >
-              {papers.map((p) => (
-                <option key={p.id} value={p.id}>{p.label} — {p.w}×{p.h}″</option>
-              ))}
-              <option value={CUSTOM_SHEET_ID}>
-                {bn ? "➕ কাস্টম সাইজ…" : "➕ Custom size…"}
-              </option>
-            </select>
-          </label>
-        </div>
-
-        {sheetId === CUSTOM_SHEET_ID && (
-          <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 space-y-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
-              {bn ? "কাস্টম শীট সাইজ (ইঞ্চি)" : "Custom sheet size (inches)"}
-            </p>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              <label className="block">
-                <span className="block text-[10px] text-muted-foreground mb-1">
-                  {bn ? "প্রস্থ (W)" : "Width (W)"}
-                </span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="0.25"
-                  min={1}
-                  value={customSheet.w}
-                  onChange={(e) => setCustomSheet({ ...customSheet, w: Number(e.target.value) || 0 })}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
-                />
-              </label>
-              <label className="block">
-                <span className="block text-[10px] text-muted-foreground mb-1">
-                  {bn ? "উচ্চতা (H)" : "Height (H)"}
-                </span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="0.25"
-                  min={1}
-                  value={customSheet.h}
-                  onChange={(e) => setCustomSheet({ ...customSheet, h: Number(e.target.value) || 0 })}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs font-mono"
-                />
-              </label>
-              <label className="block md:col-span-1 col-span-2">
-                <span className="block text-[10px] text-muted-foreground mb-1">
-                  {bn ? "লেবেল (ঐচ্ছিক)" : "Label (optional)"}
-                </span>
-                <input
-                  type="text"
-                  value={customSheet.label}
-                  onChange={(e) => setCustomSheet({ ...customSheet, label: e.target.value })}
-                  placeholder={bn ? `কাস্টম ${customSheet.w}×${customSheet.h}″` : `Custom ${customSheet.w}×${customSheet.h}″`}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
-                />
-              </label>
-            </div>
-            <p className="text-[10px] text-muted-foreground">
-              {bn
-                ? "এই সাইজ শুধু এই সেশনের জন্য — পার্মানেন্ট যোগ করতে Settings → Papers এ যান।"
-                : "Session-only — add permanently in Settings → Papers."}
+      <div className="border-b border-border bg-surface/40">
+        <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="font-display text-lg md:text-xl font-bold tracking-tight">
+              {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
+            </h1>
+            <p className="text-[11px] md:text-xs text-muted-foreground mt-0.5">
+              {bn ? "অর্ডার → কাগজ → লেআউট → কস্ট" : "Order → Paper → Layout → Cost"}
             </p>
           </div>
-        )}
-
-        <p className="text-[10px] text-muted-foreground">
-          {bn
-            ? "তালিকা সেটিংস থেকে আসে — Settings → Papers এ এডিট করুন।"
-            : "List comes from Settings → Papers."}
-        </p>
-      </section>
-
-      {/* Advanced */}
-      <AdvancedDrawer value={advanced} onChange={setAdvanced} bn={bn} />
-
-      {/* Step 3 — Layout */}
-      <section className="rounded-lg border border-border bg-surface/30 p-3 md:p-4 space-y-4">
-        <StepHeader n={3} title={bn ? "লেআউট" : "Layout"} />
-        {!result || !sheet || engineJobs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
-            {bn ? "জব যোগ করলে লেআউট দেখা যাবে।" : "Add a job to see the layout."}
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr,280px] gap-4">
-              <div className="rounded-lg border border-border bg-background overflow-hidden">
-                <ComboDiagram
-                  sheetW={result.chosenStock.w}
-                  sheetH={result.chosenStock.h}
-                  gripper={gripperIn}
-                  perJob={result.perJob}
-                  bn={bn}
-                />
-              </div>
-              <LayoutStats
-                ups={upsTotal}
-                utilization={utilization}
-                sheetsNeeded={sheetsNeeded}
-                suggest={mode === "single" ? suggest : null}
-                bn={bn}
-              />
-            </div>
-
-            {/* Step 3.5 — Variants */}
-            {variants.length > 1 && (
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-primary text-[10px] font-bold">
-                    ◆
-                  </span>
-                  <h3 className="text-xs font-semibold">
-                    {bn ? "বিকল্প লেআউট তুলনা" : "Compare layout options"}
-                  </h3>
-                  <span className="text-[10px] text-muted-foreground">
-                    {bn ? "যেটা বেশি ভালো লাগে সেটা বাছুন" : "Pick the one that looks better"}
-                  </span>
-                </div>
-                <VariantGrid
-                  variants={variants}
-                  selectedId={activeVariant?.id ?? "as-is"}
-                  onSelect={setSelectedVariantId}
-                  gripper={gripperIn}
-                  bn={bn}
-                />
-              </div>
-            )}
-
-            {/* Stage 5 — multi-mode "Layout Final" gate */}
-            {mode === "multi" && (
-              <div className="flex justify-end pt-1">
-                <LayoutFinalButton
-                  locked={layoutFinal}
-                  disabled={!result || engineJobs.length === 0}
-                  onLock={() => {
-                    setLayoutFinal(true);
-                    toast.success(bn ? "লেআউট লক করা হয়েছে" : "Layout locked");
-                  }}
-                  onScrollToCost={() =>
-                    costRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }
-                  bn={bn}
-                />
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* Step 4 — Cost (Stage 6: reveal on click) */}
-      <section ref={costRef} className="space-y-3">
-        {!costRevealed ? (
-          <div
-            className={cn(
-              "rounded-xl border px-4 py-4 flex flex-col md:flex-row md:items-center gap-3 transition-colors",
-              canReveal
-                ? "border-primary/40 bg-primary/5"
-                : "border-dashed border-border bg-muted/20",
-            )}
+          <Link
+            to="/quotes"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition"
           >
-            <Lock
-              className={cn(
-                "h-4 w-4 shrink-0",
-                canReveal ? "text-primary" : "text-muted-foreground",
+            <FolderOpen className="h-3.5 w-3.5" />
+            {bn ? "সেভড কোটেশন" : "Saved Quotes"}
+          </Link>
+        </div>
+      </div>
+
+      <div className="container max-w-[1400px] mx-auto px-3 md:px-6 py-4 space-y-4">
+        <Stepper current={step} furthest={furthest} onJump={jump} bn={bn} />
+
+        {editingQuote && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2">
+            <div className="text-xs">
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
+                {bn ? "এডিটিং:" : "Editing:"}
+              </span>{" "}
+              <span className="font-bold">{editingQuote.customerName}</span>
+              {editingQuote.customerPhone && (
+                <span className="text-muted-foreground font-mono ml-2">{editingQuote.customerPhone}</span>
               )}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">
-                {bn ? "মূল্য হিসাব" : "Calculate price"}
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                {!result || engineJobs.length === 0
-                  ? bn
-                    ? "আগে জব ও লেআউট তৈরি করুন।"
-                    : "Add a job and layout first."
-                  : mode === "multi" && !layoutFinal
-                    ? bn
-                      ? "মাল্টি জব মোডে আগে লেআউট লক করুন।"
-                      : "Lock the layout first in multi mode."
-                    : bn
-                      ? "এক ক্লিকে per-জব দাম ও কোটেশন দেখাবে।"
-                      : "One click — per-job cost + WhatsApp quote."}
-              </p>
             </div>
             <button
-              type="button"
-              onClick={handleReveal}
-              disabled={!canReveal}
-              className={cn(
-                "rounded-md px-4 py-2 text-xs font-semibold transition-colors",
-                canReveal
-                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                  : "bg-muted text-muted-foreground cursor-not-allowed",
-              )}
-              title={
-                !canReveal && mode === "multi" && !layoutFinal
-                  ? bn ? "আগে লেআউট লক করুন" : "Lock layout first"
-                  : undefined
-              }
+              onClick={clearEditing}
+              className="grid h-6 w-6 place-items-center rounded text-amber-700 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-900/40 transition"
+              aria-label="Close"
             >
-              {bn ? "মূল্য হিসাব করুন" : "Calculate Price"}
+              <XIcon className="h-3.5 w-3.5" />
             </button>
           </div>
-        ) : (
-          <div className="space-y-3">
-            <CostPanel
+        )}
+
+        <section
+          ref={(el) => { if (step === 4) costRef.current = el; }}
+          className="rounded-lg border border-border bg-surface/30 p-3 md:p-4"
+        >
+          {step === 1 && (
+            <StepOrder
+              mode={mode} onModeChange={setMode}
+              single={single} onSingleChange={setSingle}
+              multi={multi} onMultiChange={setMulti}
+              sheet={sheet} gripper={GRIPPER_IN} bn={bn}
+            />
+          )}
+          {step === 2 && (
+            <StepPaper
+              stocks={stocks}
+              selectedId={stockId}
+              onSelect={setStockId}
+              customMode={customMode}
+              onCustomToggle={setCustomMode}
+              customW={customSheet.w}
+              customH={customSheet.h}
+              customLabel={customSheet.label}
+              onCustomChange={setCustomSheet}
+              selectedStock={selectedStock}
+              bn={bn}
+            />
+          )}
+          {step === 3 && (
+            <StepLayout
+              variants={variants}
+              selectedVariantId={activeVariant?.id ?? "as-is"}
+              onSelectVariant={setSelectedVariantId}
+              activeVariant={activeVariant}
+              gripperIn={GRIPPER_IN}
+              ups={upsTotal}
+              utilization={utilization}
+              sheetsNeeded={sheetsNeeded}
+              suggest={suggest}
+              hasJobs={engineJobs.length > 0}
+              bn={bn}
+            />
+          )}
+          {step === 4 && (
+            <StepCost
+              candidates={candidates}
+              selectedMachineId={activeMachine?.id ?? "gto"}
+              onSelectMachine={setMachineOverride}
               cost={cost}
-              markupPct={markupPct}
-              onMarkupChange={setMarkupPct}
+              profitPct={profitPct}
+              onProfitChange={setProfitPct}
               paperLabel={paperLabel}
               variantLabel={variantLabel}
-              bn={bn}
               onDownloadPdf={handleDownloadPdf}
+              onSaveQuote={() => setSaveDialogOpen(true)}
+              onSaveAsNew={editingQuote ? handleSaveAsNew : undefined}
+              isEditing={!!editingQuote}
+              hasUsableJob={!!result}
+              bn={bn}
             />
-            {cost && (
-              <div className="flex justify-end gap-2">
-                {editingQuote && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSaveAsNew({
-                        customerName: editingQuote.customerName + (bn ? " (কপি)" : " (copy)"),
-                        customerPhone: editingQuote.customerPhone,
-                        notes: editingQuote.notes,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold hover:bg-muted transition"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    {bn ? "নতুন হিসেবে সেভ" : "Save as new"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSaveDialogOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {editingQuote
-                    ? bn ? "আপডেট" : "Update Quote"
-                    : bn ? "কোটেশন সেভ" : "Save Quote"}
-                </button>
-              </div>
+          )}
+        </section>
+
+        {/* Nav buttons */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={step === 1}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold transition",
+              step === 1 ? "opacity-50 cursor-not-allowed" : "hover:bg-muted",
             )}
-          </div>
-        )}
-      </section>
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            {bn ? "পিছনে" : "Back"}
+          </button>
+          {step < 4 ? (
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!canAdvance[step]}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition",
+                !canAdvance[step] ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/90",
+              )}
+            >
+              {bn ? "পরবর্তী" : "Next"}
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          ) : <span />}
+        </div>
 
-      <SaveQuoteDialog
-        open={saveDialogOpen}
-        onOpenChange={setSaveDialogOpen}
-        bn={bn}
-        isUpdate={!!editingQuote}
-        initial={editingQuote ? {
-          customerName: editingQuote.customerName,
-          customerPhone: editingQuote.customerPhone,
-          notes: editingQuote.notes,
-        } : undefined}
-        onSubmit={handleSaveQuote}
-      />
+        <SaveQuoteDialog
+          open={saveDialogOpen}
+          onOpenChange={setSaveDialogOpen}
+          bn={bn}
+          isUpdate={!!editingQuote}
+          initial={editingQuote ? {
+            customerName: editingQuote.customerName,
+            customerPhone: editingQuote.customerPhone,
+            notes: editingQuote.notes,
+          } : undefined}
+          onSubmit={handleSaveQuote}
+        />
 
-      <StickyCostBar
-        grandTotal={cost?.totals.grandTotal ?? null}
-        targetRef={costRef}
-        onDownloadPdf={cost ? handleDownloadPdf : undefined}
-        bn={bn}
-      />
-
-      <KeyboardHintBar bn={bn} />
-     </div>
+        <StickyCostBar
+          grandTotal={cost?.totals.grandTotal ?? null}
+          targetRef={costRef as React.RefObject<HTMLElement>}
+          onDownloadPdf={cost ? handleDownloadPdf : undefined}
+          bn={bn}
+        />
+      </div>
     </main>
-  );
-}
-
-function StepHeader({ n, title }: { n: number; title: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-primary text-[10px] font-bold">
-        {n}
-      </span>
-      <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
-    </div>
   );
 }
