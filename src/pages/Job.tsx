@@ -284,6 +284,84 @@ export default function Job() {
   const utilization = (result?.utilizationPct ?? 0) / 100;
   const sheetsNeeded = result?.totalSheets ?? 0;
 
+  // ── Stage 8: fill-suggestions for Layout right column (multi mode only)
+  const { presets } = usePresets();
+  const fillResult: ComboResult | null = useMemo(() => {
+    if (mode !== "multi" || !sheet || multi.length === 0) return null;
+    try {
+      return calcCombo({
+        sheetW: sheet.w,
+        sheetH: sheet.h,
+        gripper: GRIPPER_IN,
+        jobs: baseJobs,
+        stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
+      });
+    } catch {
+      return null;
+    }
+  }, [mode, sheet, multi.length, baseJobs, GRIPPER_IN]);
+
+  const remainingSlotsBySheet: EmptySlot[][] = useMemo(() => {
+    if (!fillResult) return [];
+    const merged = mergeAdjacentSlots(computeEmptySlots(fillResult, GRIPPER_IN));
+    return Array.from({ length: fillResult.totalSheets }, () =>
+      merged.map((s) => ({ ...s })),
+    );
+  }, [fillResult, GRIPPER_IN]);
+
+  const fills: FillSuggestion[] = useMemo(() => {
+    if (!fillResult || fillResult.unfitted.length > 0) return [];
+    if (remainingSlotsBySheet.every((slots) => slots.length === 0)) return [];
+    return presets
+      .map((p) => {
+        const probe: ComboJob = {
+          id: p.id,
+          name: bn ? p.nameBn : p.nameEn,
+          pieceW: p.pieceW,
+          pieceH: p.pieceH,
+          qty: p.defaultQty,
+          bleed: BLEED_IN || 0.125,
+          rotate: advanced.rotateAllowed,
+          color: p.color,
+        };
+        const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
+        if (capacity.totalFits <= 0) return null;
+        return {
+          preset: p,
+          maxFits: capacity.totalFits,
+          sheetsUsed: capacity.sheetsUsed,
+          maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
+        };
+      })
+      .filter((x): x is FillSuggestion => x !== null)
+      .sort(
+        (a, b) =>
+          b.maxFits * b.preset.pieceW * b.preset.pieceH -
+          a.maxFits * a.preset.pieceW * a.preset.pieceH,
+      )
+      .slice(0, 5);
+  }, [fillResult, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed]);
+
+  const addPresetToMulti = (presetId: string) => {
+    const p = presets.find((x) => x.id === presetId);
+    if (!p) return;
+    setMulti((prev) => [
+      ...prev,
+      {
+        id: `${p.id}-${Date.now()}`,
+        name: bn ? p.nameBn : p.nameEn,
+        pieceW: p.pieceW,
+        pieceH: p.pieceH,
+        qty: p.defaultQty,
+        bleed: 0.125,
+        rotate: true,
+        grain: "free",
+        color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
+        meta: { colors: "4/4", sides: "both" },
+      },
+    ]);
+  };
+
   // ── machine pick
   const { picked: autoMachine, candidates } = useMemo(() => {
     if (!sheet) return { picked: null, candidates: [] };
