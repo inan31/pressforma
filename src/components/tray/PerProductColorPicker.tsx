@@ -16,6 +16,7 @@ export type Finishing = {
   perBook?: number;
 };
 import { cn } from "@/lib/utils";
+import NumField from "@/components/ui/NumField";
 
 const COLOR_OPTIONS: { value: Colors; label: string }[] = [
   { value: "1/0", label: "1/0" },
@@ -171,13 +172,11 @@ export default function PerProductColorPicker({
               <option value="cashmemo-book">{bn ? "ক্যাশমেমো বই" : "Cash-memo book"}</option>
             </select>
             {f.binding && f.binding !== "none" && f.binding !== "stitched" && (
-              <input
-                type="number"
-                placeholder={bn ? "পাতা/বই" : "pages/book"}
-                value={f.perBook ?? ""}
-                onChange={(e) => onChange({
+              <NumField  placeholder={bn ? "পাতা/বই" : "pages/book"}
+                value={f.perBook ?? 0}
+                onChange={(v) => onChange({
                   ...meta,
-                  finishing: { ...f, perBook: Number(e.target.value) || undefined }
+                  finishing: { ...f, perBook: v > 0 ? v : undefined }
                 })}
                 className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-[11px]"
               />

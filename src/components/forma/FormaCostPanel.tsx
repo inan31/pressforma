@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Wallet, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettingsV2 } from "@/lib/settings/v2/store";
 import { calcFormaCost } from "@/lib/forma/cost";
+import NumField from "@/components/ui/NumField";
 
 type Props = {
   signatures: number;
@@ -62,7 +63,7 @@ export default function FormaCostPanel({ signatures, sheetWMm, sheetHMm, bn }: P
         <div className="border-t border-border/60 p-5 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Field label={bn ? "কপি সংখ্যা" : "Quantity"}>
-              <input type="number" min={1} className={inputCls} value={qty} onChange={(e) => setQty(Math.max(1, +e.target.value))} />
+              <NumField  min={1} className={inputCls} value={qty} onChange={(v) => setQty(Math.max(1, v))} />
             </Field>
             <Field label={bn ? "কাগজ" : "Paper"}>
               <select className={inputCls} value={paperId} onChange={(e) => setPaperId(e.target.value)}>

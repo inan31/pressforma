@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import NumField from "@/components/ui/NumField";
 
 export interface AdvancedSettings {
   gripperMm: number;        // default 10mm  (~0.4")
@@ -49,35 +50,35 @@ export function AdvancedDrawer({ value, onChange, bn }: AdvancedDrawerProps) {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="px-4 pb-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <NumField
+          <NumLabel
             label={bn ? "গ্রিপার (mm)" : "Gripper (mm)"}
             value={value.gripperMm}
             onChange={(v) => set("gripperMm", v)}
             min={0}
             max={30}
           />
-          <NumField
+          <NumLabel
             label={bn ? "কাটিং gap / Kerf (mm)" : "Cutting gap / Kerf (mm)"}
             value={value.kerfMm}
             onChange={(v) => set("kerfMm", v)}
             min={0}
             max={20}
           />
-          <NumField
+          <NumLabel
             label={bn ? "ব্লিড (mm)" : "Bleed (mm)"}
             value={value.bleedMm}
             onChange={(v) => set("bleedMm", v)}
             min={0}
             max={10}
           />
-          <NumField
+          <NumLabel
             label={bn ? "প্লেট প্রাইস ওভাররাইড (৳)" : "Plate price override (৳)"}
             value={value.plateCostOverride ?? 0}
             onChange={(v) => set("plateCostOverride", v > 0 ? v : null)}
             min={0}
             placeholder={bn ? "ডিফল্ট" : "Default"}
           />
-          <NumField
+          <NumLabel
             label={bn ? "ইম্প্রেশন রেট (৳/১০০০)" : "Impression rate (৳/1000)"}
             value={value.impressionRateOverride ?? 0}
             onChange={(v) => set("impressionRateOverride", v > 0 ? v : null)}
@@ -104,7 +105,7 @@ export function AdvancedDrawer({ value, onChange, bn }: AdvancedDrawerProps) {
   );
 }
 
-function NumField({
+function NumLabel({
   label,
   value,
   onChange,
@@ -124,14 +125,13 @@ function NumField({
       <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
-      <input
-        type="number"
-        value={value || ""}
+      <NumField
+        value={value}
         min={min}
         max={max}
         step={0.5}
         placeholder={placeholder}
-        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        onChange={(v) => onChange(v)}
         className={cn(
           "mt-0.5 w-full bg-transparent text-sm font-mono font-semibold focus:outline-none"
         )}
@@ -139,3 +139,4 @@ function NumField({
     </label>
   );
 }
+

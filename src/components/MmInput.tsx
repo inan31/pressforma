@@ -37,7 +37,7 @@ export default function MmInput({
 
   return (
     <input
-      type="number"
+      type="text"
       inputMode="decimal"
       step={step ?? (unit === "mm" ? 0.1 : 0.01)}
       min={min}

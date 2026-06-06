@@ -22,6 +22,7 @@ import {
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/cost";
 import QuotationActions from "@/components/quotation/QuotationActions";
+import NumField from "@/components/ui/NumField";
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
@@ -232,12 +233,10 @@ export default function Quotation() {
                 />
               </Field>
               <Field label={bn ? "মেয়াদ (দিন)" : "Validity (days)"}>
-                <input
-                  type="number"
-                  className={inputCls}
+                <NumField  className={inputCls}
                   value={q.validityDays}
-                  onChange={(e) =>
-                    setQ((p) => ({ ...p, validityDays: +e.target.value }))
+                  onChange={(v) =>
+                    setQ((p) => ({ ...p, validityDays: v }))
                   }
                 />
               </Field>
@@ -380,23 +379,19 @@ export default function Quotation() {
                             updateLine(line.id, { description: e.target.value })
                           }
                         />
-                        <input
-                          type="number"
-                          className={cn(inputCls, invalidQty && "border-destructive")}
+                        <NumField  className={cn(inputCls, invalidQty && "border-destructive")}
                           placeholder="Qty"
                           value={line.qty}
-                          onChange={(e) =>
-                            updateLine(line.id, { qty: +e.target.value })
+                          onChange={(v) =>
+                            updateLine(line.id, { qty: v })
                           }
                         />
-                        <input
-                          type="number"
-                          step="0.01"
+                        <NumField  step="0.01"
                           className={cn(inputCls, invalidRate && "border-destructive")}
                           placeholder="Rate"
                           value={line.unitPrice}
-                          onChange={(e) =>
-                            updateLine(line.id, { unitPrice: +e.target.value })
+                          onChange={(v) =>
+                            updateLine(line.id, { unitPrice: v })
                           }
                         />
                       </div>
