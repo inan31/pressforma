@@ -137,6 +137,12 @@ export default function Job() {
   const [selectedVariantId, setSelectedVariantId] = useState<string>(draft.selectedVariantId ?? "as-is");
   const [machineOverride, setMachineOverride] = useState<Machine["id"] | undefined>(draft.machineOverride);
   const [profitPct, setProfitPct] = useState<number>(draft.profitPct ?? settings.misc.defaultProfitPct);
+  const [advanced, setAdvanced] = useState<AdvancedSettings>(draft.advanced ?? defaultAdvanced);
+
+  // Derived inches from Advanced Settings (Stage 8)
+  const GRIPPER_IN = advanced.gripperMm / MM_PER_IN;
+  const KERF_IN = advanced.kerfMm / MM_PER_IN;
+  const BLEED_IN = advanced.bleedMm / MM_PER_IN;
 
   // Initialize stockId once stocks load.
   useEffect(() => {
