@@ -69,6 +69,8 @@ export default function StepOrder({
   onEditMultiAsSingle,
   onResetSingle,
   onResetMulti,
+  advanced,
+  onAdvancedChange,
 }: Props) {
   const canEditMultiAsSingle = mode === "multi" && multi.length === 1;
   const canPromoteToMulti = mode === "single" && singleHasWork;
