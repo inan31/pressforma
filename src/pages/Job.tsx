@@ -217,8 +217,11 @@ export default function Job() {
     ? { w: selectedStock.wIn, h: selectedStock.hIn, id: selectedStock.id, label: selectedStock.label }
     : null;
 
-  // ── jobs feeding the engine
-  const engineJobs: CJob[] = mode === "single" ? [single as CJob] : multi;
+  // ── jobs feeding the engine — skip qty<=0 so freshly-added presets
+  // (qty entered later in the cart) don't break the solver.
+  const engineJobs: CJob[] = (mode === "single" ? [single as CJob] : multi).filter(
+    (j) => (j.qty ?? 0) > 0,
+  );
 
   const baseJobs = useMemo<ComboJob[]>(() => {
     if (!sheet) return [];
