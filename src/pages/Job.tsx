@@ -21,27 +21,31 @@ import {
   type StockOption,
 } from "@/lib/job/v2Adapter";
 
-import { JOB_COLORS, type ComboJob } from "@/lib/combo";
+import { JOB_COLORS, calcCombo, type ComboJob, type ComboResult } from "@/lib/combo";
 import { buildVariants, type JobVariant } from "@/lib/job/variants";
 import { suggestForSingleJob } from "@/lib/job/singleSuggest";
 import { loadFinishingRates } from "@/lib/job/finishing";
 import { loadQuote, saveQuote, updateQuote, type SavedQuote } from "@/lib/job/quoteStorage";
 import { buildQuotePdf, downloadQuotePdf, nextQuoteNumber, safeFilename } from "@/lib/job/pdfQuote";
+import { computeEmptySlots, mergeAdjacentSlots, type EmptySlot } from "@/lib/combo/slotFit";
+import { measureFillCapacity } from "@/lib/combo/fillAllocation";
+import { usePresets } from "@/lib/tray/storage";
 
 import StepOrder from "@/components/job/StepOrder";
 import StepLayout from "@/components/job/StepLayout";
 import StepMachine from "@/components/job/StepMachine";
 import StepCost from "@/components/job/StepCost";
 import SaveQuoteDialog from "@/components/job/SaveQuoteDialog";
+import type { FillSuggestion } from "@/components/job/FillMorePanel";
+import { defaultAdvanced, type AdvancedSettings } from "@/components/combo/AdvancedDrawer";
 import type { JobMode } from "@/components/job/ModeToggle";
 import type { SingleJob } from "@/components/job/SingleJobForm";
 import type { CJob } from "@/components/combo/JobInputList";
 import type { Machine } from "@/lib/settings/v2/types";
 
 const MM_PER_IN = 25.4;
-const GRIPPER_IN = 10 / MM_PER_IN;
-const KERF_IN = 0;
-const BLEED_IN = 0.125;
+const DEFAULT_GRIPPER_IN = 10 / MM_PER_IN;
+const DEFAULT_BLEED_IN = 0.125;
 
 const DRAFT_KEY = "pf.job.draft.v2";
 
@@ -58,6 +62,7 @@ type Draft = {
   selectedVariantId: string;
   machineOverride?: Machine["id"];
   profitPct?: number;
+  advanced?: AdvancedSettings;
 };
 
 const defaultSingle = (): SingleJob => ({
@@ -66,7 +71,7 @@ const defaultSingle = (): SingleJob => ({
   pieceW: 3.5,
   pieceH: 2,
   qty: 1000,
-  bleed: BLEED_IN,
+  bleed: DEFAULT_BLEED_IN,
   rotate: true,
   grain: "free",
   color: JOB_COLORS[0],
