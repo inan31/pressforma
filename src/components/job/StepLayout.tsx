@@ -89,14 +89,21 @@ export default function StepLayout({
                 bn={bn}
               />
             </div>
-            <LayoutStats
-              ups={ups}
-              utilization={utilization}
-              sheetsNeeded={sheetsNeeded}
-              suggest={suggest}
-              bn={bn}
-            />
+            <div className="space-y-3">
+              <LayoutStats
+                ups={ups}
+                utilization={utilization}
+                sheetsNeeded={sheetsNeeded}
+                suggest={suggest}
+                bn={bn}
+              />
+              {fills.length > 0 && onAddFill && (
+                <FillMorePanel fills={fills} onAdd={onAddFill} bn={bn} />
+              )}
+            </div>
           </div>
+
+
 
           {variants.length > 1 && (
             <div className="space-y-2 pt-1">
