@@ -58,10 +58,10 @@ export default function MultiJobTrayInterface({
       ...prev,
       {
         id: `${p.id}-${Date.now()}`,
-        name: bn ? p.nameBn : p.nameEn,
+        name: (p.nameBn || p.nameEn).trim(),
         pieceW: p.pieceW,
         pieceH: p.pieceH,
-        qty: p.defaultQty,
+        qty: 0,
         bleed: 0.125,
         rotate: true,
         grain: "free",
@@ -72,7 +72,7 @@ export default function MultiJobTrayInterface({
   };
 
   const addCustom = () => {
-    if (customW <= 0 || customH <= 0 || customQty <= 0) return;
+    if (customW <= 0 || customH <= 0) return;
     const name =
       customName.trim() ||
       (bn ? `কাস্টম ${customW}×${customH}` : `Custom ${customW}×${customH}`);
@@ -83,7 +83,7 @@ export default function MultiJobTrayInterface({
         name,
         pieceW: customW,
         pieceH: customH,
-        qty: customQty,
+        qty: 0,
         bleed: 0.125,
         rotate: true,
         grain: "free",
