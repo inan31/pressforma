@@ -30,6 +30,8 @@ import { installDebugHelpers } from "@/lib/settings/debug";
 // Stage 1: run settings migration + install dev helpers exactly once on boot.
 runMigrationIfNeeded();
 installDebugHelpers();
+// Stage 2: migrate legacy Rates → v2 simplified settings (idempotent, backed up).
+import("@/lib/settings/v2/migrate").then((m) => m.runMigrationV2());
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false, retry: 0 } },
