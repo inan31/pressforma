@@ -73,7 +73,7 @@ export default function SpineCostPanel({ pages, trimWMm, trimHMm, binding, bn }:
           {/* Inputs row */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Field label={bn ? "কপি সংখ্যা" : "Quantity"}>
-              <NumField  min={1} className={inputCls} value={qty} onChange={(e) => setQty(Math.max(1, +e.target.value))} />
+              <NumField  min={1} className={inputCls} value={qty} onChange={(v) => setQty(Math.max(1, v))} />
             </Field>
             <Field label={bn ? "ভিতরের কাগজ" : "Inner paper"}>
               <select className={inputCls} value={innerPaperId} onChange={(e) => setInnerPaperId(e.target.value)}>
@@ -127,10 +127,10 @@ export default function SpineCostPanel({ pages, trimWMm, trimHMm, binding, bn }:
 
           <div className="grid grid-cols-2 gap-3">
             <Field label={bn ? "শিট প্রস্থ (in)" : "Inner sheet W (in)"}>
-              <NumField  step={0.5} className={inputCls} value={innerSheetWIn} onChange={(e) => setInnerSheetWIn(+e.target.value)} />
+              <NumField  step={0.5} className={inputCls} value={innerSheetWIn} onChange={(v) => setInnerSheetWIn(v)} />
             </Field>
             <Field label={bn ? "শিট উচ্চতা (in)" : "Inner sheet H (in)"}>
-              <NumField  step={0.5} className={inputCls} value={innerSheetHIn} onChange={(e) => setInnerSheetHIn(+e.target.value)} />
+              <NumField  step={0.5} className={inputCls} value={innerSheetHIn} onChange={(v) => setInnerSheetHIn(v)} />
             </Field>
           </div>
 

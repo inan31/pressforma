@@ -162,7 +162,7 @@ export default function Spine() {
       <div className="grid lg:grid-cols-[420px_1fr] gap-6">
         <div className="rounded-xl border border-border bg-surface/60 p-5 space-y-5 self-start">
           <Field label={bn ? "পেজ সংখ্যা (ভিতরের পাতা)" : "Inner pages"}>
-            <NumField  min={4} className={inputCls} value={form.pages} onChange={(e) => update("pages", +e.target.value)} />
+            <NumField  min={4} className={inputCls} value={form.pages} onChange={(v) => update("pages", v)} />
           </Field>
 
           <div className="grid grid-cols-[1fr_100px] gap-2">

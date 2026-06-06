@@ -99,7 +99,7 @@ export default function PaperCutting() {
               <NumField  inputMode="decimal"
                 step="0.25"
                 value={w}
-                onChange={(e) => setW(parseFloat(e.target.value) || 0)}
+                onChange={(v) => setW(v || 0)}
                 className={inputCls}
               />
             </label>
@@ -108,7 +108,7 @@ export default function PaperCutting() {
               <NumField  inputMode="decimal"
                 step="0.25"
                 value={h}
-                onChange={(e) => setH(parseFloat(e.target.value) || 0)}
+                onChange={(v) => setH(v || 0)}
                 className={inputCls}
               />
             </label>
@@ -167,7 +167,7 @@ export default function PaperCutting() {
               <NumField  min={2}
                 max={64}
                 value={targetN}
-                onChange={(e) => setTargetN(parseInt(e.target.value) || 1)}
+                onChange={(v) => setTargetN(v || 1)}
                 className={inputCls}
               />
             </label>
@@ -197,7 +197,7 @@ export default function PaperCutting() {
               <NumField  min={1}
                 max={20}
                 value={customCols}
-                onChange={(e) => setCustomCols(parseInt(e.target.value) || 1)}
+                onChange={(v) => setCustomCols(v || 1)}
                 className={inputCls}
               />
             </label>
@@ -206,7 +206,7 @@ export default function PaperCutting() {
               <NumField  min={1}
                 max={20}
                 value={customRows}
-                onChange={(e) => setCustomRows(parseInt(e.target.value) || 1)}
+                onChange={(v) => setCustomRows(v || 1)}
                 className={inputCls}
               />
             </label>

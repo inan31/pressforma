@@ -63,7 +63,7 @@ export default function FormaCostPanel({ signatures, sheetWMm, sheetHMm, bn }: P
         <div className="border-t border-border/60 p-5 space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Field label={bn ? "কপি সংখ্যা" : "Quantity"}>
-              <NumField  min={1} className={inputCls} value={qty} onChange={(e) => setQty(Math.max(1, +e.target.value))} />
+              <NumField  min={1} className={inputCls} value={qty} onChange={(v) => setQty(Math.max(1, v))} />
             </Field>
             <Field label={bn ? "কাগজ" : "Paper"}>
               <select className={inputCls} value={paperId} onChange={(e) => setPaperId(e.target.value)}>

@@ -235,8 +235,8 @@ export default function Quotation() {
               <Field label={bn ? "মেয়াদ (দিন)" : "Validity (days)"}>
                 <NumField  className={inputCls}
                   value={q.validityDays}
-                  onChange={(e) =>
-                    setQ((p) => ({ ...p, validityDays: +e.target.value }))
+                  onChange={(v) =>
+                    setQ((p) => ({ ...p, validityDays: v }))
                   }
                 />
               </Field>
@@ -382,16 +382,16 @@ export default function Quotation() {
                         <NumField  className={cn(inputCls, invalidQty && "border-destructive")}
                           placeholder="Qty"
                           value={line.qty}
-                          onChange={(e) =>
-                            updateLine(line.id, { qty: +e.target.value })
+                          onChange={(v) =>
+                            updateLine(line.id, { qty: v })
                           }
                         />
                         <NumField  step="0.01"
                           className={cn(inputCls, invalidRate && "border-destructive")}
                           placeholder="Rate"
                           value={line.unitPrice}
-                          onChange={(e) =>
-                            updateLine(line.id, { unitPrice: +e.target.value })
+                          onChange={(v) =>
+                            updateLine(line.id, { unitPrice: v })
                           }
                         />
                       </div>

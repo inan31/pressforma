@@ -167,7 +167,7 @@ export default function Forma() {
           </Field>
 
           <Field label={bn ? "মোট পেজ" : "Total pages"}>
-            <NumField  min={4} step={result.option.pagesPerSheet} className={inputCls} value={form.totalPages} onChange={(e) => update("totalPages", +e.target.value)} />
+            <NumField  min={4} step={result.option.pagesPerSheet} className={inputCls} value={form.totalPages} onChange={(v) => update("totalPages", v)} />
           </Field>
 
           <div className="pt-2 border-t border-border/60">

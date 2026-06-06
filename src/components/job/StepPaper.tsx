@@ -118,14 +118,14 @@ export default function StepPaper({
               <span className="block text-[10px] text-muted-foreground mb-1">{bn ? "প্রস্থ (W)" : "Width (W)"}</span>
               <NumField  inputMode="decimal" step="0.25" min={1}
                 value={customW}
-                onChange={(e) => onCustomChange({ w: Number(e.target.value) || 0, h: customH, label: customLabel })}
+                onChange={(v) => onCustomChange({ w: v, h: customH, label: customLabel })}
                 className={inputCls} />
             </label>
             <label className="block">
               <span className="block text-[10px] text-muted-foreground mb-1">{bn ? "উচ্চতা (H)" : "Height (H)"}</span>
               <NumField  inputMode="decimal" step="0.25" min={1}
                 value={customH}
-                onChange={(e) => onCustomChange({ w: customW, h: Number(e.target.value) || 0, label: customLabel })}
+                onChange={(v) => onCustomChange({ w: customW, h: v, label: customLabel })}
                 className={inputCls} />
             </label>
             <label className="block col-span-2 md:col-span-1">

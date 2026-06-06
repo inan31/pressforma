@@ -36,10 +36,10 @@ export default function BoardTab({
             <div key={b.id} className="grid grid-cols-2 md:grid-cols-[1fr_1fr_80px_80px_80px_140px_44px] gap-2 px-3 py-2 items-center">
               <Input className={cell} value={b.nameBn} onChange={(e) => upd(i, { nameBn: e.target.value })} placeholder="বাংলা নাম" />
               <Input className={cell} value={b.nameEn} onChange={(e) => upd(i, { nameEn: e.target.value })} placeholder="English name" />
-              <NumField  className={cell} inputMode="numeric" value={b.gsm} onChange={(e) => upd(i, { gsm: Number(e.target.value) || 0 })} />
-              <NumField  className={cell} inputMode="decimal" step="0.5" value={b.wIn} onChange={(e) => upd(i, { wIn: Number(e.target.value) || 0 })} />
-              <NumField  className={cell} inputMode="decimal" step="0.5" value={b.hIn} onChange={(e) => upd(i, { hIn: Number(e.target.value) || 0 })} />
-              <NumField  className={cell} inputMode="decimal" value={b.pricePerSheet} onChange={(e) => upd(i, { pricePerSheet: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="numeric" value={b.gsm} onChange={(v) => upd(i, { gsm: v })} />
+              <NumField  className={cell} inputMode="decimal" step="0.5" value={b.wIn} onChange={(v) => upd(i, { wIn: v })} />
+              <NumField  className={cell} inputMode="decimal" step="0.5" value={b.hIn} onChange={(v) => upd(i, { hIn: v })} />
+              <NumField  className={cell} inputMode="decimal" value={b.pricePerSheet} onChange={(v) => upd(i, { pricePerSheet: v })} />
               <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => del(i)} aria-label="Delete">
                 <Trash2 className="h-4 w-4" />
               </Button>

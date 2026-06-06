@@ -174,9 +174,9 @@ export default function PerProductColorPicker({
             {f.binding && f.binding !== "none" && f.binding !== "stitched" && (
               <NumField  placeholder={bn ? "পাতা/বই" : "pages/book"}
                 value={f.perBook ?? ""}
-                onChange={(e) => onChange({
+                onChange={(v) => onChange({
                   ...meta,
-                  finishing: { ...f, perBook: Number(e.target.value) || undefined }
+                  finishing: { ...f, perBook: v || undefined }
                 })}
                 className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-[11px]"
               />

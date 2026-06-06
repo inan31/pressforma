@@ -267,7 +267,7 @@ export default function MultiJobTrayInterface({
                   <span className="text-[10px] text-muted-foreground">W (in)</span>
                   <NumField  step="0.125"
                     value={customW}
-                    onChange={(e) => setCustomW(Number(e.target.value) || 0)}
+                    onChange={(v) => setCustomW(v)}
                     className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                   />
                 </label>
@@ -275,7 +275,7 @@ export default function MultiJobTrayInterface({
                   <span className="text-[10px] text-muted-foreground">H (in)</span>
                   <NumField  step="0.125"
                     value={customH}
-                    onChange={(e) => setCustomH(Number(e.target.value) || 0)}
+                    onChange={(v) => setCustomH(v)}
                     className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                   />
                 </label>
@@ -285,7 +285,7 @@ export default function MultiJobTrayInterface({
                   {bn ? "পরিমাণ" : "Quantity"}
                 </span>
                 <NumField  value={customQty}
-                  onChange={(e) => setCustomQty(Number(e.target.value) || 0)}
+                  onChange={(v) => setCustomQty(v)}
                   className="mt-0.5 w-full rounded border border-border bg-background px-2 py-1 text-xs font-mono"
                 />
               </label>
@@ -373,8 +373,8 @@ export default function MultiJobTrayInterface({
                         <Minus className="h-3 w-3" />
                       </button>
                       <NumField  value={j.qty}
-                        onChange={(e) =>
-                          updateQty(j.id, Number(e.target.value) || 1)
+                        onChange={(v) =>
+                          updateQty(j.id, v || 1)
                         }
                         className="h-6 w-16 border-0 text-center text-xs font-mono px-1 focus-visible:ring-0"
                       />

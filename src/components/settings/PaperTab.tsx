@@ -34,8 +34,8 @@ export default function PaperTab({
             <div key={p.id} className="grid grid-cols-2 md:grid-cols-[1fr_1fr_90px_140px_44px] gap-2 px-3 py-2 items-center">
               <Input className={cell} value={p.nameBn} onChange={(e) => upd(i, { nameBn: e.target.value })} placeholder="বাংলা নাম" />
               <Input className={cell} value={p.nameEn} onChange={(e) => upd(i, { nameEn: e.target.value })} placeholder="English name" />
-              <NumField  className={cell} inputMode="numeric" value={p.gsm} onChange={(e) => upd(i, { gsm: Number(e.target.value) || 0 })} />
-              <NumField  className={cell} inputMode="decimal" value={p.pricePerRim} onChange={(e) => upd(i, { pricePerRim: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="numeric" value={p.gsm} onChange={(v) => upd(i, { gsm: v })} />
+              <NumField  className={cell} inputMode="decimal" value={p.pricePerRim} onChange={(v) => upd(i, { pricePerRim: v })} />
               <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => del(i)} aria-label="Delete">
                 <Trash2 className="h-4 w-4" />
               </Button>

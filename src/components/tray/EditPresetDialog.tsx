@@ -68,17 +68,17 @@ export function EditPresetDialog({
           <div>
             <Label className="text-xs">{bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}</Label>
             <NumField  step="0.25" value={form.pieceW}
-              onChange={(e) => setForm({ ...form, pieceW: Number(e.target.value) })} />
+              onChange={(v) => setForm({ ...form, pieceW: v })} />
           </div>
           <div>
             <Label className="text-xs">{bn ? "উচ্চতা (ইঞ্চি)" : "Height (in)"}</Label>
             <NumField  step="0.25" value={form.pieceH}
-              onChange={(e) => setForm({ ...form, pieceH: Number(e.target.value) })} />
+              onChange={(v) => setForm({ ...form, pieceH: v })} />
           </div>
           <div>
             <Label className="text-xs">{bn ? "ডিফল্ট পরিমাণ" : "Default qty"}</Label>
             <NumField  value={form.defaultQty}
-              onChange={(e) => setForm({ ...form, defaultQty: Number(e.target.value) })} />
+              onChange={(v) => setForm({ ...form, defaultQty: v })} />
           </div>
           <div>
             <Label className="text-xs">{bn ? "ইমোজি" : "Emoji"}</Label>

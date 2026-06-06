@@ -104,7 +104,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
           <NumField  inputMode="decimal"
             step="0.125"
             value={value.pieceW}
-            onChange={(e) => onChange({ ...value, pieceW: Number(e.target.value) || 0 })}
+            onChange={(v) => onChange({ ...value, pieceW: v })}
             className={fieldCls}
           />
         </Field>
@@ -112,7 +112,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
           <NumField  inputMode="decimal"
             step="0.125"
             value={value.pieceH}
-            onChange={(e) => onChange({ ...value, pieceH: Number(e.target.value) || 0 })}
+            onChange={(v) => onChange({ ...value, pieceH: v })}
             className={fieldCls}
           />
         </Field>
@@ -128,7 +128,7 @@ export default function SingleJobForm({ value, onChange, paperKey, onPaperChange
             </button>
             <NumField  inputMode="numeric"
               value={value.qty}
-              onChange={(e) => onChange({ ...value, qty: Math.max(1, Number(e.target.value) || 1) })}
+              onChange={(v) => onChange({ ...value, qty: Math.max(1, v || 1) })}
               aria-label={bn ? "পরিমাণ" : "Quantity"}
               className="flex-1 bg-transparent px-1 py-1 text-center text-xs font-mono focus:outline-none"
             />

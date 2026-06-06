@@ -46,26 +46,26 @@ export default function MachineTab({ machines, onChange, bn }: Props) {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Field label={bn ? "Max W (in)" : "Max W (in)"}>
-              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.maxWIn} onChange={(e) => upd(i, { maxWIn: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.maxWIn} onChange={(v) => upd(i, { maxWIn: v })} />
             </Field>
             <Field label={bn ? "Max H (in)" : "Max H (in)"}>
-              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.maxHIn} onChange={(e) => upd(i, { maxHIn: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.maxHIn} onChange={(v) => upd(i, { maxHIn: v })} />
             </Field>
             <Field label={bn ? "Plate W (in)" : "Plate W (in)"}>
-              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.plateWIn} onChange={(e) => upd(i, { plateWIn: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.plateWIn} onChange={(v) => upd(i, { plateWIn: v })} />
             </Field>
             <Field label={bn ? "Plate H (in)" : "Plate H (in)"}>
-              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.plateHIn} onChange={(e) => upd(i, { plateHIn: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" step="0.5" value={m.plateHIn} onChange={(v) => upd(i, { plateHIn: v })} />
             </Field>
 
             <Field label={bn ? "প্লেট ৳" : "Plate ৳"}>
-              <NumField  className={cell} inputMode="decimal" value={m.platePrice} onChange={(e) => upd(i, { platePrice: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" value={m.platePrice} onChange={(v) => upd(i, { platePrice: v })} />
             </Field>
             <Field label={bn ? "প্রতি ১০০০ impression ৳" : "Per 1000 impression ৳"}>
-              <NumField  className={cell} inputMode="decimal" value={m.per1000Impression} onChange={(e) => upd(i, { per1000Impression: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" value={m.per1000Impression} onChange={(v) => upd(i, { per1000Impression: v })} />
             </Field>
             <Field label={bn ? "Min run ৳" : "Min run ৳"}>
-              <NumField  className={cell} inputMode="decimal" value={m.minRunCharge} onChange={(e) => upd(i, { minRunCharge: Number(e.target.value) || 0 })} />
+              <NumField  className={cell} inputMode="decimal" value={m.minRunCharge} onChange={(v) => upd(i, { minRunCharge: v })} />
             </Field>
           </div>
         </div>

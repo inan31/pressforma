@@ -130,7 +130,7 @@ function NumField({
         max={max}
         step={0.5}
         placeholder={placeholder}
-        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        onChange={(v) => onChange(v)}
         className={cn(
           "mt-0.5 w-full bg-transparent text-sm font-mono font-semibold focus:outline-none"
         )}
