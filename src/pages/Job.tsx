@@ -634,18 +634,33 @@ export default function Job() {
             {bn ? "পিছনে" : "Back"}
           </button>
           {step < 4 ? (
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={!canAdvance[step]}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition",
-                !canAdvance[step] ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/90",
+            <div className="flex items-center gap-2">
+              {!canAdvance[step] && (
+                <span className="text-[10px] text-muted-foreground italic max-w-[200px] text-right leading-tight">
+                  {step === 1
+                    ? bn
+                      ? "জব ও কাগজ দিন"
+                      : "Enter job & paper"
+                    : step === 2
+                      ? bn ? "লেআউট তৈরি হয়নি" : "No layout yet"
+                      : step === 3
+                        ? bn ? "ফিট-করা মেশিন বাছুন" : "Pick a fitting machine"
+                        : ""}
+                </span>
               )}
-            >
-              {bn ? "পরবর্তী" : "Next"}
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={!canAdvance[step]}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition",
+                  !canAdvance[step] ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/90",
+                )}
+              >
+                {bn ? "পরবর্তী" : "Next"}
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           ) : <span />}
         </div>
 
