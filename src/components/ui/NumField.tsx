@@ -4,6 +4,7 @@
 // - Emits parent number only when the buffer parses cleanly.
 // - On blur, commits a final clean number (empty → 0 by default, or minimum if provided).
 import { forwardRef, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 type Props = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
