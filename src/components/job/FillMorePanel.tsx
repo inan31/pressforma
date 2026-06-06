@@ -16,10 +16,30 @@ interface Props {
   fills: FillSuggestion[];
   onAdd: (presetId: string) => void;
   bn: boolean;
+  hasAnyEmptySlot?: boolean;
 }
 
-export default function FillMorePanel({ fills, onAdd, bn }: Props) {
-  if (fills.length === 0) return null;
+export default function FillMorePanel({ fills, onAdd, bn, hasAnyEmptySlot = false }: Props) {
+  if (fills.length === 0) {
+    // Stage 9 — show muted hint instead of hiding entirely, so user
+    // understands *why* no suggestion appears.
+    const msg = !hasAnyEmptySlot
+      ? bn
+        ? "শিট প্রায় পূর্ণ — অতিরিক্ত জায়গা নেই।"
+        : "Sheet is almost full — no extra space."
+      : bn
+        ? "ফাঁকা জায়গা আছে, কিন্তু কোনো প্রিসেট এত ছোট নয় যে বসবে। ছোট সাইজের পণ্য যোগ করুন।"
+        : "Empty space exists, but no preset is small enough to fit. Add a smaller product.";
+    return (
+      <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3">
+        <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-1">
+          <Sparkles className="h-3.5 w-3.5" />
+          {bn ? "আরো ভরতে পারেন" : "You can also fit"}
+        </h3>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">{msg}</p>
+      </div>
+    );
+  }
   return (
     <div className="rounded-xl border border-accent/40 bg-accent/5 p-3 space-y-2">
       <h3 className="text-[11px] font-semibold text-accent uppercase tracking-wider flex items-center gap-1.5">

@@ -23,6 +23,7 @@ interface Props {
   hasJobs: boolean;
   bn: boolean;
   fills?: FillSuggestion[];
+  hasAnyEmptySlot?: boolean;
   onAddFill?: (presetId: string) => void;
 }
 
@@ -39,6 +40,7 @@ export default function StepLayout({
   hasJobs,
   bn,
   fills = [],
+  hasAnyEmptySlot = false,
   onAddFill,
 }: Props) {
   const result = activeVariant?.result ?? null;
@@ -97,8 +99,13 @@ export default function StepLayout({
                 suggest={suggest}
                 bn={bn}
               />
-              {fills.length > 0 && onAddFill && (
-                <FillMorePanel fills={fills} onAdd={onAddFill} bn={bn} />
+              {onAddFill && (
+                <FillMorePanel
+                  fills={fills}
+                  hasAnyEmptySlot={hasAnyEmptySlot}
+                  onAdd={onAddFill}
+                  bn={bn}
+                />
               )}
             </div>
           </div>
