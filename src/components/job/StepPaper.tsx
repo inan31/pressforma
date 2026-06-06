@@ -1,4 +1,8 @@
+// @deprecated Stage 2 — paper picker is now inline inside Step 1 via
+// InlinePaperPicker. This component is kept for backwards compatibility only
+// and is no longer rendered from the /job wizard. Safe to delete in Stage 6.
 // Stage 3 — Step 2: Paper / Board (Settings v2 sourced).
+
 
 import { Link } from "react-router-dom";
 import { Settings as SettingsIcon } from "lucide-react";
