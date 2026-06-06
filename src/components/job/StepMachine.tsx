@@ -40,18 +40,8 @@ export default function StepMachine({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="text-sm font-bold leading-tight">
-            {bn ? "মেশিন" : "Machine"}
-          </h2>
-          <p className="text-[11px] text-muted-foreground">
-            {bn
-              ? "শিট সাইজ অনুযায়ী মেশিন স্বয়ংক্রিয় বাছাই — পরিবর্তন করতে পারেন"
-              : "Machine auto-picked from sheet size — you can override"}
-          </p>
-        </div>
-        {overrideId && onClearOverride && (
+      {overrideId && onClearOverride && (
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={onClearOverride}
@@ -60,8 +50,9 @@ export default function StepMachine({
             <RotateCcw className="h-3 w-3" />
             {bn ? "অটো‑পিকে ফিরে যান" : "Back to auto-pick"}
           </button>
-        )}
-      </div>
+        </div>
+      )}
+
 
       {!hasUsableJob ? (
         <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-10 text-center text-xs text-muted-foreground">

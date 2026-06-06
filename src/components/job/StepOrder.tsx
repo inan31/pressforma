@@ -70,17 +70,9 @@ export default function StepOrder({
 
   return (
     <div className="space-y-4">
-      {/* ── Order header + mode toggle ─────────────────────────── */}
+      {/* ── Mode toggle (header is provided by outer SectionDivider) ── */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h2 className="text-sm font-bold leading-tight">
-              {bn ? "অর্ডার" : "Order"}
-            </h2>
-            <p className="text-[11px] text-muted-foreground">
-              {bn ? "জব, পরিমাণ ও সাইজ দিন" : "Enter job, quantity & size"}
-            </p>
-          </div>
+        <div className="flex items-center justify-end gap-3 flex-wrap">
           <ModeToggle
             value={mode}
             onChange={onModeChange}
@@ -89,6 +81,7 @@ export default function StepOrder({
             multiCount={multi.length}
           />
         </div>
+
 
         {/* Cross-mode helpers */}
         <div className="flex items-center gap-2 flex-wrap text-[11px]">

@@ -55,18 +55,8 @@ export default function StepLayout({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="text-sm font-bold leading-tight">
-            {bn ? "লেআউট" : "Layout"}
-          </h2>
-          <p className="text-[11px] text-muted-foreground">
-            {bn
-              ? "শিটে কয়টা ups, ভেঙে কেমন বসছে — দেখুন ও বাছুন"
-              : "How many ups, how it nests — review and pick"}
-          </p>
-        </div>
-        {showReset && (
+      {showReset && (
+        <div className="flex justify-end">
           <span
             role="status"
             aria-live="polite"
@@ -74,8 +64,9 @@ export default function StepLayout({
           >
             {bn ? "লেআউট রিসেট হয়েছে" : "Layout reset"}
           </span>
-        )}
-      </div>
+        </div>
+      )}
+
 
       {!result || !hasJobs ? (
         <div className="rounded-lg border border-dashed border-border bg-background/40 px-4 py-10 text-center text-xs text-muted-foreground">
