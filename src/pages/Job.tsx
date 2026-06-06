@@ -345,6 +345,42 @@ export default function Job() {
 
   const clearEditing = () => { setEditingQuote(null); loadedRef.current = null; setSearchParams({}); };
 
+  const handleSendToQuotation = () => {
+    if (!cost) {
+      toast.error(bn ? "আগে কস্ট হিসাব করুন" : "Calculate cost first");
+      return;
+    }
+    const colorsLabel = mode === "single" ? (single.meta?.colors ?? "") : "";
+    const pieceLabel =
+      mode === "single"
+        ? `${single.pieceW}×${single.pieceH}″`
+        : undefined;
+    const lines = quotationLinesFromJob({
+      mode,
+      cost,
+      paperLabel,
+      jobName: mode === "single" ? single.name : "Combo job",
+      colorsLabel: colorsLabel ? `${colorsLabel} color` : undefined,
+      pieceLabel,
+    });
+    if (lines.length === 0) {
+      toast.error(bn ? "লাইন তৈরি করা যায়নি" : "Could not build lines");
+      return;
+    }
+    stashJobBridge({
+      source: "job",
+      jobName: mode === "single" ? single.name : "Combo",
+      paperLabel,
+      variantLabel,
+      lines,
+      customer: editingQuote
+        ? { name: editingQuote.customerName, phone: editingQuote.customerPhone }
+        : undefined,
+    });
+    navigate("/quotation?from=job");
+  };
+
+
   return (
     <main className={cn("min-h-[calc(100dvh-4rem)] bg-background pb-24 md:pb-6", bn && "font-bn")}>
       <div className="border-b border-border bg-surface/40">
