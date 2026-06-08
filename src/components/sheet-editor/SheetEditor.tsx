@@ -401,8 +401,28 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
         }
       } else if (e.key.toLowerCase() === "r") {
         if (selectedId) { e.preventDefault(); rotateSelected(); }
-      } else if (e.key.toLowerCase() === "d") {
+      } else if (e.key.toLowerCase() === "d" && !(e.metaKey || e.ctrlKey)) {
         if (selectedId) { e.preventDefault(); duplicateSelected(); }
+      } else if (e.key.toLowerCase() === "l" && !(e.metaKey || e.ctrlKey)) {
+        if (selectedIds.length > 0) {
+          e.preventDefault();
+          const sel = new Set(selectedIds);
+          const allLocked = state.placements.filter((p) => sel.has(p.id)).every((p) => p.locked);
+          commit({
+            ...state,
+            placements: state.placements.map((p) => sel.has(p.id) ? { ...p, locked: !allLocked } : p),
+          });
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setSelectedIdsState(state.placements.map((p) => p.id));
+      } else if (e.key === "Escape") {
+        if (suggestOpen || helpOpen) return; // modal handles its own
+        e.preventDefault();
+        setSelectedIdsState([]);
+      } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
       } else if (selectedId && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
         const step = e.shiftKey ? SNAP_IN * 4 : SNAP_IN;
