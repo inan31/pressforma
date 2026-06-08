@@ -160,7 +160,8 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     );
   }
 
-  const pxPerIn = Math.max(8, Math.min(80, (wrapW - 20) / sheet.w));
+  const basePxPerIn = Math.max(8, Math.min(80, (wrapW - 20) / sheet.w));
+  const pxPerIn = basePxPerIn * zoom;
   const canvasW = sheet.w * pxPerIn;
   const canvasH = sheet.h * pxPerIn;
 
