@@ -42,6 +42,8 @@ import type { JobMode } from "@/components/job/ModeToggle";
 import type { SingleJob } from "@/components/job/SingleJobForm";
 import type { CJob } from "@/components/combo/JobInputList";
 import type { Machine } from "@/lib/settings/v2/types";
+import { emptySheetState, type SheetState } from "@/lib/sheet-editor/types";
+import { productsToCJobs, sheetStateToComboResult } from "@/lib/sheet-editor/comboBridge";
 
 const MM_PER_IN = 25.4;
 const DEFAULT_GRIPPER_IN = 10 / MM_PER_IN;
@@ -56,6 +58,7 @@ type Draft = {
   mode: JobMode;
   single: SingleJob;
   multi: CJob[];
+  sheetState?: SheetState;
   stockId: string;
   customMode: boolean;
   customSheet: { w: number; h: number; label: string };
@@ -131,6 +134,7 @@ export default function Job() {
   const [mode, setMode] = useState<JobMode>(draft.mode ?? "single");
   const [single, setSingle] = useState<SingleJob>(draft.single ?? defaultSingle());
   const [multi, setMulti] = useState<CJob[]>(draft.multi ?? []);
+  const [sheetState, setSheetState] = useState<SheetState>(draft.sheetState ?? emptySheetState());
   const [stockId, setStockId] = useState<string>(draft.stockId ?? "");
   const [customMode, setCustomMode] = useState<boolean>(!!draft.customMode);
   const [customSheet, setCustomSheet] = useState(draft.customSheet ?? { w: 23, h: 36, label: "" });
@@ -138,6 +142,13 @@ export default function Job() {
   const [machineOverride, setMachineOverride] = useState<Machine["id"] | undefined>(draft.machineOverride);
   const [profitPct, setProfitPct] = useState<number>(draft.profitPct ?? settings.misc.defaultProfitPct);
   const [advanced, setAdvanced] = useState<AdvancedSettings>(draft.advanced ?? defaultAdvanced);
+
+  // Keep `multi` (used by quotation bridge + save payload) in sync with the
+  // manual editor's products list. In multi mode the editor is the source of truth.
+  useEffect(() => {
+    if (mode !== "multi") return;
+    setMulti(productsToCJobs(sheetState.products));
+  }, [mode, sheetState.products]);
 
   // Derived inches from Advanced Settings (Stage 8)
   const GRIPPER_IN = advanced.gripperMm / MM_PER_IN;
@@ -192,13 +203,13 @@ export default function Job() {
     const t = setTimeout(() => {
       const d: Draft = {
         step: 1, furthest: 4,
-        mode, single, multi, stockId, customMode, customSheet,
+        mode, single, multi, sheetState, stockId, customMode, customSheet,
         selectedVariantId, machineOverride, profitPct, advanced,
       };
       try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch {}
     }, 400);
     return () => clearTimeout(t);
-  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct, advanced]);
+  }, [mode, single, multi, sheetState, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct, advanced]);
 
   // ── resolved stock (with custom sheet override)
   const selectedStock: StockOption | null = useMemo(() => {
