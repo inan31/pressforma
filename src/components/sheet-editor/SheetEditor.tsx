@@ -422,10 +422,10 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     [state.placements, state.products, sheet.w, sheet.h, gripper],
   );
   const cutsToShow = layers.cuts ? cuttingResult.cuts : [];
-  const obstacleSet = React.useMemo<Set<string>>(() => {
-    if (cuttingResult.ok) return new Set();
-    return new Set(cuttingResult.obstacles);
-  }, [cuttingResult]);
+  const obstacleSet = React.useMemo<Set<string>>(
+    () => new Set(cuttingResult.obstacles),
+    [cuttingResult],
+  );
 
   // ── render ────────────────────────────────────────────────────────
   const selectedPl = selectedId ? state.placements.find((p) => p.id === selectedId) : null;
