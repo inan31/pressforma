@@ -6,7 +6,7 @@
 import * as React from "react";
 import {
   Plus, X, RotateCw, Copy, Trash2, Undo2, Redo2, Move, Pencil, Lock,
-  ArrowUpRight,
+  ArrowUpRight, Eye, EyeOff, Scissors, Ruler, Lightbulb, AlertTriangle,
 } from "lucide-react";
 import { JOB_COLORS } from "@/lib/combo";
 import { usePresets, type Preset } from "@/lib/tray/storage";
@@ -30,6 +30,13 @@ import {
   snap,
   SNAP_IN,
 } from "@/lib/sheet-editor/geometry";
+import { buildFitHints, type FitHint } from "@/lib/sheet-editor/emptySpace";
+import { analyzeCutting } from "@/lib/sheet-editor/cuttingAnalyzer";
+import { magneticSnap, type SnapLine } from "@/lib/sheet-editor/snapping";
+import EmptySpaceHints from "./EmptySpaceHints";
+import CuttingOverlay from "./CuttingOverlay";
+import MeasurementOverlay from "./MeasurementOverlay";
+import QuickActionsBar from "./QuickActionsBar";
 
 const defaultMeta: PerProductMeta = { colors: "4/4", sides: "both" };
 const BLEED = 0.125;
@@ -83,8 +90,34 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     onChange(next);
   }, [onChange]);
 
-  // ── selection ─────────────────────────────────────────────────────
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  // ── selection (multi) ─────────────────────────────────────────────
+  const [selectedIds, setSelectedIdsState] = React.useState<string[]>([]);
+  const selectedId = selectedIds[0] ?? null;
+  const setSelectedId = React.useCallback((id: string | null) => {
+    setSelectedIdsState(id ? [id] : []);
+  }, []);
+  const toggleSelected = React.useCallback((id: string, additive: boolean) => {
+    setSelectedIdsState((prev) => {
+      if (!additive) return [id];
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      return [...prev, id];
+    });
+  }, []);
+
+  // ── layer toggles (persisted) ─────────────────────────────────────
+  type Layers = { hints: boolean; cuts: boolean; meas: boolean };
+  const [layers, setLayers] = React.useState<Layers>(() => {
+    try {
+      const raw = localStorage.getItem("sheetEditor.layers");
+      if (raw) return { hints: true, cuts: true, meas: true, ...JSON.parse(raw) };
+    } catch {}
+    return { hints: true, cuts: true, meas: true };
+  });
+  React.useEffect(() => {
+    try { localStorage.setItem("sheetEditor.layers", JSON.stringify(layers)); } catch {}
+  }, [layers]);
+  const toggleLayer = (k: keyof Layers) => setLayers((p) => ({ ...p, [k]: !p[k] }));
+
 
   // ── preset dialog ─────────────────────────────────────────────────
   const [editingPreset, setEditingPreset] = React.useState<Preset | null>(null);
@@ -260,11 +293,16 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
 
   // ── drag handling ─────────────────────────────────────────────────
   const dragRef = React.useRef<DragState | null>(null);
-  const [dragPos, setDragPos] = React.useState<{ id: string; x: number; y: number; ok: boolean } | null>(null);
+  const [dragPos, setDragPos] = React.useState<{ id: string; x: number; y: number; ok: boolean; snapLines: SnapLine[] } | null>(null);
 
   const onPiecePointerDown = (e: React.PointerEvent<SVGGElement>, pl: Placement) => {
     e.stopPropagation();
-    setSelectedId(pl.id);
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+    if (additive) {
+      toggleSelected(pl.id, true);
+      return; // skip drag when additively selecting
+    }
+    if (!selectedIds.includes(pl.id)) setSelectedId(pl.id);
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     dragRef.current = {
       placementId: pl.id,
@@ -275,7 +313,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
       pxPerIn,
       pointerId: e.pointerId,
     };
-    setDragPos({ id: pl.id, x: pl.x, y: pl.y, ok: true });
+    setDragPos({ id: pl.id, x: pl.x, y: pl.y, ok: true, snapLines: [] });
   };
 
   const onPiecePointerMove = (e: React.PointerEvent<SVGGElement>) => {
@@ -288,11 +326,14 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     const prod = state.products.find((p) => p.id === pl.productId);
     if (!prod) return;
     const sz = placementSize(prod, pl.rotation, 0);
-    const nx = snap(d.origX + dxIn);
-    const ny = snap(d.origY + dyIn);
+    let nx = snap(d.origX + dxIn);
+    let ny = snap(d.origY + dyIn);
+    // magnetic snap to neighbor edges
+    const ms = magneticSnap({ x: nx, y: ny, w: sz.w, h: sz.h }, pl.id, state.placements, state.products, sheet.w, sheet.h, gripper);
+    nx = ms.x; ny = ms.y;
     const candidate = { x: nx, y: ny, w: sz.w, h: sz.h };
     const chk = checkPlacement(candidate, pl.id, state.placements, state.products, sheet.w, sheet.h, gripper);
-    setDragPos({ id: pl.id, x: nx, y: ny, ok: chk.ok });
+    setDragPos({ id: pl.id, x: nx, y: ny, ok: chk.ok, snapLines: chk.ok ? ms.lines : [] });
   };
 
   const onPiecePointerUp = (e: React.PointerEvent<SVGGElement>) => {
@@ -315,6 +356,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     });
   };
 
+
   // keyboard shortcuts
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -325,7 +367,12 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
         e.preventDefault(); redo();
       } else if (e.key === "Delete" || e.key === "Backspace") {
-        if (selectedId) { e.preventDefault(); removePlacement(selectedId); }
+        if (selectedIds.length > 0) {
+          e.preventDefault();
+          const toRemove = new Set(selectedIds);
+          commit({ ...state, placements: state.placements.filter((p) => !toRemove.has(p.id)) });
+          setSelectedIdsState([]);
+        }
       } else if (e.key.toLowerCase() === "r") {
         if (selectedId) { e.preventDefault(); rotateSelected(); }
       } else if (e.key.toLowerCase() === "d") {
@@ -356,7 +403,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, selectedId, undo, redo]);
+  }, [state, selectedId, selectedIds, undo, redo]);
 
   // ── derived: ups per product ──────────────────────────────────────
   const upsBy = new Map<string, number>();
@@ -370,8 +417,135 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
   }, 0);
   const utilPct = sheet.w * sheet.h > 0 ? Math.round((usedArea / (sheet.w * sheet.h)) * 100) : 0;
 
+  // ── phase 2 derived: fit hints, cuts, measurements ───────────────
+  const fitHints = React.useMemo<FitHint[]>(
+    () => (layers.hints ? buildFitHints(state, sheet.w, sheet.h, gripper, 6) : []),
+    [state, sheet.w, sheet.h, gripper, layers.hints],
+  );
+  const cuttingResult = React.useMemo(
+    () => analyzeCutting(state.placements, state.products, sheet.w, sheet.h, gripper),
+    [state.placements, state.products, sheet.w, sheet.h, gripper],
+  );
+  const cutsToShow = layers.cuts ? cuttingResult.cuts : [];
+  const obstacleSet = React.useMemo<Set<string>>(
+    () => new Set(cuttingResult.obstacles),
+    [cuttingResult],
+  );
+
   // ── render ────────────────────────────────────────────────────────
   const selectedPl = selectedId ? state.placements.find((p) => p.id === selectedId) : null;
+  const selectedRect = selectedPl ? rectOf(selectedPl, state.products, 0) : null;
+  const otherRects = React.useMemo(
+    () => state.placements
+      .filter((p) => p.id !== selectedId)
+      .map((p) => rectOf(p, state.products, 0))
+      .filter((r): r is NonNullable<typeof r> => !!r),
+    [state.placements, state.products, selectedId],
+  );
+
+  // ── quick action handlers ────────────────────────────────────────
+  const fillRowFromSelected = () => {
+    if (!selectedPl) return;
+    const prod = state.products.find((p) => p.id === selectedPl.productId);
+    if (!prod) return;
+    const sz = placementSize(prod, selectedPl.rotation, 0);
+    // detect gap from nearest right neighbor in same row, fallback 0
+    const sameRow = state.placements
+      .filter((p) => p.id !== selectedPl.id)
+      .map((p) => ({ p, r: rectOf(p, state.products, 0)! }))
+      .filter(({ r }) => r && r.y < selectedPl.y + sz.h - 1e-4 && r.y + r.h > selectedPl.y + 1e-4)
+      .filter(({ r }) => r.x >= selectedPl.x + sz.w - 1e-4)
+      .sort((a, b) => a.r.x - b.r.x);
+    const gap = sameRow.length ? Math.max(0, sameRow[0].r.x - (selectedPl.x + sz.w)) : 0;
+    const step = sz.w + gap;
+    let curX = selectedPl.x + step;
+    const adds: Placement[] = [];
+    let guard = 200;
+    while (curX + sz.w <= sheet.w + 1e-4 && guard-- > 0) {
+      const cand = { x: snap(curX), y: selectedPl.y, w: sz.w, h: sz.h };
+      const chk = checkPlacement(cand, null, [...state.placements, ...adds], state.products, sheet.w, sheet.h, gripper);
+      if (!chk.ok) break;
+      adds.push({
+        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${adds.length}`,
+        productId: prod.id, x: cand.x, y: cand.y, rotation: selectedPl.rotation,
+      });
+      curX += step;
+    }
+    if (adds.length) commit({ ...state, placements: [...state.placements, ...adds] });
+  };
+
+  const fillColFromSelected = () => {
+    if (!selectedPl) return;
+    const prod = state.products.find((p) => p.id === selectedPl.productId);
+    if (!prod) return;
+    const sz = placementSize(prod, selectedPl.rotation, 0);
+    const sameCol = state.placements
+      .filter((p) => p.id !== selectedPl.id)
+      .map((p) => ({ p, r: rectOf(p, state.products, 0)! }))
+      .filter(({ r }) => r && r.x < selectedPl.x + sz.w - 1e-4 && r.x + r.w > selectedPl.x + 1e-4)
+      .filter(({ r }) => r.y >= selectedPl.y + sz.h - 1e-4)
+      .sort((a, b) => a.r.y - b.r.y);
+    const gap = sameCol.length ? Math.max(0, sameCol[0].r.y - (selectedPl.y + sz.h)) : 0;
+    const step = sz.h + gap;
+    let curY = selectedPl.y + step;
+    const adds: Placement[] = [];
+    let guard = 200;
+    while (curY + sz.h <= sheet.h + 1e-4 && guard-- > 0) {
+      const cand = { x: selectedPl.x, y: snap(curY), w: sz.w, h: sz.h };
+      const chk = checkPlacement(cand, null, [...state.placements, ...adds], state.products, sheet.w, sheet.h, gripper);
+      if (!chk.ok) break;
+      adds.push({
+        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${adds.length}`,
+        productId: prod.id, x: cand.x, y: cand.y, rotation: selectedPl.rotation,
+      });
+      curY += step;
+    }
+    if (adds.length) commit({ ...state, placements: [...state.placements, ...adds] });
+  };
+
+  const mirrorSelected = () => {
+    if (!selectedPl) return;
+    const prod = state.products.find((p) => p.id === selectedPl.productId);
+    if (!prod) return;
+    const sz = placementSize(prod, selectedPl.rotation, 0);
+    const nx = snap(sheet.w - selectedPl.x - sz.w);
+    const cand = { x: nx, y: selectedPl.y, w: sz.w, h: sz.h };
+    const chk = checkPlacement(cand, null, state.placements, state.products, sheet.w, sheet.h, gripper);
+    if (!chk.ok) return;
+    const newPl: Placement = {
+      id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      productId: prod.id, x: cand.x, y: cand.y, rotation: selectedPl.rotation,
+    };
+    commit({ ...state, placements: [...state.placements, newPl] });
+  };
+
+  const distributeSelected = () => {
+    if (selectedIds.length < 3) return;
+    const items = selectedIds
+      .map((id) => state.placements.find((p) => p.id === id))
+      .filter((p): p is Placement => !!p);
+    if (items.length < 3) return;
+    // distribute horizontally by x; keep ends fixed, equalize gaps
+    items.sort((a, b) => a.x - b.x);
+    const sizes = items.map((p) => {
+      const prod = state.products.find((d) => d.id === p.productId)!;
+      return placementSize(prod, p.rotation, 0);
+    });
+    const first = items[0], last = items[items.length - 1];
+    const lastSz = sizes[sizes.length - 1];
+    const totalW = sizes.reduce((acc, s) => acc + s.w, 0);
+    const span = (last.x + lastSz.w) - first.x;
+    const gap = (span - totalW) / (items.length - 1);
+    if (gap < 0) return;
+    let cur = first.x;
+    const map = new Map<string, number>();
+    items.forEach((p, i) => { map.set(p.id, snap(cur)); cur += sizes[i].w + gap; });
+    commit({
+      ...state,
+      placements: state.placements.map((p) => map.has(p.id) ? { ...p, x: map.get(p.id)! } : p),
+    });
+  };
+
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)_300px] gap-3">
@@ -492,19 +666,64 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             title={bn ? "অনুলিপি (D)" : "Duplicate (D)"}
           ><Copy className="h-3.5 w-3.5" /></button>
           <button
-            onClick={() => selectedId && removePlacement(selectedId)}
+            onClick={() => {
+              if (selectedIds.length === 0) return;
+              const toRemove = new Set(selectedIds);
+              commit({ ...state, placements: state.placements.filter((p) => !toRemove.has(p.id)) });
+              setSelectedIdsState([]);
+            }}
             disabled={!selectedPl}
             className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition"
             title={bn ? "মুছুন (Del)" : "Delete (Del)"}
           ><Trash2 className="h-3.5 w-3.5" /></button>
           <div className="h-5 w-px bg-border mx-1" />
+          {/* layer toggles */}
+          <button
+            onClick={() => toggleLayer("hints")}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded transition",
+              layers.hints ? "text-amber-600 bg-amber-50" : "text-muted-foreground hover:bg-muted",
+            )}
+            title={bn ? "ফাঁকা জায়গার ইঙ্গিত" : "Empty space hints"}
+          ><Lightbulb className="h-3.5 w-3.5" /></button>
+          <button
+            onClick={() => toggleLayer("cuts")}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded transition",
+              layers.cuts ? "text-sky-600 bg-sky-50" : "text-muted-foreground hover:bg-muted",
+            )}
+            title={bn ? "কাটিং লাইন" : "Cut lines"}
+          ><Scissors className="h-3.5 w-3.5" /></button>
+          <button
+            onClick={() => toggleLayer("meas")}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded transition",
+              layers.meas ? "text-emerald-600 bg-emerald-50" : "text-muted-foreground hover:bg-muted",
+            )}
+            title={bn ? "পরিমাপ" : "Measurements"}
+          ><Ruler className="h-3.5 w-3.5" /></button>
+          <div className="h-5 w-px bg-border mx-1" />
           <div className="text-[11px] text-muted-foreground font-mono">
             {sheet.w}×{sheet.h}″ · {state.placements.length} {bn ? "পিস" : "pcs"} · {utilPct}%
           </div>
-          <div className="ml-auto text-[10px] text-muted-foreground hidden md:block">
-            {bn ? "টিপ: পিস টেনে সরান · R=ঘোরান · D=কপি · Del=মুছুন" : "Drag pieces · R rotate · D dup · Del remove"}
+          {!cuttingResult.ok && state.placements.length > 1 && (
+            <div className="flex items-center gap-1 rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px] font-semibold ml-1">
+              <AlertTriangle className="h-3 w-3" />
+              {bn ? "গিলোটিন কাট কঠিন" : "Non-guillotine cut"}
+            </div>
+          )}
+          <div className="ml-auto">
+            <QuickActionsBar
+              selectedCount={selectedIds.length}
+              onFillRow={fillRowFromSelected}
+              onFillCol={fillColFromSelected}
+              onMirror={mirrorSelected}
+              onDistribute={distributeSelected}
+              bn={bn}
+            />
           </div>
         </div>
+
 
         {/* canvas */}
         <div ref={wrapRef} className="rounded-lg border border-border bg-card/40 p-2 overflow-hidden">
@@ -540,18 +759,62 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
               <pattern id="stripes" patternUnits="userSpaceOnUse" width={8} height={8} patternTransform="rotate(45)">
                 <line x1={0} y1={0} x2={0} y2={8} stroke="#fb923c" strokeWidth={3} />
               </pattern>
+              <marker id="arr" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#22c55e" />
+              </marker>
             </defs>
+
+            {/* phase 2: empty-space hints (behind placements) */}
+            {layers.hints && (
+              <EmptySpaceHints
+                hints={fitHints}
+                products={state.products}
+                pxPerIn={pxPerIn}
+                bn={bn}
+                onPlace={(h, fillAll) => {
+                  const prod = state.products.find((p) => p.id === h.productId);
+                  if (!prod) return;
+                  const adds: Placement[] = [];
+                  const target = fillAll ? h.count : 1;
+                  let made = 0;
+                  outer: for (let r = 0; r < h.rows; r++) {
+                    for (let c = 0; c < h.cols; c++) {
+                      if (made >= target) break outer;
+                      const x = snap(h.rect.x + c * h.pieceW);
+                      const y = snap(h.rect.y + r * h.pieceH);
+                      const cand = { x, y, w: h.pieceW, h: h.pieceH };
+                      const chk = checkPlacement(cand, null, [...state.placements, ...adds], state.products, sheet.w, sheet.h, gripper);
+                      if (!chk.ok) continue;
+                      adds.push({
+                        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${adds.length}`,
+                        productId: prod.id, x, y, rotation: h.rotation,
+                      });
+                      made++;
+                    }
+                  }
+                  if (adds.length) commit({ ...state, placements: [...state.placements, ...adds] });
+                }}
+              />
+            )}
 
             {/* placements */}
             {state.placements.map((pl) => {
               const prod = state.products.find((p) => p.id === pl.productId);
               if (!prod) return null;
               const sz = placementSize(prod, pl.rotation, 0);
-              const isSelected = pl.id === selectedId;
+              const isSelected = selectedIds.includes(pl.id);
+              const isObstacle = obstacleSet.has(pl.id);
               const isDragging = dragPos?.id === pl.id;
               const showX = isDragging ? dragPos!.x : pl.x;
               const showY = isDragging ? dragPos!.y : pl.y;
               const invalid = isDragging && !dragPos!.ok;
+              const strokeColor = invalid
+                ? "#ef4444"
+                : isSelected
+                  ? "#1e40af"
+                  : isObstacle
+                    ? "#f59e0b"
+                    : "#1f2937";
               return (
                 <g
                   key={pl.id}
@@ -568,8 +831,9 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
                     height={sz.h * pxPerIn}
                     fill={prod.color}
                     fillOpacity={invalid ? 0.3 : 0.6}
-                    stroke={invalid ? "#ef4444" : isSelected ? "#1e40af" : "#1f2937"}
-                    strokeWidth={isSelected || invalid ? 2 : 1}
+                    stroke={strokeColor}
+                    strokeWidth={isSelected || invalid || isObstacle ? 2 : 1}
+                    strokeDasharray={isObstacle && !isSelected && !invalid ? "4 3" : undefined}
                   />
                   {sz.w * pxPerIn > 30 && sz.h * pxPerIn > 18 && (
                     <text
@@ -587,7 +851,34 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
                 </g>
               );
             })}
+
+            {/* phase 2: cutting overlay */}
+            {layers.cuts && cuttingResult.ok && <CuttingOverlay cuts={cutsToShow} pxPerIn={pxPerIn} />}
+
+            {/* phase 2: measurement overlay */}
+            {layers.meas && selectedRect && (
+              <MeasurementOverlay
+                selected={selectedRect}
+                others={otherRects}
+                sheetW={sheet.w}
+                sheetH={sheet.h}
+                gripper={gripper}
+                pxPerIn={pxPerIn}
+              />
+            )}
+
+            {/* phase 2: snap lines while dragging */}
+            {dragPos && dragPos.snapLines.map((sl, i) => (
+              sl.orientation === "v" ? (
+                <line key={`sl${i}`} x1={sl.pos * pxPerIn} y1={sl.from * pxPerIn} x2={sl.pos * pxPerIn} y2={sl.to * pxPerIn}
+                  stroke="#06b6d4" strokeWidth={1} strokeDasharray="3 3" />
+              ) : (
+                <line key={`sl${i}`} x1={sl.from * pxPerIn} y1={sl.pos * pxPerIn} x2={sl.to * pxPerIn} y2={sl.pos * pxPerIn}
+                  stroke="#06b6d4" strokeWidth={1} strokeDasharray="3 3" />
+              )
+            ))}
           </svg>
+
 
           {state.products.length === 0 && (
             <div className="mt-2 text-center text-xs text-muted-foreground">
