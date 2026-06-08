@@ -293,11 +293,16 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
 
   // ── drag handling ─────────────────────────────────────────────────
   const dragRef = React.useRef<DragState | null>(null);
-  const [dragPos, setDragPos] = React.useState<{ id: string; x: number; y: number; ok: boolean } | null>(null);
+  const [dragPos, setDragPos] = React.useState<{ id: string; x: number; y: number; ok: boolean; snapLines: SnapLine[] } | null>(null);
 
   const onPiecePointerDown = (e: React.PointerEvent<SVGGElement>, pl: Placement) => {
     e.stopPropagation();
-    setSelectedId(pl.id);
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+    if (additive) {
+      toggleSelected(pl.id, true);
+      return; // skip drag when additively selecting
+    }
+    if (!selectedIds.includes(pl.id)) setSelectedId(pl.id);
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     dragRef.current = {
       placementId: pl.id,
@@ -308,7 +313,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
       pxPerIn,
       pointerId: e.pointerId,
     };
-    setDragPos({ id: pl.id, x: pl.x, y: pl.y, ok: true });
+    setDragPos({ id: pl.id, x: pl.x, y: pl.y, ok: true, snapLines: [] });
   };
 
   const onPiecePointerMove = (e: React.PointerEvent<SVGGElement>) => {
@@ -321,11 +326,14 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     const prod = state.products.find((p) => p.id === pl.productId);
     if (!prod) return;
     const sz = placementSize(prod, pl.rotation, 0);
-    const nx = snap(d.origX + dxIn);
-    const ny = snap(d.origY + dyIn);
+    let nx = snap(d.origX + dxIn);
+    let ny = snap(d.origY + dyIn);
+    // magnetic snap to neighbor edges
+    const ms = magneticSnap({ x: nx, y: ny, w: sz.w, h: sz.h }, pl.id, state.placements, state.products, sheet.w, sheet.h, gripper);
+    nx = ms.x; ny = ms.y;
     const candidate = { x: nx, y: ny, w: sz.w, h: sz.h };
     const chk = checkPlacement(candidate, pl.id, state.placements, state.products, sheet.w, sheet.h, gripper);
-    setDragPos({ id: pl.id, x: nx, y: ny, ok: chk.ok });
+    setDragPos({ id: pl.id, x: nx, y: ny, ok: chk.ok, snapLines: chk.ok ? ms.lines : [] });
   };
 
   const onPiecePointerUp = (e: React.PointerEvent<SVGGElement>) => {
@@ -347,6 +355,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
       ),
     });
   };
+
 
   // keyboard shortcuts
   React.useEffect(() => {
