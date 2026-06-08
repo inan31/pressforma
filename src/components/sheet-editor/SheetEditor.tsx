@@ -666,7 +666,12 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             title={bn ? "অনুলিপি (D)" : "Duplicate (D)"}
           ><Copy className="h-3.5 w-3.5" /></button>
           <button
-            onClick={() => selectedId && removePlacement(selectedId)}
+            onClick={() => {
+              if (selectedIds.length === 0) return;
+              const toRemove = new Set(selectedIds);
+              commit({ ...state, placements: state.placements.filter((p) => !toRemove.has(p.id)) });
+              setSelectedIdsState([]);
+            }}
             disabled={!selectedPl}
             className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition"
             title={bn ? "মুছুন (Del)" : "Delete (Del)"}
