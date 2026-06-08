@@ -17,6 +17,16 @@ export type CutLine = {
   order: number;
 };
 
+export type CuttingResult = {
+  ok: boolean;
+  cuts: CutLine[];
+  obstacles: string[];
+};
+  from: number;
+  to: number;
+  order: number;
+};
+
 export type CuttingResult =
   | { ok: true; cuts: CutLine[] }
   | { ok: false; obstacles: string[]; cuts: CutLine[] /* partial */ };
