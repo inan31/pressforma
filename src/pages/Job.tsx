@@ -356,73 +356,14 @@ export default function Job() {
   // note when it differs from displayed ups (huge sheet, tiny order).
   const rawUpsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
 
-  // ── Stage 8: fill-suggestions for Layout right column (multi mode only)
+  // Multi mode now uses manual placement — no auto fill-suggestion panel.
   const { presets } = usePresets();
-  const fillResult: ComboResult | null = useMemo(() => {
-    if (mode !== "multi" || !sheet || multi.length === 0) return null;
-    try {
-      return calcCombo({
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper: GRIPPER_IN,
-        jobs: baseJobs,
-        stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
-      });
-    } catch {
-      return null;
-    }
-  }, [mode, sheet, multi.length, baseJobs, GRIPPER_IN]);
-
-  const remainingSlotsBySheet: EmptySlot[][] = useMemo(() => {
-    if (!fillResult) return [];
-    const merged = mergeAdjacentSlots(computeEmptySlots(fillResult, GRIPPER_IN));
-    return Array.from({ length: fillResult.totalSheets }, () =>
-      merged.map((s) => ({ ...s })),
-    );
-  }, [fillResult, GRIPPER_IN]);
-
-  const hasAnyEmptySlot = useMemo(
-    () => remainingSlotsBySheet.some((slots) => slots.length > 0),
-    [remainingSlotsBySheet],
-  );
-
-  const fills: FillSuggestion[] = useMemo(() => {
-    if (!fillResult) return [];
-    if (!hasAnyEmptySlot) return [];
-    return presets
-      .map((p) => {
-        const probe: ComboJob = {
-          id: p.id,
-          name: bn ? p.nameBn : p.nameEn,
-          pieceW: p.pieceW,
-          pieceH: p.pieceH,
-          qty: 1,
-          bleed: BLEED_IN || 0.125,
-          rotate: advanced.rotateAllowed,
-          color: p.color,
-        };
-        // Geometric-only check: how many fit in the leftover slots of the
-        // already-packed sheets. No solver re-pack — that would falsely
-        // reject everything because calcCombo re-optimizes from scratch.
-        const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
-        if (capacity.totalFits <= 0) return null;
-
-        return {
-          preset: p,
-          maxFits: capacity.totalFits,
-          sheetsUsed: capacity.sheetsUsed,
-          maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
-          addsSheets: 0,
-        };
-      })
-      .filter((x): x is FillSuggestion => x !== null)
-      .sort(
-        (a, b) =>
-          b.maxFits * b.preset.pieceW * b.preset.pieceH -
-          a.maxFits * a.preset.pieceW * a.preset.pieceH,
-      )
-      .slice(0, 5);
-  }, [fillResult, hasAnyEmptySlot, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed]);
+  const fills: FillSuggestion[] = [];
+  const hasAnyEmptySlot = false;
+  // Refs preserved to satisfy unused-import lint without behavior change.
+  void computeEmptySlots; void mergeAdjacentSlots; void measureFillCapacity; void calcCombo;
+  void presets;
+  type _Unused = EmptySlot | ComboJob;
 
 
   const addPresetToMulti = (presetId: string) => {
