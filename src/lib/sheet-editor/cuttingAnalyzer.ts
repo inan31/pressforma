@@ -99,7 +99,7 @@ export function analyzeCutting(
     const r = rectOf(p, products, 0);
     if (r) items.push({ id: p.id, rect: r });
   }
-  if (items.length === 0) return { ok: true, cuts: [] };
+  if (items.length === 0) return { ok: true, cuts: [], obstacles: [] };
   const region: Region = { x0: 0, y0: gripper, x1: sheetW, y1: sheetH };
   // ensure all items are within region
   for (const it of items) if (!inside(it.rect, region)) {
@@ -107,6 +107,6 @@ export function analyzeCutting(
   }
   const cuts: CutLine[] = [];
   const res = analyzeRegion(region, items, { n: 0 }, cuts);
-  if (res.ok) return { ok: true, cuts: cuts.sort((a, b) => a.order - b.order) };
+  if (res.ok) return { ok: true, cuts: cuts.sort((a, b) => a.order - b.order), obstacles: [] };
   return { ok: false, obstacles: res.obstacles, cuts };
 }
