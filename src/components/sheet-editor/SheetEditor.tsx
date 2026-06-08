@@ -423,7 +423,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
   );
   const cutsToShow = layers.cuts ? cuttingResult.cuts : [];
   const obstacleSet = React.useMemo(
-    () => new Set(cuttingResult.ok ? [] : cuttingResult.obstacles),
+    () => new Set<string>(cuttingResult.ok ? [] : cuttingResult.obstacles),
     [cuttingResult],
   );
 
