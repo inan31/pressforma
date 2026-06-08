@@ -1172,6 +1172,22 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
         onDelete={editingPreset ? removePreset : undefined}
         bn={bn}
       />
+
+      <SuggestionPreview
+        open={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        current={state}
+        suggestion={suggestion}
+        sheetW={sheet.w}
+        sheetH={sheet.h}
+        gripper={gripper}
+        currentUtilPct={utilizationOf(state, sheet.w, sheet.h)}
+        currentSheets={currentSheetsNeeded(state)}
+        onApply={(next) => commit(next)}
+        bn={bn}
+      />
+
+      <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} bn={bn} />
     </div>
   );
 }
