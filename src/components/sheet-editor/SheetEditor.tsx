@@ -959,6 +959,24 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
                       {prod.name.slice(0, 10)}
                     </text>
                   )}
+                  {pl.locked && (
+                    <g pointerEvents="none">
+                      <circle
+                        cx={(showX + sz.w) * pxPerIn - 7}
+                        cy={showY * pxPerIn + 7}
+                        r={6}
+                        fill="#f59e0b"
+                      />
+                      <text
+                        x={(showX + sz.w) * pxPerIn - 7}
+                        y={showY * pxPerIn + 10}
+                        fontSize={8}
+                        fontWeight={800}
+                        textAnchor="middle"
+                        fill="#fff"
+                      >L</text>
+                    </g>
+                  )}
                 </g>
               );
             })}
