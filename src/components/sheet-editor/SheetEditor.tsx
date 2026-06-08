@@ -749,9 +749,44 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
               <pattern id="stripes" patternUnits="userSpaceOnUse" width={8} height={8} patternTransform="rotate(45)">
                 <line x1={0} y1={0} x2={0} y2={8} stroke="#fb923c" strokeWidth={3} />
               </pattern>
+              <marker id="arr" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#22c55e" />
+              </marker>
             </defs>
 
-            {/* placements */}
+            {/* phase 2: empty-space hints (behind placements) */}
+            {layers.hints && (
+              <EmptySpaceHints
+                hints={fitHints}
+                products={state.products}
+                pxPerIn={pxPerIn}
+                bn={bn}
+                onPlace={(h, fillAll) => {
+                  const prod = state.products.find((p) => p.id === h.productId);
+                  if (!prod) return;
+                  const adds: Placement[] = [];
+                  const target = fillAll ? h.count : 1;
+                  let made = 0;
+                  outer: for (let r = 0; r < h.rows; r++) {
+                    for (let c = 0; c < h.cols; c++) {
+                      if (made >= target) break outer;
+                      const x = snap(h.rect.x + c * h.pieceW);
+                      const y = snap(h.rect.y + r * h.pieceH);
+                      const cand = { x, y, w: h.pieceW, h: h.pieceH };
+                      const chk = checkPlacement(cand, null, [...state.placements, ...adds], state.products, sheet.w, sheet.h, gripper);
+                      if (!chk.ok) continue;
+                      adds.push({
+                        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${adds.length}`,
+                        productId: prod.id, x, y, rotation: h.rotation,
+                      });
+                      made++;
+                    }
+                  }
+                  if (adds.length) commit({ ...state, placements: [...state.placements, ...adds] });
+                }}
+              />
+            )}
+
             {state.placements.map((pl) => {
               const prod = state.products.find((p) => p.id === pl.productId);
               if (!prod) return null;
