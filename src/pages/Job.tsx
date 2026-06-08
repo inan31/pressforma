@@ -639,6 +639,7 @@ export default function Job() {
             mode={mode} onModeChange={setMode}
             single={single} onSingleChange={setSingle}
             multi={multi} onMultiChange={setMulti}
+            sheetState={sheetState} onSheetStateChange={setSheetState}
             sheet={sheet} gripper={GRIPPER_IN} bn={bn}
             stocks={stocks}
             stockId={stockId}
