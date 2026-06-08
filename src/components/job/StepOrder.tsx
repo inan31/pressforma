@@ -7,11 +7,12 @@
 import { ArrowRightLeft, RotateCcw } from "lucide-react";
 import ModeToggle, { type JobMode } from "@/components/job/ModeToggle";
 import SingleJobForm, { type SingleJob } from "@/components/job/SingleJobForm";
-import MultiJobTrayInterface from "@/components/job/MultiJobTrayInterface";
+import SheetEditor from "@/components/sheet-editor/SheetEditor";
 import InlinePaperPicker from "@/components/job/InlinePaperPicker";
 import { AdvancedDrawer, type AdvancedSettings } from "@/components/combo/AdvancedDrawer";
 import type { CJob } from "@/components/combo/JobInputList";
 import type { StockOption } from "@/lib/job/v2Adapter";
+import type { SheetState } from "@/lib/sheet-editor/types";
 
 interface Props {
   mode: JobMode;
@@ -20,6 +21,8 @@ interface Props {
   onSingleChange: (s: SingleJob) => void;
   multi: CJob[];
   onMultiChange: React.Dispatch<React.SetStateAction<CJob[]>>;
+  sheetState: SheetState;
+  onSheetStateChange: (next: SheetState) => void;
   sheet: { w: number; h: number; id: string; label: string } | null;
   gripper: number;
   bn: boolean;
@@ -53,6 +56,8 @@ export default function StepOrder({
   onSingleChange,
   multi,
   onMultiChange,
+  sheetState,
+  onSheetStateChange,
   sheet,
   gripper,
   bn,
@@ -72,6 +77,7 @@ export default function StepOrder({
   advanced,
   onAdvancedChange,
 }: Props) {
+  void onMultiChange;
   const canEditMultiAsSingle = mode === "multi" && multi.length === 1;
   const canPromoteToMulti = mode === "single" && singleHasWork;
 
@@ -145,9 +151,9 @@ export default function StepOrder({
           <SingleJobForm value={single} onChange={onSingleChange} bn={bn} />
         </div>
       ) : (
-        <MultiJobTrayInterface
-          jobs={multi}
-          onJobsChange={onMultiChange}
+        <SheetEditor
+          state={sheetState}
+          onChange={onSheetStateChange}
           sheet={sheet}
           gripper={gripper}
           bn={bn}
