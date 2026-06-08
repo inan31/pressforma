@@ -172,6 +172,88 @@ export function exportCutPlanPdf(opts: Opts): void {
   doc.setTextColor(120);
   doc.text("Printingsun • +8801349241386 • Mirpur Road, Dhaka", pageW / 2, pageH - 4, { align: "center" });
 
+  // ── Page 2: Operator Cutting Guide ────────────────────────────
+  if (cuttingResult.ok && cuttingResult.cuts.length > 0) {
+    doc.addPage("a4", "landscape");
+    doc.setTextColor(0);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("Operator Cutting Guide / কাটিং গাইড", margin, margin + 4);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(
+      `Sheet: ${paperLabel} (${sheetW}" × ${sheetH}") · All measurements from TOP-LEFT corner`,
+      margin, margin + 9,
+    );
+
+    // Color legend
+    let lx = margin;
+    let ly = margin + 16;
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    doc.text("Product colors:", lx, ly);
+    ly += 4;
+    doc.setFont("helvetica", "normal");
+    for (const prod of state.products) {
+      const [r, g, b] = hexToRgb(prod.color);
+      doc.setFillColor(r, g, b);
+      doc.rect(lx, ly - 2.5, 3, 3, "F");
+      doc.setDrawColor(40);
+      doc.rect(lx, ly - 2.5, 3, 3);
+      doc.text(`${prod.name}  ${prod.pieceW}×${prod.pieceH}"`, lx + 4, ly);
+      ly += 4.5;
+      if (ly > pageH - margin - 6) { ly = margin + 16; lx += 70; }
+    }
+
+    // Cutting steps table — absolute from top-left
+    const tableX = pageW * 0.4;
+    let ty = margin + 16;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("Cutting sequence (absolute from top-left edge):", tableX, ty);
+    ty += 6;
+
+    // Headers
+    doc.setFontSize(8);
+    doc.setFillColor(230, 230, 230);
+    doc.rect(tableX, ty - 3.5, pageW - tableX - margin, 5, "F");
+    doc.text("#", tableX + 2, ty);
+    doc.text("Direction", tableX + 10, ty);
+    doc.text("Position from edge", tableX + 40, ty);
+    doc.text("Span", tableX + 85, ty);
+    doc.text("Note", tableX + 115, ty);
+    ty += 5;
+    doc.setFont("helvetica", "normal");
+
+    for (const c of cuttingResult.cuts) {
+      if (ty > pageH - margin - 8) break;
+      const isH = c.orientation === "h";
+      const fromEdge = isH
+        ? `${c.pos.toFixed(3)}" from TOP`
+        : `${c.pos.toFixed(3)}" from LEFT`;
+      const span = `${c.from.toFixed(2)}" → ${c.to.toFixed(2)}"`;
+      const dir = isH ? "Horizontal —" : "Vertical |";
+      const note = isH ? "(cut across width)" : "(cut down height)";
+      doc.text(String(c.order), tableX + 2, ty);
+      doc.text(dir, tableX + 10, ty);
+      doc.text(fromEdge, tableX + 40, ty);
+      doc.text(span, tableX + 85, ty);
+      doc.setTextColor(110);
+      doc.text(note, tableX + 115, ty);
+      doc.setTextColor(0);
+      ty += 4.2;
+    }
+
+    doc.setFontSize(7);
+    doc.setTextColor(120);
+    doc.text(
+      "Tip: Set the guillotine fence to each ‘position from edge’, then cut in numbered order.",
+      margin, pageH - 8,
+    );
+    doc.text("Printingsun • +8801349241386 • Mirpur Road, Dhaka", pageW / 2, pageH - 4, { align: "center" });
+    doc.setTextColor(0);
+  }
+
   const filename = `cut-plan-${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(filename);
 }

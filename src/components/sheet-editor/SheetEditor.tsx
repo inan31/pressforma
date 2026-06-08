@@ -7,7 +7,7 @@ import * as React from "react";
 import {
   Plus, X, RotateCw, Copy, Trash2, Undo2, Redo2, Move, Pencil, Lock, Unlock,
   ArrowUpRight, Eye, EyeOff, Scissors, Ruler, Lightbulb, AlertTriangle,
-  FileDown,
+  FileDown, Sparkles, HelpCircle,
 } from "lucide-react";
 import { JOB_COLORS } from "@/lib/combo";
 import { usePresets, type Preset } from "@/lib/tray/storage";
@@ -36,12 +36,20 @@ import { buildFitHints, type FitHint } from "@/lib/sheet-editor/emptySpace";
 import { analyzeCutting } from "@/lib/sheet-editor/cuttingAnalyzer";
 import { magneticSnap, type SnapLine } from "@/lib/sheet-editor/snapping";
 import { exportCutPlanPdf } from "@/lib/sheet-editor/pdfExport";
+import {
+  suggestArrangement,
+  utilizationOf,
+  currentSheetsNeeded,
+  type ArrangeSuggestion,
+} from "@/lib/sheet-editor/autoArrange";
 import EmptySpaceHints from "./EmptySpaceHints";
 import CuttingOverlay from "./CuttingOverlay";
 import MeasurementOverlay from "./MeasurementOverlay";
 import QuickActionsBar from "./QuickActionsBar";
 import ZoomControls from "./ZoomControls";
 import TemplateMenu from "./TemplateMenu";
+import SuggestionPreview from "./SuggestionPreview";
+import ShortcutHelp from "./ShortcutHelp";
 
 const defaultMeta: PerProductMeta = { colors: "4/4", sides: "both" };
 const BLEED = 0.125;
@@ -150,6 +158,11 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
   const [zoom, setZoom] = React.useState(1);
   const [marquee, setMarquee] = React.useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const marqueeRef = React.useRef<{ x0: number; y0: number; pointerId: number; additive: boolean } | null>(null);
+
+  // ── phase 4: suggestion + help modal state ───────────────────────
+  const [suggestion, setSuggestion] = React.useState<ArrangeSuggestion | null>(null);
+  const [suggestOpen, setSuggestOpen] = React.useState(false);
+  const [helpOpen, setHelpOpen] = React.useState(false);
 
 
   if (!sheet) {
@@ -388,8 +401,28 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
         }
       } else if (e.key.toLowerCase() === "r") {
         if (selectedId) { e.preventDefault(); rotateSelected(); }
-      } else if (e.key.toLowerCase() === "d") {
+      } else if (e.key.toLowerCase() === "d" && !(e.metaKey || e.ctrlKey)) {
         if (selectedId) { e.preventDefault(); duplicateSelected(); }
+      } else if (e.key.toLowerCase() === "l" && !(e.metaKey || e.ctrlKey)) {
+        if (selectedIds.length > 0) {
+          e.preventDefault();
+          const sel = new Set(selectedIds);
+          const allLocked = state.placements.filter((p) => sel.has(p.id)).every((p) => p.locked);
+          commit({
+            ...state,
+            placements: state.placements.map((p) => sel.has(p.id) ? { ...p, locked: !allLocked } : p),
+          });
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setSelectedIdsState(state.placements.map((p) => p.id));
+      } else if (e.key === "Escape") {
+        if (suggestOpen || helpOpen) return; // modal handles its own
+        e.preventDefault();
+        setSelectedIdsState([]);
+      } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
       } else if (selectedId && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
         const step = e.shiftKey ? SNAP_IN * 4 : SNAP_IN;
@@ -416,7 +449,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, selectedId, selectedIds, undo, redo]);
+  }, [state, selectedId, selectedIds, undo, redo, suggestOpen, helpOpen]);
 
   // ── derived: ups per product ──────────────────────────────────────
   const upsBy = new Map<string, number>();
@@ -774,6 +807,20 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             />
             <button
               type="button"
+              onClick={() => {
+                const s = suggestArrangement({ state, sheetW: sheet.w, sheetH: sheet.h, gripper });
+                setSuggestion(s);
+                setSuggestOpen(true);
+              }}
+              disabled={state.products.filter((p) => p.qtyNeeded > 0).length === 0}
+              className="flex items-center gap-1 h-7 px-2 rounded text-amber-700 hover:text-amber-900 hover:bg-amber-50 text-[11px] font-medium disabled:opacity-40 transition"
+              title={bn ? "অটো-সাজেশন" : "Auto-arrange suggestion"}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">{bn ? "সাজেশন" : "Suggest"}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => exportCutPlanPdf({
                 state, sheetW: sheet.w, sheetH: sheet.h, gripper,
                 paperLabel: sheet.label,
@@ -784,6 +831,14 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             >
               <FileDown className="h-3.5 w-3.5" />
               <span className="hidden md:inline">PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition"
+              title={bn ? "শর্টকাট (?)" : "Shortcuts (?)"}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -1117,6 +1172,22 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
         onDelete={editingPreset ? removePreset : undefined}
         bn={bn}
       />
+
+      <SuggestionPreview
+        open={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        current={state}
+        suggestion={suggestion}
+        sheetW={sheet.w}
+        sheetH={sheet.h}
+        gripper={gripper}
+        currentUtilPct={utilizationOf(state, sheet.w, sheet.h)}
+        currentSheets={currentSheetsNeeded(state)}
+        onApply={(next) => commit(next)}
+        bn={bn}
+      />
+
+      <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} bn={bn} />
     </div>
   );
 }
