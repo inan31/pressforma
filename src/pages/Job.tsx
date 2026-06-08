@@ -244,15 +244,16 @@ export default function Job() {
     }));
   }, [sheet, engineJobs, BLEED_IN, advanced.rotateAllowed]);
 
-  // ── variants
+  // ── variants (single mode only). Multi mode is fully manual now.
   const variants: JobVariant[] = useMemo(() => {
+    if (mode !== "single") return [];
     if (!sheet || baseJobs.length === 0) return [];
     return buildVariants({
       jobs: baseJobs, sheetW: sheet.w, sheetH: sheet.h,
       sheetId: sheet.id, sheetLabel: sheet.label,
       gripper: GRIPPER_IN, kerf: KERF_IN, max: 4,
     });
-  }, [sheet, baseJobs]);
+  }, [mode, sheet, baseJobs]);
 
   // Stage 4 — variant auto-reset hygiene.
   const variantInputsKey = useMemo(() => {
@@ -277,11 +278,36 @@ export default function Job() {
     }
   }, [variants, selectedVariantId]);
 
+  // Manual ComboResult built from the SheetEditor's placements.
+  const manualResult: ComboResult | null = useMemo(() => {
+    if (mode !== "multi" || !sheet) return null;
+    return sheetStateToComboResult({ state: sheetState, sheet, gripper: GRIPPER_IN, bleed: BLEED_IN });
+  }, [mode, sheet, sheetState, GRIPPER_IN, BLEED_IN]);
+
+  const manualVariant: JobVariant | null = useMemo(() => {
+    if (!manualResult) return null;
+    return {
+      id: "manual",
+      label: "Manual",
+      labelBn: "ম্যানুয়াল",
+      jobs: [],
+      result: manualResult,
+      ups: manualResult.perJob.reduce((s, p) => s + p.upsPerSheet, 0),
+      sheets: manualResult.totalSheets,
+      utilizationPct: manualResult.utilizationPct,
+      isCurrent: true,
+      isBest: true,
+      isCheapest: true,
+    };
+  }, [manualResult]);
+
   const activeVariant =
-    variants.find((v) => v.id === selectedVariantId) ??
-    variants.find((v) => v.isCurrent) ??
-    variants[0] ??
-    null;
+    mode === "multi"
+      ? manualVariant
+      : (variants.find((v) => v.id === selectedVariantId) ??
+         variants.find((v) => v.isCurrent) ??
+         variants[0] ??
+         null);
 
   const result = activeVariant?.result ?? null;
 
