@@ -1,120 +1,74 @@
-# Phase 4 Plan — Sheet Editor: Final Polish
+# Recovery Plan — Sheet Editor "Simple Auto-Fill" Mode
 
-ভাই, Phase 1–3 দিয়ে editor অনেকটা production ready। Phase 4 হলো **শেষ stage** — এর পরে আর কোনো structural phase লাগবে না, শুধু bug fix / feedback-based tweak থাকবে (নিচে "এর পরে কী" দেখো)।
+ভাই, তোমার আসল চাওয়া পরিষ্কার বুঝেছি — আগের মতো simple flow চাই:
 
-## লক্ষ্য (User-facing)
+1. কাগজ select (e.g. 18×23)
+2. Product click → **auto-fill, যত পিস ধরে সব বসে যাবে**
+3. qty দিলে count auto-update ("৫০০ শিট লাগবে")
+4. আরেকটা product add → **খালি জায়গায় auto-fill**
+5. বসানো পিস **easy drag** করে এদিক-ওদিক সরানো যাবে, rotate/copy/delete হবে
+6. সাইজ না মিললে toast: "এই কাগজে সম্ভব না"
+7. সব advanced clutter (marquee, lock, suggestion, template, PDF, hints, cuts, measure, help, zoom) সরাও
 
-1. **Auto-arrange Suggestion** — "Suggest" button: existing cost engine চালিয়ে optimal layout preview, side-by-side comparison, Apply/Cancel।
-2. **Undo / Redo** — Ctrl+Z / Ctrl+Y এবং toolbar buttons। সব placement-changing action history-তে যাবে (add, move, rotate, delete, lock, fill-row, suggestion-apply, template-load)।
-3. **Keyboard shortcuts** — Arrow keys (1px / Shift=10px nudge), R (rotate), L (lock), Delete, Ctrl+A (select all), Ctrl+D (duplicate selected), Esc (deselect)। Help modal "?" দিয়ে।
-4. **Cloud-synced templates** — localStorage-এর পাশাপাশি Lovable Cloud-এ optional save (user logged in হলে)। অন্য device থেকে access।
-5. **Real mobile touch polish** — pinch-zoom canvas only, two-finger pan, larger 36px touch targets, long-press = context menu (rotate/lock/delete), bottom-sheet collapsible toolbar।
-6. **Cut-plan PDF v2** — operator-friendly: bigger cut numbers, color-coded pieces by product, "cutting machine guide" page (each cut listed with measurement from sheet edge, not relative)।
-7. **Job integration polish** — saved layout auto-restore যখন user same job reopen করে; cost engine output থেকে "Open in editor" pre-fills placements।
+## কাজ
 
-## ফাইল পরিকল্পনা
+### একটাই file edit
+**`src/components/sheet-editor/SheetEditor.tsx`** — পুরোটা rewrite করব simple version-এ। বাকি কোনো file touch করব না।
 
-### নতুন
-- `src/lib/sheet-editor/history.ts` — undo/redo stack (max 50 entries), debounced snapshot, applies SheetState snapshots।
-- `src/lib/sheet-editor/autoArrange.ts` — existing `calcCombo` → Placement[] converter; returns `{placements, utilization, sheetCount}`।
-- `src/lib/sheet-editor/keyboard.ts` — pure shortcut → action mapper।
-- `src/lib/sheet-editor/cloudTemplates.ts` — Supabase CRUD wrapper (list/save/delete), graceful fallback if not logged in।
-- `src/components/sheet-editor/SuggestionPreview.tsx` — modal: current vs suggested mini-SVGs + stats + Apply/Cancel।
-- `src/components/sheet-editor/ShortcutHelp.tsx` — "?" modal listing all shortcuts (bilingual)।
-- `src/components/sheet-editor/MobileToolbar.tsx` — bottom-sheet collapsible toolbar, sub-`lg` viewport only।
-- `src/components/sheet-editor/PieceContextMenu.tsx` — long-press / right-click menu।
-- `supabase/migrations/<ts>_sheet_templates.sql` — `sheet_templates` table (user_id, name, payload jsonb, created_at) + RLS + GRANTs।
+### Core behavior change
+- **Library preset click = auto-fill**: existing single-piece `placeNewPiece` সরিয়ে `autoFillProduct` — `findFreeSlot` loop চালিয়ে যতগুলো ধরে সব বসায়।
+- **Custom add = auto-fill** একই behavior।
+- **Right pane "+" button** = "একটা আরো বসাও" (existing behavior, polished)।
+- **0টা বসলে toast.error** "এই কাগজে সম্ভব না — সাইজ মিলছে না"।
+- **বসানোর পর toast.success** "৩টা বসানো হয়েছে → ৩৩৪ শিট লাগবে"।
 
-### Edit
-- `src/components/sheet-editor/SheetEditor.tsx` — hook into history, keyboard, mobile toolbar, suggestion modal, context menu, restore-on-mount।
-- `src/components/sheet-editor/TemplateMenu.tsx` — "Local" / "Cloud" tabs।
-- `src/lib/sheet-editor/pdfExport.ts` — v2 layout: product color legend, absolute-from-edge cut measurements, separate "Operator Guide" page।
-- `src/pages/Job.tsx` — `onOpenInEditor` pre-fill, persist last layout per-job (localStorage key includes job id)।
+### Toolbar reset — শুধু ৫ button
+```
+[↺ Undo] [↻ Redo] | [⟳ Rotate] [📋 Copy] [🗑 Delete]
+```
+Text label visible সব size-এ। বাকি সব hide।
 
-কোনো single-job mode, cost engine, presets — untouched।
+### সরাবো (UI/import থেকে)
+- Marquee selection (rubber-band) — পুরো logic, state, handlers
+- Lock toggle, lock badge SVG, lock confirm dialog
+- Layer toggles: Hints / Cuts / Measure
+- Zoom controls + +/- buttons
+- Suggest, Template, PDF export, Help, ShortcutHelp, SuggestionPreview, QuickActionsBar — import + JSX hide
+- Obstacle amber stroke (cutting analyzer flag)
+- Keyboard shortcuts: শুধু **Delete, R, Ctrl+Z, Ctrl+Y** রাখব। বাকি (L, D, ?, Ctrl+A, arrow nudge, Esc) সরাও।
+- Multi-select (selectedIds[]) — single `selectedId` রাখব
 
-## Technical Details
+### রাখব as-is
+- Library cards (left pane) — preset list, custom add
+- Right pane — qty input, ups, sheets-needed, color picker, finishing picker
+- Drag with magnetic snap (snapping.ts থেকে — কাজ ভালো করে)
+- Undo/Redo logic
+- Empty area click → deselect (simple, no marquee)
+- `comboBridge.ts`, `Job.tsx`, cost engine — কিচ্ছু touch না, calc untouched
 
-### History (Undo/Redo)
-- `useHistory<SheetState>()` hook: `{state, set, undo, redo, canUndo, canRedo, push}`।
-- Mutating actions call `pushHistory(prev)` before state update; debounced 300ms for drag (single snapshot per drag, not per pixel)।
-- Stack capped at 50; oldest dropped। Redo cleared on new branch।
-- Ctrl+Z / Cmd+Z / Ctrl+Y / Cmd+Shift+Z।
+### Delete করব না
+`autoArrange.ts`, `pdfExport.ts`, `templates.ts`, `cuttingAnalyzer.ts`, `emptySpace.ts`, `ShortcutHelp.tsx`, `SuggestionPreview.tsx`, `TemplateMenu.tsx`, `ZoomControls.tsx`, `CuttingOverlay.tsx`, `EmptySpaceHints.tsx`, `MeasurementOverlay.tsx`, `QuickActionsBar.tsx` — file রেখে দেব। পরে চাইলে এক click-এ ফেরাব।
 
-### Auto-arrange
-- Button visible only in `mode==='multi'` with ≥1 product।
-- Calls `calcCombo(products, sheet, gripper)` (existing)। Convert combo strips → Placement[] using strip x/y/w/h + product mapping।
-- `SuggestionPreview` shows two mini-SVGs (current, suggested) + utilization %, sheets-needed delta, est. cost diff।
-- Apply commits via single history push (undo restores previous)। Cancel discards।
+## ফাইল
 
-### Keyboard
-- Bind global `keydown` while editor mounted; ignore when focus is in input/textarea।
-- Help modal lists shortcuts, opens on "?" or "Help" toolbar button।
-
-### Cloud Templates
-- Table:
-  ```sql
-  CREATE TABLE public.sheet_templates (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-    name text NOT NULL,
-    payload jsonb NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  );
-  GRANT SELECT, INSERT, UPDATE, DELETE ON public.sheet_templates TO authenticated;
-  GRANT ALL ON public.sheet_templates TO service_role;
-  ALTER TABLE public.sheet_templates ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "own templates" ON public.sheet_templates
-    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-  ```
-- `cloudTemplates.ts`: graceful — if `supabase.auth.getUser()` null, hides Cloud tab। Errors → toast।
-- `TemplateMenu` tabs: "এই Device" (localStorage) / "Cloud" (Supabase)।
-
-### Mobile Polish
-- Detect `<lg` viewport → render `MobileToolbar` (bottom sheet, collapsible chevron)।
-- Touch targets bumped to 36px min via wrapper padding (not visual change)।
-- Long-press 500ms on piece → `PieceContextMenu` (Rotate / Lock / Duplicate / Delete)।
-- Pinch only on canvas SVG (already from Phase 3); page-zoom blocked।
-
-### PDF v2
-- Page 1: visual diagram (existing v1)
-- Page 2 NEW: "কাটিং গাইড / Cutting Guide" — numbered list with absolute measurement from sheet's top-left edge for each cut, plus piece labels affected by that cut। Color swatch beside product names।
-- Color palette: 8 distinct hues cycled per product।
-
-### Job Integration
-- localStorage key `sheetEditor.lastLayout.<jobId>` saves current placements on every commit।
-- On editor mount with matching jobId + sheet size, prompt: "আগের layout পাওয়া গেছে — restore করব?"।
-- Cost engine result already has combo → "Open in Editor" button on cost screen pre-fills।
+- **Rewrite:** `src/components/sheet-editor/SheetEditor.tsx`
+- **Untouched:** সব
 
 ## Validation
 
-- Place 3 pieces → Ctrl+Z thrice → empty → Ctrl+Y thrice → restored
-- Arrow keys nudge selected by 1px / Shift=10px
-- Suggest button on 4-product job → preview shows higher utilization → Apply → undo restores manual
-- Login → save template to Cloud → logout → login on different account → not visible (RLS)
-- Mobile 380px: bottom toolbar collapses, long-press shows menu, pinch zooms canvas not page
-- PDF export → 2 pages, page 2 has absolute measurements from sheet edge
-- Reopen same job → restore prompt appears → accept → layout intact
+- Paper 18×23 → Prescription preset click → auto ২টা বসে, toast "২টা বসানো হয়েছে → ৫০০ শিট লাগবে" (qty 1000 হলে)
+- Cash memo preset click → অবশিষ্ট জায়গায় auto-bসে
+- একটা পিস drag → snap কাজ করে, drop হয়
+- R press → rotate, conflict হলে original ই থাকে
+- Delete press → silent মুছে, Ctrl+Z ফেরায়
+- Big size add → toast "এই কাগজে সম্ভব না"
+- Toolbar simple, ৫ button, label সহ
+- Right pane qty change → sheets-needed live update
 
-## Out of Scope (deferred / never)
+## Out of Scope
 
-- Multi-sheet jobs (separate Phase if ever needed)
-- Real-time multi-user collaboration
-- DXF / SVG plotter export
-- AI-based layout optimization
-- Print-shop ERP integration
+- Calculation logic, cost engine, Job.tsx — পরিবর্তন না
+- Algorithm replace না — existing `findFreeSlot` দিয়েই auto-fill
+- Advanced features delete করব না, শুধু hide
 
-## এর পরে কী? (Will there be more stages?)
-
-**না ভাই, Phase 4 শেষ structural phase।** এর পরে শুধু থাকবে:
-- Bug fixes (user feedback অনুযায়ী)
-- Small UX tweaks (color/spacing/wording)
-- Performance tuning যদি sheet 100+ pieces হয়
-
-বড় কোনো নতুন capability লাগলে সেটা আলাদা feature হিসেবে আসবে (যেমন multi-sheet jobs বা plotter export) — সেগুলো এই Sheet Editor scope-এর বাইরে।
-
-## প্রশ্ন (approve করার আগে)
-
-1. **Cloud templates** এখনই ঢুকাব নাকি শুধু localStorage রাখব? (Cloud মানে DB migration + RLS, user login করতে হবে template sync-এর জন্য)
-2. **Undo/Redo limit** 50 enough, নাকি বেশি/কম চাও?
-3. **PDF Page 2 (Operator Guide)** আলাদা page-এ চাও নাকি একই page-এ table আকারে?
+এই simple base stable হলে তুমি বলবে কোন feature actually দরকার — তখন একটা একটা করে polish করে আনব।
