@@ -90,8 +90,34 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     onChange(next);
   }, [onChange]);
 
-  // ── selection ─────────────────────────────────────────────────────
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  // ── selection (multi) ─────────────────────────────────────────────
+  const [selectedIds, setSelectedIdsState] = React.useState<string[]>([]);
+  const selectedId = selectedIds[0] ?? null;
+  const setSelectedId = React.useCallback((id: string | null) => {
+    setSelectedIdsState(id ? [id] : []);
+  }, []);
+  const toggleSelected = React.useCallback((id: string, additive: boolean) => {
+    setSelectedIdsState((prev) => {
+      if (!additive) return [id];
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      return [...prev, id];
+    });
+  }, []);
+
+  // ── layer toggles (persisted) ─────────────────────────────────────
+  type Layers = { hints: boolean; cuts: boolean; meas: boolean };
+  const [layers, setLayers] = React.useState<Layers>(() => {
+    try {
+      const raw = localStorage.getItem("sheetEditor.layers");
+      if (raw) return { hints: true, cuts: true, meas: true, ...JSON.parse(raw) };
+    } catch {}
+    return { hints: true, cuts: true, meas: true };
+  });
+  React.useEffect(() => {
+    try { localStorage.setItem("sheetEditor.layers", JSON.stringify(layers)); } catch {}
+  }, [layers]);
+  const toggleLayer = (k: keyof Layers) => setLayers((p) => ({ ...p, [k]: !p[k] }));
+
 
   // ── preset dialog ─────────────────────────────────────────────────
   const [editingPreset, setEditingPreset] = React.useState<Preset | null>(null);
