@@ -7,7 +7,7 @@ import * as React from "react";
 import {
   Plus, X, RotateCw, Copy, Trash2, Undo2, Redo2, Move, Pencil, Lock, Unlock,
   ArrowUpRight, Eye, EyeOff, Scissors, Ruler, Lightbulb, AlertTriangle,
-  FileDown,
+  FileDown, Sparkles, HelpCircle,
 } from "lucide-react";
 import { JOB_COLORS } from "@/lib/combo";
 import { usePresets, type Preset } from "@/lib/tray/storage";
@@ -36,12 +36,20 @@ import { buildFitHints, type FitHint } from "@/lib/sheet-editor/emptySpace";
 import { analyzeCutting } from "@/lib/sheet-editor/cuttingAnalyzer";
 import { magneticSnap, type SnapLine } from "@/lib/sheet-editor/snapping";
 import { exportCutPlanPdf } from "@/lib/sheet-editor/pdfExport";
+import {
+  suggestArrangement,
+  utilizationOf,
+  currentSheetsNeeded,
+  type ArrangeSuggestion,
+} from "@/lib/sheet-editor/autoArrange";
 import EmptySpaceHints from "./EmptySpaceHints";
 import CuttingOverlay from "./CuttingOverlay";
 import MeasurementOverlay from "./MeasurementOverlay";
 import QuickActionsBar from "./QuickActionsBar";
 import ZoomControls from "./ZoomControls";
 import TemplateMenu from "./TemplateMenu";
+import SuggestionPreview from "./SuggestionPreview";
+import ShortcutHelp from "./ShortcutHelp";
 
 const defaultMeta: PerProductMeta = { colors: "4/4", sides: "both" };
 const BLEED = 0.125;
