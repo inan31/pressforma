@@ -745,7 +745,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
               {bn ? "গিলোটিন কাট কঠিন" : "Non-guillotine cut"}
             </div>
           )}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1 flex-wrap">
             <QuickActionsBar
               selectedCount={selectedIds.length}
               onFillRow={fillRowFromSelected}
@@ -754,12 +754,43 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
               onDistribute={distributeSelected}
               bn={bn}
             />
+            <ZoomControls
+              zoom={zoom}
+              onZoomIn={() => setZoom((z) => Math.min(5, +(z * 1.25).toFixed(2)))}
+              onZoomOut={() => setZoom((z) => Math.max(0.25, +(z / 1.25).toFixed(2)))}
+              onFit={() => setZoom(1)}
+              bn={bn}
+            />
+            <TemplateMenu
+              state={state}
+              sheetW={sheet.w}
+              sheetH={sheet.h}
+              gripper={gripper}
+              bn={bn}
+              onLoad={(t) => {
+                commit({ products: t.products, placements: t.placements });
+                setSelectedIdsState([]);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => exportCutPlanPdf({
+                state, sheetW: sheet.w, sheetH: sheet.h, gripper,
+                paperLabel: sheet.label,
+              })}
+              disabled={state.placements.length === 0}
+              className="flex items-center gap-1 h-7 px-2 rounded text-muted-foreground hover:text-foreground hover:bg-muted text-[11px] font-medium disabled:opacity-40 transition"
+              title={bn ? "PDF এক্সপোর্ট" : "Export PDF"}
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">PDF</span>
+            </button>
           </div>
         </div>
 
 
         {/* canvas */}
-        <div ref={wrapRef} className="rounded-lg border border-border bg-card/40 p-2 overflow-hidden">
+        <div ref={wrapRef} className="rounded-lg border border-border bg-card/40 p-2 overflow-auto max-h-[70vh]">
           {state.placements.length === 0 && state.products.length === 0 && (
             <div className="absolute pointer-events-none flex items-center justify-center w-full h-full text-center" style={{ minHeight: 80 }}>
             </div>
@@ -768,9 +799,56 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             width={canvasW}
             height={canvasH}
             viewBox={`0 0 ${canvasW} ${canvasH}`}
-            className="block max-w-full bg-white touch-none select-none"
+            className="block bg-white touch-none select-none"
             style={{ touchAction: "none" }}
-            onPointerDown={() => setSelectedId(null)}
+            onPointerDown={(e) => {
+              // start rubber-band marquee on empty area
+              const target = e.target as Element;
+              if (target.tagName !== "svg" && target.tagName !== "rect") return;
+              // only the sheet background rect or the svg itself triggers marquee
+              if (target.tagName === "rect" && (target as SVGRectElement).getAttribute("fill") !== "#ffffff") return;
+              const svg = e.currentTarget;
+              const rect = svg.getBoundingClientRect();
+              const sx = (e.clientX - rect.left) / pxPerIn;
+              const sy = (e.clientY - rect.top) / pxPerIn;
+              marqueeRef.current = { x0: sx, y0: sy, pointerId: e.pointerId, additive: e.shiftKey };
+              svg.setPointerCapture(e.pointerId);
+              if (!e.shiftKey) setSelectedIdsState([]);
+              setMarquee({ x0: sx, y0: sy, x1: sx, y1: sy });
+            }}
+            onPointerMove={(e) => {
+              const m = marqueeRef.current;
+              if (!m) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x1 = (e.clientX - rect.left) / pxPerIn;
+              const y1 = (e.clientY - rect.top) / pxPerIn;
+              setMarquee({ x0: m.x0, y0: m.y0, x1, y1 });
+            }}
+            onPointerUp={(e) => {
+              const m = marqueeRef.current;
+              if (!m) {
+                // simple tap on empty area → clear selection
+                if (!e.shiftKey) setSelectedIdsState([]);
+                return;
+              }
+              const cur = marquee;
+              marqueeRef.current = null;
+              setMarquee(null);
+              try { e.currentTarget.releasePointerCapture(m.pointerId); } catch {}
+              if (!cur) return;
+              const x0 = Math.min(cur.x0, cur.x1), x1 = Math.max(cur.x0, cur.x1);
+              const y0 = Math.min(cur.y0, cur.y1), y1 = Math.max(cur.y0, cur.y1);
+              if ((x1 - x0) < 0.1 && (y1 - y0) < 0.1) return; // treat as click
+              const hits = state.placements
+                .filter((pl) => {
+                  const prod = state.products.find((p) => p.id === pl.productId);
+                  if (!prod) return false;
+                  const sz = placementSize(prod, pl.rotation, 0);
+                  return pl.x < x1 && pl.x + sz.w > x0 && pl.y < y1 && pl.y + sz.h > y0;
+                })
+                .map((pl) => pl.id);
+              setSelectedIdsState((prev) => m.additive ? Array.from(new Set([...prev, ...hits])) : hits);
+            }}
           >
             {/* sheet */}
             <rect x={0} y={0} width={canvasW} height={canvasH} fill="#ffffff" stroke="#94a3b8" strokeWidth={1} />
