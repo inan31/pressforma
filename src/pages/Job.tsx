@@ -42,6 +42,8 @@ import type { JobMode } from "@/components/job/ModeToggle";
 import type { SingleJob } from "@/components/job/SingleJobForm";
 import type { CJob } from "@/components/combo/JobInputList";
 import type { Machine } from "@/lib/settings/v2/types";
+import { emptySheetState, type SheetState } from "@/lib/sheet-editor/types";
+import { productsToCJobs, sheetStateToComboResult } from "@/lib/sheet-editor/comboBridge";
 
 const MM_PER_IN = 25.4;
 const DEFAULT_GRIPPER_IN = 10 / MM_PER_IN;
@@ -56,6 +58,7 @@ type Draft = {
   mode: JobMode;
   single: SingleJob;
   multi: CJob[];
+  sheetState?: SheetState;
   stockId: string;
   customMode: boolean;
   customSheet: { w: number; h: number; label: string };
@@ -131,6 +134,7 @@ export default function Job() {
   const [mode, setMode] = useState<JobMode>(draft.mode ?? "single");
   const [single, setSingle] = useState<SingleJob>(draft.single ?? defaultSingle());
   const [multi, setMulti] = useState<CJob[]>(draft.multi ?? []);
+  const [sheetState, setSheetState] = useState<SheetState>(draft.sheetState ?? emptySheetState());
   const [stockId, setStockId] = useState<string>(draft.stockId ?? "");
   const [customMode, setCustomMode] = useState<boolean>(!!draft.customMode);
   const [customSheet, setCustomSheet] = useState(draft.customSheet ?? { w: 23, h: 36, label: "" });
@@ -138,6 +142,13 @@ export default function Job() {
   const [machineOverride, setMachineOverride] = useState<Machine["id"] | undefined>(draft.machineOverride);
   const [profitPct, setProfitPct] = useState<number>(draft.profitPct ?? settings.misc.defaultProfitPct);
   const [advanced, setAdvanced] = useState<AdvancedSettings>(draft.advanced ?? defaultAdvanced);
+
+  // Keep `multi` (used by quotation bridge + save payload) in sync with the
+  // manual editor's products list. In multi mode the editor is the source of truth.
+  useEffect(() => {
+    if (mode !== "multi") return;
+    setMulti(productsToCJobs(sheetState.products));
+  }, [mode, sheetState.products]);
 
   // Derived inches from Advanced Settings (Stage 8)
   const GRIPPER_IN = advanced.gripperMm / MM_PER_IN;
@@ -192,13 +203,13 @@ export default function Job() {
     const t = setTimeout(() => {
       const d: Draft = {
         step: 1, furthest: 4,
-        mode, single, multi, stockId, customMode, customSheet,
+        mode, single, multi, sheetState, stockId, customMode, customSheet,
         selectedVariantId, machineOverride, profitPct, advanced,
       };
       try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch {}
     }, 400);
     return () => clearTimeout(t);
-  }, [mode, single, multi, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct, advanced]);
+  }, [mode, single, multi, sheetState, stockId, customMode, customSheet, selectedVariantId, machineOverride, profitPct, advanced]);
 
   // ── resolved stock (with custom sheet override)
   const selectedStock: StockOption | null = useMemo(() => {
@@ -233,15 +244,16 @@ export default function Job() {
     }));
   }, [sheet, engineJobs, BLEED_IN, advanced.rotateAllowed]);
 
-  // ── variants
+  // ── variants (single mode only). Multi mode is fully manual now.
   const variants: JobVariant[] = useMemo(() => {
+    if (mode !== "single") return [];
     if (!sheet || baseJobs.length === 0) return [];
     return buildVariants({
       jobs: baseJobs, sheetW: sheet.w, sheetH: sheet.h,
       sheetId: sheet.id, sheetLabel: sheet.label,
       gripper: GRIPPER_IN, kerf: KERF_IN, max: 4,
     });
-  }, [sheet, baseJobs]);
+  }, [mode, sheet, baseJobs]);
 
   // Stage 4 — variant auto-reset hygiene.
   const variantInputsKey = useMemo(() => {
@@ -266,11 +278,36 @@ export default function Job() {
     }
   }, [variants, selectedVariantId]);
 
+  // Manual ComboResult built from the SheetEditor's placements.
+  const manualResult: ComboResult | null = useMemo(() => {
+    if (mode !== "multi" || !sheet) return null;
+    return sheetStateToComboResult({ state: sheetState, sheet, gripper: GRIPPER_IN, bleed: BLEED_IN });
+  }, [mode, sheet, sheetState, GRIPPER_IN, BLEED_IN]);
+
+  const manualVariant: JobVariant | null = useMemo(() => {
+    if (!manualResult) return null;
+    return {
+      id: "manual",
+      label: "Manual",
+      labelBn: "ম্যানুয়াল",
+      jobs: [],
+      result: manualResult,
+      ups: manualResult.perJob.reduce((s, p) => s + p.upsPerSheet, 0),
+      sheets: manualResult.totalSheets,
+      utilizationPct: manualResult.utilizationPct,
+      isCurrent: true,
+      isBest: true,
+      isCheapest: true,
+    };
+  }, [manualResult]);
+
   const activeVariant =
-    variants.find((v) => v.id === selectedVariantId) ??
-    variants.find((v) => v.isCurrent) ??
-    variants[0] ??
-    null;
+    mode === "multi"
+      ? manualVariant
+      : (variants.find((v) => v.id === selectedVariantId) ??
+         variants.find((v) => v.isCurrent) ??
+         variants[0] ??
+         null);
 
   const result = activeVariant?.result ?? null;
 
@@ -319,99 +356,19 @@ export default function Job() {
   // note when it differs from displayed ups (huge sheet, tiny order).
   const rawUpsTotal = result?.perJob.reduce((s, j) => s + j.upsPerSheet, 0) ?? 0;
 
-  // ── Stage 8: fill-suggestions for Layout right column (multi mode only)
+  // Multi mode now uses manual placement — no auto fill-suggestion panel.
   const { presets } = usePresets();
-  const fillResult: ComboResult | null = useMemo(() => {
-    if (mode !== "multi" || !sheet || multi.length === 0) return null;
-    try {
-      return calcCombo({
-        sheetW: sheet.w,
-        sheetH: sheet.h,
-        gripper: GRIPPER_IN,
-        jobs: baseJobs,
-        stocks: [{ id: sheet.id, w: sheet.w, h: sheet.h, label: sheet.label }],
-      });
-    } catch {
-      return null;
-    }
-  }, [mode, sheet, multi.length, baseJobs, GRIPPER_IN]);
-
-  const remainingSlotsBySheet: EmptySlot[][] = useMemo(() => {
-    if (!fillResult) return [];
-    const merged = mergeAdjacentSlots(computeEmptySlots(fillResult, GRIPPER_IN));
-    return Array.from({ length: fillResult.totalSheets }, () =>
-      merged.map((s) => ({ ...s })),
-    );
-  }, [fillResult, GRIPPER_IN]);
-
-  const hasAnyEmptySlot = useMemo(
-    () => remainingSlotsBySheet.some((slots) => slots.length > 0),
-    [remainingSlotsBySheet],
-  );
-
-  const fills: FillSuggestion[] = useMemo(() => {
-    if (!fillResult) return [];
-    if (!hasAnyEmptySlot) return [];
-    return presets
-      .map((p) => {
-        const probe: ComboJob = {
-          id: p.id,
-          name: bn ? p.nameBn : p.nameEn,
-          pieceW: p.pieceW,
-          pieceH: p.pieceH,
-          qty: 1,
-          bleed: BLEED_IN || 0.125,
-          rotate: advanced.rotateAllowed,
-          color: p.color,
-        };
-        // Geometric-only check: how many fit in the leftover slots of the
-        // already-packed sheets. No solver re-pack — that would falsely
-        // reject everything because calcCombo re-optimizes from scratch.
-        const capacity = measureFillCapacity(remainingSlotsBySheet, probe);
-        if (capacity.totalFits <= 0) return null;
-
-        return {
-          preset: p,
-          maxFits: capacity.totalFits,
-          sheetsUsed: capacity.sheetsUsed,
-          maxPerSheet: Math.max(...capacity.perSheetCapacities, 0),
-          addsSheets: 0,
-        };
-      })
-      .filter((x): x is FillSuggestion => x !== null)
-      .sort(
-        (a, b) =>
-          b.maxFits * b.preset.pieceW * b.preset.pieceH -
-          a.maxFits * a.preset.pieceW * a.preset.pieceH,
-      )
-      .slice(0, 5);
-  }, [fillResult, hasAnyEmptySlot, remainingSlotsBySheet, presets, bn, BLEED_IN, advanced.rotateAllowed]);
+  const fills: FillSuggestion[] = [];
+  const hasAnyEmptySlot = false;
+  // Refs preserved to satisfy unused-import lint without behavior change.
+  void computeEmptySlots; void mergeAdjacentSlots; void measureFillCapacity; void calcCombo;
+  void presets;
+  type _Unused = EmptySlot | ComboJob;
 
 
-  const addPresetToMulti = (presetId: string) => {
-    const p = presets.find((x) => x.id === presetId);
-    if (!p) return;
-    // If this came from a fill suggestion, use maxFits as qty so the
-    // promised count is exactly added. Otherwise add empty (qty=0) so
-    // the user types qty in the cart row.
-    const fill = fills.find((f) => f.preset.id === presetId);
-    const qty = fill ? fill.maxFits : 0;
-    setMulti((prev) => [
-      ...prev,
-      {
-        id: `${p.id}-${Date.now()}`,
-        name: bn ? p.nameBn : p.nameEn,
-        pieceW: p.pieceW,
-        pieceH: p.pieceH,
-        qty,
-        bleed: 0.125,
-        rotate: true,
-        grain: "free",
-        color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
-        meta: { colors: "4/4", sides: "both" },
-      },
-    ]);
-  };
+  // Legacy fill-suggestion entry point — no longer used by the manual editor,
+  // kept to satisfy StepLayout's onAddFill signature (it receives [] now).
+  const addPresetToMulti = (_presetId: string) => { void _presetId; };
 
   // ── machine pick
   const { picked: autoMachine, candidates } = useMemo(() => {
@@ -682,6 +639,7 @@ export default function Job() {
             mode={mode} onModeChange={setMode}
             single={single} onSingleChange={setSingle}
             multi={multi} onMultiChange={setMulti}
+            sheetState={sheetState} onSheetStateChange={setSheetState}
             sheet={sheet} gripper={GRIPPER_IN} bn={bn}
             stocks={stocks}
             stockId={stockId}
