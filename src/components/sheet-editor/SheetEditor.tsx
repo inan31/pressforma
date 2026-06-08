@@ -682,6 +682,8 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             onClick={() => {
               if (selectedIds.length === 0) return;
               const toRemove = new Set(selectedIds);
+              const lockedSel = state.placements.filter((p) => toRemove.has(p.id) && p.locked);
+              if (lockedSel.length > 0 && !window.confirm(bn ? "লকড পিসও মুছব?" : "Delete locked pieces too?")) return;
               commit({ ...state, placements: state.placements.filter((p) => !toRemove.has(p.id)) });
               setSelectedIdsState([]);
             }}
@@ -689,6 +691,24 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition"
             title={bn ? "মুছুন (Del)" : "Delete (Del)"}
           ><Trash2 className="h-3.5 w-3.5" /></button>
+          {/* lock toggle */}
+          <button
+            onClick={() => {
+              if (selectedIds.length === 0) return;
+              const sel = new Set(selectedIds);
+              const allLocked = state.placements.filter((p) => sel.has(p.id)).every((p) => p.locked);
+              commit({
+                ...state,
+                placements: state.placements.map((p) => sel.has(p.id) ? { ...p, locked: !allLocked } : p),
+              });
+            }}
+            disabled={!selectedPl}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded disabled:opacity-40 transition",
+              selectedPl?.locked ? "text-amber-600 bg-amber-50" : "text-muted-foreground hover:text-foreground hover:bg-muted",
+            )}
+            title={bn ? "লক / আনলক" : "Lock / unlock"}
+          >{selectedPl?.locked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}</button>
           <div className="h-5 w-px bg-border mx-1" />
           {/* layer toggles */}
           <button
