@@ -159,6 +159,11 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
   const [marquee, setMarquee] = React.useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const marqueeRef = React.useRef<{ x0: number; y0: number; pointerId: number; additive: boolean } | null>(null);
 
+  // ── phase 4: suggestion + help modal state ───────────────────────
+  const [suggestion, setSuggestion] = React.useState<ArrangeSuggestion | null>(null);
+  const [suggestOpen, setSuggestOpen] = React.useState(false);
+  const [helpOpen, setHelpOpen] = React.useState(false);
+
 
   if (!sheet) {
     return (
