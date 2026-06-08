@@ -146,6 +146,12 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     return () => ro.disconnect();
   }, []);
 
+  // ── zoom (px-per-inch multiplier) + marquee ──────────────────────
+  const [zoom, setZoom] = React.useState(1);
+  const [marquee, setMarquee] = React.useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const marqueeRef = React.useRef<{ x0: number; y0: number; pointerId: number; additive: boolean } | null>(null);
+
+
   if (!sheet) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
