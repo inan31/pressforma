@@ -787,15 +787,24 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
               />
             )}
 
+            {/* placements */}
             {state.placements.map((pl) => {
               const prod = state.products.find((p) => p.id === pl.productId);
               if (!prod) return null;
               const sz = placementSize(prod, pl.rotation, 0);
-              const isSelected = pl.id === selectedId;
+              const isSelected = selectedIds.includes(pl.id);
+              const isObstacle = obstacleSet.has(pl.id);
               const isDragging = dragPos?.id === pl.id;
               const showX = isDragging ? dragPos!.x : pl.x;
               const showY = isDragging ? dragPos!.y : pl.y;
               const invalid = isDragging && !dragPos!.ok;
+              const strokeColor = invalid
+                ? "#ef4444"
+                : isSelected
+                  ? "#1e40af"
+                  : isObstacle
+                    ? "#f59e0b"
+                    : "#1f2937";
               return (
                 <g
                   key={pl.id}
@@ -812,8 +821,9 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
                     height={sz.h * pxPerIn}
                     fill={prod.color}
                     fillOpacity={invalid ? 0.3 : 0.6}
-                    stroke={invalid ? "#ef4444" : isSelected ? "#1e40af" : "#1f2937"}
-                    strokeWidth={isSelected || invalid ? 2 : 1}
+                    stroke={strokeColor}
+                    strokeWidth={isSelected || invalid || isObstacle ? 2 : 1}
+                    strokeDasharray={isObstacle && !isSelected && !invalid ? "4 3" : undefined}
                   />
                   {sz.w * pxPerIn > 30 && sz.h * pxPerIn > 18 && (
                     <text
@@ -831,7 +841,34 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
                 </g>
               );
             })}
+
+            {/* phase 2: cutting overlay */}
+            {layers.cuts && cuttingResult.ok && <CuttingOverlay cuts={cutsToShow} pxPerIn={pxPerIn} />}
+
+            {/* phase 2: measurement overlay */}
+            {layers.meas && selectedRect && (
+              <MeasurementOverlay
+                selected={selectedRect}
+                others={otherRects}
+                sheetW={sheet.w}
+                sheetH={sheet.h}
+                gripper={gripper}
+                pxPerIn={pxPerIn}
+              />
+            )}
+
+            {/* phase 2: snap lines while dragging */}
+            {dragPos && dragPos.snapLines.map((sl, i) => (
+              sl.orientation === "v" ? (
+                <line key={`sl${i}`} x1={sl.pos * pxPerIn} y1={sl.from * pxPerIn} x2={sl.pos * pxPerIn} y2={sl.to * pxPerIn}
+                  stroke="#06b6d4" strokeWidth={1} strokeDasharray="3 3" />
+              ) : (
+                <line key={`sl${i}`} x1={sl.from * pxPerIn} y1={sl.pos * pxPerIn} x2={sl.to * pxPerIn} y2={sl.pos * pxPerIn}
+                  stroke="#06b6d4" strokeWidth={1} strokeDasharray="3 3" />
+              )
+            ))}
           </svg>
+
 
           {state.products.length === 0 && (
             <div className="mt-2 text-center text-xs text-muted-foreground">
