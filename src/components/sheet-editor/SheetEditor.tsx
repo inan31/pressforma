@@ -367,7 +367,12 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
         e.preventDefault(); redo();
       } else if (e.key === "Delete" || e.key === "Backspace") {
-        if (selectedId) { e.preventDefault(); removePlacement(selectedId); }
+        if (selectedIds.length > 0) {
+          e.preventDefault();
+          const toRemove = new Set(selectedIds);
+          commit({ ...state, placements: state.placements.filter((p) => !toRemove.has(p.id)) });
+          setSelectedIdsState([]);
+        }
       } else if (e.key.toLowerCase() === "r") {
         if (selectedId) { e.preventDefault(); rotateSelected(); }
       } else if (e.key.toLowerCase() === "d") {
