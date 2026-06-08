@@ -366,30 +366,9 @@ export default function Job() {
   type _Unused = EmptySlot | ComboJob;
 
 
-  const addPresetToMulti = (presetId: string) => {
-    const p = presets.find((x) => x.id === presetId);
-    if (!p) return;
-    // If this came from a fill suggestion, use maxFits as qty so the
-    // promised count is exactly added. Otherwise add empty (qty=0) so
-    // the user types qty in the cart row.
-    const fill = fills.find((f) => f.preset.id === presetId);
-    const qty = fill ? fill.maxFits : 0;
-    setMulti((prev) => [
-      ...prev,
-      {
-        id: `${p.id}-${Date.now()}`,
-        name: bn ? p.nameBn : p.nameEn,
-        pieceW: p.pieceW,
-        pieceH: p.pieceH,
-        qty,
-        bleed: 0.125,
-        rotate: true,
-        grain: "free",
-        color: p.color || JOB_COLORS[prev.length % JOB_COLORS.length],
-        meta: { colors: "4/4", sides: "both" },
-      },
-    ]);
-  };
+  // Legacy fill-suggestion entry point — no longer used by the manual editor,
+  // kept to satisfy StepLayout's onAddFill signature (it receives [] now).
+  const addPresetToMulti = (_presetId: string) => { void _presetId; };
 
   // ── machine pick
   const { picked: autoMachine, candidates } = useMemo(() => {
