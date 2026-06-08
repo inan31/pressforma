@@ -1,166 +1,84 @@
-# /job Multi-Mode — Manual Sheet Editor (Drag & Drop)
+# Phase 2 Plan — Sheet Editor (Multi-Job Mode)
 
-## ভাইয়ের সিদ্ধান্তের সাথে আমি সম্পূর্ণ একমত
+ভাই, Phase 1-এ manual drag-drop canvas, snap, rotate, undo/redo, live cost — সব দাঁড়িয়ে গেছে। Phase 2-তে user-কে "smart" করে তুলব: ফাঁকা জায়গা suggest করা, cutting-friendly arrangement বোঝানো, এবং দ্রুত placement helpers। কোনো auto-pack ফিরবে না — শুধু **suggestion + helper**, final control user-এর হাতেই থাকবে।
 
-আপনি ঠিকই ধরেছেন। একটা প্রেস অপারেটরের চোখ যেভাবে শিটে জায়গা বুঝে — কোন কোণে কী বসবে, কোনটা ঘুরিয়ে দিলে কাটিং সোজা হবে — সেটা algorithm দিয়ে নিখুঁত করা অনেক কঠিন এবং fragile। `calcCombo` যত strategy চালাই, কোনো-না-কোনো edge case-এ ভুল করে — যেমন এখন "আরো ভরতে পারেন" এবং ২+ আইটেম যোগ করার পর freeze হওয়ার সমস্যা।
+## লক্ষ্য (User-facing)
 
-**সিদ্ধান্ত:** Single-job mode (যা আছে) অপরিবর্তিত। Multi-job mode = সম্পূর্ণ নতুন manual canvas editor। Algorithm শুধু suggestion দিবে, decision ইউজারের।
+1. **Empty space hints** — ফাঁকা জায়গায় ghost rectangle দেখাবে: "এখানে ১টা ভিজিটিং কার্ড আঁটে — Tap to place"
+2. **Cutting feasibility analysis** — guillotine cutter দিয়ে সরল straight-cut সম্ভব কিনা সেটা real-time check করে warning দেখাবে
+3. **Cut line preview** — sheet-এর উপর dashed cut lines + cut order (1, 2, 3…) overlay
+4. **Smart snap** — drop করার সময় নিকটতম placement-এর edge/corner-এ auto-align (magnetic snap)
+5. **Quick actions** — "Fill row", "Fill column", "Mirror across sheet" — selected item নিয়ে এক-ক্লিকে duplicate করে শেষ পর্যন্ত ভরবে
+6. **Multi-select + group ops** — Shift+click বা drag-rectangle, group move/rotate/delete
+7. **Measurement overlay** — selected item-এর চারপাশে dimensions + gaps থেকে অন্য item/edge পর্যন্ত distance
 
----
+## ফাইল পরিকল্পনা
 
-## কী বানাবো
+### নতুন
+- `src/lib/sheet-editor/emptySpace.ts` — sheet area থেকে placement subtract করে free rectangles বের করবে (sweep-line/maximal rectangle algorithm)। per-product "এখানে কয়টা আঁটবে" calculate করবে।
+- `src/lib/sheet-editor/cuttingAnalyzer.ts` — placements থেকে guillotine cut tree বানানোর চেষ্টা করবে। সফল হলে cut sequence + line list রিটার্ন; ব্যর্থ হলে problematic placements highlight করবে।
+- `src/lib/sheet-editor/snapping.ts` — magnetic edge/corner snap helpers (tolerance configurable)।
+- `src/components/sheet-editor/EmptySpaceHints.tsx` — ghost rectangle overlay + click-to-place handler।
+- `src/components/sheet-editor/CuttingOverlay.tsx` — dashed lines + numbered badges।
+- `src/components/sheet-editor/QuickActionsBar.tsx` — Fill row / Fill column / Mirror / Distribute buttons (selection থাকলে দেখাবে)।
+- `src/components/sheet-editor/MeasurementOverlay.tsx` — dimension lines + gap labels।
 
-### ১. Sheet Canvas (মূল ক্যানভাস)
-- শিট সাইজ আগে পছন্দ করবেন (paper picker আগের মতই)
-- শিটটা একটা **rotate-able rectangle** — কোণায় ছোট ↻ বাটন, এক ক্লিকে ৯০° ঘোরে (portrait↔landscape)
-- Gripper margin top-এ shade করা — drop block (visually clear "no-fly zone")
-- Bleed/kerf gap visible — dashed lines
+### Edit
+- `src/components/sheet-editor/SheetEditor.tsx` —
+  - state-এ `selectedIds: string[]` (array করব, single নয়)
+  - rubber-band selection (mouse/touch drag on empty area)
+  - new overlays mount, layer toggle (cut lines on/off, hints on/off, measurements on/off)
+  - snapping integration drag-এর সময়
+- `src/lib/sheet-editor/types.ts` — selection group, layer visibility flags
+- `src/lib/sheet-editor/geometry.ts` — multi-rect bounding helpers, mirror utility
 
-### ২. Product Library (বাঁ পাশে)
-- Preset cards (Visiting card, Letterhead, Money receipt, …) + Custom size
-- প্রতিটি card draggable; touch ও mouse দুটোই
-- Card-এ size, color, mini icon
+কোনো cost engine, single-job mode, presets, settings — কিছুই touch হবে না।
 
-### ৩. Drop & Place
-- Card drag করে canvas-এ drop → একটা পিস বসে
-- পিস placement-এ:
-  - **Snap to grid** (0.125" / 1mm) — fingers/mouse-এ neat alignment
-  - **Snap to siblings** — adjacent edges magnet
-  - **Snap to sheet edges** + gripper line
-- পিস click করলে selection handles:
-  - ↻ Rotate ৯০° / freeform angle (advanced toggle)
-  - ✕ Delete
-  - ⎘ Duplicate (এক ক্লিকে পাশে বসে)
-  - **Fill row / Fill column** (auto-stack যতগুলো ধরে)
-  - Qty badge (এই placement = কতটা; multi-up হলে auto-count)
+## Technical Details
 
-### ৪. Error Feedback (আপনি যেটা চেয়েছেন)
-- Drop করার সময় invalid হলে:
-  - **Red outline + tooltip**: "এখানে বসবে না — জায়গা ৩×১০″, পিস ৩×১১″" / "শিট সাইজের বাইরে" / "gripper margin-এ"
-  - Overlap হলে highlight which পিসের সাথে collision
-- পিস gripper/edge ছুঁলে haptic-style border flash
+### Empty space detection
+Plane-sweep approach: sheet rectangle থেকে gripper zone + সব placements subtract করে maximal free rectangles list বানাব। প্রতি rectangle-এ available products (library থেকে) এর জন্য `floor(w/pw) * floor(h/ph)` calculate করে সবচেয়ে বড় fit suggest। Rotated fit-ও check করব। Output: `{rect, productId, count, rotation}[]`.
 
-### ৫. Live Cost (আপনার দাবি)
-- প্রতি drop/move/rotate/delete-এ ডান পাশের CostPanel real-time আপডেট
-- শিট সংখ্যা = `ceil(qty / placements-per-sheet)` per job
-- Per-job: ups, sheets needed, paper cost, ink cost, finishing
-- Grand total — animated change
+### Cutting analyzer
+Recursive guillotine check: পুরো sheet একটা horizontal বা vertical straight line দিয়ে দু'ভাগে ভাগ করা যায় কিনা যেখানে কোনো placement কাটা পড়ে না — এভাবে recursively সব placement আলাদা না হওয়া পর্যন্ত। যদি possible: cut sequence return; যদি impossible: যেসব placement obstacle সেগুলোর id list।
 
-### ৬. Cutting-Friendly Guidelines (অপারেটরের মাথা)
-- **Auto cutting lines**: প্রতিটা পিসের গ্যাপে dashed cut line auto-draw
-- **Cut order indicator**: ১, ২, ৩ — কোন cut আগে হলে guillotine-friendly, সেটা compute করে দেখাবে
-- **Warning**: যদি placement এমন হয় যে একটা straight guillotine cut সম্ভব না (jigsaw হয়ে যায়) — হলুদ ⚠ "এই layout-এ X cuts লাগবে, simpler arrangement চাইলে suggestion দেখুন"
-- নিচে ছোট link: **"Auto-arrange suggestion"** — পুরোনো algorithm এখানে শুধু optional helper, accept/reject ইউজারের
+### Snapping
+Drag-এর সময় current rect-এর ৪টা edge ও ৪টা corner বনাম other placements + sheet edges + gripper edge — tolerance ৩mm-এর মধ্যে closest match-এ snap। Snap line visualize হবে (cyan)। Grid snap এখনো আগের মতো 0.125" থাকবে, কিন্তু magnetic snap priority পাবে।
 
----
+### Quick actions
+- **Fill row**: selected item-কে x-axis-এ duplicate, gap = current gap to next item (বা 0), যতক্ষণ sheet-এর ডান edge না আসে।
+- **Fill column**: একই y-axis-এ।
+- **Mirror**: sheet center-এর বিপরীতে copy।
+- **Distribute**: 3+ selected হলে সমান gap-এ space।
 
-## আমার নিজস্ব suggest করা extra ফিচার (ইউজার হিসেবে যা চাই)
+### Multi-select
+- Click empty area + drag → rubber-band rectangle, intersecting placements select।
+- Shift+click → toggle individual।
+- Group move = সব selected একসাথে translate (collision check group-wise)।
+- Group rotate (R) = প্রতিটা item নিজের center-এ 90° (group center-এ নয় — cutting-friendly রাখার জন্য)।
 
-1. **Undo / Redo** (Ctrl+Z / mobile-এ ↶ button) — manual editing-এ life-saver
-2. **Multi-select**: shift+click বা lasso → একসাথে rotate/delete/move
-3. **Templates**: ভালো একটা layout বানানোর পর "Save as template" → পরে এক ক্লিকে recall
-4. **Mirror/flip**: horizontal/vertical mirror বাটন
-5. **Measurement overlay**: hover করলে selected পিস থেকে nearest edge/পিস পর্যন্ত distance দেখায় (inch/mm)
-6. **Empty space highlighter**: টগল করলে remaining holes green-tint হয়ে দেখাবে — কোথায় কী ঢুকতে পারে চোখে পড়ে
-7. **"Try fit" preview**: library থেকে card hover করলে canvas-এ ghost placement দেখায় valid spots-এ
-8. **Lock placements**: একটা পিস lock করে দিলে accidental move হবে না
-9. **Zoom & pan**: pinch/wheel zoom, drag pan — বড় শিটে precision-এর জন্য
-10. **Keyboard nudge**: selected পিস arrow keys-এ 1mm move, shift+arrow = 10mm
-11. **Export sheet image**: PNG/PDF — প্রেসম্যানকে পাঠানোর জন্য, cutting lines সহ
-12. **Mobile-first touch UX**: long-press = pick up, drag, release = drop; tap = select; double-tap = rotate
-13. **Job grouping**: same product-এর সব placements একটা job — color-coded, sidebar-এ count দেখায়
-14. **Quick qty entry**: job-এ ক্লিক করে "এই product-এর মোট দরকার ৫০০টা" — auto বলে দেবে "এখন শিটে ১২টা আছে, ৪২ শিট লাগবে"
-15. **Smart suggestions panel** (পুরোনো "আরো ভরতে পারেন"-এর সঠিক replacement): শূন্য holes detect করে বলবে "এখানে visiting card ২টা, money receipt ১টা fit হবে — যোগ করব?" — ১-click accept
+### Layer toggle
+Top-right floating toolbar: 👁 Hints | 👁 Cut Lines | 👁 Measurements — toggle state localStorage-এ save।
 
----
+## Validation
 
-## প্রযুক্তিগত পরিকল্পনা (technical)
+- ১টা ভিজিটিং কার্ড place করে দেখব ghost hints বাকি জায়গায় আসছে কিনা
+- ২টা mismatched item place করে cutting analyzer "non-guillotine" warning দেয় কিনা
+- Drag করে snap কাজ করছে কিনা, snap line visible কিনা
+- Fill row একটা item থেকে শুরু করে edge পর্যন্ত fill করছে কিনা
+- Rubber-band select + group delete কাজ করছে কিনা
+- Cost panel সব action-এ instant update হচ্ছে কিনা (existing bridge অপরিবর্তিত)
 
-### নতুন ফাইল
-```text
-src/lib/sheet-editor/
-  types.ts              — Placement, SheetState, Action types
-  geometry.ts           — overlap, snap, fits-in-slot helpers
-  history.ts            — undo/redo stack
-  cuttingAnalyzer.ts    — guillotine-feasibility checker
-  exporter.ts           — PNG/PDF export
+## Out of Scope (Phase 3-এ যাবে)
 
-src/components/sheet-editor/
-  SheetCanvas.tsx       — SVG canvas, zoom/pan, drop handler
-  PlacementNode.tsx     — single piece (drag, rotate, select)
-  ProductLibrary.tsx    — left panel (presets + custom)
-  SelectionToolbar.tsx  — floating toolbar (rotate/dup/del/fill)
-  CuttingOverlay.tsx    — dashed cut lines + warnings
-  EmptySpaceHint.tsx    — green-tint toggle
-  SuggestionsPanel.tsx  — smart fill suggestions
-  MeasurementTooltip.tsx
-```
+- Zoom/pan, mini-map
+- Templates save/load library
+- PDF cutting plan export
+- Keyboard nudge with arrow keys (small QoL, যোগ করব চাইলে)
+- Touch gesture pinch-zoom
 
-### Job.tsx-এ পরিবর্তন
-- `mode === 'multi'` হলে পুরো বর্তমান `MultiJobTrayInterface` + `FillMorePanel` + `StepLayout` block-এর জায়গায় নতুন `<SheetEditor>` render
-- CostPanel-কে editor-এর `placements` থেকে aggregated `ComboJob[]`-এ map করে feed দিবো (existing cost engine reuse — break হবে না)
-- Single-mode codepath অপরিবর্তিত
+## প্রশ্ন (approve করার আগে)
 
-### Engine reuse
-- `calcCombo` / `nestJobsGuillotine` শুধু "Auto-arrange suggestion" বাটনের পেছনে — main flow থেকে disconnected
-- `measureFillCapacity` → suggestions panel-এ holes detect করতে reuse
-- বর্তমান buggy "আরো ভরতে পারেন" auto-panel সরে যাবে → smart manual suggestion-এ replaced
-
-### Drag & Drop library
-- HTML5 DnD touch-এ দুর্বল; ব্যবহার করব **dnd-kit** (already React-friendly, touch sensor, pointer sensor, accessibility) — `bun add @dnd-kit/core @dnd-kit/utilities`
-- SVG canvas নিজে handle করবে drop coordinates → snap → placement
-
-### State model
-```ts
-type Placement = {
-  id: string;
-  productId: string;     // links to library entry (color, name, size)
-  x: number; y: number;  // inches, top-left
-  rotation: 0|90|180|270; // freeform later
-  locked?: boolean;
-};
-type SheetState = {
-  sheet: { w; h; rotation };
-  gripper: number;
-  placements: Placement[];
-  products: ProductDef[]; // qty needed per product
-};
-```
-All state in one reducer → easy undo/redo.
-
-### Persistence
-- LocalStorage auto-save (every change, debounced) → reload-safe
-- "Save template" → named entries in localStorage
-
----
-
-## Phasing (একসাথে সব না, কিন্তু পুরো ফিচার পাবেন)
-
-**Phase 1 — Core editor (must-have):**
-Canvas, library, drag-drop, rotate 90°, delete, snap, error feedback, live cost, undo/redo, mobile touch।
-
-**Phase 2 — Cutting & smarts:**
-Cutting lines, guillotine warning, empty-space hint, smart suggestions panel, "Try fit" ghost preview।
-
-**Phase 3 — Power-user:**
-Multi-select, templates, mirror, measurement overlay, lock, zoom/pan, keyboard nudge, PNG/PDF export।
-
-পুরোনো buggy auto-pack code Phase 1 deploy হওয়ার আগেই multi-mode থেকে detach হবে — তাই আজকের freeze/empty-suggestion ব্যথা গায়েব হবে।
-
----
-
-## যা **স্পর্শ করব না**
-- Single-job mode (cutting, layout, cost — সব আগের মতো)
-- Cost engine (`calcJobCost`, `paperCatalog`, `rates`, `finishing`)
-- Settings, presets storage shape, paper picker
-- Quotation, PDF quote, WhatsApp share
-
----
-
-## প্রশ্ন (approve করার আগে দয়া করে জানান)
-
-1. **Phase 1 দিয়ে শুরু করব?** নাকি একসাথে Phase 1+2 চান (সময় বেশি লাগবে কিন্তু একবারে complete experience)?
-2. **Freeform rotation** (যেকোনো angle) চান নাকি শুধু 90° steps যথেষ্ট? (Cutting machine-এ 90° steps-ই practical, freeform cut করা কঠিন।)
-3. **পুরোনো algorithm-based auto-pack** কি "Auto-arrange suggestion" button হিসেবে থাকুক (optional helper), নাকি পুরো বাদ?
-
-আপনি OK বললেই Phase 1 implementation শুরু করব।
+1. **Empty space hints**: শুধু "সবচেয়ে বড় fit" দেখাবে, নাকি প্রতিটা free rect-এ multiple product options dropdown?
+2. **Cutting warning strictness**: non-guillotine layout-এ শুধু yellow warning, নাকি red block "save before continue"?
+3. **Fill row/column**: gap auto-detect, নাকি user-কে একটা small input দেব ("gap: 2mm")?
