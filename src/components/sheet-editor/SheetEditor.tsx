@@ -315,6 +315,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
       return; // skip drag when additively selecting
     }
     if (!selectedIds.includes(pl.id)) setSelectedId(pl.id);
+    if (pl.locked) return; // locked pieces can be selected but not dragged
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     dragRef.current = {
       placementId: pl.id,
