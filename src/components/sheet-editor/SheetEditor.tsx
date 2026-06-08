@@ -412,8 +412,135 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
   }, 0);
   const utilPct = sheet.w * sheet.h > 0 ? Math.round((usedArea / (sheet.w * sheet.h)) * 100) : 0;
 
+  // ── phase 2 derived: fit hints, cuts, measurements ───────────────
+  const fitHints = React.useMemo<FitHint[]>(
+    () => (layers.hints ? buildFitHints(state, sheet.w, sheet.h, gripper, 6) : []),
+    [state, sheet.w, sheet.h, gripper, layers.hints],
+  );
+  const cuttingResult = React.useMemo(
+    () => analyzeCutting(state.placements, state.products, sheet.w, sheet.h, gripper),
+    [state.placements, state.products, sheet.w, sheet.h, gripper],
+  );
+  const cutsToShow = layers.cuts ? cuttingResult.cuts : [];
+  const obstacleSet = React.useMemo(
+    () => new Set(cuttingResult.ok ? [] : cuttingResult.obstacles),
+    [cuttingResult],
+  );
+
   // ── render ────────────────────────────────────────────────────────
   const selectedPl = selectedId ? state.placements.find((p) => p.id === selectedId) : null;
+  const selectedRect = selectedPl ? rectOf(selectedPl, state.products, 0) : null;
+  const otherRects = React.useMemo(
+    () => state.placements
+      .filter((p) => p.id !== selectedId)
+      .map((p) => rectOf(p, state.products, 0))
+      .filter((r): r is NonNullable<typeof r> => !!r),
+    [state.placements, state.products, selectedId],
+  );
+
+  // ── quick action handlers ────────────────────────────────────────
+  const fillRowFromSelected = () => {
+    if (!selectedPl) return;
+    const prod = state.products.find((p) => p.id === selectedPl.productId);
+    if (!prod) return;
+    const sz = placementSize(prod, selectedPl.rotation, 0);
+    // detect gap from nearest right neighbor in same row, fallback 0
+    const sameRow = state.placements
+      .filter((p) => p.id !== selectedPl.id)
+      .map((p) => ({ p, r: rectOf(p, state.products, 0)! }))
+      .filter(({ r }) => r && r.y < selectedPl.y + sz.h - 1e-4 && r.y + r.h > selectedPl.y + 1e-4)
+      .filter(({ r }) => r.x >= selectedPl.x + sz.w - 1e-4)
+      .sort((a, b) => a.r.x - b.r.x);
+    const gap = sameRow.length ? Math.max(0, sameRow[0].r.x - (selectedPl.x + sz.w)) : 0;
+    const step = sz.w + gap;
+    let curX = selectedPl.x + step;
+    const adds: Placement[] = [];
+    let guard = 200;
+    while (curX + sz.w <= sheet.w + 1e-4 && guard-- > 0) {
+      const cand = { x: snap(curX), y: selectedPl.y, w: sz.w, h: sz.h };
+      const chk = checkPlacement(cand, null, [...state.placements, ...adds], state.products, sheet.w, sheet.h, gripper);
+      if (!chk.ok) break;
+      adds.push({
+        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${adds.length}`,
+        productId: prod.id, x: cand.x, y: cand.y, rotation: selectedPl.rotation,
+      });
+      curX += step;
+    }
+    if (adds.length) commit({ ...state, placements: [...state.placements, ...adds] });
+  };
+
+  const fillColFromSelected = () => {
+    if (!selectedPl) return;
+    const prod = state.products.find((p) => p.id === selectedPl.productId);
+    if (!prod) return;
+    const sz = placementSize(prod, selectedPl.rotation, 0);
+    const sameCol = state.placements
+      .filter((p) => p.id !== selectedPl.id)
+      .map((p) => ({ p, r: rectOf(p, state.products, 0)! }))
+      .filter(({ r }) => r && r.x < selectedPl.x + sz.w - 1e-4 && r.x + r.w > selectedPl.x + 1e-4)
+      .filter(({ r }) => r.y >= selectedPl.y + sz.h - 1e-4)
+      .sort((a, b) => a.r.y - b.r.y);
+    const gap = sameCol.length ? Math.max(0, sameCol[0].r.y - (selectedPl.y + sz.h)) : 0;
+    const step = sz.h + gap;
+    let curY = selectedPl.y + step;
+    const adds: Placement[] = [];
+    let guard = 200;
+    while (curY + sz.h <= sheet.h + 1e-4 && guard-- > 0) {
+      const cand = { x: selectedPl.x, y: snap(curY), w: sz.w, h: sz.h };
+      const chk = checkPlacement(cand, null, [...state.placements, ...adds], state.products, sheet.w, sheet.h, gripper);
+      if (!chk.ok) break;
+      adds.push({
+        id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${adds.length}`,
+        productId: prod.id, x: cand.x, y: cand.y, rotation: selectedPl.rotation,
+      });
+      curY += step;
+    }
+    if (adds.length) commit({ ...state, placements: [...state.placements, ...adds] });
+  };
+
+  const mirrorSelected = () => {
+    if (!selectedPl) return;
+    const prod = state.products.find((p) => p.id === selectedPl.productId);
+    if (!prod) return;
+    const sz = placementSize(prod, selectedPl.rotation, 0);
+    const nx = snap(sheet.w - selectedPl.x - sz.w);
+    const cand = { x: nx, y: selectedPl.y, w: sz.w, h: sz.h };
+    const chk = checkPlacement(cand, null, state.placements, state.products, sheet.w, sheet.h, gripper);
+    if (!chk.ok) return;
+    const newPl: Placement = {
+      id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      productId: prod.id, x: cand.x, y: cand.y, rotation: selectedPl.rotation,
+    };
+    commit({ ...state, placements: [...state.placements, newPl] });
+  };
+
+  const distributeSelected = () => {
+    if (selectedIds.length < 3) return;
+    const items = selectedIds
+      .map((id) => state.placements.find((p) => p.id === id))
+      .filter((p): p is Placement => !!p);
+    if (items.length < 3) return;
+    // distribute horizontally by x; keep ends fixed, equalize gaps
+    items.sort((a, b) => a.x - b.x);
+    const sizes = items.map((p) => {
+      const prod = state.products.find((d) => d.id === p.productId)!;
+      return placementSize(prod, p.rotation, 0);
+    });
+    const first = items[0], last = items[items.length - 1];
+    const lastSz = sizes[sizes.length - 1];
+    const totalW = sizes.reduce((acc, s) => acc + s.w, 0);
+    const span = (last.x + lastSz.w) - first.x;
+    const gap = (span - totalW) / (items.length - 1);
+    if (gap < 0) return;
+    let cur = first.x;
+    const map = new Map<string, number>();
+    items.forEach((p, i) => { map.set(p.id, snap(cur)); cur += sizes[i].w + gap; });
+    commit({
+      ...state,
+      placements: state.placements.map((p) => map.has(p.id) ? { ...p, x: map.get(p.id)! } : p),
+    });
+  };
+
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)_300px] gap-3">
