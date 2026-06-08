@@ -1006,6 +1006,19 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
                   stroke="#06b6d4" strokeWidth={1} strokeDasharray="3 3" />
               )
             ))}
+
+            {/* phase 3: rubber-band marquee */}
+            {marquee && (
+              <rect
+                x={Math.min(marquee.x0, marquee.x1) * pxPerIn}
+                y={Math.min(marquee.y0, marquee.y1) * pxPerIn}
+                width={Math.abs(marquee.x1 - marquee.x0) * pxPerIn}
+                height={Math.abs(marquee.y1 - marquee.y0) * pxPerIn}
+                fill="#06b6d4" fillOpacity={0.1}
+                stroke="#0891b2" strokeWidth={1} strokeDasharray="4 3"
+                pointerEvents="none"
+              />
+            )}
           </svg>
 
 
