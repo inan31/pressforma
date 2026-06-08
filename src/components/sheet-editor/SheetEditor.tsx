@@ -403,7 +403,7 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, selectedId, undo, redo]);
+  }, [state, selectedId, selectedIds, undo, redo]);
 
   // ── derived: ups per product ──────────────────────────────────────
   const upsBy = new Map<string, number>();
