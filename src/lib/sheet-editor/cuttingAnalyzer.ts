@@ -22,14 +22,6 @@ export type CuttingResult = {
   cuts: CutLine[];
   obstacles: string[];
 };
-  from: number;
-  to: number;
-  order: number;
-};
-
-export type CuttingResult =
-  | { ok: true; cuts: CutLine[] }
-  | { ok: false; obstacles: string[]; cuts: CutLine[] /* partial */ };
 
 const EPS = 1e-4;
 
