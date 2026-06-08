@@ -807,6 +807,20 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             />
             <button
               type="button"
+              onClick={() => {
+                const s = suggestArrangement({ state, sheetW: sheet.w, sheetH: sheet.h, gripper });
+                setSuggestion(s);
+                setSuggestOpen(true);
+              }}
+              disabled={state.products.filter((p) => p.qtyNeeded > 0).length === 0}
+              className="flex items-center gap-1 h-7 px-2 rounded text-amber-700 hover:text-amber-900 hover:bg-amber-50 text-[11px] font-medium disabled:opacity-40 transition"
+              title={bn ? "অটো-সাজেশন" : "Auto-arrange suggestion"}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">{bn ? "সাজেশন" : "Suggest"}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => exportCutPlanPdf({
                 state, sheetW: sheet.w, sheetH: sheet.h, gripper,
                 paperLabel: sheet.label,
@@ -817,6 +831,14 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             >
               <FileDown className="h-3.5 w-3.5" />
               <span className="hidden md:inline">PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition"
+              title={bn ? "শর্টকাট (?)" : "Shortcuts (?)"}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
