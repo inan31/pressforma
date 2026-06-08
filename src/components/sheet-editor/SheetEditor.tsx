@@ -667,13 +667,53 @@ export default function SheetEditor({ state, onChange, sheet, gripper, bn }: Pro
             title={bn ? "মুছুন (Del)" : "Delete (Del)"}
           ><Trash2 className="h-3.5 w-3.5" /></button>
           <div className="h-5 w-px bg-border mx-1" />
+          {/* layer toggles */}
+          <button
+            onClick={() => toggleLayer("hints")}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded transition",
+              layers.hints ? "text-amber-600 bg-amber-50" : "text-muted-foreground hover:bg-muted",
+            )}
+            title={bn ? "ফাঁকা জায়গার ইঙ্গিত" : "Empty space hints"}
+          ><Lightbulb className="h-3.5 w-3.5" /></button>
+          <button
+            onClick={() => toggleLayer("cuts")}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded transition",
+              layers.cuts ? "text-sky-600 bg-sky-50" : "text-muted-foreground hover:bg-muted",
+            )}
+            title={bn ? "কাটিং লাইন" : "Cut lines"}
+          ><Scissors className="h-3.5 w-3.5" /></button>
+          <button
+            onClick={() => toggleLayer("meas")}
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded transition",
+              layers.meas ? "text-emerald-600 bg-emerald-50" : "text-muted-foreground hover:bg-muted",
+            )}
+            title={bn ? "পরিমাপ" : "Measurements"}
+          ><Ruler className="h-3.5 w-3.5" /></button>
+          <div className="h-5 w-px bg-border mx-1" />
           <div className="text-[11px] text-muted-foreground font-mono">
             {sheet.w}×{sheet.h}″ · {state.placements.length} {bn ? "পিস" : "pcs"} · {utilPct}%
           </div>
-          <div className="ml-auto text-[10px] text-muted-foreground hidden md:block">
-            {bn ? "টিপ: পিস টেনে সরান · R=ঘোরান · D=কপি · Del=মুছুন" : "Drag pieces · R rotate · D dup · Del remove"}
+          {!cuttingResult.ok && state.placements.length > 1 && (
+            <div className="flex items-center gap-1 rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px] font-semibold ml-1">
+              <AlertTriangle className="h-3 w-3" />
+              {bn ? "গিলোটিন কাট কঠিন" : "Non-guillotine cut"}
+            </div>
+          )}
+          <div className="ml-auto">
+            <QuickActionsBar
+              selectedCount={selectedIds.length}
+              onFillRow={fillRowFromSelected}
+              onFillCol={fillColFromSelected}
+              onMirror={mirrorSelected}
+              onDistribute={distributeSelected}
+              bn={bn}
+            />
           </div>
         </div>
+
 
         {/* canvas */}
         <div ref={wrapRef} className="rounded-lg border border-border bg-card/40 p-2 overflow-hidden">
