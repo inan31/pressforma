@@ -26,6 +26,8 @@ export type Placement = {
   x: number;           // inches, top-left on the sheet
   y: number;
   rotation: Rotation;
+  /** Phase 3: locked placements can't be dragged or deleted. */
+  locked?: boolean;
 };
 
 export type SheetState = {
@@ -41,3 +43,15 @@ export function placementSize(prod: ProductDef, rot: Rotation, bleed = 0): { w: 
   const h = prod.pieceH + bleed * 2;
   return rot === 90 ? { w: h, h: w } : { w, h };
 }
+
+/** Phase 3: persisted layout template. */
+export type SheetTemplate = {
+  id: string;
+  name: string;
+  sheetW: number;
+  sheetH: number;
+  gripper: number;
+  products: ProductDef[];
+  placements: Placement[];
+  createdAt: number;
+};

@@ -1,84 +1,106 @@
-# Phase 2 Plan — Sheet Editor (Multi-Job Mode)
+# Phase 3 Plan — Sheet Editor Power Tools
 
-ভাই, Phase 1-এ manual drag-drop canvas, snap, rotate, undo/redo, live cost — সব দাঁড়িয়ে গেছে। Phase 2-তে user-কে "smart" করে তুলব: ফাঁকা জায়গা suggest করা, cutting-friendly arrangement বোঝানো, এবং দ্রুত placement helpers। কোনো auto-pack ফিরবে না — শুধু **suggestion + helper**, final control user-এর হাতেই থাকবে।
+ভাই, Phase 2-তে hints/cuts/snap/measurements/quick actions দাঁড়িয়ে গেছে। Phase 3-এর লক্ষ্য: editor-কে **production-grade** করা — যাতে press operator আসলে কাজে লাগাতে পারে, layout save করে আবার ব্যবহার করতে পারে, এবং cutting machine-এ একটা প্রিন্টযোগ্য plan নিয়ে যেতে পারে।
 
 ## লক্ষ্য (User-facing)
 
-1. **Empty space hints** — ফাঁকা জায়গায় ghost rectangle দেখাবে: "এখানে ১টা ভিজিটিং কার্ড আঁটে — Tap to place"
-2. **Cutting feasibility analysis** — guillotine cutter দিয়ে সরল straight-cut সম্ভব কিনা সেটা real-time check করে warning দেখাবে
-3. **Cut line preview** — sheet-এর উপর dashed cut lines + cut order (1, 2, 3…) overlay
-4. **Smart snap** — drop করার সময় নিকটতম placement-এর edge/corner-এ auto-align (magnetic snap)
-5. **Quick actions** — "Fill row", "Fill column", "Mirror across sheet" — selected item নিয়ে এক-ক্লিকে duplicate করে শেষ পর্যন্ত ভরবে
-6. **Multi-select + group ops** — Shift+click বা drag-rectangle, group move/rotate/delete
-7. **Measurement overlay** — selected item-এর চারপাশে dimensions + gaps থেকে অন্য item/edge পর্যন্ত distance
+1. **Zoom + Pan** — বড় sheet-এ (25×38″) ছোট ভিজিটিং কার্ড দেখা কঠিন। Ctrl/pinch দিয়ে zoom, drag দিয়ে pan, "Fit" button।
+2. **Rubber-band selection** — খালি জায়গায় mouse/touch drag করে rectangle, ভেতরের সব pieces select।
+3. **Saved layouts (templates)** — পুরো sheet layout নাম দিয়ে save করা যাবে, পরে এক ক্লিকে load। localStorage-এ।
+4. **Cut-plan PDF export** — Sheet diagram + numbered cut sequence + per-piece dimensions + paper info, A4 PDF — operator-এর হাতে দেওয়ার জন্য।
+5. **Auto-arrange suggestion** — একটা button: "Suggest layout" → existing cost engine call করে preview দেখাবে, user "Apply" করলে current state replace হবে (suggestion-only, default নয়)।
+6. **Per-piece lock** — selected piece-এ lock toggle, locked pieces drag/delete হবে না (accidental move prevent)।
+7. **Mobile polish** — pinch-zoom canvas only, two-finger pan, larger touch targets, bottom-sheet toolbar।
 
 ## ফাইল পরিকল্পনা
 
 ### নতুন
-- `src/lib/sheet-editor/emptySpace.ts` — sheet area থেকে placement subtract করে free rectangles বের করবে (sweep-line/maximal rectangle algorithm)। per-product "এখানে কয়টা আঁটবে" calculate করবে।
-- `src/lib/sheet-editor/cuttingAnalyzer.ts` — placements থেকে guillotine cut tree বানানোর চেষ্টা করবে। সফল হলে cut sequence + line list রিটার্ন; ব্যর্থ হলে problematic placements highlight করবে।
-- `src/lib/sheet-editor/snapping.ts` — magnetic edge/corner snap helpers (tolerance configurable)।
-- `src/components/sheet-editor/EmptySpaceHints.tsx` — ghost rectangle overlay + click-to-place handler।
-- `src/components/sheet-editor/CuttingOverlay.tsx` — dashed lines + numbered badges।
-- `src/components/sheet-editor/QuickActionsBar.tsx` — Fill row / Fill column / Mirror / Distribute buttons (selection থাকলে দেখাবে)।
-- `src/components/sheet-editor/MeasurementOverlay.tsx` — dimension lines + gap labels।
+- `src/lib/sheet-editor/templates.ts` — save/load/delete templates from localStorage (key: `sheetEditor.templates`)। Shape: `{id, name, sheetW, sheetH, gripper, products, placements, createdAt}`।
+- `src/lib/sheet-editor/pdfExport.ts` — pdf-lib দিয়ে A4 page render: header (job info), sheet diagram (scaled), cut sequence list, footer (Sun Printing branding)। Optional: pdf-lib আগে থেকে install থাকলে use, না থাকলে jspdf fallback।
+- `src/lib/sheet-editor/zoomPan.ts` — viewport state helpers (clamp, fit-to-sheet, zoom-around-point)।
+- `src/components/sheet-editor/ZoomControls.tsx` — +/- buttons + percent indicator + Fit button।
+- `src/components/sheet-editor/TemplateMenu.tsx` — dropdown: Save current / Load saved / Delete।
+- `src/components/sheet-editor/SuggestionPreview.tsx` — modal: side-by-side current vs suggested + Apply/Cancel।
 
 ### Edit
 - `src/components/sheet-editor/SheetEditor.tsx` —
-  - state-এ `selectedIds: string[]` (array করব, single নয়)
-  - rubber-band selection (mouse/touch drag on empty area)
-  - new overlays mount, layer toggle (cut lines on/off, hints on/off, measurements on/off)
-  - snapping integration drag-এর সময়
-- `src/lib/sheet-editor/types.ts` — selection group, layer visibility flags
-- `src/lib/sheet-editor/geometry.ts` — multi-rect bounding helpers, mirror utility
+  - viewport state (`zoom`, `panX`, `panY`)
+  - SVG transform group wraps everything
+  - wheel + pinch + drag-pan handlers
+  - rubber-band: empty-area pointerdown starts marquee → on up, intersects placements → setSelectedIdsState
+  - `locked` flag on Placement guards drag/delete
+  - Toolbar gets: ZoomControls, TemplateMenu, "Export PDF" button, "Suggest" button, Lock toggle for selected
+- `src/lib/sheet-editor/types.ts` — `Placement.locked?: boolean`; `SheetTemplate` type
+- `src/pages/Job.tsx` — pass `mode==='multi'` callback for "Suggest" that re-uses existing cost engine combo result
 
-কোনো cost engine, single-job mode, presets, settings — কিছুই touch হবে না।
+কোনো single-job mode, cost engine, presets, settings — আগের মতোই untouched।
 
 ## Technical Details
 
-### Empty space detection
-Plane-sweep approach: sheet rectangle থেকে gripper zone + সব placements subtract করে maximal free rectangles list বানাব। প্রতি rectangle-এ available products (library থেকে) এর জন্য `floor(w/pw) * floor(h/ph)` calculate করে সবচেয়ে বড় fit suggest। Rotated fit-ও check করব। Output: `{rect, productId, count, rotation}[]`.
+### Zoom / Pan
+- Single `<g transform={`translate(${panX} ${panY}) scale(${zoom})`}>` wraps sheet+placements+overlays।
+- Wheel + Ctrl: zoom around cursor (compute world point under cursor, adjust pan to keep it fixed)।
+- Touch: pinch via 2-pointer distance ratio। 2-finger drag = pan।
+- Zoom range: 0.25× – 5×। "Fit" sets zoom = wrapW / canvasW, pan = 0,0।
+- Overlays (hints/cuts/measurements) stay sharp because they're SVG inside the transform; stroke-width compensated via `vectorEffect="non-scaling-stroke"`।
 
-### Cutting analyzer
-Recursive guillotine check: পুরো sheet একটা horizontal বা vertical straight line দিয়ে দু'ভাগে ভাগ করা যায় কিনা যেখানে কোনো placement কাটা পড়ে না — এভাবে recursively সব placement আলাদা না হওয়া পর্যন্ত। যদি possible: cut sequence return; যদি impossible: যেসব placement obstacle সেগুলোর id list।
+### Rubber-band
+- Empty SVG pointerdown (left button only, no Shift) → start marquee at world coords (unproject pan/zoom)।
+- Move → draw cyan dashed rect; on up, find placements whose rects intersect marquee → setSelectedIdsState।
+- Shift held while finishing → additive (union with existing)।
 
-### Snapping
-Drag-এর সময় current rect-এর ৪টা edge ও ৪টা corner বনাম other placements + sheet edges + gripper edge — tolerance ৩mm-এর মধ্যে closest match-এ snap। Snap line visualize হবে (cyan)। Grid snap এখনো আগের মতো 0.125" থাকবে, কিন্তু magnetic snap priority পাবে।
+### Templates
+- localStorage `sheetEditor.templates`: array of `SheetTemplate`।
+- Save dialog asks name (default = "Untitled YYYY-MM-DD HH:mm")।
+- Load replaces current SheetState fully (with confirm if current has placements)।
+- Sheet size mismatch warning: "এই template ১৮×২৩″ এর জন্য — তোমার বর্তমান কাগজ ২৫×৩৮″"। Allow load but show warning।
 
-### Quick actions
-- **Fill row**: selected item-কে x-axis-এ duplicate, gap = current gap to next item (বা 0), যতক্ষণ sheet-এর ডান edge না আসে।
-- **Fill column**: একই y-axis-এ।
-- **Mirror**: sheet center-এর বিপরীতে copy।
-- **Distribute**: 3+ selected হলে সমান gap-এ space।
+### PDF Cut-plan
+- A4 landscape, 3 sections:
+  1. **Header**: Job name, paper size, total sheets, gripper, date, Printingsun branding
+  2. **Sheet diagram**: scaled to fit ~70% page width, all placements drawn with labels + cut lines + numbered cut order badges
+  3. **Cut sequence table**: ordered list `1. H@5.25″ (full width) → 2. V@3.5″ (top region) → …`
+  4. **Per-product summary**: product name, ups on sheet, total qty needed, sheets required
+- Use existing pdf-lib (used elsewhere?) — check first; if absent use `jspdf` (already common in similar projects)। If neither, add `jspdf` (~50KB)।
 
-### Multi-select
-- Click empty area + drag → rubber-band rectangle, intersecting placements select।
-- Shift+click → toggle individual।
-- Group move = সব selected একসাথে translate (collision check group-wise)।
-- Group rotate (R) = প্রতিটা item নিজের center-এ 90° (group center-এ নয় — cutting-friendly রাখার জন্য)।
+### Auto-arrange Suggestion
+- Button calls existing `calcCombo` with current products (qtyNeeded) + sheet — returns optimal `ComboResult`।
+- Convert ComboResult strips → Placement[] (existing logic in fillAllocation.ts or similar)।
+- Show side-by-side preview (current vs suggested) with utilization %, sheet count, cost diff।
+- "Apply" → commit suggested placements (user can undo)। "Cancel" → close।
+- Strictly opt-in — no auto-replacement।
 
-### Layer toggle
-Top-right floating toolbar: 👁 Hints | 👁 Cut Lines | 👁 Measurements — toggle state localStorage-এ save।
+### Per-piece Lock
+- Toolbar: when selected, show Lock icon → toggles `placement.locked`।
+- Locked: drag handler returns immediately, delete skips, but rotation/quick-actions still work (user explicit intent)।
+- Render: small lock badge top-right of piece, slightly muted fill।
+
+### Mobile Polish
+- Canvas wrapper: `touch-action: none` already there (pinch handled in JS)।
+- Toolbar: on `<lg` viewport, becomes scrollable horizontal strip; layer toggles + zoom + actions in single row।
+- Hint badges + cut numbers: minimum readable size enforced via `vectorEffect`।
+- Touch targets ≥ 32px even when zoomed out (compensate piece stroke + hit area)।
 
 ## Validation
 
-- ১টা ভিজিটিং কার্ড place করে দেখব ghost hints বাকি জায়গায় আসছে কিনা
-- ২টা mismatched item place করে cutting analyzer "non-guillotine" warning দেয় কিনা
-- Drag করে snap কাজ করছে কিনা, snap line visible কিনা
-- Fill row একটা item থেকে শুরু করে edge পর্যন্ত fill করছে কিনা
-- Rubber-band select + group delete কাজ করছে কিনা
-- Cost panel সব action-এ instant update হচ্ছে কিনা (existing bridge অপরিবর্তিত)
+- Sheet 25×38, place 1 visiting card → zoom in, drag-pan, fit button works
+- Rubber-band: select 5 pieces, group rotate, group delete
+- Save template "card-12up" → reset → load → identical layout
+- Place 6 cards, export PDF → check cut order numbering matches on-screen
+- "Suggest" button on 3-product job → preview shows different layout → Apply works, undo restores
+- Lock a piece → drag attempt blocked → unlock → drag works
+- Mobile (380px): toolbar scrolls, pinch zooms canvas only (page does not zoom)
 
-## Out of Scope (Phase 3-এ যাবে)
+## Out of Scope (later)
 
-- Zoom/pan, mini-map
-- Templates save/load library
-- PDF cutting plan export
-- Keyboard nudge with arrow keys (small QoL, যোগ করব চাইলে)
-- Touch gesture pinch-zoom
+- Multi-sheet layouts (multiple sheets in one job)
+- Real-time collaboration
+- Cloud-synced templates (would need DB table + RLS)
+- Advanced cut optimization (rotate-to-improve-guillotine auto-fix)
+- DXF / SVG export for plotter
 
 ## প্রশ্ন (approve করার আগে)
 
-1. **Empty space hints**: শুধু "সবচেয়ে বড় fit" দেখাবে, নাকি প্রতিটা free rect-এ multiple product options dropdown?
-2. **Cutting warning strictness**: non-guillotine layout-এ শুধু yellow warning, নাকি red block "save before continue"?
-3. **Fill row/column**: gap auto-detect, নাকি user-কে একটা small input দেব ("gap: 2mm")?
+1. **PDF library**: existing pdf-lib আছে কিনা check করব — না থাকলে jspdf (~50KB) add করব OK?
+2. **Templates storage**: localStorage যথেষ্ট, নাকি future-proof করতে Lovable Cloud (Supabase) table এখনই বানাব? (Cloud = sync across devices but RLS + auth needed for editor route)
+3. **Auto-arrange suggestion**: এই Phase-এ ঢুকাব, নাকি Phase 4-এ আলাদা feature হিসেবে? (Phase 3 already বড়)
