@@ -1,11 +1,12 @@
 // Press Tray — localStorage-backed presets and paper sizes.
 // Lets the user edit product library + paper sizes without code changes.
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { PRESETS as DEFAULT_PRESETS, type Preset } from "@/lib/combo/presets";
 
 const KEY_PRESETS = "sun-tray-presets-v1";
 const KEY_PAPERS = "sun-tray-papers-v1";
+const EVENT_NAME = "pf:settings-changed";
 
 export type { Preset };
 
@@ -30,27 +31,44 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
+function makeInstanceId() {
+  return Math.random().toString(36).slice(2);
+}
+
 export function usePresets() {
+  const instanceId = useRef(makeInstanceId()).current;
   const [presets, setPresets] = useState<Preset[]>(() => loadJSON(KEY_PRESETS, DEFAULT_PRESETS));
 
   useEffect(() => {
     try {
-      localStorage.setItem(KEY_PRESETS, JSON.stringify(presets));
-      window.dispatchEvent(new CustomEvent("pf:settings-changed"));
+      const serialized = JSON.stringify(presets);
+      if (localStorage.getItem(KEY_PRESETS) === serialized) return;
+      localStorage.setItem(KEY_PRESETS, serialized);
+      window.dispatchEvent(
+        new CustomEvent(EVENT_NAME, { detail: { source: instanceId, key: KEY_PRESETS } }),
+      );
     } catch {
       // ignore quota errors
     }
-  }, [presets]);
+  }, [presets, instanceId]);
 
   useEffect(() => {
-    const refresh = () => setPresets(loadJSON(KEY_PRESETS, DEFAULT_PRESETS));
-    window.addEventListener("pf:settings-changed", refresh);
+    const refresh = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.source === instanceId) return;
+      if (detail?.key && detail.key !== KEY_PRESETS) return;
+      const next = loadJSON(KEY_PRESETS, DEFAULT_PRESETS);
+      setPresets((prev) =>
+        JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+      );
+    };
+    window.addEventListener(EVENT_NAME, refresh);
     window.addEventListener("storage", refresh);
     return () => {
-      window.removeEventListener("pf:settings-changed", refresh);
+      window.removeEventListener(EVENT_NAME, refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, []);
+  }, [instanceId]);
 
   const upsert = useCallback((p: Preset) => {
     setPresets((prev) => {
@@ -72,26 +90,39 @@ export function usePresets() {
 }
 
 export function usePapers() {
+  const instanceId = useRef(makeInstanceId()).current;
   const [papers, setPapers] = useState<Paper[]>(() => loadJSON(KEY_PAPERS, DEFAULT_PAPERS));
 
   useEffect(() => {
     try {
-      localStorage.setItem(KEY_PAPERS, JSON.stringify(papers));
-      window.dispatchEvent(new CustomEvent("pf:settings-changed"));
+      const serialized = JSON.stringify(papers);
+      if (localStorage.getItem(KEY_PAPERS) === serialized) return;
+      localStorage.setItem(KEY_PAPERS, serialized);
+      window.dispatchEvent(
+        new CustomEvent(EVENT_NAME, { detail: { source: instanceId, key: KEY_PAPERS } }),
+      );
     } catch {
       // ignore
     }
-  }, [papers]);
+  }, [papers, instanceId]);
 
   useEffect(() => {
-    const refresh = () => setPapers(loadJSON(KEY_PAPERS, DEFAULT_PAPERS));
-    window.addEventListener("pf:settings-changed", refresh);
+    const refresh = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.source === instanceId) return;
+      if (detail?.key && detail.key !== KEY_PAPERS) return;
+      const next = loadJSON(KEY_PAPERS, DEFAULT_PAPERS);
+      setPapers((prev) =>
+        JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+      );
+    };
+    window.addEventListener(EVENT_NAME, refresh);
     window.addEventListener("storage", refresh);
     return () => {
-      window.removeEventListener("pf:settings-changed", refresh);
+      window.removeEventListener(EVENT_NAME, refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, []);
+  }, [instanceId]);
 
   const upsert = useCallback((p: Paper) => {
     setPapers((prev) => {
