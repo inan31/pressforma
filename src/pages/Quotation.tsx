@@ -224,12 +224,13 @@ export default function Quotation() {
                   type="date"
                   className={inputCls}
                   value={q.date.slice(0, 10)}
-                  onChange={(e) =>
-                    setQ((p) => ({
-                      ...p,
-                      date: new Date(e.target.value).toISOString(),
-                    }))
-                  }
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!v) return;
+                    const d = new Date(v);
+                    if (Number.isNaN(d.getTime())) return;
+                    setQ((p) => ({ ...p, date: d.toISOString() }));
+                  }}
                 />
               </Field>
               <Field label={bn ? "মেয়াদ (দিন)" : "Validity (days)"}>
