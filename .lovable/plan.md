@@ -1,74 +1,70 @@
-# Recovery Plan — Sheet Editor "Simple Auto-Fill" Mode
+# Fix Blank Screen — Infinite Loop in Tray Storage Hooks
 
-ভাই, তোমার আসল চাওয়া পরিষ্কার বুঝেছি — আগের মতো simple flow চাই:
+## Root cause
 
-1. কাগজ select (e.g. 18×23)
-2. Product click → **auto-fill, যত পিস ধরে সব বসে যাবে**
-3. qty দিলে count auto-update ("৫০০ শিট লাগবে")
-4. আরেকটা product add → **খালি জায়গায় auto-fill**
-5. বসানো পিস **easy drag** করে এদিক-ওদিক সরানো যাবে, rotate/copy/delete হবে
-6. সাইজ না মিললে toast: "এই কাগজে সম্ভব না"
-7. সব advanced clutter (marquee, lock, suggestion, template, PDF, hints, cuts, measure, help, zoom) সরাও
+`src/lib/tray/storage.ts` defines `usePresets()` and `usePapers()`. Each hook has two effects:
 
-## কাজ
+1. **Write effect** — on every `presets` change, writes to `localStorage` and dispatches a `pf:settings-changed` window event.
+2. **Refresh effect** — listens for that same event and calls `setPresets(loadJSON(...))`, returning a brand-new array reference.
 
-### একটাই file edit
-**`src/components/sheet-editor/SheetEditor.tsx`** — পুরোটা rewrite করব simple version-এ। বাকি কোনো file touch করব না।
+When more than one component uses the hook at the same time (Multiple Jobs mode mounts one `SheetEditor` per job, plus Settings, plus other places), the two effects ping-pong between instances:
 
-### Core behavior change
-- **Library preset click = auto-fill**: existing single-piece `placeNewPiece` সরিয়ে `autoFillProduct` — `findFreeSlot` loop চালিয়ে যতগুলো ধরে সব বসায়।
-- **Custom add = auto-fill** একই behavior।
-- **Right pane "+" button** = "একটা আরো বসাও" (existing behavior, polished)।
-- **0টা বসলে toast.error** "এই কাগজে সম্ভব না — সাইজ মিলছে না"।
-- **বসানোর পর toast.success** "৩টা বসানো হয়েছে → ৩৩৪ শিট লাগবে"।
-
-### Toolbar reset — শুধু ৫ button
 ```
-[↺ Undo] [↻ Redo] | [⟳ Rotate] [📋 Copy] [🗑 Delete]
+Instance A writes → dispatch → Instance B refresh → setState (new ref)
+→ Instance B writes → dispatch → Instance A refresh → setState (new ref) → ...
 ```
-Text label visible সব size-এ। বাকি সব hide।
 
-### সরাবো (UI/import থেকে)
-- Marquee selection (rubber-band) — পুরো logic, state, handlers
-- Lock toggle, lock badge SVG, lock confirm dialog
-- Layer toggles: Hints / Cuts / Measure
-- Zoom controls + +/- buttons
-- Suggest, Template, PDF export, Help, ShortcutHelp, SuggestionPreview, QuickActionsBar — import + JSX hide
-- Obstacle amber stroke (cutting analyzer flag)
-- Keyboard shortcuts: শুধু **Delete, R, Ctrl+Z, Ctrl+Y** রাখব। বাকি (L, D, ?, Ctrl+A, arrow nudge, Esc) সরাও।
-- Multi-select (selectedIds[]) — single `selectedId` রাখব
+React aborts with **"Maximum update depth exceeded"**, the `SheetEditor` subtree unmounts, and the right side of the page goes blank.
 
-### রাখব as-is
-- Library cards (left pane) — preset list, custom add
-- Right pane — qty input, ups, sheets-needed, color picker, finishing picker
-- Drag with magnetic snap (snapping.ts থেকে — কাজ ভালো করে)
-- Undo/Redo logic
-- Empty area click → deselect (simple, no marquee)
-- `comboBridge.ts`, `Job.tsx`, cost engine — কিচ্ছু touch না, calc untouched
+The console error confirms it (origin: `src/lib/tray/storage.ts:32` `refresh`, called from `SheetEditor`).
 
-### Delete করব না
-`autoArrange.ts`, `pdfExport.ts`, `templates.ts`, `cuttingAnalyzer.ts`, `emptySpace.ts`, `ShortcutHelp.tsx`, `SuggestionPreview.tsx`, `TemplateMenu.tsx`, `ZoomControls.tsx`, `CuttingOverlay.tsx`, `EmptySpaceHints.tsx`, `MeasurementOverlay.tsx`, `QuickActionsBar.tsx` — file রেখে দেব। পরে চাইলে এক click-এ ফেরাব।
+## The fix
 
-## ফাইল
+Edit only `src/lib/tray/storage.ts`. Two small, surgical changes per hook:
 
-- **Rewrite:** `src/components/sheet-editor/SheetEditor.tsx`
-- **Untouched:** সব
+1. **Skip no-op writes.** Before writing to `localStorage`, compare the serialized value to what's already there. If equal, do nothing (don't dispatch). This breaks the loop because a refresh that produces the same JSON won't re-broadcast.
+2. **Skip no-op refreshes.** In the refresh handler, only call `setPresets` when the loaded JSON differs from the current state's JSON. Prevents creating a fresh array reference for identical content.
+3. **Tag self-originated events.** Use a module-level "writer id" + `event.detail.source` on the `CustomEvent` so a hook instance ignores its own dispatch (belt-and-suspenders against React 18 double-invoke / StrictMode).
 
-## Validation
+Apply the same three changes to `usePapers`.
 
-- Paper 18×23 → Prescription preset click → auto ২টা বসে, toast "২টা বসানো হয়েছে → ৫০০ শিট লাগবে" (qty 1000 হলে)
-- Cash memo preset click → অবশিষ্ট জায়গায় auto-bসে
-- একটা পিস drag → snap কাজ করে, drop হয়
-- R press → rotate, conflict হলে original ই থাকে
-- Delete press → silent মুছে, Ctrl+Z ফেরায়
-- Big size add → toast "এই কাগজে সম্ভব না"
-- Toolbar simple, ৫ button, label সহ
-- Right pane qty change → sheets-needed live update
+No other files need to change. The `SheetEditor`, `StepOrder`, and `Job.tsx` logic stays exactly as-is.
 
-## Out of Scope
+## Technical detail
 
-- Calculation logic, cost engine, Job.tsx — পরিবর্তন না
-- Algorithm replace না — existing `findFreeSlot` দিয়েই auto-fill
-- Advanced features delete করব না, শুধু hide
+```ts
+// pseudo-shape after the fix
+const instanceId = useRef(Math.random().toString(36)).current;
 
-এই simple base stable হলে তুমি বলবে কোন feature actually দরকার — তখন একটা একটা করে polish করে আনব।
+useEffect(() => {
+  const serialized = JSON.stringify(presets);
+  if (localStorage.getItem(KEY_PRESETS) === serialized) return;       // (1) no-op write
+  localStorage.setItem(KEY_PRESETS, serialized);
+  window.dispatchEvent(new CustomEvent("pf:settings-changed",
+    { detail: { source: instanceId, key: KEY_PRESETS } }));            // (3) tag origin
+}, [presets]);
+
+useEffect(() => {
+  const refresh = (e: Event) => {
+    const detail = (e as CustomEvent).detail;
+    if (detail?.source === instanceId) return;                         // (3) skip own
+    if (detail?.key && detail.key !== KEY_PRESETS) return;             // ignore unrelated keys
+    const next = loadJSON(KEY_PRESETS, DEFAULT_PRESETS);
+    setPresets((prev) =>
+      JSON.stringify(prev) === JSON.stringify(next) ? prev : next      // (2) no-op refresh
+    );
+  };
+  window.addEventListener("pf:settings-changed", refresh);
+  window.addEventListener("storage", refresh);
+  return () => {
+    window.removeEventListener("pf:settings-changed", refresh);
+    window.removeEventListener("storage", refresh);
+  };
+}, []);
+```
+
+## Verification
+
+1. Open `/job`, switch to **Multiple jobs** — page must render the editor (currently blanks).
+2. Add/remove a preset from one editor — other editors and Settings update without flicker.
+3. Console: no "Maximum update depth exceeded" warnings.
