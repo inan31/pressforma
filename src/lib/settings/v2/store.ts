@@ -26,10 +26,15 @@ export function loadV2(): AppSettingsV2 {
   if (typeof window === "undefined") return DEFAULT_SETTINGS_V2;
   const parsed = safeParse(localStorage.getItem(V2_KEY));
   if (!parsed) return DEFAULT_SETTINGS_V2;
+  // Drop legacy "short-demai" machine and patch any leftover wrong GTO size.
+  const cleanedMachines = parsed.machines
+    .filter((m) => m.id !== "short-demai")
+    .map((m) => (m.id === "gto" && m.maxHIn === 20 ? { ...m, maxHIn: 18, plateHIn: 17.5 } : m));
   // shallow merge so newly-added misc keys still pick up defaults
   return {
     ...DEFAULT_SETTINGS_V2,
     ...parsed,
+    machines: cleanedMachines.length ? cleanedMachines : DEFAULT_SETTINGS_V2.machines,
     misc: { ...DEFAULT_SETTINGS_V2.misc, ...parsed.misc },
   };
 }

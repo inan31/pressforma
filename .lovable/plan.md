@@ -1,146 +1,80 @@
-# বই/ম্যাগাজিন প্রিন্টিং কস্টিং — Knowledge + Phased Plan
+## 🔧 Fix + New Feature: Machine Sizes + Back-to-Back (Work & Turn) Printing
 
-ভাই, তোমার দেওয়া সব knowledge consolidate করে নিচে real-press logic আর implementation phases দিলাম। Manual-add ঝামেলা আপাতত off — পুরো focus **Forma (বই/ম্যাগাজিন)** section এ।
+ভাই, দুইটা কাজ একসাথে:
 
----
+### A. Machine size ভুল আছে — ঠিক করব
+এখন defaults এ আছে:
+- GTO: 14×20 ❌  → হবে **14×18** ✅
+- Short Demai: 15×21 ❌ → **পুরো বাদ** (Demai 18×23 আর Short Demai 14×22 আলাদা, but user বলসে Short Demai দরকার নাই; ৪ মেশিনের 4th slot এ পরে অন্য কিছু বসানো যাবে)
+- Demai: 18×23 ✅ (ঠিক আছে)
+- Double Demai: 23×36 ✅ (ঠিক আছে)
 
-## Part A — Bangladesh Press Costing Logic (আমার বোঝা)
+**Type fix:** `MachineId` থেকে `"short-demai"` বাদ যাবে। 4-tuple constraint relax করে variable-length array করব (২–৬ মেশিন allow), অথবা 4th slot এ একটা "extra" placeholder রাখব (rename to e.g. `"sra3"` or just leave empty 3-machine setup). **3 machines (GTO + Demai + Double Demai)** দিয়েই যাব — clean.
 
-### A1. Machine → A4 imposition map (confirmed)
+Migration: পুরোনো settings এ saved Short Demai থাকলে drop করে দেব, GTO max size auto-correct 14×18 এ চলে যাবে।
 
-| Machine | Sheet size (in) | A4 per side | A4 F+B per sheet |
-|---|---|---|---|
-| Double Demy | 23 × 36 | 8 | **16** |
-| Demy | 18 × 23 | 4 | **8** |
-| GTO | 11.5 × 18 | 2 | **4** |
+### B. Back-to-Back (Work & Turn) — নতুন full feature
 
-(তোমার "double demy এ 8" বলাটা এক পিঠের হিসাব ধরছি — F+B মিলে 16।)
+**New page:** `/back-to-back` (route + Layout nav entry)
+**Page name (Bn):** "ব্যাক টু ব্যাক প্রিন্ট (ওয়ার্ক অ্যান্ড টার্ন)"
 
-### A2. ফর্মা = বই হিসাবের আত্মা
+#### Logic module: `src/lib/b2b/workAndTurn.ts`
+Pure functions:
+- `pagesPerSideWT(machine, pieceW, pieceH)` — কয়টা piece একপাশে fit (best orientation)
+- `finishedPerSheetWT(...)` — Work & Turn হলে total piece per sheet = `pagesPerSide / 2` (অর্ধেক sheet = front, অর্ধেক = back, কেটে দিলে full piece পাওয়া যায়)। Work & Tumble এও same কিন্তু turn axis ভিন্ন।
+- `calcB2BJob({ pieceW, pieceH, qty, machine, paperPricePerSheet, mode })`
+  - `mode`: `"normal"` (2 plates F+B), `"work-and-turn"` (1 plate, same sheet flipped), `"work-and-tumble"` (1 plate, tumbled), `"sheetwise"` = normal
+  - Returns: `{ platesNeeded, printPasses, sheetsRequired, finishedPerSheet, paperCost, plateCost, impressionCost, perPiece, savingsVsNormal }`
+- `recommendMachineForB2B(machines, pieceW, pieceH, qty)` — smallest machine যেটাতে break-even বেশি লাভ (small qty → GTO, big → Double Demai)
 
-```
-ফর্মা সংখ্যা = মোট পেজ ÷ (F+B pages per sheet at that machine)
-```
+#### Plate / impression math
+- **Normal Sheetwise:** plates = 2×colors, impressions = qty × 2 (F+B passes), finishedPerSheet = pagesPerSide
+- **Work & Turn:** plates = 1×colors, impressions = qty × 2 (sheet flipped, same plate, 2 pass), finishedPerSheet = pagesPerSide / 2 (sheet টা কেটে দুই ভাগ করে দুই খণ্ড থেকে finished piece)
+  - কিন্তু practical: same sheet একবার print, ঘুরিয়ে আবার print → 1 sheet = 1 finished piece set; user spec অনুযায়ী **GTO 11.5×18 → Half-A4 4 finished per sheet, Demy 18×23 → 8 finished per sheet** — মানে actual finishedPerSheet = pagesPerSide (sheet টাই finished count দেয়, plate বাঁচে)। আমি দুইটা formula support করব এবং UI তে "Gang Mode" toggle দেব (4-up / 8-up vs half-half)
+- Press 1000-sheet minimum rule এখানেও apply (pressLogic থেকে import)
 
-উদাহরণ — 160 পেজ A4 বই:
-- Double Demy (16 pg/sheet) → **10 ফর্মা**
-- Demy (8 pg/sheet) → **20 ফর্মা**
-- GTO (4 pg/sheet) → **40 ফর্মা**
+#### UI sections (single page)
+1. **Input card:** Piece size (W×H), Quantity, Colors per side, Paper select, Mode toggle (Normal / Work & Turn / Work & Tumble), Gang mode (Full-up / Half-half)
+2. **Machine recommendation strip:** ৩ মেশিনের comparison — each shows: pieces/sheet, sheets needed, plates, total cost, per-piece — winner highlighted with "✓ সবচেয়ে সস্তা" badge
+3. **Savings card:** "Normal এ ৳X, Work & Turn এ ৳Y → সাশ্রয় ৳Z (plate ১টি কম + setup time কম)"
+4. **Mirror operations panel** (visual reference, not interactive cutter — just educative diagram + checkboxes):
+   - Horizontal Mirror ↔
+   - Vertical Mirror ↕
+   - 180° Rotate ⟳
+   - Work & Turn (flip along long edge)
+   - Work & Tumble (flip along short edge)
+   - SVG showing how artwork lays on plate before/after turn
+5. **Step-by-step breakdown** (mirror Forma panel pattern): Pieces per side → Total sheets → Plates saved → Billed impressions → Costs → Per-piece
+6. **Quantity comparison table** (200/500/1000/2000/5000) — per-piece price at each qty (same pattern as FormaCostPanel)
 
-### A3. শিট = ফর্মা × কপি (+ wastage)
+#### Files to create/edit
+**Create:**
+- `src/lib/b2b/workAndTurn.ts` — core logic + types
+- `src/lib/b2b/__tests__/workAndTurn.test.ts` — leaflet GTO + Demy scenarios from user's spec
+- `src/pages/BackToBack.tsx` — full page
+- `src/components/b2b/B2BInputs.tsx`
+- `src/components/b2b/MachineComparison.tsx`
+- `src/components/b2b/MirrorDiagram.tsx` — SVG showing W&T sheet flip
+- `src/components/b2b/SavingsCard.tsx`
 
-200 বই, 160 পেজ, Demy:
-- Base = 20 × 200 = **4,000 শিট**
-- 5% run wastage = 4,200
-- + makeready (per forma ~25 sheet × 20 = 500) ≈ **4,700 শিট ≈ 9.5 রিম**
+**Edit:**
+- `src/lib/settings/v2/types.ts` — `MachineId` remove `"short-demai"`, change `machines: Machine[]` (length ≥ 2)
+- `src/lib/settings/v2/defaults.ts` — 3 machines only (GTO 14×18, Demai 18×23, Double Demai 23×36)
+- `src/lib/settings/v2/migrate.ts` — drop saved short-demai, fix GTO size
+- `src/lib/settings/v2/store.ts` — handle variable length
+- `src/components/settings/MachineTab.tsx` — allow add/remove
+- `src/components/forma/FormaCostPanel.tsx` — remove Short Demai row (already iterates settings.machines, so will auto-update)
+- `src/lib/forma/pressLogic.ts` — `pickBestMachine` thresholds updated for 3 machines
+- `src/App.tsx` — add `/back-to-back` route
+- `src/components/layout/Layout.tsx` — add nav link "ব্যাক টু ব্যাক"
 
-### A4. **1000-impression minimum** (এটাই tricky core)
+#### Phases
+- **Phase 1:** Machine sizes fix + Short Demai removal + migration (small, low risk) — verify Forma page comparison shows correct sizes
+- **Phase 2:** `b2b/workAndTurn.ts` logic + tests (pure, testable)
+- **Phase 3:** `/back-to-back` page UI (inputs + machine comparison + savings + step breakdown)
+- **Phase 4:** Mirror diagram SVG + W&T/Tumble visual + Gang mode toggle
+- **Phase 5:** Nav integration + qty comparison + polish
 
-বাস্তব press এ প্রতি ফর্মা একবার মেশিনে wash/setup হয় → setup খরচ uniform। তাই press এর rule:
+Manual-add (custom items) is **untouched** — পরে আলোচনা।
 
-> **প্রতি ফর্মার impression charge ন্যূনতম 1000 শিটের রেটে।**
-> 200 কপি ছাপাও বা 1000 কপি — per-forma run charge same।
-
-এর ফল:
-- **প্লেট খরচ** = forma × 8 plate (4F+4B) × plate rate → constant
-- **Impression** = forma × max(কপি, 1000) × per-sheet rate
-- **কাগজ** = forma × actual কপি (+wastage) × paper rate → এটা actual ই থাকে, minimum apply হয় না (কাগজ যত কিনবে ততই)
-
-### A5. Customer "সর্বনিম্ন কত বই?" — Press-owner answer
-
-দুটো জিনিস customer কে দেখাতে হবে:
-
-1. **Technical minimum:** 1 কপিও ছাপানো যায়।
-2. **Economic minimum:** 1000 কপির নিচে per-copy খরচ লাফিয়ে বাড়ে কারণ plate+impression fixed।
-
-```
-per-copy cost vs qty (160 pg Demy বই, একই plate+run খরচ):
-qty 100  → ৳XXX (অনেক বেশি)
-qty 500  → ৳YY
-qty 1000 → ৳Z  ← sweet spot, এর পরে drop slow
-qty 2000 → ৳Z*0.85
-```
-
-UI তে customer কে **"আপনার budget এ economic minimum = 1000 কপি"** suggest করব, কিন্তু যেকোনো qty calculate করতে দিব warning সহ।
-
-### A6. পুরো cost formula (inner pages only — cover/binding আলাদা phase)
-
-```
-formaCount  = ceil(pages / pgPerSheetFB[machine])
-plateCount  = formaCount × 8                     // 4 front + 4 back
-plateCost   = plateCount × plateRate[machine]
-
-actualSheets = ceil(formaCount × qty × (1+wastagePct)) + (formaCount × makereadyPerForma)
-paperCost    = actualSheets × paperPricePerSheet(paper, sheetW, sheetH)
-
-billedRunPerForma = max(qty, 1000)
-totalImpressions  = formaCount × billedRunPerForma × 2   // F+B = 2 passes
-impressionCost    = (totalImpressions / 1000) × per1000Rate[machine]
-
-cuttingCost   = ceil(actualSheets/100 + 2) × cuttingPerCut
-carrying      = flat
-subtotal      = paper + plate + impression + cutting + carrying
-profit        = subtotal × profitPct
-vat           = (subtotal + profit) × vatPct
-grand         = subtotal + profit + vat
-perCopy       = grand / qty
-```
-
-### A7. Machine auto-pick logic (press-owner brain)
-
-```
-যদি qty ≥ 2000  → Double Demy (least forma, fastest)
-যদি 500–2000    → Demy (balanced)
-যদি < 500       → GTO (cheap setup, কম কপির জন্য economic)
-```
-User override থাকবে dropdown এ।
-
----
-
-## Part B — Phased Implementation Plan
-
-প্রতি phase শেষে preview করে check, পরের phase শুরু।
-
-### Phase 1 — Knowledge encoding in code (Foundation)
-- `src/lib/forma/pressLogic.ts` — নতুন pure file:
-  - `MACHINE_IMPOSITION` constant (3 machine × A4/A5/Letter pages per side+F+B)
-  - `calcForma(pages, machine)` → forma count
-  - `calcSheets(forma, qty, wastagePct, makereadyPerForma)` → actual sheets
-  - `calcBilledImpressions(forma, qty, sides=2)` → max(qty,1000) logic
-  - `pickMachineForQty(qty)` → suggested machine
-- Unit tests দিয়ে তোমার 160pg/200qty example exactly match করানো।
-
-### Phase 2 — Forma page real-press rewrite
-- `src/pages/Forma.tsx` UI restructure:
-  - **Inputs block:** pages, qty, page-size (A4/A5/A3/Letter/custom), paper select, machine (auto/manual)
-  - **Live "ফর্মা breakdown" card:** কোন মেশিনে কত ফর্মা, কত শিট, কত প্লেট — 3 মেশিনের comparison side-by-side
-  - **Economic minimum hint:** qty < 1000 হলে warning + "1000 দিলে per-copy ৳XX হত" suggestion
-- `src/components/forma/FormaCostPanel.tsx` rewrite — Part A.6 formula, 1000-impression minimum সহ।
-
-### Phase 3 — Multi-qty comparison table
-- একই বই → 200 / 500 / 1000 / 2000 / 5000 কপির per-copy cost auto table
-- Customer কে দেখানোর জন্য "কত কপি নিলে কত সস্তা" visualization (small bar chart)।
-
-### Phase 4 — Cover + Binding + Lamination layer (তোমার next training topic)
-- Cover paper, cover plate (4/0 or 4/4), cover lamination (matte/gloss per sqft)
-- Binding rate per copy: perfect / saddle / hardcover (existing `BINDING_RATE_PER_COPY` refine)
-- পুরো বই grand-total = inner + cover + binding + lamination + finishing
-
-### Phase 5 — Settings v2 integration
-- Hard-coded sample rates → `useSettingsV2()` থেকে read (paper, machine, plate, impression, misc)
-- তোমার Settings page এ "Impression Minimum Sheets" নতুন field (default 1000)।
-
-### Phase 6 — Quotation export
-- Forma page থেকে "Save as Quotation" → existing quotation system এ structured book line items push।
-
----
-
-## Technical Notes
-
-- কোনো existing manual-add code এখন touch করব না।
-- `src/lib/spine/cost.ts` already partially এই kind of math করে — Phase 1 এ ওটার সাথে duplicate না করে refactor/extend করব।
-- Tests: `src/lib/forma/__tests__/pressLogic.test.ts` — তোমার দেওয়া real cases (160pg×200, 160pg×1000) verify।
-
----
-
-ভাই, এই plan টা approve করলে **Phase 1 + Phase 2** দিয়ে শুরু করব (knowledge encode + Forma page real-press rewrite)। তারপর তুমি check করে next training (cover/binding/lamination) দিলে Phase 4 যাব। ঠিক আছে?
+Approve করলে শুরু করব।
