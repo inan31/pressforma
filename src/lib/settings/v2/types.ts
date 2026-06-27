@@ -21,7 +21,7 @@ export type BoardRow = {
   pricePerSheet: number;
 };
 
-export type MachineId = "gto" | "short-demai" | "demai" | "double-demai";
+export type MachineId = "gto" | "demai" | "double-demai" | string;
 
 export type Machine = {
   id: MachineId;
@@ -56,6 +56,6 @@ export type AppSettingsV2 = {
   version: 2;
   papers: PaperRow[];
   boards: BoardRow[];
-  machines: [Machine, Machine, Machine, Machine]; // exactly 4
+  machines: Machine[]; // variable length (typically 3: GTO, Demai, Double Demai)
   misc: MiscSettings;
 };

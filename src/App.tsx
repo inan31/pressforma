@@ -13,6 +13,7 @@ import Job from "@/pages/Job";
 import Quotes from "@/pages/Quotes";
 import Spine from "@/pages/Spine";
 import Forma from "@/pages/Forma";
+import BackToBack from "@/pages/BackToBack";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import Settings from "@/pages/Settings";
@@ -51,6 +52,7 @@ const App = () => (
               <Route path="/cutting" element={<PaperCutting />} />
               <Route path="/spine" element={<Spine />} />
               <Route path="/forma" element={<Forma />} />
+              <Route path="/back-to-back" element={<BackToBack />} />
               <Route path="/quotation" element={<Quotation />} />
               <Route path="/quotes" element={<Quotes />} />
               <Route path="/settings" element={<Settings />} />

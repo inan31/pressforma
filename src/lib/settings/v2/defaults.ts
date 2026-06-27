@@ -31,9 +31,9 @@ export const DEFAULT_BOARDS: BoardRow[] = [
   { id: newId("b"), nameBn: "সুইডিশ বোর্ড", nameEn: "Swedish Board", gsm: 300, wIn: 28, hIn: 44, pricePerSheet: 34 },
 ];
 
-export const DEFAULT_MACHINES: [Machine, Machine, Machine, Machine] = [
-  { id: "gto",          nameBn: "জিটিও",          nameEn: "GTO",           maxWIn: 14, maxHIn: 20, plateWIn: 13.5, plateHIn: 19.5, platePrice: 180, per1000Impression: 250, minRunCharge: 500 },
-  { id: "short-demai",  nameBn: "শর্ট ডিমাই",     nameEn: "Short Demai",   maxWIn: 15, maxHIn: 21, plateWIn: 14.5, plateHIn: 20.5, platePrice: 200, per1000Impression: 280, minRunCharge: 600 },
+// Real Bangladesh press machines — corrected per user spec.
+export const DEFAULT_MACHINES: Machine[] = [
+  { id: "gto",          nameBn: "জিটিও",          nameEn: "GTO",           maxWIn: 14, maxHIn: 18, plateWIn: 13.5, plateHIn: 17.5, platePrice: 180, per1000Impression: 250, minRunCharge: 500 },
   { id: "demai",        nameBn: "ডিমাই",          nameEn: "Demai",         maxWIn: 18, maxHIn: 23, plateWIn: 17.5, plateHIn: 22.5, platePrice: 220, per1000Impression: 300, minRunCharge: 700 },
   { id: "double-demai", nameBn: "ডাবল ডিমাই",     nameEn: "Double Demai",  maxWIn: 23, maxHIn: 36, plateWIn: 22.5, plateHIn: 35.5, platePrice: 380, per1000Impression: 600, minRunCharge: 1000 },
 ];

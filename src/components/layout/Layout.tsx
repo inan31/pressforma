@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home, Info, Languages, Scissors,
   BookOpen, Grid3x3, FileText, MoreHorizontal,
-  Sun, Moon, Settings as SettingsIcon, Inbox, Receipt,
+  Sun, Moon, Settings as SettingsIcon, Inbox, Receipt, Repeat,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -49,6 +49,7 @@ function Header() {
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/spine", label: t("nav.spine") },
     { to: "/forma", label: t("nav.forma") },
+    { to: "/back-to-back", label: bn ? "ব্যাক টু ব্যাক" : "Back-to-Back" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
   ];
@@ -114,6 +115,7 @@ function MoreDrawer() {
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/spine", label: t("nav.spine"), icon: BookOpen },
     { to: "/forma", label: t("nav.forma"), icon: Grid3x3 },
+    { to: "/back-to-back", label: bn ? "ব্যাক টু ব্যাক" : "Back-to-Back", icon: Repeat },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
     { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: SettingsIcon },
     { to: "/about", label: t("nav.about"), icon: Info },
