@@ -234,12 +234,7 @@ export default function Forma() {
             {bn ? "Forma PDF (Front + Back)" : "Download Forma PDF (Front + Back)"}
           </button>
 
-          <FormaCostPanel
-            signatures={result.signatures}
-            sheetWMm={form.sheetW}
-            sheetHMm={form.sheetH}
-            bn={bn}
-          />
+          <FormaCostPanel totalPages={form.totalPages} bn={bn} />
         </div>
       </div>
     </div>
