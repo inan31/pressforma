@@ -1,6 +1,7 @@
 // Quotation data model + PDF generator (jsPDF, no autotable dep).
 // Stage 5 — Sun Printing & Packaging branding + polished template.
 import jsPDF from "jspdf";
+import signatureImg from "@/assets/signature.png?inline";
 import { formatBDT } from "@/lib/cost";
 
 export type QuotationLine = {
