@@ -1,6 +1,7 @@
 // Quotation data model + PDF generator (jsPDF, no autotable dep).
 // Stage 5 — Sun Printing & Packaging branding + polished template.
 import jsPDF from "jspdf";
+import signatureImg from "@/assets/signature.png?inline";
 import { formatBDT } from "@/lib/cost";
 
 export type QuotationLine = {
@@ -285,15 +286,29 @@ export function buildQuotationPDF(q: QuotationData): jsPDF {
   }
 
   // ── Signature line ────────────────────────────────────────────────────────
-  if (y < pageH - 110) y = pageH - 110;
+  if (y < pageH - 130) y = pageH - 130;
+  // Authorized signature image sits just above the left rule
+  const sigW = 110;
+  const sigH = sigW * (246 / 498);
+  try {
+    doc.addImage(signatureImg, "PNG", margin + 6, y - sigH - 2, sigW, sigH);
+  } catch {
+    /* ignore */
+  }
   doc.setDrawColor(180, 180, 195);
   doc.line(margin, y, margin + 160, y);
   doc.line(pageW - margin - 160, y, pageW - margin, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
+  doc.setTextColor(60, 60, 75);
+  doc.text(BRAND_NAME, margin, y + 13);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
   doc.setTextColor(120, 120, 135);
-  doc.text("Authorized Signature", margin, y + 14);
+  doc.text("Authorized Signature", margin, y + 24);
+  doc.setFontSize(9);
   doc.text("Client Acceptance", pageW - margin, y + 14, { align: "right" });
+
 
   // ── Footer ────────────────────────────────────────────────────────────────
   const pageCount = doc.getNumberOfPages();
