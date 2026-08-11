@@ -1,8 +1,12 @@
 // Quotation data model + PDF generator (jsPDF, no autotable dep).
-// Stage 5 — Sun Printing & Packaging branding + polished template.
+// v2 — Bangla-safe text, optional signature, editable terms, refreshed layout.
 import jsPDF from "jspdf";
 import signatureImg from "@/assets/signature.png?inline";
 import { formatBDT } from "@/lib/cost";
+import { drawText, splitText, ensureBnFont, textWidth } from "./pdfText";
+import { loadDefaultTerms, type QuotationTerm } from "./terms";
+
+export type { QuotationTerm } from "./terms";
 
 export type QuotationLine = {
   id: string;
@@ -32,6 +36,12 @@ export type QuotationData = {
   vatPct: number;
   notes: string;
   logoDataUrl?: string;
+  /** Terms printed as a numbered list; only `enabled` ones are printed. */
+  terms?: QuotationTerm[];
+  /** Signature image is printed only when true. */
+  showSignature?: boolean;
+  /** Optional custom signature image (falls back to the saved one). */
+  signatureDataUrl?: string;
 };
 
 // ── Branding defaults ────────────────────────────────────────────────────────
@@ -86,6 +96,8 @@ export function defaultQuotationData(): QuotationData {
     ],
     vatPct: 7.5,
     notes: DEFAULT_NOTES,
+    terms: loadDefaultTerms(),
+    showSignature: false,
   };
 }
 
@@ -97,237 +109,265 @@ export function quotationTotals(q: QuotationData) {
 }
 
 // ── PDF ─────────────────────────────────────────────────────────────────────
-// Primary brand color: hsl(259, 94%, 51%) ≈ rgb(107, 36, 247)
 const BRAND_RGB: [number, number, number] = [107, 36, 247];
+const INK: [number, number, number] = [24, 24, 34];
+const MUTED: [number, number, number] = [110, 110, 128];
+const SOFT: [number, number, number] = [244, 243, 252];
+const LINE: [number, number, number] = [226, 226, 236];
+const WHITE: [number, number, number] = [255, 255, 255];
 const stripTk = (s: string) => s.replace(/^Tk\s*/, "");
 
-export function buildQuotationPDF(q: QuotationData): jsPDF {
+export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
+  await ensureBnFont();
+
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 40;
+  const contentW = pageW - margin * 2;
+  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) =>
+    drawText(doc, t, x, y, o);
 
-  // Top color bar
+  // ── Letterhead ────────────────────────────────────────────────────────────
   doc.setFillColor(...BRAND_RGB);
-  doc.rect(0, 0, pageW, 6, "F");
+  doc.rect(0, 0, pageW, 5, "F");
 
-  // ── Header ────────────────────────────────────────────────────────────────
-  let headerTop = 30;
+  const headTop = 32;
+  let brandX = margin;
   if (q.logoDataUrl) {
     try {
-      doc.addImage(q.logoDataUrl, "PNG", margin, headerTop, 52, 52);
+      doc.addImage(q.logoDataUrl, "PNG", margin, headTop, 54, 54);
+      brandX = margin + 66;
     } catch {
       /* ignore */
     }
   }
-  const brandX = q.logoDataUrl ? margin + 64 : margin;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(...BRAND_RGB);
-  doc.text(q.from.name || BRAND_NAME, brandX, headerTop + 18);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(90, 90, 110);
-  doc.text(q.from.address || BRAND_ADDRESS, brandX, headerTop + 32);
-  doc.text(q.from.phone || BRAND_PHONE, brandX, headerTop + 44);
-  if (q.from.email) doc.text(q.from.email, brandX, headerTop + 56);
+  T(q.from.name || BRAND_NAME, brandX, headTop + 18, {
+    size: 16,
+    bold: true,
+    color: BRAND_RGB,
+  });
+  T(q.from.address || BRAND_ADDRESS, brandX, headTop + 33, { size: 8.5, color: MUTED });
+  T(q.from.phone || BRAND_PHONE, brandX, headTop + 45, { size: 8.5, color: MUTED });
+  if (q.from.email) T(q.from.email, brandX, headTop + 57, { size: 8.5, color: MUTED });
 
-  // Right side: QUOTATION block
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
-  doc.setTextColor(30, 30, 40);
-  doc.text("QUOTATION", pageW - margin, headerTop + 18, { align: "right" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(110, 110, 125);
-  doc.text(`No: ${q.number}`, pageW - margin, headerTop + 34, { align: "right" });
-  doc.text(
-    `Date: ${new Date(q.date).toLocaleDateString("en-GB")}`,
-    pageW - margin,
-    headerTop + 46,
-    { align: "right" },
-  );
-  doc.text(`Valid: ${q.validityDays} days`, pageW - margin, headerTop + 58, {
+  // Right: quotation meta card
+  const cardW = 190;
+  const cardX = pageW - margin - cardW;
+  const cardH = 74;
+  doc.setFillColor(...SOFT);
+  doc.roundedRect(cardX, headTop - 4, cardW, cardH, 6, 6, "F");
+  T("QUOTATION", cardX + cardW - 12, headTop + 16, {
+    size: 15,
+    bold: true,
+    color: BRAND_RGB,
     align: "right",
   });
-
-  doc.setDrawColor(225, 225, 232);
-  doc.line(margin, headerTop + 78, pageW - margin, headerTop + 78);
+  const metaRows: [string, string][] = [
+    ["No", q.number],
+    ["Date", new Date(q.date).toLocaleDateString("en-GB")],
+    ["Valid", `${q.validityDays} days`],
+  ];
+  metaRows.forEach(([k, v], i) => {
+    const yy = headTop + 32 + i * 12.5;
+    T(k, cardX + 12, yy, { size: 8, color: MUTED });
+    T(v, cardX + cardW - 12, yy, { size: 8.5, bold: true, color: INK, align: "right" });
+  });
 
   // ── Bill To ───────────────────────────────────────────────────────────────
-  let y = headerTop + 100;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.setTextColor(...BRAND_RGB);
-  doc.text("BILL TO", margin, y);
-  y += 14;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(20, 20, 30);
-  doc.text(q.client.company || q.client.name || "—", margin, y);
-  y += 14;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(70, 70, 90);
+  let y = headTop + cardH + 22;
+  const billH = 84;
+  doc.setDrawColor(...LINE);
+  doc.setFillColor(252, 252, 255);
+  doc.roundedRect(margin, y, contentW, billH, 6, 6, "FD");
+  T("BILL TO", margin + 14, y + 18, { size: 7.5, bold: true, color: BRAND_RGB });
+  T(q.client.company || q.client.name || "—", margin + 14, y + 36, {
+    size: 12,
+    bold: true,
+    color: INK,
+  });
   const toLines = [
     q.client.name && q.client.company ? `Attn: ${q.client.name}` : "",
     q.client.address,
-    q.client.phone,
-    q.client.email,
+    [q.client.phone, q.client.email].filter(Boolean).join("  ·  "),
   ].filter(Boolean);
-  toLines.forEach((ln) => {
-    doc.text(ln, margin, y);
-    y += 12;
+  toLines.slice(0, 3).forEach((ln, i) => {
+    T(ln, margin + 14, y + 52 + i * 12, { size: 8.5, color: MUTED });
   });
-  y += 12;
+  y += billH + 22;
 
-  // ── Table header ──────────────────────────────────────────────────────────
+  // ── Table ─────────────────────────────────────────────────────────────────
   const colX = {
-    no: margin + 8,
-    desc: margin + 36,
-    qty: pageW - margin - 230,
-    rate: pageW - margin - 130,
-    amt: pageW - margin - 8,
+    no: margin + 12,
+    desc: margin + 34,
+    qty: pageW - margin - 210,
+    rate: pageW - margin - 120,
+    amt: pageW - margin - 12,
   };
-  doc.setFillColor(...BRAND_RGB);
-  doc.rect(margin, y, pageW - margin * 2, 22, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.setTextColor(255, 255, 255);
-  doc.text("#", colX.no, y + 15);
-  doc.text("DESCRIPTION", colX.desc, y + 15);
-  doc.text("QTY", colX.qty, y + 15, { align: "right" });
-  doc.text("RATE", colX.rate, y + 15, { align: "right" });
-  doc.text("AMOUNT", colX.amt, y + 15, { align: "right" });
-  y += 22;
+  const drawTableHead = () => {
+    doc.setFillColor(...BRAND_RGB);
+    doc.roundedRect(margin, y, contentW, 24, 5, 5, "F");
+    doc.setFillColor(...BRAND_RGB);
+    doc.rect(margin, y + 12, contentW, 12, "F");
+    T("#", colX.no, y + 16, { size: 8, bold: true, color: WHITE });
+    T("DESCRIPTION", colX.desc, y + 16, { size: 8, bold: true, color: WHITE });
+    T("QTY", colX.qty, y + 16, { size: 8, bold: true, color: WHITE, align: "right" });
+    T("RATE", colX.rate, y + 16, { size: 8, bold: true, color: WHITE, align: "right" });
+    T("AMOUNT", colX.amt, y + 16, { size: 8, bold: true, color: WHITE, align: "right" });
+    y += 24;
+  };
+  drawTableHead();
 
-  // ── Table rows ────────────────────────────────────────────────────────────
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(30, 30, 40);
   q.lines.forEach((line, idx) => {
-    const descLines = doc.splitTextToSize(
-      line.description || "—",
-      colX.qty - colX.desc - 10,
-    ) as string[];
-    const rowH = Math.max(22, descLines.length * 12 + 10);
-    if (y + rowH > pageH - 200) {
+    const descLines = splitText(doc, line.description || "—", colX.qty - colX.desc - 14, {
+      size: 9,
+    });
+    const rowH = Math.max(24, descLines.length * 12 + 12);
+    if (y + rowH > pageH - 150) {
       doc.addPage();
-      y = 60;
+      y = 56;
+      drawTableHead();
     }
     if (idx % 2 === 1) {
-      doc.setFillColor(248, 248, 252);
-      doc.rect(margin, y, pageW - margin * 2, rowH, "F");
+      doc.setFillColor(249, 249, 253);
+      doc.rect(margin, y, contentW, rowH, "F");
     }
     const amt = line.qty * line.unitPrice;
-    doc.text(`${idx + 1}`, colX.no, y + 14);
-    descLines.forEach((ln, i) => doc.text(ln, colX.desc, y + 14 + i * 12));
-    doc.text(`${line.qty}`, colX.qty, y + 14, { align: "right" });
-    doc.text(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 14, {
+    T(`${idx + 1}`, colX.no, y + 15, { size: 8.5, color: MUTED });
+    descLines.forEach((ln, i) =>
+      T(ln, colX.desc, y + 15 + i * 12, { size: 9, color: INK }),
+    );
+    T(`${line.qty}`, colX.qty, y + 15, { size: 9, color: INK, align: "right" });
+    T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 15, {
+      size: 9,
+      color: INK,
       align: "right",
     });
-    doc.text(stripTk(formatBDT(amt)), colX.amt, y + 14, { align: "right" });
+    T(stripTk(formatBDT(amt)), colX.amt, y + 15, {
+      size: 9,
+      bold: true,
+      color: INK,
+      align: "right",
+    });
     y += rowH;
   });
 
-  doc.setDrawColor(225, 225, 232);
+  doc.setDrawColor(...LINE);
   doc.line(margin, y, pageW - margin, y);
   y += 18;
 
-  // ── Totals ────────────────────────────────────────────────────────────────
+  // ── Totals card ───────────────────────────────────────────────────────────
   const { subtotal, vat, grand } = quotationTotals(q);
-  const totalsX = pageW - margin - 8;
-  const labelX = pageW - margin - 180;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(70, 70, 90);
-  doc.text("Subtotal", labelX, y);
-  doc.text(formatBDT(subtotal), totalsX, y, { align: "right" });
-  y += 16;
-  if (q.vatPct > 0) {
-    doc.text(`VAT (${q.vatPct}%)`, labelX, y);
-    doc.text(formatBDT(vat), totalsX, y, { align: "right" });
-    y += 16;
+  const totW = 230;
+  const totX = pageW - margin - totW;
+  const rows: [string, string][] = [["Subtotal", formatBDT(subtotal)]];
+  if (q.vatPct > 0) rows.push([`VAT (${q.vatPct}%)`, formatBDT(vat)]);
+  const totH = rows.length * 16 + 44;
+  if (y + totH > pageH - 120) {
+    doc.addPage();
+    y = 56;
   }
-  // Grand total band
+  doc.setFillColor(...SOFT);
+  doc.roundedRect(totX, y, totW, totH, 6, 6, "F");
+  let ty = y + 20;
+  rows.forEach(([k, v]) => {
+    T(k, totX + 14, ty, { size: 9, color: MUTED });
+    T(v, totX + totW - 14, ty, { size: 9, color: INK, align: "right" });
+    ty += 16;
+  });
   doc.setFillColor(...BRAND_RGB);
-  doc.rect(labelX - 12, y - 2, pageW - margin - (labelX - 12), 26, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.setTextColor(255, 255, 255);
-  doc.text("GRAND TOTAL", labelX, y + 16);
-  doc.text(formatBDT(grand), totalsX, y + 16, { align: "right" });
-  y += 42;
+  doc.roundedRect(totX, ty - 8, totW, 32, 6, 6, "F");
+  T("GRAND TOTAL", totX + 14, ty + 12, { size: 10, bold: true, color: WHITE });
+  T(formatBDT(grand), totX + totW - 14, ty + 12, {
+    size: 12,
+    bold: true,
+    color: WHITE,
+    align: "right",
+  });
+  const totalsBottom = ty + 32;
 
-  // ── Notes ─────────────────────────────────────────────────────────────────
+  // ── Notes (left of totals when there is room) ─────────────────────────────
+  let leftY = y;
+  const leftW = totX - margin - 20;
   if (q.notes) {
-    if (y > pageH - 140) {
-      doc.addPage();
-      y = 60;
-    }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(...BRAND_RGB);
-    doc.text("NOTES & TERMS", margin, y);
-    y += 14;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(70, 70, 90);
-    const noteLines = doc.splitTextToSize(q.notes, pageW - margin * 2) as string[];
-    noteLines.forEach((ln) => {
-      if (y > pageH - 80) {
-        doc.addPage();
-        y = 60;
-      }
-      doc.text(ln, margin, y);
-      y += 12;
+    T("NOTES", margin, leftY + 10, { size: 7.5, bold: true, color: BRAND_RGB });
+    leftY += 24;
+    splitText(doc, q.notes, leftW, { size: 8.5 }).forEach((ln) => {
+      T(ln, margin, leftY, { size: 8.5, color: MUTED });
+      leftY += 12;
     });
-    y += 8;
   }
 
-  // ── Signature line ────────────────────────────────────────────────────────
-  if (y < pageH - 130) y = pageH - 130;
-  // Authorized signature image sits just above the left rule
-  const sigW = 110;
-  const sigH = sigW * (246 / 498);
-  try {
-    doc.addImage(signatureImg, "PNG", margin + 6, y - sigH - 2, sigW, sigH);
-  } catch {
-    /* ignore */
-  }
-  doc.setDrawColor(180, 180, 195);
-  doc.line(margin, y, margin + 160, y);
-  doc.line(pageW - margin - 160, y, pageW - margin, y);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.setTextColor(60, 60, 75);
-  doc.text(BRAND_NAME, margin, y + 13);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(120, 120, 135);
-  doc.text("Authorized Signature", margin, y + 24);
-  doc.setFontSize(9);
-  doc.text("Client Acceptance", pageW - margin, y + 14, { align: "right" });
+  y = Math.max(totalsBottom, leftY) + 26;
 
+  // ── Terms ─────────────────────────────────────────────────────────────────
+  const terms = (q.terms ?? []).filter((t) => t.enabled && t.text.trim());
+  if (terms.length) {
+    if (y > pageH - 160) {
+      doc.addPage();
+      y = 56;
+    }
+    T("TERMS & CONDITIONS", margin, y, { size: 7.5, bold: true, color: BRAND_RGB });
+    y += 14;
+    terms.forEach((t, i) => {
+      const lines = splitText(doc, t.text.trim(), contentW - 16, { size: 7.5 });
+      if (y + lines.length * 10 > pageH - 110) {
+        doc.addPage();
+        y = 56;
+      }
+      T(`${i + 1}.`, margin, y, { size: 7.5, color: MUTED });
+      lines.forEach((ln, li) => {
+        T(ln, margin + 16, y + li * 10, { size: 7.5, color: MUTED });
+      });
+      y += lines.length * 10 + 5;
+    });
+    y += 6;
+  }
+
+  // ── Signature row ─────────────────────────────────────────────────────────
+  if (y < pageH - 120) y = pageH - 120;
+  if (y > pageH - 70) {
+    doc.addPage();
+    y = pageH - 120;
+  }
+  if (q.showSignature) {
+    const src = q.signatureDataUrl || signatureImg;
+    const sigW = 110;
+    const sigH = sigW * (246 / 498);
+    try {
+      doc.addImage(src, "PNG", margin + 6, y - sigH - 2, sigW, sigH);
+    } catch {
+      /* ignore */
+    }
+  }
+  doc.setDrawColor(185, 185, 200);
+  doc.line(margin, y, margin + 170, y);
+  doc.line(pageW - margin - 170, y, pageW - margin, y);
+  T(q.from.name || BRAND_NAME, margin, y + 13, { size: 9, bold: true, color: [60, 60, 75] });
+  T("Authorized Signature", margin, y + 24, { size: 8, color: MUTED });
+  T("Client Acceptance", pageW - margin, y + 14, { size: 9, color: [60, 60, 75], align: "right" });
 
   // ── Footer ────────────────────────────────────────────────────────────────
   const pageCount = doc.getNumberOfPages();
   for (let p = 1; p <= pageCount; p++) {
     doc.setPage(p);
     doc.setFillColor(...BRAND_RGB);
-    doc.rect(0, pageH - 22, pageW, 22, "F");
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(255, 255, 255);
-    doc.text(
+    doc.rect(0, pageH - 20, pageW, 20, "F");
+    T(
       `Thank you for your business — ${BRAND_NAME} | ${q.from.phone || BRAND_PHONE}`,
       margin,
-      pageH - 8,
+      pageH - 7,
+      { size: 7.5, color: WHITE },
     );
-    doc.text(`Page ${p} / ${pageCount}`, pageW - margin, pageH - 8, {
+    T(`Page ${p} / ${pageCount}`, pageW - margin, pageH - 7, {
+      size: 7.5,
+      color: WHITE,
       align: "right",
     });
   }
 
   return doc;
 }
+
+// silence unused-import lint for textWidth (kept for future layout tweaks)
+void textWidth;
