@@ -30,11 +30,6 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
   lines.push(`Subtotal: ${formatBDT(subtotal)}`);
   if (q.vatPct > 0) lines.push(`VAT ${q.vatPct}%: ${formatBDT(vat)}`);
   lines.push(`*মোট / Total: ${formatBDT(grand)}*`);
-  if (q.notes) {
-    lines.push("--------------------");
-    lines.push("নোটস / Notes:");
-    lines.push(q.notes);
-  }
   lines.push("--------------------");
   lines.push(BRAND_NAME);
   lines.push(q.from.phone || BRAND_PHONE);

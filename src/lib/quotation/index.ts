@@ -130,34 +130,59 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
 
   // ── Letterhead ────────────────────────────────────────────────────────────
   doc.setFillColor(...BRAND_RGB);
-  doc.rect(0, 0, pageW, 5, "F");
+  doc.rect(0, 0, pageW, 6, "F");
 
-  const headTop = 32;
+  const headTop = 34;
+  const cardW = 196;
+  const cardX = pageW - margin - cardW;
+  const cardH = 76;
+
   let brandX = margin;
   if (q.logoDataUrl) {
     try {
-      doc.addImage(q.logoDataUrl, "PNG", margin, headTop, 54, 54);
-      brandX = margin + 66;
+      doc.addImage(q.logoDataUrl, "PNG", margin, headTop, 52, 52);
+      brandX = margin + 64;
     } catch {
       /* ignore */
     }
   }
-  T(q.from.name || BRAND_NAME, brandX, headTop + 18, {
-    size: 16,
+  // Brand block must never reach the meta card.
+  const brandMaxW = cardX - brandX - 24;
+
+  let nameSize = 15;
+  let nameLines = splitText(doc, q.from.name || BRAND_NAME, brandMaxW, {
+    size: nameSize,
     bold: true,
-    color: BRAND_RGB,
   });
-  T(q.from.address || BRAND_ADDRESS, brandX, headTop + 33, { size: 8.5, color: MUTED });
-  T(q.from.phone || BRAND_PHONE, brandX, headTop + 45, { size: 8.5, color: MUTED });
-  if (q.from.email) T(q.from.email, brandX, headTop + 57, { size: 8.5, color: MUTED });
+  while (nameLines.length > 2 && nameSize > 11) {
+    nameSize -= 1;
+    nameLines = splitText(doc, q.from.name || BRAND_NAME, brandMaxW, {
+      size: nameSize,
+      bold: true,
+    });
+  }
+  let by = headTop + 14;
+  nameLines.slice(0, 2).forEach((ln) => {
+    T(ln, brandX, by, { size: nameSize, bold: true, color: BRAND_RGB });
+    by += nameSize + 3;
+  });
+  by += 2;
+  const contactLines: string[] = [];
+  splitText(doc, q.from.address || BRAND_ADDRESS, brandMaxW, { size: 8 }).forEach((l) =>
+    contactLines.push(l),
+  );
+  contactLines.push(
+    [q.from.phone || BRAND_PHONE, q.from.email].filter(Boolean).join("  ·  "),
+  );
+  contactLines.slice(0, 4).forEach((ln) => {
+    T(ln, brandX, by, { size: 8, color: MUTED });
+    by += 11;
+  });
 
   // Right: quotation meta card
-  const cardW = 190;
-  const cardX = pageW - margin - cardW;
-  const cardH = 74;
   doc.setFillColor(...SOFT);
-  doc.roundedRect(cardX, headTop - 4, cardW, cardH, 6, 6, "F");
-  T("QUOTATION", cardX + cardW - 12, headTop + 16, {
+  doc.roundedRect(cardX, headTop - 6, cardW, cardH, 8, 8, "F");
+  T("QUOTATION", cardX + cardW - 14, headTop + 14, {
     size: 15,
     bold: true,
     color: BRAND_RGB,
@@ -170,19 +195,19 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   ];
   metaRows.forEach(([k, v], i) => {
     const yy = headTop + 32 + i * 12.5;
-    T(k, cardX + 12, yy, { size: 8, color: MUTED });
-    T(v, cardX + cardW - 12, yy, { size: 8.5, bold: true, color: INK, align: "right" });
+    T(k, cardX + 14, yy, { size: 8, color: MUTED });
+    T(v, cardX + cardW - 14, yy, { size: 8.5, bold: true, color: INK, align: "right" });
   });
 
   // ── Bill To ───────────────────────────────────────────────────────────────
-  let y = headTop + cardH + 22;
-  const billH = 84;
+  let y = Math.max(by + 12, headTop + cardH + 18);
+  const billH = 86;
   doc.setDrawColor(...LINE);
   doc.setFillColor(252, 252, 255);
-  doc.roundedRect(margin, y, contentW, billH, 6, 6, "FD");
-  T("BILL TO", margin + 14, y + 18, { size: 7.5, bold: true, color: BRAND_RGB });
-  T(q.client.company || q.client.name || "—", margin + 14, y + 36, {
-    size: 12,
+  doc.roundedRect(margin, y, contentW, billH, 8, 8, "FD");
+  T("BILL TO", margin + 16, y + 19, { size: 7.5, bold: true, color: BRAND_RGB });
+  T(q.client.company || q.client.name || "—", margin + 16, y + 38, {
+    size: 12.5,
     bold: true,
     color: INK,
   });
@@ -192,37 +217,39 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     [q.client.phone, q.client.email].filter(Boolean).join("  ·  "),
   ].filter(Boolean);
   toLines.slice(0, 3).forEach((ln, i) => {
-    T(ln, margin + 14, y + 52 + i * 12, { size: 8.5, color: MUTED });
+    T(ln, margin + 16, y + 55 + i * 12, { size: 8.5, color: MUTED });
   });
   y += billH + 22;
 
   // ── Table ─────────────────────────────────────────────────────────────────
+  const padX = 12;
+  const amtRight = pageW - margin - padX;
+  const rateRight = amtRight - 92;
+  const qtyRight = rateRight - 74;
   const colX = {
-    no: margin + 12,
-    desc: margin + 34,
-    qty: pageW - margin - 210,
-    rate: pageW - margin - 120,
-    amt: pageW - margin - 12,
+    no: margin + padX,
+    desc: margin + 32,
+    qty: qtyRight,
+    rate: rateRight,
+    amt: amtRight,
   };
+  const descW = qtyRight - 56 - colX.desc; // hard gap before QTY column
   const drawTableHead = () => {
     doc.setFillColor(...BRAND_RGB);
-    doc.roundedRect(margin, y, contentW, 24, 5, 5, "F");
-    doc.setFillColor(...BRAND_RGB);
-    doc.rect(margin, y + 12, contentW, 12, "F");
-    T("#", colX.no, y + 16, { size: 8, bold: true, color: WHITE });
-    T("DESCRIPTION", colX.desc, y + 16, { size: 8, bold: true, color: WHITE });
-    T("QTY", colX.qty, y + 16, { size: 8, bold: true, color: WHITE, align: "right" });
-    T("RATE", colX.rate, y + 16, { size: 8, bold: true, color: WHITE, align: "right" });
-    T("AMOUNT", colX.amt, y + 16, { size: 8, bold: true, color: WHITE, align: "right" });
-    y += 24;
+    doc.roundedRect(margin, y, contentW, 26, 6, 6, "F");
+    doc.rect(margin, y + 14, contentW, 12, "F");
+    T("#", colX.no, y + 17, { size: 8, bold: true, color: WHITE });
+    T("DESCRIPTION", colX.desc, y + 17, { size: 8, bold: true, color: WHITE });
+    T("QTY", colX.qty, y + 17, { size: 8, bold: true, color: WHITE, align: "right" });
+    T("RATE", colX.rate, y + 17, { size: 8, bold: true, color: WHITE, align: "right" });
+    T("AMOUNT", colX.amt, y + 17, { size: 8, bold: true, color: WHITE, align: "right" });
+    y += 26;
   };
   drawTableHead();
 
   q.lines.forEach((line, idx) => {
-    const descLines = splitText(doc, line.description || "—", colX.qty - colX.desc - 14, {
-      size: 9,
-    });
-    const rowH = Math.max(24, descLines.length * 12 + 12);
+    const descLines = splitText(doc, line.description || "—", descW, { size: 9 });
+    const rowH = Math.max(26, descLines.length * 12 + 14);
     if (y + rowH > pageH - 150) {
       doc.addPage();
       y = 56;
@@ -233,95 +260,91 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
       doc.rect(margin, y, contentW, rowH, "F");
     }
     const amt = line.qty * line.unitPrice;
-    T(`${idx + 1}`, colX.no, y + 15, { size: 8.5, color: MUTED });
+    T(`${idx + 1}`, colX.no, y + 16, { size: 8.5, color: MUTED });
     descLines.forEach((ln, i) =>
-      T(ln, colX.desc, y + 15 + i * 12, { size: 9, color: INK }),
+      T(ln, colX.desc, y + 16 + i * 12, { size: 9, color: INK }),
     );
-    T(`${line.qty}`, colX.qty, y + 15, { size: 9, color: INK, align: "right" });
-    T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 15, {
+    T(`${line.qty}`, colX.qty, y + 16, { size: 9, color: INK, align: "right" });
+    T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 16, {
       size: 9,
       color: INK,
       align: "right",
     });
-    T(stripTk(formatBDT(amt)), colX.amt, y + 15, {
+    T(stripTk(formatBDT(amt)), colX.amt, y + 16, {
       size: 9,
       bold: true,
       color: INK,
       align: "right",
     });
+    doc.setDrawColor(238, 238, 246);
+    doc.line(margin + 6, y + rowH, pageW - margin - 6, y + rowH);
     y += rowH;
   });
 
   doc.setDrawColor(...LINE);
   doc.line(margin, y, pageW - margin, y);
-  y += 18;
+  y += 20;
 
   // ── Totals card ───────────────────────────────────────────────────────────
   const { subtotal, vat, grand } = quotationTotals(q);
-  const totW = 230;
+  const totW = 240;
   const totX = pageW - margin - totW;
   const rows: [string, string][] = [["Subtotal", formatBDT(subtotal)]];
   if (q.vatPct > 0) rows.push([`VAT (${q.vatPct}%)`, formatBDT(vat)]);
-  const totH = rows.length * 16 + 44;
+  const totH = rows.length * 17 + 46;
   if (y + totH > pageH - 120) {
     doc.addPage();
     y = 56;
   }
   doc.setFillColor(...SOFT);
-  doc.roundedRect(totX, y, totW, totH, 6, 6, "F");
-  let ty = y + 20;
+  doc.roundedRect(totX, y, totW, totH, 8, 8, "F");
+  let ty = y + 21;
   rows.forEach(([k, v]) => {
-    T(k, totX + 14, ty, { size: 9, color: MUTED });
-    T(v, totX + totW - 14, ty, { size: 9, color: INK, align: "right" });
-    ty += 16;
+    T(k, totX + 16, ty, { size: 9, color: MUTED });
+    T(v, totX + totW - 16, ty, { size: 9.5, color: INK, align: "right" });
+    ty += 17;
   });
   doc.setFillColor(...BRAND_RGB);
-  doc.roundedRect(totX, ty - 8, totW, 32, 6, 6, "F");
-  T("GRAND TOTAL", totX + 14, ty + 12, { size: 10, bold: true, color: WHITE });
-  T(formatBDT(grand), totX + totW - 14, ty + 12, {
-    size: 12,
+  doc.roundedRect(totX, ty - 8, totW, 34, 8, 8, "F");
+  T("GRAND TOTAL", totX + 16, ty + 13, { size: 10, bold: true, color: WHITE });
+  T(formatBDT(grand), totX + totW - 16, ty + 13, {
+    size: 12.5,
     bold: true,
     color: WHITE,
     align: "right",
   });
-  const totalsBottom = ty + 32;
-
-  // ── Notes (left of totals when there is room) ─────────────────────────────
-  let leftY = y;
-  const leftW = totX - margin - 20;
-  if (q.notes) {
-    T("NOTES", margin, leftY + 10, { size: 7.5, bold: true, color: BRAND_RGB });
-    leftY += 24;
-    splitText(doc, q.notes, leftW, { size: 8.5 }).forEach((ln) => {
-      T(ln, margin, leftY, { size: 8.5, color: MUTED });
-      leftY += 12;
-    });
-  }
-
-  y = Math.max(totalsBottom, leftY) + 26;
+  y = ty + 34 + 26;
 
   // ── Terms ─────────────────────────────────────────────────────────────────
   const terms = (q.terms ?? []).filter((t) => t.enabled && t.text.trim());
   if (terms.length) {
-    if (y > pageH - 160) {
+    const tSize = 9;
+    const lh = 12;
+    const wrapped = terms.map((t) =>
+      splitText(doc, t.text.trim(), contentW - 46, { size: tSize }),
+    );
+    const boxH = wrapped.reduce((s, w) => s + w.length * lh + 7, 0) + 30;
+    if (y + boxH > pageH - 130) {
       doc.addPage();
       y = 56;
     }
-    T("TERMS & CONDITIONS", margin, y, { size: 7.5, bold: true, color: BRAND_RGB });
-    y += 14;
-    terms.forEach((t, i) => {
-      const lines = splitText(doc, t.text.trim(), contentW - 16, { size: 7.5 });
-      if (y + lines.length * 10 > pageH - 110) {
-        doc.addPage();
-        y = 56;
-      }
-      T(`${i + 1}.`, margin, y, { size: 7.5, color: MUTED });
-      lines.forEach((ln, li) => {
-        T(ln, margin + 16, y + li * 10, { size: 7.5, color: MUTED });
-      });
-      y += lines.length * 10 + 5;
+    doc.setFillColor(250, 250, 254);
+    doc.setDrawColor(...LINE);
+    doc.roundedRect(margin, y, contentW, boxH, 8, 8, "FD");
+    T("TERMS & CONDITIONS", margin + 16, y + 18, {
+      size: 8,
+      bold: true,
+      color: BRAND_RGB,
     });
-    y += 6;
+    let tyy = y + 36;
+    wrapped.forEach((lines, i) => {
+      T(`${i + 1}.`, margin + 16, tyy, { size: tSize, bold: true, color: BRAND_RGB });
+      lines.forEach((ln, li) => {
+        T(ln, margin + 34, tyy + li * lh, { size: tSize, color: [80, 80, 96] });
+      });
+      tyy += lines.length * lh + 7;
+    });
+    y += boxH + 26;
   }
 
   // ── Signature row ─────────────────────────────────────────────────────────
@@ -346,6 +369,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   T(q.from.name || BRAND_NAME, margin, y + 13, { size: 9, bold: true, color: [60, 60, 75] });
   T("Authorized Signature", margin, y + 24, { size: 8, color: MUTED });
   T("Client Acceptance", pageW - margin, y + 14, { size: 9, color: [60, 60, 75], align: "right" });
+
 
   // ── Footer ────────────────────────────────────────────────────────────────
   const pageCount = doc.getNumberOfPages();
