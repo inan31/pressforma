@@ -424,9 +424,9 @@ export default function Quotation() {
             </div>
           </Section>
 
-          <Section title={bn ? "নোটস ও শর্তাবলি" : "Notes & Terms"}>
+          <Section title={bn ? "নোটস" : "Notes"}>
             <textarea
-              className={cn(inputCls, "min-h-[100px] resize-y")}
+              className={cn(inputCls, "min-h-[90px] resize-y")}
               value={q.notes}
               onChange={(e) => setQ((p) => ({ ...p, notes: e.target.value }))}
             />
@@ -446,6 +446,38 @@ export default function Quotation() {
               </Field>
             </div>
           </Section>
+
+          <Section title={bn ? "শর্তাবলি (PDF-এ যাবে)" : "Terms & Conditions"}>
+            <TermsEditor
+              terms={q.terms ?? []}
+              onChange={(terms: QuotationTerm[]) => setQ((p) => ({ ...p, terms }))}
+              bn={bn}
+            />
+          </Section>
+
+          <Section title={bn ? "স্বাক্ষর" : "Signature"}>
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!q.showSignature}
+                onChange={(e) =>
+                  setQ((p) => ({ ...p, showSignature: e.target.checked }))
+                }
+                className="h-4 w-4 accent-[hsl(var(--primary))]"
+              />
+              <span className="text-sm">
+                {bn
+                  ? "এই কোটেশনে অথরাইজড সিগনেচার যুক্ত করো"
+                  : "Add authorized signature to this quotation"}
+              </span>
+            </label>
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              {bn
+                ? "চেক না করলে PDF-এ শুধু খালি সিগনেচার লাইন থাকবে।"
+                : "When off, the PDF shows only a blank signature line."}
+            </p>
+          </Section>
+
         </div>
 
         {/* Summary + Actions */}
