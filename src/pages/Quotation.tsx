@@ -21,8 +21,11 @@ import {
   loadQuotation,
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/cost";
+import { loadDefaultTerms, type QuotationTerm } from "@/lib/quotation/terms";
+import TermsEditor from "@/components/quotation/TermsEditor";
 import QuotationActions from "@/components/quotation/QuotationActions";
 import NumField from "@/components/ui/NumField";
+
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
