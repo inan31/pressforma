@@ -164,9 +164,9 @@ export default function Quotation() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     try {
-      const doc = buildQuotationPDF(q);
+      const doc = await buildQuotationPDF(q);
       doc.save(`quotation-${q.number}.pdf`);
       toast.success(bn ? "PDF ডাউনলোড" : "PDF downloaded");
     } catch (e) {
@@ -174,6 +174,7 @@ export default function Quotation() {
       toast.error(bn ? "PDF তৈরি ব্যর্থ" : "PDF generation failed");
     }
   };
+
 
   return (
     <div className={cn("container py-6 md:py-10 max-w-[1200px]", bn && "font-bn")}>
