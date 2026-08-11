@@ -21,8 +21,11 @@ import {
   loadQuotation,
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/cost";
+import { loadDefaultTerms, type QuotationTerm } from "@/lib/quotation/terms";
+import TermsEditor from "@/components/quotation/TermsEditor";
 import QuotationActions from "@/components/quotation/QuotationActions";
 import NumField from "@/components/ui/NumField";
+
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
@@ -41,12 +44,20 @@ const DRAFT_KEY = "pf.quotation.draft";
 function loadDraft(): QuotationData {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) return JSON.parse(raw) as QuotationData;
+    if (raw) {
+      const parsed = JSON.parse(raw) as QuotationData;
+      return {
+        ...parsed,
+        terms: parsed.terms?.length ? parsed.terms : loadDefaultTerms(),
+        showSignature: parsed.showSignature ?? false,
+      };
+    }
   } catch {
     /* ignore */
   }
   return defaultQuotationData();
 }
+
 
 export default function Quotation() {
   const { lang } = useI18n();
@@ -164,9 +175,9 @@ export default function Quotation() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     try {
-      const doc = buildQuotationPDF(q);
+      const doc = await buildQuotationPDF(q);
       doc.save(`quotation-${q.number}.pdf`);
       toast.success(bn ? "PDF ডাউনলোড" : "PDF downloaded");
     } catch (e) {
@@ -174,6 +185,7 @@ export default function Quotation() {
       toast.error(bn ? "PDF তৈরি ব্যর্থ" : "PDF generation failed");
     }
   };
+
 
   return (
     <div className={cn("container py-6 md:py-10 max-w-[1200px]", bn && "font-bn")}>
@@ -412,9 +424,9 @@ export default function Quotation() {
             </div>
           </Section>
 
-          <Section title={bn ? "নোটস ও শর্তাবলি" : "Notes & Terms"}>
+          <Section title={bn ? "নোটস" : "Notes"}>
             <textarea
-              className={cn(inputCls, "min-h-[100px] resize-y")}
+              className={cn(inputCls, "min-h-[90px] resize-y")}
               value={q.notes}
               onChange={(e) => setQ((p) => ({ ...p, notes: e.target.value }))}
             />
@@ -434,6 +446,38 @@ export default function Quotation() {
               </Field>
             </div>
           </Section>
+
+          <Section title={bn ? "শর্তাবলি (PDF-এ যাবে)" : "Terms & Conditions"}>
+            <TermsEditor
+              terms={q.terms ?? []}
+              onChange={(terms: QuotationTerm[]) => setQ((p) => ({ ...p, terms }))}
+              bn={bn}
+            />
+          </Section>
+
+          <Section title={bn ? "স্বাক্ষর" : "Signature"}>
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!q.showSignature}
+                onChange={(e) =>
+                  setQ((p) => ({ ...p, showSignature: e.target.checked }))
+                }
+                className="h-4 w-4 accent-[hsl(var(--primary))]"
+              />
+              <span className="text-sm">
+                {bn
+                  ? "এই কোটেশনে অথরাইজড সিগনেচার যুক্ত করো"
+                  : "Add authorized signature to this quotation"}
+              </span>
+            </label>
+            <p className="mt-1.5 text-[11px] text-muted-foreground">
+              {bn
+                ? "চেক না করলে PDF-এ শুধু খালি সিগনেচার লাইন থাকবে।"
+                : "When off, the PDF shows only a blank signature line."}
+            </p>
+          </Section>
+
         </div>
 
         {/* Summary + Actions */}
