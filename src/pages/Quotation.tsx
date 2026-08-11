@@ -424,28 +424,20 @@ export default function Quotation() {
             </div>
           </Section>
 
-          <Section title={bn ? "নোটস" : "Notes"}>
-            <textarea
-              className={cn(inputCls, "min-h-[90px] resize-y")}
-              value={q.notes}
-              onChange={(e) => setQ((p) => ({ ...p, notes: e.target.value }))}
-            />
-            <div className="mt-2">
-              <Field label={`VAT: ${q.vatPct}%`}>
-                <input
-                  type="range"
-                  min={0}
-                  max={20}
-                  step={0.5}
-                  value={q.vatPct}
-                  onChange={(e) =>
-                    setQ((p) => ({ ...p, vatPct: +e.target.value }))
-                  }
-                  className="w-full"
-                />
-              </Field>
-            </div>
+          <Section title={bn ? "ভ্যাট" : "VAT"}>
+            <Field label={`VAT: ${q.vatPct}%`}>
+              <input
+                type="range"
+                min={0}
+                max={20}
+                step={0.5}
+                value={q.vatPct}
+                onChange={(e) => setQ((p) => ({ ...p, vatPct: +e.target.value }))}
+                className="w-full"
+              />
+            </Field>
           </Section>
+
 
           <Section title={bn ? "শর্তাবলি (PDF-এ যাবে)" : "Terms & Conditions"}>
             <TermsEditor
