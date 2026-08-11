@@ -41,12 +41,20 @@ const DRAFT_KEY = "pf.quotation.draft";
 function loadDraft(): QuotationData {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) return JSON.parse(raw) as QuotationData;
+    if (raw) {
+      const parsed = JSON.parse(raw) as QuotationData;
+      return {
+        ...parsed,
+        terms: parsed.terms?.length ? parsed.terms : loadDefaultTerms(),
+        showSignature: parsed.showSignature ?? false,
+      };
+    }
   } catch {
     /* ignore */
   }
   return defaultQuotationData();
 }
+
 
 export default function Quotation() {
   const { lang } = useI18n();
