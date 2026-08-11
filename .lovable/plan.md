@@ -1,80 +1,52 @@
-## 🔧 Fix + New Feature: Machine Sizes + Back-to-Back (Work & Turn) Printing
+# Quotation v2 — Bangla font, optional signature, editable terms, new design
 
-ভাই, দুইটা কাজ একসাথে:
+## 1. Bangla text in PDF (root fix)
+Right now the PDF uses jsPDF's built-in Helvetica, which has no Bengali glyphs — so any Bangla text comes out broken/blank. Fix: embed a real Bengali font (Noto Sans Bengali, Regular + Bold) into the PDF generator.
 
-### A. Machine size ভুল আছে — ঠিক করব
-এখন defaults এ আছে:
-- GTO: 14×20 ❌  → হবে **14×18** ✅
-- Short Demai: 15×21 ❌ → **পুরো বাদ** (Demai 18×23 আর Short Demai 14×22 আলাদা, but user বলসে Short Demai দরকার নাই; ৪ মেশিনের 4th slot এ পরে অন্য কিছু বসানো যাবে)
-- Demai: 18×23 ✅ (ঠিক আছে)
-- Double Demai: 23×36 ✅ (ঠিক আছে)
+- Font files are bundled as project assets and registered with jsPDF at PDF build time.
+- Every text call switches to the Bengali font when the string contains Bangla characters, otherwise stays on the clean Latin font — so English stays crisp and Bangla renders correctly.
+- Applies to: client name/address, line descriptions, notes/terms, footer.
+- The on-screen page already renders Bangla fine (browser font), no change needed there.
 
-**Type fix:** `MachineId` থেকে `"short-demai"` বাদ যাবে। 4-tuple constraint relax করে variable-length array করব (২–৬ মেশিন allow), অথবা 4th slot এ একটা "extra" placeholder রাখব (rename to e.g. `"sra3"` or just leave empty 3-machine setup). **3 machines (GTO + Demai + Double Demai)** দিয়েই যাব — clean.
+## 2. Signature — opt in, not automatic
+- New toggle in the Quotation sidebar: "Add signature" (off by default).
+- When ON, the pre-saved signature image is placed above the "Authorized Signature" line in the PDF.
+- When OFF, only the blank signature line prints — nothing else shifts.
+- The toggle is saved with the quotation draft and with saved quotations, so reopening keeps the choice.
+- Optional: also allow uploading a different signature image (same pattern as the logo upload) — kept simple, one image slot.
 
-Migration: পুরোনো settings এ saved Short Demai থাকলে drop করে দেব, GTO max size auto-correct 14×18 এ চলে যাবে।
+## 3. Terms & conditions — preset list, fully editable
+A new "Terms" section with checkbox items. Three defaults ship pre-written (bilingual, printed small in the PDF):
 
-### B. Back-to-Back (Work & Turn) — নতুন full feature
+1. কাজ কনফার্ম করার সময় অবশ্যই ৫০% অগ্রিম প্রদান করতে হবে। বাকি টাকা ডেলিভারির সময় পরিশোধ করতে হবে। (50% advance payment must be given when confirming the order. The remaining amount is payable at delivery.)
+2. স্ক্রিনের কালার ও প্রিন্টের কালারের মধ্যে সামান্য ১৯–২০ পার্থক্য হতে পারে বা নাও পারে। (There may or may not be a slight difference between screen color and printed color.)
+3. প্রিন্টের আগে বানান, লেখা ও ডিজাইন চেক করার দায়িত্ব সম্পূর্ণভাবে কাস্টমারের। (The customer is fully responsible for checking spelling, text and design before printing.)
 
-**New page:** `/back-to-back` (route + Layout nav entry)
-**Page name (Bn):** "ব্যাক টু ব্যাক প্রিন্ট (ওয়ার্ক অ্যান্ড টার্ন)"
+Behaviour:
+- Each term has a checkbox (include/exclude in this quotation) and is editable inline.
+- "Add term" button for new custom lines; delete button per line.
+- Edits persist as your defaults for future quotations, with a "Reset to default terms" button.
+- In the PDF they print as a compact numbered list in small type under the totals.
 
-#### Logic module: `src/lib/b2b/workAndTurn.ts`
-Pure functions:
-- `pagesPerSideWT(machine, pieceW, pieceH)` — কয়টা piece একপাশে fit (best orientation)
-- `finishedPerSheetWT(...)` — Work & Turn হলে total piece per sheet = `pagesPerSide / 2` (অর্ধেক sheet = front, অর্ধেক = back, কেটে দিলে full piece পাওয়া যায়)। Work & Tumble এও same কিন্তু turn axis ভিন্ন।
-- `calcB2BJob({ pieceW, pieceH, qty, machine, paperPricePerSheet, mode })`
-  - `mode`: `"normal"` (2 plates F+B), `"work-and-turn"` (1 plate, same sheet flipped), `"work-and-tumble"` (1 plate, tumbled), `"sheetwise"` = normal
-  - Returns: `{ platesNeeded, printPasses, sheetsRequired, finishedPerSheet, paperCost, plateCost, impressionCost, perPiece, savingsVsNormal }`
-- `recommendMachineForB2B(machines, pieceW, pieceH, qty)` — smallest machine যেটাতে break-even বেশি লাভ (small qty → GTO, big → Double Demai)
+## 4. Design overhaul (page + PDF)
+PDF:
+- Cleaner letterhead: logo left, brand block, and a tinted "QUOTATION" card on the right with number / date / validity in a small key-value grid.
+- Bill-To in a soft rounded panel next to a "Quotation summary" panel.
+- Table: lighter header bar, zebra rows, aligned numeric columns, rounded outer border.
+- Totals card on the right with a strong Grand Total band.
+- Terms in small type in two-column-safe wrapping, then the signature row.
+- Slimmer footer strip with brand + page numbers.
 
-#### Plate / impression math
-- **Normal Sheetwise:** plates = 2×colors, impressions = qty × 2 (F+B passes), finishedPerSheet = pagesPerSide
-- **Work & Turn:** plates = 1×colors, impressions = qty × 2 (sheet flipped, same plate, 2 pass), finishedPerSheet = pagesPerSide / 2 (sheet টা কেটে দুই ভাগ করে দুই খণ্ড থেকে finished piece)
-  - কিন্তু practical: same sheet একবার print, ঘুরিয়ে আবার print → 1 sheet = 1 finished piece set; user spec অনুযায়ী **GTO 11.5×18 → Half-A4 4 finished per sheet, Demy 18×23 → 8 finished per sheet** — মানে actual finishedPerSheet = pagesPerSide (sheet টাই finished count দেয়, plate বাঁচে)। আমি দুইটা formula support করব এবং UI তে "Gang Mode" toggle দেব (4-up / 8-up vs half-half)
-- Press 1000-sheet minimum rule এখানেও apply (pressLogic থেকে import)
+Page UI:
+- Sticky summary card refresh, section cards with clearer headers, better spacing on mobile.
+- Company logo: send me the file (or upload it in the Press section) and it becomes the default letterhead logo instead of an upload each time.
 
-#### UI sections (single page)
-1. **Input card:** Piece size (W×H), Quantity, Colors per side, Paper select, Mode toggle (Normal / Work & Turn / Work & Tumble), Gang mode (Full-up / Half-half)
-2. **Machine recommendation strip:** ৩ মেশিনের comparison — each shows: pieces/sheet, sheets needed, plates, total cost, per-piece — winner highlighted with "✓ সবচেয়ে সস্তা" badge
-3. **Savings card:** "Normal এ ৳X, Work & Turn এ ৳Y → সাশ্রয় ৳Z (plate ১টি কম + setup time কম)"
-4. **Mirror operations panel** (visual reference, not interactive cutter — just educative diagram + checkboxes):
-   - Horizontal Mirror ↔
-   - Vertical Mirror ↕
-   - 180° Rotate ⟳
-   - Work & Turn (flip along long edge)
-   - Work & Tumble (flip along short edge)
-   - SVG showing how artwork lays on plate before/after turn
-5. **Step-by-step breakdown** (mirror Forma panel pattern): Pieces per side → Total sheets → Plates saved → Billed impressions → Costs → Per-piece
-6. **Quantity comparison table** (200/500/1000/2000/5000) — per-piece price at each qty (same pattern as FormaCostPanel)
+## Technical notes
+- `src/lib/quotation/index.ts`: add font registration helper, Bangla-aware `text()` wrapper, `showSignature: boolean` and `terms: {id,text,enabled}[]` on `QuotationData`, redesigned layout code.
+- New `src/lib/quotation/fonts.ts` for the base64 Bengali font + jsPDF VFS registration (lazy, so it doesn't slow initial load).
+- New `src/components/quotation/TermsEditor.tsx` for the checkbox/edit list; defaults stored in localStorage.
+- `src/pages/Quotation.tsx`: signature toggle, terms section, restyled layout.
+- Backward compatible: older saved quotations without `terms`/`showSignature` fall back to defaults (signature off).
 
-#### Files to create/edit
-**Create:**
-- `src/lib/b2b/workAndTurn.ts` — core logic + types
-- `src/lib/b2b/__tests__/workAndTurn.test.ts` — leaflet GTO + Demy scenarios from user's spec
-- `src/pages/BackToBack.tsx` — full page
-- `src/components/b2b/B2BInputs.tsx`
-- `src/components/b2b/MachineComparison.tsx`
-- `src/components/b2b/MirrorDiagram.tsx` — SVG showing W&T sheet flip
-- `src/components/b2b/SavingsCard.tsx`
-
-**Edit:**
-- `src/lib/settings/v2/types.ts` — `MachineId` remove `"short-demai"`, change `machines: Machine[]` (length ≥ 2)
-- `src/lib/settings/v2/defaults.ts` — 3 machines only (GTO 14×18, Demai 18×23, Double Demai 23×36)
-- `src/lib/settings/v2/migrate.ts` — drop saved short-demai, fix GTO size
-- `src/lib/settings/v2/store.ts` — handle variable length
-- `src/components/settings/MachineTab.tsx` — allow add/remove
-- `src/components/forma/FormaCostPanel.tsx` — remove Short Demai row (already iterates settings.machines, so will auto-update)
-- `src/lib/forma/pressLogic.ts` — `pickBestMachine` thresholds updated for 3 machines
-- `src/App.tsx` — add `/back-to-back` route
-- `src/components/layout/Layout.tsx` — add nav link "ব্যাক টু ব্যাক"
-
-#### Phases
-- **Phase 1:** Machine sizes fix + Short Demai removal + migration (small, low risk) — verify Forma page comparison shows correct sizes
-- **Phase 2:** `b2b/workAndTurn.ts` logic + tests (pure, testable)
-- **Phase 3:** `/back-to-back` page UI (inputs + machine comparison + savings + step breakdown)
-- **Phase 4:** Mirror diagram SVG + W&T/Tumble visual + Gang mode toggle
-- **Phase 5:** Nav integration + qty comparison + polish
-
-Manual-add (custom items) is **untouched** — পরে আলোচনা।
-
-Approve করলে শুরু করব।
+## Need from you
+Send the company logo file and I'll wire it in as the fixed letterhead logo.
