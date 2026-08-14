@@ -167,16 +167,19 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     by += nameSize + 3;
   });
   by += 2;
-  const contactLines: string[] = [];
-  splitText(doc, q.from.address || BRAND_ADDRESS, brandMaxW, { size: 8 }).forEach((l) =>
-    contactLines.push(l),
-  );
-  contactLines.push(
-    [q.from.phone || BRAND_PHONE, q.from.email].filter(Boolean).join("  ·  "),
-  );
-  contactLines.slice(0, 4).forEach((ln) => {
-    T(ln, brandX, by, { size: 8, color: MUTED });
-    by += 11;
+  const fromRows: [string, string][] = [
+    ["Address", q.from.address || BRAND_ADDRESS],
+    ["Phone", q.from.phone || BRAND_PHONE],
+  ];
+  if (q.from.email) fromRows.push(["Email", q.from.email]);
+  const fromLabelW = 42;
+  fromRows.forEach(([k, v]) => {
+    const vLines = splitText(doc, v, brandMaxW - fromLabelW, { size: 8 });
+    T(`${k}:`, brandX, by, { size: 7.5, color: MUTED });
+    vLines.slice(0, 2).forEach((ln, i) => {
+      T(ln, brandX + fromLabelW, by + i * 10, { size: 8, color: [70, 70, 88] });
+    });
+    by += Math.min(vLines.length, 2) * 10 + 2;
   });
 
   // Right: quotation meta card
@@ -188,38 +191,59 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     color: BRAND_RGB,
     align: "right",
   });
+  const issued = new Date(q.date);
+  const expiry = new Date(issued.getTime());
+  expiry.setDate(expiry.getDate() + Math.max(0, q.validityDays || 0));
+  const fmt = (d: Date) =>
+    isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-GB");
   const metaRows: [string, string][] = [
-    ["No", q.number],
-    ["Date", new Date(q.date).toLocaleDateString("en-GB")],
-    ["Valid", `${q.validityDays} days`],
+    ["Quotation No", q.number],
+    ["Date", fmt(issued)],
+    ["Valid Until", `${fmt(expiry)} (${q.validityDays}d)`],
   ];
   metaRows.forEach(([k, v], i) => {
     const yy = headTop + 32 + i * 12.5;
-    T(k, cardX + 14, yy, { size: 8, color: MUTED });
+    T(k, cardX + 14, yy, { size: 7.5, color: MUTED });
     T(v, cardX + cardW - 14, yy, { size: 8.5, bold: true, color: INK, align: "right" });
   });
 
   // ── Bill To ───────────────────────────────────────────────────────────────
   let y = Math.max(by + 12, headTop + cardH + 18);
-  const billH = 86;
+
+  const labelW = 62;
+  const valueX = margin + 16 + labelW;
+  const valueW = contentW - 32 - labelW;
+  const billRows: [string, string][] = [];
+  const companyName = q.client.company || q.client.name;
+  billRows.push(["Company", companyName || "—"]);
+  if (q.client.name && q.client.company) billRows.push(["Name", q.client.name]);
+  if (q.client.address) billRows.push(["Address", q.client.address]);
+  if (q.client.phone) billRows.push(["Phone", q.client.phone]);
+  if (q.client.email) billRows.push(["Email", q.client.email]);
+
+  const billWrapped = billRows.map(([k, v]) => ({
+    k,
+    lines: splitText(doc, v, valueW, { size: 9 }).slice(0, 2),
+  }));
+  const billH = 30 + billWrapped.reduce((s, r) => s + r.lines.length * 12 + 3, 0) + 8;
   doc.setDrawColor(...LINE);
   doc.setFillColor(252, 252, 255);
   doc.roundedRect(margin, y, contentW, billH, 8, 8, "FD");
-  T("BILL TO", margin + 16, y + 19, { size: 7.5, bold: true, color: BRAND_RGB });
-  T(q.client.company || q.client.name || "—", margin + 16, y + 38, {
-    size: 12.5,
-    bold: true,
-    color: INK,
-  });
-  const toLines = [
-    q.client.name && q.client.company ? `Attn: ${q.client.name}` : "",
-    q.client.address,
-    [q.client.phone, q.client.email].filter(Boolean).join("  ·  "),
-  ].filter(Boolean);
-  toLines.slice(0, 3).forEach((ln, i) => {
-    T(ln, margin + 16, y + 55 + i * 12, { size: 8.5, color: MUTED });
+  T("BILL TO", margin + 16, y + 18, { size: 7.5, bold: true, color: BRAND_RGB });
+  let byy = y + 36;
+  billWrapped.forEach(({ k, lines }) => {
+    T(`${k}:`, margin + 16, byy, { size: 8, color: MUTED });
+    lines.forEach((ln, i) => {
+      T(ln, valueX, byy + i * 12, {
+        size: 9,
+        bold: k === "Company",
+        color: INK,
+      });
+    });
+    byy += lines.length * 12 + 3;
   });
   y += billH + 22;
+
 
   // ── Table ─────────────────────────────────────────────────────────────────
   const padX = 12;
