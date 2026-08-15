@@ -522,6 +522,15 @@ export default function Quotation() {
           />
         </div>
       </div>
+
+      <AiAssistDialog
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        bn={bn}
+        onApply={(patch) =>
+          setQ((p) => ({ ...p, client: { ...p.client, ...patch } }))
+        }
+      />
     </div>
   );
 }
