@@ -1,7 +1,7 @@
 // Stage 5 — branded Quotation page with /job bridge + WhatsApp + save.
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FileText, RefreshCw, Plus, Trash2, Upload, Save } from "lucide-react";
+import { FileText, RefreshCw, Plus, Trash2, Upload, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ import { formatBDT } from "@/lib/cost";
 import { loadDefaultTerms, type QuotationTerm } from "@/lib/quotation/terms";
 import TermsEditor from "@/components/quotation/TermsEditor";
 import QuotationActions from "@/components/quotation/QuotationActions";
+import AiAssistDialog from "@/components/quotation/AiAssistDialog";
 import NumField from "@/components/ui/NumField";
 
 
@@ -65,6 +66,7 @@ export default function Quotation() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [q, setQ] = useState<QuotationData>(() => loadDraft());
 
   // ── Bridge from /job ─────────────────────────────────────────────────────
@@ -316,7 +318,17 @@ export default function Quotation() {
           </Section>
 
           {/* Client */}
-          <Section title={bn ? "ক্লায়েন্ট (To)" : "Client (To)"}>
+          <Section
+            title={bn ? "ক্লায়েন্ট (To)" : "Client (To)"}
+            action={
+              <button
+                onClick={() => setAiOpen(true)}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
+              >
+                <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
+              </button>
+            }
+          >
             <div className="grid grid-cols-2 gap-2">
               <Field label={bn ? "নাম" : "Contact Name"}>
                 <input
