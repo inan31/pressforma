@@ -379,13 +379,22 @@ export default function Quotation() {
           <Section
             title={bn ? "লাইন আইটেম" : "Line Items"}
             action={
-              <button
-                onClick={addLine}
-                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
-              >
-                <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setAiLinesOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/30 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/10 transition"
+                >
+                  <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
+                </button>
+                <button
+                  onClick={addLine}
+                  className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
+                >
+                  <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
+                </button>
+              </div>
             }
+
           >
             <div className="space-y-2">
               {q.lines.map((line, idx) => {
