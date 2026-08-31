@@ -131,15 +131,28 @@ Deno.serve(async (req) => {
       .map((it) => {
         const o = (it ?? {}) as Record<string, unknown>;
         const description = typeof o.description === "string" ? o.description.trim() : "";
-        const qty = Number(o.qty);
-        const unitPrice = Number(o.unitPrice);
-        return {
-          description,
-          qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
-          unitPrice: Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : 0,
-        };
+        const rawQty = Number(o.qty);
+        const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
+        const rawRate = Number(o.unitPrice);
+        let unitPrice = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 0;
+        const total = Number(o.lineTotal);
+
+        // Trust the money amount: derive the per-piece rate from it so the
+        // line total always matches what the customer was quoted.
+        if (Number.isFinite(total) && total > 0) {
+          const derived = total / qty;
+          // Only override when the model's rate disagrees meaningfully
+          // (e.g. it put the lot price in unitPrice).
+          if (!unitPrice || Math.abs(unitPrice * qty - total) > 0.5) {
+            unitPrice = derived;
+          }
+        }
+        unitPrice = Math.round(unitPrice * 10000) / 10000;
+
+        return { description, qty, unitPrice };
       })
       .filter((i) => i.description)
+
       .slice(0, 25);
 
     return json({ items });
