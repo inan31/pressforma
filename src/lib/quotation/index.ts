@@ -324,7 +324,10 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const totX = pageW - margin - totW;
   const rows: [string, string][] = [["Subtotal", formatBDT(subtotal)]];
   if (q.vatPct > 0) rows.push([`VAT (${q.vatPct}%)`, formatBDT(vat)]);
-  const totH = rows.length * 17 + 46;
+  const paid = q.paidEnabled ? Math.max(0, q.paidAmount || 0) : 0;
+  const due = Math.max(0, grand - paid);
+  const payRows = (q.paidEnabled ? 1 : 0) + (q.dueEnabled ? 1 : 0);
+  const totH = rows.length * 17 + 46 + payRows * 17;
   if (y + totH > pageH - 120) {
     doc.addPage();
     y = 56;
@@ -346,7 +349,30 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     color: WHITE,
     align: "right",
   });
-  y = ty + 34 + 26;
+  ty += 34;
+  if (q.paidEnabled) {
+    ty += 9;
+    T("Paid (অগ্রিম)", totX + 16, ty, { size: 9, bold: true, color: [22, 130, 70] });
+    T(`− ${formatBDT(paid)}`, totX + totW - 16, ty, {
+      size: 9.5,
+      bold: true,
+      color: [22, 130, 70],
+      align: "right",
+    });
+    ty += 8;
+  }
+  if (q.dueEnabled) {
+    ty += 9;
+    T("Due (বাকি)", totX + 16, ty, { size: 9.5, bold: true, color: [190, 40, 40] });
+    T(formatBDT(due), totX + totW - 16, ty, {
+      size: 10.5,
+      bold: true,
+      color: [190, 40, 40],
+      align: "right",
+    });
+    ty += 8;
+  }
+  y = ty + 26;
 
   // ── Terms ─────────────────────────────────────────────────────────────────
   const terms = (q.terms ?? []).filter((t) => t.enabled && t.text.trim());
