@@ -5,15 +5,22 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 type Body = { images?: string[]; text?: string };
 
 const SYSTEM = `You extract order line items for a printing-press quotation form.
-Return a list of items; each item has: description, qty, unitPrice.
+Return a list of items; each item has: description, qty, unitPrice, lineTotal.
 Rules:
 - Keep the original language exactly as written (Bangla stays Bangla, English stays English). Never translate.
 - Convert Bangla digits to English digits. Numbers must be plain (no commas, no currency symbols).
-- description = the product/job name with any spec mentioned (paper, size, colour) on one line.
+- description = the product/job name with any spec mentioned (paper, size, colour, lamination) on one line.
 - qty = number of pieces ordered. If not stated, use 1.
-- unitPrice = price per single piece in BDT. If only a total is given, divide by qty. If no price is given, use 0.
+- PRICE INTERPRETATION is critical:
+  * "1000 pcs 350 taka", "1000 = 350/-", "350 taka te 1000 piece", "১০০০ পিস ৩৫০ টাকা" → 350 is the TOTAL price of the whole lot. Then lineTotal = 350 and unitPrice = 350 / 1000 = 0.35.
+  * "per piece 3 taka", "rate 3", "@3", "প্রতি পিস ৩ টাকা", "৩ টাকা করে" → 3 is the UNIT rate. Then unitPrice = 3 and lineTotal = qty * 3.
+  * If it is ambiguous and the stated price is clearly smaller than what qty pieces would cost (e.g. 1000 pcs for 350), treat it as the TOTAL and divide.
+- unitPrice may be a decimal (e.g. 0.35). Never round it to a whole number.
+- lineTotal must always equal the money amount the customer will pay for that item.
+- If no price is given at all, use 0 for both unitPrice and lineTotal.
 - Never invent products or prices that are not in the input.
 Respond with a compact JSON object only.`;
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
