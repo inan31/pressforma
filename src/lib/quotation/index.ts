@@ -320,59 +320,82 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
 
   // ── Totals card ───────────────────────────────────────────────────────────
   const { subtotal, vat, grand } = quotationTotals(q);
-  const totW = 240;
+  const totW = 264;
   const totX = pageW - margin - totW;
   const rows: [string, string][] = [["Subtotal", formatBDT(subtotal)]];
   if (q.vatPct > 0) rows.push([`VAT (${q.vatPct}%)`, formatBDT(vat)]);
   const paid = q.paidEnabled ? Math.max(0, q.paidAmount || 0) : 0;
   const due = Math.max(0, grand - paid);
   const payRows = (q.paidEnabled ? 1 : 0) + (q.dueEnabled ? 1 : 0);
-  const totH = rows.length * 17 + 46 + payRows * 17;
+  const PAD = 16;
+  const ROW_H = 18;
+  const GRAND_H = 36;
+  const PAY_H = 22;
+  const totH =
+    12 + rows.length * ROW_H + GRAND_H + (payRows ? 8 + payRows * PAY_H : 0) + 12;
   if (y + totH > pageH - 120) {
     doc.addPage();
     y = 56;
   }
   doc.setFillColor(...SOFT);
   doc.roundedRect(totX, y, totW, totH, 8, 8, "F");
-  let ty = y + 21;
+
+  let ty = y + 12;
   rows.forEach(([k, v]) => {
-    T(k, totX + 16, ty, { size: 9, color: MUTED });
-    T(v, totX + totW - 16, ty, { size: 9.5, color: INK, align: "right" });
-    ty += 17;
+    T(k, totX + PAD, ty + 12, { size: 9, color: MUTED });
+    T(v, totX + totW - PAD, ty + 12, { size: 9.5, color: INK, align: "right" });
+    ty += ROW_H;
   });
+
+  // Grand total band
   doc.setFillColor(...BRAND_RGB);
-  doc.roundedRect(totX, ty - 8, totW, 34, 8, 8, "F");
-  T("GRAND TOTAL", totX + 16, ty + 13, { size: 10, bold: true, color: WHITE });
-  T(formatBDT(grand), totX + totW - 16, ty + 13, {
-    size: 12.5,
+  doc.roundedRect(totX + 6, ty, totW - 12, GRAND_H, 7, 7, "F");
+  T("GRAND TOTAL", totX + PAD, ty + GRAND_H / 2 + 4, {
+    size: 9.5,
+    bold: true,
+    color: WHITE,
+  });
+  T(formatBDT(grand), totX + totW - PAD, ty + GRAND_H / 2 + 4, {
+    size: 12,
     bold: true,
     color: WHITE,
     align: "right",
   });
-  ty += 34;
-  if (q.paidEnabled) {
-    ty += 9;
-    T("Paid (অগ্রিম)", totX + 16, ty, { size: 9, bold: true, color: [22, 130, 70] });
-    T(`− ${formatBDT(paid)}`, totX + totW - 16, ty, {
-      size: 9.5,
-      bold: true,
-      color: [22, 130, 70],
-      align: "right",
-    });
+  ty += GRAND_H;
+
+  if (payRows) {
     ty += 8;
+    if (q.paidEnabled) {
+      doc.setFillColor(232, 246, 237);
+      doc.roundedRect(totX + 6, ty, totW - 12, PAY_H - 4, 5, 5, "F");
+      T("Paid (Advance)", totX + PAD, ty + 12, {
+        size: 8.8,
+        bold: true,
+        color: [21, 115, 62],
+      });
+      T(formatBDT(paid), totX + totW - PAD, ty + 12, {
+        size: 9.5,
+        bold: true,
+        color: [21, 115, 62],
+        align: "right",
+      });
+      ty += PAY_H;
+    }
+    if (q.dueEnabled) {
+      doc.setFillColor(253, 236, 236);
+      doc.roundedRect(totX + 6, ty, totW - 12, PAY_H - 4, 5, 5, "F");
+      T("Due", totX + PAD, ty + 12, { size: 8.8, bold: true, color: [178, 38, 38] });
+      T(formatBDT(due), totX + totW - PAD, ty + 12, {
+        size: 9.5,
+        bold: true,
+        color: [178, 38, 38],
+        align: "right",
+      });
+      ty += PAY_H;
+    }
   }
-  if (q.dueEnabled) {
-    ty += 9;
-    T("Due (বাকি)", totX + 16, ty, { size: 9.5, bold: true, color: [190, 40, 40] });
-    T(formatBDT(due), totX + totW - 16, ty, {
-      size: 10.5,
-      bold: true,
-      color: [190, 40, 40],
-      align: "right",
-    });
-    ty += 8;
-  }
-  y = ty + 26;
+  y = y + totH + 26;
+
 
   // ── Terms ─────────────────────────────────────────────────────────────────
   const terms = (q.terms ?? []).filter((t) => t.enabled && t.text.trim());
