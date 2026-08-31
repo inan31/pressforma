@@ -5,15 +5,22 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 type Body = { images?: string[]; text?: string };
 
 const SYSTEM = `You extract order line items for a printing-press quotation form.
-Return a list of items; each item has: description, qty, unitPrice.
+Return a list of items; each item has: description, qty, unitPrice, lineTotal.
 Rules:
 - Keep the original language exactly as written (Bangla stays Bangla, English stays English). Never translate.
 - Convert Bangla digits to English digits. Numbers must be plain (no commas, no currency symbols).
-- description = the product/job name with any spec mentioned (paper, size, colour) on one line.
+- description = the product/job name with any spec mentioned (paper, size, colour, lamination) on one line.
 - qty = number of pieces ordered. If not stated, use 1.
-- unitPrice = price per single piece in BDT. If only a total is given, divide by qty. If no price is given, use 0.
+- PRICE INTERPRETATION is critical:
+  * "1000 pcs 350 taka", "1000 = 350/-", "350 taka te 1000 piece", "১০০০ পিস ৩৫০ টাকা" → 350 is the TOTAL price of the whole lot. Then lineTotal = 350 and unitPrice = 350 / 1000 = 0.35.
+  * "per piece 3 taka", "rate 3", "@3", "প্রতি পিস ৩ টাকা", "৩ টাকা করে" → 3 is the UNIT rate. Then unitPrice = 3 and lineTotal = qty * 3.
+  * If it is ambiguous and the stated price is clearly smaller than what qty pieces would cost (e.g. 1000 pcs for 350), treat it as the TOTAL and divide.
+- unitPrice may be a decimal (e.g. 0.35). Never round it to a whole number.
+- lineTotal must always equal the money amount the customer will pay for that item.
+- If no price is given at all, use 0 for both unitPrice and lineTotal.
 - Never invent products or prices that are not in the input.
 Respond with a compact JSON object only.`;
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -77,8 +84,10 @@ Deno.serve(async (req) => {
                       description: { type: "string" },
                       qty: { type: "number" },
                       unitPrice: { type: "number" },
+                      lineTotal: { type: "number" },
                     },
-                    required: ["description", "qty", "unitPrice"],
+                    required: ["description", "qty", "unitPrice", "lineTotal"],
+
                   },
                 },
               },
@@ -122,15 +131,28 @@ Deno.serve(async (req) => {
       .map((it) => {
         const o = (it ?? {}) as Record<string, unknown>;
         const description = typeof o.description === "string" ? o.description.trim() : "";
-        const qty = Number(o.qty);
-        const unitPrice = Number(o.unitPrice);
-        return {
-          description,
-          qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
-          unitPrice: Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : 0,
-        };
+        const rawQty = Number(o.qty);
+        const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
+        const rawRate = Number(o.unitPrice);
+        let unitPrice = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 0;
+        const total = Number(o.lineTotal);
+
+        // Trust the money amount: derive the per-piece rate from it so the
+        // line total always matches what the customer was quoted.
+        if (Number.isFinite(total) && total > 0) {
+          const derived = total / qty;
+          // Only override when the model's rate disagrees meaningfully
+          // (e.g. it put the lot price in unitPrice).
+          if (!unitPrice || Math.abs(unitPrice * qty - total) > 0.5) {
+            unitPrice = derived;
+          }
+        }
+        unitPrice = Math.round(unitPrice * 10000) / 10000;
+
+        return { description, qty, unitPrice };
       })
       .filter((i) => i.description)
+
       .slice(0, 25);
 
     return json({ items });

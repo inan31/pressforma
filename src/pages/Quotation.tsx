@@ -427,7 +427,7 @@ export default function Quotation() {
                             updateLine(line.id, { qty: v })
                           }
                         />
-                        <NumField  step="0.01"
+                        <NumField  step="any"
                           className={cn(inputCls, invalidRate && "border-destructive")}
                           placeholder="Rate"
                           value={line.unitPrice}

@@ -215,9 +215,13 @@ export default function AiLinesDialog({
                       }
                     />
                     <span className="flex-1 break-words">{l.description}</span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {l.qty} × {l.unitPrice}
+                    <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">
+                      {l.qty} × {l.unitPrice} ={" "}
+                      <span className="font-semibold text-foreground">
+                        {Math.round(l.qty * l.unitPrice * 100) / 100}
+                      </span>
                     </span>
+
                   </label>
                 ))}
               </div>
