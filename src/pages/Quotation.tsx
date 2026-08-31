@@ -619,6 +619,28 @@ export default function Quotation() {
           setQ((p) => ({ ...p, client: { ...p.client, ...patch } }))
         }
       />
+
+      <AiLinesDialog
+        open={aiLinesOpen}
+        onClose={() => setAiLinesOpen(false)}
+        bn={bn}
+        onApply={(items, mode) =>
+          setQ((p) => {
+            const fresh = items.map((it) => ({
+              id: crypto.randomUUID(),
+              description: it.description,
+              qty: it.qty,
+              unitPrice: it.unitPrice,
+            }));
+            if (mode === "replace") return { ...p, lines: fresh };
+            const keep = p.lines.filter(
+              (l) => l.description.trim() || l.unitPrice > 0,
+            );
+            return { ...p, lines: [...keep, ...fresh] };
+          })
+        }
+      />
+
     </div>
   );
 }
