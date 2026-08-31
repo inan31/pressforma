@@ -86,3 +86,49 @@ export async function extractClient(args: {
     address: String(data?.address ?? "").trim(),
   };
 }
+
+export type ExtractedLine = {
+  description: string;
+  qty: number;
+  unitPrice: number;
+};
+
+/** Extract quotation line items from screenshots and/or pasted text. */
+export async function extractLines(args: {
+  images: string[];
+  text: string;
+}): Promise<ExtractedLine[]> {
+  const { data, error } = await supabase.functions.invoke("extract-lines", {
+    body: { images: args.images, text: args.text },
+  });
+
+  if (error) {
+    let msg = error.message || "AI request failed.";
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.text === "function") {
+      try {
+        const parsed = JSON.parse(await ctx.text());
+        if (parsed?.error) msg = parsed.error;
+      } catch {
+        /* ignore */
+      }
+    }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+
+  const list = Array.isArray(data?.items) ? data.items : [];
+  return list
+    .map((it: Record<string, unknown>) => {
+      const qty = Number(toEnglishDigits(String(it?.qty ?? "")).replace(/[^\d.]/g, ""));
+      const rate = Number(
+        toEnglishDigits(String(it?.unitPrice ?? "")).replace(/[^\d.]/g, ""),
+      );
+      return {
+        description: String(it?.description ?? "").trim(),
+        qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
+        unitPrice: Number.isFinite(rate) && rate > 0 ? rate : 0,
+      };
+    })
+    .filter((l: ExtractedLine) => l.description);
+}
