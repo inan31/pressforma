@@ -84,8 +84,10 @@ Deno.serve(async (req) => {
                       description: { type: "string" },
                       qty: { type: "number" },
                       unitPrice: { type: "number" },
+                      lineTotal: { type: "number" },
                     },
-                    required: ["description", "qty", "unitPrice"],
+                    required: ["description", "qty", "unitPrice", "lineTotal"],
+
                   },
                 },
               },
