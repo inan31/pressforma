@@ -51,6 +51,9 @@ function loadDraft(): QuotationData {
         ...parsed,
         terms: parsed.terms?.length ? parsed.terms : loadDefaultTerms(),
         showSignature: parsed.showSignature ?? false,
+        paidEnabled: parsed.paidEnabled ?? false,
+        paidAmount: parsed.paidAmount ?? 0,
+        dueEnabled: parsed.dueEnabled ?? false,
       };
     }
   } catch {
@@ -450,6 +453,57 @@ export default function Quotation() {
             </Field>
           </Section>
 
+          <Section title={bn ? "পেমেন্ট (অগ্রিম/বাকি)" : "Payment (Paid/Due)"}>
+            <div className="space-y-3">
+              <div className="flex items-center gap-4 flex-wrap">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!q.paidEnabled}
+                    onChange={(e) =>
+                      setQ((p) => ({ ...p, paidEnabled: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-[hsl(var(--primary))]"
+                  />
+                  <span className="text-sm">{bn ? "Paid (অগ্রিম)" : "Paid (Advance)"}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!q.dueEnabled}
+                    onChange={(e) =>
+                      setQ((p) => ({ ...p, dueEnabled: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-[hsl(var(--primary))]"
+                  />
+                  <span className="text-sm">{bn ? "Due (বাকি)" : "Due"}</span>
+                </label>
+              </div>
+              {q.paidEnabled && (
+                <Field label={bn ? "অগ্রিম পরিমাণ (৳)" : "Paid amount (৳)"}>
+                  <NumField
+                    step="0.01"
+                    className={inputCls}
+                    value={q.paidAmount ?? 0}
+                    onChange={(v) => setQ((p) => ({ ...p, paidAmount: v }))}
+                  />
+                </Field>
+              )}
+              {q.dueEnabled && (
+                <p className="text-sm font-semibold text-red-600">
+                  {bn ? "বাকি" : "Due"}:{" "}
+                  {formatBDT(
+                    Math.max(
+                      0,
+                      totals.grand - (q.paidEnabled ? Math.max(0, q.paidAmount ?? 0) : 0),
+                    ),
+                  )}
+                </p>
+              )}
+            </div>
+          </Section>
+
+
 
           <Section title={bn ? "শর্তাবলি (PDF-এ যাবে)" : "Terms & Conditions"}>
             <TermsEditor
@@ -507,6 +561,27 @@ export default function Quotation() {
               <span>Total</span>
               <span className="font-mono tabular-nums">{formatBDT(totals.grand)}</span>
             </div>
+            {q.paidEnabled && (
+              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium">
+                <span>Paid (অগ্রিম)</span>
+                <span className="font-mono tabular-nums">
+                  − {formatBDT(Math.max(0, q.paidAmount ?? 0))}
+                </span>
+              </div>
+            )}
+            {q.dueEnabled && (
+              <div className="flex justify-between text-red-600 font-semibold">
+                <span>Due (বাকি)</span>
+                <span className="font-mono tabular-nums">
+                  {formatBDT(
+                    Math.max(
+                      0,
+                      totals.grand - (q.paidEnabled ? Math.max(0, q.paidAmount ?? 0) : 0),
+                    ),
+                  )}
+                </span>
+              </div>
+            )}
           </div>
           <p className="mt-4 mb-3 text-[10px] text-muted-foreground inline-flex items-center gap-1">
             <Upload className="h-3 w-3" />{" "}
