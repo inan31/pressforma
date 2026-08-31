@@ -25,6 +25,8 @@ import { loadDefaultTerms, type QuotationTerm } from "@/lib/quotation/terms";
 import TermsEditor from "@/components/quotation/TermsEditor";
 import QuotationActions from "@/components/quotation/QuotationActions";
 import AiAssistDialog from "@/components/quotation/AiAssistDialog";
+import AiLinesDialog from "@/components/quotation/AiLinesDialog";
+
 import NumField from "@/components/ui/NumField";
 
 
@@ -70,6 +72,8 @@ export default function Quotation() {
 
   const [savedId, setSavedId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiLinesOpen, setAiLinesOpen] = useState(false);
+
   const [q, setQ] = useState<QuotationData>(() => loadDraft());
 
   // ── Bridge from /job ─────────────────────────────────────────────────────
@@ -377,13 +381,22 @@ export default function Quotation() {
           <Section
             title={bn ? "লাইন আইটেম" : "Line Items"}
             action={
-              <button
-                onClick={addLine}
-                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
-              >
-                <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setAiLinesOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/30 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/10 transition"
+                >
+                  <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
+                </button>
+                <button
+                  onClick={addLine}
+                  className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
+                >
+                  <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
+                </button>
+              </div>
             }
+
           >
             <div className="space-y-2">
               {q.lines.map((line, idx) => {
@@ -606,6 +619,28 @@ export default function Quotation() {
           setQ((p) => ({ ...p, client: { ...p.client, ...patch } }))
         }
       />
+
+      <AiLinesDialog
+        open={aiLinesOpen}
+        onClose={() => setAiLinesOpen(false)}
+        bn={bn}
+        onApply={(items, mode) =>
+          setQ((p) => {
+            const fresh = items.map((it) => ({
+              id: crypto.randomUUID(),
+              description: it.description,
+              qty: it.qty,
+              unitPrice: it.unitPrice,
+            }));
+            if (mode === "replace") return { ...p, lines: fresh };
+            const keep = p.lines.filter(
+              (l) => l.description.trim() || l.unitPrice > 0,
+            );
+            return { ...p, lines: [...keep, ...fresh] };
+          })
+        }
+      />
+
     </div>
   );
 }
