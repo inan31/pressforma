@@ -25,6 +25,8 @@ import { loadDefaultTerms, type QuotationTerm } from "@/lib/quotation/terms";
 import TermsEditor from "@/components/quotation/TermsEditor";
 import QuotationActions from "@/components/quotation/QuotationActions";
 import AiAssistDialog from "@/components/quotation/AiAssistDialog";
+import AiLinesDialog from "@/components/quotation/AiLinesDialog";
+
 import NumField from "@/components/ui/NumField";
 
 
