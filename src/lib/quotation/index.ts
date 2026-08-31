@@ -42,6 +42,12 @@ export type QuotationData = {
   showSignature?: boolean;
   /** Optional custom signature image (falls back to the saved one). */
   signatureDataUrl?: string;
+  /** Show a "Paid (Advance)" row on the totals card. */
+  paidEnabled?: boolean;
+  /** Amount already paid by the customer (Tk). */
+  paidAmount?: number;
+  /** Show a "Due" row on the totals card (Grand − Paid). */
+  dueEnabled?: boolean;
 };
 
 // ── Branding defaults ────────────────────────────────────────────────────────
@@ -98,6 +104,9 @@ export function defaultQuotationData(): QuotationData {
     notes: DEFAULT_NOTES,
     terms: loadDefaultTerms(),
     showSignature: false,
+    paidEnabled: false,
+    paidAmount: 0,
+    dueEnabled: false,
   };
 }
 
