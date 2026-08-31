@@ -72,6 +72,8 @@ export default function Quotation() {
 
   const [savedId, setSavedId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiLinesOpen, setAiLinesOpen] = useState(false);
+
   const [q, setQ] = useState<QuotationData>(() => loadDraft());
 
   // ── Bridge from /job ─────────────────────────────────────────────────────
