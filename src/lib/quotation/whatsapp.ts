@@ -30,6 +30,13 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
   lines.push(`Subtotal: ${formatBDT(subtotal)}`);
   if (q.vatPct > 0) lines.push(`VAT ${q.vatPct}%: ${formatBDT(vat)}`);
   lines.push(`*মোট / Total: ${formatBDT(grand)}*`);
+  if (q.paidEnabled) {
+    const paid = Math.max(0, q.paidAmount || 0);
+    lines.push(`Paid (অগ্রিম): ${formatBDT(paid)}`);
+    if (q.dueEnabled) lines.push(`*Due (বাকি): ${formatBDT(Math.max(0, grand - paid))}*`);
+  } else if (q.dueEnabled) {
+    lines.push(`*Due (বাকি): ${formatBDT(grand)}*`);
+  }
   lines.push("--------------------");
   lines.push(BRAND_NAME);
   lines.push(q.from.phone || BRAND_PHONE);
