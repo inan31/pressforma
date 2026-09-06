@@ -13,7 +13,6 @@ interface Props {
   rotated: boolean;
   gripper: number;
   margin: number;
-  round?: boolean;
   bn: boolean;
 }
 
@@ -34,13 +33,8 @@ export default function SheetPlan(p: Props) {
   for (let r = 0; r < Math.min(p.rows, 60); r++) {
     for (let c = 0; c < Math.min(p.cols, 60); c++) {
       cells.push(
-        p.round ? (
-          <circle key={`${r}-${c}`} cx={ox + c * w + w / 2} cy={oy + r * h + h / 2} r={Math.min(w, h) / 2 - 0.3}
-            className="fill-primary/25 stroke-primary/60" strokeWidth={0.4} />
-        ) : (
-          <rect key={`${r}-${c}`} x={ox + c * w} y={oy + r * h} width={w - 0.4} height={h - 0.4}
-            className="fill-primary/20 stroke-primary/60" strokeWidth={0.4} />
-        )
+        <rect key={`${r}-${c}`} x={ox + c * w} y={oy + r * h} width={w - 0.4} height={h - 0.4}
+          className="fill-primary/20 stroke-primary/60" strokeWidth={0.4} />
       );
     }
   }
