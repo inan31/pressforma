@@ -1,13 +1,13 @@
 // Job — simple press calculator.
-// Sheet size + sheet price + machine print size + product size → cut plan,
+// Sheet size + sheet price + print area + product size → cut plan,
 // pieces per sheet, sheets needed and a step-by-step cost sheet.
 
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Calculator, FileText, RotateCcw } from "lucide-react";
+import { Calculator, FileText, RotateCcw, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
-import { splitOptions, calcCost, taka, type SplitOption } from "@/lib/press/engine";
+import { splitOptions, calcCost, chargeAmount, taka, type SplitOption, type ChargeLine } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 import { stashJobBridge } from "@/lib/quotation/fromJob";
 
@@ -19,11 +19,11 @@ const SHEETS = [
   { id: "25x36", w: 25, h: 36 },
 ];
 
-const MACHINES = [
-  { id: "gto", nameBn: "জিটিও (GTO)", w: 13, h: 19 },
-  { id: "demai", nameBn: "ডিমাই (Demy)", w: 17, h: 22 },
-  { id: "double-demai", nameBn: "ডাবল ডিমাই", w: 22, h: 35 },
-];
+/** Number field state kept as text so the box can be emptied / "0" replaced freely. */
+const num = (s: string) => {
+  const v = parseFloat(s);
+  return Number.isFinite(v) ? v : 0;
+};
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -38,53 +38,68 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 const inputCls =
   "w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary";
 
+function NumInput({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      className={className ?? inputCls}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
+      onFocus={(e) => e.currentTarget.select()}
+    />
+  );
+}
+
+type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
+
+const newId = () => Math.random().toString(36).slice(2, 9);
+
 export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
   const nav = useNavigate();
 
   const [jobName, setJobName] = useState("");
-  const [qty, setQty] = useState(20000);
-  const [isRound, setIsRound] = useState(true);
-  const [prodW, setProdW] = useState(1);
-  const [prodH, setProdH] = useState(1);
+  const [qty, setQty] = useState("20000");
+  const [prodW, setProdW] = useState("1");
+  const [prodH, setProdH] = useState("1");
 
-  const [sheetW, setSheetW] = useState(20);
-  const [sheetH, setSheetH] = useState(30);
-  const [sheetPrice, setSheetPrice] = useState(16);
+  const [sheetW, setSheetW] = useState("20");
+  const [sheetH, setSheetH] = useState("30");
+  const [sheetPrice, setSheetPrice] = useState("16");
 
-  const [machineId, setMachineId] = useState("gto");
-  const [machineW, setMachineW] = useState(13);
-  const [machineH, setMachineH] = useState(19);
+  const [machineW, setMachineW] = useState("13");
+  const [machineH, setMachineH] = useState("19");
 
-  const [gripper, setGripper] = useState(0.5);
-  const [margin, setMargin] = useState(0);
-  const [gap, setGap] = useState(0);
+  const [gripper, setGripper] = useState("0.5");
+  const [margin, setMargin] = useState("0");
+  const [gap, setGap] = useState("0");
 
-  const [colors, setColors] = useState(4);
-  const [sides, setSides] = useState<1 | 2>(1);
-  const [platePrice, setPlatePrice] = useState(120);
-  const [printPer1000, setPrintPer1000] = useState(250);
+  const [plateRate, setPlateRate] = useState("120");
+  const [plateCount, setPlateCount] = useState("4");
+  const [printRate, setPrintRate] = useState("250");
+  const [impressions, setImpressions] = useState("4");
 
-  const [lamOn, setLamOn] = useState(true);
-  const [lamSides, setLamSides] = useState<1 | 2>(1);
-  const [lamRate, setLamRate] = useState(2);
+  const [charges, setCharges] = useState<ChargeRow[]>([
+    { id: newId(), label: "লেমিনেশন", w: "", h: "", qty: "", rate: "2" },
+  ]);
 
-  const [wastagePct, setWastagePct] = useState(0);
-  const [cutting, setCutting] = useState(0);
-  const [extra, setExtra] = useState(0);
-  const [profitPct, setProfitPct] = useState(0);
+  const [cutting, setCutting] = useState("0");
+  const [extra, setExtra] = useState("0");
 
   const [pickedKey, setPickedKey] = useState<string | null>(null);
 
-  const w = isRound ? prodW : prodW;
-  const h = isRound ? prodW : prodH;
+  const w = num(prodW);
+  const h = num(prodH);
 
   const options = useMemo(
     () =>
       splitOptions({
-        sheetW, sheetH, machineW, machineH,
-        prodW: w, prodH: h, gripper, margin, gap,
+        sheetW: num(sheetW), sheetH: num(sheetH),
+        machineW: num(machineW), machineH: num(machineH),
+        prodW: w, prodH: h,
+        gripper: num(gripper), margin: num(margin), gap: num(gap),
       }).slice(0, 6),
     [sheetW, sheetH, machineW, machineH, w, h, gripper, margin, gap]
   );
@@ -92,16 +107,35 @@ export default function Job() {
   const picked: SplitOption | null =
     options.find((o) => `${o.nx}x${o.ny}` === pickedKey) ?? options[0] ?? null;
 
+  const totalSheets = picked && picked.upsPerSheet > 0 ? Math.ceil(num(qty) / picked.upsPerSheet) : 0;
+  const cutPieces = totalSheets * (picked?.parts ?? 0);
+
+  /** Blank finishing fields fall back to the cut-piece size / count. */
+  const resolved: ChargeLine[] = charges.map((c) => ({
+    id: c.id,
+    label: c.label,
+    w: c.w.trim() === "" ? (picked?.pieceW ?? 0) : num(c.w),
+    h: c.h.trim() === "" ? (picked?.pieceH ?? 0) : num(c.h),
+    qty: c.qty.trim() === "" ? cutPieces : num(c.qty),
+    rate: num(c.rate),
+  }));
+
   const cost = useMemo(() => {
     if (!picked) return null;
     return calcCost({
-      qty, upsPerSheet: picked.upsPerSheet, parts: picked.parts,
-      pieceW: picked.pieceW, pieceH: picked.pieceH,
-      sheetPrice, wastagePct, colors, sides, platePrice, printPer1000,
-      laminationOn: lamOn, laminationSides: lamSides, laminationPerSqft: lamRate,
-      cutting, extra, profitPct,
+      qty: num(qty), upsPerSheet: picked.upsPerSheet, parts: picked.parts,
+      sheetPrice: num(sheetPrice),
+      plateRate: num(plateRate), plateCount: num(plateCount),
+      printRate: num(printRate), impressions: num(impressions),
+      charges: resolved,
+      cutting: num(cutting), extra: num(extra),
     });
-  }, [picked, qty, sheetPrice, wastagePct, colors, sides, platePrice, printPer1000, lamOn, lamSides, lamRate, cutting, extra, profitPct]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, qty, sheetPrice, plateRate, plateCount, printRate, impressions, JSON.stringify(resolved), cutting, extra]);
+
+  function updCharge(id: string, patch: Partial<ChargeRow>) {
+    setCharges((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  }
 
   function sendToQuotation() {
     if (!cost || !picked) return;
@@ -109,13 +143,13 @@ export default function Job() {
     stashJobBridge({
       source: "job",
       jobName: name,
-      paperLabel: `${sheetW}×${sheetH}"`,
+      paperLabel: `${num(sheetW)}×${num(sheetH)}"`,
       variantLabel: `${picked.nx}×${picked.ny}`,
       lines: [
         {
           id: crypto.randomUUID(),
-          description: `${name} — ${isRound ? `${w}" round` : `${w}×${h}"`} — ${colors} color${sides === 2 ? " (2 side)" : ""}`,
-          qty,
+          description: `${name} — ${w}×${h}"`,
+          qty: num(qty),
           unitPrice: Math.round(cost.perPiece * 100) / 100,
         },
       ],
@@ -140,7 +174,7 @@ export default function Job() {
             {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
           </h1>
           <p className="text-xs text-muted-foreground">
-            {bn ? "শিটের সাইজ ও দাম, মেশিন, প্রোডাক্টের সাইজ দিলেই পুরো হিসাব" : "Sheet, machine and product size → full costing"}
+            {bn ? "শিটের সাইজ ও দাম, প্রিন্ট এরিয়া, প্রোডাক্টের সাইজ দিলেই পুরো হিসাব" : "Sheet, print area and product size → full costing"}
           </p>
         </div>
       </div>
@@ -156,26 +190,16 @@ export default function Job() {
               <input className={inputCls} value={jobName} onChange={(e) => setJobName(e.target.value)}
                 placeholder={bn ? "যেমন: ১ ইঞ্চি রাউন্ড স্টিকার" : "e.g. 1 inch round sticker"} />
             </Field>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label={bn ? "কোয়ান্টিটি (পিস)" : "Quantity (pcs)"}>
-                <input type="number" className={inputCls} value={qty} onChange={(e) => setQty(+e.target.value || 0)} />
+            <div className="grid grid-cols-3 gap-2">
+              <Field label={bn ? "কোয়ান্টিটি" : "Quantity"}>
+                <NumInput value={qty} onChange={setQty} />
               </Field>
-              <Field label={bn ? "আকৃতি" : "Shape"}>
-                <select className={inputCls} value={isRound ? "round" : "rect"} onChange={(e) => setIsRound(e.target.value === "round")}>
-                  <option value="round">{bn ? "গোল" : "Round"}</option>
-                  <option value="rect">{bn ? "চারকোণা" : "Rectangle"}</option>
-                </select>
+              <Field label={bn ? "দৈর্ঘ্য (ইঞ্চি)" : "Length (in)"}>
+                <NumInput value={prodW} onChange={setProdW} />
               </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label={bn ? (isRound ? "ব্যাস (ইঞ্চি)" : "প্রস্থ (ইঞ্চি)") : isRound ? "Diameter (in)" : "Width (in)"}>
-                <input type="number" step="any" className={inputCls} value={prodW} onChange={(e) => setProdW(+e.target.value || 0)} />
+              <Field label={bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}>
+                <NumInput value={prodH} onChange={setProdH} />
               </Field>
-              {!isRound && (
-                <Field label={bn ? "উচ্চতা (ইঞ্চি)" : "Height (in)"}>
-                  <input type="number" step="any" className={inputCls} value={prodH} onChange={(e) => setProdH(+e.target.value || 0)} />
-                </Field>
-              )}
             </div>
           </section>
 
@@ -186,108 +210,156 @@ export default function Job() {
             <Field label={bn ? "শিট সাইজ" : "Sheet size"}>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {SHEETS.map((s) => (
-                  <button key={s.id} onClick={() => { setSheetW(s.w); setSheetH(s.h); setPickedKey(null); }}
+                  <button key={s.id} onClick={() => { setSheetW(String(s.w)); setSheetH(String(s.h)); setPickedKey(null); }}
                     className={`rounded-md border px-2 py-1 text-[11px] transition ${
-                      sheetW === s.w && sheetH === s.h ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
+                      num(sheetW) === s.w && num(sheetH) === s.h ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
                     }`}>
                     {s.w}×{s.h}
                   </button>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" step="any" className={inputCls} value={sheetW} onChange={(e) => setSheetW(+e.target.value || 0)} />
-                <input type="number" step="any" className={inputCls} value={sheetH} onChange={(e) => setSheetH(+e.target.value || 0)} />
+                <NumInput value={sheetW} onChange={(v) => { setSheetW(v); setPickedKey(null); }} />
+                <NumInput value={sheetH} onChange={(v) => { setSheetH(v); setPickedKey(null); }} />
               </div>
             </Field>
             <Field label={bn ? "এক শিটের দাম (৳)" : "Price per sheet (৳)"}>
-              <input type="number" step="any" className={inputCls} value={sheetPrice} onChange={(e) => setSheetPrice(+e.target.value || 0)} />
+              <NumInput value={sheetPrice} onChange={setSheetPrice} />
             </Field>
           </section>
 
           <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {bn ? "৩. মেশিন" : "3. Machine"}
+              {bn ? "৩. প্রিন্ট এরিয়া" : "3. Print area"}
             </h2>
-            <Field label={bn ? "মেশিন" : "Machine"}>
-              <select className={inputCls} value={machineId}
-                onChange={(e) => {
-                  const m = MACHINES.find((x) => x.id === e.target.value)!;
-                  setMachineId(m.id); setMachineW(m.w); setMachineH(m.h); setPickedKey(null);
-                }}>
-                {MACHINES.map((m) => <option key={m.id} value={m.id}>{m.nameBn} — {m.w}×{m.h}"</option>)}
-              </select>
-            </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label={bn ? "প্রিন্ট প্রস্থ" : "Print width"}>
-                <input type="number" step="any" className={inputCls} value={machineW} onChange={(e) => setMachineW(+e.target.value || 0)} />
+              <Field label={bn ? "দৈর্ঘ্য (ইঞ্চি)" : "Length (in)"}>
+                <NumInput value={machineW} onChange={(v) => { setMachineW(v); setPickedKey(null); }} />
               </Field>
-              <Field label={bn ? "প্রিন্ট উচ্চতা" : "Print height"}>
-                <input type="number" step="any" className={inputCls} value={machineH} onChange={(e) => setMachineH(+e.target.value || 0)} />
+              <Field label={bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}>
+                <NumInput value={machineH} onChange={(v) => { setMachineH(v); setPickedKey(null); }} />
               </Field>
             </div>
             <div className="grid grid-cols-3 gap-2">
               <Field label={bn ? "গ্রিপার" : "Gripper"}>
-                <input type="number" step="any" className={inputCls} value={gripper} onChange={(e) => setGripper(+e.target.value || 0)} />
+                <NumInput value={gripper} onChange={setGripper} />
               </Field>
               <Field label={bn ? "মার্জিন" : "Margin"}>
-                <input type="number" step="any" className={inputCls} value={margin} onChange={(e) => setMargin(+e.target.value || 0)} />
+                <NumInput value={margin} onChange={setMargin} />
               </Field>
               <Field label={bn ? "গ্যাপ" : "Gap"}>
-                <input type="number" step="any" className={inputCls} value={gap} onChange={(e) => setGap(+e.target.value || 0)} />
+                <NumInput value={gap} onChange={setGap} />
               </Field>
             </div>
           </section>
 
           <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {bn ? "৪. রেট" : "4. Rates"}
+              {bn ? "৪. প্লেট ও ছাপা" : "4. Plate & printing"}
+            </h2>
+
+            <div>
+              <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+                {bn ? "প্লেট রেট × সংখ্যা" : "Plate rate × count"}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <NumInput value={plateRate} onChange={setPlateRate} />
+                <span className="text-muted-foreground">×</span>
+                <NumInput value={plateCount} onChange={setPlateCount} />
+                <span className="text-muted-foreground">=</span>
+                <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
+                  {taka(num(plateRate) * num(plateCount))}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+                {bn ? "ছাপার রেট × ইম্প্রেশন" : "Print rate × impressions"}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <NumInput value={printRate} onChange={setPrintRate} />
+                <span className="text-muted-foreground">×</span>
+                <NumInput value={impressions} onChange={setImpressions} />
+                <span className="text-muted-foreground">=</span>
+                <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
+                  {taka(num(printRate) * num(impressions))}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                {bn ? "৫. লেমিনেশন / ফয়েল / স্পট" : "5. Lamination / foil / spot"}
+              </h2>
+              <button
+                onClick={() => setCharges((cs) => [...cs, { id: newId(), label: "", w: "", h: "", qty: "", rate: "" }])}
+                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted">
+                <Plus className="h-3 w-3" /> {bn ? "নতুন লাইন" : "Add line"}
+              </button>
+            </div>
+
+            {charges.length === 0 && (
+              <p className="text-[11px] text-muted-foreground">{bn ? "কোনো লাইন নেই।" : "No lines."}</p>
+            )}
+
+            {charges.map((c, idx) => {
+              const r = resolved[idx];
+              return (
+                <div key={c.id} className="rounded-lg border border-border/70 bg-background p-2.5 space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary"
+                      value={c.label}
+                      onChange={(e) => updCharge(c.id, { label: e.target.value })}
+                      placeholder={bn ? "নাম (লেমিনেশন / ফয়েল ১ / স্পট)" : "Name (lamination / foil 1 / spot)"}
+                    />
+                    <button onClick={() => setCharges((cs) => cs.filter((x) => x.id !== c.id))}
+                      className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <NumInput value={c.w} onChange={(v) => updCharge(c.id, { w: v })}
+                      className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                    <span className="text-muted-foreground text-xs">×</span>
+                    <NumInput value={c.h} onChange={(v) => updCharge(c.id, { h: v })}
+                      className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                    <span className="text-muted-foreground text-xs">×</span>
+                    <NumInput value={c.qty} onChange={(v) => updCharge(c.id, { qty: v })}
+                      className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                    <span className="text-muted-foreground text-xs">×</span>
+                    <NumInput value={c.rate} onChange={(v) => updCharge(c.id, { rate: v })}
+                      className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-muted-foreground">
+                      {r.w} × {r.h} × {r.qty} × ৳{r.rate}
+                    </span>
+                    <span className="text-sm font-bold tabular-nums">{taka(chargeAmount(r))}</span>
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-[10px] text-muted-foreground">
+              {bn
+                ? "ফাঁকা রাখলে টুকরার সাইজ ও সংখ্যা (শিট × টুকরা) নিজে বসে যাবে।"
+                : "Leave blank to auto-use the cut-piece size and count (sheets × parts)."}
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              {bn ? "৬. অন্যান্য" : "6. Other"}
             </h2>
             <div className="grid grid-cols-2 gap-2">
-              <Field label={bn ? "রং (প্রতি পাশে)" : "Colors per side"}>
-                <input type="number" className={inputCls} value={colors} onChange={(e) => setColors(+e.target.value || 0)} />
-              </Field>
-              <Field label={bn ? "পাশ" : "Sides"}>
-                <select className={inputCls} value={sides} onChange={(e) => setSides(+e.target.value === 2 ? 2 : 1)}>
-                  <option value={1}>{bn ? "এক পাশ" : "One side"}</option>
-                  <option value={2}>{bn ? "দুই পাশ" : "Two sides"}</option>
-                </select>
-              </Field>
-              <Field label={bn ? "প্লেট প্রতি টি (৳)" : "Per plate (৳)"}>
-                <input type="number" step="any" className={inputCls} value={platePrice} onChange={(e) => setPlatePrice(+e.target.value || 0)} />
-              </Field>
-              <Field label={bn ? "ছাপা / ১০০০ (৳)" : "Print / 1000 (৳)"}>
-                <input type="number" step="any" className={inputCls} value={printPer1000} onChange={(e) => setPrintPer1000(+e.target.value || 0)} />
-              </Field>
-            </div>
-            <div className="flex items-center gap-2 pt-1">
-              <input id="lam" type="checkbox" checked={lamOn} onChange={(e) => setLamOn(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" />
-              <label htmlFor="lam" className="text-xs font-medium">{bn ? "লেমিনেশন" : "Lamination"}</label>
-            </div>
-            {lamOn && (
-              <div className="grid grid-cols-2 gap-2">
-                <Field label={bn ? "পাশ" : "Sides"}>
-                  <select className={inputCls} value={lamSides} onChange={(e) => setLamSides(+e.target.value === 2 ? 2 : 1)}>
-                    <option value={1}>{bn ? "এক পাশ" : "One"}</option>
-                    <option value={2}>{bn ? "দুই পাশ" : "Two"}</option>
-                  </select>
-                </Field>
-                <Field label={bn ? "রেট / বর্গফুট (৳)" : "Rate / sqft (৳)"}>
-                  <input type="number" step="any" className={inputCls} value={lamRate} onChange={(e) => setLamRate(+e.target.value || 0)} />
-                </Field>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2">
               <Field label={bn ? "কাটিং চার্জ (৳)" : "Cutting (৳)"}>
-                <input type="number" step="any" className={inputCls} value={cutting} onChange={(e) => setCutting(+e.target.value || 0)} />
+                <NumInput value={cutting} onChange={setCutting} />
               </Field>
               <Field label={bn ? "অন্যান্য (৳)" : "Other (৳)"}>
-                <input type="number" step="any" className={inputCls} value={extra} onChange={(e) => setExtra(+e.target.value || 0)} />
-              </Field>
-              <Field label={bn ? "নষ্ট (%)" : "Wastage (%)"}>
-                <input type="number" step="any" className={inputCls} value={wastagePct} onChange={(e) => setWastagePct(+e.target.value || 0)} />
-              </Field>
-              <Field label={bn ? "লাভ (%)" : "Profit (%)"}>
-                <input type="number" step="any" className={inputCls} value={profitPct} onChange={(e) => setProfitPct(+e.target.value || 0)} />
+                <NumInput value={extra} onChange={setExtra} />
               </Field>
             </div>
           </section>
@@ -298,8 +370,8 @@ export default function Job() {
           {!picked || !cost ? (
             <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
               {bn
-                ? "এই মেশিনে এই সাইজ বসছে না — সাইজ বা মেশিন বদলে দেখুন।"
-                : "This size does not fit the machine — change the size or machine."}
+                ? "এই প্রিন্ট এরিয়াতে এই সাইজ বসছে না — সাইজ বদলে দেখুন।"
+                : "This size does not fit the print area — change the sizes."}
             </div>
           ) : (
             <>
@@ -327,18 +399,19 @@ export default function Job() {
                   })}
                 </div>
                 <SheetPlan
-                  sheetW={sheetW} sheetH={sheetH}
+                  sheetW={num(sheetW)} sheetH={num(sheetH)}
                   nx={picked.nx} ny={picked.ny}
                   pieceW={picked.pieceW} pieceH={picked.pieceH}
                   cols={picked.cols} rows={picked.rows}
                   prodW={w} prodH={h} rotated={picked.rotated}
-                  gripper={gripper} margin={margin} round={isRound} bn={bn}
+                  gripper={num(gripper)} margin={num(margin)} bn={bn}
                 />
-                <div className="grid grid-cols-3 gap-2 mt-3">
+                <div className="grid grid-cols-4 gap-2 mt-3">
                   {[
                     { l: bn ? "প্রতি টুকরায়" : "Per part", v: `${picked.upsPerPiece}` },
                     { l: bn ? "প্রতি ফুল শিটে" : "Per full sheet", v: `${picked.upsPerSheet}` },
                     { l: bn ? "শিট লাগবে" : "Sheets", v: `${cost.totalSheets}` },
+                    { l: bn ? "মোট টুকরা" : "Cut pieces", v: `${cost.cutPieces}` },
                   ].map((s) => (
                     <div key={s.l} className="rounded-lg bg-muted/50 px-3 py-2">
                       <div className="text-[10px] text-muted-foreground">{s.l}</div>
@@ -369,8 +442,6 @@ export default function Job() {
                 </div>
 
                 <div className="mt-3 rounded-lg bg-muted/50 p-3 space-y-1.5">
-                  <Row l={bn ? "সাবটোটাল" : "Subtotal"} v={taka(cost.subtotal)} />
-                  {profitPct > 0 && <Row l={`${bn ? "লাভ" : "Profit"} ${profitPct}%`} v={taka(cost.profit)} />}
                   <div className="flex items-center justify-between border-t border-border pt-1.5">
                     <span className="text-sm font-bold">{bn ? "সর্বমোট" : "Grand total"}</span>
                     <span className="text-lg font-extrabold text-primary tabular-nums">{taka(cost.grandTotal)}</span>
