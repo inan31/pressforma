@@ -112,24 +112,28 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 // ── Costing ────────────────────────────────────────────────────────────────
 
+/** A finishing line: label + (w × h × qty × rate). e.g. lamination, foil, spot, emboss. */
+export type ChargeLine = {
+  id: string;
+  label: string;
+  w: number;
+  h: number;
+  qty: number;
+  rate: number;
+};
+
 export type CostInput = {
   qty: number;
   upsPerSheet: number;
   parts: number;            // cut pieces per full sheet
-  pieceW: number;
-  pieceH: number;
   sheetPrice: number;       // ৳ per full sheet
-  wastagePct: number;       // extra sheets %, 0 = off
-  colors: number;           // colors per side
-  sides: 1 | 2;
-  platePrice: number;       // ৳ per plate
-  printPer1000: number;     // ৳ per 1000 impressions (per plate/pass)
-  laminationOn: boolean;
-  laminationSides: 1 | 2;
-  laminationPerSqft: number;
+  plateRate: number;        // ৳ per plate
+  plateCount: number;
+  printRate: number;        // ৳ per impression unit
+  impressions: number;      // how many times the print rate applies
+  charges: ChargeLine[];
   cutting: number;          // ৳ manual
-  extra: number;            // ৳ other (delivery, die, etc.)
-  profitPct: number;
+  extra: number;            // ৳ other
 };
 
 export type CostStep = {
@@ -142,54 +146,42 @@ export type CostStep = {
 };
 
 export type CostResult = {
-  netSheets: number;
-  wasteSheets: number;
   totalSheets: number;
   cutPieces: number;
-  plates: number;
-  impressionsPerPlate: number;
   paper: number;
   plate: number;
   printing: number;
-  lamination: number;
-  laminationSqft: number;
+  chargeTotals: { id: string; label: string; amount: number }[];
+  chargesTotal: number;
   cutting: number;
   extra: number;
-  subtotal: number;
-  profit: number;
   grandTotal: number;
   perPiece: number;
   steps: CostStep[];
 };
 
+export const chargeAmount = (c: { w: number; h: number; qty: number; rate: number }) =>
+  Math.round(c.w * c.h * c.qty * c.rate * 100) / 100;
+
 export function calcCost(i: CostInput): CostResult {
-  const netSheets = i.upsPerSheet > 0 ? Math.ceil(i.qty / i.upsPerSheet) : 0;
-  const wasteSheets = Math.ceil(netSheets * (i.wastagePct / 100));
-  const totalSheets = netSheets + wasteSheets;
+  const totalSheets = i.upsPerSheet > 0 ? Math.ceil(i.qty / i.upsPerSheet) : 0;
   const cutPieces = totalSheets * i.parts;
 
-  const plates = Math.max(0, i.colors) * i.sides;
-  const impressionsPerPlate = cutPieces;
-  const per1000Units = Math.max(1, Math.ceil(impressionsPerPlate / 1000));
-
   const paper = totalSheets * i.sheetPrice;
-  const plate = plates * i.platePrice;
-  const printing = plates * per1000Units * i.printPer1000;
+  const plate = i.plateCount * i.plateRate;
+  const printing = i.printRate * i.impressions;
 
-  const sqftPerPiece = (i.pieceW * i.pieceH) / 144;
-  const laminationSqft = i.laminationOn ? sqftPerPiece * cutPieces * i.laminationSides : 0;
-  const lamination = laminationSqft * i.laminationPerSqft;
+  const chargeTotals = i.charges.map((c) => ({ id: c.id, label: c.label, amount: chargeAmount(c) }));
+  const chargesTotal = chargeTotals.reduce((s, c) => s + c.amount, 0);
 
-  const subtotal = paper + plate + printing + lamination + i.cutting + i.extra;
-  const profit = subtotal * (i.profitPct / 100);
-  const grandTotal = subtotal + profit;
+  const grandTotal = paper + plate + printing + chargesTotal + i.cutting + i.extra;
   const perPiece = i.qty > 0 ? grandTotal / i.qty : 0;
 
   const n = (v: number) => Math.round(v * 100) / 100;
   const steps: CostStep[] = [
     {
       key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed",
-      formula: `${i.qty} ÷ ${i.upsPerSheet} = ${netSheets}${wasteSheets ? ` + ${wasteSheets} waste = ${totalSheets}` : ""}`,
+      formula: `${i.qty} ÷ ${i.upsPerSheet} = ${totalSheets}`,
       value: totalSheets, isMoney: false,
     },
     {
@@ -199,35 +191,37 @@ export function calcCost(i: CostInput): CostResult {
     },
     {
       key: "plate", labelBn: "প্লেট", labelEn: "Plate",
-      formula: `${plates} × ৳${i.platePrice}`,
+      formula: `৳${i.plateRate} × ${i.plateCount}`,
       value: n(plate), isMoney: true,
     },
     {
       key: "printing", labelBn: "ছাপা", labelEn: "Printing",
-      formula: `${plates} plate × ${per1000Units} × ৳${i.printPer1000} (${cutPieces} impressions)`,
+      formula: `৳${i.printRate} × ${i.impressions}`,
       value: n(printing), isMoney: true,
     },
   ];
-  if (i.laminationOn) {
+  i.charges.forEach((c, idx) => {
     steps.push({
-      key: "lam", labelBn: "লেমিনেশন", labelEn: "Lamination",
-      formula: `${i.pieceW}×${i.pieceH} × ${cutPieces} pcs${i.laminationSides === 2 ? " × 2 sides" : ""} = ${Math.round(laminationSqft)} sqft × ৳${i.laminationPerSqft}`,
-      value: n(lamination), isMoney: true,
+      key: `chg-${c.id}`,
+      labelBn: c.label || `লাইন ${idx + 1}`,
+      labelEn: c.label || `Line ${idx + 1}`,
+      formula: `${c.w} × ${c.h} × ${c.qty} × ৳${c.rate}`,
+      value: chargeAmount(c), isMoney: true,
     });
-  }
+  });
   if (i.cutting > 0) {
-    steps.push({ key: "cut", labelBn: "কাটিং", labelEn: "Cutting", formula: "manual", value: n(i.cutting), isMoney: true });
+    steps.push({ key: "cut", labelBn: "কাটিং চার্জ", labelEn: "Cutting", formula: "—", value: n(i.cutting), isMoney: true });
   }
   if (i.extra > 0) {
-    steps.push({ key: "extra", labelBn: "অন্যান্য", labelEn: "Other", formula: "manual", value: n(i.extra), isMoney: true });
+    steps.push({ key: "extra", labelBn: "অন্যান্য", labelEn: "Other", formula: "—", value: n(i.extra), isMoney: true });
   }
 
   return {
-    netSheets, wasteSheets, totalSheets, cutPieces, plates, impressionsPerPlate,
+    totalSheets, cutPieces,
     paper: n(paper), plate: n(plate), printing: n(printing),
-    lamination: n(lamination), laminationSqft: n(laminationSqft),
+    chargeTotals, chargesTotal: n(chargesTotal),
     cutting: n(i.cutting), extra: n(i.extra),
-    subtotal: n(subtotal), profit: n(profit), grandTotal: n(grandTotal),
+    grandTotal: n(grandTotal),
     perPiece: Math.round(perPiece * 1000) / 1000,
     steps,
   };
@@ -235,3 +229,4 @@ export function calcCost(i: CostInput): CostResult {
 
 export const taka = (n: number) =>
   `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
