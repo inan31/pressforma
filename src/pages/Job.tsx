@@ -3,13 +3,11 @@
 // pieces per sheet, sheets needed and a step-by-step cost sheet.
 
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Calculator, FileText, RotateCcw, Plus, X } from "lucide-react";
+import { Calculator, Download, RotateCcw, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { splitOptions, calcCost, chargeAmount, taka, type SplitOption, type ChargeLine } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
-import { stashJobBridge } from "@/lib/quotation/fromJob";
 
 const SHEETS = [
   { id: "20x30", w: 20, h: 30 },
@@ -52,13 +50,13 @@ function NumInput({ value, onChange, className }: { value: string; onChange: (v:
 }
 
 type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
+type ExtraRow = { id: string; label: string; amount: string };
 
 const newId = () => Math.random().toString(36).slice(2, 9);
 
 export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
-  const nav = useNavigate();
 
   const [jobName, setJobName] = useState("");
   const [qty, setQty] = useState("20000");
@@ -86,7 +84,7 @@ export default function Job() {
   ]);
 
   const [cutting, setCutting] = useState("0");
-  const [extra, setExtra] = useState("0");
+  const [extras, setExtras] = useState<ExtraRow[]>([]);
 
   const [pickedKey, setPickedKey] = useState<string | null>(null);
 
@@ -128,34 +126,38 @@ export default function Job() {
       plateRate: num(plateRate), plateCount: num(plateCount),
       printRate: num(printRate), impressions: num(impressions),
       charges: resolved,
-      cutting: num(cutting), extra: num(extra),
+      cutting: num(cutting),
+      extras: extras.map((e) => ({ id: e.id, label: e.label, amount: num(e.amount) })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picked, qty, sheetPrice, plateRate, plateCount, printRate, impressions, JSON.stringify(resolved), cutting, extra]);
+  }, [picked, qty, sheetPrice, plateRate, plateCount, printRate, impressions, JSON.stringify(resolved), cutting, JSON.stringify(extras)]);
 
   function updCharge(id: string, patch: Partial<ChargeRow>) {
     setCharges((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   }
 
-  function sendToQuotation() {
+  async function downloadPdf() {
     if (!cost || !picked) return;
-    const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
-    stashJobBridge({
-      source: "job",
-      jobName: name,
-      paperLabel: `${num(sheetW)}×${num(sheetH)}"`,
-      variantLabel: `${picked.nx}×${picked.ny}`,
-      lines: [
-        {
-          id: crypto.randomUUID(),
-          description: `${name} — ${w}×${h}"`,
-          qty: num(qty),
-          unitPrice: Math.round(cost.perPiece * 100) / 100,
-        },
-      ],
-    });
-    toast.success(bn ? "কোটেশনে পাঠানো হয়েছে" : "Sent to quotation");
-    nav("/quotation");
+    try {
+      const { buildJobPDF } = await import("@/lib/press/jobPdf");
+      const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
+      const doc = await buildJobPDF({
+        bn,
+        jobName: name,
+        qty: num(qty),
+        prodW: w, prodH: h,
+        sheetW: num(sheetW), sheetH: num(sheetH), sheetPrice: num(sheetPrice),
+        machineW: num(machineW), machineH: num(machineH),
+        pieceW: picked.pieceW, pieceH: picked.pieceH, parts: picked.parts,
+        upsPerPiece: picked.upsPerPiece, upsPerSheet: picked.upsPerSheet,
+        cost,
+      });
+      const safe = name.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "job";
+      doc.save(`${safe}-cost-sheet.pdf`);
+      toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
+    } catch {
+      toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
+    }
   }
 
   function reset() {
@@ -354,14 +356,46 @@ export default function Job() {
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               {bn ? "৬. অন্যান্য" : "6. Other"}
             </h2>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label={bn ? "কাটিং চার্জ (৳)" : "Cutting (৳)"}>
-                <NumInput value={cutting} onChange={setCutting} />
-              </Field>
-              <Field label={bn ? "অন্যান্য (৳)" : "Other (৳)"}>
-                <NumInput value={extra} onChange={setExtra} />
-              </Field>
+            <Field label={bn ? "কাটিং চার্জ (৳)" : "Cutting (৳)"}>
+              <NumInput value={cutting} onChange={setCutting} />
+            </Field>
+
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {bn ? "অন্যান্য চার্জ" : "Other charges"}
+              </span>
+              <button
+                onClick={() => setExtras((xs) => [...xs, { id: newId(), label: "", amount: "" }])}
+                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted">
+                <Plus className="h-3 w-3" /> {bn ? "নতুন লাইন" : "Add line"}
+              </button>
             </div>
+
+            {extras.length === 0 && (
+              <p className="text-[11px] text-muted-foreground">
+                {bn ? "কোনো লাইন নেই। ইচ্ছেমতো নাম দিয়ে যোগ করুন (ডেলিভারি, ডাই, প্যাকিং…)।" : "No lines. Add your own (delivery, die, packing…)."}
+              </p>
+            )}
+
+            {extras.map((x) => (
+              <div key={x.id} className="flex items-center gap-1.5">
+                <input
+                  className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary"
+                  value={x.label}
+                  onChange={(e) => setExtras((xs) => xs.map((r) => (r.id === x.id ? { ...r, label: e.target.value } : r)))}
+                  placeholder={bn ? "নাম (ডেলিভারি / ডাই)" : "Name (delivery / die)"}
+                />
+                <NumInput
+                  value={x.amount}
+                  onChange={(v) => setExtras((xs) => xs.map((r) => (r.id === x.id ? { ...r, amount: v } : r)))}
+                  className="w-24 rounded-md border border-border bg-background px-2 py-1.5 text-xs text-right outline-none focus:border-primary"
+                />
+                <button onClick={() => setExtras((xs) => xs.filter((r) => r.id !== x.id))}
+                  className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
           </section>
         </div>
 
@@ -449,10 +483,10 @@ export default function Job() {
                   <Row l={bn ? "প্রতি পিস" : "Per piece"} v={taka(cost.perPiece)} />
                 </div>
 
-                <button onClick={sendToQuotation}
+                <button onClick={downloadPdf}
                   className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-                  <FileText className="h-4 w-4" />
-                  {bn ? "কোটেশনে পাঠাও" : "Send to quotation"}
+                  <Download className="h-4 w-4" />
+                  {bn ? "PDF ডাউনলোড" : "Download PDF"}
                 </button>
               </section>
             </>
