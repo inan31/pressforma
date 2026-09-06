@@ -237,4 +237,4 @@ export const getProductPresets = (): AdvisorPreset[] => loadSettings().productPr
 export const getTrayPapers = (): TrayPaper[] => loadSettings().trayPapers;
 export const getDefaults = (): AppDefaults => loadSettings().defaults;
 
-export type { Rates, PaperKey, AdvisorPreset, TrayPaper };
+export type { Rates, PaperKey, AdvisorPreset };
