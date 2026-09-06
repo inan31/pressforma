@@ -133,8 +133,11 @@ export type CostInput = {
   impressions: number;      // how many times the print rate applies
   charges: ChargeLine[];
   cutting: number;          // ৳ manual
-  extra: number;            // ৳ other
+  extras: ExtraLine[];      // ৳ other, named lines
 };
+
+/** A free-form extra charge line: own label + amount. */
+export type ExtraLine = { id: string; label: string; amount: number };
 
 export type CostStep = {
   key: string;
@@ -154,7 +157,8 @@ export type CostResult = {
   chargeTotals: { id: string; label: string; amount: number }[];
   chargesTotal: number;
   cutting: number;
-  extra: number;
+  extraTotals: { id: string; label: string; amount: number }[];
+  extrasTotal: number;
   grandTotal: number;
   perPiece: number;
   steps: CostStep[];
@@ -174,7 +178,10 @@ export function calcCost(i: CostInput): CostResult {
   const chargeTotals = i.charges.map((c) => ({ id: c.id, label: c.label, amount: chargeAmount(c) }));
   const chargesTotal = chargeTotals.reduce((s, c) => s + c.amount, 0);
 
-  const grandTotal = paper + plate + printing + chargesTotal + i.cutting + i.extra;
+  const extraTotals = i.extras.map((e) => ({ id: e.id, label: e.label, amount: Math.round(e.amount * 100) / 100 }));
+  const extrasTotal = extraTotals.reduce((s, e) => s + e.amount, 0);
+
+  const grandTotal = paper + plate + printing + chargesTotal + i.cutting + extrasTotal;
   const perPiece = i.qty > 0 ? grandTotal / i.qty : 0;
 
   const n = (v: number) => Math.round(v * 100) / 100;
@@ -212,15 +219,22 @@ export function calcCost(i: CostInput): CostResult {
   if (i.cutting > 0) {
     steps.push({ key: "cut", labelBn: "কাটিং চার্জ", labelEn: "Cutting", formula: "—", value: n(i.cutting), isMoney: true });
   }
-  if (i.extra > 0) {
-    steps.push({ key: "extra", labelBn: "অন্যান্য", labelEn: "Other", formula: "—", value: n(i.extra), isMoney: true });
-  }
+  extraTotals.forEach((e, idx) => {
+    if (!e.amount) return;
+    steps.push({
+      key: `extra-${e.id}`,
+      labelBn: e.label || `অন্যান্য ${idx + 1}`,
+      labelEn: e.label || `Other ${idx + 1}`,
+      formula: "—",
+      value: e.amount, isMoney: true,
+    });
+  });
 
   return {
     totalSheets, cutPieces,
     paper: n(paper), plate: n(plate), printing: n(printing),
     chargeTotals, chargesTotal: n(chargesTotal),
-    cutting: n(i.cutting), extra: n(i.extra),
+    cutting: n(i.cutting), extraTotals, extrasTotal: n(extrasTotal),
     grandTotal: n(grandTotal),
     perPiece: Math.round(perPiece * 1000) / 1000,
     steps,
