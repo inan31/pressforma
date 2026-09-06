@@ -189,7 +189,7 @@ export function calcCost(i: CostInput): CostResult {
   const steps: CostStep[] = [
     {
       key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed",
-      formula: `${i.qty} ÷ ${i.upsPerSheet} = ${netSheets}${wasteSheets ? ` + ${wasteSheets} নষ্ট = ${totalSheets}` : ""}`,
+      formula: `${i.qty} ÷ ${i.upsPerSheet} = ${netSheets}${wasteSheets ? ` + ${wasteSheets} waste = ${totalSheets}` : ""}`,
       value: totalSheets, isMoney: false,
     },
     {
@@ -204,22 +204,22 @@ export function calcCost(i: CostInput): CostResult {
     },
     {
       key: "printing", labelBn: "ছাপা", labelEn: "Printing",
-      formula: `${plates} প্লেট × ${per1000Units} × ৳${i.printPer1000} (${cutPieces} ইম্প্রেশন)`,
+      formula: `${plates} plate × ${per1000Units} × ৳${i.printPer1000} (${cutPieces} impressions)`,
       value: n(printing), isMoney: true,
     },
   ];
   if (i.laminationOn) {
     steps.push({
       key: "lam", labelBn: "লেমিনেশন", labelEn: "Lamination",
-      formula: `${i.pieceW}×${i.pieceH} × ${cutPieces} টুকরা${i.laminationSides === 2 ? " × ২ পাশ" : ""} = ${Math.round(laminationSqft)} sqft × ৳${i.laminationPerSqft}`,
+      formula: `${i.pieceW}×${i.pieceH} × ${cutPieces} pcs${i.laminationSides === 2 ? " × 2 sides" : ""} = ${Math.round(laminationSqft)} sqft × ৳${i.laminationPerSqft}`,
       value: n(lamination), isMoney: true,
     });
   }
   if (i.cutting > 0) {
-    steps.push({ key: "cut", labelBn: "কাটিং", labelEn: "Cutting", formula: "ম্যানুয়াল", value: n(i.cutting), isMoney: true });
+    steps.push({ key: "cut", labelBn: "কাটিং", labelEn: "Cutting", formula: "manual", value: n(i.cutting), isMoney: true });
   }
   if (i.extra > 0) {
-    steps.push({ key: "extra", labelBn: "অন্যান্য", labelEn: "Other", formula: "ম্যানুয়াল", value: n(i.extra), isMoney: true });
+    steps.push({ key: "extra", labelBn: "অন্যান্য", labelEn: "Other", formula: "manual", value: n(i.extra), isMoney: true });
   }
 
   return {
