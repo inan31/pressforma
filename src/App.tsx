@@ -11,9 +11,6 @@ import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
 import Quotes from "@/pages/Quotes";
-import Spine from "@/pages/Spine";
-import Forma from "@/pages/Forma";
-import BackToBack from "@/pages/BackToBack";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import Settings from "@/pages/Settings";
@@ -33,7 +30,7 @@ const queryClient = new QueryClient({
 });
 
 // Stage 4: legacy URLs now redirect to /job so old bookmarks never 404.
-const LEGACY_REDIRECTS = ["/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
+const LEGACY_REDIRECTS = ["/spine", "/forma", "/back-to-back", "/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -50,9 +47,6 @@ const App = () => (
               <Route path="/" element={<Home />} />
               <Route path="/job" element={<Job />} />
               <Route path="/cutting" element={<PaperCutting />} />
-              <Route path="/spine" element={<Spine />} />
-              <Route path="/forma" element={<Forma />} />
-              <Route path="/back-to-back" element={<BackToBack />} />
               <Route path="/quotation" element={<Quotation />} />
               <Route path="/quotes" element={<Quotes />} />
               <Route path="/settings" element={<Settings />} />

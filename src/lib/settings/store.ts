@@ -29,7 +29,8 @@ import {
   resetPresets as resetProductPresets,
 } from "@/lib/settings/productPresetsStore";
 import type { AdvisorPreset } from "@/lib/advisor/productPresets";
-import { DEFAULT_PAPERS, type Paper as TrayPaper } from "@/lib/tray/storage";
+export type TrayPaper = { id: string; name: string; gsm?: number; pricePerSheet?: number; [k: string]: unknown };
+const DEFAULT_PAPERS: TrayPaper[] = [];
 
 export const SETTINGS_VERSION = 1;
 export const SETTINGS_KEY = "pf.settings.v1";
@@ -236,4 +237,4 @@ export const getProductPresets = (): AdvisorPreset[] => loadSettings().productPr
 export const getTrayPapers = (): TrayPaper[] => loadSettings().trayPapers;
 export const getDefaults = (): AppDefaults => loadSettings().defaults;
 
-export type { Rates, PaperKey, AdvisorPreset, TrayPaper };
+export type { Rates, PaperKey, AdvisorPreset };

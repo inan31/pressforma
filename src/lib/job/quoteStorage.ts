@@ -2,14 +2,12 @@
 // localStorage-backed (no auth infrastructure in the app yet). Schema mirrors
 // the planned Supabase shape so swapping to cloud later is straightforward.
 
-import type { SingleJob } from "@/components/job/SingleJobForm";
-import type { CJob } from "@/components/combo/JobInputList";
 import type { PaperKey } from "@/lib/brain/rates";
 import type { FinishingRate } from "@/lib/job/finishing";
-import type { JobMode } from "@/components/job/ModeToggle";
 import { nextQuoteNumber } from "@/lib/job/pdfQuote";
 
 export type QuoteStatus = "draft" | "sent" | "won" | "lost";
+export type JobMode = "single" | "multi";
 
 export interface SavedQuote {
   id: string;
@@ -18,8 +16,9 @@ export interface SavedQuote {
   customerPhone: string;
   notes?: string;
   mode: JobMode;
-  single?: SingleJob;
-  multi?: CJob[];
+  /** legacy payloads kept as-is for old saved quotes */
+  single?: Record<string, unknown>;
+  multi?: Record<string, unknown>[];
   paperKey: PaperKey;
   sheetId: string;
   variantId: string;

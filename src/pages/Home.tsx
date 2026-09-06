@@ -38,14 +38,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Four primary tools */}
+      {/* Primary tools */}
       <section className="container pb-16">
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid md:grid-cols-2 gap-4">
           {[
-            { icon: Inbox, to: "/job", title: bn ? "জব ওয়ার্কস্পেস" : "Job Workspace", body: bn ? "অর্ডার → কাগজ → লেআউট → মেশিন → কস্ট।" : "Order → paper → layout → machine → cost." },
+            { icon: Inbox, to: "/job", title: bn ? "জব ক্যালকুলেটর" : "Job Calculator", body: bn ? "শিটের দাম ও সাইজ, মেশিন, প্রোডাক্ট সাইজ → পুরো হিসাব।" : "Sheet price & size, machine, product size → full costing." },
             { icon: Scissors, to: "/cutting", title: bn ? "পেপার কাটিং" : "Paper Cutting", body: bn ? "সেরা কাটিং প্ল্যান, পিস সংখ্যা ও ওয়েস্টেজ।" : "Best cut plan, piece count & wastage." },
-            { icon: Ruler, to: "/spine", title: bn ? "স্পেইন" : "Spine", body: bn ? "বইয়ের spine width ও cover dieline।" : "Book spine width & cover dieline." },
-            { icon: Layers, to: "/forma", title: bn ? "ফর্মা" : "Forma", body: bn ? "৪/৮/১৬ পেজ imposition, page pairing।" : "4/8/16 page imposition & pairing." },
           ].map((f) => (
             <Link
               key={f.to}

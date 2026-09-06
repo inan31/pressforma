@@ -195,7 +195,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
                     {q.customerPhone && (
                       <span className="font-mono">{q.customerPhone}</span>
                     )}
-                    <span>{q.mode === "multi" ? `${q.multi?.length ?? 0} ${bn ? "জব" : "jobs"}` : (q.single?.name ?? "—")}</span>
+                    <span>{q.mode === "multi" ? `${q.multi?.length ?? 0} ${bn ? "জব" : "jobs"}` : (String(q.single?.name ?? "—"))}</span>
                     <span>{new Date(q.updatedAt).toLocaleDateString(bn ? "bn-BD" : "en-US")}</span>
                   </div>
                   {q.notes && (
