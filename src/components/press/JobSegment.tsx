@@ -64,7 +64,8 @@ export default function JobSegment({ s, r, bn, upd }: Props) {
           </h2>
           <Field label={bn ? "সেগমেন্টের নাম" : "Segment name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })}
-              placeholder={bn ? "যেমন: কভার / ভেতরের কাগজ" : "e.g. Cover / Inside pages"} />
+              placeholder={bn ? "নাম" : "Name"} />
+
           </Field>
           <div className="grid grid-cols-3 gap-2">
             <Field label={bn ? "কোয়ান্টিটি" : "Quantity"}>
@@ -205,7 +206,7 @@ export default function JobSegment({ s, r, bn, upd }: Props) {
                     className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary"
                     value={c.label}
                     onChange={(e) => updCharge(c.id, { label: e.target.value })}
-                    placeholder={bn ? "নাম (লেমিনেশন / ফয়েল ১ / স্পট)" : "Name (lamination / foil 1 / spot)"}
+                    placeholder={bn ? "নাম" : "Name"}
                   />
                   <button onClick={() => setCharges((cs) => cs.filter((x) => x.id !== c.id))}
                     className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive">
@@ -272,7 +273,7 @@ export default function JobSegment({ s, r, bn, upd }: Props) {
                 className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary"
                 value={x.label}
                 onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, label: e.target.value } : r2)) })}
-                placeholder={bn ? "নাম (ডেলিভারি / ডাই)" : "Name (delivery / die)"}
+                placeholder={bn ? "নাম" : "Name"}
               />
               <NumInput
                 value={x.amount}
