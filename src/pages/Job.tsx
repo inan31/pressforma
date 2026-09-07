@@ -122,6 +122,23 @@ export default function Job() {
         </div>
       </div>
 
+      {/* Mode tabs */}
+      <div className="mb-4 inline-flex rounded-lg border border-border p-1">
+        {([
+          { k: "segments" as const, icon: LayoutGrid, l: bn ? "সেগমেন্ট হিসাব" : "Segment costing" },
+          { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad" },
+        ]).map((t) => (
+          <button key={t.k} onClick={() => setMode(t.k)}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              mode === t.k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+            }`}>
+            <t.icon className="h-3.5 w-3.5" /> {t.l}
+          </button>
+        ))}
+      </div>
+
+      {mode === "segments" ? (
+      <>
       {/* Job level fields */}
       <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-2">
         <label className="block">
