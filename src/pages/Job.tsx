@@ -463,10 +463,10 @@ export default function Job() {
                 />
                 <div className="grid grid-cols-4 gap-2 mt-3">
                   {[
-                    { l: bn ? "প্রতি টুকরায়" : "Per part", v: `${picked.upsPerPiece}` },
-                    { l: bn ? "প্রতি ফুল শিটে" : "Per full sheet", v: `${picked.upsPerSheet}` },
-                    { l: bn ? "শিট লাগবে" : "Sheets", v: `${cost.totalSheets}` },
-                    { l: bn ? "মোট টুকরা" : "Cut pieces", v: `${cost.cutPieces}` },
+                    { l: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", v: `${picked.upsPerPiece}` },
+                    { l: bn ? "এক ফুল শিটে মোট প্রোডাক্ট" : "Products per full sheet", v: `${picked.upsPerSheet}` },
+                    { l: bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", v: `${cost.totalSheets}` },
+                    { l: bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", v: `${cost.cutPieces}` },
                   ].map((s) => (
                     <div key={s.l} className="rounded-lg bg-muted/50 px-3 py-2">
                       <div className="text-[10px] text-muted-foreground">{s.l}</div>
@@ -474,6 +474,11 @@ export default function Job() {
                     </div>
                   ))}
                 </div>
+                <p className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-center text-[11px] font-semibold text-foreground">
+                  {bn
+                    ? `${cost.totalSheets} ফুল শিট × প্রতি শিটে ${picked.parts} কাটা শিট = মেশিনে মোট ${cost.cutPieces} শিট ছাপবে`
+                    : `${cost.totalSheets} full sheets × ${picked.parts} cut sheets each = ${cost.cutPieces} total press sheets`}
+                </p>
               </section>
 
               <section className="rounded-xl border border-border bg-surface/60 p-4">
