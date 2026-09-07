@@ -275,6 +275,7 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
             className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
+        <StageTabs value={stage} onChange={setStage} bn={bn} />
       </div>
 
       {items.length === 0 ? (
@@ -297,6 +298,7 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
                       <span className="text-[9px] font-mono text-muted-foreground bg-muted/40 px-1.5 py-0.5 rounded">
                         {q.data.number}
                       </span>
+                      <StageBadge stage={q.status ?? "draft"} bn={bn} />
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                       {q.data.client.phone && (
