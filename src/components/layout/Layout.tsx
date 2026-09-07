@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home, Info, Languages, Scissors,
   FileText, MoreHorizontal,
-  Sun, Moon, Settings as SettingsIcon, Inbox, Receipt,
+  Sun, Moon, Inbox, Receipt,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -81,24 +81,10 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <NavLink
-            to="/settings"
-            title={bn ? "সেটিংস — কাগজ, বোর্ড, মেশিন, রেট" : "Settings — papers, boards, machines, rates"}
-            className={({ isActive }) =>
-              cn(
-                "inline-flex items-center justify-center rounded-md border h-[30px] w-[30px] transition",
-                isActive
-                  ? "border-primary/50 bg-primary/15 text-primary"
-                  : "border-border bg-surface text-foreground hover:bg-muted"
-              )
-            }
-            aria-label="Settings"
-          >
-            <SettingsIcon className="h-3.5 w-3.5" />
-          </NavLink>
           <ThemeToggle />
           <LangToggle />
         </div>
+
       </div>
     </header>
   );
@@ -111,7 +97,7 @@ function MoreDrawer() {
   const items = [
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
-    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: SettingsIcon },
+    
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
   return (

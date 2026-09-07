@@ -51,34 +51,29 @@ export function newSegment(name: string, base?: SegmentState): SegmentState {
     qty: "",
     prodW: "",
     prodH: "",
-    sheetW: base?.sheetW ?? "20",
-    sheetH: base?.sheetH ?? "30",
-    sheetPrice: base?.sheetPrice ?? "16",
-    machineW: base?.machineW ?? "13",
-    machineH: base?.machineH ?? "19",
-    gripper: base?.gripper ?? "0.5",
-    margin: base?.margin ?? "0",
-    gap: base?.gap ?? "0",
-    plateRate: base?.plateRate ?? "120",
-    plateCount: "4",
-    printRate: base?.printRate ?? "250",
-    impressions: "4",
+    sheetW: base?.sheetW ?? "",
+    sheetH: base?.sheetH ?? "",
+    sheetPrice: base?.sheetPrice ?? "",
+    machineW: base?.machineW ?? "",
+    machineH: base?.machineH ?? "",
+    gripper: base?.gripper ?? "",
+    margin: base?.margin ?? "",
+    gap: base?.gap ?? "",
+    plateRate: base?.plateRate ?? "",
+    plateCount: "",
+    printRate: base?.printRate ?? "",
+    impressions: "",
     charges: [],
-    cutting: "0",
+    cutting: "",
     extras: [],
     pickedKey: null,
   };
 }
 
 export function firstSegment(name: string): SegmentState {
-  return {
-    ...newSegment(name),
-    qty: "20000",
-    prodW: "1",
-    prodH: "1",
-    charges: [{ id: newId(), label: "লেমিনেশন", w: "", h: "", qty: "", rate: "2" }],
-  };
+  return newSegment(name);
 }
+
 
 export function duplicateSegment(s: SegmentState, name: string): SegmentState {
   return {

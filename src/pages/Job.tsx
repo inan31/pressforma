@@ -3,12 +3,14 @@
 // and every segment rolls up into one grand total.
 
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid } from "lucide-react";
+import { useSearchParams, Link } from "react-router-dom";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
 import BlankCalc from "@/components/press/BlankCalc";
+import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
   loadSegments, saveSegments, num,
@@ -19,14 +21,20 @@ export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
+  const [params, setParams] = useSearchParams();
+  const loadId = params.get("load");
+  const opened = useMemo(() => (loadId ? loadJobSave(loadId) : null), [loadId]);
+
   const saved = useMemo(() => loadSegments(), []);
   const [mode, setMode] = useState<"segments" | "blank">("segments");
-  const [jobName, setJobName] = useState("");
-  const [copies, setCopies] = useState(saved?.copies ?? "");
+  const [savedId, setSavedId] = useState<string | null>(opened?.id ?? null);
+  const [jobName, setJobName] = useState(opened?.jobName ?? "");
+  const [customer, setCustomer] = useState(opened?.customer ?? "");
+  const [copies, setCopies] = useState(opened?.copies ?? saved?.copies ?? "");
   const [segments, setSegments] = useState<SegmentState[]>(
-    () => saved?.segments ?? [firstSegment(bn ? "কভার" : "Cover")]
+    () => opened?.segments ?? saved?.segments ?? [firstSegment("")]
   );
-  const [activeId, setActiveId] = useState<string>(() => (saved?.segments?.[0]?.id ?? ""));
+  const [activeId, setActiveId] = useState<string>(() => (opened?.segments?.[0]?.id ?? saved?.segments?.[0]?.id ?? ""));
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -35,6 +43,7 @@ export default function Job() {
   useEffect(() => {
     saveSegments(segments, copies);
   }, [segments, copies]);
+
 
   const results = useMemo(() => segments.map(computeSegment), [segments]);
   const totals = useMemo(
@@ -51,10 +60,28 @@ export default function Job() {
 
   function addSegment() {
     const base = segments[segments.length - 1];
-    const s = newSegment(bn ? `সেগমেন্ট ${segments.length + 1}` : `Segment ${segments.length + 1}`, base);
+    const s = newSegment("", base);
     setSegments((ss) => [...ss, s]);
     setActiveId(s.id);
   }
+
+  function handleSave() {
+    const rec = saveJob({
+      id: savedId ?? undefined,
+      jobName: jobName.trim(),
+      customer: customer.trim(),
+      copies,
+      segments,
+      grandTotal: totals.grandTotal,
+    });
+    setSavedId(rec.id);
+    if (params.get("load") !== rec.id) {
+      params.set("load", rec.id);
+      setParams(params, { replace: true });
+    }
+    toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
+  }
+
 
   function copySegment() {
     const s = duplicateSegment(active, `${active.name} ${bn ? "(কপি)" : "(copy)"}`);
@@ -141,7 +168,7 @@ export default function Job() {
       {mode === "segments" ? (
       <>
       {/* Job level fields */}
-      <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-2">
+      <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-3">
         <label className="block">
           <span className="block text-[11px] font-medium text-muted-foreground mb-1">
             {bn ? "কাজের নাম" : "Job name"}
@@ -149,7 +176,15 @@ export default function Job() {
           <input
             className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={jobName} onChange={(e) => setJobName(e.target.value)}
-            placeholder={bn ? "যেমন: ম্যাগাজিন — সেপ্টেম্বর" : "e.g. Magazine — September"}
+          />
+        </label>
+        <label className="block">
+          <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+            {bn ? "কাস্টমার" : "Customer"}
+          </span>
+          <input
+            className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+            value={customer} onChange={(e) => setCustomer(e.target.value)}
           />
         </label>
         <label className="block">
@@ -160,10 +195,10 @@ export default function Job() {
             type="text" inputMode="decimal"
             className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={copies} onChange={(e) => setCopies(e.target.value.replace(/[^\d.]/g, ""))}
-            placeholder={bn ? "যেমন: ১০০০" : "e.g. 1000"}
           />
         </label>
       </section>
+
 
       {/* Segment tabs */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
@@ -265,11 +300,24 @@ export default function Job() {
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <button onClick={downloadPdf}
-          className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-          <Download className="h-4 w-4" />
-          {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
-        </button>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button onClick={handleSave}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
+            <Save className="h-4 w-4" />
+            {savedId ? (bn ? "সেভ আপডেট" : "Update saved") : (bn ? "কোটেশন সেভ" : "Save quotation")}
+          </button>
+          <button onClick={downloadPdf}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+            <Download className="h-4 w-4" />
+            {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
+          </button>
+        </div>
+        <Link to="/quotes"
+          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+          <FileText className="h-3.5 w-3.5" />
+          {bn ? "সেভ করা কোটেশনগুলো দেখুন" : "See saved quotations"}
+        </Link>
+
       </section>
       </>
       ) : (

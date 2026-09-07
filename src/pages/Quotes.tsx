@@ -1,17 +1,11 @@
-// Stage 9 + Stage 5 — saved quotes list page (/quotes) with 2 tabs.
-import { useEffect, useMemo, useState } from "react";
+// Saved quotations list page (/quotes) — job cost sheets + custom quotations.
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus, FileDown } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import {
-  listQuotes,
-  deleteQuote,
-  setQuoteStatus,
-  type QuoteStatus,
-  type SavedQuote,
-} from "@/lib/job/quoteStorage";
+import { listJobSaves, deleteJobSave, type SavedJob } from "@/lib/press/jobSaves";
 import {
   listQuotations,
   deleteQuotation,
@@ -21,13 +15,6 @@ import { formatBDT } from "@/lib/job/cost";
 
 type TabId = "job" | "custom";
 
-const STATUS_META: Record<QuoteStatus | "all", { bn: string; en: string; cls: string }> = {
-  all:   { bn: "সব",     en: "All",    cls: "bg-muted text-foreground" },
-  draft: { bn: "ড্রাফট",  en: "Draft",  cls: "bg-muted text-muted-foreground" },
-  sent:  { bn: "পাঠানো",  en: "Sent",   cls: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
-  won:   { bn: "অর্ডার",   en: "Won",    cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
-  lost:  { bn: "মিস",     en: "Lost",   cls: "bg-rose-500/15 text-rose-600 dark:text-rose-400" },
-};
 
 export default function Quotes() {
   const { lang } = useI18n();
@@ -107,68 +94,39 @@ export default function Quotes() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Job Quotes Tab (existing behavior)
+// Saved job cost sheets
 // ─────────────────────────────────────────────────────────────────────────────
-function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
+function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<QuoteStatus | "all">("all");
   const [version, setVersion] = useState(0);
 
-  const items = useMemo(
-    () => listQuotes({ query, status }),
-    [query, status, version],
-  );
+  const items = useMemo(() => listJobSaves(query), [query, version]);
 
-  const handlePdf = (q: SavedQuote) => {
-    toast.info(bn ? "PDF এর জন্য কোটেশন খোলা হচ্ছে..." : "Opening quote for PDF...");
-    navigate(`/job?quoteId=${q.id}&autopdf=1`);
-  };
-
-  const handleDelete = (q: SavedQuote) => {
-    if (!confirm(bn ? `"${q.customerName}" এর কোটেশন মুছবেন?` : `Delete quote for "${q.customerName}"?`)) return;
-    if (deleteQuote(q.id)) {
+  const handleDelete = (q: SavedJob) => {
+    const who = q.jobName || q.customer || (bn ? "কোটেশন" : "quotation");
+    if (!confirm(bn ? `"${who}" মুছবেন?` : `Delete "${who}"?`)) return;
+    if (deleteJobSave(q.id)) {
       toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
       setVersion((v) => v + 1);
     }
   };
 
-  const handleStatusChange = (q: SavedQuote, next: QuoteStatus) => {
-    setQuoteStatus(q.id, next);
-    setVersion((v) => v + 1);
-  };
-
   return (
     <>
-      <div className="rounded-xl border border-border bg-surface/40 p-3 space-y-2">
+      <div className="rounded-xl border border-border bg-surface/40 p-3">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={bn ? "নাম বা ফোন..." : "Name or phone..."}
+            placeholder={bn ? "কাজ বা কাস্টমারের নাম..." : "Job or customer name..."}
             className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(["all", "draft", "sent", "won", "lost"] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatus(s)}
-              className={cn(
-                "rounded-full border px-3 py-1 text-[11px] font-semibold transition",
-                status === s
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {bn ? STATUS_META[s].bn : STATUS_META[s].en}
-            </button>
-          ))}
         </div>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState bn={bn} to="/job" label={bn ? "প্রথম কোটেশন তৈরি" : "Create first quote"} />
+        <EmptyState bn={bn} to="/job" label={bn ? "প্রথম হিসাব তৈরি" : "Create first quote"} />
       ) : (
         <ul className="space-y-2">
           {items.map((q) => (
@@ -177,32 +135,17 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
               className="rounded-lg border border-border bg-surface px-3 py-2.5 hover:border-primary/40 hover:shadow-sm transition group"
             >
               <div className="flex items-start gap-3">
-                <Link to={`/job?quoteId=${q.id}`} className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
-                      {q.customerName}
-                    </h3>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider", STATUS_META[q.status].cls)}>
-                      {bn ? STATUS_META[q.status].bn : STATUS_META[q.status].en}
-                    </span>
-                    {q.quoteNumber && (
-                      <span className="text-[9px] font-mono text-muted-foreground bg-muted/40 px-1.5 py-0.5 rounded">
-                        {q.quoteNumber}
-                      </span>
-                    )}
-                  </div>
+                <Link to={`/job?load=${q.id}`} className="flex-1 min-w-0">
+                  <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
+                    {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
+                  </h3>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
-                    {q.customerPhone && (
-                      <span className="font-mono">{q.customerPhone}</span>
-                    )}
-                    <span>{q.mode === "multi" ? `${q.multi?.length ?? 0} ${bn ? "জব" : "jobs"}` : (String(q.single?.name ?? "—"))}</span>
+                    {q.customer && <span>{q.customer}</span>}
+                    <span>
+                      {q.segments.length} {bn ? "সেগমেন্ট" : "segments"}
+                    </span>
                     <span>{new Date(q.updatedAt).toLocaleDateString(bn ? "bn-BD" : "en-US")}</span>
                   </div>
-                  {q.notes && (
-                    <p className="text-[11px] text-muted-foreground mt-1 line-clamp-1 italic">
-                      "{q.notes}"
-                    </p>
-                  )}
                 </Link>
                 <div className="text-right shrink-0">
                   <div className="text-base font-bold font-mono tabular-nums text-primary leading-none">
@@ -213,41 +156,14 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
                   </div>
                 </div>
               </div>
-
-              <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-dashed border-border/60">
-                <div className="flex gap-1">
-                  {(["draft", "sent", "won", "lost"] as const).map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => handleStatusChange(q, s)}
-                      className={cn(
-                        "rounded px-2 py-0.5 text-[10px] font-semibold transition",
-                        q.status === s
-                          ? STATUS_META[s].cls
-                          : "text-muted-foreground hover:bg-muted",
-                      )}
-                    >
-                      {bn ? STATUS_META[s].bn : STATUS_META[s].en}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handlePdf(q)}
-                    className="grid h-7 w-7 place-items-center rounded text-primary hover:bg-primary/10 transition"
-                    aria-label={bn ? "PDF ডাউনলোড" : "Download PDF"}
-                    title={bn ? "PDF ডাউনলোড" : "Download PDF"}
-                  >
-                    <FileDown className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(q)}
-                    className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                    aria-label={bn ? "মুছে ফেলুন" : "Delete"}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-dashed border-border/60">
+                <button
+                  onClick={() => handleDelete(q)}
+                  className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                  aria-label={bn ? "মুছে ফেলুন" : "Delete"}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             </li>
           ))}
@@ -256,6 +172,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
     </>
   );
 }
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Custom Quotations Tab (Stage 5)

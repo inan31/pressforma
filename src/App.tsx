@@ -13,17 +13,15 @@ import Job from "@/pages/Job";
 import Quotes from "@/pages/Quotes";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
-import Settings from "@/pages/Settings";
 import PaperCutting from "@/pages/PaperCutting";
 import NotFound from "@/pages/NotFound";
 import { runMigrationIfNeeded } from "@/lib/settings/migrate";
 import { installDebugHelpers } from "@/lib/settings/debug";
 
-// Stage 1: run settings migration + install dev helpers exactly once on boot.
+// Run one-time boot migration + install dev helpers.
 runMigrationIfNeeded();
 installDebugHelpers();
-// Stage 2: migrate legacy Rates → v2 simplified settings (idempotent, backed up).
-import("@/lib/settings/v2/migrate").then((m) => m.runMigrationV2());
+
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false, retry: 0 } },
@@ -49,7 +47,7 @@ const App = () => (
               <Route path="/cutting" element={<PaperCutting />} />
               <Route path="/quotation" element={<Quotation />} />
               <Route path="/quotes" element={<Quotes />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path="/settings" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<About />} />
               {LEGACY_REDIRECTS.map((p) => (
                 <Route key={p} path={p} element={<Navigate to="/job" replace />} />
