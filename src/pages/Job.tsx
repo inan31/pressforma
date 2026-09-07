@@ -35,7 +35,7 @@ export default function Job() {
     () => saved?.segments ?? [firstSegment("")]
   );
   const [activeId, setActiveId] = useState<string>(() => saved?.segments?.[0]?.id ?? "");
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewData, setPreviewData] = useState<ArrayBuffer | null>(null);
 
   // Open a saved quotation from the cloud (/job?load=<id>)
   useEffect(() => {
@@ -174,22 +174,16 @@ export default function Job() {
     try {
       const doc = await buildDoc();
       if (!doc) return;
-      const url = URL.createObjectURL(doc.output("blob"));
-      setPreviewUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return url;
-      });
+      setPreviewData(doc.output("arraybuffer") as ArrayBuffer);
     } catch {
       toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
     }
   }
 
   function closePreview() {
-    setPreviewUrl((old) => {
-      if (old) URL.revokeObjectURL(old);
-      return null;
-    });
+    setPreviewData(null);
   }
+
 
 
   return (
@@ -389,9 +383,10 @@ export default function Job() {
         <BlankCalc bn={bn} />
       )}
 
-      {previewUrl && (
+      {previewData && (
         <PdfPreview
-          url={previewUrl}
+          data={previewData}
+
           fileName={pdfFileName()}
           bn={bn}
           onClose={closePreview}
