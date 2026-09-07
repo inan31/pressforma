@@ -202,17 +202,7 @@ export default function Job() {
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               {bn ? "২. কাগজ" : "2. Paper"}
             </h2>
-            <Field label={bn ? "শিট সাইজ" : "Sheet size"}>
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {SHEETS.map((s) => (
-                  <button key={s.id} onClick={() => { setSheetW(String(s.w)); setSheetH(String(s.h)); setPickedKey(null); }}
-                    className={`rounded-md border px-2 py-1 text-[11px] transition ${
-                      num(sheetW) === s.w && num(sheetH) === s.h ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                    }`}>
-                    {s.w}×{s.h}
-                  </button>
-                ))}
-              </div>
+            <Field label={bn ? "শিট সাইজ (দৈর্ঘ্য × প্রস্থ, ইঞ্চি)" : "Sheet size (L × W, in)"}>
               <div className="grid grid-cols-2 gap-2">
                 <NumInput value={sheetW} onChange={(v) => { setSheetW(v); setPickedKey(null); }} />
                 <NumInput value={sheetH} onChange={(v) => { setSheetH(v); setPickedKey(null); }} />
@@ -221,6 +211,32 @@ export default function Job() {
             <Field label={bn ? "এক শিটের দাম (৳)" : "Price per sheet (৳)"}>
               <NumInput value={sheetPrice} onChange={setSheetPrice} />
             </Field>
+            <div className="rounded-lg bg-muted/50 px-3 py-2 space-y-1">
+              {picked && totalSheets > 0 ? (
+                <>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">{bn ? "কত শিট লাগবে" : "Sheets needed"}</span>
+                    <span className="font-bold tabular-nums">
+                      {totalSheets} {bn ? "শিট" : "sheets"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">{bn ? "কাগজের খরচ" : "Paper cost"}</span>
+                    <span className="font-bold tabular-nums">{taka(totalSheets * num(sheetPrice))}</span>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {bn
+                      ? `প্রতি শিটে ${picked.upsPerSheet} পিস · মোট টুকরা ${cutPieces}`
+                      : `${picked.upsPerSheet} pcs per sheet · ${cutPieces} cut pieces`}
+                  </div>
+                </>
+              ) : (
+                <div className="text-[11px] text-muted-foreground">
+                  {bn ? "মাপ দিলে এখানে কত শিট লাগবে দেখাবে" : "Sheets needed will show here"}
+                </div>
+              )}
+            </div>
+
           </section>
 
           <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
