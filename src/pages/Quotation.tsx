@@ -118,6 +118,7 @@ export default function Quotation() {
       return;
     }
     setSavedId(id);
+    setSavedStage(found.status === "final" ? "final" : "draft");
     setQ(found.data);
     toast.success(bn ? "কোটেশন লোড হয়েছে" : "Quotation loaded");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,8 +227,18 @@ export default function Quotation() {
         </div>
         <div className="flex items-center gap-2">
           {savedId && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-              <Save className="h-3 w-3" /> {bn ? "সেভড" : "Saved"}
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold",
+                savedStage === "final"
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+              )}
+            >
+              <Save className="h-3 w-3" />{" "}
+              {savedStage === "final"
+                ? bn ? "ফাইনাল" : "Final"
+                : bn ? "ড্রাফট" : "Draft"}
             </span>
           )}
           <button
