@@ -21,8 +21,11 @@ export default function PdfPreview({ data, fileName, bn, onClose, onDownload }: 
     (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
-        const worker = await import("pdfjs-dist/build/pdf.worker.mjs?url");
-        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+          "pdfjs-dist/build/pdf.worker.mjs",
+          import.meta.url
+        ).toString();
+
         const doc = await pdfjs.getDocument({ data: data.slice(0) }).promise;
         if (cancelled || !host.current) return;
         host.current.innerHTML = "";
