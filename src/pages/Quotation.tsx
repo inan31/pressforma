@@ -318,6 +318,16 @@ export default function Quotation() {
                   onChange={(e) => updateFrom("address", e.target.value)}
                 />
               </Field>
+              <div className="col-span-2">
+                <Field label={bn ? "ট্রেড লাইসেন্স" : "Trade License"}>
+                  <input
+                    className={inputCls}
+                    value={q.from.tradeLicense ?? ""}
+                    placeholder={BRAND_TRADE_LICENSE}
+                    onChange={(e) => updateFrom("tradeLicense", e.target.value)}
+                  />
+                </Field>
+              </div>
             </div>
             <div className="mt-3 flex items-end gap-3 flex-wrap">
               <Field label={bn ? "লোগো (optional)" : "Logo (optional)"}>
