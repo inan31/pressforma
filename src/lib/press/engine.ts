@@ -202,6 +202,7 @@ export type ChargeLine = {
 export type CostInput = {
   qty: number;
   upsPerSheet: number;
+  upsPerPiece?: number;     // products per cut piece (drives the whole calc)
   parts: number;            // cut pieces per full sheet
   sheetPrice: number;       // ৳ per full sheet
   plateRate: number;        // ৳ per plate
@@ -245,8 +246,13 @@ export const chargeAmount = (c: { w: number; h: number; qty: number; rate: numbe
   Math.round(c.w * c.h * c.qty * c.rate * 100) / 100;
 
 export function calcCost(i: CostInput): CostResult {
-  const totalSheets = i.upsPerSheet > 0 ? Math.ceil(i.qty / i.upsPerSheet) : 0;
-  const cutPieces = totalSheets * i.parts;
+  const parts = i.parts > 0 ? i.parts : 1;
+  const upsPerPiece = i.upsPerPiece && i.upsPerPiece > 0
+    ? i.upsPerPiece
+    : (i.upsPerSheet > 0 ? i.upsPerSheet / parts : 0);
+  // Real-world order: cut pieces go into the press, then we work back to full sheets.
+  const cutPieces = upsPerPiece > 0 ? Math.ceil(i.qty / upsPerPiece) : 0;
+  const totalSheets = Math.ceil(cutPieces / parts);
 
   const paper = totalSheets * i.sheetPrice;
   const plate = i.plateCount * i.plateRate;
@@ -264,8 +270,8 @@ export function calcCost(i: CostInput): CostResult {
   const n = (v: number) => Math.round(v * 100) / 100;
   const steps: CostStep[] = [
     {
-      key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed",
-      formula: `${i.qty} ÷ ${i.upsPerSheet} = ${totalSheets}`,
+      key: "sheets", labelBn: "কাটা শিট ও ফুল শিট", labelEn: "Press sheets & full sheets",
+      formula: `${i.qty} ÷ ${upsPerPiece} = ${cutPieces} → ${cutPieces} ÷ ${parts} = ${totalSheets}`,
       value: totalSheets, isMoney: false,
     },
     {

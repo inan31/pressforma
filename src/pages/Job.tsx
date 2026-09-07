@@ -98,8 +98,8 @@ export default function Job() {
   const picked: SplitOption | null =
     options.find((o) => o.id === pickedKey) ?? options[0] ?? null;
 
-  const totalSheets = picked && picked.upsPerSheet > 0 ? Math.ceil(num(qty) / picked.upsPerSheet) : 0;
-  const cutPieces = totalSheets * (picked?.parts ?? 0);
+  const cutPieces = picked && picked.upsPerPiece > 0 ? Math.ceil(num(qty) / picked.upsPerPiece) : 0;
+  const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
 
   /** Blank finishing fields fall back to the cut-piece size / count. */
   const resolved: ChargeLine[] = charges.map((c) => ({
@@ -114,7 +114,7 @@ export default function Job() {
   const cost = useMemo(() => {
     if (!picked) return null;
     return calcCost({
-      qty: num(qty), upsPerSheet: picked.upsPerSheet, parts: picked.parts,
+      qty: num(qty), upsPerSheet: picked.upsPerSheet, upsPerPiece: picked.upsPerPiece, parts: picked.parts,
       sheetPrice: num(sheetPrice),
       plateRate: num(plateRate), plateCount: num(plateCount),
       printRate: num(printRate), impressions: num(impressions),
@@ -227,8 +227,8 @@ export default function Job() {
                   </div>
                   <div className="text-[10px] text-muted-foreground">
                     {bn
-                       ? `এক ফুল শিটে ${picked.upsPerSheet} প্রোডাক্ট · মেশিনে মোট ${cutPieces} শিট ছাপবে`
-                       : `${picked.upsPerSheet} products per full sheet · ${cutPieces} total press sheets`}
+                       ? `প্রতি কাটা শিটে ${picked.upsPerPiece} প্রোডাক্ট · মেশিনে মোট ${cutPieces} কাটা শিট ছাপবে`
+                       : `${picked.upsPerPiece} products per cut sheet · ${cutPieces} press sheets`}
                   </div>
                 </>
               ) : (
@@ -461,10 +461,9 @@ export default function Job() {
                   upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
                   bn={bn}
                 />
-                <div className="grid grid-cols-2 gap-2 mt-3 sm:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-3">
                   {[
                     { l: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", v: `${picked.upsPerPiece}` },
-                    { l: bn ? "এক ফুল শিটে মোট প্রোডাক্ট" : "Products per full sheet", v: `${picked.upsPerSheet}` },
                     { l: bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", v: `${cost.totalSheets}` },
                     { l: bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", v: `${cost.cutPieces}` },
                   ].map((s) => (
@@ -476,8 +475,8 @@ export default function Job() {
                 </div>
                 <p className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-center text-[11px] font-semibold text-foreground">
                   {bn
-                    ? `${cost.totalSheets} ফুল শিট × প্রতি শিটে ${picked.parts} কাটা শিট = মেশিনে মোট ${cost.cutPieces} শিট ছাপবে`
-                    : `${cost.totalSheets} full sheets × ${picked.parts} cut sheets each = ${cost.cutPieces} total press sheets`}
+                    ? `${num(qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} কাটা শিট → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} ফুল শিট`
+                    : `${num(qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} press sheets → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} full sheets`}
                 </p>
               </section>
 

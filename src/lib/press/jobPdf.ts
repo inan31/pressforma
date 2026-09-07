@@ -90,7 +90,6 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
   // Plan strip
   const stats: [string, string][] = [
     [bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", `${i.upsPerPiece}`],
-    [bn ? "এক ফুল শিটে মোট প্রোডাক্ট" : "Products per full sheet", `${i.upsPerSheet}`],
     [bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", `${i.cost.totalSheets}`],
     [bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", `${i.cost.cutPieces}`],
   ];
