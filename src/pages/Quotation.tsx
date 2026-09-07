@@ -11,6 +11,7 @@ import {
   quotationTotals,
   BRAND_NAME,
   BRAND_PHONE,
+  BRAND_TRADE_LICENSE,
   type QuotationData,
   type QuotationLine,
 } from "@/lib/quotation";
@@ -56,6 +57,10 @@ function loadDraft(): QuotationData {
         paidEnabled: parsed.paidEnabled ?? false,
         paidAmount: parsed.paidAmount ?? 0,
         dueEnabled: parsed.dueEnabled ?? false,
+        from: {
+          ...parsed.from,
+          tradeLicense: parsed.from?.tradeLicense ?? BRAND_TRADE_LICENSE,
+        },
       };
     }
   } catch {
