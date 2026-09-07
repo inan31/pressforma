@@ -1,0 +1,266 @@
+// Blank cost pad — free-form lines (qty × rate), preset buttons, totals, PDF.
+
+import { useEffect, useMemo, useState } from "react";
+import { Plus, X, ChevronUp, ChevronDown, Download, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { taka } from "@/lib/press/engine";
+import {
+  PRESETS, blankLine, newSheet, lineAmount, sheetTotals, num,
+  loadBlank, saveBlank,
+  type BlankSheet, type BlankLine,
+} from "@/lib/press/blank";
+
+const inputCls =
+  "w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary";
+
+function NumInput({ value, onChange, className, placeholder }: {
+  value: string; onChange: (v: string) => void; className?: string; placeholder?: string;
+}) {
+  return (
+    <input
+      type="text" inputMode="decimal" placeholder={placeholder}
+      className={className ?? inputCls}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
+      onFocus={(e) => e.currentTarget.select()}
+    />
+  );
+}
+
+export default function BlankCalc({ bn }: { bn: boolean }) {
+  const [sheets, setSheets] = useState<BlankSheet[]>(
+    () => loadBlank() ?? [newSheet(bn ? "হিসাব ১" : "Sheet 1")]
+  );
+  const [activeId, setActiveId] = useState<string>(() => sheets[0].id);
+
+  useEffect(() => { saveBlank(sheets); }, [sheets]);
+  useEffect(() => {
+    if (!sheets.some((s) => s.id === activeId)) setActiveId(sheets[0]?.id ?? "");
+  }, [sheets, activeId]);
+
+  const idx = Math.max(0, sheets.findIndex((s) => s.id === activeId));
+  const sheet = sheets[idx];
+
+  const totals = useMemo(() => sheetTotals(sheet), [sheet]);
+  const grand = useMemo(
+    () => sheets.reduce((a, s) => a + sheetTotals(s).total, 0),
+    [sheets]
+  );
+
+  const upd = (patch: Partial<BlankSheet>) =>
+    setSheets((ss) => ss.map((s) => (s.id === sheet.id ? { ...s, ...patch } : s)));
+
+  const updLine = (id: string, patch: Partial<BlankLine>) =>
+    upd({ lines: sheet.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+
+  const addLine = (label = "") => upd({ lines: [...sheet.lines, blankLine(label)] });
+
+  const move = (id: string, dir: -1 | 1) => {
+    const i = sheet.lines.findIndex((l) => l.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= sheet.lines.length) return;
+    const ls = [...sheet.lines];
+    [ls[i], ls[j]] = [ls[j], ls[i]];
+    upd({ lines: ls });
+  };
+
+  function addSheet() {
+    const s = newSheet(bn ? `হিসাব ${sheets.length + 1}` : `Sheet ${sheets.length + 1}`);
+    setSheets((ss) => [...ss, s]);
+    setActiveId(s.id);
+  }
+
+  function removeSheet(id: string) {
+    if (sheets.length <= 1) {
+      toast.info(bn ? "অন্তত একটি হিসাব থাকতে হবে" : "At least one sheet is required");
+      return;
+    }
+    setSheets((ss) => ss.filter((s) => s.id !== id));
+  }
+
+  function clearSheet() {
+    if (!window.confirm(bn ? "এই হিসাবের সব লাইন মুছে যাবে?" : "Clear all lines in this sheet?")) return;
+    upd({ lines: [blankLine()], markupPct: "", pieces: "" });
+  }
+
+  async function downloadPdf() {
+    try {
+      const { buildBlankPDF } = await import("@/lib/press/blankPdf");
+      const doc = await buildBlankPDF({
+        bn,
+        title: sheets.length > 1 ? (bn ? "হিসাব" : "Cost pad") : (sheet.name || (bn ? "হিসাব" : "Cost pad")),
+        sheets,
+      });
+      doc.save("cost-pad.pdf");
+      toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
+    } catch {
+      toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* sheet tabs */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {sheets.map((s) => {
+          const active = s.id === sheet.id;
+          return (
+            <div key={s.id}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
+              }`}>
+              <button onClick={() => setActiveId(s.id)} className="text-left leading-tight">
+                <span className="font-semibold">{s.name || (bn ? "হিসাব" : "Sheet")}</span>
+                <span className="ml-1.5 tabular-nums opacity-80">{taka(sheetTotals(s).total)}</span>
+              </button>
+              {sheets.length > 1 && (
+                <button onClick={() => removeSheet(s.id)}
+                  className="grid h-5 w-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive">
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <button onClick={addSheet}
+          className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+          <Plus className="h-3.5 w-3.5" /> {bn ? "নতুন হিসাব" : "New sheet"}
+        </button>
+      </div>
+
+      <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className={`${inputCls} max-w-xs`}
+            value={sheet.name}
+            onChange={(e) => upd({ name: e.target.value })}
+            placeholder={bn ? "হিসাবের নাম" : "Sheet name"}
+          />
+          <button onClick={clearSheet}
+            className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-destructive">
+            <Trash2 className="h-3.5 w-3.5" /> {bn ? "সব মুছুন" : "Clear"}
+          </button>
+        </div>
+
+        {/* presets */}
+        <div className="flex flex-wrap gap-1.5">
+          {PRESETS.map((p) => (
+            <button key={p.en} onClick={() => addLine(bn ? p.bn : p.en)}
+              className="rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted">
+              + {bn ? p.bn : p.en}
+            </button>
+          ))}
+        </div>
+
+        {/* header (desktop) */}
+        <div className="hidden sm:grid grid-cols-[1fr,90px,90px,110px,64px] gap-2 px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span>{bn ? "বিবরণ" : "Description"}</span>
+          <span className="text-right">{bn ? "পরিমাণ" : "Qty"}</span>
+          <span className="text-right">{bn ? "রেট" : "Rate"}</span>
+          <span className="text-right">{bn ? "টাকা" : "Amount"}</span>
+          <span />
+        </div>
+
+        <div className="space-y-2">
+          {sheet.lines.map((l) => (
+            <div key={l.id}
+              className="grid grid-cols-2 sm:grid-cols-[1fr,90px,90px,110px,64px] gap-2 items-center rounded-lg border border-border/70 bg-background p-2">
+              <input
+                className="col-span-2 sm:col-span-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-primary"
+                value={l.label}
+                onChange={(e) => updLine(l.id, { label: e.target.value })}
+                placeholder={bn ? "বিবরণ (যেমন: কাগজ ২৩×৩৬)" : "Description (e.g. paper 23x36)"}
+              />
+              <NumInput value={l.qty} onChange={(v) => updLine(l.id, { qty: v })}
+                placeholder={bn ? "পরিমাণ" : "Qty"}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-right outline-none focus:border-primary" />
+              <NumInput value={l.rate} onChange={(v) => updLine(l.id, { rate: v })}
+                placeholder={bn ? "রেট" : "Rate"}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-right outline-none focus:border-primary" />
+              <span className="text-right text-sm font-bold tabular-nums">{taka(lineAmount(l))}</span>
+              <div className="flex items-center justify-end gap-0.5">
+                <button onClick={() => move(l.id, -1)}
+                  className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted">
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+                <button onClick={() => move(l.id, 1)}
+                  className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted">
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+                <button onClick={() => upd({ lines: sheet.lines.filter((x) => x.id !== l.id) })}
+                  className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <button onClick={() => addLine()}
+          className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+          <Plus className="h-3.5 w-3.5" /> {bn ? "খালি লাইন" : "Blank line"}
+        </button>
+
+        <p className="text-[10px] text-muted-foreground">
+          {bn
+            ? "রেট ফাঁকা রাখলে পরিমাণের ঘরে লেখা সংখ্যাটাই টাকা হিসেবে ধরা হবে (থোক খরচ)।"
+            : "Leave the rate blank and the qty box is taken as the amount (lump sum)."}
+        </p>
+      </section>
+
+      {/* totals */}
+      <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {bn ? "লাভ / মার্কআপ (%)" : "Markup (%)"}
+            </span>
+            <NumInput value={sheet.markupPct} onChange={(v) => upd({ markupPct: v })} placeholder="0" />
+          </label>
+          <label className="block">
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {bn ? "পিস / কপি সংখ্যা (ঐচ্ছিক)" : "Pieces / copies (optional)"}
+            </span>
+            <NumInput value={sheet.pieces} onChange={(v) => upd({ pieces: v })} placeholder={bn ? "যেমন ১০০০" : "e.g. 1000"} />
+          </label>
+        </div>
+
+        <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
+          <Row l={bn ? "সাবটোটাল" : "Subtotal"} v={taka(totals.subtotal)} />
+          {totals.markupAmount > 0 && (
+            <Row l={`${bn ? "লাভ" : "Markup"} ${num(sheet.markupPct)}%`} v={taka(totals.markupAmount)} />
+          )}
+          <div className="flex items-center justify-between border-t border-border pt-1.5">
+            <span className="text-sm font-bold">{bn ? "এই হিসাবের মোট" : "Sheet total"}</span>
+            <span className="text-lg font-extrabold text-primary tabular-nums">{taka(totals.total)}</span>
+          </div>
+          {totals.perPiece !== null && (
+            <Row l={bn ? "প্রতি পিস" : "Per piece"} v={taka(totals.perPiece)} />
+          )}
+        </div>
+
+        {sheets.length > 1 && (
+          <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+            <span className="text-sm font-bold">{bn ? "সব হিসাবের সর্বমোট" : "All sheets — grand total"}</span>
+            <span className="text-lg font-extrabold text-primary tabular-nums">{taka(grand)}</span>
+          </div>
+        )}
+
+        <button onClick={downloadPdf}
+          className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+          <Download className="h-4 w-4" />
+          {bn ? "PDF ডাউনলোড" : "Download PDF"}
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function Row({ l, v }: { l: string; v: string }) {
+  return (
+    <div className="flex items-center justify-between text-xs">
+      <span className="text-muted-foreground">{l}</span>
+      <span className="font-semibold tabular-nums">{v}</span>
+    </div>
+  );
+}
