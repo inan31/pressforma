@@ -227,8 +227,8 @@ export default function Job() {
                   </div>
                   <div className="text-[10px] text-muted-foreground">
                     {bn
-                      ? `প্রতি শিটে ${picked.upsPerSheet} পিস · মোট টুকরা ${cutPieces}`
-                      : `${picked.upsPerSheet} pcs per sheet · ${cutPieces} cut pieces`}
+                       ? `এক ফুল শিটে ${picked.upsPerSheet} প্রোডাক্ট · মেশিনে মোট ${cutPieces} শিট ছাপবে`
+                       : `${picked.upsPerSheet} products per full sheet · ${cutPieces} total press sheets`}
                   </div>
                 </>
               ) : (
