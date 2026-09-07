@@ -43,7 +43,7 @@ export default function PdfPreview({ data, fileName, bn, onClose, onDownload }: 
         }
         if (!cancelled) setLoading(false);
       } catch (e) {
-        console.error("pdf preview failed", e);
+        console.error("pdf preview failed", JSON.stringify({ m: (e as Error)?.message, n: (e as Error)?.name }));
         if (!cancelled) { setFailed(true); setLoading(false); }
 
       }
