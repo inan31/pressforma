@@ -152,9 +152,10 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const cardH = 76;
 
   let brandX = margin;
-  if (q.logoDataUrl) {
+  {
+    const logoSrc = q.logoDataUrl || brandLogoImg;
     try {
-      doc.addImage(q.logoDataUrl, "PNG", margin, headTop, 52, 52);
+      doc.addImage(logoSrc, "PNG", margin, headTop, 52, 52);
       brandX = margin + 64;
     } catch {
       /* ignore */
@@ -186,6 +187,8 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     ["Phone", q.from.phone || BRAND_PHONE],
   ];
   if (q.from.email) fromRows.push(["Email", q.from.email]);
+  const tl = q.from.tradeLicense ?? BRAND_TRADE_LICENSE;
+  if (tl.trim()) fromRows.push(["Trade Lic.", tl.trim()]);
   const fromLabelW = 42;
   fromRows.forEach(([k, v]) => {
     const vLines = splitText(doc, v, brandMaxW - fromLabelW, { size: 8 });
