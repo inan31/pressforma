@@ -29,6 +29,7 @@ import AiAssistDialog from "@/components/quotation/AiAssistDialog";
 import AiLinesDialog from "@/components/quotation/AiLinesDialog";
 
 import NumField from "@/components/ui/NumField";
+import brandLogo from "@/assets/brand-logo.png";
 
 
 const inputCls =
@@ -338,21 +339,25 @@ export default function Quotation() {
                   className="text-xs"
                 />
               </Field>
-              {q.logoDataUrl && (
-                <div className="flex items-center gap-2">
-                  <img
-                    src={q.logoDataUrl}
-                    alt="logo"
-                    className="h-12 w-12 object-contain rounded border border-border"
-                  />
+              <div className="flex items-center gap-2">
+                <img
+                  src={q.logoDataUrl || brandLogo}
+                  alt="logo"
+                  className="h-12 w-12 object-contain rounded border border-border bg-white"
+                />
+                {q.logoDataUrl ? (
                   <button
                     onClick={() => setQ((p) => ({ ...p, logoDataUrl: undefined }))}
                     className="text-xs text-muted-foreground hover:text-destructive"
                   >
                     {bn ? "মুছো" : "Remove"}
                   </button>
-                </div>
-              )}
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">
+                    {bn ? "ডিফল্ট লোগো" : "Default logo"}
+                  </span>
+                )}
+              </div>
             </div>
           </Section>
 
