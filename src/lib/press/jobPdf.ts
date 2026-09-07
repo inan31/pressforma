@@ -89,10 +89,10 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
 
   // Plan strip
   const stats: [string, string][] = [
-    [bn ? "প্রতি টুকরায়" : "Per part", `${i.upsPerPiece}`],
-    [bn ? "প্রতি শিটে" : "Per sheet", `${i.upsPerSheet}`],
-    [bn ? "শিট লাগবে" : "Sheets", `${i.cost.totalSheets}`],
-    [bn ? "মোট টুকরা" : "Cut pieces", `${i.cost.cutPieces}`],
+    [bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", `${i.upsPerPiece}`],
+    [bn ? "এক ফুল শিটে মোট প্রোডাক্ট" : "Products per full sheet", `${i.upsPerSheet}`],
+    [bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", `${i.cost.totalSheets}`],
+    [bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", `${i.cost.cutPieces}`],
   ];
   const cw = contentW / stats.length;
   doc.setFillColor(...SOFT);
