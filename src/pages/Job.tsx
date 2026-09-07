@@ -28,6 +28,7 @@ export default function Job() {
   const saved = useMemo(() => loadSegments(), []);
   const [mode, setMode] = useState<"segments" | "blank">("segments");
   const [savedId, setSavedId] = useState<string | null>(loadId);
+  const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [jobName, setJobName] = useState("");
   const [customer, setCustomer] = useState("");
   const [copies, setCopies] = useState(saved?.copies ?? "");
@@ -45,6 +46,7 @@ export default function Job() {
       .then((rec) => {
         if (!alive || !rec) return;
         setSavedId(rec.id);
+        setSavedStage(rec.status);
         setJobName(rec.jobName);
         setCustomer(rec.customer);
         setCopies(rec.copies);
@@ -88,7 +90,7 @@ export default function Job() {
     setActiveId(s.id);
   }
 
-  async function handleSave() {
+  async function handleSave(stage: "draft" | "final") {
     try {
       const rec = await saveJob({
         id: savedId ?? undefined,
@@ -97,13 +99,19 @@ export default function Job() {
         copies,
         segments,
         grandTotal: totals.grandTotal,
+        status: stage,
       });
       setSavedId(rec.id);
+      setSavedStage(stage);
       if (params.get("load") !== rec.id) {
         params.set("load", rec.id);
         setParams(params, { replace: true });
       }
-      toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
+      toast.success(
+        stage === "final"
+          ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+          : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+      );
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
@@ -354,11 +362,16 @@ export default function Job() {
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <button onClick={handleSave}
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button onClick={() => handleSave("draft")}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" />
-            {savedId ? (bn ? "সেভ আপডেট" : "Update saved") : (bn ? "কোটেশন সেভ" : "Save quotation")}
+            {bn ? "সেভ কোটেশন (ড্রাফট)" : "Save Quotation (Draft)"}
+          </button>
+          <button onClick={() => handleSave("final")}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600/20">
+            <Save className="h-4 w-4" />
+            {bn ? "সেভ কোটেশন (ফাইনাল)" : "Save Quotation (Final)"}
           </button>
           <button onClick={openPreview}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10">

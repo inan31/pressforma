@@ -11,6 +11,7 @@ import {
   quotationTotals,
   BRAND_NAME,
   BRAND_PHONE,
+  BRAND_TRADE_LICENSE,
   type QuotationData,
   type QuotationLine,
 } from "@/lib/quotation";
@@ -28,6 +29,7 @@ import AiAssistDialog from "@/components/quotation/AiAssistDialog";
 import AiLinesDialog from "@/components/quotation/AiLinesDialog";
 
 import NumField from "@/components/ui/NumField";
+import brandLogo from "@/assets/brand-logo.png";
 
 
 const inputCls =
@@ -56,6 +58,10 @@ function loadDraft(): QuotationData {
         paidEnabled: parsed.paidEnabled ?? false,
         paidAmount: parsed.paidAmount ?? 0,
         dueEnabled: parsed.dueEnabled ?? false,
+        from: {
+          ...parsed.from,
+          tradeLicense: parsed.from?.tradeLicense ?? BRAND_TRADE_LICENSE,
+        },
       };
     }
   } catch {
@@ -71,6 +77,7 @@ export default function Quotation() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [aiOpen, setAiOpen] = useState(false);
   const [aiLinesOpen, setAiLinesOpen] = useState(false);
 
@@ -112,6 +119,7 @@ export default function Quotation() {
       return;
     }
     setSavedId(id);
+    setSavedStage(found.status === "final" ? "final" : "draft");
     setQ(found.data);
     toast.success(bn ? "কোটেশন লোড হয়েছে" : "Quotation loaded");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,14 +173,19 @@ export default function Quotation() {
     reader.readAsDataURL(f);
   };
 
-  const handleSave = () => {
-    const saved = saveQuotation(q, savedId ?? undefined);
+  const handleSave = (stage: "draft" | "final") => {
+    const saved = saveQuotation(q, savedId ?? undefined, stage);
     setSavedId(saved.id);
+    setSavedStage(stage);
     if (searchParams.get("id") !== saved.id) {
       searchParams.set("id", saved.id);
       setSearchParams(searchParams, { replace: true });
     }
-    toast.success(bn ? "সেভ হয়েছে" : "Saved");
+    toast.success(
+      stage === "final"
+        ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+        : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+    );
   };
 
   const handleWhatsApp = () => {
@@ -215,8 +228,18 @@ export default function Quotation() {
         </div>
         <div className="flex items-center gap-2">
           {savedId && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-              <Save className="h-3 w-3" /> {bn ? "সেভড" : "Saved"}
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold",
+                savedStage === "final"
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+              )}
+            >
+              <Save className="h-3 w-3" />{" "}
+              {savedStage === "final"
+                ? bn ? "ফাইনাল" : "Final"
+                : bn ? "ড্রাফট" : "Draft"}
             </span>
           )}
           <button
@@ -296,6 +319,16 @@ export default function Quotation() {
                   onChange={(e) => updateFrom("address", e.target.value)}
                 />
               </Field>
+              <div className="col-span-2">
+                <Field label={bn ? "ট্রেড লাইসেন্স" : "Trade License"}>
+                  <input
+                    className={inputCls}
+                    value={q.from.tradeLicense ?? ""}
+                    placeholder={BRAND_TRADE_LICENSE}
+                    onChange={(e) => updateFrom("tradeLicense", e.target.value)}
+                  />
+                </Field>
+              </div>
             </div>
             <div className="mt-3 flex items-end gap-3 flex-wrap">
               <Field label={bn ? "লোগো (optional)" : "Logo (optional)"}>
@@ -306,21 +339,25 @@ export default function Quotation() {
                   className="text-xs"
                 />
               </Field>
-              {q.logoDataUrl && (
-                <div className="flex items-center gap-2">
-                  <img
-                    src={q.logoDataUrl}
-                    alt="logo"
-                    className="h-12 w-12 object-contain rounded border border-border"
-                  />
+              <div className="flex items-center gap-2">
+                <img
+                  src={q.logoDataUrl || brandLogo}
+                  alt="logo"
+                  className="h-12 w-12 object-contain rounded border border-border bg-white"
+                />
+                {q.logoDataUrl ? (
                   <button
                     onClick={() => setQ((p) => ({ ...p, logoDataUrl: undefined }))}
                     className="text-xs text-muted-foreground hover:text-destructive"
                   >
                     {bn ? "মুছো" : "Remove"}
                   </button>
-                </div>
-              )}
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">
+                    {bn ? "ডিফল্ট লোগো" : "Default logo"}
+                  </span>
+                )}
+              </div>
             </div>
           </Section>
 
@@ -601,7 +638,8 @@ export default function Quotation() {
             {bn ? "অটো-সেভড লোকালি" : "Auto-saved locally"}
           </p>
           <QuotationActions
-            onSave={handleSave}
+            onSaveDraft={() => handleSave("draft")}
+            onSaveFinal={() => handleSave("final")}
             onWhatsApp={handleWhatsApp}
             onDownloadPdf={handleDownload}
             isUpdate={!!savedId}

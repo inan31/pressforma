@@ -2,6 +2,7 @@
 // v2 — Bangla-safe text, optional signature, editable terms, refreshed layout.
 import jsPDF from "jspdf";
 import signatureImg from "@/assets/signature.png?inline";
+import brandLogoImg from "@/assets/brand-logo.png?inline";
 import { formatBDT } from "@/lib/cost";
 import { drawText, splitText, ensureBnFont, textWidth } from "./pdfText";
 import { loadDefaultTerms, type QuotationTerm } from "./terms";
@@ -31,6 +32,8 @@ export type QuotationData = {
     phone: string;
     email: string;
     address: string;
+    /** Trade licence number printed on the letterhead. */
+    tradeLicense?: string;
   };
   lines: QuotationLine[];
   vatPct: number;
@@ -54,12 +57,14 @@ export type QuotationData = {
 export const BRAND_NAME = "Sun Printing & Packaging";
 export const BRAND_PHONE = "+8801349241386";
 export const BRAND_ADDRESS = "Mirpur Road, Dhaka";
+export const BRAND_TRADE_LICENSE = "TRAD/DSCC/010646/2026";
 
 export const DEFAULT_FROM: QuotationData["from"] = {
   name: BRAND_NAME,
   phone: BRAND_PHONE,
   email: "",
   address: BRAND_ADDRESS,
+  tradeLicense: BRAND_TRADE_LICENSE,
 };
 
 export const DEFAULT_NOTES =
@@ -147,9 +152,10 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const cardH = 76;
 
   let brandX = margin;
-  if (q.logoDataUrl) {
+  {
+    const logoSrc = q.logoDataUrl || brandLogoImg;
     try {
-      doc.addImage(q.logoDataUrl, "PNG", margin, headTop, 52, 52);
+      doc.addImage(logoSrc, "PNG", margin, headTop, 52, 52);
       brandX = margin + 64;
     } catch {
       /* ignore */
@@ -181,6 +187,8 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     ["Phone", q.from.phone || BRAND_PHONE],
   ];
   if (q.from.email) fromRows.push(["Email", q.from.email]);
+  const tl = q.from.tradeLicense ?? BRAND_TRADE_LICENSE;
+  if (tl.trim()) fromRows.push(["Trade Lic.", tl.trim()]);
   const fromLabelW = 42;
   fromRows.forEach(([k, v]) => {
     const vLines = splitText(doc, v, brandMaxW - fromLabelW, { size: 8 });

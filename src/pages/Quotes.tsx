@@ -14,6 +14,58 @@ import {
 import { formatBDT } from "@/lib/job/cost";
 
 type TabId = "job" | "custom";
+type StageFilter = "all" | "draft" | "final";
+
+function StageBadge({ stage, bn }: { stage: "draft" | "final"; bn: boolean }) {
+  return (
+    <span
+      className={cn(
+        "text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded",
+        stage === "final"
+          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+          : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+      )}
+    >
+      {stage === "final" ? (bn ? "ফাইনাল" : "Final") : bn ? "ড্রাফট" : "Draft"}
+    </span>
+  );
+}
+
+function StageTabs({
+  value,
+  onChange,
+  bn,
+}: {
+  value: StageFilter;
+  onChange: (v: StageFilter) => void;
+  bn: boolean;
+}) {
+  const labels: Record<StageFilter, string> = {
+    all: bn ? "সব" : "All",
+    draft: bn ? "ড্রাফট" : "Draft",
+    final: bn ? "ফাইনাল" : "Final",
+  };
+  return (
+    <div className="mt-2 flex gap-1">
+      {(["all", "draft", "final"] as const).map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => onChange(s)}
+          className={cn(
+            "rounded-md px-2.5 py-1 text-[11px] font-semibold border transition",
+            value === s
+              ? "border-primary bg-primary/10 text-primary"
+              : "border-border text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {labels[s]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 
 
 export default function Quotes() {
@@ -98,13 +150,14 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
+  const [stage, setStage] = useState<StageFilter>("all");
   const [items, setItems] = useState<SavedJob[]>([]);
 
   const refresh = useCallback(() => {
-    listJobSaves(query)
+    listJobSaves(query, stage)
       .then(setItems)
       .catch(() => toast.error(bn ? "তালিকা আনা গেল না" : "Could not load the list"));
-  }, [query, bn]);
+  }, [query, stage, bn]);
 
   useEffect(() => {
     const t = window.setTimeout(refresh, 250);
@@ -136,6 +189,7 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
             className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
+        <StageTabs value={stage} onChange={setStage} bn={bn} />
       </div>
 
       {items.length === 0 ? (
@@ -149,9 +203,12 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
             >
               <div className="flex items-start gap-3">
                 <Link to={`/job?load=${q.id}`} className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
-                    {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
-                  </h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
+                      {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
+                    </h3>
+                    <StageBadge stage={q.status} bn={bn} />
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customer && <span>{q.customer}</span>}
                     <span>
@@ -192,9 +249,10 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
 // ─────────────────────────────────────────────────────────────────────────────
 function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
+  const [stage, setStage] = useState<StageFilter>("all");
   const [version, setVersion] = useState(0);
 
-  const items = useMemo(() => listQuotations(query), [query, version]);
+  const items = useMemo(() => listQuotations(query, stage), [query, stage, version]);
 
   const handleDelete = (q: SavedQuotation) => {
     const who = q.data.client.company || q.data.client.name || q.data.number;
@@ -217,6 +275,7 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
             className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
+        <StageTabs value={stage} onChange={setStage} bn={bn} />
       </div>
 
       {items.length === 0 ? (
@@ -239,6 +298,7 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
                       <span className="text-[9px] font-mono text-muted-foreground bg-muted/40 px-1.5 py-0.5 rounded">
                         {q.data.number}
                       </span>
+                      <StageBadge stage={q.status ?? "draft"} bn={bn} />
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                       {q.data.client.phone && (

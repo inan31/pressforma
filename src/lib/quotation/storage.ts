@@ -4,10 +4,14 @@ import { quotationTotals } from "./index";
 
 const KEY = "pf.quotations.v1";
 
+export type QuoteStage = "draft" | "final";
+
 export type SavedQuotation = {
   id: string;
   data: QuotationData;
   grandTotal: number;
+  /** Draft = still being worked on, Final = confirmed quotation. */
+  status: QuoteStage;
   createdAt: string;
   updatedAt: string;
 };
@@ -37,10 +41,14 @@ function makeId(): string {
   return `qn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function listQuotations(query?: string): SavedQuotation[] {
-  const all = readAll().sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  );
+export function listQuotations(
+  query?: string,
+  status?: QuoteStage | "all",
+): SavedQuotation[] {
+  const all = readAll()
+    .map((it) => ({ ...it, status: it.status ?? "draft" }))
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .filter((it) => !status || status === "all" || it.status === status);
   const q = (query ?? "").trim().toLowerCase();
   if (!q) return all;
   return all.filter((it) => {
@@ -58,7 +66,11 @@ export function loadQuotation(id: string): SavedQuotation | null {
   return readAll().find((it) => it.id === id) ?? null;
 }
 
-export function saveQuotation(data: QuotationData, existingId?: string): SavedQuotation {
+export function saveQuotation(
+  data: QuotationData,
+  existingId?: string,
+  status: QuoteStage = "draft",
+): SavedQuotation {
   const now = new Date().toISOString();
   const all = readAll();
   const grandTotal = quotationTotals(data).grand;
@@ -69,6 +81,7 @@ export function saveQuotation(data: QuotationData, existingId?: string): SavedQu
         ...all[idx],
         data,
         grandTotal,
+        status,
         updatedAt: now,
       };
       all[idx] = next;
@@ -85,6 +98,7 @@ export function saveQuotation(data: QuotationData, existingId?: string): SavedQu
       ...all[byNumber],
       data,
       grandTotal,
+      status,
       updatedAt: now,
     };
     all[byNumber] = next;
@@ -95,6 +109,7 @@ export function saveQuotation(data: QuotationData, existingId?: string): SavedQu
     id: makeId(),
     data,
     grandTotal,
+    status,
     createdAt: now,
     updatedAt: now,
   };

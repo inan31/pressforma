@@ -4,6 +4,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { SegmentState } from "./segment";
 
+export type JobStage = "draft" | "final";
+
 export type SavedJob = {
   id: string;
   jobName: string;
@@ -11,6 +13,7 @@ export type SavedJob = {
   copies: string;
   segments: SegmentState[];
   grandTotal: number;
+  status: JobStage;
   createdAt: string;
   updatedAt: string;
 };
@@ -22,6 +25,7 @@ type Row = {
   copies: string | null;
   segments: unknown;
   grand_total: number | string | null;
+  status?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -34,16 +38,22 @@ function toSaved(r: Row): SavedJob {
     copies: r.copies ?? "",
     segments: Array.isArray(r.segments) ? (r.segments as SegmentState[]) : [],
     grandTotal: Number(r.grand_total ?? 0),
+    status: r.status === "final" ? "final" : "draft",
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
 }
 
-export async function listJobSaves(query?: string): Promise<SavedJob[]> {
+export async function listJobSaves(
+  query?: string,
+  status?: JobStage | "all",
+): Promise<SavedJob[]> {
   let req = supabase
     .from("job_quotations")
     .select("*")
     .order("updated_at", { ascending: false });
+
+  if (status && status !== "all") req = req.eq("status", status);
 
   const q = (query ?? "").trim();
   if (q) req = req.or(`job_name.ilike.%${q}%,customer.ilike.%${q}%`);
@@ -70,6 +80,7 @@ export type JobSaveInput = {
   copies: string;
   segments: SegmentState[];
   grandTotal: number;
+  status?: JobStage;
 };
 
 export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
@@ -84,6 +95,7 @@ export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
     copies: input.copies,
     segments: input.segments as unknown as never,
     grand_total: input.grandTotal,
+    status: input.status ?? "draft",
   };
 
   if (input.id) {
