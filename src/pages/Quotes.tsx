@@ -249,9 +249,10 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
 // ─────────────────────────────────────────────────────────────────────────────
 function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
+  const [stage, setStage] = useState<StageFilter>("all");
   const [version, setVersion] = useState(0);
 
-  const items = useMemo(() => listQuotations(query), [query, version]);
+  const items = useMemo(() => listQuotations(query, stage), [query, stage, version]);
 
   const handleDelete = (q: SavedQuotation) => {
     const who = q.data.client.company || q.data.client.name || q.data.number;
