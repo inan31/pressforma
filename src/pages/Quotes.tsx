@@ -14,6 +14,58 @@ import {
 import { formatBDT } from "@/lib/job/cost";
 
 type TabId = "job" | "custom";
+type StageFilter = "all" | "draft" | "final";
+
+function StageBadge({ stage, bn }: { stage: "draft" | "final"; bn: boolean }) {
+  return (
+    <span
+      className={cn(
+        "text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded",
+        stage === "final"
+          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+          : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+      )}
+    >
+      {stage === "final" ? (bn ? "ফাইনাল" : "Final") : bn ? "ড্রাফট" : "Draft"}
+    </span>
+  );
+}
+
+function StageTabs({
+  value,
+  onChange,
+  bn,
+}: {
+  value: StageFilter;
+  onChange: (v: StageFilter) => void;
+  bn: boolean;
+}) {
+  const labels: Record<StageFilter, string> = {
+    all: bn ? "সব" : "All",
+    draft: bn ? "ড্রাফট" : "Draft",
+    final: bn ? "ফাইনাল" : "Final",
+  };
+  return (
+    <div className="mt-2 flex gap-1">
+      {(["all", "draft", "final"] as const).map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => onChange(s)}
+          className={cn(
+            "rounded-md px-2.5 py-1 text-[11px] font-semibold border transition",
+            value === s
+              ? "border-primary bg-primary/10 text-primary"
+              : "border-border text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {labels[s]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 
 
 export default function Quotes() {
