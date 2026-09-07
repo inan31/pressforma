@@ -9,13 +9,6 @@ import { toast } from "sonner";
 import { splitOptions, calcCost, chargeAmount, taka, type SplitOption, type ChargeLine } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 
-const SHEETS = [
-  { id: "20x30", w: 20, h: 30 },
-  { id: "22x28", w: 22, h: 28 },
-  { id: "23x36", w: 23, h: 36 },
-  { id: "18x23", w: 18, h: 23 },
-  { id: "25x36", w: 25, h: 36 },
-];
 
 /** Number field state kept as text so the box can be emptied / "0" replaced freely. */
 const num = (s: string) => {
