@@ -1,17 +1,11 @@
-// Stage 9 + Stage 5 — saved quotes list page (/quotes) with 2 tabs.
-import { useEffect, useMemo, useState } from "react";
+// Saved quotations list page (/quotes) — job cost sheets + custom quotations.
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus, FileDown } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import {
-  listQuotes,
-  deleteQuote,
-  setQuoteStatus,
-  type QuoteStatus,
-  type SavedQuote,
-} from "@/lib/job/quoteStorage";
+import { listJobSaves, deleteJobSave, type SavedJob } from "@/lib/press/jobSaves";
 import {
   listQuotations,
   deleteQuotation,
@@ -21,13 +15,6 @@ import { formatBDT } from "@/lib/job/cost";
 
 type TabId = "job" | "custom";
 
-const STATUS_META: Record<QuoteStatus | "all", { bn: string; en: string; cls: string }> = {
-  all:   { bn: "সব",     en: "All",    cls: "bg-muted text-foreground" },
-  draft: { bn: "ড্রাফট",  en: "Draft",  cls: "bg-muted text-muted-foreground" },
-  sent:  { bn: "পাঠানো",  en: "Sent",   cls: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
-  won:   { bn: "অর্ডার",   en: "Won",    cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
-  lost:  { bn: "মিস",     en: "Lost",   cls: "bg-rose-500/15 text-rose-600 dark:text-rose-400" },
-};
 
 export default function Quotes() {
   const { lang } = useI18n();
