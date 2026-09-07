@@ -81,24 +81,10 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <NavLink
-            to="/settings"
-            title={bn ? "সেটিংস — কাগজ, বোর্ড, মেশিন, রেট" : "Settings — papers, boards, machines, rates"}
-            className={({ isActive }) =>
-              cn(
-                "inline-flex items-center justify-center rounded-md border h-[30px] w-[30px] transition",
-                isActive
-                  ? "border-primary/50 bg-primary/15 text-primary"
-                  : "border-border bg-surface text-foreground hover:bg-muted"
-              )
-            }
-            aria-label="Settings"
-          >
-            <SettingsIcon className="h-3.5 w-3.5" />
-          </NavLink>
           <ThemeToggle />
           <LangToggle />
         </div>
+
       </div>
     </header>
   );
