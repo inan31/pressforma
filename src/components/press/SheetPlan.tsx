@@ -40,24 +40,34 @@ export default function SheetPlan(p: Props) {
     }
   }
 
+  const gw = p.pieceW * S;
+  const gh = p.pieceH * S;
+  const pieces = [];
+  for (let r = 0; r < Math.min(p.cutsY, 40); r++) {
+    for (let c = 0; c < Math.min(p.cutsX, 40); c++) {
+      pieces.push(
+        <rect key={`p${r}-${c}`} x={c * gw} y={r * gh} width={gw - 0.5} height={gh - 0.5}
+          className="fill-primary/15 stroke-destructive" strokeWidth={0.7} strokeDasharray="3 2" />
+      );
+    }
+  }
+
   return (
     <div className="grid grid-cols-2 gap-3">
       <figure className="rounded-lg border border-border bg-background p-3">
         <svg viewBox={`-2 -2 ${sw + 4} ${sh + 4}`} className="w-full">
           <rect x={0} y={0} width={sw} height={sh} className="fill-muted/40 stroke-foreground/40" strokeWidth={0.8} />
-          {Array.from({ length: p.nx - 1 }, (_, i) => (
-            <line key={`v${i}`} x1={((i + 1) * sw) / p.nx} y1={0} x2={((i + 1) * sw) / p.nx} y2={sh}
-              className="stroke-destructive" strokeWidth={0.8} strokeDasharray="3 2" />
-          ))}
-          {Array.from({ length: p.ny - 1 }, (_, i) => (
-            <line key={`h${i}`} x1={0} y1={((i + 1) * sh) / p.ny} x2={sw} y2={((i + 1) * sh) / p.ny}
-              className="stroke-destructive" strokeWidth={0.8} strokeDasharray="3 2" />
-          ))}
+          {pieces}
         </svg>
         <figcaption className="mt-2 text-[11px] text-muted-foreground text-center">
-          {bnOr(p.bn, `ফুল শিট ${p.sheetW}×${p.sheetH}" → ${p.nx * p.ny} টুকরা`, `Full sheet ${p.sheetW}×${p.sheetH}" → ${p.nx * p.ny} parts`)}
+          {bnOr(
+            p.bn,
+            `ফুল শিট ${p.sheetW}×${p.sheetH}" → ${p.cutsX}×${p.cutsY} = ${p.cutsX * p.cutsY} টুকরা (${p.pieceW}×${p.pieceH}")`,
+            `Full sheet ${p.sheetW}×${p.sheetH}" → ${p.cutsX}×${p.cutsY} = ${p.cutsX * p.cutsY} parts (${p.pieceW}×${p.pieceH}")`
+          )}
         </figcaption>
       </figure>
+
 
       <figure className="rounded-lg border border-border bg-background p-3">
         <svg viewBox={`-2 -2 ${pw + 4} ${ph + 4}`} className="w-full">
