@@ -47,9 +47,8 @@ export async function buildBlankPDF(opts: {
   T(opts.title || (bn ? "হিসাব" : "Cost pad"), margin, y, { size: 12, bold: true, color: INK });
   y += 18;
 
-  const colQty = margin + 250;
-  const colRate = margin + 330;
   const colAmt = pageW - margin - 12;
+  const boxCols = [margin + 230, margin + 290, margin + 350, margin + 410];
 
   const ensure = (need: number) => {
     if (y + need > pageH - 70) {
