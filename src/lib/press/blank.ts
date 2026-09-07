@@ -1,7 +1,16 @@
 // Blank sheet — a free-form printing cost pad.
 // No cut plan, no machine: just named lines (qty × rate), subtotals and a grand total.
 
-export type BlankLine = { id: string; label: string; qty: string; rate: string };
+export type BlankLine = {
+  id: string;
+  label: string;
+  a: string;
+  b: string;
+  c: string;
+  d: string;
+  /** Hand-written amount. When non-empty it overrides the product. */
+  amount: string;
+};
 
 export type BlankSheet = {
   id: string;
@@ -18,13 +27,24 @@ export const num = (s: string) => {
   return Number.isFinite(v) ? v : 0;
 };
 
-/** Rate blank ⇒ the qty box itself is the amount (lump sums like delivery). */
-export const lineAmount = (l: BlankLine) => {
-  const q = num(l.qty);
-  const r = l.rate.trim() === "" ? 0 : num(l.rate);
-  const v = l.rate.trim() === "" ? q : q * r;
+/** Product of the filled boxes; empty boxes are ignored. */
+export const lineProduct = (l: BlankLine) => {
+  const vals = [l.a, l.b, l.c, l.d].filter((s) => (s ?? "").trim() !== "").map(num);
+  if (vals.length === 0) return 0;
+  const v = vals.reduce((a, b) => a * b, 1);
   return Math.round(v * 100) / 100;
 };
+
+/** Hand-written amount wins; otherwise the product of the boxes. */
+export const lineAmount = (l: BlankLine) => {
+  if ((l.amount ?? "").trim() !== "") return Math.round(num(l.amount) * 100) / 100;
+  return lineProduct(l);
+};
+
+export const isLineEmpty = (l: BlankLine) =>
+  !l.label.trim() &&
+  !(l.a ?? "").trim() && !(l.b ?? "").trim() && !(l.c ?? "").trim() && !(l.d ?? "").trim() &&
+  !(l.amount ?? "").trim();
 
 export type SheetTotals = {
   subtotal: number;
