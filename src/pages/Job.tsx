@@ -253,6 +253,10 @@ export default function Job() {
           {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
         </button>
       </section>
+      </>
+      ) : (
+        <BlankCalc bn={bn} />
+      )}
     </div>
   );
 }
