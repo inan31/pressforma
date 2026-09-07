@@ -125,40 +125,72 @@ export default function Job() {
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
-  async function downloadPdf() {
+  const pdfFileName = () => {
+    const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
+    const safe = name.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "job";
+    return `${safe}-cost-sheet.pdf`;
+  };
+
+  async function buildDoc() {
     const usable = segments
       .map((s, i) => ({ s, r: results[i] }))
       .filter((x) => x.r.picked && x.r.cost);
     if (usable.length === 0) {
       toast.error(bn ? "হিসাব করার মতো কিছু নেই" : "Nothing to export yet");
-      return;
+      return null;
     }
+    const { buildJobPDF } = await import("@/lib/press/jobPdf");
+    const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
+    return buildJobPDF({
+      bn,
+      jobName: name,
+      copies: num(copies),
+      segments: usable.map(({ s, r }) => ({
+        name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
+        qty: num(s.qty),
+        prodW: num(s.prodW), prodH: num(s.prodH),
+        sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
+        machineW: num(s.machineW), machineH: num(s.machineH),
+        pieceW: r.picked!.pieceW, pieceH: r.picked!.pieceH, parts: r.picked!.parts,
+        cutsX: r.picked!.cutsX, cutsY: r.picked!.cutsY,
+        upsPerPiece: r.picked!.upsPerPiece, upsPerSheet: r.picked!.upsPerSheet,
+        cost: r.cost!,
+      })),
+    });
+  }
+
+  async function downloadPdf() {
     try {
-      const { buildJobPDF } = await import("@/lib/press/jobPdf");
-      const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
-      const doc = await buildJobPDF({
-        bn,
-        jobName: name,
-        copies: num(copies),
-        segments: usable.map(({ s, r }) => ({
-          name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
-          qty: num(s.qty),
-          prodW: num(s.prodW), prodH: num(s.prodH),
-          sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
-          machineW: num(s.machineW), machineH: num(s.machineH),
-          pieceW: r.picked!.pieceW, pieceH: r.picked!.pieceH, parts: r.picked!.parts,
-          cutsX: r.picked!.cutsX, cutsY: r.picked!.cutsY,
-          upsPerPiece: r.picked!.upsPerPiece, upsPerSheet: r.picked!.upsPerSheet,
-          cost: r.cost!,
-        })),
-      });
-      const safe = name.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "job";
-      doc.save(`${safe}-cost-sheet.pdf`);
+      const doc = await buildDoc();
+      if (!doc) return;
+      doc.save(pdfFileName());
       toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
     } catch {
       toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
     }
   }
+
+  async function openPreview() {
+    try {
+      const doc = await buildDoc();
+      if (!doc) return;
+      const url = URL.createObjectURL(doc.output("blob"));
+      setPreviewUrl((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return url;
+      });
+    } catch {
+      toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
+    }
+  }
+
+  function closePreview() {
+    setPreviewUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return null;
+    });
+  }
+
 
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
