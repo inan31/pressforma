@@ -515,6 +515,12 @@ export default function Job() {
                     ? `${num(qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} কাটা শিট → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} ফুল শিট`
                     : `${num(qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} press sheets → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} full sheets`}
                 </p>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                  {bn
+                    ? "মেশিনে ছাপার সংখ্যা নির্ভর করে প্রতি টুকরায় কয় পিস বসে তার উপর। টুকরা বাড়ালে ফুল শিট কমে, কিন্তু প্রতি টুকরায় পিস একই থাকলে ছাপার সংখ্যা বদলায় না।"
+                    : "Press sheets depend on how many products fit on one cut piece. More parts means fewer full sheets, but press sheets stay the same when products per piece is unchanged."}
+                </p>
+
               </section>
 
               <section className="rounded-xl border border-border bg-surface/60 p-4">
