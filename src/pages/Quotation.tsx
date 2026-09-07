@@ -71,6 +71,7 @@ export default function Quotation() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [aiOpen, setAiOpen] = useState(false);
   const [aiLinesOpen, setAiLinesOpen] = useState(false);
 
@@ -606,7 +607,8 @@ export default function Quotation() {
             {bn ? "অটো-সেভড লোকালি" : "Auto-saved locally"}
           </p>
           <QuotationActions
-            onSave={handleSave}
+            onSaveDraft={() => handleSave("draft")}
+            onSaveFinal={() => handleSave("final")}
             onWhatsApp={handleWhatsApp}
             onDownloadPdf={handleDownload}
             isUpdate={!!savedId}
