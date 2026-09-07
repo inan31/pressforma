@@ -11,6 +11,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
 import Quotes from "@/pages/Quotes";
+import Notes from "@/pages/Notes";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
@@ -54,6 +55,8 @@ const App = () => (
               <Route element={<ProtectedRoute />}>
                 <Route path="/job" element={<Job />} />
                 <Route path="/quotes" element={<Quotes />} />
+                <Route path="/notes" element={<Notes />} />
+                <Route path="/notes/:folderId" element={<Notes />} />
               </Route>
               <Route path="/settings" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<About />} />
