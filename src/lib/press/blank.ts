@@ -1,7 +1,16 @@
 // Blank sheet — a free-form printing cost pad.
 // No cut plan, no machine: just named lines (qty × rate), subtotals and a grand total.
 
-export type BlankLine = { id: string; label: string; qty: string; rate: string };
+export type BlankLine = {
+  id: string;
+  label: string;
+  a: string;
+  b: string;
+  c: string;
+  d: string;
+  /** Hand-written amount. When non-empty it overrides the product. */
+  amount: string;
+};
 
 export type BlankSheet = {
   id: string;
@@ -18,13 +27,24 @@ export const num = (s: string) => {
   return Number.isFinite(v) ? v : 0;
 };
 
-/** Rate blank ⇒ the qty box itself is the amount (lump sums like delivery). */
-export const lineAmount = (l: BlankLine) => {
-  const q = num(l.qty);
-  const r = l.rate.trim() === "" ? 0 : num(l.rate);
-  const v = l.rate.trim() === "" ? q : q * r;
+/** Product of the filled boxes; empty boxes are ignored. */
+export const lineProduct = (l: BlankLine) => {
+  const vals = [l.a, l.b, l.c, l.d].filter((s) => (s ?? "").trim() !== "").map(num);
+  if (vals.length === 0) return 0;
+  const v = vals.reduce((a, b) => a * b, 1);
   return Math.round(v * 100) / 100;
 };
+
+/** Hand-written amount wins; otherwise the product of the boxes. */
+export const lineAmount = (l: BlankLine) => {
+  if ((l.amount ?? "").trim() !== "") return Math.round(num(l.amount) * 100) / 100;
+  return lineProduct(l);
+};
+
+export const isLineEmpty = (l: BlankLine) =>
+  !l.label.trim() &&
+  !(l.a ?? "").trim() && !(l.b ?? "").trim() && !(l.c ?? "").trim() && !(l.d ?? "").trim() &&
+  !(l.amount ?? "").trim();
 
 export type SheetTotals = {
   subtotal: number;
@@ -46,7 +66,9 @@ export function sheetTotals(s: BlankSheet): SheetTotals {
   };
 }
 
-export const blankLine = (label = ""): BlankLine => ({ id: newId(), label, qty: "", rate: "" });
+export const blankLine = (label = ""): BlankLine => ({
+  id: newId(), label, a: "", b: "", c: "", d: "", amount: "",
+});
 
 export function newSheet(name: string): BlankSheet {
   return { id: newId(), name, lines: [blankLine()], markupPct: "", pieces: "" };
@@ -87,7 +109,22 @@ export function loadBlank(): BlankSheet[] | null {
     if (!raw) return null;
     const p = JSON.parse(raw);
     if (!Array.isArray(p) || p.length === 0) return null;
-    return p as BlankSheet[];
+    // Migrate old { qty, rate } lines into the new 4-box shape.
+    return (p as BlankSheet[]).map((s) => ({
+      ...s,
+      lines: (s.lines ?? []).map((l) => {
+        const old = l as unknown as { qty?: string; rate?: string };
+        return {
+          id: l.id ?? newId(),
+          label: l.label ?? "",
+          a: l.a ?? old.qty ?? "",
+          b: l.b ?? old.rate ?? "",
+          c: l.c ?? "",
+          d: l.d ?? "",
+          amount: l.amount ?? "",
+        };
+      }),
+    }));
   } catch {
     return null;
   }

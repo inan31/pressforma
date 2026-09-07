@@ -5,7 +5,7 @@ import { Plus, X, ChevronUp, ChevronDown, Download, Trash2 } from "lucide-react"
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import {
-  PRESETS, blankLine, newSheet, lineAmount, sheetTotals, num,
+  PRESETS, blankLine, newSheet, lineProduct, sheetTotals, num,
   loadBlank, saveBlank,
   type BlankSheet, type BlankLine,
 } from "@/lib/press/blank";
@@ -153,31 +153,42 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
         </div>
 
         {/* header (desktop) */}
-        <div className="hidden sm:grid grid-cols-[1fr,90px,90px,110px,64px] gap-2 px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <div className="hidden sm:grid grid-cols-[1fr,72px,72px,72px,72px,110px,64px] gap-2 px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
           <span>{bn ? "বিবরণ" : "Description"}</span>
-          <span className="text-right">{bn ? "পরিমাণ" : "Qty"}</span>
-          <span className="text-right">{bn ? "রেট" : "Rate"}</span>
+          <span className="text-right">১</span>
+          <span className="text-right">২</span>
+          <span className="text-right">৩</span>
+          <span className="text-right">৪</span>
           <span className="text-right">{bn ? "টাকা" : "Amount"}</span>
           <span />
         </div>
 
         <div className="space-y-2">
-          {sheet.lines.map((l) => (
+          {sheet.lines.map((l) => {
+            const boxCls =
+              "rounded-md border border-border bg-background px-2 py-1.5 text-sm text-right outline-none focus:border-primary";
+            const manual = (l.amount ?? "").trim() !== "";
+            return (
             <div key={l.id}
-              className="grid grid-cols-2 sm:grid-cols-[1fr,90px,90px,110px,64px] gap-2 items-center rounded-lg border border-border/70 bg-background p-2">
+              className="grid grid-cols-2 sm:grid-cols-[1fr,72px,72px,72px,72px,110px,64px] gap-2 items-center rounded-lg border border-border/70 bg-background p-2">
               <input
                 className="col-span-2 sm:col-span-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-primary"
                 value={l.label}
                 onChange={(e) => updLine(l.id, { label: e.target.value })}
                 placeholder={bn ? "বিবরণ (যেমন: কাগজ ২৩×৩৬)" : "Description (e.g. paper 23x36)"}
               />
-              <NumInput value={l.qty} onChange={(v) => updLine(l.id, { qty: v })}
-                placeholder={bn ? "পরিমাণ" : "Qty"}
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-right outline-none focus:border-primary" />
-              <NumInput value={l.rate} onChange={(v) => updLine(l.id, { rate: v })}
-                placeholder={bn ? "রেট" : "Rate"}
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-right outline-none focus:border-primary" />
-              <span className="text-right text-sm font-bold tabular-nums">{taka(lineAmount(l))}</span>
+              <NumInput value={l.a} onChange={(v) => updLine(l.id, { a: v })} placeholder="1" className={boxCls} />
+              <NumInput value={l.b} onChange={(v) => updLine(l.id, { b: v })} placeholder="2" className={boxCls} />
+              <NumInput value={l.c} onChange={(v) => updLine(l.id, { c: v })} placeholder="3" className={boxCls} />
+              <NumInput value={l.d} onChange={(v) => updLine(l.id, { d: v })} placeholder="4" className={boxCls} />
+              <NumInput
+                value={l.amount}
+                onChange={(v) => updLine(l.id, { amount: v })}
+                placeholder={lineProduct(l) ? String(lineProduct(l)) : (bn ? "টাকা" : "Amount")}
+                className={`rounded-md border px-2 py-1.5 text-sm text-right font-bold tabular-nums outline-none focus:border-primary ${
+                  manual ? "border-primary bg-primary/5 text-primary" : "border-border bg-background"
+                }`}
+              />
               <div className="flex items-center justify-end gap-0.5">
                 <button onClick={() => move(l.id, -1)}
                   className="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted">
@@ -193,7 +204,8 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <button onClick={() => addLine()}
@@ -203,8 +215,8 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
 
         <p className="text-[10px] text-muted-foreground">
           {bn
-            ? "রেট ফাঁকা রাখলে পরিমাণের ঘরে লেখা সংখ্যাটাই টাকা হিসেবে ধরা হবে (থোক খরচ)।"
-            : "Leave the rate blank and the qty box is taken as the amount (lump sum)."}
+            ? "চারটি ঘরে যা লিখবেন সব গুণ হয়ে টাকার ঘরে বসবে (ফাঁকা ঘর বাদ)। টাকার ঘরে নিজে কিছু লিখলে সেটাই চূড়ান্ত; মুছে দিলে আবার গুণফল ফিরে আসবে।"
+            : "The four boxes are multiplied together into the amount (empty boxes are ignored). Type in the amount box to override it; clear it to go back to the product."}
         </p>
       </section>
 
