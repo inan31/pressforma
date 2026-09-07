@@ -9,13 +9,6 @@ import { toast } from "sonner";
 import { splitOptions, calcCost, chargeAmount, taka, type SplitOption, type ChargeLine } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 
-const SHEETS = [
-  { id: "20x30", w: 20, h: 30 },
-  { id: "22x28", w: 22, h: 28 },
-  { id: "23x36", w: 23, h: 36 },
-  { id: "18x23", w: 18, h: 23 },
-  { id: "25x36", w: 25, h: 36 },
-];
 
 /** Number field state kept as text so the box can be emptied / "0" replaced freely. */
 const num = (s: string) => {
@@ -103,7 +96,7 @@ export default function Job() {
   );
 
   const picked: SplitOption | null =
-    options.find((o) => `${o.nx}x${o.ny}` === pickedKey) ?? options[0] ?? null;
+    options.find((o) => o.id === pickedKey) ?? options[0] ?? null;
 
   const totalSheets = picked && picked.upsPerSheet > 0 ? Math.ceil(num(qty) / picked.upsPerSheet) : 0;
   const cutPieces = totalSheets * (picked?.parts ?? 0);
@@ -209,17 +202,7 @@ export default function Job() {
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               {bn ? "২. কাগজ" : "2. Paper"}
             </h2>
-            <Field label={bn ? "শিট সাইজ" : "Sheet size"}>
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {SHEETS.map((s) => (
-                  <button key={s.id} onClick={() => { setSheetW(String(s.w)); setSheetH(String(s.h)); setPickedKey(null); }}
-                    className={`rounded-md border px-2 py-1 text-[11px] transition ${
-                      num(sheetW) === s.w && num(sheetH) === s.h ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
-                    }`}>
-                    {s.w}×{s.h}
-                  </button>
-                ))}
-              </div>
+            <Field label={bn ? "শিট সাইজ (দৈর্ঘ্য × প্রস্থ, ইঞ্চি)" : "Sheet size (L × W, in)"}>
               <div className="grid grid-cols-2 gap-2">
                 <NumInput value={sheetW} onChange={(v) => { setSheetW(v); setPickedKey(null); }} />
                 <NumInput value={sheetH} onChange={(v) => { setSheetH(v); setPickedKey(null); }} />
@@ -228,6 +211,32 @@ export default function Job() {
             <Field label={bn ? "এক শিটের দাম (৳)" : "Price per sheet (৳)"}>
               <NumInput value={sheetPrice} onChange={setSheetPrice} />
             </Field>
+            <div className="rounded-lg bg-muted/50 px-3 py-2 space-y-1">
+              {picked && totalSheets > 0 ? (
+                <>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">{bn ? "কত শিট লাগবে" : "Sheets needed"}</span>
+                    <span className="font-bold tabular-nums">
+                      {totalSheets} {bn ? "শিট" : "sheets"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">{bn ? "কাগজের খরচ" : "Paper cost"}</span>
+                    <span className="font-bold tabular-nums">{taka(totalSheets * num(sheetPrice))}</span>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {bn
+                      ? `প্রতি শিটে ${picked.upsPerSheet} পিস · মোট টুকরা ${cutPieces}`
+                      : `${picked.upsPerSheet} pcs per sheet · ${cutPieces} cut pieces`}
+                  </div>
+                </>
+              ) : (
+                <div className="text-[11px] text-muted-foreground">
+                  {bn ? "মাপ দিলে এখানে কত শিট লাগবে দেখাবে" : "Sheets needed will show here"}
+                </div>
+              )}
+            </div>
+
           </section>
 
           <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
@@ -420,10 +429,9 @@ export default function Job() {
                 </div>
                 <div className="flex flex-wrap gap-1.5 mb-3">
                   {options.map((o) => {
-                    const key = `${o.nx}x${o.ny}`;
-                    const active = picked.nx === o.nx && picked.ny === o.ny;
+                    const active = picked.id === o.id;
                     return (
-                      <button key={key} onClick={() => setPickedKey(key)}
+                      <button key={o.id} onClick={() => setPickedKey(o.id)}
                         className={`rounded-md border px-2.5 py-1.5 text-[11px] transition ${
                           active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
                         }`}>
@@ -434,7 +442,8 @@ export default function Job() {
                 </div>
                 <SheetPlan
                   sheetW={num(sheetW)} sheetH={num(sheetH)}
-                  nx={picked.nx} ny={picked.ny}
+                  cutsX={picked.cutsX} cutsY={picked.cutsY}
+
                   pieceW={picked.pieceW} pieceH={picked.pieceH}
                   cols={picked.cols} rows={picked.rows}
                   prodW={w} prodH={h} rotated={picked.rotated}
