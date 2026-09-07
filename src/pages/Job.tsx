@@ -88,22 +88,27 @@ export default function Job() {
     setActiveId(s.id);
   }
 
-  function handleSave() {
-    const rec = saveJob({
-      id: savedId ?? undefined,
-      jobName: jobName.trim(),
-      customer: customer.trim(),
-      copies,
-      segments,
-      grandTotal: totals.grandTotal,
-    });
-    setSavedId(rec.id);
-    if (params.get("load") !== rec.id) {
-      params.set("load", rec.id);
-      setParams(params, { replace: true });
+  async function handleSave() {
+    try {
+      const rec = await saveJob({
+        id: savedId ?? undefined,
+        jobName: jobName.trim(),
+        customer: customer.trim(),
+        copies,
+        segments,
+        grandTotal: totals.grandTotal,
+      });
+      setSavedId(rec.id);
+      if (params.get("load") !== rec.id) {
+        params.set("load", rec.id);
+        setParams(params, { replace: true });
+      }
+      toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
+    } catch {
+      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
-    toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
   }
+
 
 
   function copySegment() {
