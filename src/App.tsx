@@ -47,23 +47,24 @@ const App = () => (
           <AuthProvider>
           <ScrollToTop />
           <Routes>
-            <Route element={<Layout />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route path="/cutting" element={<PaperCutting />} />
-              <Route path="/quotation" element={<Quotation />} />
-              <Route element={<ProtectedRoute />}>
+            {/* Only public route — everything else requires login first */}
+            <Route path="/auth" element={<AuthPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/cutting" element={<PaperCutting />} />
+                <Route path="/quotation" element={<Quotation />} />
                 <Route path="/job" element={<Job />} />
                 <Route path="/quotes" element={<Quotes />} />
                 <Route path="/notes" element={<Notes />} />
                 <Route path="/notes/:folderId" element={<Notes />} />
+                <Route path="/settings" element={<Navigate to="/" replace />} />
+                <Route path="/about" element={<About />} />
+                {LEGACY_REDIRECTS.map((p) => (
+                  <Route key={p} path={p} element={<Navigate to="/job" replace />} />
+                ))}
+                <Route path="*" element={<NotFound />} />
               </Route>
-              <Route path="/settings" element={<Navigate to="/" replace />} />
-              <Route path="/about" element={<About />} />
-              {LEGACY_REDIRECTS.map((p) => (
-                <Route key={p} path={p} element={<Navigate to="/job" replace />} />
-              ))}
-              <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
           </AuthProvider>
