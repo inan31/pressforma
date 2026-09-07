@@ -142,6 +142,7 @@ export default function Job() {
         sheetW: num(sheetW), sheetH: num(sheetH), sheetPrice: num(sheetPrice),
         machineW: num(machineW), machineH: num(machineH),
         pieceW: picked.pieceW, pieceH: picked.pieceH, parts: picked.parts,
+        cutsX: picked.cutsX, cutsY: picked.cutsY,
         upsPerPiece: picked.upsPerPiece, upsPerSheet: picked.upsPerSheet,
         cost,
       });

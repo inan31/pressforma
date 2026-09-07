@@ -18,6 +18,8 @@ export type JobPdfInput = {
   pieceW: number;
   pieceH: number;
   parts: number;
+  cutsX: number;
+  cutsY: number;
   upsPerPiece: number;
   upsPerSheet: number;
   cost: CostResult;
