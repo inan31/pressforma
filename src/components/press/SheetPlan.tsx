@@ -1,9 +1,9 @@
-// Read-only visual: full sheet cut lines + how products sit on one cut piece.
+// Read-only visual: full sheet cut pieces (+ waste) and how products sit on one piece.
 interface Props {
   sheetW: number;
   sheetH: number;
-  nx: number;
-  ny: number;
+  cutsX: number;
+  cutsY: number;
   pieceW: number;
   pieceH: number;
   cols: number;
@@ -15,6 +15,7 @@ interface Props {
   margin: number;
   bn: boolean;
 }
+
 
 export default function SheetPlan(p: Props) {
   const S = 220 / Math.max(p.sheetW, p.sheetH);
