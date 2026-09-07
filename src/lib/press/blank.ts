@@ -66,7 +66,9 @@ export function sheetTotals(s: BlankSheet): SheetTotals {
   };
 }
 
-export const blankLine = (label = ""): BlankLine => ({ id: newId(), label, qty: "", rate: "" });
+export const blankLine = (label = ""): BlankLine => ({
+  id: newId(), label, a: "", b: "", c: "", d: "", amount: "",
+});
 
 export function newSheet(name: string): BlankSheet {
   return { id: newId(), name, lines: [blankLine()], markupPct: "", pieces: "" };
@@ -107,7 +109,22 @@ export function loadBlank(): BlankSheet[] | null {
     if (!raw) return null;
     const p = JSON.parse(raw);
     if (!Array.isArray(p) || p.length === 0) return null;
-    return p as BlankSheet[];
+    // Migrate old { qty, rate } lines into the new 4-box shape.
+    return (p as BlankSheet[]).map((s) => ({
+      ...s,
+      lines: (s.lines ?? []).map((l) => {
+        const old = l as unknown as { qty?: string; rate?: string };
+        return {
+          id: l.id ?? newId(),
+          label: l.label ?? "",
+          a: l.a ?? old.qty ?? "",
+          b: l.b ?? old.rate ?? "",
+          c: l.c ?? "",
+          d: l.d ?? "",
+          amount: l.amount ?? "",
+        };
+      }),
+    }));
   } catch {
     return null;
   }
