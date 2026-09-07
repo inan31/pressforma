@@ -461,7 +461,7 @@ export default function Job() {
                   upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
                   bn={bn}
                 />
-                <div className="grid grid-cols-4 gap-2 mt-3">
+                <div className="grid grid-cols-2 gap-2 mt-3 sm:grid-cols-4">
                   {[
                     { l: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", v: `${picked.upsPerPiece}` },
                     { l: bn ? "এক ফুল শিটে মোট প্রোডাক্ট" : "Products per full sheet", v: `${picked.upsPerSheet}` },
