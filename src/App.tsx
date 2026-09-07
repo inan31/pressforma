@@ -47,7 +47,7 @@ const App = () => (
               <Route path="/cutting" element={<PaperCutting />} />
               <Route path="/quotation" element={<Quotation />} />
               <Route path="/quotes" element={<Quotes />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path="/settings" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<About />} />
               {LEGACY_REDIRECTS.map((p) => (
                 <Route key={p} path={p} element={<Navigate to="/job" replace />} />
