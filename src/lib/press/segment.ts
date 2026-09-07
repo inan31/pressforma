@@ -1,0 +1,240 @@
+// One job segment (cover / inside pages / insert …) — state + derived costing.
+// The costing engine itself is untouched; this only wires a segment's fields into it.
+
+import {
+  splitOptions,
+  calcCost,
+  type SplitOption,
+  type ChargeLine,
+  type CostResult,
+} from "./engine";
+
+export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
+export type ExtraRow = { id: string; label: string; amount: string };
+
+export type SegmentState = {
+  id: string;
+  name: string;
+  qty: string;
+  prodW: string;
+  prodH: string;
+  sheetW: string;
+  sheetH: string;
+  sheetPrice: string;
+  machineW: string;
+  machineH: string;
+  gripper: string;
+  margin: string;
+  gap: string;
+  plateRate: string;
+  plateCount: string;
+  printRate: string;
+  impressions: string;
+  charges: ChargeRow[];
+  cutting: string;
+  extras: ExtraRow[];
+  pickedKey: string | null;
+};
+
+export const newId = () => Math.random().toString(36).slice(2, 9);
+
+export const num = (s: string) => {
+  const v = parseFloat(s);
+  return Number.isFinite(v) ? v : 0;
+};
+
+/** New segment; sheet / machine / allowance fields are inherited from `base` when given. */
+export function newSegment(name: string, base?: SegmentState): SegmentState {
+  return {
+    id: newId(),
+    name,
+    qty: "",
+    prodW: "",
+    prodH: "",
+    sheetW: base?.sheetW ?? "20",
+    sheetH: base?.sheetH ?? "30",
+    sheetPrice: base?.sheetPrice ?? "16",
+    machineW: base?.machineW ?? "13",
+    machineH: base?.machineH ?? "19",
+    gripper: base?.gripper ?? "0.5",
+    margin: base?.margin ?? "0",
+    gap: base?.gap ?? "0",
+    plateRate: base?.plateRate ?? "120",
+    plateCount: "4",
+    printRate: base?.printRate ?? "250",
+    impressions: "4",
+    charges: [],
+    cutting: "0",
+    extras: [],
+    pickedKey: null,
+  };
+}
+
+export function firstSegment(name: string): SegmentState {
+  return {
+    ...newSegment(name),
+    qty: "20000",
+    prodW: "1",
+    prodH: "1",
+    charges: [{ id: newId(), label: "লেমিনেশন", w: "", h: "", qty: "", rate: "2" }],
+  };
+}
+
+export function duplicateSegment(s: SegmentState, name: string): SegmentState {
+  return {
+    ...s,
+    id: newId(),
+    name,
+    charges: s.charges.map((c) => ({ ...c, id: newId() })),
+    extras: s.extras.map((e) => ({ ...e, id: newId() })),
+  };
+}
+
+export type RankedPlan = { o: SplitOption; press: number; full: number; paper: number };
+
+export type SegmentResult = {
+  options: SplitOption[];
+  ranked: RankedPlan[];
+  picked: SplitOption | null;
+  resolved: ChargeLine[];
+  cutPieces: number;
+  totalSheets: number;
+  cost: CostResult | null;
+};
+
+export function computeSegment(s: SegmentState): SegmentResult {
+  const w = num(s.prodW);
+  const h = num(s.prodH);
+
+  const options = splitOptions({
+    sheetW: num(s.sheetW), sheetH: num(s.sheetH),
+    machineW: num(s.machineW), machineH: num(s.machineH),
+    prodW: w, prodH: h,
+    gripper: num(s.gripper), margin: num(s.margin), gap: num(s.gap),
+  }).slice(0, 6);
+
+  const q = num(s.qty);
+  const sp = num(s.sheetPrice);
+  const ranked: RankedPlan[] = options
+    .map((o) => {
+      const press = o.upsPerPiece > 0 ? Math.ceil(q / o.upsPerPiece) : 0;
+      const full = o.parts > 0 ? Math.ceil(press / o.parts) : 0;
+      return { o, press, full, paper: full * sp };
+    })
+    .sort((a, b) => a.full - b.full || a.press - b.press);
+
+  const picked = options.find((o) => o.id === s.pickedKey) ?? ranked[0]?.o ?? options[0] ?? null;
+
+  const cutPieces = picked && picked.upsPerPiece > 0 ? Math.ceil(q / picked.upsPerPiece) : 0;
+  const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
+
+  const resolved: ChargeLine[] = s.charges.map((c) => ({
+    id: c.id,
+    label: c.label,
+    w: c.w.trim() === "" ? (picked?.pieceW ?? 0) : num(c.w),
+    h: c.h.trim() === "" ? (picked?.pieceH ?? 0) : num(c.h),
+    qty: c.qty.trim() === "" ? cutPieces : num(c.qty),
+    rate: num(c.rate),
+  }));
+
+  const cost = picked
+    ? calcCost({
+        qty: q,
+        upsPerSheet: picked.upsPerSheet,
+        upsPerPiece: picked.upsPerPiece,
+        parts: picked.parts,
+        sheetPrice: sp,
+        plateRate: num(s.plateRate), plateCount: num(s.plateCount),
+        printRate: num(s.printRate), impressions: num(s.impressions),
+        charges: resolved,
+        cutting: num(s.cutting),
+        extras: s.extras.map((e) => ({ id: e.id, label: e.label, amount: num(e.amount) })),
+      })
+    : null;
+
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost };
+}
+
+// ── Grand totals across every segment ─────────────────────────────────────
+
+export type SegmentTotalRow = {
+  id: string;
+  name: string;
+  fullSheets: number;
+  pressSheets: number;
+  paper: number;
+  plate: number;
+  printing: number;
+  otherTotal: number;   // finishing + cutting + extras
+  total: number;
+};
+
+export type GrandTotals = {
+  rows: SegmentTotalRow[];
+  fullSheets: number;
+  paper: number;
+  plate: number;
+  printing: number;
+  otherTotal: number;
+  grandTotal: number;
+  perCopy: number | null;
+};
+
+export function grandTotals(
+  segments: SegmentState[],
+  results: SegmentResult[],
+  copies: number,
+): GrandTotals {
+  const rows: SegmentTotalRow[] = segments.map((s, i) => {
+    const c = results[i]?.cost;
+    return {
+      id: s.id,
+      name: s.name,
+      fullSheets: c?.totalSheets ?? 0,
+      pressSheets: c?.cutPieces ?? 0,
+      paper: c?.paper ?? 0,
+      plate: c?.plate ?? 0,
+      printing: c?.printing ?? 0,
+      otherTotal: (c?.chargesTotal ?? 0) + (c?.cutting ?? 0) + (c?.extrasTotal ?? 0),
+      total: c?.grandTotal ?? 0,
+    };
+  });
+
+  const sum = (f: (r: SegmentTotalRow) => number) => rows.reduce((a, r) => a + f(r), 0);
+  const grand = sum((r) => r.total);
+
+  return {
+    rows,
+    fullSheets: sum((r) => r.fullSheets),
+    paper: sum((r) => r.paper),
+    plate: sum((r) => r.plate),
+    printing: sum((r) => r.printing),
+    otherTotal: sum((r) => r.otherTotal),
+    grandTotal: Math.round(grand * 100) / 100,
+    perCopy: copies > 0 ? Math.round((grand / copies) * 1000) / 1000 : null,
+  };
+}
+
+// ── Local persistence ─────────────────────────────────────────────────────
+
+const KEY = "job-segments-v1";
+
+export function loadSegments(): { segments: SegmentState[]; copies: string } | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!Array.isArray(p?.segments) || p.segments.length === 0) return null;
+    return { segments: p.segments as SegmentState[], copies: typeof p.copies === "string" ? p.copies : "" };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSegments(segments: SegmentState[], copies: string) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ segments, copies }));
+  } catch {
+    /* ignore */
+  }
+}

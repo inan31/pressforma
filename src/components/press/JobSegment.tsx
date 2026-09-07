@@ -1,0 +1,423 @@
+// One segment of a job (cover / inside pages / insert …).
+// Same calculator UI as before, now driven by props so several can live on one page.
+
+import { RotateCcw, Plus, X } from "lucide-react";
+import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
+import SheetPlan from "@/components/press/SheetPlan";
+import {
+  num, newId,
+  type SegmentState, type SegmentResult, type ChargeRow,
+} from "@/lib/press/segment";
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-[11px] font-medium text-muted-foreground mb-1">{label}</span>
+      {children}
+      {hint && <span className="block text-[10px] text-muted-foreground mt-0.5">{hint}</span>}
+    </label>
+  );
+}
+
+const inputCls =
+  "w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary";
+
+function NumInput({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      className={className ?? inputCls}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
+      onFocus={(e) => e.currentTarget.select()}
+    />
+  );
+}
+
+type Props = {
+  s: SegmentState;
+  r: SegmentResult;
+  bn: boolean;
+  upd: (patch: Partial<SegmentState>) => void;
+};
+
+export default function JobSegment({ s, r, bn, upd }: Props) {
+  const w = num(s.prodW);
+  const h = num(s.prodH);
+  const { ranked, picked, resolved, cutPieces, totalSheets, cost } = r;
+
+  const bestFull = ranked.length ? ranked[0].full : 0;
+  const bestPaper = ranked.length ? ranked[0].paper : 0;
+
+  const setCharges = (fn: (cs: ChargeRow[]) => ChargeRow[]) => upd({ charges: fn(s.charges) });
+  const updCharge = (id: string, patch: Partial<ChargeRow>) =>
+    setCharges((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+
+  return (
+    <div className="grid lg:grid-cols-[380px,1fr] gap-5 items-start">
+      {/* ── Inputs */}
+      <div className="space-y-4">
+        <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {bn ? "১. কাজ" : "1. Job"}
+          </h2>
+          <Field label={bn ? "সেগমেন্টের নাম" : "Segment name"}>
+            <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })}
+              placeholder={bn ? "যেমন: কভার / ভেতরের কাগজ" : "e.g. Cover / Inside pages"} />
+          </Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label={bn ? "কোয়ান্টিটি" : "Quantity"}>
+              <NumInput value={s.qty} onChange={(v) => upd({ qty: v })} />
+            </Field>
+            <Field label={bn ? "দৈর্ঘ্য (ইঞ্চি)" : "Length (in)"}>
+              <NumInput value={s.prodW} onChange={(v) => upd({ prodW: v })} />
+            </Field>
+            <Field label={bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}>
+              <NumInput value={s.prodH} onChange={(v) => upd({ prodH: v })} />
+            </Field>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {bn ? "২. কাগজ" : "2. Paper"}
+          </h2>
+          <Field label={bn ? "শিট সাইজ (দৈর্ঘ্য × প্রস্থ, ইঞ্চি)" : "Sheet size (L × W, in)"}>
+            <div className="grid grid-cols-2 gap-2">
+              <NumInput value={s.sheetW} onChange={(v) => upd({ sheetW: v, pickedKey: null })} />
+              <NumInput value={s.sheetH} onChange={(v) => upd({ sheetH: v, pickedKey: null })} />
+            </div>
+          </Field>
+          <Field label={bn ? "এক শিটের দাম (৳)" : "Price per sheet (৳)"}>
+            <NumInput value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} />
+          </Field>
+          <div className="rounded-lg bg-muted/50 px-3 py-2 space-y-1">
+            {picked && totalSheets > 0 ? (
+              <>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">{bn ? "কত শিট লাগবে" : "Sheets needed"}</span>
+                  <span className="font-bold tabular-nums">
+                    {totalSheets} {bn ? "শিট" : "sheets"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">{bn ? "কাগজের খরচ" : "Paper cost"}</span>
+                  <span className="font-bold tabular-nums">{taka(totalSheets * num(s.sheetPrice))}</span>
+                </div>
+                <div className="text-[10px] text-muted-foreground">
+                  {bn
+                    ? `প্রতি কাটা শিটে ${picked.upsPerPiece} প্রোডাক্ট · মেশিনে মোট ${cutPieces} কাটা শিট ছাপবে`
+                    : `${picked.upsPerPiece} products per cut sheet · ${cutPieces} press sheets`}
+                </div>
+              </>
+            ) : (
+              <div className="text-[11px] text-muted-foreground">
+                {bn ? "মাপ দিলে এখানে কত শিট লাগবে দেখাবে" : "Sheets needed will show here"}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {bn ? "৩. প্রিন্ট এরিয়া" : "3. Print area"}
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={bn ? "দৈর্ঘ্য (ইঞ্চি)" : "Length (in)"}>
+              <NumInput value={s.machineW} onChange={(v) => upd({ machineW: v, pickedKey: null })} />
+            </Field>
+            <Field label={bn ? "প্রস্থ (ইঞ্চি)" : "Width (in)"}>
+              <NumInput value={s.machineH} onChange={(v) => upd({ machineH: v, pickedKey: null })} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label={bn ? "গ্রিপার" : "Gripper"}>
+              <NumInput value={s.gripper} onChange={(v) => upd({ gripper: v })} />
+            </Field>
+            <Field label={bn ? "মার্জিন" : "Margin"}>
+              <NumInput value={s.margin} onChange={(v) => upd({ margin: v })} />
+            </Field>
+            <Field label={bn ? "গ্যাপ" : "Gap"}>
+              <NumInput value={s.gap} onChange={(v) => upd({ gap: v })} />
+            </Field>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {bn ? "৪. প্লেট ও ছাপা" : "4. Plate & printing"}
+          </h2>
+
+          <div>
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {bn ? "প্লেট রেট × সংখ্যা" : "Plate rate × count"}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <NumInput value={s.plateRate} onChange={(v) => upd({ plateRate: v })} />
+              <span className="text-muted-foreground">×</span>
+              <NumInput value={s.plateCount} onChange={(v) => upd({ plateCount: v })} />
+              <span className="text-muted-foreground">=</span>
+              <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
+                {taka(num(s.plateRate) * num(s.plateCount))}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {bn ? "ছাপার রেট × ইম্প্রেশন" : "Print rate × impressions"}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <NumInput value={s.printRate} onChange={(v) => upd({ printRate: v })} />
+              <span className="text-muted-foreground">×</span>
+              <NumInput value={s.impressions} onChange={(v) => upd({ impressions: v })} />
+              <span className="text-muted-foreground">=</span>
+              <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
+                {taka(num(s.printRate) * num(s.impressions))}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              {bn ? "৫. লেমিনেশন / ফয়েল / স্পট" : "5. Lamination / foil / spot"}
+            </h2>
+            <button
+              onClick={() => setCharges((cs) => [...cs, { id: newId(), label: "", w: "", h: "", qty: "", rate: "" }])}
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted">
+              <Plus className="h-3 w-3" /> {bn ? "নতুন লাইন" : "Add line"}
+            </button>
+          </div>
+
+          {s.charges.length === 0 && (
+            <p className="text-[11px] text-muted-foreground">{bn ? "কোনো লাইন নেই।" : "No lines."}</p>
+          )}
+
+          {s.charges.map((c, idx) => {
+            const rr = resolved[idx];
+            return (
+              <div key={c.id} className="rounded-lg border border-border/70 bg-background p-2.5 space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary"
+                    value={c.label}
+                    onChange={(e) => updCharge(c.id, { label: e.target.value })}
+                    placeholder={bn ? "নাম (লেমিনেশন / ফয়েল ১ / স্পট)" : "Name (lamination / foil 1 / spot)"}
+                  />
+                  <button onClick={() => setCharges((cs) => cs.filter((x) => x.id !== c.id))}
+                    className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1">
+                  <NumInput value={c.w} onChange={(v) => updCharge(c.id, { w: v })}
+                    className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                  <span className="text-muted-foreground text-xs">×</span>
+                  <NumInput value={c.h} onChange={(v) => updCharge(c.id, { h: v })}
+                    className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                  <span className="text-muted-foreground text-xs">×</span>
+                  <NumInput value={c.qty} onChange={(v) => updCharge(c.id, { qty: v })}
+                    className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                  <span className="text-muted-foreground text-xs">×</span>
+                  <NumInput value={c.rate} onChange={(v) => updCharge(c.id, { rate: v })}
+                    className="w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary" />
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-muted-foreground">
+                    {rr.w} × {rr.h} × {rr.qty} × ৳{rr.rate}
+                  </span>
+                  <span className="text-sm font-bold tabular-nums">{taka(chargeAmount(rr))}</span>
+                </div>
+              </div>
+            );
+          })}
+          <p className="text-[10px] text-muted-foreground">
+            {bn
+              ? "ফাঁকা রাখলে টুকরার সাইজ ও সংখ্যা (শিট × টুকরা) নিজে বসে যাবে।"
+              : "Leave blank to auto-use the cut-piece size and count (sheets × parts)."}
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {bn ? "৬. অন্যান্য" : "6. Other"}
+          </h2>
+          <Field label={bn ? "কাটিং চার্জ (৳)" : "Cutting (৳)"}>
+            <NumInput value={s.cutting} onChange={(v) => upd({ cutting: v })} />
+          </Field>
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {bn ? "অন্যান্য চার্জ" : "Other charges"}
+            </span>
+            <button
+              onClick={() => upd({ extras: [...s.extras, { id: newId(), label: "", amount: "" }] })}
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted">
+              <Plus className="h-3 w-3" /> {bn ? "নতুন লাইন" : "Add line"}
+            </button>
+          </div>
+
+          {s.extras.length === 0 && (
+            <p className="text-[11px] text-muted-foreground">
+              {bn ? "কোনো লাইন নেই। ইচ্ছেমতো নাম দিয়ে যোগ করুন (ডেলিভারি, ডাই, প্যাকিং…)।" : "No lines. Add your own (delivery, die, packing…)."}
+            </p>
+          )}
+
+          {s.extras.map((x) => (
+            <div key={x.id} className="flex items-center gap-1.5">
+              <input
+                className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary"
+                value={x.label}
+                onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, label: e.target.value } : r2)) })}
+                placeholder={bn ? "নাম (ডেলিভারি / ডাই)" : "Name (delivery / die)"}
+              />
+              <NumInput
+                value={x.amount}
+                onChange={(v) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, amount: v } : r2)) })}
+                className="w-24 rounded-md border border-border bg-background px-2 py-1.5 text-xs text-right outline-none focus:border-primary"
+              />
+              <button onClick={() => upd({ extras: s.extras.filter((r2) => r2.id !== x.id) })}
+                className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      {/* ── Output */}
+      <div className="space-y-4">
+        {!picked || !cost ? (
+          <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+            {bn
+              ? "এই প্রিন্ট এরিয়াতে এই সাইজ বসছে না — সাইজ বদলে দেখুন।"
+              : "This size does not fit the print area — change the sizes."}
+          </div>
+        ) : (
+          <>
+            <section className="rounded-xl border border-border bg-surface/60 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  {bn ? "কাটিং প্ল্যান" : "Cut plan"}
+                </h2>
+                <button onClick={() => upd({ pickedKey: null })}
+                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+                  <RotateCcw className="h-3 w-3" /> {bn ? "সেরাটা" : "Best"}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {ranked.map(({ o, press, full, paper }, idx) => {
+                  const active = picked.id === o.id;
+                  return (
+                    <button key={o.id} onClick={() => upd({ pickedKey: o.id })}
+                      className={`rounded-md border px-2.5 py-1.5 text-left text-[11px] leading-tight transition ${
+                        active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
+                      }`}>
+                      <span className="font-semibold">
+                        {o.parts} {bn ? "টুকরা" : "parts"} · {o.pieceW}×{o.pieceH}"
+                      </span>
+                      {idx === 0 && (
+                        <span className="ml-1 rounded bg-primary/15 px-1 py-0.5 text-[9px] font-bold text-primary">
+                          {bn ? "সেরা" : "Best"}
+                        </span>
+                      )}
+                      <span className="block text-[10px] text-muted-foreground">
+                        {bn
+                          ? `${full} ফুল শিট · ${press} ছাপা · ${taka(paper)} কাগজ`
+                          : `${full} full · ${press} press · ${taka(paper)} paper`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mb-3 text-[11px] text-muted-foreground">
+                {totalSheets > bestFull
+                  ? (bn
+                      ? `সেরা প্ল্যানের চেয়ে ${totalSheets - bestFull} ফুল শিট বেশি (≈ ${taka(totalSheets * num(s.sheetPrice) - bestPaper)} বেশি কাগজ খরচ)`
+                      : `${totalSheets - bestFull} more full sheets than the best plan (≈ ${taka(totalSheets * num(s.sheetPrice) - bestPaper)} extra paper)`)
+                  : (bn ? "এই প্ল্যানে কাগজ সবচেয়ে কম লাগবে।" : "This plan uses the least paper.")}
+              </p>
+
+              <div className="mb-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-primary mb-0.5">
+                  {bn ? "কাটার নির্দেশ" : "Cutting instruction"}
+                </div>
+                <p className="text-xs font-semibold leading-relaxed break-words">
+                  {cutPlanSentence(num(s.sheetW), num(s.sheetH), picked, bn)}
+                </p>
+              </div>
+              <SheetPlan
+                sheetW={num(s.sheetW)} sheetH={num(s.sheetH)}
+                cutsX={picked.cutsX} cutsY={picked.cutsY}
+                pieceW={picked.pieceW} pieceH={picked.pieceH}
+                cols={picked.cols} rows={picked.rows}
+                prodW={w} prodH={h} rotated={picked.rotated}
+                gripper={num(s.gripper)} margin={num(s.margin)} gap={num(s.gap)}
+                machineW={num(s.machineW)} machineH={num(s.machineH)}
+                upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
+                bn={bn}
+              />
+              <div className="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-3">
+                {[
+                  { l: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", v: `${picked.upsPerPiece}` },
+                  { l: bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", v: `${cost.totalSheets}` },
+                  { l: bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", v: `${cost.cutPieces}` },
+                ].map((st) => (
+                  <div key={st.l} className="rounded-lg bg-muted/50 px-3 py-2">
+                    <div className="text-[10px] text-muted-foreground">{st.l}</div>
+                    <div className="text-base font-bold tabular-nums">{st.v}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-center text-[11px] font-semibold text-foreground">
+                {bn
+                  ? `${num(s.qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} কাটা শিট → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} ফুল শিট`
+                  : `${num(s.qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} press sheets → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} full sheets`}
+              </p>
+              <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                {bn
+                  ? "মেশিনে ছাপার সংখ্যা নির্ভর করে প্রতি টুকরায় কয় পিস বসে তার উপর। টুকরা বাড়ালে ফুল শিট কমে, কিন্তু প্রতি টুকরায় পিস একই থাকলে ছাপার সংখ্যা বদলায় না।"
+                  : "Press sheets depend on how many products fit on one cut piece. More parts means fewer full sheets, but press sheets stay the same when products per piece is unchanged."}
+              </p>
+            </section>
+
+            <section className="rounded-xl border border-border bg-surface/60 p-4">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-3">
+                {bn ? "হিসাব ধাপে ধাপে" : "Step by step"}
+              </h2>
+              <div className="divide-y divide-border/70">
+                {cost.steps.map((st, i) => (
+                  <div key={st.key} className="flex items-start justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold">
+                        {bn ? `ধাপ ${i + 1} — ${st.labelBn}` : `Step ${i + 1} — ${st.labelEn}`}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground break-words">{st.formula}</div>
+                    </div>
+                    <div className="text-sm font-bold tabular-nums shrink-0">
+                      {st.isMoney ? taka(st.value) : st.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 rounded-lg bg-muted/50 p-3 space-y-1.5">
+                <div className="flex items-center justify-between border-t border-border pt-1.5">
+                  <span className="text-sm font-bold">{bn ? "এই সেগমেন্টের মোট" : "Segment total"}</span>
+                  <span className="text-lg font-extrabold text-primary tabular-nums">{taka(cost.grandTotal)}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">{bn ? "প্রতি পিস" : "Per piece"}</span>
+                  <span className="font-semibold tabular-nums">{taka(cost.perPiece)}</span>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
