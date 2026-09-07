@@ -37,7 +37,7 @@ export default function PdfPreview({ data, fileName, bn, onClose, onDownload }: 
           canvas.height = viewport.height;
           canvas.className = "mx-auto mb-3 w-full max-w-[900px] rounded-md border border-border shadow-sm";
           const ctx = canvas.getContext("2d")!;
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          await page.render({ canvasContext: ctx, viewport }).promise;
           if (cancelled) return;
           host.current?.appendChild(canvas);
         }
