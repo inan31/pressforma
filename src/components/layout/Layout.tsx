@@ -85,6 +85,7 @@ function Header() {
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
+    { to: "/notes", label: bn ? "নোট" : "Notes" },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -135,6 +136,7 @@ function MoreDrawer() {
   const items = [
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
+    { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
     
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
