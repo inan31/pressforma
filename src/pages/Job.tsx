@@ -60,10 +60,28 @@ export default function Job() {
 
   function addSegment() {
     const base = segments[segments.length - 1];
-    const s = newSegment(bn ? `সেগমেন্ট ${segments.length + 1}` : `Segment ${segments.length + 1}`, base);
+    const s = newSegment("", base);
     setSegments((ss) => [...ss, s]);
     setActiveId(s.id);
   }
+
+  function handleSave() {
+    const rec = saveJob({
+      id: savedId ?? undefined,
+      jobName: jobName.trim(),
+      customer: customer.trim(),
+      copies,
+      segments,
+      grandTotal: totals.grandTotal,
+    });
+    setSavedId(rec.id);
+    if (params.get("load") !== rec.id) {
+      params.set("load", rec.id);
+      setParams(params, { replace: true });
+    }
+    toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
+  }
+
 
   function copySegment() {
     const s = duplicateSegment(active, `${active.name} ${bn ? "(কপি)" : "(copy)"}`);
