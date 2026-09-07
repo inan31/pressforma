@@ -4,9 +4,10 @@
 // All units in inches, money in BDT.
 
 export type SplitOption = {
-  nx: number;              // cuts across width
-  ny: number;              // cuts across height
-  parts: number;           // nx * ny
+  id: string;
+  cutsX: number;           // pieces across the sheet width
+  cutsY: number;           // pieces across the sheet height
+  parts: number;           // cutsX * cutsY
   pieceW: number;
   pieceH: number;
   fitsMachine: boolean;
@@ -15,8 +16,9 @@ export type SplitOption = {
   rotated: boolean;        // product rotated inside the piece
   cols: number;
   rows: number;
-  wastePct: number;        // unused area of the cut piece
+  wastePct: number;        // unused area of the full sheet
 };
+
 
 export type FitInput = {
   /** printable piece size */
