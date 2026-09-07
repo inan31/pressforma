@@ -4,10 +4,14 @@ import { quotationTotals } from "./index";
 
 const KEY = "pf.quotations.v1";
 
+export type QuoteStage = "draft" | "final";
+
 export type SavedQuotation = {
   id: string;
   data: QuotationData;
   grandTotal: number;
+  /** Draft = still being worked on, Final = confirmed quotation. */
+  status: QuoteStage;
   createdAt: string;
   updatedAt: string;
 };
