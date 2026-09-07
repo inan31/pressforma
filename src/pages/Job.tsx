@@ -168,7 +168,7 @@ export default function Job() {
       {mode === "segments" ? (
       <>
       {/* Job level fields */}
-      <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-2">
+      <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-3">
         <label className="block">
           <span className="block text-[11px] font-medium text-muted-foreground mb-1">
             {bn ? "কাজের নাম" : "Job name"}
@@ -176,7 +176,15 @@ export default function Job() {
           <input
             className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={jobName} onChange={(e) => setJobName(e.target.value)}
-            placeholder={bn ? "যেমন: ম্যাগাজিন — সেপ্টেম্বর" : "e.g. Magazine — September"}
+          />
+        </label>
+        <label className="block">
+          <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+            {bn ? "কাস্টমার" : "Customer"}
+          </span>
+          <input
+            className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+            value={customer} onChange={(e) => setCustomer(e.target.value)}
           />
         </label>
         <label className="block">
@@ -187,10 +195,10 @@ export default function Job() {
             type="text" inputMode="decimal"
             className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={copies} onChange={(e) => setCopies(e.target.value.replace(/[^\d.]/g, ""))}
-            placeholder={bn ? "যেমন: ১০০০" : "e.g. 1000"}
           />
         </label>
       </section>
+
 
       {/* Segment tabs */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
