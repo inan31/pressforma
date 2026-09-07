@@ -102,7 +102,32 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     T(k, cx, y + 16, { size: 7.5, color: MUTED, align: "center" });
     T(v, cx, y + 33, { size: 12, bold: true, color: INK, align: "center" });
   });
-  y += 42 + 20;
+  y += 42 + 14;
+
+  // Plain-language cutting instruction
+  const cutLine = cutPlanSentence(
+    i.sheetW, i.sheetH,
+    {
+      cutsX: i.cutsX, cutsY: i.cutsY, parts: i.parts,
+      pieceW: i.pieceW, pieceH: i.pieceH,
+      upsPerPiece: i.upsPerPiece, upsPerSheet: i.upsPerSheet,
+    },
+    bn, true,
+  );
+  const cutLines = splitText(doc, cutLine, contentW - 32, { size: 9, bold: true });
+  const cutH = 20 + cutLines.length * 12;
+  doc.setDrawColor(...BRAND);
+  doc.setFillColor(250, 249, 255);
+  doc.roundedRect(margin, y, contentW, cutH, 8, 8, "FD");
+  T(bn ? "কাটার নির্দেশ" : "CUTTING INSTRUCTION", margin + 16, y + 14, {
+    size: 7.5, bold: true, color: BRAND,
+  });
+  cutLines.forEach((ln, k) =>
+    T(ln, margin + 16, y + 28 + k * 12, { size: 9, bold: true, color: INK }),
+  );
+  y += cutH + 18;
+
+
 
   // Steps table
   const amtRight = pageW - margin - 12;
