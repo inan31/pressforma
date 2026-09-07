@@ -2,7 +2,7 @@
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
-import { lineAmount, sheetTotals, num, type BlankSheet } from "./blank";
+import { lineAmount, sheetTotals, num, isLineEmpty, type BlankSheet } from "./blank";
 
 const BRAND: [number, number, number] = [107, 36, 247];
 const INK: [number, number, number] = [24, 24, 34];
@@ -82,13 +82,14 @@ export async function buildBlankPDF(opts: {
     y += 14;
 
     sh.lines.forEach((l) => {
-      if (!l.label.trim() && !l.qty.trim() && !l.rate.trim()) return;
-      const nameLines = splitText(doc, l.label || "—", 220, { size: 9 });
+      if (isLineEmpty(l)) return;
+      const nameLines = splitText(doc, l.label || "—", 200, { size: 9 });
       const rowH = Math.max(16, nameLines.length * 12);
       ensure(rowH + 10);
       nameLines.forEach((ln, k) => T(ln, margin + 12, y + k * 12, { size: 9, color: INK }));
-      T(l.qty.trim() === "" ? "—" : `${num(l.qty)}`, colQty, y, { size: 9, color: INK, align: "right" });
-      T(l.rate.trim() === "" ? "—" : `${num(l.rate)}`, colRate, y, { size: 9, color: INK, align: "right" });
+      [l.a, l.b, l.c, l.d].forEach((v, i) =>
+        T((v ?? "").trim() === "" ? "—" : `${num(v)}`, boxCols[i], y, { size: 9, color: INK, align: "right" })
+      );
       T(money(lineAmount(l)), colAmt, y, { size: 9, bold: true, color: INK, align: "right" });
       y += rowH + 4;
     });
