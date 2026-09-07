@@ -95,11 +95,28 @@ export default function Job() {
     [sheetW, sheetH, machineW, machineH, w, h, gripper, margin, gap]
   );
 
+  /** Same formula as the costing engine, applied to every cut plan so they can be compared. */
+  const ranked = useMemo(() => {
+    const q = num(qty);
+    const sp = num(sheetPrice);
+    const rows = options.map((o) => {
+      const press = o.upsPerPiece > 0 ? Math.ceil(q / o.upsPerPiece) : 0;
+      const full = o.parts > 0 ? Math.ceil(press / o.parts) : 0;
+      return { o, press, full, paper: full * sp };
+    });
+    return rows.sort((a, b) => a.full - b.full || a.press - b.press);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options, qty, sheetPrice]);
+
+  const bestFull = ranked.length ? ranked[0].full : 0;
+  const bestPaper = ranked.length ? ranked[0].paper : 0;
+
   const picked: SplitOption | null =
-    options.find((o) => o.id === pickedKey) ?? options[0] ?? null;
+    options.find((o) => o.id === pickedKey) ?? ranked[0]?.o ?? options[0] ?? null;
 
   const cutPieces = picked && picked.upsPerPiece > 0 ? Math.ceil(num(qty) / picked.upsPerPiece) : 0;
   const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
+
 
   /** Blank finishing fields fall back to the cut-piece size / count. */
   const resolved: ChargeLine[] = charges.map((c) => ({
@@ -429,18 +446,38 @@ export default function Job() {
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 mb-3">
-                  {options.map((o) => {
+                  {ranked.map(({ o, press, full, paper }, idx) => {
                     const active = picked.id === o.id;
                     return (
                       <button key={o.id} onClick={() => setPickedKey(o.id)}
-                        className={`rounded-md border px-2.5 py-1.5 text-[11px] transition ${
+                        className={`rounded-md border px-2.5 py-1.5 text-left text-[11px] leading-tight transition ${
                           active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
                         }`}>
-                        {o.parts} {bn ? "টুকরা" : "parts"} · {o.pieceW}×{o.pieceH}" · {o.upsPerSheet}/{bn ? "শিট" : "sheet"}
+                        <span className="font-semibold">
+                          {o.parts} {bn ? "টুকরা" : "parts"} · {o.pieceW}×{o.pieceH}"
+                        </span>
+                        {idx === 0 && (
+                          <span className="ml-1 rounded bg-primary/15 px-1 py-0.5 text-[9px] font-bold text-primary">
+                            {bn ? "সেরা" : "Best"}
+                          </span>
+                        )}
+                        <span className="block text-[10px] text-muted-foreground">
+                          {bn
+                            ? `${full} ফুল শিট · ${press} ছাপা · ${taka(paper)} কাগজ`
+                            : `${full} full · ${press} press · ${taka(paper)} paper`}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
+                <p className="mb-3 text-[11px] text-muted-foreground">
+                  {totalSheets > bestFull
+                    ? (bn
+                        ? `সেরা প্ল্যানের চেয়ে ${totalSheets - bestFull} ফুল শিট বেশি (≈ ${taka(totalSheets * num(sheetPrice) - bestPaper)} বেশি কাগজ খরচ)`
+                        : `${totalSheets - bestFull} more full sheets than the best plan (≈ ${taka(totalSheets * num(sheetPrice) - bestPaper)} extra paper)`)
+                    : (bn ? "এই প্ল্যানে কাগজ সবচেয়ে কম লাগবে।" : "This plan uses the least paper.")}
+                </p>
+
                 <div className="mb-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-primary mb-0.5">
                     {bn ? "কাটার নির্দেশ" : "Cutting instruction"}
@@ -478,6 +515,12 @@ export default function Job() {
                     ? `${num(qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} কাটা শিট → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} ফুল শিট`
                     : `${num(qty)} ÷ ${picked.upsPerPiece} = ${cost.cutPieces} press sheets → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} full sheets`}
                 </p>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                  {bn
+                    ? "মেশিনে ছাপার সংখ্যা নির্ভর করে প্রতি টুকরায় কয় পিস বসে তার উপর। টুকরা বাড়ালে ফুল শিট কমে, কিন্তু প্রতি টুকরায় পিস একই থাকলে ছাপার সংখ্যা বদলায় না।"
+                    : "Press sheets depend on how many products fit on one cut piece. More parts means fewer full sheets, but press sheets stay the same when products per piece is unchanged."}
+                </p>
+
               </section>
 
               <section className="rounded-xl border border-border bg-surface/60 p-4">
