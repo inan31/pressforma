@@ -361,11 +361,16 @@ export default function Job() {
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <button onClick={handleSave}
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button onClick={() => handleSave("draft")}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" />
-            {savedId ? (bn ? "সেভ আপডেট" : "Update saved") : (bn ? "কোটেশন সেভ" : "Save quotation")}
+            {bn ? "সেভ কোটেশন (ড্রাফট)" : "Save Quotation (Draft)"}
+          </button>
+          <button onClick={() => handleSave("final")}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-600/40 bg-emerald-600/10 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600/20">
+            <Save className="h-4 w-4" />
+            {bn ? "সেভ কোটেশন (ফাইনাল)" : "Save Quotation (Final)"}
           </button>
           <button onClick={openPreview}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10">
