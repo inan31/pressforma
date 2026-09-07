@@ -149,6 +149,44 @@ export function splitOptions(i: SplitInput): SplitOption[] {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * One-line, plain-language cutting instruction an operator can follow:
+ * `28×44" sheet → 4 parts (13×19") → 1 pc per part → 4 pcs per sheet`
+ * `ascii` swaps the arrow/× for PDF fonts that lack those glyphs.
+ */
+export function cutPlanSentence(
+  sheetW: number,
+  sheetH: number,
+  o: Pick<SplitOption, "cutsX" | "cutsY" | "parts" | "pieceW" | "pieceH" | "upsPerPiece" | "upsPerSheet">,
+  bn: boolean,
+  ascii = false,
+): string {
+  const a = ascii ? " -> " : " → ";
+  const x = ascii ? " x " : "×";
+  const q = ascii ? "" : '"';
+  const cut =
+    o.parts > 1
+      ? (bn
+          ? `${o.cutsX}${x}${o.cutsY} = ${o.parts} টুকরা (${o.pieceW}${x}${o.pieceH}${q})`
+          : `${o.cutsX}${x}${o.cutsY} = ${o.parts} parts (${o.pieceW}${x}${o.pieceH}${q})`)
+      : (bn ? `কাটা লাগবে না (${o.pieceW}${x}${o.pieceH}${q})` : `no cutting (${o.pieceW}${x}${o.pieceH}${q})`);
+
+  return bn
+    ? [
+        `${sheetW}${x}${sheetH}${q} শিট`,
+        cut,
+        `প্রতি টুকরায় ${o.upsPerPiece} পিস`,
+        `প্রতি শিটে ${o.upsPerSheet} পিস`,
+      ].join(a)
+    : [
+        `${sheetW}${x}${sheetH}${q} sheet`,
+        cut,
+        `${o.upsPerPiece} pc per part`,
+        `${o.upsPerSheet} pcs per sheet`,
+      ].join(a);
+}
+
+
 // ── Costing ────────────────────────────────────────────────────────────────
 
 /** A finishing line: label + (w × h × qty × rate). e.g. lamination, foil, spot, emboss. */
