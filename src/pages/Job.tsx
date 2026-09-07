@@ -429,10 +429,9 @@ export default function Job() {
                 </div>
                 <div className="flex flex-wrap gap-1.5 mb-3">
                   {options.map((o) => {
-                    const key = `${o.nx}x${o.ny}`;
-                    const active = picked.nx === o.nx && picked.ny === o.ny;
+                    const active = picked.id === o.id;
                     return (
-                      <button key={key} onClick={() => setPickedKey(key)}
+                      <button key={o.id} onClick={() => setPickedKey(o.id)}
                         className={`rounded-md border px-2.5 py-1.5 text-[11px] transition ${
                           active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
                         }`}>
@@ -443,7 +442,8 @@ export default function Job() {
                 </div>
                 <SheetPlan
                   sheetW={num(sheetW)} sheetH={num(sheetH)}
-                  nx={picked.nx} ny={picked.ny}
+                  cutsX={picked.cutsX} cutsY={picked.cutsY}
+
                   pieceW={picked.pieceW} pieceH={picked.pieceH}
                   cols={picked.cols} rows={picked.rows}
                   prodW={w} prodH={h} rotated={picked.rotated}
