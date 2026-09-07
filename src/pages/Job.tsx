@@ -95,11 +95,28 @@ export default function Job() {
     [sheetW, sheetH, machineW, machineH, w, h, gripper, margin, gap]
   );
 
+  /** Same formula as the costing engine, applied to every cut plan so they can be compared. */
+  const ranked = useMemo(() => {
+    const q = num(qty);
+    const sp = num(sheetPrice);
+    const rows = options.map((o) => {
+      const press = o.upsPerPiece > 0 ? Math.ceil(q / o.upsPerPiece) : 0;
+      const full = o.parts > 0 ? Math.ceil(press / o.parts) : 0;
+      return { o, press, full, paper: full * sp };
+    });
+    return rows.sort((a, b) => a.full - b.full || a.press - b.press);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options, qty, sheetPrice]);
+
+  const bestFull = ranked.length ? ranked[0].full : 0;
+  const bestPaper = ranked.length ? ranked[0].paper : 0;
+
   const picked: SplitOption | null =
-    options.find((o) => o.id === pickedKey) ?? options[0] ?? null;
+    options.find((o) => o.id === pickedKey) ?? ranked[0]?.o ?? options[0] ?? null;
 
   const cutPieces = picked && picked.upsPerPiece > 0 ? Math.ceil(num(qty) / picked.upsPerPiece) : 0;
   const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
+
 
   /** Blank finishing fields fall back to the cut-piece size / count. */
   const resolved: ChargeLine[] = charges.map((c) => ({
