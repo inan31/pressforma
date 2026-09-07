@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Calculator, Download, RotateCcw, Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
-import { splitOptions, calcCost, chargeAmount, taka, type SplitOption, type ChargeLine } from "@/lib/press/engine";
+import { splitOptions, calcCost, chargeAmount, taka, cutPlanSentence, type SplitOption, type ChargeLine } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 
 
@@ -439,6 +439,14 @@ export default function Job() {
                       </button>
                     );
                   })}
+                </div>
+                <div className="mb-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-primary mb-0.5">
+                    {bn ? "কাটার নির্দেশ" : "Cutting instruction"}
+                  </div>
+                  <p className="text-xs font-semibold leading-relaxed break-words">
+                    {cutPlanSentence(num(sheetW), num(sheetH), picked, bn)}
+                  </p>
                 </div>
                 <SheetPlan
                   sheetW={num(sheetW)} sheetH={num(sheetH)}

@@ -2,7 +2,7 @@
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
-import type { CostResult } from "./engine";
+import { cutPlanSentence, type CostResult } from "./engine";
 
 export type JobPdfInput = {
   bn: boolean;
