@@ -40,8 +40,10 @@ export default function PdfPreview({ data, fileName, bn, onClose, onDownload }: 
           host.current?.appendChild(canvas);
         }
         if (!cancelled) setLoading(false);
-      } catch {
+      } catch (e) {
+        console.error("pdf preview failed", e);
         if (!cancelled) { setFailed(true); setLoading(false); }
+
       }
     })();
     return () => { cancelled = true; };
