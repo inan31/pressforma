@@ -150,13 +150,14 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
+  const [stage, setStage] = useState<StageFilter>("all");
   const [items, setItems] = useState<SavedJob[]>([]);
 
   const refresh = useCallback(() => {
-    listJobSaves(query)
+    listJobSaves(query, stage)
       .then(setItems)
       .catch(() => toast.error(bn ? "তালিকা আনা গেল না" : "Could not load the list"));
-  }, [query, bn]);
+  }, [query, stage, bn]);
 
   useEffect(() => {
     const t = window.setTimeout(refresh, 250);
