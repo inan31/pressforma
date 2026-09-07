@@ -28,6 +28,7 @@ export default function Job() {
   const saved = useMemo(() => loadSegments(), []);
   const [mode, setMode] = useState<"segments" | "blank">("segments");
   const [savedId, setSavedId] = useState<string | null>(loadId);
+  const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [jobName, setJobName] = useState("");
   const [customer, setCustomer] = useState("");
   const [copies, setCopies] = useState(saved?.copies ?? "");
@@ -88,7 +89,7 @@ export default function Job() {
     setActiveId(s.id);
   }
 
-  async function handleSave() {
+  async function handleSave(stage: "draft" | "final") {
     try {
       const rec = await saveJob({
         id: savedId ?? undefined,
@@ -97,13 +98,19 @@ export default function Job() {
         copies,
         segments,
         grandTotal: totals.grandTotal,
+        status: stage,
       });
       setSavedId(rec.id);
+      setSavedStage(stage);
       if (params.get("load") !== rec.id) {
         params.set("load", rec.id);
         setParams(params, { replace: true });
       }
-      toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
+      toast.success(
+        stage === "final"
+          ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+          : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+      );
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
