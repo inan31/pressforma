@@ -1,9 +1,8 @@
 // Saved job cost sheets ("save quotation" from the Job calculator).
-// Stored locally, listed together with custom quotations on /quotes.
+// Stored in the cloud against the signed-in user.
 
+import { supabase } from "@/integrations/supabase/client";
 import type { SegmentState } from "./segment";
-
-const KEY = "pf.job.saves.v1";
 
 export type SavedJob = {
   id: string;
@@ -16,44 +15,52 @@ export type SavedJob = {
   updatedAt: string;
 };
 
-function readAll(): SavedJob[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SavedJob[]) : [];
-  } catch {
-    return [];
-  }
+type Row = {
+  id: string;
+  job_name: string | null;
+  customer: string | null;
+  copies: string | null;
+  segments: unknown;
+  grand_total: number | string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function toSaved(r: Row): SavedJob {
+  return {
+    id: r.id,
+    jobName: r.job_name ?? "",
+    customer: r.customer ?? "",
+    copies: r.copies ?? "",
+    segments: Array.isArray(r.segments) ? (r.segments as SegmentState[]) : [],
+    grandTotal: Number(r.grand_total ?? 0),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
 }
 
-function writeAll(items: SavedJob[]) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(items));
-  } catch {
-    /* quota */
-  }
+export async function listJobSaves(query?: string): Promise<SavedJob[]> {
+  let req = supabase
+    .from("job_quotations")
+    .select("*")
+    .order("updated_at", { ascending: false });
+
+  const q = (query ?? "").trim();
+  if (q) req = req.or(`job_name.ilike.%${q}%,customer.ilike.%${q}%`);
+
+  const { data, error } = await req;
+  if (error) throw error;
+  return (data as Row[]).map(toSaved);
 }
 
-const makeId = () => `jb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-
-export function listJobSaves(query?: string): SavedJob[] {
-  const all = readAll().sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  );
-  const q = (query ?? "").trim().toLowerCase();
-  if (!q) return all;
-  return all.filter(
-    (it) =>
-      (it.jobName || "").toLowerCase().includes(q) ||
-      (it.customer || "").toLowerCase().includes(q),
-  );
-}
-
-export function loadJobSave(id: string): SavedJob | null {
-  return readAll().find((it) => it.id === id) ?? null;
+export async function loadJobSave(id: string): Promise<SavedJob | null> {
+  const { data, error } = await supabase
+    .from("job_quotations")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toSaved(data as Row) : null;
 }
 
 export type JobSaveInput = {
@@ -65,33 +72,42 @@ export type JobSaveInput = {
   grandTotal: number;
 };
 
-export function saveJob(input: JobSaveInput): SavedJob {
-  const now = new Date().toISOString();
-  const all = readAll();
-  if (input.id) {
-    const idx = all.findIndex((it) => it.id === input.id);
-    if (idx !== -1) {
-      const next: SavedJob = { ...all[idx], ...input, id: input.id, updatedAt: now };
-      all[idx] = next;
-      writeAll(all);
-      return next;
-    }
-  }
-  const created: SavedJob = {
-    ...input,
-    id: makeId(),
-    createdAt: now,
-    updatedAt: now,
+export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
+  const { data: auth } = await supabase.auth.getUser();
+  const userId = auth.user?.id;
+  if (!userId) throw new Error("Not signed in");
+
+  const payload = {
+    user_id: userId,
+    job_name: input.jobName,
+    customer: input.customer,
+    copies: input.copies,
+    segments: input.segments as unknown as never,
+    grand_total: input.grandTotal,
   };
-  all.push(created);
-  writeAll(all);
-  return created;
+
+  if (input.id) {
+    const { data, error } = await supabase
+      .from("job_quotations")
+      .update(payload)
+      .eq("id", input.id)
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    if (data) return toSaved(data as Row);
+  }
+
+  const { data, error } = await supabase
+    .from("job_quotations")
+    .insert(payload)
+    .select()
+    .single();
+  if (error) throw error;
+  return toSaved(data as Row);
 }
 
-export function deleteJobSave(id: string): boolean {
-  const all = readAll();
-  const next = all.filter((it) => it.id !== id);
-  if (next.length === all.length) return false;
-  writeAll(next);
+export async function deleteJobSave(id: string): Promise<boolean> {
+  const { error } = await supabase.from("job_quotations").delete().eq("id", id);
+  if (error) throw error;
   return true;
 }
