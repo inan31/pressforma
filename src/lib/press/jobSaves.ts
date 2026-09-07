@@ -80,6 +80,7 @@ export type JobSaveInput = {
   copies: string;
   segments: SegmentState[];
   grandTotal: number;
+  status?: JobStage;
 };
 
 export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
@@ -94,6 +95,7 @@ export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
     copies: input.copies,
     segments: input.segments as unknown as never,
     grand_total: input.grandTotal,
+    status: input.status ?? "draft",
   };
 
   if (input.id) {
