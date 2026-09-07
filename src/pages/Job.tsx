@@ -4,12 +4,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
 import BlankCalc from "@/components/press/BlankCalc";
+import PdfPreview from "@/components/press/PdfPreview";
 import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
@@ -23,18 +24,39 @@ export default function Job() {
 
   const [params, setParams] = useSearchParams();
   const loadId = params.get("load");
-  const opened = useMemo(() => (loadId ? loadJobSave(loadId) : null), [loadId]);
 
   const saved = useMemo(() => loadSegments(), []);
   const [mode, setMode] = useState<"segments" | "blank">("segments");
-  const [savedId, setSavedId] = useState<string | null>(opened?.id ?? null);
-  const [jobName, setJobName] = useState(opened?.jobName ?? "");
-  const [customer, setCustomer] = useState(opened?.customer ?? "");
-  const [copies, setCopies] = useState(opened?.copies ?? saved?.copies ?? "");
+  const [savedId, setSavedId] = useState<string | null>(loadId);
+  const [jobName, setJobName] = useState("");
+  const [customer, setCustomer] = useState("");
+  const [copies, setCopies] = useState(saved?.copies ?? "");
   const [segments, setSegments] = useState<SegmentState[]>(
-    () => opened?.segments ?? saved?.segments ?? [firstSegment("")]
+    () => saved?.segments ?? [firstSegment("")]
   );
-  const [activeId, setActiveId] = useState<string>(() => (opened?.segments?.[0]?.id ?? saved?.segments?.[0]?.id ?? ""));
+  const [activeId, setActiveId] = useState<string>(() => saved?.segments?.[0]?.id ?? "");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Open a saved quotation from the cloud (/job?load=<id>)
+  useEffect(() => {
+    if (!loadId) return;
+    let alive = true;
+    loadJobSave(loadId)
+      .then((rec) => {
+        if (!alive || !rec) return;
+        setSavedId(rec.id);
+        setJobName(rec.jobName);
+        setCustomer(rec.customer);
+        setCopies(rec.copies);
+        if (rec.segments.length) {
+          setSegments(rec.segments);
+          setActiveId(rec.segments[0].id);
+        }
+      })
+      .catch(() => toast.error(bn ? "হিসাবটি খোলা গেল না" : "Could not open that quote"));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadId]);
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -43,6 +65,7 @@ export default function Job() {
   useEffect(() => {
     saveSegments(segments, copies);
   }, [segments, copies]);
+
 
 
   const results = useMemo(() => segments.map(computeSegment), [segments]);
