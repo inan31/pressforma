@@ -41,10 +41,14 @@ function makeId(): string {
   return `qn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function listQuotations(query?: string): SavedQuotation[] {
-  const all = readAll().sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  );
+export function listQuotations(
+  query?: string,
+  status?: QuoteStage | "all",
+): SavedQuotation[] {
+  const all = readAll()
+    .map((it) => ({ ...it, status: it.status ?? "draft" }))
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .filter((it) => !status || status === "all" || it.status === status);
   const q = (query ?? "").trim().toLowerCase();
   if (!q) return all;
   return all.filter((it) => {
