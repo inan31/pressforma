@@ -96,7 +96,7 @@ export default function Job() {
   );
 
   const picked: SplitOption | null =
-    options.find((o) => `${o.nx}x${o.ny}` === pickedKey) ?? options[0] ?? null;
+    options.find((o) => o.id === pickedKey) ?? options[0] ?? null;
 
   const totalSheets = picked && picked.upsPerSheet > 0 ? Math.ceil(num(qty) / picked.upsPerSheet) : 0;
   const cutPieces = totalSheets * (picked?.parts ?? 0);
