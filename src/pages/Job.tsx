@@ -456,7 +456,10 @@ export default function Job() {
                   pieceW={picked.pieceW} pieceH={picked.pieceH}
                   cols={picked.cols} rows={picked.rows}
                   prodW={w} prodH={h} rotated={picked.rotated}
-                  gripper={num(gripper)} margin={num(margin)} bn={bn}
+                  gripper={num(gripper)} margin={num(margin)} gap={num(gap)}
+                  machineW={num(machineW)} machineH={num(machineH)}
+                  upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
+                  bn={bn}
                 />
                 <div className="grid grid-cols-4 gap-2 mt-3">
                   {[
