@@ -97,7 +97,7 @@ function MoreDrawer() {
   const items = [
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
-    { to: "/settings", label: bn ? "সেটিংস" : "Settings", icon: SettingsIcon },
+    
     { to: "/about", label: t("nav.about"), icon: Info },
   ];
   return (
