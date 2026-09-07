@@ -5,7 +5,7 @@ import { Plus, X, ChevronUp, ChevronDown, Download, Trash2 } from "lucide-react"
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import {
-  PRESETS, blankLine, newSheet, lineAmount, sheetTotals, num,
+  PRESETS, blankLine, newSheet, lineProduct, sheetTotals, num,
   loadBlank, saveBlank,
   type BlankSheet, type BlankLine,
 } from "@/lib/press/blank";
@@ -204,7 +204,8 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <button onClick={() => addLine()}
@@ -214,8 +215,8 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
 
         <p className="text-[10px] text-muted-foreground">
           {bn
-            ? "রেট ফাঁকা রাখলে পরিমাণের ঘরে লেখা সংখ্যাটাই টাকা হিসেবে ধরা হবে (থোক খরচ)।"
-            : "Leave the rate blank and the qty box is taken as the amount (lump sum)."}
+            ? "চারটি ঘরে যা লিখবেন সব গুণ হয়ে টাকার ঘরে বসবে (ফাঁকা ঘর বাদ)। টাকার ঘরে নিজে কিছু লিখলে সেটাই চূড়ান্ত; মুছে দিলে আবার গুণফল ফিরে আসবে।"
+            : "The four boxes are multiplied together into the amount (empty boxes are ignored). Type in the amount box to override it; clear it to go back to the product."}
         </p>
       </section>
 
