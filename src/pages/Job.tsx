@@ -360,16 +360,21 @@ export default function Job() {
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <button onClick={handleSave}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" />
             {savedId ? (bn ? "সেভ আপডেট" : "Update saved") : (bn ? "কোটেশন সেভ" : "Save quotation")}
           </button>
+          <button onClick={openPreview}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10">
+            <Eye className="h-4 w-4" />
+            {bn ? "PDF প্রিভিউ" : "PDF preview"}
+          </button>
           <button onClick={downloadPdf}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" />
-            {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
+            {bn ? "PDF ডাউনলোড করুন" : "Download PDF"}
           </button>
         </div>
         <Link to="/quotes"
@@ -383,6 +388,17 @@ export default function Job() {
       ) : (
         <BlankCalc bn={bn} />
       )}
+
+      {previewUrl && (
+        <PdfPreview
+          url={previewUrl}
+          fileName={pdfFileName()}
+          bn={bn}
+          onClose={closePreview}
+          onDownload={downloadPdf}
+        />
+      )}
     </div>
   );
 }
+

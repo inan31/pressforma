@@ -14,7 +14,11 @@ import Quotes from "@/pages/Quotes";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
+import AuthPage from "@/pages/Auth";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
+
 import { runMigrationIfNeeded } from "@/lib/settings/migrate";
 import { installDebugHelpers } from "@/lib/settings/debug";
 
