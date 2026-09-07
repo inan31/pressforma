@@ -46,6 +46,7 @@ export default function Job() {
       .then((rec) => {
         if (!alive || !rec) return;
         setSavedId(rec.id);
+        setSavedStage(rec.status);
         setJobName(rec.jobName);
         setCustomer(rec.customer);
         setCopies(rec.copies);
