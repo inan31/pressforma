@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      job_quotations: {
+        Row: {
+          copies: string
+          created_at: string
+          customer: string
+          grand_total: number
+          id: string
+          job_name: string
+          segments: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          copies?: string
+          created_at?: string
+          customer?: string
+          grand_total?: number
+          id?: string
+          job_name?: string
+          segments?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          copies?: string
+          created_at?: string
+          customer?: string
+          grand_total?: number
+          id?: string
+          job_name?: string
+          segments?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
