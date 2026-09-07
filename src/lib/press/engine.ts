@@ -73,42 +73,79 @@ function fitsMachine(w: number, h: number, mw: number, mh: number) {
   return (w <= mw && h <= mh) || (h <= mw && w <= mh);
 }
 
-/** All sensible ways to cut the full sheet, best first. */
+/**
+ * All sensible ways to cut the full sheet, best first.
+ * Two families are tried:
+ *  - equal division (sheet / n on each axis)
+ *  - strip cutting at fixed piece sizes (machine max etc.), leftover is waste
+ */
 export function splitOptions(i: SplitInput): SplitOption[] {
-  const max = i.maxDiv ?? 6;
+  const max = i.maxDiv ?? 8;
+  if (i.sheetW <= 0 || i.sheetH <= 0 || i.prodW <= 0 || i.prodH <= 0) return [];
+
+  const dimsW = new Set<number>();
+  const dimsH = new Set<number>();
+  for (let k = 1; k <= max; k++) {
+    dimsW.add(i.sheetW / k);
+    dimsH.add(i.sheetH / k);
+  }
+  // Machine-max strips (both orientations) — the real-world "cut to press size".
+  [i.machineW, i.machineH].forEach((d) => {
+    if (d > 0) {
+      if (d <= i.sheetW) dimsW.add(d);
+      if (d <= i.sheetH) dimsH.add(d);
+    }
+  });
+  // Tight strips just around the product (+ allowances).
+  const allowW = 2 * i.margin;
+  const allowH = i.gripper + 2 * i.margin;
+  [i.prodW, i.prodH].forEach((p) => {
+    if (p + allowW <= i.sheetW) dimsW.add(p + allowW);
+    if (p + allowH <= i.sheetH) dimsH.add(p + allowH);
+  });
+
+  const sheetArea = i.sheetW * i.sheetH;
+  const seen = new Set<string>();
   const out: SplitOption[] = [];
-  for (let nx = 1; nx <= max; nx++) {
-    for (let ny = 1; ny <= max; ny++) {
-      const pw = i.sheetW / nx;
-      const ph = i.sheetH / ny;
-      const ok = fitsMachine(pw, ph, i.machineW, i.machineH);
+
+  dimsW.forEach((pw) => {
+    dimsH.forEach((ph) => {
+      if (pw <= 0 || ph <= 0) return;
+      if (!fitsMachine(pw, ph, i.machineW, i.machineH)) return;
+      const cutsX = Math.floor((i.sheetW + 1e-6) / pw);
+      const cutsY = Math.floor((i.sheetH + 1e-6) / ph);
+      if (cutsX < 1 || cutsY < 1) return;
       const f = fitOnPiece({
         pieceW: pw, pieceH: ph,
         prodW: i.prodW, prodH: i.prodH,
         gripper: i.gripper, margin: i.margin, gap: i.gap,
       });
-      const areaPiece = pw * ph;
-      const used = f.count * (i.prodW * i.prodH);
+      if (f.count <= 0) return;
+      const parts = cutsX * cutsY;
+      const used = f.count * parts * (i.prodW * i.prodH);
+      const id = `${cutsX}x${cutsY}@${round(pw)}x${round(ph)}`;
+      if (seen.has(id)) return;
+      seen.add(id);
       out.push({
-        nx, ny, parts: nx * ny,
+        id, cutsX, cutsY, parts,
         pieceW: round(pw), pieceH: round(ph),
-        fitsMachine: ok,
+        fitsMachine: true,
         upsPerPiece: f.count,
-        upsPerSheet: f.count * nx * ny,
+        upsPerSheet: f.count * parts,
         rotated: f.rotated,
         cols: f.cols, rows: f.rows,
-        wastePct: areaPiece > 0 ? Math.max(0, ((areaPiece - used) / areaPiece) * 100) : 100,
+        wastePct: sheetArea > 0 ? Math.max(0, ((sheetArea - used) / sheetArea) * 100) : 100,
       });
-    }
-  }
-  return out
-    .filter((o) => o.fitsMachine && o.upsPerSheet > 0)
-    .sort((a, b) =>
-      b.upsPerSheet - a.upsPerSheet ||
-      a.parts - b.parts ||
-      a.wastePct - b.wastePct
-    );
+    });
+  });
+
+  return out.sort((a, b) =>
+    b.upsPerSheet - a.upsPerSheet ||
+    a.parts - b.parts ||
+    a.wastePct - b.wastePct
+  );
 }
+
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
