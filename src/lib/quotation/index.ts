@@ -2,6 +2,7 @@
 // v2 — Bangla-safe text, optional signature, editable terms, refreshed layout.
 import jsPDF from "jspdf";
 import signatureImg from "@/assets/signature.png?inline";
+import brandLogoImg from "@/assets/brand-logo.png?inline";
 import { formatBDT } from "@/lib/cost";
 import { drawText, splitText, ensureBnFont, textWidth } from "./pdfText";
 import { loadDefaultTerms, type QuotationTerm } from "./terms";
@@ -31,6 +32,8 @@ export type QuotationData = {
     phone: string;
     email: string;
     address: string;
+    /** Trade licence number printed on the letterhead. */
+    tradeLicense?: string;
   };
   lines: QuotationLine[];
   vatPct: number;
@@ -54,12 +57,14 @@ export type QuotationData = {
 export const BRAND_NAME = "Sun Printing & Packaging";
 export const BRAND_PHONE = "+8801349241386";
 export const BRAND_ADDRESS = "Mirpur Road, Dhaka";
+export const BRAND_TRADE_LICENSE = "TRAD/DSCC/010646/2026";
 
 export const DEFAULT_FROM: QuotationData["from"] = {
   name: BRAND_NAME,
   phone: BRAND_PHONE,
   email: "",
   address: BRAND_ADDRESS,
+  tradeLicense: BRAND_TRADE_LICENSE,
 };
 
 export const DEFAULT_NOTES =
