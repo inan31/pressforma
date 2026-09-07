@@ -72,8 +72,9 @@ export async function buildBlankPDF(opts: {
     y += 30;
 
     T(bn ? "বিবরণ" : "Description", margin + 12, y, { size: 8, color: MUTED });
-    T(bn ? "পরিমাণ" : "Qty", colQty, y, { size: 8, color: MUTED, align: "right" });
-    T(bn ? "রেট" : "Rate", colRate, y, { size: 8, color: MUTED, align: "right" });
+    boxCols.forEach((cx, i) =>
+      T(`${i + 1}`, cx, y, { size: 8, color: MUTED, align: "right" })
+    );
     T(bn ? "টাকা" : "Amount", colAmt, y, { size: 8, color: MUTED, align: "right" });
     y += 6;
     doc.setDrawColor(...LINE);
