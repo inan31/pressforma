@@ -4,12 +4,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
 import BlankCalc from "@/components/press/BlankCalc";
+import PdfPreview from "@/components/press/PdfPreview";
 import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
@@ -23,18 +24,39 @@ export default function Job() {
 
   const [params, setParams] = useSearchParams();
   const loadId = params.get("load");
-  const opened = useMemo(() => (loadId ? loadJobSave(loadId) : null), [loadId]);
 
   const saved = useMemo(() => loadSegments(), []);
   const [mode, setMode] = useState<"segments" | "blank">("segments");
-  const [savedId, setSavedId] = useState<string | null>(opened?.id ?? null);
-  const [jobName, setJobName] = useState(opened?.jobName ?? "");
-  const [customer, setCustomer] = useState(opened?.customer ?? "");
-  const [copies, setCopies] = useState(opened?.copies ?? saved?.copies ?? "");
+  const [savedId, setSavedId] = useState<string | null>(loadId);
+  const [jobName, setJobName] = useState("");
+  const [customer, setCustomer] = useState("");
+  const [copies, setCopies] = useState(saved?.copies ?? "");
   const [segments, setSegments] = useState<SegmentState[]>(
-    () => opened?.segments ?? saved?.segments ?? [firstSegment("")]
+    () => saved?.segments ?? [firstSegment("")]
   );
-  const [activeId, setActiveId] = useState<string>(() => (opened?.segments?.[0]?.id ?? saved?.segments?.[0]?.id ?? ""));
+  const [activeId, setActiveId] = useState<string>(() => saved?.segments?.[0]?.id ?? "");
+  const [previewData, setPreviewData] = useState<ArrayBuffer | null>(null);
+
+  // Open a saved quotation from the cloud (/job?load=<id>)
+  useEffect(() => {
+    if (!loadId) return;
+    let alive = true;
+    loadJobSave(loadId)
+      .then((rec) => {
+        if (!alive || !rec) return;
+        setSavedId(rec.id);
+        setJobName(rec.jobName);
+        setCustomer(rec.customer);
+        setCopies(rec.copies);
+        if (rec.segments.length) {
+          setSegments(rec.segments);
+          setActiveId(rec.segments[0].id);
+        }
+      })
+      .catch(() => toast.error(bn ? "হিসাবটি খোলা গেল না" : "Could not open that quote"));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadId]);
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -43,6 +65,7 @@ export default function Job() {
   useEffect(() => {
     saveSegments(segments, copies);
   }, [segments, copies]);
+
 
 
   const results = useMemo(() => segments.map(computeSegment), [segments]);
@@ -65,22 +88,27 @@ export default function Job() {
     setActiveId(s.id);
   }
 
-  function handleSave() {
-    const rec = saveJob({
-      id: savedId ?? undefined,
-      jobName: jobName.trim(),
-      customer: customer.trim(),
-      copies,
-      segments,
-      grandTotal: totals.grandTotal,
-    });
-    setSavedId(rec.id);
-    if (params.get("load") !== rec.id) {
-      params.set("load", rec.id);
-      setParams(params, { replace: true });
+  async function handleSave() {
+    try {
+      const rec = await saveJob({
+        id: savedId ?? undefined,
+        jobName: jobName.trim(),
+        customer: customer.trim(),
+        copies,
+        segments,
+        grandTotal: totals.grandTotal,
+      });
+      setSavedId(rec.id);
+      if (params.get("load") !== rec.id) {
+        params.set("load", rec.id);
+        setParams(params, { replace: true });
+      }
+      toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
+    } catch {
+      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
-    toast.success(bn ? "কোটেশন সেভ হয়েছে" : "Quotation saved");
   }
+
 
 
   function copySegment() {
@@ -97,40 +125,66 @@ export default function Job() {
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
-  async function downloadPdf() {
+  const pdfFileName = () => {
+    const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
+    const safe = name.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "job";
+    return `${safe}-cost-sheet.pdf`;
+  };
+
+  async function buildDoc() {
     const usable = segments
       .map((s, i) => ({ s, r: results[i] }))
       .filter((x) => x.r.picked && x.r.cost);
     if (usable.length === 0) {
       toast.error(bn ? "হিসাব করার মতো কিছু নেই" : "Nothing to export yet");
-      return;
+      return null;
     }
+    const { buildJobPDF } = await import("@/lib/press/jobPdf");
+    const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
+    return buildJobPDF({
+      bn,
+      jobName: name,
+      copies: num(copies),
+      segments: usable.map(({ s, r }) => ({
+        name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
+        qty: num(s.qty),
+        prodW: num(s.prodW), prodH: num(s.prodH),
+        sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
+        machineW: num(s.machineW), machineH: num(s.machineH),
+        pieceW: r.picked!.pieceW, pieceH: r.picked!.pieceH, parts: r.picked!.parts,
+        cutsX: r.picked!.cutsX, cutsY: r.picked!.cutsY,
+        upsPerPiece: r.picked!.upsPerPiece, upsPerSheet: r.picked!.upsPerSheet,
+        cost: r.cost!,
+      })),
+    });
+  }
+
+  async function downloadPdf() {
     try {
-      const { buildJobPDF } = await import("@/lib/press/jobPdf");
-      const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
-      const doc = await buildJobPDF({
-        bn,
-        jobName: name,
-        copies: num(copies),
-        segments: usable.map(({ s, r }) => ({
-          name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
-          qty: num(s.qty),
-          prodW: num(s.prodW), prodH: num(s.prodH),
-          sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
-          machineW: num(s.machineW), machineH: num(s.machineH),
-          pieceW: r.picked!.pieceW, pieceH: r.picked!.pieceH, parts: r.picked!.parts,
-          cutsX: r.picked!.cutsX, cutsY: r.picked!.cutsY,
-          upsPerPiece: r.picked!.upsPerPiece, upsPerSheet: r.picked!.upsPerSheet,
-          cost: r.cost!,
-        })),
-      });
-      const safe = name.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "job";
-      doc.save(`${safe}-cost-sheet.pdf`);
+      const doc = await buildDoc();
+      if (!doc) return;
+      doc.save(pdfFileName());
       toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
     } catch {
       toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
     }
   }
+
+  async function openPreview() {
+    try {
+      const doc = await buildDoc();
+      if (!doc) return;
+      setPreviewData(doc.output("arraybuffer") as ArrayBuffer);
+    } catch {
+      toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
+    }
+  }
+
+  function closePreview() {
+    setPreviewData(null);
+  }
+
+
 
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
@@ -300,16 +354,21 @@ export default function Job() {
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <button onClick={handleSave}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" />
             {savedId ? (bn ? "সেভ আপডেট" : "Update saved") : (bn ? "কোটেশন সেভ" : "Save quotation")}
           </button>
+          <button onClick={openPreview}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10">
+            <Eye className="h-4 w-4" />
+            {bn ? "PDF প্রিভিউ" : "PDF preview"}
+          </button>
           <button onClick={downloadPdf}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" />
-            {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
+            {bn ? "PDF ডাউনলোড করুন" : "Download PDF"}
           </button>
         </div>
         <Link to="/quotes"
@@ -323,6 +382,18 @@ export default function Job() {
       ) : (
         <BlankCalc bn={bn} />
       )}
+
+      {previewData && (
+        <PdfPreview
+          data={previewData}
+
+          fileName={pdfFileName()}
+          bn={bn}
+          onClose={closePreview}
+          onDownload={downloadPdf}
+        />
+      )}
     </div>
   );
 }
+

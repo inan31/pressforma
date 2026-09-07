@@ -1,5 +1,5 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -98,18 +98,31 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
-  const [version, setVersion] = useState(0);
+  const [items, setItems] = useState<SavedJob[]>([]);
 
-  const items = useMemo(() => listJobSaves(query), [query, version]);
+  const refresh = useCallback(() => {
+    listJobSaves(query)
+      .then(setItems)
+      .catch(() => toast.error(bn ? "তালিকা আনা গেল না" : "Could not load the list"));
+  }, [query, bn]);
 
-  const handleDelete = (q: SavedJob) => {
+  useEffect(() => {
+    const t = window.setTimeout(refresh, 250);
+    return () => window.clearTimeout(t);
+  }, [refresh]);
+
+  const handleDelete = async (q: SavedJob) => {
     const who = q.jobName || q.customer || (bn ? "কোটেশন" : "quotation");
     if (!confirm(bn ? `"${who}" মুছবেন?` : `Delete "${who}"?`)) return;
-    if (deleteJobSave(q.id)) {
+    try {
+      await deleteJobSave(q.id);
       toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
-      setVersion((v) => v + 1);
+      refresh();
+    } catch {
+      toast.error(bn ? "মুছে ফেলা গেল না" : "Could not delete");
     }
   };
+
 
   return (
     <>

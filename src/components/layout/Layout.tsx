@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Home, Info, Languages, Scissors,
   FileText, MoreHorizontal,
-  Sun, Moon, Inbox, Receipt,
+  Sun, Moon, Inbox, Receipt, LogIn, LogOut,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 function LangToggle() {
@@ -39,6 +41,40 @@ function ThemeToggle() {
     </button>
   );
 }
+
+function AuthControl() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  if (!user) {
+    return (
+      <Link
+        to="/auth"
+        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition"
+      >
+        <LogIn className="h-3.5 w-3.5" />
+        {bn ? "লগইন" : "Sign in"}
+      </Link>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="hidden lg:inline max-w-[150px] truncate text-[11px] text-muted-foreground">
+        {user.email}
+      </span>
+      <button
+        onClick={async () => { await signOut(); navigate("/auth"); }}
+        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition"
+      >
+        <LogOut className="h-3.5 w-3.5" />
+        {bn ? "লগ-আউট" : "Sign out"}
+      </button>
+    </div>
+  );
+}
+
 
 function Header() {
   const { t, lang } = useI18n();
@@ -81,9 +117,11 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <AuthControl />
           <ThemeToggle />
           <LangToggle />
         </div>
+
 
       </div>
     </header>

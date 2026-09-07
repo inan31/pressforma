@@ -14,7 +14,11 @@ import Quotes from "@/pages/Quotes";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
+import AuthPage from "@/pages/Auth";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
+
 import { runMigrationIfNeeded } from "@/lib/settings/migrate";
 import { installDebugHelpers } from "@/lib/settings/debug";
 
@@ -39,14 +43,18 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <AuthProvider>
           <ScrollToTop />
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
-              <Route path="/job" element={<Job />} />
+              <Route path="/auth" element={<AuthPage />} />
               <Route path="/cutting" element={<PaperCutting />} />
               <Route path="/quotation" element={<Quotation />} />
-              <Route path="/quotes" element={<Quotes />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="/job" element={<Job />} />
+                <Route path="/quotes" element={<Quotes />} />
+              </Route>
               <Route path="/settings" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<About />} />
               {LEGACY_REDIRECTS.map((p) => (
@@ -55,6 +63,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
+          </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
       </UnitProvider>
@@ -62,5 +71,6 @@ const App = () => (
   </ThemeProvider>
   </QueryClientProvider>
 );
+
 
 export default App;
