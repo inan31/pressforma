@@ -3,11 +3,12 @@
 // and every segment rolls up into one grand total.
 
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Download, Plus, X, Copy } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
+import BlankCalc from "@/components/press/BlankCalc";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
   loadSegments, saveSegments, num,
