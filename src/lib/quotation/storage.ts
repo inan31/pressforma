@@ -66,7 +66,11 @@ export function loadQuotation(id: string): SavedQuotation | null {
   return readAll().find((it) => it.id === id) ?? null;
 }
 
-export function saveQuotation(data: QuotationData, existingId?: string): SavedQuotation {
+export function saveQuotation(
+  data: QuotationData,
+  existingId?: string,
+  status: QuoteStage = "draft",
+): SavedQuotation {
   const now = new Date().toISOString();
   const all = readAll();
   const grandTotal = quotationTotals(data).grand;
@@ -77,6 +81,7 @@ export function saveQuotation(data: QuotationData, existingId?: string): SavedQu
         ...all[idx],
         data,
         grandTotal,
+        status,
         updatedAt: now,
       };
       all[idx] = next;
@@ -93,6 +98,7 @@ export function saveQuotation(data: QuotationData, existingId?: string): SavedQu
       ...all[byNumber],
       data,
       grandTotal,
+      status,
       updatedAt: now,
     };
     all[byNumber] = next;
@@ -103,6 +109,7 @@ export function saveQuotation(data: QuotationData, existingId?: string): SavedQu
     id: makeId(),
     data,
     grandTotal,
+    status,
     createdAt: now,
     updatedAt: now,
   };
