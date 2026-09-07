@@ -20,6 +20,7 @@ export default function Job() {
   const bn = lang !== "en";
 
   const saved = useMemo(() => loadSegments(), []);
+  const [mode, setMode] = useState<"segments" | "blank">("segments");
   const [jobName, setJobName] = useState("");
   const [copies, setCopies] = useState(saved?.copies ?? "");
   const [segments, setSegments] = useState<SegmentState[]>(
