@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   Home, Info, Languages, Scissors,
   FileText, MoreHorizontal,
-  Sun, Moon, Inbox, Receipt, LogIn, LogOut,
+  Sun, Moon, Inbox, Receipt, LogIn, LogOut, NotebookPen,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
