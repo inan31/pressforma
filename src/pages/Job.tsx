@@ -3,11 +3,12 @@
 // and every segment rolls up into one grand total.
 
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Download, Plus, X, Copy } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
+import BlankCalc from "@/components/press/BlankCalc";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
   loadSegments, saveSegments, num,
@@ -19,6 +20,7 @@ export default function Job() {
   const bn = lang !== "en";
 
   const saved = useMemo(() => loadSegments(), []);
+  const [mode, setMode] = useState<"segments" | "blank">("segments");
   const [jobName, setJobName] = useState("");
   const [copies, setCopies] = useState(saved?.copies ?? "");
   const [segments, setSegments] = useState<SegmentState[]>(
@@ -121,6 +123,23 @@ export default function Job() {
         </div>
       </div>
 
+      {/* Mode tabs */}
+      <div className="mb-4 inline-flex rounded-lg border border-border p-1">
+        {([
+          { k: "segments" as const, icon: LayoutGrid, l: bn ? "সেগমেন্ট হিসাব" : "Segment costing" },
+          { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad" },
+        ]).map((t) => (
+          <button key={t.k} onClick={() => setMode(t.k)}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              mode === t.k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+            }`}>
+            <t.icon className="h-3.5 w-3.5" /> {t.l}
+          </button>
+        ))}
+      </div>
+
+      {mode === "segments" ? (
+      <>
       {/* Job level fields */}
       <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-2">
         <label className="block">
@@ -252,6 +271,10 @@ export default function Job() {
           {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
         </button>
       </section>
+      </>
+      ) : (
+        <BlankCalc bn={bn} />
+      )}
     </div>
   );
 }
