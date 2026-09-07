@@ -300,11 +300,24 @@ export default function Job() {
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <button onClick={downloadPdf}
-          className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-          <Download className="h-4 w-4" />
-          {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
-        </button>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button onClick={handleSave}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
+            <Save className="h-4 w-4" />
+            {savedId ? (bn ? "সেভ আপডেট" : "Update saved") : (bn ? "কোটেশন সেভ" : "Save quotation")}
+          </button>
+          <button onClick={downloadPdf}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+            <Download className="h-4 w-4" />
+            {bn ? "সব সেগমেন্টসহ PDF ডাউনলোড" : "Download PDF (all segments)"}
+          </button>
+        </div>
+        <Link to="/quotes"
+          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+          <FileText className="h-3.5 w-3.5" />
+          {bn ? "সেভ করা কোটেশনগুলো দেখুন" : "See saved quotations"}
+        </Link>
+
       </section>
       </>
       ) : (
