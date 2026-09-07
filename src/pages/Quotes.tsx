@@ -189,6 +189,7 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
             className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
+        <StageTabs value={stage} onChange={setStage} bn={bn} />
       </div>
 
       {items.length === 0 ? (
@@ -202,9 +203,12 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
             >
               <div className="flex items-start gap-3">
                 <Link to={`/job?load=${q.id}`} className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
-                    {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
-                  </h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
+                      {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
+                    </h3>
+                    <StageBadge stage={q.status} bn={bn} />
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customer && <span>{q.customer}</span>}
                     <span>
