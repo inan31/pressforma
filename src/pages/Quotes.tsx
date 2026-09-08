@@ -1,5 +1,5 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +27,14 @@ function StageBadge({ stage, bn }: { stage: "draft" | "final"; bn: boolean }) {
       )}
     >
       {stage === "final" ? (bn ? "ফাইনাল" : "Final") : bn ? "ড্রাফট" : "Draft"}
+    </span>
+  );
+}
+
+function ByBadge({ email }: { email: string }) {
+  return (
+    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground">
+      {email}
     </span>
   );
 }
@@ -208,6 +216,7 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
                       {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
                     </h3>
                     <StageBadge stage={q.status} bn={bn} />
+                    {q.createdByEmail && <ByBadge email={q.createdByEmail} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customer && <span>{q.customer}</span>}
@@ -250,16 +259,28 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
 function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
-  const [version, setVersion] = useState(0);
+  const [items, setItems] = useState<SavedQuotation[]>([]);
 
-  const items = useMemo(() => listQuotations(query, stage), [query, stage, version]);
+  const refresh = useCallback(() => {
+    listQuotations(query, stage)
+      .then(setItems)
+      .catch(() => toast.error(bn ? "তালিকা আনা গেল না" : "Could not load the list"));
+  }, [query, stage, bn]);
 
-  const handleDelete = (q: SavedQuotation) => {
+  useEffect(() => {
+    const t = window.setTimeout(refresh, 250);
+    return () => window.clearTimeout(t);
+  }, [refresh]);
+
+  const handleDelete = async (q: SavedQuotation) => {
     const who = q.data.client.company || q.data.client.name || q.data.number;
     if (!confirm(bn ? `"${who}" এর কোটেশন মুছবেন?` : `Delete quotation "${who}"?`)) return;
-    if (deleteQuotation(q.id)) {
+    try {
+      await deleteQuotation(q.id);
       toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
-      setVersion((v) => v + 1);
+      refresh();
+    } catch {
+      toast.error(bn ? "মুছে ফেলা গেল না" : "Could not delete");
     }
   };
 
@@ -299,6 +320,7 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
                         {q.data.number}
                       </span>
                       <StageBadge stage={q.status ?? "draft"} bn={bn} />
+                      {q.createdByEmail && <ByBadge email={q.createdByEmail} />}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                       {q.data.client.phone && (

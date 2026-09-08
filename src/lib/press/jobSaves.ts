@@ -14,6 +14,7 @@ export type SavedJob = {
   segments: SegmentState[];
   grandTotal: number;
   status: JobStage;
+  createdByEmail: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -26,6 +27,7 @@ type Row = {
   segments: unknown;
   grand_total: number | string | null;
   status?: string | null;
+  created_by_email?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -39,6 +41,7 @@ function toSaved(r: Row): SavedJob {
     segments: Array.isArray(r.segments) ? (r.segments as SegmentState[]) : [],
     grandTotal: Number(r.grand_total ?? 0),
     status: r.status === "final" ? "final" : "draft",
+    createdByEmail: r.created_by_email ?? "",
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

@@ -111,17 +111,25 @@ export default function Quotation() {
   useEffect(() => {
     const id = searchParams.get("id");
     if (!id || savedId === id) return;
-    const found = loadQuotation(id);
-    if (!found) {
-      toast.error(bn ? "পাওয়া যায়নি" : "Not found");
-      searchParams.delete("id");
-      setSearchParams(searchParams, { replace: true });
-      return;
-    }
-    setSavedId(id);
-    setSavedStage(found.status === "final" ? "final" : "draft");
-    setQ(found.data);
-    toast.success(bn ? "কোটেশন লোড হয়েছে" : "Quotation loaded");
+    let cancelled = false;
+    loadQuotation(id)
+      .then((found) => {
+        if (cancelled) return;
+        if (!found) {
+          toast.error(bn ? "পাওয়া যায়নি" : "Not found");
+          searchParams.delete("id");
+          setSearchParams(searchParams, { replace: true });
+          return;
+        }
+        setSavedId(id);
+        setSavedStage(found.status === "final" ? "final" : "draft");
+        setQ(found.data);
+        toast.success(bn ? "কোটেশন লোড হয়েছে" : "Quotation loaded");
+      })
+      .catch(() => toast.error(bn ? "পাওয়া যায়নি" : "Not found"));
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -173,19 +181,24 @@ export default function Quotation() {
     reader.readAsDataURL(f);
   };
 
-  const handleSave = (stage: "draft" | "final") => {
-    const saved = saveQuotation(q, savedId ?? undefined, stage);
-    setSavedId(saved.id);
-    setSavedStage(stage);
-    if (searchParams.get("id") !== saved.id) {
-      searchParams.set("id", saved.id);
-      setSearchParams(searchParams, { replace: true });
+  const handleSave = async (stage: "draft" | "final", silent = false) => {
+    try {
+      const saved = await saveQuotation(q, savedId ?? undefined, stage);
+      setSavedId(saved.id);
+      setSavedStage(stage);
+      if (searchParams.get("id") !== saved.id) {
+        searchParams.set("id", saved.id);
+        setSearchParams(searchParams, { replace: true });
+      }
+      if (!silent)
+        toast.success(
+          stage === "final"
+            ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+            : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+        );
+    } catch {
+      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
-    toast.success(
-      stage === "final"
-        ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
-        : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
-    );
   };
 
   const handleWhatsApp = () => {
@@ -201,7 +214,11 @@ export default function Quotation() {
     try {
       const doc = await buildQuotationPDF(q);
       doc.save(`quotation-${q.number}.pdf`);
-      toast.success(bn ? "PDF ডাউনলোড" : "PDF downloaded");
+      // Downloading the PDF confirms the quotation → save it as Final.
+      await handleSave("final", true);
+      toast.success(
+        bn ? "PDF ডাউনলোড — ফাইনাল হিসেবে সেভ হয়েছে" : "PDF downloaded — saved as Final",
+      );
     } catch (e) {
       console.error(e);
       toast.error(bn ? "PDF তৈরি ব্যর্থ" : "PDF generation failed");

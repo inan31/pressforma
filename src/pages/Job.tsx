@@ -90,7 +90,7 @@ export default function Job() {
     setActiveId(s.id);
   }
 
-  async function handleSave(stage: "draft" | "final") {
+  async function handleSave(stage: "draft" | "final", silent = false) {
     try {
       const rec = await saveJob({
         id: savedId ?? undefined,
@@ -107,11 +107,12 @@ export default function Job() {
         params.set("load", rec.id);
         setParams(params, { replace: true });
       }
-      toast.success(
-        stage === "final"
-          ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
-          : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
-      );
+      if (!silent)
+        toast.success(
+          stage === "final"
+            ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+            : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+        );
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
@@ -172,7 +173,11 @@ export default function Job() {
       const doc = await buildDoc();
       if (!doc) return;
       doc.save(pdfFileName());
-      toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
+      // Downloading the PDF confirms the job → save it as Final.
+      await handleSave("final", true);
+      toast.success(
+        bn ? "PDF ডাউনলোড — ফাইনাল হিসেবে সেভ হয়েছে" : "PDF downloaded — saved as Final",
+      );
     } catch {
       toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
     }
