@@ -250,16 +250,28 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
 function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
-  const [version, setVersion] = useState(0);
+  const [items, setItems] = useState<SavedQuotation[]>([]);
 
-  const items = useMemo(() => listQuotations(query, stage), [query, stage, version]);
+  const refresh = useCallback(() => {
+    listQuotations(query, stage)
+      .then(setItems)
+      .catch(() => toast.error(bn ? "তালিকা আনা গেল না" : "Could not load the list"));
+  }, [query, stage, bn]);
 
-  const handleDelete = (q: SavedQuotation) => {
+  useEffect(() => {
+    const t = window.setTimeout(refresh, 250);
+    return () => window.clearTimeout(t);
+  }, [refresh]);
+
+  const handleDelete = async (q: SavedQuotation) => {
     const who = q.data.client.company || q.data.client.name || q.data.number;
     if (!confirm(bn ? `"${who}" এর কোটেশন মুছবেন?` : `Delete quotation "${who}"?`)) return;
-    if (deleteQuotation(q.id)) {
+    try {
+      await deleteQuotation(q.id);
       toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
-      setVersion((v) => v + 1);
+      refresh();
+    } catch {
+      toast.error(bn ? "মুছে ফেলা গেল না" : "Could not delete");
     }
   };
 
