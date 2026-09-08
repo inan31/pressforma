@@ -181,19 +181,24 @@ export default function Quotation() {
     reader.readAsDataURL(f);
   };
 
-  const handleSave = (stage: "draft" | "final") => {
-    const saved = saveQuotation(q, savedId ?? undefined, stage);
-    setSavedId(saved.id);
-    setSavedStage(stage);
-    if (searchParams.get("id") !== saved.id) {
-      searchParams.set("id", saved.id);
-      setSearchParams(searchParams, { replace: true });
+  const handleSave = async (stage: "draft" | "final", silent = false) => {
+    try {
+      const saved = await saveQuotation(q, savedId ?? undefined, stage);
+      setSavedId(saved.id);
+      setSavedStage(stage);
+      if (searchParams.get("id") !== saved.id) {
+        searchParams.set("id", saved.id);
+        setSearchParams(searchParams, { replace: true });
+      }
+      if (!silent)
+        toast.success(
+          stage === "final"
+            ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+            : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+        );
+    } catch {
+      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
-    toast.success(
-      stage === "final"
-        ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
-        : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
-    );
   };
 
   const handleWhatsApp = () => {
