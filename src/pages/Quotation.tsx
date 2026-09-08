@@ -111,17 +111,25 @@ export default function Quotation() {
   useEffect(() => {
     const id = searchParams.get("id");
     if (!id || savedId === id) return;
-    const found = loadQuotation(id);
-    if (!found) {
-      toast.error(bn ? "পাওয়া যায়নি" : "Not found");
-      searchParams.delete("id");
-      setSearchParams(searchParams, { replace: true });
-      return;
-    }
-    setSavedId(id);
-    setSavedStage(found.status === "final" ? "final" : "draft");
-    setQ(found.data);
-    toast.success(bn ? "কোটেশন লোড হয়েছে" : "Quotation loaded");
+    let cancelled = false;
+    loadQuotation(id)
+      .then((found) => {
+        if (cancelled) return;
+        if (!found) {
+          toast.error(bn ? "পাওয়া যায়নি" : "Not found");
+          searchParams.delete("id");
+          setSearchParams(searchParams, { replace: true });
+          return;
+        }
+        setSavedId(id);
+        setSavedStage(found.status === "final" ? "final" : "draft");
+        setQ(found.data);
+        toast.success(bn ? "কোটেশন লোড হয়েছে" : "Quotation loaded");
+      })
+      .catch(() => toast.error(bn ? "পাওয়া যায়নি" : "Not found"));
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
