@@ -173,7 +173,11 @@ export default function Job() {
       const doc = await buildDoc();
       if (!doc) return;
       doc.save(pdfFileName());
-      toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
+      // Downloading the PDF confirms the job → save it as Final.
+      await handleSave("final", true);
+      toast.success(
+        bn ? "PDF ডাউনলোড — ফাইনাল হিসেবে সেভ হয়েছে" : "PDF downloaded — saved as Final",
+      );
     } catch {
       toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
     }
