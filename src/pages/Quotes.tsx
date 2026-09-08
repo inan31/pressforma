@@ -1,5 +1,5 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +27,14 @@ function StageBadge({ stage, bn }: { stage: "draft" | "final"; bn: boolean }) {
       )}
     >
       {stage === "final" ? (bn ? "ফাইনাল" : "Final") : bn ? "ড্রাফট" : "Draft"}
+    </span>
+  );
+}
+
+function ByBadge({ email }: { email: string }) {
+  return (
+    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground">
+      {email}
     </span>
   );
 }
@@ -208,6 +216,7 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
                       {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
                     </h3>
                     <StageBadge stage={q.status} bn={bn} />
+                    {q.createdByEmail && <ByBadge email={q.createdByEmail} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customer && <span>{q.customer}</span>}
@@ -311,6 +320,7 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
                         {q.data.number}
                       </span>
                       <StageBadge stage={q.status ?? "draft"} bn={bn} />
+                      {q.createdByEmail && <ByBadge email={q.createdByEmail} />}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                       {q.data.client.phone && (
