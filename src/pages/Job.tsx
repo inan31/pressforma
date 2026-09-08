@@ -90,7 +90,7 @@ export default function Job() {
     setActiveId(s.id);
   }
 
-  async function handleSave(stage: "draft" | "final") {
+  async function handleSave(stage: "draft" | "final", silent = false) {
     try {
       const rec = await saveJob({
         id: savedId ?? undefined,
@@ -107,11 +107,12 @@ export default function Job() {
         params.set("load", rec.id);
         setParams(params, { replace: true });
       }
-      toast.success(
-        stage === "final"
-          ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
-          : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
-      );
+      if (!silent)
+        toast.success(
+          stage === "final"
+            ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
+            : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
+        );
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
