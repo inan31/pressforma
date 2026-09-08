@@ -1,8 +1,10 @@
-// Stage 5 — local-first persistence for custom quotations.
+// Custom quotations — stored in the cloud against the signed-in user.
+import { supabase } from "@/integrations/supabase/client";
 import type { QuotationData } from "./index";
 import { quotationTotals } from "./index";
 
-const KEY = "pf.quotations.v1";
+const LEGACY_KEY = "pf.quotations.v1";
+const MIGRATED_KEY = "pf.quotations.migrated.v1";
 
 export type QuoteStage = "draft" | "final";
 
@@ -12,116 +14,138 @@ export type SavedQuotation = {
   grandTotal: number;
   /** Draft = still being worked on, Final = confirmed quotation. */
   status: QuoteStage;
+  createdByEmail: string;
   createdAt: string;
   updatedAt: string;
 };
 
-function readAll(): SavedQuotation[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+type Row = {
+  id: string;
+  data: unknown;
+  grand_total: number | string | null;
+  status: string | null;
+  created_by_email: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function toSaved(r: Row): SavedQuotation {
+  return {
+    id: r.id,
+    data: r.data as QuotationData,
+    grandTotal: Number(r.grand_total ?? 0),
+    status: r.status === "final" ? "final" : "draft",
+    createdByEmail: r.created_by_email ?? "",
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
 }
 
-function writeAll(items: SavedQuotation[]) {
+function payloadFrom(data: QuotationData, status: QuoteStage, userId: string) {
+  return {
+    user_id: userId,
+    number: data.number ?? "",
+    client_name: data.client?.name ?? "",
+    client_company: data.client?.company ?? "",
+    client_phone: data.client?.phone ?? "",
+    data: data as unknown as never,
+    grand_total: quotationTotals(data).grand,
+    status,
+  };
+}
+
+async function requireUserId(): Promise<string> {
+  const { data } = await supabase.auth.getUser();
+  const id = data.user?.id;
+  if (!id) throw new Error("Not signed in");
+  return id;
+}
+
+/** One-time lift of old phone-stored quotations into the account. */
+async function migrateLegacyOnce(userId: string) {
   if (typeof window === "undefined") return;
+  if (localStorage.getItem(MIGRATED_KEY)) return;
+  let legacy: Array<{ data: QuotationData; status?: QuoteStage }> = [];
   try {
-    localStorage.setItem(KEY, JSON.stringify(items));
+    const raw = localStorage.getItem(LEGACY_KEY);
+    legacy = raw ? JSON.parse(raw) : [];
   } catch {
-    /* ignore quota */
+    legacy = [];
   }
+  localStorage.setItem(MIGRATED_KEY, "1");
+  if (!Array.isArray(legacy) || legacy.length === 0) return;
+  const rows = legacy
+    .filter((it) => it && it.data)
+    .map((it) => payloadFrom(it.data, it.status === "final" ? "final" : "draft", userId));
+  if (rows.length) await supabase.from("custom_quotations").insert(rows);
 }
 
-function makeId(): string {
-  return `qn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-}
-
-export function listQuotations(
+export async function listQuotations(
   query?: string,
   status?: QuoteStage | "all",
-): SavedQuotation[] {
-  const all = readAll()
-    .map((it) => ({ ...it, status: it.status ?? "draft" }))
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-    .filter((it) => !status || status === "all" || it.status === status);
-  const q = (query ?? "").trim().toLowerCase();
-  if (!q) return all;
-  return all.filter((it) => {
-    const d = it.data;
-    return (
-      (d.number || "").toLowerCase().includes(q) ||
-      (d.client.name || "").toLowerCase().includes(q) ||
-      (d.client.company || "").toLowerCase().includes(q) ||
-      (d.client.phone || "").toLowerCase().includes(q)
+): Promise<SavedQuotation[]> {
+  const userId = await requireUserId();
+  await migrateLegacyOnce(userId);
+
+  let req = supabase
+    .from("custom_quotations")
+    .select("*")
+    .order("updated_at", { ascending: false });
+
+  if (status && status !== "all") req = req.eq("status", status);
+
+  const q = (query ?? "").trim();
+  if (q) {
+    req = req.or(
+      `number.ilike.%${q}%,client_name.ilike.%${q}%,client_company.ilike.%${q}%,client_phone.ilike.%${q}%`,
     );
-  });
+  }
+
+  const { data, error } = await req;
+  if (error) throw error;
+  return (data as Row[]).map(toSaved);
 }
 
-export function loadQuotation(id: string): SavedQuotation | null {
-  return readAll().find((it) => it.id === id) ?? null;
+export async function loadQuotation(id: string): Promise<SavedQuotation | null> {
+  const { data, error } = await supabase
+    .from("custom_quotations")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toSaved(data as Row) : null;
 }
 
-export function saveQuotation(
+export async function saveQuotation(
   data: QuotationData,
   existingId?: string,
   status: QuoteStage = "draft",
-): SavedQuotation {
-  const now = new Date().toISOString();
-  const all = readAll();
-  const grandTotal = quotationTotals(data).grand;
+): Promise<SavedQuotation> {
+  const userId = await requireUserId();
+  const payload = payloadFrom(data, status, userId);
+
   if (existingId) {
-    const idx = all.findIndex((it) => it.id === existingId);
-    if (idx !== -1) {
-      const next: SavedQuotation = {
-        ...all[idx],
-        data,
-        grandTotal,
-        status,
-        updatedAt: now,
-      };
-      all[idx] = next;
-      writeAll(all);
-      return next;
-    }
+    const { data: updated, error } = await supabase
+      .from("custom_quotations")
+      .update(payload)
+      .eq("id", existingId)
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    if (updated) return toSaved(updated as Row);
   }
-  // also dedupe by quotation number if present
-  const byNumber = data.number
-    ? all.findIndex((it) => it.data.number === data.number)
-    : -1;
-  if (byNumber !== -1) {
-    const next: SavedQuotation = {
-      ...all[byNumber],
-      data,
-      grandTotal,
-      status,
-      updatedAt: now,
-    };
-    all[byNumber] = next;
-    writeAll(all);
-    return next;
-  }
-  const created: SavedQuotation = {
-    id: makeId(),
-    data,
-    grandTotal,
-    status,
-    createdAt: now,
-    updatedAt: now,
-  };
-  all.push(created);
-  writeAll(all);
-  return created;
+
+  const { data: created, error } = await supabase
+    .from("custom_quotations")
+    .insert(payload)
+    .select()
+    .single();
+  if (error) throw error;
+  return toSaved(created as Row);
 }
 
-export function deleteQuotation(id: string): boolean {
-  const all = readAll();
-  const next = all.filter((it) => it.id !== id);
-  if (next.length === all.length) return false;
-  writeAll(next);
+export async function deleteQuotation(id: string): Promise<boolean> {
+  const { error } = await supabase.from("custom_quotations").delete().eq("id", id);
+  if (error) throw error;
   return true;
 }
