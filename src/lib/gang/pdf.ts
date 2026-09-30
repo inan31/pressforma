@@ -29,11 +29,11 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   T(new Date().toLocaleDateString("en-GB"), pageW - m, 54, { size: 8, color: MUTED, align: "right" });
   let y = 80;
   if (s.name || s.customer) { T([s.name, s.customer].filter(Boolean).join("  —  "), m, y, { size: 11, bold: true, color: INK }); y += 18; }
-  T(`শিট ${s.sheetW}×${s.sheetH}"   ·   রান (কতবার ছাপা): ${r.runs}   ·   ফুল শিট: ${r.fullSheets}   ·   ব্যবহার ${r.layout ? r.layout.util.toFixed(0) : 0}%`, m, y, { size: 9, color: MUTED });
+  T(`শিট ${s.sheetW}×${s.sheetH}"${r.press.cut ? ` → মেশিনে ${r.press.parts} ভাগ (${Math.round(r.press.w*100)/100}×${Math.round(r.press.h*100)/100}")` : ""}   ·   রান (কতবার ছাপা): ${r.runs}   ·   ফুল শিট: ${r.fullSheets}   ·   ব্যবহার ${r.layout ? r.layout.util.toFixed(0) : 0}%`, m, y, { size: 9, color: MUTED });
   y += 14;
 
   // Sheet drawing
-  const SW = num(s.sheetW), SH = num(s.sheetH);
+  const SW = r.press.w, SH = r.press.h;
   if (SW > 0 && SH > 0 && r.layout) {
     const maxH = 330;
     const k = Math.min(cw / SW, maxH / SH);

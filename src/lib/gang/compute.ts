@@ -20,6 +20,8 @@ export type GangState = {
   customer: string;
   sheetW: string;
   sheetH: string;
+  machineW?: string;
+  machineH?: string;
   gripper: string;
   margin: string;
   gap: string;
@@ -48,7 +50,7 @@ export function newItem(): GangItem {
 
 export function emptyGang(): GangState {
   return {
-    name: "", customer: "", sheetW: "", sheetH: "", gripper: "", margin: "", gap: "",
+    name: "", customer: "", sheetW: "", sheetH: "", machineW: "", machineH: "", gripper: "", margin: "", gap: "",
     runs: "", parts: "1", paperPrice: "", spare: "", plates: "", plateRate: "", printRate: "", printCount: "",
     lines: [], items: [newItem()], alt: 0,
   };
@@ -91,6 +93,7 @@ export type GangResult = {
   rows: ItemRow[];
   runs: number;
   area: Rect;          // printable area on the sheet
+  press: { w: number; h: number; parts: number; cut: boolean; fits: boolean };
   layouts: Layout[];
   layout: Layout | null;
   fullSheets: number;
@@ -168,14 +171,28 @@ export function fitCount(r: { w: number; h: number }, w: number, h: number, gap 
   return Math.max(c(r.w, r.h, w, h), c(r.w, r.h, h, w));
 }
 
+/** Piece of the full sheet that goes into the machine (equal division, fewest parts). */
+export function pressPiece(SW: number, SH: number, MW: number, MH: number) {
+  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cut: false, fits: true };
+  const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
+  let best: { w: number; h: number; parts: number } | null = null;
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+    const w = SW / a, h = SH / b;
+    if (ok(w, h) && (!best || a * b < best.parts)) best = { w, h, parts: a * b };
+  }
+  if (!best) return { w: SW, h: SH, parts: 1, cut: false, fits: false };
+  return { ...best, cut: best.parts > 1, fits: true };
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────
 
 export function computeGang(s: GangState): GangResult {
   const gripper = num(s.gripper), margin = num(s.margin), gap = num(s.gap);
+  const press = pressPiece(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH));
   const area: Rect = {
     x: margin, y: gripper + margin,
-    w: Math.max(0, num(s.sheetW) - margin * 2),
-    h: Math.max(0, num(s.sheetH) - gripper - margin * 2),
+    w: press.fits ? Math.max(0, press.w - margin * 2) : 0,
+    h: press.fits ? Math.max(0, press.h - gripper - margin * 2) : 0,
   };
 
   const valid = s.items.map((it) => ({ it, ...itemSize(it), need: num(it.need) }));
@@ -226,7 +243,7 @@ export function computeGang(s: GangState): GangResult {
   });
 
   // cost
-  const parts = Math.max(1, num(s.parts));
+  const parts = press.cut ? press.parts : Math.max(1, num(s.parts));
   const fullSheets = runs > 0 ? Math.ceil(runs / parts) + num(s.spare) : 0;
   const paper = fullSheets * num(s.paperPrice);
   const plate = num(s.plates) * num(s.plateRate);
@@ -241,7 +258,7 @@ export function computeGang(s: GangState): GangResult {
     return { itemId: r.item.id, name: r.item.name || "—", pct, amount, perPiece: r.get > 0 ? Math.round((amount / r.get) * 1000) / 1000 : 0 };
   });
 
-  return { rows, runs, area, layouts: top, layout, fullSheets, cost: { paper, plate, printing, others, total, shares } };
+  return { rows, runs, area, press, layouts: top, layout, fullSheets, cost: { paper, plate, printing, others, total, shares } };
 }
 
 export const GANG_COLORS = [

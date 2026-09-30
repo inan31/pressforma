@@ -13,6 +13,8 @@ export type MagInput = {
   wastePct?: number; wasteSheets?: number; markupPct?: number;
   /** use work & turn wherever the whole forma fits on one side */
   wt?: boolean;
+  /** designer's own choice of main forma size (4/8/16/32) */
+  forma?: number;
 };
 
 export const roundPages = (p: number) => (p <= 0 ? 0 : Math.ceil(p / 4) * 4);
@@ -22,9 +24,20 @@ export function bestPiece(i: MagInput): SplitOption | null {
   const opts = splitOptions({
     sheetW: i.sheetW, sheetH: i.sheetH, machineW: i.machineW, machineH: i.machineH,
     prodW: i.pageW, prodH: i.pageH, gripper: 0, margin: 0, gap: 0,
-  }).filter((o) => o.fitsMachine && o.upsPerPiece > 0);
-  opts.sort((a, b) => b.upsPerPiece - a.upsPerPiece || b.parts - a.parts);
-  return opts[0] ?? null;
+  }).filter((o) => o.fitsMachine);
+  // Shop rule: a forma comes from folding/dividing the sheet, not exact fitting.
+  // A page counts if it is within ~6% of an equal division of the press piece.
+  const folded = (o: SplitOption) => {
+    let best = o.upsPerPiece;
+    for (let a = 1; a <= 8; a++) for (let b = 1; b <= 8; b++) {
+      const cw = o.pieceW / a, ch = o.pieceH / b, t = 1.06;
+      if ((i.pageW <= cw * t && i.pageH <= ch * t) || (i.pageH <= cw * t && i.pageW <= ch * t)) best = Math.max(best, a * b);
+    }
+    return { ...o, upsPerPiece: best };
+  };
+  const f = opts.map(folded);
+  f.sort((a, b) => b.upsPerPiece - a.upsPerPiece || a.parts - b.parts);
+  return f[0] ?? null;
 }
 
 export function maxForma(pagesPerSide: number): number {
@@ -111,11 +124,12 @@ function buildPlan(i: MagInput, piece: SplitOption, main: number, pages: number)
 export function magazinePlans(i: MagInput, pagesOverride?: number) {
   const piece = bestPiece(i);
   const pages = pagesOverride ?? i.pages;
-  if (!piece || pages <= 0 || i.copies <= 0 || i.front <= 0) return { piece, plans: [] as MagPlan[], max: 0 };
-  const max = maxForma(piece.upsPerPiece);
+  if (!piece || pages <= 0 || i.copies <= 0 || i.front <= 0) return { piece, plans: [] as MagPlan[], max: 0, auto: 0 };
+  const auto = maxForma(piece.upsPerPiece);
+  const max = i.forma && (FORMA_SIZES as readonly number[]).includes(i.forma) ? i.forma : auto;
   const plans = FORMA_SIZES.filter((m) => m <= max).map((m) => buildPlan(i, piece, m, pages));
   plans.sort((a, b) => a.total - b.total);
-  return { piece, plans, max };
+  return { piece, plans, max, auto };
 }
 
 export const withMarkup = (total: number, pct?: number) => r2(total * (1 + (pct || 0) / 100));
