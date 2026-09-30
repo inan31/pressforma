@@ -8,6 +8,7 @@ import {
   type ChargeLine,
   type CostResult,
 } from "./engine";
+import { calcSides, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 export type ExtraRow = { id: string; label: string; amount: string };
@@ -30,6 +31,9 @@ export type SegmentState = {
   plateCount: string;
   printRate: string;
   impressions: string;
+  printMode?: PrintMode;
+  colorsFront?: string;
+  colorsBack?: string;
   charges: ChargeRow[];
   cutting: string;
   extras: ExtraRow[];
@@ -63,6 +67,9 @@ export function newSegment(name: string, base?: SegmentState): SegmentState {
     plateCount: "",
     printRate: base?.printRate ?? "",
     impressions: "",
+    printMode: base?.printMode ?? "single",
+    colorsFront: base?.colorsFront ?? "",
+    colorsBack: base?.colorsBack ?? "",
     charges: [],
     cutting: "",
     extras: [],
@@ -95,6 +102,10 @@ export type SegmentResult = {
   cutPieces: number;
   totalSheets: number;
   cost: CostResult | null;
+  sides: SidesResult | null;
+  compare: { b2b: SidesResult; wt: SidesResult } | null;
+  effPlateCount: number;
+  effImpressions: number;
 };
 
 export function computeSegment(s: SegmentState): SegmentResult {
@@ -132,6 +143,22 @@ export function computeSegment(s: SegmentState): SegmentResult {
     rate: num(c.rate),
   }));
 
+  const ups = picked?.upsPerPiece ?? 0;
+  const front = num(s.colorsFront ?? "");
+  const back = num(s.colorsBack ?? "") || front;
+  const mode: PrintMode = s.printMode ?? "single";
+  const sides = front > 0
+    ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups })
+    : null;
+  const compare = front > 0 && mode !== "single"
+    ? {
+        b2b: calcSides({ mode: "b2b", front, back, pressSheets: cutPieces, upsPerPiece: ups }),
+        wt: calcSides({ mode: "wt", front, back, pressSheets: cutPieces, upsPerPiece: ups }),
+      }
+    : null;
+  const effPlateCount = s.plateCount.trim() !== "" ? num(s.plateCount) : (sides?.plates ?? 0);
+  const effImpressions = s.impressions.trim() !== "" ? num(s.impressions) : (sides?.impressions ?? 0);
+
   const cost = picked
     ? calcCost({
         qty: q,
@@ -139,15 +166,15 @@ export function computeSegment(s: SegmentState): SegmentResult {
         upsPerPiece: picked.upsPerPiece,
         parts: picked.parts,
         sheetPrice: sp,
-        plateRate: num(s.plateRate), plateCount: num(s.plateCount),
-        printRate: num(s.printRate), impressions: num(s.impressions),
+        plateRate: num(s.plateRate), plateCount: effPlateCount,
+        printRate: num(s.printRate), impressions: effImpressions,
         charges: resolved,
         cutting: num(s.cutting),
         extras: s.extras.map((e) => ({ id: e.id, label: e.label, amount: num(e.amount) })),
       })
     : null;
 
-  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost };
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions };
 }
 
 // ── Grand totals across every segment ─────────────────────────────────────
