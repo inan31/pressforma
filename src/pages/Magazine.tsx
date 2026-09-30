@@ -1,7 +1,7 @@
 // Magazine / book — segment based like Job.
 // Inner pages use shop forma rules (pages joined, front + back); cover & binding reuse Job segments.
 import { useEffect, useMemo, useState } from "react";
-import { Plus, X, Copy, Download, Save, FolderOpen, Trash2 } from "lucide-react";
+import { Plus, X, Copy, Download, Save, FolderOpen, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import JobSegment from "@/components/press/JobSegment";
@@ -361,6 +361,9 @@ export default function Magazine() {
           </button>
           <button onClick={openList} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <FolderOpen className="h-4 w-4" /> সেভ করা হিসাব
+          </button>
+          <button onClick={pdfPreview} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Eye className="h-4 w-4" /> PDF দেখুন
           </button>
           <button onClick={pdf} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" /> PDF ডাউনলোড
