@@ -318,7 +318,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                       <div className="text-muted-foreground">কাগজ {taka(p.paper)} · প্লেট {taka(p.plateCost)} · ছাপা {taka(p.printCost)}</div>
                       <div className="text-sm font-bold">{taka(p.total)} <span className="text-xs font-normal text-muted-foreground">· প্রতি কপি {taka(copies > 0 ? p.total / copies : 0)}</span></div>
                       {more > 0 && <div className="text-[11px] text-destructive">সস্তার চেয়ে {taka(more)} বেশি</div>}
-                      {(num(s.plateRate) === 0 || num(s.printRate) === 0) && <div className="text-[10px] text-destructive">রেট দিলে পুরো দাম আসবে</div>}
+                      {p.lines.some((x) => !x.plateRate || !x.printRate) && <div className="text-[10px] text-destructive">এই মেশিনের রেট দিন</div>}
                     </div>
                   </button>
                 );
