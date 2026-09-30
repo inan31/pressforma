@@ -286,9 +286,21 @@ export default function Magazine() {
         upsPerPiece: p?.upsPerPiece ?? 0, upsPerSheet: p?.upsPerSheet ?? 0, cost, kind: (g.kind ?? "print") as SegmentKind,
       };
     }).filter((x) => x.cost);
+    return buildJobPDF({ bn: true, jobName: st.name || "ম্যাগাজিন / বই", copies, segments: segs });
+  }
+
+  async function pdf() {
     try {
-      const doc = await buildJobPDF({ bn: true, jobName: st.name || "ম্যাগাজিন / বই", copies, segments: segs });
+      const doc = await buildDoc();
       doc.save(`${(st.name || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`);
+    } catch { toast.error("PDF বানানো গেল না"); }
+  }
+
+  async function pdfPreview() {
+    try {
+      const doc = await buildDoc();
+      const url = URL.createObjectURL(doc.output("blob"));
+      window.open(url, "_blank");
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
