@@ -21,6 +21,7 @@ interface Props {
   upsPerPiece: number;
   wastePct: number;
   bn: boolean;
+  mode?: "single" | "b2b" | "wt";
 }
 
 const bnOr = (bn: boolean, b: string, e: string) => (bn ? b : e);
@@ -28,9 +29,21 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(
 
 export default function SheetPlan(p: Props) {
   return (
-    <div className="grid gap-3 md:grid-cols-2">
-      <FullSheet {...p} />
-      <PressPiece {...p} />
+    <div className="space-y-2">
+      <div className="grid gap-3 md:grid-cols-2">
+        <FullSheet {...p} />
+        <PressPiece {...p} />
+      </div>
+      {p.mode === "b2b" && (
+        <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
+          {bnOr(p.bn, "ব্যাক টু ব্যাক: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। একই কাগজ মেশিনে ২ বার যায়।", "Back-to-back: print all pieces with front plates → turn over, print with separate back plates. Each sheet runs twice.")}
+        </p>
+      )}
+      {p.mode === "wt" && (
+        <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
+          {bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন: একই প্লেটে A (সামনে) আর B (পিছনে) পাশাপাশি। ছাপার পর কাগজ উল্টে একই প্লেটে আবার ছাপা, পরে মাঝ বরাবর কাটা। কাগজ মেশিনে ২ বার যায়, প্লেট অর্ধেক।", "Work & turn: A (front) and B (back) side by side on one plate. Print, turn the sheet, print again with the same plates, then cut in the middle. Each sheet runs twice, half the plates.")}
+        </p>
+      )}
     </div>
   );
 }
@@ -145,6 +158,10 @@ function PressPiece(p: Props) {
     for (let c = 0; c < capCols; c++) {
       const x = ox + c * (w + g);
       const y = oy + r * (h + g);
+      const half = Math.floor((capCols >= 2 ? capCols : capRows) / 2);
+      const isB = p.mode === "wt" && (capCols >= 2 ? c >= capCols - half : r >= capRows - half) && half > 0;
+      const empty = p.mode === "wt" && (capCols >= 2 ? capCols % 2 === 1 && c === half : capRows % 2 === 1 && r === half);
+      const tag = p.mode === "wt" ? (empty ? "—" : isB ? "B" : "A") : null;
       cells.push(
         <g key={`${r}-${c}`}>
           <rect
@@ -152,7 +169,7 @@ function PressPiece(p: Props) {
             y={y}
             width={Math.max(0.5, w - 0.3)}
             height={Math.max(0.5, h - 0.3)}
-            className="fill-primary/25 stroke-primary/70"
+            className={empty ? "fill-muted stroke-destructive/60" : isB ? "fill-accent/40 stroke-accent" : "fill-primary/25 stroke-primary/70"}
             strokeWidth={0.5}
           />
           {showLabel && (
@@ -165,7 +182,7 @@ function PressPiece(p: Props) {
               className="fill-foreground"
               fontWeight={600}
             >
-              {fmt(p.prodW)}×{fmt(p.prodH)}″
+              {tag ? `${tag} · ` : ""}{fmt(p.prodW)}×{fmt(p.prodH)}″
             </text>
           )}
         </g>
