@@ -455,11 +455,15 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
                 bn={bn}
               />
+              <SheetPlanModeFix />
               <div className="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-3">
                 {[
                   { l: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", v: `${picked.upsPerPiece}` },
                   { l: bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", v: `${cost.totalSheets}` },
-                  { l: bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", v: `${cost.cutPieces}` },
+                  {
+                    l: bn ? "মেশিনে মোট চালাতে হবে" : "Total press runs",
+                    v: mode === "single" ? `${cost.cutPieces}` : `${cost.cutPieces} × 2 = ${cost.cutPieces * 2}`,
+                  },
                 ].map((st) => (
                   <div key={st.l} className="rounded-lg bg-muted/50 px-3 py-2">
                     <div className="text-[10px] text-muted-foreground">{st.l}</div>
