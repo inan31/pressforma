@@ -127,7 +127,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 const l = p.lines[0];
                 return (
                   <button key={p.size} onClick={() => upd({ forma: String(p.size) })}
-                    className={`rounded-xl border-2 p-3 text-left space-y-2 transition ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
+                    className={`flex flex-col justify-start rounded-xl border-2 p-3 text-left space-y-2 transition ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
                     <div className="flex items-center justify-between">
                       <b>{p.size} পৃষ্ঠার ফর্মা</b>
                       {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}

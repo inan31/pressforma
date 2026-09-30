@@ -38,12 +38,12 @@ export function pieces(i: MagInput): Piece[] {
   return out.sort((a, b) => b.parts - a.parts);
 }
 
-/** Forma block: pages joined together. Tries portrait and landscape pages. */
+/** Forma block: pages joined together, grid always as shop draws it. Tries upright and sideways pages. */
 export function formaBlock(size: number, pageW: number, pageH: number, p: Piece): Block | null {
   const [c, r] = GRID[size];
   const tries: Block[] = [
     { cols: c, rows: r, cellW: pageW, cellH: pageH, w: c * pageW, h: r * pageH },
-    { cols: r, rows: c, cellW: pageW, cellH: pageH, w: r * pageW, h: c * pageH },
+    { cols: c, rows: r, cellW: pageH, cellH: pageW, w: c * pageH, h: r * pageW },
   ];
   return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
 }
