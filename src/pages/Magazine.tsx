@@ -184,6 +184,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const calc = useMemo(() => innerCalc(s, copies), [s, copies, ms]);
   const { fits, plans, plan, options, none, manual } = calc;
+  const showM = calc.mixed || Object.keys(s.lm ?? {}).length > 0;
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -395,7 +396,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
-                    <th className="p-1">ফর্মা</th>{calc.mixed || s.lm ? <th className="p-1">মেশিন</th> : null}<th className="p-1">সামনে রং</th><th className="p-1">পিছনে রং</th><th className="p-1">প্লেট</th><th className="p-1">ছাপ</th><th className="p-1">প্লেট ৳</th><th className="p-1">ছাপা ৳</th><th></th>
+                    <th className="p-1">ফর্মা</th>{showM ? <th className="p-1">মেশিন</th> : null}<th className="p-1">সামনে রং</th><th className="p-1">পিছনে রং</th><th className="p-1">প্লেট</th><th className="p-1">ছাপ</th><th className="p-1">প্লেট ৳</th><th className="p-1">ছাপা ৳</th><th></th>
                   </tr></thead>
                   <tbody>
                     {fin.rows.map((r) => {
@@ -407,7 +408,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                       return (
                         <tr key={r.key} className={`border-t border-border ${r.edited ? "bg-accent/15" : ""}`}>
                           <td className="p-1 whitespace-nowrap">ফর্মা {r.no} <span className="text-muted-foreground">({r.size} পৃ.)</span></td>
-                          {calc.mixed || s.lm ? <td className="p-1 whitespace-nowrap">{r.machine}</td> : null}
+                          {showM ? <td className="p-1 whitespace-nowrap">{r.machine}</td> : null}
                           <td className="p-1"><Input inputMode="decimal" value={s.fc?.[r.key]?.f ?? String(r.front)} onChange={(e) => setC({ f: e.target.value })} className="h-8 w-14 text-xs" /></td>
                           <td className="p-1"><Input inputMode="decimal" value={s.fc?.[r.key]?.b ?? String(r.back)} onChange={(e) => setC({ b: e.target.value })} className="h-8 w-14 text-xs" /></td>
                           <td className="p-1 font-semibold">{r.plates}</td>
@@ -419,7 +420,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                       );
                     })}
                     <tr className="border-t-2 border-border font-bold">
-                      <td className="p-1">মোট</td>{calc.mixed || s.lm ? <td></td> : null}<td></td><td></td><td className="p-1">{int(fin.plates)}</td><td className="p-1">{int(fin.impr)}</td><td className="p-1">{taka(fin.plateCost)}</td><td className="p-1">{taka(fin.printCost)}</td><td></td>
+                      <td className="p-1">মোট</td>{showM ? <td></td> : null}<td></td><td></td><td className="p-1">{int(fin.plates)}</td><td className="p-1">{int(fin.impr)}</td><td className="p-1">{taka(fin.plateCost)}</td><td className="p-1">{taka(fin.printCost)}</td><td></td>
                     </tr>
                   </tbody>
                 </table>

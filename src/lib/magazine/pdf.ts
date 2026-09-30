@@ -11,14 +11,15 @@ const BRAND: [number, number, number] = [107, 36, 247];
 export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: number, y: number, w: number): number {
   const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, tx, ty, o);
   let cy = y;
-  T(`বেছে নেওয়া ফর্মা ভাগ: ${plan.label}`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
+  const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${l.machineW}x${l.machineH}` : `${l.machineW}x${l.machineH}`))];
+  T(`বেছে নেওয়া ফর্মা ভাগ: ${plan.label}   ·   মেশিন: ${machines.join(" + ")}`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
   cy += 20;
   for (const l of plan.lines) {
     const b = l.block;
     const boxW = (w - 30) / 2;
     const s = Math.min(boxW / b.w, 90 / b.h);
     const bw = b.w * s, bh = b.h * s;
-    T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  ফর্মার মাপ ${+b.w.toFixed(2)} x ${+b.h.toFixed(2)}, মেশিনের টুকরা ${l.piece.pieceW} x ${l.piece.pieceH}`, x, cy + 8, { size: 8.5, color: INK });
+    T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  মেশিন ${l.machineName ?? ""} ${l.machineW}x${l.machineH}  —  ফর্মার মাপ ${+b.w.toFixed(2)} x ${+b.h.toFixed(2)}, মেশিনের টুকরা ${l.piece.pieceW} x ${l.piece.pieceH}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 16;
     ["সামনে", "পিছনে"].forEach((t, k) => {
       const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
@@ -34,7 +35,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
       doc.setLineWidth(0.5);
     });
     cy += 14 + bh + 8;
-    T(`প্লেট ${l.plates}টা  ·  ${l.count} x ${copies} = ${l.pressSheets.toLocaleString("en-US")} শিট  ·  ছাপ ${l.realImpressions.toLocaleString("en-US")} (সামনে + পিছনে)  ·  ফুল শিট ${l.fullSheets.toLocaleString("en-US")}`, x, cy + 8, { size: 8.5, color: INK });
+    T(`প্লেট ${l.plates}টা  ·  ${l.count} x ${copies} = ${l.pressSheets.toLocaleString("en-US")} শিট  ·  ছাপ ${l.realImpressions.toLocaleString("en-US")} (সামনে + পিছনে)  ·  ফুল শিট ${l.fullSheets.toLocaleString("en-US")}  ·  ৳${l.total.toLocaleString("en-US")}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 22;
   }
   return cy - y;
