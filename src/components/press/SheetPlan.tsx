@@ -62,10 +62,19 @@ function TwoSideLayout(p: Props) {
   const cellH = panelH / rows;
   const panelX = (panel: number) => panel * (panelW + gapX);
 
+  // Same split as the press-piece drawing: left half A, right half B (rows when only 1 column).
+  // Turning the sheet side-to-side swaps the halves; the plate stays the same.
   const cellTag = (index: number, pass: number) => {
     if (p.mode === "b2b") return pass === 0 ? "1A" : "1B";
-    if (index >= paired) return "—";
-    const firstPass = index < paired / 2 ? "1A" : "1B";
+    if (paired === 0) return "—";
+    const c = index % cols;
+    const r = Math.floor(index / cols);
+    const byCol = cols >= 2;
+    const n = byCol ? cols : rows;
+    const pos = byCol ? c : r;
+    const half = Math.floor(n / 2);
+    if (n % 2 === 1 && pos === half) return "—";
+    const firstPass = pos < half ? "1A" : "1B";
     return pass === 0 ? firstPass : firstPass === "1A" ? "1B" : "1A";
   };
 
