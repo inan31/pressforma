@@ -15,7 +15,7 @@ import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
   loadSegments, saveSegments, num,
-  type SegmentState,
+  type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
 
 export default function Job() {
