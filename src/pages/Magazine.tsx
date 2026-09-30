@@ -161,7 +161,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          {f("front", "সামনে রং (খালি = ৪)")}{f("back", "পিছনে রং (খালি = ৪)")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /১০০০")}
+          {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /1000")}
         </div>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
@@ -175,7 +175,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
       ) : (
         <>
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
-            <h3 className="font-semibold">২. ফর্মা বেছে নিন</h3>
+            <h3 className="font-semibold">2. ফর্মা বেছে নিন</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {plans.map((p) => {
                 const on = p.size === max;
@@ -196,7 +196,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                       <div>মোট ফর্মা: <b>{p.formas}</b></div>
                       <div>প্লেট: <b>{int(p.plates)}</b> · ছাপ: <b>{int(p.realImpressions)}</b></div>
                       <div>কেনা ফুল শিট: {int(p.fullSheets)}</div>
+                      <div className="text-muted-foreground">কাগজ {taka(p.paper)} · প্লেট {taka(p.plateCost)} · ছাপা {taka(p.printCost)}</div>
                       <div className="text-sm font-bold">{taka(p.total)}</div>
+                      {(num(s.plateRate) === 0 || num(s.printRate) === 0) && <div className="text-[10px] text-destructive">রেট দিলে পুরো দাম আসবে</div>}
                     </div>
                   </button>
                 );
@@ -206,7 +208,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </section>
 
           <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <h3 className="font-semibold">৩. {plan.size} পৃষ্ঠার ফর্মা — সামনে {plan.size / 2} + পিছনে {plan.size / 2}</h3>
+            <h3 className="font-semibold">3. {plan.size} পৃষ্ঠার ফর্মা — সামনে {plan.size / 2} + পিছনে {plan.size / 2}</h3>
             {plan.lines.map((l) => (
               <div key={l.size} className="rounded-lg bg-muted/40 p-3 space-y-2">
                 <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count}</p>
@@ -217,7 +219,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: এক টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → এক শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
-                {<p>• প্লেট: {l.count} ফর্মা × ({front} + {back}) = <b>{l.plates}টা</b> → {taka(l.plateCost)} · ছাপা খরচ (কমপক্ষে ১০০০ ধরে) → {taka(l.printCost)}</p>}
+                <p>• প্লেট: {l.count} ফর্মা × (সামনে {front} + পিছনে {back}) = <b>{l.count * (front + back)}টা</b> (নিচের তালিকায় প্রতিটা ফর্মা আলাদা বদলানো যাবে)</p>
               </div>
             ))}
             {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
@@ -235,13 +237,44 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               {int(plan.formas)} ফর্মা · {int(fin.plates)} প্লেট · {int(fin.impr)} ছাপ · {(plan.fullSheets / REAM).toFixed(2)} রিম কাগজ
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
-              <p className="font-semibold">৪. প্লেট, ছাপ আর অন্যান্য খরচ</p>
-              <p className="text-xs text-muted-foreground">প্লেট আর ছাপ সফটওয়্যার নিজে গুনেছে। বদলাতে চাইলে ঘরে লিখুন, খালি রাখলে নিজের হিসাব থাকবে।</p>
+              <p className="font-semibold">প্রতিটা ফর্মা আলাদা — রং বদলালে মোট নিজে বদলাবে</p>
+              <p className="text-xs text-muted-foreground">উপরের রং সব ফর্মায় বসেছে। কোনো ফর্মা ৩ বা ৪ রং হলে শুধু সেই লাইনে লিখুন।</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead><tr className="text-left text-muted-foreground">
+                    <th className="p-1">ফর্মা</th><th className="p-1">সামনে রং</th><th className="p-1">পিছনে রং</th><th className="p-1">প্লেট</th><th className="p-1">ছাপ</th><th className="p-1">প্লেট ৳</th><th className="p-1">ছাপা ৳</th><th></th>
+                  </tr></thead>
+                  <tbody>
+                    {fin.rows.map((r) => {
+                      const setC = (p: { f?: string; b?: string }) => {
+                        const cur = s.fc?.[r.key] ?? { f: String(r.front), b: String(r.back) };
+                        upd({ fc: { ...(s.fc ?? {}), [r.key]: { ...cur, ...p } } });
+                      };
+                      const reset = () => { const n = { ...(s.fc ?? {}) }; delete n[r.key]; upd({ fc: n }); };
+                      return (
+                        <tr key={r.key} className={`border-t border-border ${r.edited ? "bg-accent/15" : ""}`}>
+                          <td className="p-1 whitespace-nowrap">ফর্মা {r.no} <span className="text-muted-foreground">({r.size} পৃ.)</span></td>
+                          <td className="p-1"><Input inputMode="decimal" value={s.fc?.[r.key]?.f ?? String(r.front)} onChange={(e) => setC({ f: e.target.value })} className="h-8 w-14 text-xs" /></td>
+                          <td className="p-1"><Input inputMode="decimal" value={s.fc?.[r.key]?.b ?? String(r.back)} onChange={(e) => setC({ b: e.target.value })} className="h-8 w-14 text-xs" /></td>
+                          <td className="p-1 font-semibold">{r.plates}</td>
+                          <td className="p-1">{int(r.impr)}</td>
+                          <td className="p-1">{taka(r.plateCost)}</td>
+                          <td className="p-1">{taka(r.printCost)}</td>
+                          <td className="p-1">{r.edited && <button onClick={reset} className="rounded border border-border px-1.5 py-0.5 hover:bg-muted whitespace-nowrap">আবার উপরের রং</button>}</td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="border-t-2 border-border font-bold">
+                      <td className="p-1">মোট</td><td></td><td></td><td className="p-1">{int(fin.plates)}</td><td className="p-1">{int(fin.impr)}</td><td className="p-1">{taka(fin.plateCost)}</td><td className="p-1">{taka(fin.printCost)}</td><td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              {fin.plates === 0 && <p className="text-xs text-destructive">রং লিখুন (1, 2, 4...) — তাহলে প্লেট গোনা হবে।</p>}
+              {(num(s.plateRate) === 0 || num(s.printRate) === 0) && <p className="text-xs text-destructive">প্লেট রেট আর ছাপা রেট দিলে পুরো দাম আসবে।</p>}
+              <p className="font-semibold pt-2">4. অন্যান্য খরচ</p>
               <div className="flex flex-wrap gap-3">
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট প্লেট
-                  <Input inputMode="decimal" value={s.platesOv ?? ""} placeholder={String(plan.plates)} onChange={(e) => upd({ platesOv: e.target.value })} className="w-24 h-9 text-sm text-foreground" />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট ছাপ
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট ছাপ (বদলাতে চাইলে)
                   <Input inputMode="decimal" value={s.imprOv ?? ""} placeholder={String(plan.realImpressions)} onChange={(e) => upd({ imprOv: e.target.value })} className="w-28 h-9 text-sm text-foreground" />
                 </label>
               </div>
