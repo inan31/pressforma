@@ -22,6 +22,7 @@ export type JobPdfSegment = {
   upsPerPiece: number;
   upsPerSheet: number;
   cost: CostResult;
+  kind?: "print" | "material" | "cost";
 };
 
 export type JobPdfInput = {
@@ -97,6 +98,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     );
     y += 32;
 
+    if ((sg.kind ?? "print") === "print") {
     // Segment details
     const rows: [string, string][] = [
       [bn ? "কোয়ান্টিটি" : "Quantity", `${sg.qty}`],
@@ -161,6 +163,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       T(ln, margin + 16, y + 28 + k * 12, { size: 9, bold: true, color: INK }),
     );
     y += cutH + 18;
+    }
 
     // Steps table
     const amtRight = pageW - margin - 12;
