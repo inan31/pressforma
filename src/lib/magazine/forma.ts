@@ -38,7 +38,7 @@ export function bestPiece(i: MagInput): SplitOption | null {
     return { ...o, upsPerPiece: best, upsPerSheet: best * o.parts, cols, rows, rotated };
   };
   const f = opts.map(folded);
-  f.sort((a, b) => b.upsPerPiece - a.upsPerPiece || a.parts - b.parts);
+  f.sort((a, b) => b.upsPerPiece - a.upsPerPiece || b.parts - a.parts);
   return f[0] ?? null;
 }
 
