@@ -82,6 +82,7 @@ function Header() {
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
     { to: "/gang", label: bn ? "গ্যাং লেআউট" : "Gang" },
+    { to: "/magazine", label: bn ? "ম্যাগাজিন" : "Magazine" },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
