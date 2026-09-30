@@ -53,7 +53,7 @@ export default function JobSegment(p: Props) {
 function PrintSegment({ s, r, bn, upd }: Props) {
   const w = num(s.prodW);
   const h = num(s.prodH);
-  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece } = r;
+  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece, wtImpossible } = r;
   const mode: PrintMode = s.printMode ?? "single";
   const autoPlate = s.plateCount.trim() === "" && !!sides;
   const autoImp = s.impressions.trim() === "" && !!sides;
@@ -63,6 +63,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
   const bestFull = ranked.length ? ranked[0].full : 0;
   const bestPaper = ranked.length ? ranked[0].paper : 0;
+  const colorFront = Math.max(0, Math.round(num(s.colorsFront ?? "")));
+  const colorBack = Math.max(0, Math.round(num(s.colorsBack ?? ""))) || colorFront;
+  const platesFor = (m: PrintMode) => (m === "b2b" ? colorFront + colorBack : Math.max(colorFront, colorBack));
 
   const setCharges = (fn: (cs: ChargeRow[]) => ChargeRow[]) => upd({ charges: fn(s.charges) });
   const updCharge = (id: string, patch: Partial<ChargeRow>) =>
@@ -108,16 +111,41 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 );
               })}
             </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Field label={mode === "single" ? (bn ? "কয় রং" : "Colors") : (bn ? "সামনে কয় রং" : "Front colors")} hint={bn ? "১ রং = ১ প্লেট" : "1 color = 1 plate"}>
+                <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", impressions: "" })} />
+              </Field>
+              {mode !== "single" && (
+                <Field label={bn ? "পিছনে কয় রং" : "Back colors"} hint={bn ? "খালি = সামনের সমান" : "Blank = same as front"}>
+                  <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v, plateCount: "", impressions: "" })} />
+                </Field>
+              )}
+            </div>
             {mode !== "single" && (
               <>
                 <div className="mt-1.5 grid grid-cols-2 gap-1">
                   {(["b2b", "wt"] as PrintMode[]).map((m) => (
                     <button key={m} type="button" onClick={() => setPrintMode(m)}
-                      className={`rounded-md border px-1.5 py-1.5 text-[11px] font-semibold ${mode === m ? "border-primary bg-primary/15 text-primary" : "border-border bg-background"}`}>
+                      className={`rounded-md border px-1.5 py-1.5 text-[11px] font-semibold leading-tight ${mode === m ? "border-primary bg-primary/15 text-primary" : "border-border bg-background"}`}>
                       {modeLabel(m, bn)}
+                      {colorFront > 0 && (
+                        <span className="block text-[10px] font-bold">
+                          {platesFor(m)} {bn ? "প্লেট" : "plates"}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
+                {colorFront === 0 && (
+                  <p className="mt-1 text-[10px] font-semibold text-destructive">
+                    {bn ? "আগে রং লিখুন — তাহলে কোনটায় কত প্লেট লাগবে দেখাবে।" : "Enter colors first to see plates for each method."}
+                  </p>
+                )}
+                {wtImpossible && (
+                  <p className="mt-1 text-[10px] font-semibold text-destructive">
+                    {bn ? "এই প্রোডাক্ট ও মেশিনে ওয়ার্ক অ্যান্ড টার্ন সম্ভব না (এক টুকরায় A + B দুটো বসে না) — ব্যাক টু ব্যাক নিন।" : "Work & turn is not possible here (A + B do not fit on one piece) — use back-to-back."}
+                  </p>
+                )}
                 <p className="mt-1 text-[10px] text-muted-foreground">
                   {mode === "b2b"
                     ? bn ? "সামনে ও পিছনে আলাদা প্লেট। কাগজ মেশিনে ২ বার যাবে।" : "Separate front/back plates. Sheet runs twice."
@@ -202,16 +230,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             {bn ? `ছাপার ধরন: ${modeLabel(mode, bn)} (উপরে ১ নম্বর অংশে বদলান)` : `Method: ${modeLabel(mode, bn)} (change in section 1)`}
           </p>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Field label={bn ? "সামনের পাশে কয় রং" : "Front side colors"} hint={bn ? "রং যত, প্লেট তত" : "1 color = 1 plate"}>
-              <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", impressions: "" })} />
-            </Field>
-            {mode !== "single" && (
-              <Field label={bn ? "পিছনের পাশে কয় রং" : "Back side colors"} hint={bn ? "খালি = সামনের সমান" : "Blank = same as front"}>
-                <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v, plateCount: "", impressions: "" })} />
-              </Field>
-            )}
-          </div>
+          {!sides && (
+            <p className="text-[11px] font-semibold text-destructive">
+              {bn ? "উপরে ১ নম্বর অংশে রং লিখুন — প্লেট নিজে গুনে দেবে।" : "Enter colors in section 1 — plates are counted automatically."}
+            </p>
+          )}
 
           {sides && (
             <div className="rounded-md border border-border bg-background p-2.5 text-[11px] space-y-0.5 tabular-nums">
@@ -243,7 +266,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               </div>
               {([["b2b", compare.b2b], ["wt", compare.wt]] as const).map(([m, x]) => (
                 <div key={m} className={`grid grid-cols-6 px-2 py-1 ${mode === m ? "font-bold text-primary" : ""}`}>
-                  <span>{modeLabel(m, bn)}</span>
+                  <span>{modeLabel(m, bn)}{!x.possible && <span className="block text-destructive font-semibold">{bn ? "এই মাপে হয় না" : "Not possible"}</span>}</span>
                   <span className="text-right">{x.totalSheets}</span>
                   <span className="text-right">{x.plates}</span>
                   <span className="text-right">{x.passes}</span>
@@ -251,7 +274,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                   <span className="text-right">{taka(cmpTotal(x))}</span>
                 </div>
               ))}
-              {cmpTotal(compare.b2b) !== cmpTotal(compare.wt) && (
+              {compare.b2b.possible && compare.wt.possible && cmpTotal(compare.b2b) !== cmpTotal(compare.wt) && (
                 <div className="px-2 py-1 border-t border-border text-primary font-semibold">
                   {bn ? "ওয়ার্ক অ্যান্ড টার্নে পার্থক্য" : "Work & turn difference"}: {taka(cmpTotal(compare.b2b) - cmpTotal(compare.wt))}
                   {" "}({bn ? `${compare.b2b.plates - compare.wt.plates}টা প্লেট কম` : `${compare.b2b.plates - compare.wt.plates} fewer plates`})
@@ -408,7 +431,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       <div className="space-y-4">
         {!picked || !cost ? (
           <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            {bn
+            {wtImpossible
+              ? (bn ? "এই প্রোডাক্ট ও মেশিনে ওয়ার্ক অ্যান্ড টার্ন সম্ভব না — ব্যাক টু ব্যাক নিন।" : "Work & turn is not possible here — use back-to-back.")
+              : bn
               ? "এই প্রিন্ট এরিয়াতে এই সাইজ বসছে না — সাইজ বদলে দেখুন।"
               : "This size does not fit the print area — change the sizes."}
           </div>
@@ -425,8 +450,18 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5 mb-3">
-                {ranked.map(({ o, press, full, paper }, idx) => {
+                {ranked.map(({ o, press, full, paper, valid }, idx) => {
                   const active = picked.id === o.id;
+                  if (!valid) {
+                    return (
+                      <div key={o.id} className="rounded-md border border-dashed border-border px-2.5 py-1.5 text-left text-[11px] leading-tight opacity-60">
+                        <span className="font-semibold">{o.parts} {bn ? "টুকরা" : "parts"} · {o.pieceW}×{o.pieceH}"</span>
+                        <span className="block text-[10px] text-destructive">
+                          {bn ? "এই মাপে ওয়ার্ক অ্যান্ড টার্ন হয় না" : "Work & turn not possible"}
+                        </span>
+                      </div>
+                    );
+                  }
                   return (
                     <button key={o.id} onClick={() => upd({ pickedKey: o.id })}
                       className={`rounded-md border px-2.5 py-1.5 text-left text-[11px] leading-tight transition ${
