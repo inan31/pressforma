@@ -5,7 +5,7 @@ const KEY = "mag-machines-v1";
 export const BUILTIN: Machine[] = [
   { id: "gto", name: "GTO", w: 13, h: 19, plateRate: "", printRate: "", enabled: true, builtin: true },
   { id: "demai", name: "ডিমাই", w: 18, h: 23, plateRate: "", printRate: "", enabled: true, builtin: true },
-  { id: "dd", name: "ডাবল ডিমাই", w: 23, h: 46, plateRate: "", printRate: "", enabled: true, builtin: true },
+  { id: "dd", name: "ডাবল ডিমাই", w: 23, h: 36, plateRate: "", printRate: "", enabled: true, builtin: true },
 ];
 
 export function loadMachines(): Machine[] {
