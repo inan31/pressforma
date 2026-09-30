@@ -52,7 +52,7 @@ export default function Gang() {
     return { ...p, items };
   });
 
-  const SW = num(s.sheetW), SH = num(s.sheetH);
+  const SW = r.press.w, SH = r.press.h;
   const layout = r.layout;
   const bigFree = layout?.free[0];
   const sizesToTry = useMemo(() => {
@@ -103,15 +103,23 @@ export default function Gang() {
 
       {/* Sheet */}
       <section className="rounded-xl border-2 border-border bg-card p-4">
-        <h2 className="font-semibold mb-3">শিট (মেশিনে যে কাগজ ঢুকবে)</h2>
+        <h2 className="font-semibold mb-3">কাগজ ও মেশিন</h2>
         <div className="flex flex-wrap gap-3">
           <Field label="চওড়া (ইঞ্চি)" value={s.sheetW} onChange={(v) => set({ sheetW: v })} placeholder="23" />
           <Field label="লম্বা (ইঞ্চি)" value={s.sheetH} onChange={(v) => set({ sheetH: v })} placeholder="36" />
+          <Field label="মেশিন চওড়া" value={s.machineW ?? ""} onChange={(v) => set({ machineW: v })} placeholder="23" />
+          <Field label="মেশিন লম্বা" value={s.machineH ?? ""} onChange={(v) => set({ machineH: v })} placeholder="36" />
           <Field label="গ্রিপার" value={s.gripper} onChange={(v) => set({ gripper: v })} placeholder="0" />
           <Field label="চারপাশে মার্জিন" value={s.margin} onChange={(v) => set({ margin: v })} placeholder="0" />
           <Field label="কাজের মাঝে গ্যাপ" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
           <Field label="কতবার ছাপা (রান)" value={s.runs} onChange={(v) => set({ runs: v })} placeholder={r.runs ? `অটো ${r.runs}` : "অটো"} w="w-28" />
         </div>
+        {!r.press.fits && <p className="mt-3 text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
+        {r.press.fits && r.press.cut && (
+          <p className="mt-3 text-sm bg-accent/20 rounded-md px-3 py-2">
+            কাগজ {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")। ছাপা {r.runs || 0} বার → কাগজ কিনতে হবে {r.fullSheets} শিট।
+          </p>
+        )}
       </section>
 
       {/* Items */}
