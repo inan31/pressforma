@@ -9,7 +9,7 @@ import {
   type CostResult,
 } from "./engine";
 import { fitMaterial } from "./material";
-import { calcSides, type PrintMode, type SidesResult } from "./sides";
+import { calcSides, effectiveUpsForMode, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 /** amount wins; when blank, qty × rate is used. */
@@ -103,6 +103,11 @@ export function duplicateSegment(s: SegmentState, name: string): SegmentState {
 }
 
 export type RankedPlan = { o: SplitOption; press: number; full: number; paper: number };
+export type MethodComparison = SidesResult & {
+  cutPieces: number;
+  totalSheets: number;
+  paperCost: number;
+};
 
 export type SegmentResult = {
   options: SplitOption[];
@@ -113,16 +118,17 @@ export type SegmentResult = {
   totalSheets: number;
   cost: CostResult | null;
   sides: SidesResult | null;
-  compare: { b2b: SidesResult; wt: SidesResult } | null;
+  compare: { b2b: MethodComparison; wt: MethodComparison } | null;
   effPlateCount: number;
   effImpressions: number;
+  effectiveUpsPerPiece: number;
 };
 
 function emptyResult(cost: CostResult | null): SegmentResult {
   return {
     options: [], ranked: [], picked: null, resolved: [],
     cutPieces: cost?.cutPieces ?? 0, totalSheets: cost?.totalSheets ?? 0,
-    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0,
+    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0, effectiveUpsPerPiece: 0,
   };
 }
 
@@ -184,9 +190,11 @@ function computePrint(s: SegmentState): SegmentResult {
 
   const q = num(s.qty);
   const sp = num(s.sheetPrice);
+  const mode: PrintMode = s.printMode ?? "single";
   const ranked: RankedPlan[] = options
     .map((o) => {
-      const press = o.upsPerPiece > 0 ? Math.ceil(q / o.upsPerPiece) : 0;
+      const effectiveUps = effectiveUpsForMode(mode, o.upsPerPiece);
+      const press = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
       const full = o.parts > 0 ? Math.ceil(press / o.parts) : 0;
       return { o, press, full, paper: full * sp };
     })
@@ -194,7 +202,8 @@ function computePrint(s: SegmentState): SegmentResult {
 
   const picked = options.find((o) => o.id === s.pickedKey) ?? ranked[0]?.o ?? options[0] ?? null;
 
-  const cutPieces = picked && picked.upsPerPiece > 0 ? Math.ceil(q / picked.upsPerPiece) : 0;
+  const effectiveUpsPerPiece = picked ? effectiveUpsForMode(mode, picked.upsPerPiece) : 0;
+  const cutPieces = effectiveUpsPerPiece > 0 ? Math.ceil(q / effectiveUpsPerPiece) : 0;
   const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
 
   const resolved: ChargeLine[] = s.charges.map((c) => ({
@@ -209,15 +218,22 @@ function computePrint(s: SegmentState): SegmentResult {
   const ups = picked?.upsPerPiece ?? 0;
   const front = num(s.colorsFront ?? "");
   const back = num(s.colorsBack ?? "") || front;
-  const mode: PrintMode = s.printMode ?? "single";
   const sides = front > 0
     ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups })
     : null;
+  const comparisonFor = (comparisonMode: "b2b" | "wt"): MethodComparison => {
+    const effectiveUps = effectiveUpsForMode(comparisonMode, ups);
+    const comparisonPieces = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
+    const comparisonSheets = picked && picked.parts > 0 ? Math.ceil(comparisonPieces / picked.parts) : 0;
+    return {
+      ...calcSides({ mode: comparisonMode, front, back, pressSheets: comparisonPieces, upsPerPiece: ups }),
+      cutPieces: comparisonPieces,
+      totalSheets: comparisonSheets,
+      paperCost: comparisonSheets * sp,
+    };
+  };
   const compare = front > 0 && mode !== "single"
-    ? {
-        b2b: calcSides({ mode: "b2b", front, back, pressSheets: cutPieces, upsPerPiece: ups }),
-        wt: calcSides({ mode: "wt", front, back, pressSheets: cutPieces, upsPerPiece: ups }),
-      }
+    ? { b2b: comparisonFor("b2b"), wt: comparisonFor("wt") }
     : null;
   const effPlateCount = s.plateCount.trim() !== "" ? num(s.plateCount) : (sides?.plates ?? 0);
   const effImpressions = s.impressions.trim() !== "" ? num(s.impressions) : (sides?.impressions ?? 0);
@@ -225,8 +241,8 @@ function computePrint(s: SegmentState): SegmentResult {
   const cost = picked
     ? calcCost({
         qty: q,
-        upsPerSheet: picked.upsPerSheet,
-        upsPerPiece: picked.upsPerPiece,
+        upsPerSheet: effectiveUpsPerPiece * picked.parts,
+        upsPerPiece: effectiveUpsPerPiece,
         parts: picked.parts,
         sheetPrice: sp,
         plateRate: num(s.plateRate), plateCount: effPlateCount,
@@ -237,7 +253,7 @@ function computePrint(s: SegmentState): SegmentResult {
       })
     : null;
 
-  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions };
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece };
 }
 
 // ── Grand totals across every segment ─────────────────────────────────────

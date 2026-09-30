@@ -154,7 +154,11 @@ export default function Job() {
       bn,
       jobName: name,
       copies: num(copies),
-      segments: usable.map(({ s, r }) => ({
+      segments: usable.flatMap(({ s, r }) => {
+        if (!r.cost) return [];
+        const front = num(s.colorsFront ?? "");
+        const back = num(s.colorsBack ?? "") || front;
+        return [{
         kind: s.kind ?? "print",
         name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
         qty: num(s.qty),
@@ -163,9 +167,14 @@ export default function Job() {
         machineW: num(s.machineW), machineH: num(s.machineH),
         pieceW: r.picked?.pieceW ?? 0, pieceH: r.picked?.pieceH ?? 0, parts: r.picked?.parts ?? 0,
         cutsX: r.picked?.cutsX ?? 0, cutsY: r.picked?.cutsY ?? 0,
-        upsPerPiece: r.picked?.upsPerPiece ?? 0, upsPerSheet: r.picked?.upsPerSheet ?? 0,
-        cost: r.cost!,
-      })),
+        upsPerPiece: r.effectiveUpsPerPiece, upsPerSheet: r.effectiveUpsPerPiece * (r.picked?.parts ?? 0),
+        cost: r.cost,
+        mode: s.printMode ?? "single",
+        colorsFront: front,
+        colorsBack: back,
+        sides: r.sides,
+      }];
+      }),
     });
   }
 

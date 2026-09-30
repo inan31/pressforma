@@ -3,6 +3,7 @@ import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { cutPlanSentence, type CostResult } from "./engine";
+import { modeLabel, type PrintMode, type SidesResult } from "./sides";
 
 export type JobPdfSegment = {
   name: string;
@@ -22,6 +23,10 @@ export type JobPdfSegment = {
   upsPerPiece: number;
   upsPerSheet: number;
   cost: CostResult;
+  mode?: PrintMode;
+  colorsFront?: number;
+  colorsBack?: number;
+  sides?: SidesResult | null;
   kind?: "print" | "material" | "cost";
   /** optional custom drawing (e.g. magazine forma) — replaces the cut plan blocks; returns height used */
   draw?: (doc: jsPDF, x: number, y: number, w: number) => number;
@@ -113,6 +118,8 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       [bn ? "শিট" : "Sheet", `${sg.sheetW} x ${sg.sheetH} in  @ ${money(sg.sheetPrice)}`],
       [bn ? "প্রিন্ট এরিয়া" : "Print area", `${sg.machineW} x ${sg.machineH} in`],
       [bn ? "টুকরা" : "Cut piece", `${sg.parts} x (${sg.pieceW} x ${sg.pieceH} in)`],
+      [bn ? "ছাপার পদ্ধতি" : "Print method", modeLabel(sg.mode ?? "single", bn)],
+      [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} colors → ${sg.cost.plate > 0 || sg.sides ? `${sg.sides?.plates ?? 0} plates` : "—"}`],
     ];
     const boxH = 26 + rows.length * 14 + 8;
     ensure(boxH);
@@ -134,7 +141,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     const stats: [string, string][] = [
       [bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", `${sg.upsPerPiece}`],
       [bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", `${sg.cost.totalSheets}`],
-      [bn ? "মেশিনে মোট ছাপবে" : "Total press sheets", `${sg.cost.cutPieces}`],
+      [bn ? "মেশিনে মোট চালানো" : "Total press passes", `${sg.sides?.passes ?? sg.cost.cutPieces}`],
     ];
     const cw = contentW / stats.length;
     ensure(42);
