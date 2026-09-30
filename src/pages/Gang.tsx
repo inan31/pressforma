@@ -185,7 +185,7 @@ export default function Gang() {
       <section className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="rounded-xl border-2 border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="font-semibold">শিটের ছবি {SW > 0 && `(${s.sheetW}×${s.sheetH}")`}</h2>
+            <h2 className="font-semibold">শিটের ছবি {SW > 0 && `(${fmt(SW)}×${fmt(SH)}")`}</h2>
             {layout && <span className="text-sm">ব্যবহার <b>{layout.util.toFixed(0)}%</b> · নষ্ট <b>{(100 - layout.util).toFixed(0)}%</b></span>}
           </div>
           {!layout ? (
