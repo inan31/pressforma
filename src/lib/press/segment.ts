@@ -11,10 +11,17 @@ import {
 import { calcSides, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
-export type ExtraRow = { id: string; label: string; amount: string };
+/** amount wins; when blank, qty × rate is used. */
+export type ExtraRow = { id: string; label: string; amount: string; qty?: string; rate?: string };
+
+export type SegmentKind = "print" | "material" | "cost";
+
+export const extraAmount = (e: ExtraRow) =>
+  e.amount.trim() !== "" ? num(e.amount) : num(e.qty ?? "") * num(e.rate ?? "");
 
 export type SegmentState = {
   id: string;
+  kind?: SegmentKind;
   name: string;
   qty: string;
   prodW: string;
