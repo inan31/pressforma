@@ -299,7 +299,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </section>
 
           <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <h3 className="font-semibold">3. বাছাই করা ভাগ: {plan.label}</h3>
+            <h3 className="font-semibold">3. বাছাই করা ভাগ: {plan.label}{calc.m ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}</h3>
             {plan.lines.map((l) => (
               <div key={l.size} className="rounded-lg bg-muted/40 p-3 space-y-2">
                 <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} (সামনে {l.size / 2} + পিছনে {l.size / 2})</p>
