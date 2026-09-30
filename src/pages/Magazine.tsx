@@ -40,7 +40,7 @@ function innerCalc(s: Inner, copies: number) {
 }
 
 function innerCost(s: Inner, copies: number): CostResult {
-  const { plan } = innerCalc(s, copies);
+  const { plan } = innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies);
   const g = plan?.total ?? 0;
   const steps = (plan?.lines ?? []).map((l, k) => ({
     key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}`, labelEn: `${l.size}-page forma × ${l.count}`,
@@ -63,80 +63,92 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
 }
 
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
-  const { piece, max, auto, plan } = useMemo(() => innerCalc(s, copies), [s, copies]);
+  const { piece, max, auto, plan } = useMemo(() => innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies), [s, copies]);
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
   const perSide = piece?.upsPerPiece ?? 0;
-  const colors = num(s.front) + num(s.back);
+  const front = num(s.front), back = num(s.back);
+  const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.machineW) > 0 && num(s.machineH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   return (
     <div className="space-y-4">
       <section className="rounded-xl border-2 border-border p-4 space-y-3">
+        <h3 className="font-semibold">১. কাগজ, পৃষ্ঠা আর মেশিন</h3>
         <div className="flex flex-wrap gap-3">
-          <F label="নাম" v={s.name} on={(v) => upd({ name: v })} w="w-40" />
-          {f("pages", "পৃষ্ঠা")}
-          {f("pageW", "পৃষ্ঠা চওড়া")}{f("pageH", "পৃষ্ঠা লম্বা")}
+          {f("sheetW", "ফুল শিট চওড়া")}{f("sheetH", "ফুল শিট লম্বা")}{f("sheetPrice", "শিটের দাম")}
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {SIZES.map(([n, w, h]) => (
-            <button key={n} onClick={() => upd({ pageW: String(w), pageH: String(h) })}
-              className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">{n}</button>
-          ))}
+        <div className="flex flex-wrap items-end gap-3">
+          {f("pages", "মোট পৃষ্ঠা")}{f("pageW", "পৃষ্ঠা চওড়া")}{f("pageH", "পৃষ্ঠা লম্বা")}
+          <div className="flex flex-wrap gap-1.5 pb-1">
+            {SIZES.map(([n, w, h]) => (
+              <button key={n} onClick={() => upd({ pageW: String(w), pageH: String(h) })}
+                className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">{n}</button>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          {f("sheetW", "কাগজ চওড়া")}{f("sheetH", "কাগজ লম্বা")}{f("sheetPrice", "শিটের দাম")}
           {f("machineW", "মেশিন চওড়া")}{f("machineH", "মেশিন লম্বা")}
         </div>
-        <div className="flex flex-wrap gap-3">
-          {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}
-          {f("printRate", "ছাপা রেট /১০০০")}{f("minImpr", "কমপক্ষে ছাপা")}{f("wastePct", "নষ্ট %")}
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={s.wt} onChange={(e) => upd({ wt: e.target.checked })} />
-          ছোট ফর্মায় ওয়ার্ক অ্যান্ড টার্ন (একই প্লেটে সামনে-পিছনে)
-        </label>
+        {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
 
-      {!piece ? (
-        <p className="text-sm text-muted-foreground">পৃষ্ঠার মাপ, কাগজ আর মেশিনের মাপ দিন।</p>
+      {!hasSize ? (
+        <p className="text-sm text-muted-foreground">ফুল শিট, পৃষ্ঠার মাপ আর মেশিনের মাপ দিলেই নিচে হিসাব আসবে।</p>
+      ) : !piece || perSide < 2 ? (
+        <p className="text-sm text-destructive">এই কাগজ কেটে মেশিনে এই মাপের পৃষ্ঠা বসছে না। মাপগুলো দেখুন।</p>
       ) : (
         <>
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold">এক ফর্মায় কত পৃষ্ঠা?</span>
-              {[0, 4, 8, 16, 32].map((n) => (
-                <button key={n} onClick={() => upd({ forma: n ? String(n) : "" })}
-                  className={`rounded-md border px-2.5 py-1 text-xs ${(num(s.forma) || 0) === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}>
-                  {n ? n : `নিজে (${auto})`}
-                </button>
-              ))}
-            </div>
+            <h3 className="font-semibold">২. কাগজ কাটা আর ফর্মা</h3>
             <SheetPlan sheetW={num(s.sheetW)} sheetH={num(s.sheetH)} cutsX={piece.cutsX} cutsY={piece.cutsY}
               pieceW={piece.pieceW} pieceH={piece.pieceH} cols={piece.cols} rows={piece.rows}
               prodW={piece.pieceW / Math.max(1, piece.cols)} prodH={piece.pieceH / Math.max(1, piece.rows)}
               rotated={false} gripper={0} margin={0} gap={0} machineW={num(s.machineW)} machineH={num(s.machineH)}
               upsPerPiece={perSide} wastePct={piece.wastePct} bn />
+            <div className="space-y-1 text-sm">
+              <p>• ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {piece.parts > 1 ? `${piece.parts} টুকরা করে` : "না কেটে পুরোটা"} মেশিনে যাবে ({+piece.pieceW.toFixed(2)}×{+piece.pieceH.toFixed(2)})</p>
+              <p>• এক পাশে <b>{perSide} পৃষ্ঠা</b> বসে → সামনে {max / 2} + পিছনে {max / 2} = <b>{max} পৃষ্ঠার ফর্মা</b></p>
+              {plan && <p>• {pages} পৃষ্ঠা = <b>{plan.lines.map((l) => `${l.size} পৃষ্ঠার ${l.count}টা ফর্মা`).join(" + ")}</b></p>}
+              {plan && plan.lines.map((l) => (
+                <p key={l.size}>• {l.size} পৃষ্ঠার ফর্মা: {l.count} × {int(copies)} কপি = {int(l.pressSheets)} কাটা শিট (সামনে ছেপে, কাগজ উল্টে পিছনে ছাপা)</p>
+              ))}
+              {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground">ফর্মা বদলাতে চাইলে:</span>
+              {[0, 4, 8, 16, 32].filter((n) => n <= auto).map((n) => (
+                <button key={n} onClick={() => upd({ forma: n ? String(n) : "" })}
+                  className={`rounded-md border px-2 py-0.5 ${(num(s.forma) || 0) === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}>
+                  {n ? n : `নিজে (${auto})`}
+                </button>
+              ))}
+            </div>
+            {plan && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Stat t="মোট ফর্মা" v={int(plan.lines.reduce((a, l) => a + l.count, 0))} />
+                <Stat t="মেশিনে কাটা শিট" v={int(plan.pressSheets)} />
+                <Stat t="কেনা ফুল শিট" v={int(plan.fullSheets)} sub={`${(plan.fullSheets / REAM).toFixed(2)} রিম`} />
+                <Stat t="কাগজের দাম" v={taka(plan.paper)} />
+              </div>
+            )}
           </section>
 
           {plan && (
-            <section className="rounded-xl border-2 border-border p-4 space-y-2 text-sm">
-              <h3 className="font-semibold">ধাপে ধাপে হিসাব</h3>
-              <p>• ফুল শিট {piece.parts} ভাগ → মেশিনে যাবে {+piece.pieceW.toFixed(2)}×{+piece.pieceH.toFixed(2)}</p>
-              <p>• এক পাশে {perSide} পৃষ্ঠা → সামনে {max / 2} + পিছনে {max / 2} = <b>{max} পৃষ্ঠার ফর্মা</b></p>
-              <p>• {pages} পৃষ্ঠা = {plan.lines.map((l) => `${l.size} পৃষ্ঠার ${l.count}টা`).join(" + ")}</p>
-              {plan.lines.map((l) => (
+            <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
+              <h3 className="font-semibold">৩. ব্যাক টু ব্যাক ছাপা আর প্লেট (রেট আপনি দিন)</h3>
+              <div className="flex flex-wrap gap-3">
+                {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /১০০০")}
+              </div>
+              {front + back > 0 && plan.lines.map((l) => (
                 <div key={l.size} className="rounded-lg bg-muted/50 p-3 space-y-1">
-                  <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} {l.mode === "wt" ? "(ওয়ার্ক অ্যান্ড টার্ন)" : "(ব্যাক টু ব্যাক)"}</p>
-                  <p>প্লেট: {l.count} × {l.platesPer} = {l.plates} → {taka(l.plateCost)}</p>
-                  <p>মেশিনে শিট: {l.count} × {int(l.pressPer)} = {int(l.pressSheets)}{l.wasteSheets ? ` + নষ্ট ${int(l.wasteSheets)}` : ""}</p>
-                  <p>ছাপা (দুই পাশ, কমপক্ষে {int(num(s.minImpr))} ধরে): {taka(l.printCost)}</p>
-                  <p>কেনা কাগজ: {int(l.fullSheets)} শিট → {taka(l.paper)}</p>
-                  <p className="font-semibold">মোট {taka(l.total)}</p>
+                  <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count}</p>
+                  <p>প্লেট: {l.count} ফর্মা × ({front} + {back}) = {l.plates}টা → {taka(l.plateCost)}</p>
+                  <p>ছাপা: প্রতি শিট সামনে ১ বার + পিছনে ১ বার = {int(l.realImpressions)} ছাপ (কমপক্ষে ১০০০ ধরে) → {taka(l.printCost)}</p>
                 </div>
               ))}
-              <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-4">
-                <Stat t="মোট প্লেট" v={int(plan.plates)} sub={`${colors} রং`} />
-                <Stat t="মেশিনে শিট" v={int(plan.pressSheets + plan.wasteSheets)} />
-                <Stat t="কেনা কাগজ" v={`${int(plan.fullSheets)} শিট`} sub={`${(plan.fullSheets / REAM).toFixed(2)} রিম`} />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Stat t="মোট প্লেট" v={int(plan.plates)} />
+                <Stat t="প্লেট খরচ" v={taka(plan.plateCost)} />
+                <Stat t="ছাপা খরচ" v={taka(plan.printCost)} />
                 <Stat t="ভিতরের মোট" v={taka(plan.total)} />
               </div>
             </section>
