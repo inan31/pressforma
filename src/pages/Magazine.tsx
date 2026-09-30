@@ -200,6 +200,8 @@ export default function Magazine() {
     return { name: "", copies: "", segs: [{ ...newInner(), name: "ভিতরের পৃষ্ঠা" }] };
   });
   const [active, setActive] = useState(st.segs[0]?.id ?? "");
+  const [saveId, setSaveId] = useState<string | undefined>();
+  const [saves, setSaves] = useState<MagSave[] | null>(null);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
   const copies = num(st.copies);
 
@@ -207,6 +209,18 @@ export default function Magazine() {
     s.type === "inner" ? { cost: innerCost(s, copies), r: null } : (() => { const r = computeSegment(s.seg); return { cost: r.cost, r }; })()
   ), [st.segs, copies]);
   const grand = costs.reduce((a, c) => a + (c.cost?.grandTotal ?? 0), 0);
+
+  const doSave = async (status: "draft" | "final") => {
+    try {
+      const id = await saveMag({ id: saveId, name: st.name, data: st, grandTotal: grand, status });
+      setSaveId(id);
+      toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
+      if (saves) setSaves(await listMag());
+    } catch { toast.error("সেভ হয়নি — আবার চেষ্টা করুন"); }
+  };
+  const openList = async () => {
+    try { setSaves(await listMag()); } catch { toast.error("তালিকা আনা যায়নি"); }
+  };
 
   const idx = Math.max(0, st.segs.findIndex((s) => s.id === active));
   const cur = st.segs[idx];
@@ -311,10 +325,52 @@ export default function Magazine() {
         ))}
         <div className="flex justify-between border-t border-border pt-2 font-bold"><span>মোট</span><span className="tabular-nums">{taka(grand)}</span></div>
         {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
-        <button onClick={pdf} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
-          <Download className="h-4 w-4" /> PDF ডাউনলোড
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Save className="h-4 w-4" /> ড্রাফট সেভ
+          </button>
+          <button onClick={() => doSave("final")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Save className="h-4 w-4" /> ফাইনাল সেভ
+          </button>
+          <button onClick={openList} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <FolderOpen className="h-4 w-4" /> সেভ করা হিসাব
+          </button>
+          <button onClick={pdf} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
+            <Download className="h-4 w-4" /> PDF ডাউনলোড
+          </button>
+        </div>
       </section>
+
+      {saves && (
+        <section className="rounded-xl border-2 border-border p-4">
+          <div className="flex justify-between mb-2"><h2 className="font-semibold">সেভ করা হিসাব</h2><button className="text-sm text-muted-foreground" onClick={() => setSaves(null)}>বন্ধ</button></div>
+          {saves.length === 0 ? <p className="text-sm text-muted-foreground">এখনো কিছু সেভ হয়নি</p> : (
+            <div className="divide-y divide-border">
+              {saves.map((sv) => (
+                <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <div>
+                    <b>{sv.name || "নামহীন"}</b>
+                    <div className="text-xs text-muted-foreground">{new Date(sv.updatedAt).toLocaleString("en-GB")} · {sv.createdByEmail} · <span className={sv.status === "final" ? "text-primary font-semibold" : ""}>{sv.status === "final" ? "ফাইনাল" : "ড্রাফট"}</span></div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <b className="tabular-nums">{taka(sv.grandTotal)}</b>
+                    <button className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted" onClick={() => {
+                      const d = sv.data as { name?: string; copies?: string; segs?: Seg[] } | null;
+                      if (!d?.segs?.length) return toast.error("এই সেভে হিসাব পাওয়া যায়নি");
+                      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs });
+                      setSaveId(sv.id); setActive(d.segs[0].id); window.scrollTo({ top: 0 });
+                    }}>খুলুন</button>
+                    <button className="text-muted-foreground hover:text-destructive" onClick={async () => {
+                      if (!confirm("মুছে ফেলবেন?")) return;
+                      try { await deleteMag(sv.id); setSaves(saves.filter((x) => x.id !== sv.id)); } catch { toast.error("মুছা যায়নি"); }
+                    }}><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
