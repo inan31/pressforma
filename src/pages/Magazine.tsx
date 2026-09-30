@@ -267,12 +267,15 @@ export default function Magazine() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
-        const { piece } = innerCalc(s, copies);
+        const { plan } = innerCalc(s, copies);
+        const piece = plan?.lines[0]?.piece;
         return {
           name: label(s), qty: copies, prodW: num(s.pageW), prodH: num(s.pageH), sheetW: num(s.sheetW), sheetH: num(s.sheetH),
           sheetPrice: num(s.sheetPrice), machineW: num(s.machineW), machineH: num(s.machineH),
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
-          upsPerPiece: piece?.upsPerPiece ?? 0, upsPerSheet: piece?.upsPerSheet ?? 0, cost, kind: "print" as SegmentKind,
+          upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
+          draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w) : undefined,
+          drawH: plan ? 30 + plan.lines.length * 150 : 0,
         };
       }
       const r = costs[k].r!; const p = r.picked; const g = s.seg;
