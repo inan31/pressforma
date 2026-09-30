@@ -38,35 +38,67 @@ const int = (v: number) => v.toLocaleString("en-US");
 
 let MS: Machine[] = typeof window !== "undefined" ? loadMachines() : BUILTIN;
 
+export type MOpt = { id: string; name: string; plan: MagPlan; m?: Machine; mixed?: boolean; plans: MagPlan[]; why?: string };
+
 function innerCalc(s: Inner, copies: number) {
   const legacy = /^\d+$/.test(s.forma ?? "") ? num(s.forma) : undefined;
   const manual = num(s.machineW) > 0 && num(s.machineH) > 0;
-  const mk = (m?: Machine) => {
-    const i: MagInput = {
-      pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
-      sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
-      machineW: m ? m.w : num(s.machineW), machineH: m ? m.h : num(s.machineH),
-      front: colors(s.front), back: colors(s.back),
-      plateRate: m && num(m.plateRate) > 0 ? num(m.plateRate) : num(s.plateRate),
-      printRate: m && num(m.printRate) > 0 ? num(m.printRate) : num(s.printRate),
-      minImpr: 1000, forma: legacy,
-    };
-    return { i, m, ...magazinePlans(i, s.forma) };
+  const base: MagInput = {
+    pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
+    sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
+    machineW: num(s.machineW), machineH: num(s.machineH),
+    front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
+    minImpr: 1000, forma: legacy,
   };
-  type R = ReturnType<typeof mk>;
-  if (manual) return { ...mk(), options: [] as R[], none: [] as Machine[], manual };
+  const mi = (m: Machine): MachineIn => ({
+    id: m.id, name: m.name, w: m.w, h: m.h,
+    plateRate: num(m.plateRate) > 0 ? num(m.plateRate) : base.plateRate,
+    printRate: num(m.printRate) > 0 ? num(m.printRate) : base.printRate,
+  });
+  const tag = (p: MagPlan, m: Machine): MagPlan => ({ ...p, lines: p.lines.map((l) => ({ ...l, machineId: m.id, machineName: m.name })) });
+  if (manual) {
+    const r = magazinePlans(base, s.forma);
+    return { i: base, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "" };
+  }
   const on = MS.filter((m) => m.enabled && m.w > 0 && m.h > 0);
-  const all = on.map(mk);
-  const options = all.filter((o) => o.plan).sort((a, b) => a.plan!.total - b.plan!.total);
-  const none = all.filter((o) => o.fits.length === 0).map((o) => o.m!);
-  const pick = options.find((o) => o.m!.id === s.mach) ?? options[0] ?? all.find((o) => o.fits.length) ?? all[0] ?? mk();
-  return { ...pick, options, none, manual };
+  const all = on.map((m) => { const i = { ...onMachine(base, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
+  const options: MOpt[] = all.filter((o) => o.r.plans.length).map((o) => {
+    const plans = o.r.plans.map((p) => tag(p, o.m));
+    return { id: o.m.id, name: `${o.m.name} ${o.m.w}×${o.m.h}`, m: o.m, plans, plan: plans[0] };
+  });
+  const bestSingle = Math.min(...options.map((o) => o.plan.total));
+  const mix = mixedPlans(base, on.map(mi)).filter((p) => p.total < bestSingle);
+  if (mix.length) {
+    options.push({ id: "mix", name: "মিশ্র", mixed: true, plans: mix, plan: mix[0],
+      why: `এক মেশিনে সব করলে ${taka(bestSingle - mix[0].total)} বেশি লাগত` });
+  }
+  options.sort((a, b) => a.plan.total - b.plan.total);
+  const none = all.filter((o) => o.r.fits.length === 0).map((o) => o.m);
+  const pick = options.find((o) => o.id === s.mach) ?? options[0];
+  const src = pick?.m ? all.find((o) => o.m.id === pick.m!.id)! : all.find((o) => o.r.fits.length) ?? all[0];
+  const i = src?.i ?? base;
+  const plans = pick?.plans ?? [];
+  let plan = plans.find((p) => p.key === s.forma) ?? plans[0];
+  // hand-picked machine per forma line
+  if (plan && s.lm && Object.keys(s.lm).length) {
+    let changed = false;
+    const lines = plan.lines.map((l, k) => {
+      const id = s.lm![k]; const m = id && on.find((x) => x.id === id);
+      if (!m || m.id === l.machineId) return l;
+      const nl = lineOn(base, mi(m), l.size, l.count);
+      if (nl) changed = true;
+      return nl ?? l;
+    });
+    if (changed) plan = { ...combineLines(lines), key: plan.key };
+  }
+  const fits = FORMA_SIZES.filter((sz) => on.some((m) => pieceFor(onMachine(base, mi(m)), sz))) as number[];
+  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on, mi, base };
 }
 
-export type FormaRow = { key: string; no: number; size: number; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
+export type FormaRow = { key: string; no: number; size: number; machine?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
 
 /** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
-function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"], i: MagInput): FormaRow[] {
+function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
   if (!plan) return [];
   const rows: FormaRow[] = [];
   let no = 0;
@@ -82,8 +114,8 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"], i: MagI
       const back = o ? num(o.b) : colors(s.back);
       const plates = front + back;
       rows.push({
-        key, no, size: l.size, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
-        plateCost: plates * i.plateRate, printCost: i.printRate * plates * Math.ceil(run / 1000),
+        key, no, size: l.size, machine: l.machineName, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
+        plateCost: plates * l.plateRate, printCost: l.printRate * plates * Math.ceil(run / 1000),
       });
     }
   });
