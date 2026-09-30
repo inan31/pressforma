@@ -299,7 +299,7 @@ export default function Magazine() {
   async function pdfPreview() {
     try {
       const doc = await buildDoc();
-      const w = window.open(doc.output("bloburl") as string, "_blank");
+      const w = window.open(String(doc.output("bloburl")), "_blank");
       if (!w) { doc.save(`${(st.name || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`); toast.info("নতুন ট্যাব খুলেনি, তাই PDF নেমে গেছে"); }
     } catch { toast.error("PDF বানানো গেল না"); }
   }
