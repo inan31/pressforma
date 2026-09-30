@@ -8,6 +8,7 @@ import {
   type ChargeLine,
   type CostResult,
 } from "./engine";
+import { fitMaterial } from "./material";
 import { calcSides, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
@@ -232,7 +233,7 @@ function computePrint(s: SegmentState): SegmentResult {
         printRate: num(s.printRate), impressions: effImpressions,
         charges: resolved,
         cutting: num(s.cutting),
-        extras: s.extras.map((e) => ({ id: e.id, label: e.label, amount: num(e.amount) })),
+        extras: s.extras.map((e) => ({ id: e.id, label: e.label, amount: extraAmount(e) })),
       })
     : null;
 
