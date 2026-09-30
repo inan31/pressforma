@@ -86,6 +86,7 @@ export type FormaLine = {
   pressSheets: number; realImpressions: number; billedImpressions: number;
   fullSheets: number;
   plateCost: number; printCost: number; paper: number; total: number;
+  plateRate: number; printRate: number; machineId?: string; machineName?: string; machineW: number; machineH: number;
 };
 
 export type MagPlan = {
@@ -97,7 +98,7 @@ export type MagPlan = {
 
 type PF = { piece: Piece; block: Block } | null;
 
-function costLine(i: MagInput, size: number, count: number, cache?: Map<number, PF>): FormaLine | null {
+export function costLine(i: MagInput, size: number, count: number, cache?: Map<number, PF>): FormaLine | null {
   let pf = cache?.get(size);
   if (pf === undefined) { pf = pieceFor(i, size); cache?.set(size, pf); }
   if (!pf) return null;
@@ -117,18 +118,26 @@ function costLine(i: MagInput, size: number, count: number, cache?: Map<number, 
     size, count, piece: pf.piece, block: pf.block, platesPer, plates: platesPer * count,
     pressSheets, realImpressions: perForma * sides * count, billedImpressions: run * sides * count,
     fullSheets, plateCost, printCost, paper, total: r2(plateCost + printCost + paper),
+    plateRate: i.plateRate, printRate: i.printRate, machineW: i.machineW, machineH: i.machineH,
   };
 }
 
 export function buildPlanFromParts(i: MagInput, parts: { size: number; count: number }[], cache?: Map<number, PF>): MagPlan | null {
   const lines = parts.map((p) => costLine(i, p.size, p.count, cache));
   if (!lines.length || lines.some((l) => !l)) return null;
-  const ls = lines as FormaLine[];
+  return combineLines(lines as FormaLine[]);
+}
+
+/** Join forma lines (maybe on different machines) into one plan. */
+export function combineLines(ls: FormaLine[]): MagPlan {
+  const parts = ls;
+  const mixed = new Set(ls.map((l) => l.machineId ?? "")).size > 1;
   const sum = (f: (l: FormaLine) => number) => ls.reduce((a, l) => a + f(l), 0);
   const fullSheets = sum((l) => l.fullSheets);
-  const label = parts.map((p) => `${p.size}×${p.count}`).join(" + ");
+  const label = parts.map((p) => `${p.size}×${p.count}${mixed ? ` (${p.machineName})` : ""}`).join(" + ");
+  const key = parts.map((p) => `${p.size}×${p.count}${mixed ? `@${p.machineId}` : ""}`).join(" + ");
   return {
-    key: label, size: parts[0].size, label, lines: ls,
+    key, size: parts[0].size, label, lines: ls,
     formas: sum((l) => l.count), plates: sum((l) => l.plates), realImpressions: sum((l) => l.realImpressions),
     billedImpressions: sum((l) => l.billedImpressions), pressSheets: sum((l) => l.pressSheets),
     fullSheets, reams: r2(fullSheets / REAM),
@@ -177,3 +186,41 @@ export function machinePlan(i: MagInput, w: number, h: number) {
   return { w, h, plan: r.plans[0] };
 }
 
+
+export type MachineIn = { id: string; name: string; w: number; h: number; plateRate: number; printRate: number };
+export const onMachine = (i: MagInput, m: MachineIn): MagInput => ({ ...i, machineW: m.w, machineH: m.h, plateRate: m.plateRate, printRate: m.printRate, forma: undefined });
+
+/** Cost one forma line on a given machine (tagged with the machine), or null if it doesn't fit. */
+export function lineOn(i: MagInput, m: MachineIn, size: number, count: number): FormaLine | null {
+  const l = costLine(onMachine(i, m), size, count);
+  return l ? { ...l, machineId: m.id, machineName: m.name } : null;
+}
+
+/** Splits where each part goes to its cheapest machine; only kept when 2+ machines are used. Cheapest first. */
+export function mixedPlans(i: MagInput, ms: MachineIn[]): MagPlan[] {
+  if (i.pages <= 0 || i.copies <= 0 || ms.length < 2) return [];
+  const caches = new Map(ms.map((m) => [m.id, new Map<number, PF>()]));
+  const best = new Map<string, FormaLine | null>();
+  const cheapest = (size: number, count: number) => {
+    const k = `${size}:${count}`;
+    if (best.has(k)) return best.get(k)!;
+    let b: FormaLine | null = null;
+    for (const m of ms) {
+      const l = costLine(onMachine(i, m), size, count, caches.get(m.id));
+      if (l && (!b || l.total < b.total)) b = { ...l, machineId: m.id, machineName: m.name };
+    }
+    best.set(k, b);
+    return b;
+  };
+  const sizes = FORMA_SIZES.filter((s) => ms.some((m) => pieceFor(onMachine(i, m), s)));
+  const out = new Map<string, MagPlan>();
+  for (const sp of allSplits(i.pages, sizes as number[])) {
+    const ls = sp.map((p) => cheapest(p.size, p.count));
+    if (ls.some((l) => !l)) continue;
+    const fl = ls as FormaLine[];
+    if (new Set(fl.map((l) => l.machineId)).size < 2) continue;
+    const p = combineLines(fl);
+    out.set(p.key, p);
+  }
+  return [...out.values()].sort((a, b) => a.total - b.total).slice(0, 12);
+}
