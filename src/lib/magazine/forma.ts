@@ -28,12 +28,14 @@ export function bestPiece(i: MagInput): SplitOption | null {
   // Shop rule: a forma comes from folding/dividing the sheet, not exact fitting.
   // A page counts if it is within ~6% of an equal division of the press piece.
   const folded = (o: SplitOption) => {
-    let best = o.upsPerPiece;
+    let best = o.upsPerPiece, cols = o.cols, rows = o.rows, rotated = o.rotated;
     for (let a = 1; a <= 8; a++) for (let b = 1; b <= 8; b++) {
       const cw = o.pieceW / a, ch = o.pieceH / b, t = 1.06;
-      if ((i.pageW <= cw * t && i.pageH <= ch * t) || (i.pageH <= cw * t && i.pageW <= ch * t)) best = Math.max(best, a * b);
+      if (a * b > best && ((i.pageW <= cw * t && i.pageH <= ch * t) || (i.pageH <= cw * t && i.pageW <= ch * t))) {
+        best = a * b; cols = a; rows = b; rotated = false;
+      }
     }
-    return { ...o, upsPerPiece: best };
+    return { ...o, upsPerPiece: best, upsPerSheet: best * o.parts, cols, rows, rotated };
   };
   const f = opts.map(folded);
   f.sort((a, b) => b.upsPerPiece - a.upsPerPiece || a.parts - b.parts);
