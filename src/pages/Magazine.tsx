@@ -217,42 +217,32 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          {f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /1000")}
-        </div>
         <div className="rounded-lg bg-muted/40 p-3 space-y-2">
-          <div className="flex flex-wrap items-end gap-3">
-            {f("machineW", "মেশিন চওড়া")}{f("machineH", "মেশিন লম্বা")}
-            {manual && <button onClick={() => upd({ machineW: "", machineH: "" })} className="mb-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">খালি করুন (অটো)</button>}
+          {manual && <p className="text-xs">পুরনো সেভ: শুধু {s.machineW}×{s.machineH} মেশিনের হিসাব। <button onClick={() => upd({ machineW: "", machineH: "" })} className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted">সব মেশিনে তুলনা করুন</button></p>}
+          <p className="text-xs font-semibold">আমার মেশিন আর রেট</p>
+          <div className="flex gap-2 text-[11px] text-muted-foreground pl-[11.5rem]"><span className="w-20">প্লেট রেট</span><span className="w-20">ছাপা /1000</span></div>
+          <div className="space-y-1.5">
+            {ms.map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center gap-2 text-xs">
+                <label className="flex items-center gap-1 w-44">
+                  <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
+                  {m.builtin ? <b>{m.name} {m.w}×{m.h}</b> : (
+                    <span className="flex gap-1">
+                      <Input placeholder="নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} className="h-7 w-16 text-xs" />
+                      <Input placeholder="চওড়া" inputMode="decimal" value={String(m.w || "")} onChange={(e) => setM(m.id, { w: num(e.target.value) })} className="h-7 w-12 text-xs" />
+                      <Input placeholder="লম্বা" inputMode="decimal" value={String(m.h || "")} onChange={(e) => setM(m.id, { h: num(e.target.value) })} className="h-7 w-12 text-xs" />
+                    </span>
+                  )}
+                </label>
+                <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className="h-7 w-20 text-xs" />
+                <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className="h-7 w-20 text-xs" />
+                {!m.builtin && <button onClick={() => setMs(ms.filter((x) => x.id !== m.id))} className="rounded border border-border px-1.5"><X className="h-3 w-3" /></button>}
+              </div>
+            ))}
+            <button onClick={() => setMs([...ms, { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
+              className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="inline h-3 w-3" /> নিজের মাপের মেশিন</button>
+            <p className="text-[11px] text-muted-foreground">টিক দেওয়া সব মেশিনে হিসাব করে সফটওয়্যার সস্তাটা বাছবে। দোকানে যে মেশিন নেই, তার টিক তুলে দিন।</p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {manual ? "শুধু এই মেশিনের হিসাব দেখাচ্ছে।" : "মেশিনের ঘর খালি = সফটওয়্যার নিজে সব মেশিনে হিসাব করে সস্তাটা বাছবে। শুধু একটা মেশিন থাকলে মাপ লিখুন।"}
-          </p>
-          <details>
-            <summary className="cursor-pointer text-xs font-semibold">আমার মেশিন আর রেট</summary>
-            <div className="mt-2 space-y-1.5">
-              {ms.map((m) => (
-                <div key={m.id} className="flex flex-wrap items-center gap-2 text-xs">
-                  <label className="flex items-center gap-1 w-44">
-                    <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
-                    {m.builtin ? <b>{m.name} {m.w}×{m.h}</b> : (
-                      <span className="flex gap-1">
-                        <Input value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} className="h-7 w-20 text-xs" />
-                        <Input inputMode="decimal" value={String(m.w || "")} onChange={(e) => setM(m.id, { w: num(e.target.value) })} className="h-7 w-10 text-xs" />
-                        <Input inputMode="decimal" value={String(m.h || "")} onChange={(e) => setM(m.id, { h: num(e.target.value) })} className="h-7 w-10 text-xs" />
-                      </span>
-                    )}
-                  </label>
-                  <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className="h-7 w-20 text-xs" />
-                  <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className="h-7 w-20 text-xs" />
-                  {!m.builtin && <button onClick={() => setMs(ms.filter((x) => x.id !== m.id))} className="rounded border border-border px-1.5"><X className="h-3 w-3" /></button>}
-                </div>
-              ))}
-              <button onClick={() => setMs([...ms, { id: newId(), name: "নতুন", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
-                className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="inline h-3 w-3" /> মেশিন যোগ</button>
-              <p className="text-[11px] text-muted-foreground">টিক তুলে দিলে সেই মেশিন হিসাবে আসবে না। মেশিনের রেট খালি থাকলে উপরের প্লেট/ছাপা রেট ধরা হবে।</p>
-            </div>
-          </details>
         </div>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
@@ -387,12 +377,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
-              <div className="flex flex-wrap items-end gap-2 rounded-md bg-muted/50 p-2">
-                <span className="text-xs font-semibold pb-2">সব ফর্মায় একসাথে:</span>
-                <F label="সামনে রং" v={s.front} on={(v) => upd({ front: v, fc: {} })} w="w-16" />
-                <F label="পিছনে রং" v={s.back} on={(v) => upd({ back: v, fc: {} })} w="w-16" />
-                <span className="text-[11px] text-muted-foreground pb-2">খালি থাকলে ১ + ১ ধরা হয়। কোনো ফর্মা ৩ বা ৪ রং হলে শুধু সেই লাইনে লিখুন।</span>
-              </div>
+              <p className="text-[11px] text-muted-foreground">সব ফর্মা ১ + ১ রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন।</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
@@ -426,13 +411,8 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 </table>
               </div>
               {fin.plates === 0 && <p className="text-xs text-destructive">রং লিখুন (1, 2, 4...) — তাহলে প্লেট গোনা হবে।</p>}
-              {(num(s.plateRate) === 0 || num(s.printRate) === 0) && <p className="text-xs text-destructive">প্লেট রেট আর ছাপা রেট দিলে পুরো দাম আসবে।</p>}
+              {plan.lines.some((l) => !l.plateRate || !l.printRate) && <p className="text-xs text-destructive">"আমার মেশিন আর রেট"-এ এই মেশিনের প্লেট আর ছাপা রেট দিন, তাহলে পুরো দাম আসবে।</p>}
               <p className="font-semibold pt-2">4. অন্যান্য খরচ</p>
-              <div className="flex flex-wrap gap-3">
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট ছাপ (বদলাতে চাইলে)
-                  <Input inputMode="decimal" value={s.imprOv ?? ""} placeholder={String(plan.realImpressions)} onChange={(e) => upd({ imprOv: e.target.value })} className="w-28 h-9 text-sm text-foreground" />
-                </label>
-              </div>
               {extras.map((e) => (
                 <div key={e.id} className="flex items-center gap-2">
                   <Input value={e.name} placeholder="খরচের নাম" onChange={(ev) => setEx(e.id, { name: ev.target.value })} className="h-9 w-40 text-sm" />
