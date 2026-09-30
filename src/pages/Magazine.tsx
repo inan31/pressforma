@@ -16,9 +16,10 @@ import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves"
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
-  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma"] as const;
+  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
-type Inner = { id: string; type: "inner"; name: string; wt: boolean } & Record<IK, string>;
+type Extra = { id: string; name: string; amount: string };
+type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[] } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
@@ -27,9 +28,11 @@ const SIZES: [string, number, number][] = [["A4", 8.5, 11.25], ["A5", 7, 10], ["
 const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
-  pages: "", forma: "", minImpr: "1000",
+  pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
+  extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
+const colors = (v: string) => (v.trim() === "" ? 4 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 function innerCalc(s: Inner, copies: number) {
@@ -37,23 +40,40 @@ function innerCalc(s: Inner, copies: number) {
     pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
     sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
     machineW: num(s.machineW), machineH: num(s.machineH),
-    front: num(s.front), back: num(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
+    front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
     minImpr: 1000, forma: num(s.forma) || undefined,
   };
   return { i, ...magazinePlans(i) };
 }
 
-function innerCost(s: Inner, copies: number): CostResult {
+/** Final numbers for the inner part: overrides (plates / impressions typed by user) and extra cost lines. */
+export function innerFinal(s: Inner, copies: number) {
   const { plan } = innerCalc(s, copies);
-  const g = plan?.total ?? 0;
+  const plates = s.platesOv?.trim() ? num(s.platesOv) : plan?.plates ?? 0;
+  const impr = s.imprOv?.trim() ? num(s.imprOv) : plan?.realImpressions ?? 0;
+  const plateCost = plates * num(s.plateRate);
+  const printCost = plan && plan.realImpressions > 0 ? (plan.printCost * impr) / plan.realImpressions : 0;
+  const extras = (s.extras ?? []).filter((e) => num(e.amount) > 0);
+  const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
+  const paper = plan?.paper ?? 0;
+  const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
+  return { plan, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
+}
+
+function innerCost(s: Inner, copies: number): CostResult {
+  const fin = innerFinal(s, copies);
+  const { plan } = fin;
+  const g = fin.total;
   const steps = (plan?.lines ?? []).map((l, k) => ({
     key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}`, labelEn: `${l.size}-page forma × ${l.count}`,
     formula: `plate ${l.plates} · sheet ${l.pressSheets} · impression ${l.realImpressions}`, value: l.total, isMoney: true,
   })) as CostResult["steps"];
+  fin.extras.forEach((e) => steps.push({ key: e.id, labelBn: e.name || "অন্যান্য", labelEn: e.name || "Other", formula: "", value: num(e.amount), isMoney: true } as CostResult["steps"][number]));
   return {
     totalSheets: plan?.fullSheets ?? 0, cutPieces: plan?.pressSheets ?? 0, paper: plan?.paper ?? 0,
-    plate: plan?.plateCost ?? 0, printing: plan?.printCost ?? 0, chargeTotals: [], chargesTotal: 0, cutting: 0,
-    extraTotals: [], extrasTotal: 0, grandTotal: g, perPiece: copies > 0 ? Math.round((g / copies) * 1000) / 1000 : 0, steps,
+    plate: fin.plateCost, printing: fin.printCost, chargeTotals: [], chargesTotal: 0, cutting: 0,
+    extraTotals: fin.extras.map((e) => ({ id: e.id, label: e.name || "অন্যান্য", amount: num(e.amount) })),
+    extrasTotal: fin.extrasTotal, grandTotal: g, perPiece: copies > 0 ? Math.round((g / copies) * 1000) / 1000 : 0, steps,
   };
 }
 
@@ -77,7 +97,12 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
     .filter((m) => m.plan), [i, s.machineW, s.machineH]);
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
-  const front = num(s.front), back = num(s.back);
+  const front = colors(s.front), back = colors(s.back);
+  const fin = useMemo(() => innerFinal(s, copies), [s, copies]);
+  const cheapest = plans.length > 1 ? [...plans].sort((a, b) => a.total - b.total)[0].size : 0;
+  const perCopy = [500, 1000, 2000].map((c) => { const x = innerFinal(s, c); return { c, v: c > 0 ? x.total / c : 0 }; });
+  const extras = s.extras ?? [];
+  const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
   const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.machineW) > 0 && num(s.machineH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   const main = plan?.lines[0];
   return (
@@ -106,7 +131,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /১০০০")}
+          {f("front", "সামনে রং (খালি = ৪)")}{f("back", "পিছনে রং (খালি = ৪)")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /১০০০")}
         </div>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
@@ -130,13 +155,16 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                     className={`flex flex-col justify-start rounded-xl border-2 p-3 text-left space-y-2 transition ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
                     <div className="flex items-center justify-between">
                       <b>{p.size} পৃষ্ঠার ফর্মা</b>
-                      {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}
+                      <span className="flex gap-1">
+                        {p.size === cheapest && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-accent-foreground">সবচেয়ে সস্তা</span>}
+                        {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}
+                      </span>
                     </div>
                     <FormaSheet size={l.size} block={l.block} piece={l.piece} small />
                     <div className="text-xs space-y-0.5">
                       <div>{pages} পৃষ্ঠা = <b>{p.lines.map((x) => `${x.size}×${x.count}`).join(" + ")}</b></div>
                       <div>মোট ফর্মা: <b>{p.formas}</b></div>
-                      {front + back > 0 && <div>প্লেট: <b>{int(p.plates)}</b> · ছাপ: <b>{int(p.realImpressions)}</b></div>}
+                      <div>প্লেট: <b>{int(p.plates)}</b> · ছাপ: <b>{int(p.realImpressions)}</b></div>
                       <div>কেনা ফুল শিট: {int(p.fullSheets)}</div>
                       <div className="text-sm font-bold">{taka(p.total)}</div>
                     </div>
@@ -156,21 +184,52 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 <p className="text-xs text-muted-foreground">
                   ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
                 </p>
-                <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
-                <p>• ছাপা: প্রথমে সামনে {int(copies)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(copies)} → প্রতি ফর্মায় {int(copies * (back > 0 ? 2 : 1))} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
-                {front + back > 0 && <p>• প্লেট: {l.count} ফর্মা × ({front} + {back}) = <b>{l.plates}টা</b> → {taka(l.plateCost)} · ছাপা খরচ (কমপক্ষে ১০০০ ধরে) → {taka(l.printCost)}</p>}
+                {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: এক টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → এক শিটে {l.piece.ups} কপি</p>}
+                <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
+                <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
+                {<p>• প্লেট: {l.count} ফর্মা × ({front} + {back}) = <b>{l.plates}টা</b> → {taka(l.plateCost)} · ছাপা খরচ (কমপক্ষে ১০০০ ধরে) → {taka(l.printCost)}</p>}
               </div>
             ))}
             {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat t="মোট ফর্মা" v={int(plan.formas)} />
-              <Stat t="মোট প্লেট" v={int(plan.plates)} />
-              <Stat t="মোট ছাপ" v={int(plan.realImpressions)} />
+              <Stat t="মোট প্লেট" v={int(fin.plates)} />
+              <Stat t="মোট ছাপ" v={int(fin.impr)} />
               <Stat t="কেনা ফুল শিট" v={int(plan.fullSheets)} sub={`${(plan.fullSheets / REAM).toFixed(2)} রিম`} />
               <Stat t="কাগজের দাম" v={taka(plan.paper)} />
-              <Stat t="প্লেট খরচ" v={taka(plan.plateCost)} />
-              <Stat t="ছাপা খরচ" v={taka(plan.printCost)} />
-              <Stat t="ভিতরের মোট" v={taka(plan.total)} />
+              <Stat t="প্লেট খরচ" v={taka(fin.plateCost)} />
+              <Stat t="ছাপা খরচ" v={taka(fin.printCost)} />
+              <Stat t="ভিতরের মোট" v={taka(fin.total)} />
+            </div>
+            <p className="rounded-lg bg-primary/10 px-3 py-2 font-semibold">
+              {int(plan.formas)} ফর্মা · {int(fin.plates)} প্লেট · {int(fin.impr)} ছাপ · {(plan.fullSheets / REAM).toFixed(2)} রিম কাগজ
+            </p>
+            <div className="rounded-lg border border-border p-3 space-y-2">
+              <p className="font-semibold">৪. প্লেট, ছাপ আর অন্যান্য খরচ</p>
+              <p className="text-xs text-muted-foreground">প্লেট আর ছাপ সফটওয়্যার নিজে গুনেছে। বদলাতে চাইলে ঘরে লিখুন, খালি রাখলে নিজের হিসাব থাকবে।</p>
+              <div className="flex flex-wrap gap-3">
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট প্লেট
+                  <Input inputMode="decimal" value={s.platesOv ?? ""} placeholder={String(plan.plates)} onChange={(e) => upd({ platesOv: e.target.value })} className="w-24 h-9 text-sm text-foreground" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট ছাপ
+                  <Input inputMode="decimal" value={s.imprOv ?? ""} placeholder={String(plan.realImpressions)} onChange={(e) => upd({ imprOv: e.target.value })} className="w-28 h-9 text-sm text-foreground" />
+                </label>
+              </div>
+              {extras.map((e) => (
+                <div key={e.id} className="flex items-center gap-2">
+                  <Input value={e.name} placeholder="খরচের নাম" onChange={(ev) => setEx(e.id, { name: ev.target.value })} className="h-9 w-40 text-sm" />
+                  <Input inputMode="decimal" value={e.amount} placeholder="টাকা" onChange={(ev) => setEx(e.id, { amount: ev.target.value })} className="h-9 w-28 text-sm" />
+                  <button onClick={() => upd({ extras: extras.filter((x) => x.id !== e.id) })} className="rounded p-1 hover:bg-muted" aria-label="মুছুন"><X className="h-4 w-4" /></button>
+                </div>
+              ))}
+              <button onClick={() => upd({ extras: [...extras, { id: newId(), name: "", amount: "" }] })}
+                className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> লাইন যোগ</button>
+            </div>
+            <div className="rounded-lg border border-border p-3 text-sm">
+              <p className="font-semibold mb-1">কপি বদলালে প্রতি কপির দাম (ভিতরের পৃষ্ঠা)</p>
+              <div className="grid grid-cols-3 gap-2">
+                {perCopy.map((x) => <div key={x.c} className="rounded bg-muted/50 p-2 text-center"><div className="text-xs">{int(x.c)} কপি</div><b>{taka(x.v)}</b></div>)}
+              </div>
             </div>
             {compare.length > 0 && (
               <details className="rounded-lg border border-border p-3">

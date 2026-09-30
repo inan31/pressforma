@@ -18,7 +18,7 @@ export type MagInput = {
   forma?: number;
 };
 
-export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number };
+export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number; ups?: number };
 export type Block = { cols: number; rows: number; cellW: number; cellH: number; w: number; h: number };
 
 export const roundPages = (p: number) => (p <= 0 ? 0 : Math.ceil(p / 4) * 4);
@@ -30,7 +30,7 @@ const fit = (w: number, h: number, W: number, H: number) =>
 export function pieces(i: MagInput): Piece[] {
   const out: Piece[] = [];
   if (i.sheetW <= 0 || i.sheetH <= 0 || i.machineW <= 0 || i.machineH <= 0) return out;
-  for (let cx = 1; cx <= 4; cx++) for (let cy = 1; cy <= 4; cy++) {
+  for (let cx = 1; cx <= 6; cx++) for (let cy = 1; cy <= 6; cy++) {
     const pw = r2(i.sheetW / cx), ph = r2(i.sheetH / cy);
     const inM = (pw <= i.machineW + 0.01 && ph <= i.machineH + 0.01) || (ph <= i.machineW + 0.01 && pw <= i.machineH + 0.01);
     if (inM) out.push({ cutsX: cx, cutsY: cy, parts: cx * cy, pieceW: pw, pieceH: ph });
@@ -48,13 +48,25 @@ export function formaBlock(size: number, pageW: number, pageH: number, p: Piece)
   return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
 }
 
-/** Smallest piece (most parts) that holds this forma. */
+/** How many forma blocks sit side by side on one piece. */
+function upsOn(b: Block, p: Piece) {
+  const a = Math.floor((p.pieceW * TOL) / b.w) * Math.floor((p.pieceH * TOL) / b.h);
+  const c = Math.floor((p.pieceW * TOL) / b.h) * Math.floor((p.pieceH * TOL) / b.w);
+  return Math.max(1, a, c);
+}
+
+/** Piece that gives the most formas per full sheet (small pages → several formas on one piece). */
 export function pieceFor(i: MagInput, size: number) {
+  let best: { piece: Piece; block: Block } | null = null;
+  let score = 0;
   for (const p of pieces(i)) {
     const b = formaBlock(size, i.pageW, i.pageH, p);
-    if (b) return { piece: p, block: b };
+    if (!b) continue;
+    const ups = upsOn(b, p);
+    const sc = ups * p.parts;
+    if (sc > score) { score = sc; best = { piece: { ...p, ups }, block: b }; }
   }
-  return null;
+  return best;
 }
 
 export function splitPages(pages: number, main: number): { size: number; count: number }[] {
@@ -87,18 +99,20 @@ function costLine(i: MagInput, size: number, count: number): FormaLine | null {
   const pf = pieceFor(i, size);
   if (!pf) return null;
   const back = i.back || 0;
-  const sides = back > 0 ? 2 : 1;
-  const run = Math.max(i.copies, i.minImpr || 0);
+  const sides = 2; // forma is always printed front, then turned and printed back
+  const ups = pf.piece.ups ?? 1;
+  const perForma = Math.ceil(i.copies / ups);
+  const run = Math.max(perForma, i.minImpr || 0);
   const platesPer = i.front + back;
   const printPer = i.printRate * (i.front + back) * Math.ceil(run / 1000);
-  const pressSheets = i.copies * count;
+  const pressSheets = perForma * count;
   const fullSheets = Math.ceil(pressSheets / pf.piece.parts);
   const plateCost = platesPer * count * i.plateRate;
   const printCost = printPer * count;
   const paper = fullSheets * i.sheetPrice;
   return {
     size, count, piece: pf.piece, block: pf.block, platesPer, plates: platesPer * count,
-    pressSheets, realImpressions: i.copies * sides * count, billedImpressions: run * sides * count,
+    pressSheets, realImpressions: perForma * sides * count, billedImpressions: run * sides * count,
     fullSheets, plateCost, printCost, paper, total: r2(plateCost + printCost + paper),
   };
 }
