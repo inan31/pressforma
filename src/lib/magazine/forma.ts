@@ -95,8 +95,11 @@ export type MagPlan = {
   plateCost: number; printCost: number; paper: number; total: number;
 };
 
-function costLine(i: MagInput, size: number, count: number): FormaLine | null {
-  const pf = pieceFor(i, size);
+type PF = { piece: Piece; block: Block } | null;
+
+function costLine(i: MagInput, size: number, count: number, cache?: Map<number, PF>): FormaLine | null {
+  let pf = cache?.get(size);
+  if (pf === undefined) { pf = pieceFor(i, size); cache?.set(size, pf); }
   if (!pf) return null;
   const back = i.back || 0;
   const sides = 2; // forma is always printed front, then turned and printed back
@@ -117,15 +120,15 @@ function costLine(i: MagInput, size: number, count: number): FormaLine | null {
   };
 }
 
-export function buildPlan(i: MagInput, main: number, pages = i.pages): MagPlan | null {
-  const parts = splitPages(pages, main);
-  const lines = parts.map((p) => costLine(i, p.size, p.count));
+export function buildPlanFromParts(i: MagInput, parts: { size: number; count: number }[], cache?: Map<number, PF>): MagPlan | null {
+  const lines = parts.map((p) => costLine(i, p.size, p.count, cache));
   if (!lines.length || lines.some((l) => !l)) return null;
   const ls = lines as FormaLine[];
   const sum = (f: (l: FormaLine) => number) => ls.reduce((a, l) => a + f(l), 0);
   const fullSheets = sum((l) => l.fullSheets);
+  const label = parts.map((p) => `${p.size}×${p.count}`).join(" + ");
   return {
-    key: String(main), size: main, label: parts.map((p) => `${p.size}×${p.count}`).join(" + "), lines: ls,
+    key: label, size: parts[0].size, label, lines: ls,
     formas: sum((l) => l.count), plates: sum((l) => l.plates), realImpressions: sum((l) => l.realImpressions),
     billedImpressions: sum((l) => l.billedImpressions), pressSheets: sum((l) => l.pressSheets),
     fullSheets, reams: r2(fullSheets / REAM),
@@ -134,20 +137,43 @@ export function buildPlan(i: MagInput, main: number, pages = i.pages): MagPlan |
   };
 }
 
-/** All forma sizes that fit the machine, biggest first, plus the chosen one. */
-export function magazinePlans(i: MagInput) {
-  const fits = FORMA_SIZES.filter((s) => pieceFor(i, s));
+export function buildPlan(i: MagInput, main: number, pages = i.pages): MagPlan | null {
+  return buildPlanFromParts(i, splitPages(pages, main));
+}
+
+/** Every way to make `pages` from the given forma sizes (big first), e.g. 24 → 16+8, 8×3, 8×2+4×2, 4×6. */
+export function allSplits(pages: number, sizes: number[]): { size: number; count: number }[][] {
+  const s = [...sizes].sort((a, b) => b - a);
+  const out: { size: number; count: number }[][] = [];
+  const go = (k: number, left: number, acc: { size: number; count: number }[]) => {
+    if (out.length > 20000) return;
+    if (left === 0) { if (acc.length) out.push(acc); return; }
+    if (k >= s.length) return;
+    const f = s[k];
+    for (let c = Math.floor(left / f); c >= 0; c--) go(k + 1, left - c * f, c > 0 ? [...acc, { size: f, count: c }] : acc);
+  };
+  go(0, roundPages(pages), []);
+  return out;
+}
+
+/** All forma splits that fit the machine, cheapest first, plus the chosen one (by key). */
+export function magazinePlans(i: MagInput, chosen?: string) {
+  const cache = new Map<number, PF>();
+  const fits = FORMA_SIZES.filter((s) => { const p = pieceFor(i, s); cache.set(s, p); return !!p; });
   const auto = fits[0] ?? 0;
   const ok = i.pages > 0 && i.copies > 0;
-  const plans = ok ? fits.map((s) => buildPlan(i, s)).filter((p): p is MagPlan => !!p) : [];
-  const max = i.forma && fits.includes(i.forma as (typeof FORMA_SIZES)[number]) ? i.forma : auto;
-  const plan = plans.find((p) => p.size === max) ?? plans[0];
-  return { fits: fits as number[], auto, max, plans, plan };
+  const plans = ok
+    ? allSplits(i.pages, fits as number[]).map((p) => buildPlanFromParts(i, p, cache)).filter((p): p is MagPlan => !!p)
+        .sort((a, b) => a.total - b.total || a.formas - b.formas).slice(0, 12)
+    : [];
+  const byOld = i.forma ? plans.find((p) => p.key === splitPages(i.pages, i.forma!).map((x) => `${x.size}×${x.count}`).join(" + ")) : undefined;
+  const plan = plans.find((p) => p.key === chosen) ?? byOld ?? plans[0];
+  return { fits: fits as number[], auto, max: plan?.size ?? auto, plans, plan };
 }
 
 /** Cheapest plan on another machine size. */
 export function machinePlan(i: MagInput, w: number, h: number) {
   const r = magazinePlans({ ...i, machineW: w, machineH: h, forma: undefined });
-  const plan = [...r.plans].sort((a, b) => a.total - b.total)[0];
-  return { w, h, plan };
+  return { w, h, plan: r.plans[0] };
 }
+
