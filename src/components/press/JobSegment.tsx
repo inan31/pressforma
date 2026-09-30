@@ -4,6 +4,7 @@
 import { RotateCcw, Plus, X } from "lucide-react";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
+import SimpleSegment from "@/components/press/SimpleSegment";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
   num, newId,
@@ -44,7 +45,12 @@ type Props = {
   upd: (patch: Partial<SegmentState>) => void;
 };
 
-export default function JobSegment({ s, r, bn, upd }: Props) {
+export default function JobSegment(p: Props) {
+  if (p.s.kind === "material" || p.s.kind === "cost") return <SimpleSegment {...p} />;
+  return <PrintSegment {...p} />;
+}
+
+function PrintSegment({ s, r, bn, upd }: Props) {
   const w = num(s.prodW);
   const h = num(s.prodH);
   const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions } = r;

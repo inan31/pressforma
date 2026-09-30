@@ -15,7 +15,7 @@ import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
   loadSegments, saveSegments, num,
-  type SegmentState,
+  type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
 
 export default function Job() {
@@ -83,9 +83,9 @@ export default function Job() {
   const upd = (patch: Partial<SegmentState>) =>
     setSegments((ss) => ss.map((s) => (s.id === active.id ? { ...s, ...patch } : s)));
 
-  function addSegment() {
-    const base = segments[segments.length - 1];
-    const s = newSegment("", base);
+  function addSegment(kind: SegmentKind = "print") {
+    const base = [...segments].reverse().find((x) => (x.kind ?? "print") === "print");
+    const s = newSegment("", base, kind);
     setSegments((ss) => [...ss, s]);
     setActiveId(s.id);
   }
@@ -143,7 +143,7 @@ export default function Job() {
   async function buildDoc() {
     const usable = segments
       .map((s, i) => ({ s, r: results[i] }))
-      .filter((x) => x.r.picked && x.r.cost);
+      .filter((x) => x.r.cost && ((x.s.kind ?? "print") !== "print" ? x.r.cost.grandTotal > 0 : !!x.r.picked));
     if (usable.length === 0) {
       toast.error(bn ? "হিসাব করার মতো কিছু নেই" : "Nothing to export yet");
       return null;
@@ -155,14 +155,15 @@ export default function Job() {
       jobName: name,
       copies: num(copies),
       segments: usable.map(({ s, r }) => ({
+        kind: s.kind ?? "print",
         name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
         qty: num(s.qty),
         prodW: num(s.prodW), prodH: num(s.prodH),
         sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
         machineW: num(s.machineW), machineH: num(s.machineH),
-        pieceW: r.picked!.pieceW, pieceH: r.picked!.pieceH, parts: r.picked!.parts,
-        cutsX: r.picked!.cutsX, cutsY: r.picked!.cutsY,
-        upsPerPiece: r.picked!.upsPerPiece, upsPerSheet: r.picked!.upsPerSheet,
+        pieceW: r.picked?.pieceW ?? 0, pieceH: r.picked?.pieceH ?? 0, parts: r.picked?.parts ?? 0,
+        cutsX: r.picked?.cutsX ?? 0, cutsY: r.picked?.cutsY ?? 0,
+        upsPerPiece: r.picked?.upsPerPiece ?? 0, upsPerSheet: r.picked?.upsPerSheet ?? 0,
         cost: r.cost!,
       })),
     });
@@ -278,7 +279,8 @@ export default function Job() {
                 isActive ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
               }`}>
               <button onClick={() => setActiveId(s.id)} className="text-left leading-tight">
-                <span className="font-semibold">{s.name || (bn ? "সেগমেন্ট" : "Segment")}</span>
+                <span className="mr-1 opacity-70">{s.kind === "material" ? "▦" : s.kind === "cost" ? "৳" : "⎙"}</span>
+                <span className="font-semibold">{s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "সেগমেন্ট" : "Segment"))}</span>
                 <span className="ml-1.5 tabular-nums opacity-80">{taka(total)}</span>
               </button>
               {segments.length > 1 && (
@@ -290,10 +292,16 @@ export default function Job() {
             </div>
           );
         })}
-        <button onClick={addSegment}
-          className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
-          <Plus className="h-3.5 w-3.5" /> {bn ? "সেগমেন্ট যোগ" : "Add segment"}
-        </button>
+        {([
+          ["print", bn ? "ছাপার কাজ" : "Print job"],
+          ["material", bn ? "শুধু ম্যাটেরিয়াল" : "Material only"],
+          ["cost", bn ? "শুধু খরচ" : "Cost only"],
+        ] as [SegmentKind, string][]).map(([k, l]) => (
+          <button key={k} onClick={() => addSegment(k)}
+            className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+            <Plus className="h-3.5 w-3.5" /> {l}
+          </button>
+        ))}
         <button onClick={copySegment}
           className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted">
           <Copy className="h-3.5 w-3.5" /> {bn ? "কপি" : "Duplicate"}
