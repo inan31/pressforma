@@ -263,7 +263,7 @@ export default function Magazine() {
   };
   const label = (s: Seg) => s.type === "inner" ? (s.name || "ভিতরের পৃষ্ঠা") : (s.seg.name || ((s.seg.kind ?? "print") === "cost" ? "খরচ" : "কভার"));
 
-  async function pdf() {
+  async function buildDoc() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
