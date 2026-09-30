@@ -140,6 +140,42 @@ export type Database = {
         }
         Relationships: []
       }
+      magazine_plans: {
+        Row: {
+          created_at: string
+          created_by_email: string | null
+          data: Json
+          grand_total: number
+          id: string
+          name: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_email?: string | null
+          data?: Json
+          grand_total?: number
+          id?: string
+          name?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by_email?: string | null
+          data?: Json
+          grand_total?: number
+          id?: string
+          name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       note_folders: {
         Row: {
           created_at: string
