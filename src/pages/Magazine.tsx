@@ -138,7 +138,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   return (
     <div className="space-y-4">
       <section className="rounded-xl border-2 border-border p-4 space-y-3">
-        <h3 className="font-semibold">১. কাগজ, পৃষ্ঠা আর মেশিন</h3>
+        <h3 className="font-semibold">1. কাগজ, পৃষ্ঠা আর মেশিন</h3>
         <div className="flex flex-wrap gap-3">
           {f("sheetW", "ফুল শিট চওড়া")}{f("sheetH", "ফুল শিট লম্বা")}{f("sheetPrice", "শিটের দাম")}
         </div>

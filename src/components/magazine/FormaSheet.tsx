@@ -48,7 +48,7 @@ export default function FormaSheet({ size, block, piece, small }: Props) {
   const half = size / 2;
   return (
     <div className={`flex gap-3 items-start ${small ? "" : "mx-auto max-w-2xl"}`}>
-      <Side title={small ? "সামনে" : `সামনে — পৃষ্ঠা ১–${half}`} block={block} piece={piece} small={small} startNum={1} />
+      <Side title={small ? "সামনে" : `সামনে — পৃষ্ঠা 1–${half}`} block={block} piece={piece} small={small} startNum={1} />
       <Side title={small ? "পিছনে" : `পিছনে — পৃষ্ঠা ${half + 1}–${size}`} block={block} piece={piece} small={small} startNum={half + 1} />
     </div>
   );
