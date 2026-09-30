@@ -90,6 +90,40 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <NumInput value={s.prodH} onChange={(v) => upd({ prodH: v })} />
             </Field>
           </div>
+          <div>
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {bn ? "কয় পাশে ছাপা?" : "Print sides"}
+            </span>
+            <div className="grid grid-cols-2 gap-1">
+              {([["single", bn ? "এক পাশ ছাপা" : "One side"], ["both", bn ? "দুই পাশ ছাপা" : "Both sides"]] as const).map(([k, l]) => {
+                const on = k === "single" ? mode === "single" : mode !== "single";
+                return (
+                  <button key={k} type="button"
+                    onClick={() => upd({ printMode: k === "single" ? "single" : mode === "single" ? "b2b" : mode })}
+                    className={`rounded-md border px-1.5 py-2 text-xs font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
+                    {l}
+                  </button>
+                );
+              })}
+            </div>
+            {mode !== "single" && (
+              <>
+                <div className="mt-1.5 grid grid-cols-2 gap-1">
+                  {(["b2b", "wt"] as PrintMode[]).map((m) => (
+                    <button key={m} type="button" onClick={() => upd({ printMode: m })}
+                      className={`rounded-md border px-1.5 py-1.5 text-[11px] font-semibold ${mode === m ? "border-primary bg-primary/15 text-primary" : "border-border bg-background"}`}>
+                      {modeLabel(m, bn)}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {mode === "b2b"
+                    ? bn ? "সামনে ও পিছনে আলাদা প্লেট। কাগজ মেশিনে ২ বার যাবে।" : "Separate front/back plates. Sheet runs twice."
+                    : bn ? "একই প্লেটে A (সামনে) + B (পিছনে)। কাগজ উল্টে আবার ছাপা — ২ বার যাবে, প্লেট কম।" : "A + B on one plate. Turn and reprint — runs twice, fewer plates."}
+                </p>
+              </>
+            )}
+          </div>
         </section>
 
         <section className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
@@ -162,39 +196,16 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             {bn ? "৪. প্লেট ও ছাপা" : "4. Plate & printing"}
           </h2>
 
-          <div>
-            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
-              {bn ? "ছাপার ধরন" : "Printing method"}
-            </span>
-            <div className="grid grid-cols-3 gap-1">
-              {(["single", "b2b", "wt"] as PrintMode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => upd({ printMode: m })}
-                  className={`rounded-md border px-1.5 py-2 text-[11px] font-semibold leading-tight ${
-                    mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
-                  }`}
-                >
-                  {modeLabel(m, bn)}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              {mode === "single"
-                ? bn ? "শুধু এক পাশে ছাপা।" : "Printed on one side only."
-                : mode === "b2b"
-                  ? bn ? "সামনের ও পিছনের জন্য আলাদা প্লেট সেট।" : "Separate plate set for front and back."
-                  : bn ? "একই প্লেটে সামনে (A) ও পিছন (B) পাশাপাশি — ছাপার পর কাগজ উল্টিয়ে আবার ছাপা।" : "Front (A) and back (B) on one plate — turn the sheet and print again."}
-            </p>
-          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {bn ? `ছাপার ধরন: ${modeLabel(mode, bn)} (উপরে ১ নম্বর অংশে বদলান)` : `Method: ${modeLabel(mode, bn)} (change in section 1)`}
+          </p>
 
           <div className="grid grid-cols-2 gap-2">
-            <Field label={bn ? "সামনে রং" : "Front colors"}>
+            <Field label={bn ? "সামনের পাশে কয় রং" : "Front side colors"} hint={bn ? "রং যত, প্লেট তত" : "1 color = 1 plate"}>
               <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v })} />
             </Field>
             {mode !== "single" && (
-              <Field label={bn ? "পিছনে রং" : "Back colors"} hint={bn ? "খালি = সামনের সমান" : "Blank = same as front"}>
+              <Field label={bn ? "পিছনের পাশে কয় রং" : "Back side colors"} hint={bn ? "খালি = সামনের সমান" : "Blank = same as front"}>
                 <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v })} />
               </Field>
             )}
@@ -223,14 +234,16 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
           {compare && (
             <div className="rounded-md border border-border overflow-hidden text-[11px] tabular-nums">
-              <div className="grid grid-cols-4 bg-muted px-2 py-1 font-semibold">
+              <div className="grid grid-cols-5 bg-muted px-2 py-1 font-semibold">
                 <span></span><span className="text-right">{bn ? "প্লেট" : "Plates"}</span>
+                <span className="text-right">{bn ? "মেশিনে" : "Runs"}</span>
                 <span className="text-right">{bn ? "ছাপার গুণ" : "Multiplier"}</span><span className="text-right">{bn ? "খরচ" : "Cost"}</span>
               </div>
               {([["b2b", compare.b2b], ["wt", compare.wt]] as const).map(([m, x]) => (
-                <div key={m} className={`grid grid-cols-4 px-2 py-1 ${mode === m ? "font-bold" : ""}`}>
+                <div key={m} className={`grid grid-cols-5 px-2 py-1 ${mode === m ? "font-bold" : ""}`}>
                   <span>{modeLabel(m, bn)}</span>
                   <span className="text-right">{x.plates}</span>
+                  <span className="text-right">{cutPieces * 2}</span>
                   <span className="text-right">{x.impressions}</span>
                   <span className="text-right">{taka(cmpCost(x))}</span>
                 </div>
@@ -453,9 +466,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 gripper={num(s.gripper)} margin={num(s.margin)} gap={num(s.gap)}
                 machineW={num(s.machineW)} machineH={num(s.machineH)}
                 upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
-                bn={bn}
+                bn={bn} mode={mode}
               />
-              <SheetPlanModeFix />
               <div className="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-3">
                 {[
                   { l: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", v: `${picked.upsPerPiece}` },
