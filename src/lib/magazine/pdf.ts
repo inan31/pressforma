@@ -11,7 +11,7 @@ const BRAND: [number, number, number] = [107, 36, 247];
 export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: number, y: number, w: number): number {
   const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, tx, ty, o);
   let cy = y;
-  T(`বেছে নেওয়া ফর্মা: ${plan.size} পৃষ্ঠা (সামনে ${plan.size / 2} + পিছনে ${plan.size / 2})`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
+  T(`বেছে নেওয়া ফর্মা ভাগ: ${plan.label}`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
   cy += 20;
   for (const l of plan.lines) {
     const b = l.block;

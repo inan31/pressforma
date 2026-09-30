@@ -32,23 +32,24 @@ const newInner = (base?: Inner): Inner => ({
   extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
-const colors = (v: string) => (v.trim() === "" ? 0 : num(v));
+const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 function innerCalc(s: Inner, copies: number) {
+  const legacy = /^\d+$/.test(s.forma ?? "") ? num(s.forma) : undefined;
   const i: MagInput = {
     pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
     sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
     machineW: num(s.machineW), machineH: num(s.machineH),
     front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
-    minImpr: 1000, forma: num(s.forma) || undefined,
+    minImpr: 1000, forma: legacy,
   };
-  return { i, ...magazinePlans(i) };
+  return { i, ...magazinePlans(i, s.forma) };
 }
 
 export type FormaRow = { key: string; no: number; size: number; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
 
-/** One row per forma. Top colours apply to all; a row's own colours (s.fc) override. */
+/** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
 function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
   if (!plan) return [];
   const rows: FormaRow[] = [];
@@ -59,7 +60,7 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
     const run = Math.max(perForma, 1000);
     for (let k = 0; k < l.count; k++) {
       no++;
-      const key = `${plan.size}-${no}`;
+      const key = `${plan.key}-${no}`;
       const o = fc[key];
       const front = o ? num(o.f) : colors(s.front);
       const back = o ? num(o.b) : colors(s.back);
@@ -129,7 +130,11 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const pages = roundPages(num(s.pages));
   const front = colors(s.front), back = colors(s.back);
   const fin = useMemo(() => innerFinal(s, copies), [s, copies]);
-  const cheapest = plans.length > 1 ? [...plans].sort((a, b) => a.total - b.total)[0].size : 0;
+  const cheapest = plans[0]?.key ?? "";
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? plans : plans.slice(0, 6);
+  const rawPages = num(s.pages);
+  const lower = rawPages % 4 !== 0 && rawPages > 4 ? innerFinal({ ...s, pages: String(Math.floor(rawPages / 4) * 4), forma: "" }, copies) : null;
   const perCopy = [500, 1000, 2000].map((c) => { const x = innerFinal(s, c); return { c, v: c > 0 ? x.total / c : 0 }; });
   const extras = s.extras ?? [];
   const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
@@ -161,7 +166,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /1000")}
+          {f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /1000")}
         </div>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
@@ -177,41 +182,54 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
             <h3 className="font-semibold">2. ফর্মা বেছে নিন</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {plans.map((p) => {
-                const on = p.size === max;
+              {shown.map((p) => {
+                const on = p.key === plan.key;
                 const l = p.lines[0];
+                const more = p.total - (plans[0]?.total ?? p.total);
+                const allOne = p.lines.length === 1;
                 return (
-                  <button key={p.size} onClick={() => upd({ forma: String(p.size) })}
+                  <button key={p.key} onClick={() => upd({ forma: p.key })}
                     className={`flex flex-col justify-start rounded-xl border-2 p-3 text-left space-y-2 transition ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
-                    <div className="flex items-center justify-between">
-                      <b>{p.size} পৃষ্ঠার ফর্মা</b>
+                    <div className="flex items-center justify-between gap-1">
+                      <b className="text-sm">{allOne ? `সব ${l.size} পৃষ্ঠার` : p.label}</b>
                       <span className="flex gap-1">
-                        {p.size === cheapest && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-accent-foreground">সবচেয়ে সস্তা</span>}
+                        {p.key === cheapest && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-accent-foreground">সবচেয়ে সস্তা</span>}
                         {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}
                       </span>
                     </div>
                     <FormaSheet size={l.size} block={l.block} piece={l.piece} small />
                     <div className="text-xs space-y-0.5">
-                      <div>{pages} পৃষ্ঠা = <b>{p.lines.map((x) => `${x.size}×${x.count}`).join(" + ")}</b></div>
+                      <div>{pages} পৃষ্ঠা = <b>{p.label}</b></div>
                       <div>মোট ফর্মা: <b>{p.formas}</b></div>
                       <div>প্লেট: <b>{int(p.plates)}</b> · ছাপ: <b>{int(p.realImpressions)}</b></div>
                       <div>কেনা ফুল শিট: {int(p.fullSheets)}</div>
                       <div className="text-muted-foreground">কাগজ {taka(p.paper)} · প্লেট {taka(p.plateCost)} · ছাপা {taka(p.printCost)}</div>
-                      <div className="text-sm font-bold">{taka(p.total)}</div>
+                      <div className="text-sm font-bold">{taka(p.total)} <span className="text-xs font-normal text-muted-foreground">· প্রতি কপি {taka(copies > 0 ? p.total / copies : 0)}</span></div>
+                      {more > 0 && <div className="text-[11px] text-destructive">সস্তার চেয়ে {taka(more)} বেশি</div>}
                       {(num(s.plateRate) === 0 || num(s.printRate) === 0) && <div className="text-[10px] text-destructive">রেট দিলে পুরো দাম আসবে</div>}
                     </div>
                   </button>
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground">যে ফর্মায় ক্লিক করবেন সেটাই হিসাবে যাবে।</p>
+            {plans.length > 6 && (
+              <button onClick={() => setShowAll(!showAll)} className="rounded-md border border-border px-3 py-1 text-xs hover:bg-muted">
+                {showAll ? "কম দেখুন" : `আরও দেখুন (${plans.length - 6}টা)`}
+              </button>
+            )}
+            <p className="text-xs text-muted-foreground">সস্তা থেকে দামি ক্রমে সাজানো (প্রতি পাশের রং ১ ধরে)। যেটায় ক্লিক করবেন সেটাই হিসাবে যাবে।</p>
+            {lower?.plan && (
+              <p className="rounded-lg bg-accent/15 px-3 py-2 text-xs">
+                {rawPages} পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} পৃষ্ঠা ধরে হিসাব ({pages - rawPages} পৃষ্ঠা খালি)। {lower.plan.formas > 0 && <>{Math.floor(rawPages / 4) * 4} পৃষ্ঠায় করলে ভিতরের মোট <b>{taka(lower.total)}</b>।</>}
+              </p>
+            )}
           </section>
 
           <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <h3 className="font-semibold">3. {plan.size} পৃষ্ঠার ফর্মা — সামনে {plan.size / 2} + পিছনে {plan.size / 2}</h3>
+            <h3 className="font-semibold">3. বাছাই করা ভাগ: {plan.label}</h3>
             {plan.lines.map((l) => (
               <div key={l.size} className="rounded-lg bg-muted/40 p-3 space-y-2">
-                <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count}</p>
+                <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} (সামনে {l.size / 2} + পিছনে {l.size / 2})</p>
                 <FormaSheet size={l.size} block={l.block} piece={l.piece} />
                 <p className="text-xs text-muted-foreground">
                   ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
@@ -219,10 +237,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: এক টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → এক শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
-                <p>• প্লেট: {l.count} ফর্মা × (সামনে {front} + পিছনে {back}) = <b>{l.count * (front + back)}টা</b> (নিচের তালিকায় প্রতিটা ফর্মা আলাদা বদলানো যাবে)</p>
+                <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
             ))}
-            {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat t="মোট ফর্মা" v={int(plan.formas)} />
               <Stat t="মোট প্লেট" v={int(fin.plates)} />
@@ -237,8 +254,13 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               {int(plan.formas)} ফর্মা · {int(fin.plates)} প্লেট · {int(fin.impr)} ছাপ · {(plan.fullSheets / REAM).toFixed(2)} রিম কাগজ
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
-              <p className="font-semibold">প্রতিটা ফর্মা আলাদা — রং বদলালে মোট নিজে বদলাবে</p>
-              <p className="text-xs text-muted-foreground">উপরের রং সব ফর্মায় বসেছে। কোনো ফর্মা ৩ বা ৪ রং হলে শুধু সেই লাইনে লিখুন।</p>
+              <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
+              <div className="flex flex-wrap items-end gap-2 rounded-md bg-muted/50 p-2">
+                <span className="text-xs font-semibold pb-2">সব ফর্মায় একসাথে:</span>
+                <F label="সামনে রং" v={s.front} on={(v) => upd({ front: v, fc: {} })} w="w-16" />
+                <F label="পিছনে রং" v={s.back} on={(v) => upd({ back: v, fc: {} })} w="w-16" />
+                <span className="text-[11px] text-muted-foreground pb-2">খালি থাকলে ১ + ১ ধরা হয়। কোনো ফর্মা ৩ বা ৪ রং হলে শুধু সেই লাইনে লিখুন।</span>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
