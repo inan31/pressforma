@@ -10,7 +10,8 @@ import FormaSheet from "@/components/magazine/FormaSheet";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { magazinePlans, machinePlan, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { magazinePlans, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 
@@ -19,7 +20,7 @@ const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machin
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
 type Extra = { id: string; name: string; amount: string };
-type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[]; fc?: Record<string, { f: string; b: string }> } & Record<IK, string>;
+type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
@@ -103,7 +104,7 @@ export function innerFinal(s: Inner, copies: number) {
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
   const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
-  return { plan, rows, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
+  return { plan, m, rows, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
 }
 
 function innerCost(s: Inner, copies: number): CostResult {
@@ -467,11 +468,11 @@ export default function Magazine() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
-        const { plan } = innerCalc(s, copies);
+        const { plan, i: mi } = innerCalc(s, copies);
         const piece = plan?.lines[0]?.piece;
         return {
           name: label(s), qty: copies, prodW: num(s.pageW), prodH: num(s.pageH), sheetW: num(s.sheetW), sheetH: num(s.sheetH),
-          sheetPrice: num(s.sheetPrice), machineW: num(s.machineW), machineH: num(s.machineH),
+          sheetPrice: num(s.sheetPrice), machineW: mi.machineW, machineH: mi.machineH,
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
           upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
           draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w) : undefined,
