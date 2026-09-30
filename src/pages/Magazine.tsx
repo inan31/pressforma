@@ -1,7 +1,7 @@
 // Magazine / book — segment based like Job.
 // Inner pages use shop forma rules (pages joined, front + back); cover & binding reuse Job segments.
 import { useEffect, useMemo, useState } from "react";
-import { Plus, X, Copy, Download, Save, FolderOpen, Trash2 } from "lucide-react";
+import { Plus, X, Copy, Download, Save, FolderOpen, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import JobSegment from "@/components/press/JobSegment";
@@ -263,7 +263,7 @@ export default function Magazine() {
   };
   const label = (s: Seg) => s.type === "inner" ? (s.name || "ভিতরের পৃষ্ঠা") : (s.seg.name || ((s.seg.kind ?? "print") === "cost" ? "খরচ" : "কভার"));
 
-  async function pdf() {
+  async function buildDoc() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
@@ -286,9 +286,21 @@ export default function Magazine() {
         upsPerPiece: p?.upsPerPiece ?? 0, upsPerSheet: p?.upsPerSheet ?? 0, cost, kind: (g.kind ?? "print") as SegmentKind,
       };
     }).filter((x) => x.cost);
+    return buildJobPDF({ bn: true, jobName: st.name || "ম্যাগাজিন / বই", copies, segments: segs });
+  }
+
+  async function pdf() {
     try {
-      const doc = await buildJobPDF({ bn: true, jobName: st.name || "ম্যাগাজিন / বই", copies, segments: segs });
+      const doc = await buildDoc();
       doc.save(`${(st.name || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`);
+    } catch { toast.error("PDF বানানো গেল না"); }
+  }
+
+  async function pdfPreview() {
+    try {
+      const doc = await buildDoc();
+      const w = window.open(String(doc.output("bloburl")), "_blank");
+      if (!w) { doc.save(`${(st.name || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`); toast.info("নতুন ট্যাব খুলেনি, তাই PDF নেমে গেছে"); }
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
@@ -349,6 +361,9 @@ export default function Magazine() {
           </button>
           <button onClick={openList} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <FolderOpen className="h-4 w-4" /> সেভ করা হিসাব
+          </button>
+          <button onClick={pdfPreview} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Eye className="h-4 w-4" /> PDF দেখুন
           </button>
           <button onClick={pdf} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" /> PDF ডাউনলোড
