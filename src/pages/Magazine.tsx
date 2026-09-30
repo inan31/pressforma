@@ -32,23 +32,24 @@ const newInner = (base?: Inner): Inner => ({
   extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
-const colors = (v: string) => (v.trim() === "" ? 0 : num(v));
+const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 function innerCalc(s: Inner, copies: number) {
+  const legacy = /^\d+$/.test(s.forma ?? "") ? num(s.forma) : undefined;
   const i: MagInput = {
     pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
     sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
     machineW: num(s.machineW), machineH: num(s.machineH),
     front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
-    minImpr: 1000, forma: num(s.forma) || undefined,
+    minImpr: 1000, forma: legacy,
   };
-  return { i, ...magazinePlans(i) };
+  return { i, ...magazinePlans(i, s.forma) };
 }
 
 export type FormaRow = { key: string; no: number; size: number; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
 
-/** One row per forma. Top colours apply to all; a row's own colours (s.fc) override. */
+/** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
 function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
   if (!plan) return [];
   const rows: FormaRow[] = [];
@@ -59,7 +60,7 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
     const run = Math.max(perForma, 1000);
     for (let k = 0; k < l.count; k++) {
       no++;
-      const key = `${plan.size}-${no}`;
+      const key = `${plan.key}-${no}`;
       const o = fc[key];
       const front = o ? num(o.f) : colors(s.front);
       const back = o ? num(o.b) : colors(s.back);
