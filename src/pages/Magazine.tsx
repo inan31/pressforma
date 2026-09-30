@@ -10,7 +10,8 @@ import FormaSheet from "@/components/magazine/FormaSheet";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { magazinePlans, machinePlan, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { magazinePlans, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 
@@ -19,7 +20,7 @@ const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machin
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
 type Extra = { id: string; name: string; amount: string };
-type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[]; fc?: Record<string, { f: string; b: string }> } & Record<IK, string>;
+type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
@@ -35,22 +36,37 @@ const newInner = (base?: Inner): Inner => ({
 const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
+let MS: Machine[] = typeof window !== "undefined" ? loadMachines() : BUILTIN;
+
 function innerCalc(s: Inner, copies: number) {
   const legacy = /^\d+$/.test(s.forma ?? "") ? num(s.forma) : undefined;
-  const i: MagInput = {
-    pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
-    sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
-    machineW: num(s.machineW), machineH: num(s.machineH),
-    front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
-    minImpr: 1000, forma: legacy,
+  const manual = num(s.machineW) > 0 && num(s.machineH) > 0;
+  const mk = (m?: Machine) => {
+    const i: MagInput = {
+      pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
+      sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
+      machineW: m ? m.w : num(s.machineW), machineH: m ? m.h : num(s.machineH),
+      front: colors(s.front), back: colors(s.back),
+      plateRate: m && num(m.plateRate) > 0 ? num(m.plateRate) : num(s.plateRate),
+      printRate: m && num(m.printRate) > 0 ? num(m.printRate) : num(s.printRate),
+      minImpr: 1000, forma: legacy,
+    };
+    return { i, m, ...magazinePlans(i, s.forma) };
   };
-  return { i, ...magazinePlans(i, s.forma) };
+  type R = ReturnType<typeof mk>;
+  if (manual) return { ...mk(), options: [] as R[], none: [] as Machine[], manual };
+  const on = MS.filter((m) => m.enabled && m.w > 0 && m.h > 0);
+  const all = on.map(mk);
+  const options = all.filter((o) => o.plan).sort((a, b) => a.plan!.total - b.plan!.total);
+  const none = all.filter((o) => o.fits.length === 0).map((o) => o.m!);
+  const pick = options.find((o) => o.m!.id === s.mach) ?? options[0] ?? all.find((o) => o.fits.length) ?? all[0] ?? mk();
+  return { ...pick, options, none, manual };
 }
 
 export type FormaRow = { key: string; no: number; size: number; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
 
 /** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
-function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
+function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"], i: MagInput): FormaRow[] {
   if (!plan) return [];
   const rows: FormaRow[] = [];
   let no = 0;
@@ -67,7 +83,7 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
       const plates = front + back;
       rows.push({
         key, no, size: l.size, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
-        plateCost: plates * num(s.plateRate), printCost: num(s.printRate) * plates * Math.ceil(run / 1000),
+        plateCost: plates * i.plateRate, printCost: i.printRate * plates * Math.ceil(run / 1000),
       });
     }
   });
@@ -76,8 +92,8 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
 
 /** Final numbers for the inner part: per-forma rows, impression override and extra cost lines. */
 export function innerFinal(s: Inner, copies: number) {
-  const { plan } = innerCalc(s, copies);
-  const rows = formaRows(s, plan);
+  const { plan, i, m } = innerCalc(s, copies);
+  const rows = formaRows(s, plan, i);
   const plates = rows.reduce((a, r) => a + r.plates, 0);
   const realImpr = rows.reduce((a, r) => a + r.impr, 0);
   const impr = s.imprOv?.trim() ? num(s.imprOv) : realImpr;
@@ -88,7 +104,7 @@ export function innerFinal(s: Inner, copies: number) {
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
   const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
-  return { plan, rows, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
+  return { plan, m, rows, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
 }
 
 function innerCost(s: Inner, copies: number): CostResult {
@@ -117,19 +133,17 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
   );
 }
 
-const MACHINES: [string, number, number][] = [["GTO 13×19", 13, 19], ["ডিমাই 18×23", 18, 23], ["ডাবল ডিমাই 23×36", 23, 36]];
-
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
-  const calc = useMemo(() => innerCalc(s, copies), [s, copies]);
-  const { i, fits, max, plans, plan } = calc;
-  const compare = useMemo(() => MACHINES
-    .filter(([, w, h]) => !(w === num(s.machineW) && h === num(s.machineH)))
-    .map(([label, w, h]) => ({ label, ...machinePlan(i, w, h) }))
-    .filter((m) => m.plan), [i, s.machineW, s.machineH]);
+  const [ms, setMsState] = useState<Machine[]>(() => MS);
+  const setMs = (n: Machine[]) => { MS = n; saveMachines(n); setMsState(n); };
+  const setM = (id: string, p: Partial<Machine>) => setMs(ms.map((m) => (m.id === id ? { ...m, ...p } : m)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const calc = useMemo(() => innerCalc(s, copies), [s, copies, ms]);
+  const { fits, plans, plan, options, none, manual } = calc;
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
-  const front = colors(s.front), back = colors(s.back);
-  const fin = useMemo(() => innerFinal(s, copies), [s, copies]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fin = useMemo(() => innerFinal(s, copies), [s, copies, ms]);
   const cheapest = plans[0]?.key ?? "";
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? plans : plans.slice(0, 6);
@@ -138,7 +152,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const perCopy = [500, 1000, 2000].map((c) => { const x = innerFinal(s, c); return { c, v: c > 0 ? x.total / c : 0 }; });
   const extras = s.extras ?? [];
   const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
-  const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.machineW) > 0 && num(s.machineH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
+  const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   const main = plan?.lines[0];
   return (
     <div className="space-y-4">
@@ -156,29 +170,88 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          {f("machineW", "মেশিন চওড়া")}{f("machineH", "মেশিন লম্বা")}
-          <div className="flex flex-wrap gap-1.5 pb-1">
-            {MACHINES.map(([n, w, h]) => (
-              <button key={n} onClick={() => upd({ machineW: String(w), machineH: String(h) })}
-                className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">{n}</button>
-            ))}
-          </div>
-        </div>
         <div className="flex flex-wrap gap-3">
           {f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /1000")}
+        </div>
+        <div className="rounded-lg bg-muted/40 p-3 space-y-2">
+          <div className="flex flex-wrap items-end gap-3">
+            {f("machineW", "মেশিন চওড়া")}{f("machineH", "মেশিন লম্বা")}
+            {manual && <button onClick={() => upd({ machineW: "", machineH: "" })} className="mb-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">খালি করুন (অটো)</button>}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {manual ? "শুধু এই মেশিনের হিসাব দেখাচ্ছে।" : "মেশিনের ঘর খালি = সফটওয়্যার নিজে সব মেশিনে হিসাব করে সস্তাটা বাছবে। শুধু একটা মেশিন থাকলে মাপ লিখুন।"}
+          </p>
+          <details>
+            <summary className="cursor-pointer text-xs font-semibold">আমার মেশিন আর রেট</summary>
+            <div className="mt-2 space-y-1.5">
+              {ms.map((m) => (
+                <div key={m.id} className="flex flex-wrap items-center gap-2 text-xs">
+                  <label className="flex items-center gap-1 w-44">
+                    <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
+                    {m.builtin ? <b>{m.name} {m.w}×{m.h}</b> : (
+                      <span className="flex gap-1">
+                        <Input value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} className="h-7 w-20 text-xs" />
+                        <Input inputMode="decimal" value={String(m.w || "")} onChange={(e) => setM(m.id, { w: num(e.target.value) })} className="h-7 w-10 text-xs" />
+                        <Input inputMode="decimal" value={String(m.h || "")} onChange={(e) => setM(m.id, { h: num(e.target.value) })} className="h-7 w-10 text-xs" />
+                      </span>
+                    )}
+                  </label>
+                  <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className="h-7 w-20 text-xs" />
+                  <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className="h-7 w-20 text-xs" />
+                  {!m.builtin && <button onClick={() => setMs(ms.filter((x) => x.id !== m.id))} className="rounded border border-border px-1.5"><X className="h-3 w-3" /></button>}
+                </div>
+              ))}
+              <button onClick={() => setMs([...ms, { id: newId(), name: "নতুন", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
+                className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="inline h-3 w-3" /> মেশিন যোগ</button>
+              <p className="text-[11px] text-muted-foreground">টিক তুলে দিলে সেই মেশিন হিসাবে আসবে না। মেশিনের রেট খালি থাকলে উপরের প্লেট/ছাপা রেট ধরা হবে।</p>
+            </div>
+          </details>
         </div>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
 
       {!hasSize ? (
-        <p className="text-sm text-muted-foreground">ফুল শিট, পৃষ্ঠার মাপ আর মেশিনের মাপ দিলেই নিচে ফর্মা আসবে।</p>
+        <p className="text-sm text-muted-foreground">ফুল শিট আর পৃষ্ঠার মাপ দিলেই নিচে মেশিন আর ফর্মা আসবে।</p>
       ) : fits.length === 0 ? (
-        <p className="text-sm text-destructive">এই মাপের পৃষ্ঠা দিয়ে ৪ পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।</p>
+        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে ৪ পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠা ধরছে না। মাপগুলো দেখুন।"}</p>
       ) : !plan || !main ? (
         <p className="text-sm text-muted-foreground">মোট পৃষ্ঠা আর কপি দিলেই ফর্মার হিসাব আসবে।</p>
       ) : (
         <>
+          {!manual && (
+            <section className="rounded-xl border-2 border-border p-4 space-y-3">
+              <h3 className="font-semibold">মেশিন বেছে নিন (সফটওয়্যারের পরামর্শ)</h3>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {options.map((o) => {
+                  const p = o.plan!; const on = o.m?.id === calc.m?.id;
+                  const more = p.total - (options[0]?.plan?.total ?? p.total);
+                  return (
+                    <button key={o.m!.id} onClick={() => upd({ mach: o.m!.id, forma: "" })}
+                      className={`rounded-xl border-2 p-3 text-left text-xs space-y-0.5 ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
+                      <div className="flex items-center justify-between gap-1">
+                        <b className="text-sm">{o.m!.name} {o.m!.w}×{o.m!.h}</b>
+                        <span className="flex gap-1">
+                          {o === options[0] && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-accent-foreground">সবচেয়ে সস্তা</span>}
+                          {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}
+                        </span>
+                      </div>
+                      <div>সেরা ভাগ: <b>{p.label}</b></div>
+                      <div>প্লেট {int(p.plates)} · ছাপ {int(p.realImpressions)}</div>
+                      <div className="text-muted-foreground">কাগজ {taka(p.paper)} · প্লেট {taka(p.plateCost)} · ছাপা {taka(p.printCost)}</div>
+                      <div className="text-sm font-bold">{taka(p.total)} <span className="text-xs font-normal text-muted-foreground">· প্রতি কপি {taka(copies > 0 ? p.total / copies : 0)}</span></div>
+                      {more > 0 && <div className="text-[11px] text-destructive">{taka(more)} বেশি</div>}
+                    </button>
+                  );
+                })}
+                {none.map((m) => (
+                  <div key={m.id} className="rounded-xl border-2 border-dashed border-border p-3 text-xs text-muted-foreground">
+                    <b>{m.name} {m.w}×{m.h}</b><div>এই মাপের পৃষ্ঠা এই মেশিনে হয় না</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">দাম প্রতি পাশে ১ রং ধরে। মেশিনে চাপলে নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে।</p>
+            </section>
+          )}
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
             <h3 className="font-semibold">2. ফর্মা বেছে নিন</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -226,7 +299,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </section>
 
           <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <h3 className="font-semibold">3. বাছাই করা ভাগ: {plan.label}</h3>
+            <h3 className="font-semibold">3. বাছাই করা ভাগ: {plan.label}{calc.m ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}</h3>
             {plan.lines.map((l) => (
               <div key={l.size} className="rounded-lg bg-muted/40 p-3 space-y-2">
                 <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} (সামনে {l.size / 2} + পিছনে {l.size / 2})</p>
@@ -316,22 +389,6 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 {perCopy.map((x) => <div key={x.c} className="rounded bg-muted/50 p-2 text-center"><div className="text-xs">{int(x.c)} কপি</div><b>{taka(x.v)}</b></div>)}
               </div>
             </div>
-            {compare.length > 0 && (
-              <details className="rounded-lg border border-border p-3">
-                <summary className="cursor-pointer text-sm font-semibold">আরো দেখুন — অন্য মেশিনে হিসাব</summary>
-                <div className="mt-2 space-y-2 text-sm">
-                  {compare.map((m) => (
-                    <div key={m.label} className="flex flex-wrap justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0">
-                      <span className="font-semibold">{m.label}</span>
-                      <span className="text-right">
-                        {m.plan!.label} ফর্মা · প্লেট {int(m.plan!.plates)} · কেনা শিট {int(m.plan!.fullSheets)} · <b>{taka(m.plan!.total)}</b>
-                      </span>
-                    </div>
-                  ))}
-                  <p className="text-xs text-muted-foreground">এই মেশিনে কাজ করাতে চাইলে উপরে মেশিনের বাটনে চাপুন।</p>
-                </div>
-              </details>
-            )}
           </section>
         </>
       )}
@@ -411,11 +468,11 @@ export default function Magazine() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
-        const { plan } = innerCalc(s, copies);
+        const { plan, i: mi } = innerCalc(s, copies);
         const piece = plan?.lines[0]?.piece;
         return {
           name: label(s), qty: copies, prodW: num(s.pageW), prodH: num(s.pageH), sheetW: num(s.sheetW), sheetH: num(s.sheetH),
-          sheetPrice: num(s.sheetPrice), machineW: num(s.machineW), machineH: num(s.machineH),
+          sheetPrice: num(s.sheetPrice), machineW: mi.machineW, machineH: mi.machineH,
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
           upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
           draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w) : undefined,

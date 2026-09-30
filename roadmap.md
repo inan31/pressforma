@@ -6,3 +6,6 @@
 - [x] Add method and press-pass details to the PDF
 - [x] Verify example calculations and browser output- [x] Work & turn: never pick a piece that can't hold A + B (was showing 0 pcs)
 - [x] Colors asked right under print sides; plate count shown on each method button
+- [x] Magazine phase 1: auto machine comparison (GTO/Demai/Double Demai), per-machine rates
+- [ ] Magazine phase 2: mixed machines in one book (e.g. 32 on big, 4 on GTO) — waits for user check of phase 1
+- [ ] Magazine phase 3: copy hints, machine in PDF per forma, legacy saves
