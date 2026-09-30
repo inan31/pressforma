@@ -4,6 +4,7 @@
 import { RotateCcw, Plus, X } from "lucide-react";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
+import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
   num, newId,
   type SegmentState, type SegmentResult, type ChargeRow,
@@ -22,9 +23,10 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 const inputCls =
   "w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary";
 
-function NumInput({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+function NumInput({ value, onChange, className, placeholder }: { value: string; onChange: (v: string) => void; className?: string; placeholder?: string }) {
   return (
     <input
+      placeholder={placeholder}
       type="text"
       inputMode="decimal"
       className={className ?? inputCls}
@@ -45,7 +47,11 @@ type Props = {
 export default function JobSegment({ s, r, bn, upd }: Props) {
   const w = num(s.prodW);
   const h = num(s.prodH);
-  const { ranked, picked, resolved, cutPieces, totalSheets, cost } = r;
+  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions } = r;
+  const mode: PrintMode = s.printMode ?? "single";
+  const autoPlate = s.plateCount.trim() === "" && !!sides;
+  const autoImp = s.impressions.trim() === "" && !!sides;
+  const cmpCost = (x: { plates: number; impressions: number }) => x.plates * num(s.plateRate) + x.impressions * num(s.printRate);
 
   const bestFull = ranked.length ? ranked[0].full : 0;
   const bestPaper = ranked.length ? ranked[0].paper : 0;
@@ -152,15 +158,97 @@ export default function JobSegment({ s, r, bn, upd }: Props) {
 
           <div>
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {bn ? "ছাপার ধরন" : "Printing method"}
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {(["single", "b2b", "wt"] as PrintMode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => upd({ printMode: m })}
+                  className={`rounded-md border px-1.5 py-2 text-[11px] font-semibold leading-tight ${
+                    mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+                  }`}
+                >
+                  {modeLabel(m, bn)}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              {mode === "single"
+                ? bn ? "শুধু এক পাশে ছাপা।" : "Printed on one side only."
+                : mode === "b2b"
+                  ? bn ? "সামনের ও পিছনের জন্য আলাদা প্লেট সেট।" : "Separate plate set for front and back."
+                  : bn ? "একই প্লেটে সামনে (A) ও পিছন (B) পাশাপাশি — ছাপার পর কাগজ উল্টিয়ে আবার ছাপা।" : "Front (A) and back (B) on one plate — turn the sheet and print again."}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={bn ? "সামনে রং" : "Front colors"}>
+              <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v })} />
+            </Field>
+            {mode !== "single" && (
+              <Field label={bn ? "পিছনে রং" : "Back colors"} hint={bn ? "খালি = সামনের সমান" : "Blank = same as front"}>
+                <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v })} />
+              </Field>
+            )}
+          </div>
+
+          {sides && (
+            <div className="rounded-md border border-border bg-background p-2.5 text-[11px] space-y-0.5 tabular-nums">
+              <div>{bn ? "প্লেট লাগবে" : "Plates needed"}: <b>{sides.plates}</b></div>
+              <div>
+                {bn ? "ছাপার গুণ" : "Print multiplier"}: <b>{sides.plateRuns}</b>
+                {sides.blocks > 1 && <> × {sides.blocks} ({bn ? "প্রতি ১০০০ শিট" : "per 1000 sheets"})</>} = <b>{sides.impressions}</b>
+              </div>
+              {mode !== "single" && (
+                <div>{bn ? "মেশিনে মোট চালানো" : "Total press passes"}: {cutPieces} × 2 = <b>{sides.passes}</b></div>
+              )}
+              {mode === "wt" && picked && (
+                <div>{bn ? "প্রতি টুকরায়" : "Per piece"}: {picked.upsPerPiece / 2 >= 1 ? `${Math.floor(picked.upsPerPiece / 2)} A + ${Math.floor(picked.upsPerPiece / 2)} B` : "—"}</div>
+              )}
+              {sides.oddUps && (
+                <div className="text-destructive font-semibold">
+                  {bn ? `ঘর বেজোড় (${picked?.upsPerPiece}) — A আর B সমান ভাগ হবে না, ১টা ঘর খালি থাকবে।` : `Odd cell count (${picked?.upsPerPiece}) — one cell stays empty.`}
+                </div>
+              )}
+            </div>
+          )}
+
+          {compare && (
+            <div className="rounded-md border border-border overflow-hidden text-[11px] tabular-nums">
+              <div className="grid grid-cols-4 bg-muted px-2 py-1 font-semibold">
+                <span></span><span className="text-right">{bn ? "প্লেট" : "Plates"}</span>
+                <span className="text-right">{bn ? "ছাপার গুণ" : "Multiplier"}</span><span className="text-right">{bn ? "খরচ" : "Cost"}</span>
+              </div>
+              {([["b2b", compare.b2b], ["wt", compare.wt]] as const).map(([m, x]) => (
+                <div key={m} className={`grid grid-cols-4 px-2 py-1 ${mode === m ? "font-bold" : ""}`}>
+                  <span>{modeLabel(m, bn)}</span>
+                  <span className="text-right">{x.plates}</span>
+                  <span className="text-right">{x.impressions}</span>
+                  <span className="text-right">{taka(cmpCost(x))}</span>
+                </div>
+              ))}
+              {cmpCost(compare.b2b) !== cmpCost(compare.wt) && (
+                <div className="px-2 py-1 border-t border-border text-primary font-semibold">
+                  {bn ? "ওয়ার্ক অ্যান্ড টার্নে বাঁচে" : "Work & turn saves"}: {taka(cmpCost(compare.b2b) - cmpCost(compare.wt))}
+                  {" "}({bn ? `${compare.b2b.plates - compare.wt.plates}টা প্লেট কম` : `${compare.b2b.plates - compare.wt.plates} fewer plates`})
+                </div>
+              )}
+            </div>
+          )}
+
+          <div>
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">
               {bn ? "প্লেট রেট × সংখ্যা" : "Plate rate × count"}
             </span>
             <div className="flex items-center gap-1.5">
               <NumInput value={s.plateRate} onChange={(v) => upd({ plateRate: v })} />
               <span className="text-muted-foreground">×</span>
-              <NumInput value={s.plateCount} onChange={(v) => upd({ plateCount: v })} />
+              <NumInput value={s.plateCount} placeholder={autoPlate ? String(effPlateCount) : undefined} onChange={(v) => upd({ plateCount: v })} />
               <span className="text-muted-foreground">=</span>
               <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
-                {taka(num(s.plateRate) * num(s.plateCount))}
+                {taka(num(s.plateRate) * effPlateCount)}
               </span>
             </div>
           </div>
@@ -172,10 +260,10 @@ export default function JobSegment({ s, r, bn, upd }: Props) {
             <div className="flex items-center gap-1.5">
               <NumInput value={s.printRate} onChange={(v) => upd({ printRate: v })} />
               <span className="text-muted-foreground">×</span>
-              <NumInput value={s.impressions} onChange={(v) => upd({ impressions: v })} />
+              <NumInput value={s.impressions} placeholder={autoImp ? String(effImpressions) : undefined} onChange={(v) => upd({ impressions: v })} />
               <span className="text-muted-foreground">=</span>
               <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
-                {taka(num(s.printRate) * num(s.impressions))}
+                {taka(num(s.printRate) * effImpressions)}
               </span>
             </div>
           </div>
