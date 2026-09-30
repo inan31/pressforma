@@ -19,7 +19,7 @@ const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machin
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
 type Extra = { id: string; name: string; amount: string };
-type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[] } & Record<IK, string>;
+type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[]; fc?: Record<string, { f: string; b: string }> } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
@@ -32,7 +32,7 @@ const newInner = (base?: Inner): Inner => ({
   extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
-const colors = (v: string) => (v.trim() === "" ? 4 : num(v));
+const colors = (v: string) => (v.trim() === "" ? 0 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 function innerCalc(s: Inner, copies: number) {
@@ -46,18 +46,48 @@ function innerCalc(s: Inner, copies: number) {
   return { i, ...magazinePlans(i) };
 }
 
-/** Final numbers for the inner part: overrides (plates / impressions typed by user) and extra cost lines. */
+export type FormaRow = { key: string; no: number; size: number; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
+
+/** One row per forma. Top colours apply to all; a row's own colours (s.fc) override. */
+function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
+  if (!plan) return [];
+  const rows: FormaRow[] = [];
+  let no = 0;
+  const fc = s.fc ?? {};
+  plan.lines.forEach((l) => {
+    const perForma = l.count > 0 ? l.pressSheets / l.count : 0;
+    const run = Math.max(perForma, 1000);
+    for (let k = 0; k < l.count; k++) {
+      no++;
+      const key = `${plan.size}-${no}`;
+      const o = fc[key];
+      const front = o ? num(o.f) : colors(s.front);
+      const back = o ? num(o.b) : colors(s.back);
+      const plates = front + back;
+      rows.push({
+        key, no, size: l.size, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
+        plateCost: plates * num(s.plateRate), printCost: num(s.printRate) * plates * Math.ceil(run / 1000),
+      });
+    }
+  });
+  return rows;
+}
+
+/** Final numbers for the inner part: per-forma rows, impression override and extra cost lines. */
 export function innerFinal(s: Inner, copies: number) {
   const { plan } = innerCalc(s, copies);
-  const plates = s.platesOv?.trim() ? num(s.platesOv) : plan?.plates ?? 0;
-  const impr = s.imprOv?.trim() ? num(s.imprOv) : plan?.realImpressions ?? 0;
-  const plateCost = plates * num(s.plateRate);
-  const printCost = plan && plan.realImpressions > 0 ? (plan.printCost * impr) / plan.realImpressions : 0;
+  const rows = formaRows(s, plan);
+  const plates = rows.reduce((a, r) => a + r.plates, 0);
+  const realImpr = rows.reduce((a, r) => a + r.impr, 0);
+  const impr = s.imprOv?.trim() ? num(s.imprOv) : realImpr;
+  const plateCost = rows.reduce((a, r) => a + r.plateCost, 0);
+  const baseCost = rows.reduce((a, r) => a + r.printCost, 0);
+  const printCost = realImpr > 0 ? (baseCost * impr) / realImpr : 0;
   const extras = (s.extras ?? []).filter((e) => num(e.amount) > 0);
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
   const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
-  return { plan, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
+  return { plan, rows, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
 }
 
 function innerCost(s: Inner, copies: number): CostResult {
