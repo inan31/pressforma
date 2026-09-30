@@ -334,7 +334,7 @@ export default function Job() {
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-2 pr-2 font-semibold">{r.name || (bn ? "সেগমেন্ট" : "Segment")}</td>
+                  <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : k === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "সেগমেন্ট" : "Segment"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
