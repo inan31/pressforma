@@ -10,6 +10,7 @@ import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
+import Gang from "@/pages/Gang";
 import Quotes from "@/pages/Quotes";
 import Notes from "@/pages/Notes";
 import Quotation from "@/pages/Quotation";
@@ -55,6 +56,7 @@ const App = () => (
                 <Route path="/cutting" element={<PaperCutting />} />
                 <Route path="/quotation" element={<Quotation />} />
                 <Route path="/job" element={<Job />} />
+                <Route path="/gang" element={<Gang />} />
                 <Route path="/quotes" element={<Quotes />} />
                 <Route path="/notes" element={<Notes />} />
                 <Route path="/notes/:folderId" element={<Notes />} />

@@ -1,0 +1,1 @@
+- Gang layout lives in its own /gang page (src/pages/Gang.tsx, src/lib/gang/*), separate from the Job calculator, with its own guillotine packer — so changes never break Job.

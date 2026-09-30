@@ -1,0 +1,252 @@
+// Gang layout — many jobs on one press sheet. Pure calculation, no UI.
+// Packing is guillotine-style so every layout can be cut on a real cutter.
+import { A_SERIES } from "@/lib/cutting/aseries";
+
+export type GangItem = {
+  id: string;
+  name: string;
+  size: string;      // "A4" or blank when w/h typed
+  w: string;
+  h: string;
+  need: string;
+  ups: string;       // blank → auto
+  rotate: boolean;
+};
+
+export type CostLine = { id: string; label: string; amount: string };
+
+export type GangState = {
+  name: string;
+  customer: string;
+  sheetW: string;
+  sheetH: string;
+  gripper: string;
+  margin: string;
+  gap: string;
+  runs: string;        // blank → auto
+  parts: string;       // print sheets per purchased full sheet
+  paperPrice: string;  // per full sheet
+  spare: string;       // extra full sheets
+  plates: string;
+  plateRate: string;
+  printRate: string;
+  printCount: string;
+  lines: CostLine[];
+  items: GangItem[];
+  alt: number;
+};
+
+export const newId = () => Math.random().toString(36).slice(2, 9);
+export const num = (s: string | undefined) => {
+  const v = parseFloat(s ?? "");
+  return Number.isFinite(v) ? v : 0;
+};
+
+export function newItem(): GangItem {
+  return { id: newId(), name: "", size: "", w: "", h: "", need: "", ups: "", rotate: true };
+}
+
+export function emptyGang(): GangState {
+  return {
+    name: "", customer: "", sheetW: "", sheetH: "", gripper: "", margin: "", gap: "",
+    runs: "", parts: "1", paperPrice: "", spare: "", plates: "", plateRate: "", printRate: "", printCount: "",
+    lines: [], items: [newItem()], alt: 0,
+  };
+}
+
+/** Resolve an item's size in inches (A-series name wins when typed). */
+export function itemSize(it: GangItem): { w: number; h: number } {
+  const key = it.size.trim().toUpperCase();
+  const a = A_SERIES.find((e) => e.name === key);
+  if (a) return { w: a.w, h: a.h };
+  return { w: num(it.w), h: num(it.h) };
+}
+
+export type Rect = { x: number; y: number; w: number; h: number };
+export type Placed = Rect & { itemId: string; rotated: boolean };
+
+export type ItemRow = {
+  item: GangItem;
+  w: number;
+  h: number;
+  need: number;
+  ups: number;
+  autoUps: boolean;
+  get: number;
+  extra: number;
+  placed: number;
+};
+
+export type Layout = {
+  placed: Placed[];
+  free: Rect[];
+  usedArea: number;
+  areaW: number;
+  areaH: number;
+  util: number;       // % of print area used
+  missing: number;    // pieces that did not fit
+};
+
+export type GangResult = {
+  rows: ItemRow[];
+  runs: number;
+  area: Rect;          // printable area on the sheet
+  layouts: Layout[];
+  layout: Layout | null;
+  fullSheets: number;
+  cost: {
+    paper: number; plate: number; printing: number; others: number; total: number;
+    shares: { itemId: string; name: string; pct: number; amount: number; perPiece: number }[];
+  };
+};
+
+// ── Guillotine packer ─────────────────────────────────────────────────────
+
+type Piece = { itemId: string; w: number; h: number; rotate: boolean };
+
+function pack(W: number, H: number, pieces: Piece[], gap: number, splitShort: boolean): Layout {
+  let free: Rect[] = [{ x: 0, y: 0, w: W, h: H }];
+  const placed: Placed[] = [];
+  let missing = 0;
+  for (const p of pieces) {
+    let best: { i: number; w: number; h: number; rot: boolean; score: number } | null = null;
+    for (let i = 0; i < free.length; i++) {
+      const f = free[i];
+      const tries: [number, number, boolean][] = [[p.w, p.h, false]];
+      if (p.rotate && p.w !== p.h) tries.push([p.h, p.w, true]);
+      for (const [w, h, rot] of tries) {
+        if (w <= f.w + 1e-6 && h <= f.h + 1e-6) {
+          // prefer top-left, then tight fit
+          const score = f.y * 10000 + f.x * 10 + Math.min(f.w - w, f.h - h);
+          if (!best || score < best.score) best = { i, w, h, rot, score };
+        }
+      }
+    }
+    if (!best) { missing++; continue; }
+    const f = free[best.i];
+    placed.push({ x: f.x, y: f.y, w: best.w, h: best.h, itemId: p.itemId, rotated: best.rot });
+    const gw = best.w + gap, gh = best.h + gap;
+    const rightW = f.w - gw, bottomH = f.h - gh;
+    free.splice(best.i, 1);
+    // split along the shorter / longer leftover axis
+    const horiz = splitShort ? rightW < bottomH : rightW >= bottomH;
+    if (horiz) {
+      if (rightW > 0) free.push({ x: f.x + gw, y: f.y, w: rightW, h: Math.min(best.h, f.h) });
+      if (bottomH > 0) free.push({ x: f.x, y: f.y + gh, w: f.w, h: bottomH });
+    } else {
+      if (rightW > 0) free.push({ x: f.x + gw, y: f.y, w: rightW, h: f.h });
+      if (bottomH > 0) free.push({ x: f.x, y: f.y + gh, w: Math.min(best.w, f.w), h: bottomH });
+    }
+    free = free.filter((r) => r.w > 0.05 && r.h > 0.05);
+  }
+  const usedArea = placed.reduce((a, r) => a + r.w * r.h, 0);
+  return { placed, free: mergeFree(free), usedArea, areaW: W, areaH: H, util: W * H > 0 ? (usedArea / (W * H)) * 100 : 0, missing };
+}
+
+/** Join neighbouring free rectangles that share a full edge. */
+function mergeFree(rs: Rect[]): Rect[] {
+  const out = rs.map((r) => ({ ...r }));
+  const eq = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    outer: for (let i = 0; i < out.length; i++) for (let j = 0; j < out.length; j++) {
+      if (i === j) continue;
+      const a = out[i], b = out[j];
+      if (eq(a.y, b.y) && eq(a.h, b.h) && eq(a.x + a.w, b.x)) { a.w += b.w; out.splice(j, 1); changed = true; break outer; }
+      if (eq(a.x, b.x) && eq(a.w, b.w) && eq(a.y + a.h, b.y)) { a.h += b.h; out.splice(j, 1); changed = true; break outer; }
+    }
+  }
+  return out.sort((a, b) => b.w * b.h - a.w * a.h);
+}
+
+/** How many w×h fit into a rectangle (straight or turned). */
+export function fitCount(r: { w: number; h: number }, w: number, h: number, gap = 0): number {
+  if (w <= 0 || h <= 0) return 0;
+  const c = (W: number, H: number, a: number, b: number) =>
+    Math.max(0, Math.floor((W + gap) / (a + gap))) * Math.max(0, Math.floor((H + gap) / (b + gap)));
+  return Math.max(c(r.w, r.h, w, h), c(r.w, r.h, h, w));
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────
+
+export function computeGang(s: GangState): GangResult {
+  const gripper = num(s.gripper), margin = num(s.margin), gap = num(s.gap);
+  const area: Rect = {
+    x: margin, y: gripper + margin,
+    w: Math.max(0, num(s.sheetW) - margin * 2),
+    h: Math.max(0, num(s.sheetH) - gripper - margin * 2),
+  };
+
+  const valid = s.items.map((it) => ({ it, ...itemSize(it), need: num(it.need) }));
+  const needs = valid.filter((v) => v.need > 0).map((v) => v.need);
+  const baseRuns = num(s.runs) > 0 ? num(s.runs) : needs.length ? Math.min(...needs) : 0;
+
+  const pre = valid.map((v) => {
+    const manual = num(v.it.ups);
+    const ups = manual > 0 ? Math.round(manual) : baseRuns > 0 && v.need > 0 ? Math.ceil(v.need / baseRuns) : 0;
+    return { ...v, ups, autoUps: !(manual > 0) };
+  });
+  const runs = num(s.runs) > 0
+    ? num(s.runs)
+    : pre.reduce((m, v) => (v.ups > 0 && v.need > 0 ? Math.max(m, Math.ceil(v.need / v.ups)) : m), 0);
+
+  // pieces list
+  const pieces: Piece[] = [];
+  for (const v of pre) if (v.w > 0 && v.h > 0) for (let k = 0; k < v.ups; k++) pieces.push({ itemId: v.it.id, w: v.w, h: v.h, rotate: v.it.rotate });
+
+  const orders: ((a: Piece, b: Piece) => number)[] = [
+    (a, b) => b.w * b.h - a.w * a.h,
+    (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h),
+    (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h),
+  ];
+  const layouts: Layout[] = [];
+  const seen = new Set<string>();
+  if (area.w > 0 && area.h > 0 && pieces.length) {
+    for (const o of orders) for (const sp of [true, false]) for (const turn of [false, true]) {
+      const list = [...pieces].sort(o).map((p) => (turn && p.rotate ? { ...p, w: p.h, h: p.w } : p));
+      const L = pack(area.w, area.h, list, gap, sp);
+      const sig = L.placed.map((p) => `${p.itemId}${p.x.toFixed(1)}${p.y.toFixed(1)}`).sort().join("|");
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      layouts.push(L);
+    }
+    layouts.sort((a, b) => a.missing - b.missing || (b.free[0]?.w ?? 0) * (b.free[0]?.h ?? 0) - (a.free[0]?.w ?? 0) * (a.free[0]?.h ?? 0));
+  }
+  const top = layouts.slice(0, 3);
+  const layout = top[Math.min(s.alt, top.length - 1)] ?? null;
+
+  const rows: ItemRow[] = pre.map((v) => {
+    const get = v.ups * runs;
+    return {
+      item: v.it, w: v.w, h: v.h, need: v.need, ups: v.ups, autoUps: v.autoUps,
+      get, extra: v.need > 0 ? get - v.need : 0,
+      placed: layout ? layout.placed.filter((p) => p.itemId === v.it.id).length : 0,
+    };
+  });
+
+  // cost
+  const parts = Math.max(1, num(s.parts));
+  const fullSheets = runs > 0 ? Math.ceil(runs / parts) + num(s.spare) : 0;
+  const paper = fullSheets * num(s.paperPrice);
+  const plate = num(s.plates) * num(s.plateRate);
+  const printCount = s.printCount.trim() !== "" ? num(s.printCount) : num(s.plates);
+  const printing = num(s.printRate) * printCount;
+  const others = s.lines.reduce((a, l) => a + num(l.amount), 0);
+  const total = Math.round((paper + plate + printing + others) * 100) / 100;
+  const totalArea = rows.reduce((a, r) => a + r.ups * r.w * r.h, 0);
+  const shares = rows.filter((r) => r.ups > 0).map((r) => {
+    const pct = totalArea > 0 ? (r.ups * r.w * r.h) / totalArea * 100 : 0;
+    const amount = Math.round((total * pct) / 100 * 100) / 100;
+    return { itemId: r.item.id, name: r.item.name || "—", pct, amount, perPiece: r.get > 0 ? Math.round((amount / r.get) * 1000) / 1000 : 0 };
+  });
+
+  return { rows, runs, area, layouts: top, layout, fullSheets, cost: { paper, plate, printing, others, total, shares } };
+}
+
+export const GANG_COLORS = [
+  "hsl(259 80% 60%)", "hsl(38 92% 50%)", "hsl(188 80% 42%)", "hsl(330 75% 58%)",
+  "hsl(152 60% 40%)", "hsl(0 72% 55%)", "hsl(215 80% 55%)", "hsl(80 60% 42%)",
+];
+
+export const fmt = (n: number) => (Math.round(n * 100) / 100).toString();

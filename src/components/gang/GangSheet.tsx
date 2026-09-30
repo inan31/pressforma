@@ -1,0 +1,59 @@
+import { GANG_COLORS, fmt, type Layout, type Rect, type ItemRow } from "@/lib/gang/compute";
+
+type Props = {
+  sheetW: number;
+  sheetH: number;
+  gripper: number;
+  area: Rect;
+  layout: Layout;
+  rows: ItemRow[];
+  small?: boolean;
+};
+
+export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, small }: Props) {
+  const idx = new Map(rows.map((r, i) => [r.item.id, i]));
+  const fs = Math.max(sheetW, sheetH) / (small ? 30 : 55);
+  return (
+    <svg viewBox={`-0.5 -0.5 ${sheetW + 1} ${sheetH + 1}`} className="w-full h-auto" style={{ maxHeight: small ? 160 : 620 }}>
+      <defs>
+        <pattern id="gang-hatch" width={0.6} height={0.6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="0.6" stroke="hsl(var(--muted-foreground))" strokeWidth={0.08} opacity={0.5} />
+        </pattern>
+      </defs>
+      <rect x={0} y={0} width={sheetW} height={sheetH} fill="hsl(var(--card))" stroke="hsl(var(--foreground))" strokeWidth={0.12} />
+      {gripper > 0 && (
+        <g>
+          <rect x={0} y={0} width={sheetW} height={gripper} fill="hsl(var(--muted))" />
+          {!small && <text x={sheetW / 2} y={gripper / 2} fontSize={Math.min(fs, gripper * 0.7)} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">গ্রিপার</text>}
+        </g>
+      )}
+      {layout.free.map((f, i) => (
+        <g key={`f${i}`}>
+          <rect x={area.x + f.x} y={area.y + f.y} width={f.w} height={f.h} fill="url(#gang-hatch)" stroke="hsl(var(--muted-foreground))" strokeWidth={0.06} strokeDasharray="0.3 0.2" />
+          {!small && f.w > fs * 4 && f.h > fs * 1.5 && (
+            <text x={area.x + f.x + f.w / 2} y={area.y + f.y + f.h / 2} fontSize={fs * 0.9} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))" fontWeight={600}>
+              খালি {fmt(f.w)}×{fmt(f.h)}
+            </text>
+          )}
+        </g>
+      ))}
+      {layout.placed.map((p, i) => {
+        const n = idx.get(p.itemId) ?? 0;
+        const row = rows[n];
+        const cx = area.x + p.x + p.w / 2, cy = area.y + p.y + p.h / 2;
+        const t = Math.min(fs, p.w / 7);
+        return (
+          <g key={i}>
+            <rect x={area.x + p.x} y={area.y + p.y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={0.1} />
+            {!small && (
+              <>
+                <text x={cx} y={cy - t * 0.6} fontSize={t} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--foreground))" fontWeight={700}>{row?.item.name || `কাজ ${n + 1}`}</text>
+                <text x={cx} y={cy + t * 0.8} fontSize={t * 0.8} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">{fmt(p.w)}×{fmt(p.h)}</text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
