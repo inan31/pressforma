@@ -1,8 +1,12 @@
 // Magazine / book forma costing. Separate from Job.
-import { splitOptions, type SplitOption } from "@/lib/press/engine";
+// Shop rule: in a forma, pages sit edge to edge (no gap), all the same size.
+// Per side grid: 4-page = 2×1, 8-page = 2×2, 16-page = 4×2, 32-page = 8×2.
+// Back-to-back: front printed, sheet turned, back printed → 2 impressions per sheet.
 
 export const FORMA_SIZES = [32, 16, 8, 4] as const;
 export const REAM = 500;
+export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2], 32: [8, 2] };
+const TOL = 1.06; // pages may be trimmed a little when folded
 
 export type MagInput = {
   pages: number; pageW: number; pageH: number; copies: number;
@@ -10,40 +14,47 @@ export type MagInput = {
   machineW: number; machineH: number;
   front: number; back: number;
   plateRate: number; printRate: number; minImpr: number;
-  wastePct?: number; wasteSheets?: number; markupPct?: number;
-  /** use work & turn wherever the whole forma fits on one side */
-  wt?: boolean;
-  /** designer's own choice of main forma size (4/8/16/32) */
+  /** user's chosen main forma (4/8/16/32) */
   forma?: number;
 };
 
+export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number };
+export type Block = { cols: number; rows: number; cellW: number; cellH: number; w: number; h: number };
+
 export const roundPages = (p: number) => (p <= 0 ? 0 : Math.ceil(p / 4) * 4);
 const r2 = (v: number) => Math.round(v * 100) / 100;
+const fit = (w: number, h: number, W: number, H: number) =>
+  (w <= W * TOL && h <= H * TOL) || (h <= W * TOL && w <= H * TOL);
 
-export function bestPiece(i: MagInput): SplitOption | null {
-  const opts = splitOptions({
-    sheetW: i.sheetW, sheetH: i.sheetH, machineW: i.machineW, machineH: i.machineH,
-    prodW: i.pageW, prodH: i.pageH, gripper: 0, margin: 0, gap: 0,
-  }).filter((o) => o.fitsMachine);
-  // Shop rule: a forma comes from folding/dividing the sheet, not exact fitting.
-  // A page counts if it is within ~6% of an equal division of the press piece.
-  const folded = (o: SplitOption) => {
-    let best = o.upsPerPiece, cols = o.cols, rows = o.rows, rotated = o.rotated;
-    for (let a = 1; a <= 8; a++) for (let b = 1; b <= 8; b++) {
-      const cw = o.pieceW / a, ch = o.pieceH / b, t = 1.06;
-      if (a * b > best && ((i.pageW <= cw * t && i.pageH <= ch * t) || (i.pageH <= cw * t && i.pageW <= ch * t))) {
-        best = a * b; cols = a; rows = b; rotated = false;
-      }
-    }
-    return { ...o, upsPerPiece: best, upsPerSheet: best * o.parts, cols, rows, rotated };
-  };
-  const f = opts.map(folded);
-  f.sort((a, b) => b.upsPerPiece - a.upsPerPiece || b.parts - a.parts);
-  return f[0] ?? null;
+/** Ways to cut the full sheet into equal pieces that go into the machine. Most parts first. */
+export function pieces(i: MagInput): Piece[] {
+  const out: Piece[] = [];
+  if (i.sheetW <= 0 || i.sheetH <= 0 || i.machineW <= 0 || i.machineH <= 0) return out;
+  for (let cx = 1; cx <= 4; cx++) for (let cy = 1; cy <= 4; cy++) {
+    const pw = r2(i.sheetW / cx), ph = r2(i.sheetH / cy);
+    const inM = (pw <= i.machineW + 0.01 && ph <= i.machineH + 0.01) || (ph <= i.machineW + 0.01 && pw <= i.machineH + 0.01);
+    if (inM) out.push({ cutsX: cx, cutsY: cy, parts: cx * cy, pieceW: pw, pieceH: ph });
+  }
+  return out.sort((a, b) => b.parts - a.parts);
 }
 
-export function maxForma(pagesPerSide: number): number {
-  return FORMA_SIZES.find((f) => f / 2 <= pagesPerSide) ?? 0;
+/** Forma block: pages joined together. Tries portrait and landscape pages. */
+export function formaBlock(size: number, pageW: number, pageH: number, p: Piece): Block | null {
+  const [c, r] = GRID[size];
+  const tries: Block[] = [
+    { cols: c, rows: r, cellW: pageW, cellH: pageH, w: c * pageW, h: r * pageH },
+    { cols: r, rows: c, cellW: pageW, cellH: pageH, w: r * pageW, h: c * pageH },
+  ];
+  return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
+}
+
+/** Smallest piece (most parts) that holds this forma. */
+export function pieceFor(i: MagInput, size: number) {
+  for (const p of pieces(i)) {
+    const b = formaBlock(size, i.pageW, i.pageH, p);
+    if (b) return { piece: p, block: b };
+  }
+  return null;
 }
 
 export function splitPages(pages: number, main: number): { size: number; count: number }[] {
@@ -58,108 +69,71 @@ export function splitPages(pages: number, main: number): { size: number; count: 
 }
 
 export type FormaLine = {
-  size: number; count: number; mode: "b2b" | "wt";
+  size: number; count: number; piece: Piece; block: Block;
   platesPer: number; plates: number;
-  pressPer: number; pressSheets: number; wasteSheets: number;
-  realImpressions: number; billedImpressions: number;
+  pressSheets: number; realImpressions: number; billedImpressions: number;
   fullSheets: number;
   plateCost: number; printCost: number; paper: number; total: number;
 };
 
 export type MagPlan = {
-  key: string; label: string; lines: FormaLine[];
+  key: string; size: number; label: string; lines: FormaLine[]; formas: number;
   plates: number; realImpressions: number; billedImpressions: number;
-  pressSheets: number; wasteSheets: number; fullSheets: number; reams: number;
+  pressSheets: number; fullSheets: number; reams: number;
   plateCost: number; printCost: number; paper: number; total: number;
 };
 
-/** One forma group. W&T: one plate set, sheet turned, 2 copies per press sheet. */
-export function costLine(i: MagInput, piece: SplitOption, size: number, count: number, wt: boolean): FormaLine {
+function costLine(i: MagInput, size: number, count: number): FormaLine | null {
+  const pf = pieceFor(i, size);
+  if (!pf) return null;
   const back = i.back || 0;
-  const min = i.minImpr || 0;
-  const canWT = wt && back > 0 && size <= piece.upsPerPiece;
-  let platesPer: number, pressPer: number, realPer: number, billedPer: number, printPer: number;
-  if (canWT) {
-    const colors = Math.max(i.front, back);
-    platesPer = colors;
-    pressPer = Math.ceil(i.copies / 2);
-    const run = Math.max(pressPer, min);
-    realPer = pressPer * 2; billedPer = run * 2;
-    printPer = i.printRate * colors * Math.ceil(run / 1000) * 2;
-  } else {
-    platesPer = i.front + back;
-    pressPer = i.copies;
-    const run = Math.max(pressPer, min);
-    const sides = back > 0 ? 2 : 1;
-    realPer = pressPer * sides; billedPer = run * sides;
-    printPer = i.printRate * (i.front + back) * Math.ceil(run / 1000);
-  }
-  const pressSheets = pressPer * count;
-  const waste = Math.ceil(pressSheets * (i.wastePct || 0) / 100) + (i.wasteSheets || 0) * count;
-  const fullSheets = piece.parts > 0 ? Math.ceil((pressSheets + waste) / piece.parts) : 0;
+  const sides = back > 0 ? 2 : 1;
+  const run = Math.max(i.copies, i.minImpr || 0);
+  const platesPer = i.front + back;
+  const printPer = i.printRate * (i.front + back) * Math.ceil(run / 1000);
+  const pressSheets = i.copies * count;
+  const fullSheets = Math.ceil(pressSheets / pf.piece.parts);
   const plateCost = platesPer * count * i.plateRate;
   const printCost = printPer * count;
   const paper = fullSheets * i.sheetPrice;
   return {
-    size, count, mode: canWT ? "wt" : "b2b", platesPer, plates: platesPer * count,
-    pressPer, pressSheets, wasteSheets: waste,
-    realImpressions: realPer * count, billedImpressions: billedPer * count, fullSheets,
-    plateCost, printCost, paper, total: r2(plateCost + printCost + paper),
+    size, count, piece: pf.piece, block: pf.block, platesPer, plates: platesPer * count,
+    pressSheets, realImpressions: i.copies * sides * count, billedImpressions: run * sides * count,
+    fullSheets, plateCost, printCost, paper, total: r2(plateCost + printCost + paper),
   };
 }
 
-function buildPlan(i: MagInput, piece: SplitOption, main: number, pages: number): MagPlan {
+export function buildPlan(i: MagInput, main: number, pages = i.pages): MagPlan | null {
   const parts = splitPages(pages, main);
-  const lines = parts.map((p) => costLine(i, piece, p.size, p.count, !!i.wt));
-  const sum = (f: (l: FormaLine) => number) => lines.reduce((a, l) => a + f(l), 0);
+  const lines = parts.map((p) => costLine(i, p.size, p.count));
+  if (!lines.length || lines.some((l) => !l)) return null;
+  const ls = lines as FormaLine[];
+  const sum = (f: (l: FormaLine) => number) => ls.reduce((a, l) => a + f(l), 0);
   const fullSheets = sum((l) => l.fullSheets);
   return {
-    key: String(main), label: parts.map((p) => `${p.size}×${p.count}`).join(" + "), lines,
-    plates: sum((l) => l.plates), realImpressions: sum((l) => l.realImpressions),
+    key: String(main), size: main, label: parts.map((p) => `${p.size}×${p.count}`).join(" + "), lines: ls,
+    formas: sum((l) => l.count), plates: sum((l) => l.plates), realImpressions: sum((l) => l.realImpressions),
     billedImpressions: sum((l) => l.billedImpressions), pressSheets: sum((l) => l.pressSheets),
-    wasteSheets: sum((l) => l.wasteSheets), fullSheets, reams: r2(fullSheets / REAM),
+    fullSheets, reams: r2(fullSheets / REAM),
     plateCost: sum((l) => l.plateCost), printCost: sum((l) => l.printCost), paper: sum((l) => l.paper),
     total: r2(sum((l) => l.total)),
   };
 }
 
-export function magazinePlans(i: MagInput, pagesOverride?: number) {
-  const piece = bestPiece(i);
-  const pages = pagesOverride ?? i.pages;
-  if (!piece || pages <= 0 || i.copies <= 0) return { piece, plans: [] as MagPlan[], max: 0, auto: piece ? maxForma(piece.upsPerPiece) : 0 };
-  const auto = maxForma(piece.upsPerPiece);
-  const max = i.forma && (FORMA_SIZES as readonly number[]).includes(i.forma) ? i.forma : auto;
-  const plans = FORMA_SIZES.filter((m) => m <= max).map((m) => buildPlan(i, piece, m, pages));
-  plans.sort((a, b) => a.total - b.total);
-  return { piece, plans, max, auto };
+/** All forma sizes that fit the machine, biggest first, plus the chosen one. */
+export function magazinePlans(i: MagInput) {
+  const fits = FORMA_SIZES.filter((s) => pieceFor(i, s));
+  const auto = fits[0] ?? 0;
+  const ok = i.pages > 0 && i.copies > 0;
+  const plans = ok ? fits.map((s) => buildPlan(i, s)).filter((p): p is MagPlan => !!p) : [];
+  const max = i.forma && fits.includes(i.forma as (typeof FORMA_SIZES)[number]) ? i.forma : auto;
+  const plan = plans.find((p) => p.size === max) ?? plans[0];
+  return { fits: fits as number[], auto, max, plans, plan };
 }
 
-export const withMarkup = (total: number, pct?: number) => r2(total * (1 + (pct || 0) / 100));
-
-/** Best-plan total for several copy counts. */
-export function qtyLadder(i: MagInput, qtys: number[]) {
-  return qtys.filter((q) => q > 0).map((q) => {
-    const p = magazinePlans({ ...i, copies: q }).plans[0];
-    const total = p?.total ?? 0;
-    return { qty: q, total, perCopy: q > 0 ? r2(total / q) : 0, price: withMarkup(total, i.markupPct) };
-  });
-}
-
-/** If pages don't fill the main forma, show cost of rounding down / up. */
-export function pageAdvice(i: MagInput) {
-  const { plans, max } = magazinePlans(i);
-  const cur = plans[0];
-  const P = roundPages(i.pages);
-  if (!cur || !max || P % max === 0) return null;
-  const lowP = Math.floor(P / max) * max;
-  const highP = Math.ceil(P / max) * max;
-  const low = lowP > 0 ? magazinePlans(i, lowP).plans[0] : undefined;
-  const high = magazinePlans(i, highP).plans[0];
-  return { pages: P, max, cur, lowP, low, highP, high };
-}
-
-/** Best plan on another machine size. */
+/** Cheapest plan on another machine size. */
 export function machinePlan(i: MagInput, w: number, h: number) {
-  const r = magazinePlans({ ...i, machineW: w, machineH: h });
-  return { w, h, piece: r.piece, max: r.max, plan: r.plans[0] };
+  const r = magazinePlans({ ...i, machineW: w, machineH: h, forma: undefined });
+  const plan = [...r.plans].sort((a, b) => a.total - b.total)[0];
+  return { w, h, plan };
 }
