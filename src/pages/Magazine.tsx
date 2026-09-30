@@ -40,7 +40,7 @@ function innerCalc(s: Inner, copies: number) {
 }
 
 function innerCost(s: Inner, copies: number): CostResult {
-  const { plan } = innerCalc(s, copies);
+  const { plan } = innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies);
   const g = plan?.total ?? 0;
   const steps = (plan?.lines ?? []).map((l, k) => ({
     key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}`, labelEn: `${l.size}-page forma × ${l.count}`,
