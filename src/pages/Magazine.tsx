@@ -299,8 +299,7 @@ export default function Magazine() {
   async function pdfPreview() {
     try {
       const doc = await buildDoc();
-      const url = URL.createObjectURL(doc.output("blob"));
-      window.open(url, "_blank");
+      window.open(doc.output("bloburl") as string, "_blank");
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
