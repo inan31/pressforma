@@ -16,9 +16,10 @@ import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves"
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
-  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma"] as const;
+  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
-type Inner = { id: string; type: "inner"; name: string; wt: boolean } & Record<IK, string>;
+type Extra = { id: string; name: string; amount: string };
+type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[] } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
@@ -27,9 +28,11 @@ const SIZES: [string, number, number][] = [["A4", 8.5, 11.25], ["A5", 7, 10], ["
 const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
-  pages: "", forma: "", minImpr: "1000",
+  pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
+  extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
+const colors = (v: string) => (v.trim() === "" ? 4 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 function innerCalc(s: Inner, copies: number) {
@@ -37,23 +40,39 @@ function innerCalc(s: Inner, copies: number) {
     pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
     sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
     machineW: num(s.machineW), machineH: num(s.machineH),
-    front: num(s.front), back: num(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
+    front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
     minImpr: 1000, forma: num(s.forma) || undefined,
   };
   return { i, ...magazinePlans(i) };
 }
 
-function innerCost(s: Inner, copies: number): CostResult {
+/** Final numbers for the inner part: overrides (plates / impressions typed by user) and extra cost lines. */
+export function innerFinal(s: Inner, copies: number) {
   const { plan } = innerCalc(s, copies);
-  const g = plan?.total ?? 0;
+  const plates = s.platesOv?.trim() ? num(s.platesOv) : plan?.plates ?? 0;
+  const impr = s.imprOv?.trim() ? num(s.imprOv) : plan?.realImpressions ?? 0;
+  const plateCost = plates * num(s.plateRate);
+  const printCost = plan && plan.realImpressions > 0 ? (plan.printCost * impr) / plan.realImpressions : 0;
+  const extras = (s.extras ?? []).filter((e) => num(e.amount) > 0);
+  const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
+  const paper = plan?.paper ?? 0;
+  const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
+  return { plan, plates, impr, plateCost, printCost, paper, extras, extrasTotal, total };
+}
+
+function innerCost(s: Inner, copies: number): CostResult {
+  const fin = innerFinal(s, copies);
+  const { plan } = fin;
+  const g = fin.total;
   const steps = (plan?.lines ?? []).map((l, k) => ({
     key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}`, labelEn: `${l.size}-page forma × ${l.count}`,
     formula: `plate ${l.plates} · sheet ${l.pressSheets} · impression ${l.realImpressions}`, value: l.total, isMoney: true,
   })) as CostResult["steps"];
   return {
     totalSheets: plan?.fullSheets ?? 0, cutPieces: plan?.pressSheets ?? 0, paper: plan?.paper ?? 0,
-    plate: plan?.plateCost ?? 0, printing: plan?.printCost ?? 0, chargeTotals: [], chargesTotal: 0, cutting: 0,
-    extraTotals: [], extrasTotal: 0, grandTotal: g, perPiece: copies > 0 ? Math.round((g / copies) * 1000) / 1000 : 0, steps,
+    plate: fin.plateCost, printing: fin.printCost, chargeTotals: [], chargesTotal: 0, cutting: 0,
+    extraTotals: fin.extras.map((e) => ({ id: e.id, label: e.name || "অন্যান্য", total: num(e.amount) })) as unknown as CostResult["extraTotals"],
+    extrasTotal: fin.extrasTotal, grandTotal: g, perPiece: copies > 0 ? Math.round((g / copies) * 1000) / 1000 : 0, steps,
   };
 }
 
