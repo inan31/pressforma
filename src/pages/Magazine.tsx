@@ -8,7 +8,7 @@ const KEY = "magazine-v1";
 const FIELDS = [
   "pages", "pageW", "pageH", "copies", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "wasteSheets", "markupPct",
-  "m2W", "m2H", "m3W", "m3H", "ladder",
+  "m2W", "m2H", "m3W", "m3H", "ladder", "forma",
 ] as const;
 type F = (typeof FIELDS)[number];
 type S = Record<F, string> & { wt: boolean };
@@ -48,7 +48,7 @@ export default function Magazine() {
   const input = useMemo<MagInput>(() => ({
     ...(Object.fromEntries(FIELDS.map((f) => [f, n(s[f])])) as unknown as MagInput), wt: s.wt,
   }), [s]);
-  const { piece, plans, max } = useMemo(() => magazinePlans(input), [input]);
+  const { piece, plans, max, auto } = useMemo(() => magazinePlans(input), [input]);
   const plan = plans.find((p) => p.key === pick) ?? plans[0];
   const other = useMemo(() => {
     const o = magazinePlans({ ...input, wt: !input.wt }).plans.find((p) => p.key === plan?.key);
@@ -106,10 +106,19 @@ export default function Magazine() {
         )}
       </section>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold">এক ফর্মায় কত পৃষ্ঠা?</span>
+        {[["", "নিজে"], ["4", "৪"], ["8", "৮"], ["16", "১৬"], ["32", "৩২"]].map(([v, l]) => (
+          <button key={v} onClick={() => { set("forma", v); setPick(null); }}
+            className={`rounded-md border-2 px-3 py-1 text-sm ${s.forma === v ? "border-primary bg-primary/10 font-semibold" : "border-border"}`}>{l}</button>
+        ))}
+        {piece && auto > 0 && <span className="text-xs text-muted-foreground">এই কাগজ ও মেশিনে সর্বোচ্চ {auto} পৃষ্ঠার ফর্মা হয়</span>}
+      </div>
+
       {piece && (
         <p className="text-sm">
           মেশিনে যাবে {piece.pieceW.toFixed(2)}×{piece.pieceH.toFixed(2)}" টুকরা (এক কাগজে {piece.parts}টা)। এক পাশে <b>{piece.upsPerPiece}</b> পৃষ্ঠা বসে →
-          সবচেয়ে বড় ফর্মা <b>{max || "—"} পৃষ্ঠার</b>।
+          ধরা হচ্ছে ফর্মা <b>{max || "—"} পৃষ্ঠার</b>।
         </p>
       )}
       {piece && max === 0 && <p className="text-sm text-destructive">এই কাগজে/মেশিনে ৪ পৃষ্ঠার ফর্মাও বসে না।</p>}

@@ -24,7 +24,7 @@ export function bestPiece(i: MagInput): SplitOption | null {
   const opts = splitOptions({
     sheetW: i.sheetW, sheetH: i.sheetH, machineW: i.machineW, machineH: i.machineH,
     prodW: i.pageW, prodH: i.pageH, gripper: 0, margin: 0, gap: 0,
-  }).filter((o) => o.fitsMachine && o.upsPerPiece > 0);
+  }).filter((o) => o.fitsMachine);
   // Shop rule: a forma comes from folding/dividing the sheet, not exact fitting.
   // A page counts if it is within ~6% of an equal division of the press piece.
   const folded = (o: SplitOption) => {
@@ -124,7 +124,7 @@ function buildPlan(i: MagInput, piece: SplitOption, main: number, pages: number)
 export function magazinePlans(i: MagInput, pagesOverride?: number) {
   const piece = bestPiece(i);
   const pages = pagesOverride ?? i.pages;
-  if (!piece || pages <= 0 || i.copies <= 0 || i.front <= 0) return { piece, plans: [] as MagPlan[], max: 0 };
+  if (!piece || pages <= 0 || i.copies <= 0 || i.front <= 0) return { piece, plans: [] as MagPlan[], max: 0, auto: 0 };
   const auto = maxForma(piece.upsPerPiece);
   const max = i.forma && (FORMA_SIZES as readonly number[]).includes(i.forma) ? i.forma : auto;
   const plans = FORMA_SIZES.filter((m) => m <= max).map((m) => buildPlan(i, piece, m, pages));
