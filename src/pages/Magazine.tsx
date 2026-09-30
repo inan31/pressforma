@@ -1,7 +1,7 @@
 // Magazine / book — segment based like Job.
 // Inner pages use shop forma rules; cover & binding reuse Job segments.
 import { useEffect, useMemo, useState } from "react";
-import { Plus, X, Copy, Download } from "lucide-react";
+import { Plus, X, Copy, Download, Save, FolderOpen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import JobSegment from "@/components/press/JobSegment";
@@ -10,7 +10,8 @@ import SheetPlan from "@/components/press/SheetPlan";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { magazinePlans, roundPages, REAM, type MagInput, type MagPlan } from "@/lib/magazine/forma";
+import { magazinePlans, machinePlan, roundPages, REAM, type MagInput, type MagPlan } from "@/lib/magazine/forma";
+import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
@@ -62,8 +63,15 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
   );
 }
 
+const MACHINES: [string, number, number][] = [["GTO 13×19", 13, 19], ["ডিমাই 18×23", 18, 23], ["ডাবল ডিমাই 23×36", 23, 36]];
+
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
-  const { piece, max, auto, plan } = useMemo(() => innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies), [s, copies]);
+  const calc = useMemo(() => innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies), [s, copies]);
+  const { i, piece, max, auto, plan } = calc;
+  const compare = useMemo(() => MACHINES
+    .filter(([, w, h]) => !(w === num(s.machineW) && h === num(s.machineH)))
+    .map(([label, w, h]) => ({ label, ...machinePlan(i, w, h) }))
+    .filter((m) => m.plan), [i, s.machineW, s.machineH]);
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
   const perSide = piece?.upsPerPiece ?? 0;
@@ -151,6 +159,22 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 <Stat t="ছাপা খরচ" v={taka(plan.printCost)} />
                 <Stat t="ভিতরের মোট" v={taka(plan.total)} />
               </div>
+              {compare.length > 0 && (
+                <details className="rounded-lg border border-border p-3">
+                  <summary className="cursor-pointer text-sm font-semibold">আরো দেখুন — অন্য মেশিনে হিসাব</summary>
+                  <div className="mt-2 space-y-2 text-sm">
+                    {compare.map((m) => (
+                      <div key={m.label} className="flex flex-wrap justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0">
+                        <span className="font-semibold">{m.label}</span>
+                        <span className="text-right">
+                          {m.plan!.lines.map((l) => `${l.size}×${l.count}`).join(" + ")} ফর্মা · প্লেট {int(m.plan!.plates)} · কেনা শিট {int(m.plan!.fullSheets)} · <b>{taka(m.plan!.total)}</b>
+                        </span>
+                      </div>
+                    ))}
+                    <p className="text-xs text-muted-foreground">এই মেশিনে কাজ করাতে চাইলে উপরের "মেশিন চওড়া / মেশিন লম্বা" ঘরে সেই মাপ দিন।</p>
+                  </div>
+                </details>
+              )}
             </section>
           )}
         </>
@@ -176,6 +200,8 @@ export default function Magazine() {
     return { name: "", copies: "", segs: [{ ...newInner(), name: "ভিতরের পৃষ্ঠা" }] };
   });
   const [active, setActive] = useState(st.segs[0]?.id ?? "");
+  const [saveId, setSaveId] = useState<string | undefined>();
+  const [saves, setSaves] = useState<MagSave[] | null>(null);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
   const copies = num(st.copies);
 
@@ -183,6 +209,18 @@ export default function Magazine() {
     s.type === "inner" ? { cost: innerCost(s, copies), r: null } : (() => { const r = computeSegment(s.seg); return { cost: r.cost, r }; })()
   ), [st.segs, copies]);
   const grand = costs.reduce((a, c) => a + (c.cost?.grandTotal ?? 0), 0);
+
+  const doSave = async (status: "draft" | "final") => {
+    try {
+      const id = await saveMag({ id: saveId, name: st.name, data: st, grandTotal: grand, status });
+      setSaveId(id);
+      toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
+      if (saves) setSaves(await listMag());
+    } catch { toast.error("সেভ হয়নি — আবার চেষ্টা করুন"); }
+  };
+  const openList = async () => {
+    try { setSaves(await listMag()); } catch { toast.error("তালিকা আনা যায়নি"); }
+  };
 
   const idx = Math.max(0, st.segs.findIndex((s) => s.id === active));
   const cur = st.segs[idx];
@@ -287,10 +325,52 @@ export default function Magazine() {
         ))}
         <div className="flex justify-between border-t border-border pt-2 font-bold"><span>মোট</span><span className="tabular-nums">{taka(grand)}</span></div>
         {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
-        <button onClick={pdf} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
-          <Download className="h-4 w-4" /> PDF ডাউনলোড
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Save className="h-4 w-4" /> ড্রাফট সেভ
+          </button>
+          <button onClick={() => doSave("final")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <Save className="h-4 w-4" /> ফাইনাল সেভ
+          </button>
+          <button onClick={openList} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+            <FolderOpen className="h-4 w-4" /> সেভ করা হিসাব
+          </button>
+          <button onClick={pdf} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
+            <Download className="h-4 w-4" /> PDF ডাউনলোড
+          </button>
+        </div>
       </section>
+
+      {saves && (
+        <section className="rounded-xl border-2 border-border p-4">
+          <div className="flex justify-between mb-2"><h2 className="font-semibold">সেভ করা হিসাব</h2><button className="text-sm text-muted-foreground" onClick={() => setSaves(null)}>বন্ধ</button></div>
+          {saves.length === 0 ? <p className="text-sm text-muted-foreground">এখনো কিছু সেভ হয়নি</p> : (
+            <div className="divide-y divide-border">
+              {saves.map((sv) => (
+                <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <div>
+                    <b>{sv.name || "নামহীন"}</b>
+                    <div className="text-xs text-muted-foreground">{new Date(sv.updatedAt).toLocaleString("en-GB")} · {sv.createdByEmail} · <span className={sv.status === "final" ? "text-primary font-semibold" : ""}>{sv.status === "final" ? "ফাইনাল" : "ড্রাফট"}</span></div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <b className="tabular-nums">{taka(sv.grandTotal)}</b>
+                    <button className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted" onClick={() => {
+                      const d = sv.data as { name?: string; copies?: string; segs?: Seg[] } | null;
+                      if (!d?.segs?.length) return toast.error("এই সেভে হিসাব পাওয়া যায়নি");
+                      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs });
+                      setSaveId(sv.id); setActive(d.segs[0].id); window.scrollTo({ top: 0 });
+                    }}>খুলুন</button>
+                    <button className="text-muted-foreground hover:text-destructive" onClick={async () => {
+                      if (!confirm("মুছে ফেলবেন?")) return;
+                      try { await deleteMag(sv.id); setSaves(saves.filter((x) => x.id !== sv.id)); } catch { toast.error("মুছা যায়নি"); }
+                    }}><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
