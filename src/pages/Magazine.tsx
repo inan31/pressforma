@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { magazinePlans, roundPages, type MagInput } from "@/lib/magazine/forma";
+import {
+  magazinePlans, roundPages, qtyLadder, pageAdvice, machinePlan, withMarkup, REAM, type MagInput,
+} from "@/lib/magazine/forma";
 
 const KEY = "magazine-v1";
-const FIELDS = ["pages", "pageW", "pageH", "copies", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH", "front", "back", "plateRate", "printRate", "minImpr"] as const;
+const FIELDS = [
+  "pages", "pageW", "pageH", "copies", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
+  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "wasteSheets", "markupPct",
+  "m2W", "m2H", "m3W", "m3H", "ladder",
+] as const;
 type F = (typeof FIELDS)[number];
-type S = Record<F, string>;
-const empty: S = Object.fromEntries(FIELDS.map((f) => [f, f === "minImpr" ? "1000" : ""])) as S;
+type S = Record<F, string> & { wt: boolean };
+const empty: S = {
+  ...(Object.fromEntries(FIELDS.map((f) => [f, ""])) as Record<F, string>),
+  minImpr: "1000", ladder: "200, 300, 500, 1000, 2000", wt: false,
+};
 
 const n = (s: string) => { const v = parseFloat(s); return Number.isFinite(v) ? v : 0; };
 const money = (v: number) => `৳${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -21,6 +30,13 @@ function Field({ label, k, s, set, w = "w-24" }: { label: string; k: F; s: S; se
   );
 }
 
+const Box = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section className="rounded-xl border-2 border-border p-4 space-y-3">
+    <h2 className="font-semibold">{title}</h2>
+    {children}
+  </section>
+);
+
 export default function Magazine() {
   const [s, setS] = useState<S>(() => {
     try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return empty; }
@@ -29,16 +45,28 @@ export default function Magazine() {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
   const set = (k: F, v: string) => setS((p) => ({ ...p, [k]: v }));
 
-  const input = useMemo(() => Object.fromEntries(FIELDS.map((f) => [f, n(s[f])])) as MagInput, [s]);
+  const input = useMemo<MagInput>(() => ({
+    ...(Object.fromEntries(FIELDS.map((f) => [f, n(s[f])])) as unknown as MagInput), wt: s.wt,
+  }), [s]);
   const { piece, plans, max } = useMemo(() => magazinePlans(input), [input]);
   const plan = plans.find((p) => p.key === pick) ?? plans[0];
+  const other = useMemo(() => {
+    const o = magazinePlans({ ...input, wt: !input.wt }).plans.find((p) => p.key === plan?.key);
+    return o;
+  }, [input, plan?.key]);
+  const ladder = useMemo(() => qtyLadder(input, s.ladder.split(/[,\s]+/).map(n)), [input, s.ladder]);
+  const advice = useMemo(() => pageAdvice(input), [input]);
+  const machines = useMemo(() => [
+    [input.machineW, input.machineH], [n(s.m2W), n(s.m2H)], [n(s.m3W), n(s.m3H)],
+  ].filter(([w, h]) => w > 0 && h > 0).map(([w, h]) => machinePlan(input, w, h)), [input, s.m2W, s.m2H, s.m3W, s.m3H]);
   const rounded = roundPages(input.pages);
+  const price = plan ? withMarkup(plan.total, input.markupPct) : 0;
 
   return (
     <div className="container max-w-5xl py-6 space-y-5">
       <div>
         <h1 className="text-2xl font-bold">ম্যাগাজিন / বই</h1>
-        <p className="text-sm text-muted-foreground">পৃষ্ঠা, সাইজ, কপি আর কাগজ দিন — ফর্মা, প্লেট, ইম্প্রেশন আর খরচ নিজে বের হবে।</p>
+        <p className="text-sm text-muted-foreground">পৃষ্ঠা, সাইজ, কপি আর কাগজ দিন — ফর্মা, প্লেট, ছাপা আর খরচ নিজে বের হবে। সিদ্ধান্ত আপনার।</p>
       </div>
 
       <section className="rounded-xl border-2 border-border p-4 space-y-4">
@@ -60,10 +88,19 @@ export default function Magazine() {
           <Field label="পিছনে রং" k="back" s={s} set={set} w="w-20" />
           <Field label="প্রতি প্লেট ৳" k="plateRate" s={s} set={set} />
           <Field label="ছাপা ৳ (প্রতি রং, প্রতি ১০০০)" k="printRate" s={s} set={set} w="w-32" />
-          <Field label="ন্যূনতম ইম্প্রেশন" k="minImpr" s={s} set={set} />
+          <Field label="ন্যূনতম ছাপা" k="minImpr" s={s} set={set} />
+        </div>
+        <div className="flex flex-wrap gap-3 items-end">
+          <Field label="ওয়েস্টেজ %" k="wastePct" s={s} set={set} w="w-20" />
+          <Field label="প্রতি ফর্মায় বাড়তি শিট" k="wasteSheets" s={s} set={set} w="w-28" />
+          <Field label="লাভ %" k="markupPct" s={s} set={set} w="w-20" />
+          <label className="flex items-center gap-2 text-sm h-9">
+            <input type="checkbox" checked={s.wt} onChange={(e) => setS((p) => ({ ...p, wt: e.target.checked }))} />
+            যেখানে সম্ভব ওয়ার্ক অ্যান্ড টার্ন
+          </label>
         </div>
         {input.pages > 0 && rounded !== input.pages && (
-          <p className="text-sm text-accent-foreground bg-accent/20 rounded-md px-3 py-2">
+          <p className="text-sm bg-accent/20 rounded-md px-3 py-2">
             পৃষ্ঠা ৪ দিয়ে ভাগ যায় না। হিসাব হবে {rounded} পৃষ্ঠা ধরে ({rounded - input.pages}টা পাতা ফাঁকা থাকবে)।
           </p>
         )}
@@ -98,7 +135,8 @@ export default function Magazine() {
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
                   <th className="p-2 text-left">ফর্মা</th><th className="p-2 text-right">প্লেট</th>
-                  <th className="p-2 text-right">ইম্প্রেশন</th><th className="p-2 text-right">কাগজ (শিট)</th>
+                  <th className="p-2 text-right">আসল ছাপা</th><th className="p-2 text-right">রেট ধরা (কমপক্ষে {int(input.minImpr)})</th>
+                  <th className="p-2 text-right">কেনা শিট</th>
                   <th className="p-2 text-right">প্লেট ৳</th><th className="p-2 text-right">ছাপা ৳</th>
                   <th className="p-2 text-right">কাগজ ৳</th><th className="p-2 text-right">মোট</th>
                 </tr>
@@ -106,9 +144,10 @@ export default function Magazine() {
               <tbody>
                 {plan.lines.map((l) => (
                   <tr key={l.size} className="border-t border-border">
-                    <td className="p-2">{l.size} পৃষ্ঠা × {l.count}টা</td>
+                    <td className="p-2">{l.size} পৃষ্ঠা × {l.count}টা <span className="text-xs text-muted-foreground">({l.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"})</span></td>
                     <td className="p-2 text-right">{l.plates}</td>
-                    <td className="p-2 text-right">{int(l.impressions)}</td>
+                    <td className="p-2 text-right">{int(l.realImpressions)}</td>
+                    <td className="p-2 text-right">{int(l.billedImpressions)}</td>
                     <td className="p-2 text-right">{int(l.fullSheets)}</td>
                     <td className="p-2 text-right">{money(l.plateCost)}</td>
                     <td className="p-2 text-right">{money(l.printCost)}</td>
@@ -118,16 +157,103 @@ export default function Magazine() {
                 ))}
                 <tr className="border-t-2 border-border font-bold">
                   <td className="p-2">মোট</td><td className="p-2 text-right">{plan.plates}</td>
-                  <td className="p-2 text-right">{int(plan.impressions)}</td><td className="p-2 text-right">{int(plan.fullSheets)}</td>
-                  <td colSpan={3}></td><td className="p-2 text-right">{money(plan.total)}</td>
+                  <td className="p-2 text-right">{int(plan.realImpressions)}</td><td className="p-2 text-right">{int(plan.billedImpressions)}</td>
+                  <td className="p-2 text-right">{int(plan.fullSheets)}</td>
+                  <td className="p-2 text-right">{money(plan.plateCost)}</td><td className="p-2 text-right">{money(plan.printCost)}</td>
+                  <td className="p-2 text-right">{money(plan.paper)}</td><td className="p-2 text-right">{money(plan.total)}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="text-sm">প্রতি কপি: <b>{money(Math.round((plan.total / input.copies) * 100) / 100)}</b> (ভেতরের পাতা; কভার ও বাইন্ডিং পরের ধাপে)</p>
-          <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাক: প্রতি ফর্মায় সামনে {input.front}টা + পিছনে {input.back}টা প্লেট। প্রতি দিকে কমপক্ষে {int(input.minImpr)} ইম্প্রেশন ধরা হয়েছে।</p>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border-2 border-border p-3"><div className="text-xs text-muted-foreground">খরচ</div><div className="text-xl font-bold">{money(plan.total)}</div><div className="text-xs">প্রতি কপি {money(Math.round(plan.total / input.copies * 100) / 100)}</div></div>
+            <div className="rounded-lg border-2 border-primary p-3"><div className="text-xs text-muted-foreground">কাস্টমারকে দাম ({input.markupPct || 0}% লাভ)</div><div className="text-xl font-bold">{money(price)}</div><div className="text-xs">প্রতি কপি {money(Math.round(price / input.copies * 100) / 100)}</div></div>
+            <div className="rounded-lg border-2 border-border p-3"><div className="text-xs text-muted-foreground">কাগজ</div><div className="text-xl font-bold">{int(plan.fullSheets)} শিট</div><div className="text-xs">= {plan.reams} রিম (কিনতে হবে {Math.ceil(plan.fullSheets / REAM)} রিম)</div></div>
+          </div>
+
+          <Box title="ধাপে ধাপে হিসাব">
+            <ul className="text-sm space-y-1">
+              <li>• {rounded} পৃষ্ঠা → {plan.label.replace(/×/g, " পৃষ্ঠার ফর্মা × ")}</li>
+              {plan.lines.map((l) => (
+                <li key={l.size}>• {l.size} পৃষ্ঠার ফর্মা: {l.count} × {l.platesPer} = {l.plates} প্লেট; {l.mode === "wt" ? `${int(input.copies)} ÷ ২ = ${int(l.pressPer)}` : int(l.pressPer)} × {l.count} = {int(l.pressSheets)} শিট{l.wasteSheets ? ` + ওয়েস্টেজ ${int(l.wasteSheets)}` : ""}{piece && piece.parts > 1 ? ` ÷ ${piece.parts} টুকরা` : ""} = {int(l.fullSheets)} কেনা শিট</li>
+              ))}
+              <li>• মোট প্লেট {plan.plates} × {money(input.plateRate)} = {money(plan.plateCost)}</li>
+              <li>• ছাপা আসলে {int(plan.realImpressions)}, রেট ধরা হয়েছে {int(plan.billedImpressions)} (প্রতিবার কমপক্ষে {int(input.minImpr)}) = {money(plan.printCost)}</li>
+              <li>• কাগজ {int(plan.fullSheets)} × {money(input.sheetPrice)} = {money(plan.paper)} ({plan.reams} রিম)</li>
+              {input.copies < input.minImpr && <li className="text-primary">• {int(input.minImpr)} কপি পর্যন্ত ছাপার খরচ একই থাকবে — শুধু কাগজ বাড়বে।</li>}
+            </ul>
+          </Box>
+
+          {other && other.total !== plan.total && (
+            <Box title="ব্যাক টু ব্যাক বনাম ওয়ার্ক অ্যান্ড টার্ন">
+              {(() => {
+                const b2b = input.wt ? other : plan; const wt = input.wt ? plan : other;
+                const save = b2b.total - wt.total;
+                return (
+                  <table className="w-full text-sm">
+                    <thead className="text-muted-foreground"><tr><th className="text-left p-1"></th><th className="text-right p-1">প্লেট</th><th className="text-right p-1">কেনা শিট</th><th className="text-right p-1">মোট</th></tr></thead>
+                    <tbody>
+                      <tr><td className="p-1">ব্যাক টু ব্যাক</td><td className="text-right p-1">{b2b.plates}</td><td className="text-right p-1">{int(b2b.fullSheets)}</td><td className="text-right p-1">{money(b2b.total)}</td></tr>
+                      <tr><td className="p-1">ওয়ার্ক অ্যান্ড টার্ন</td><td className="text-right p-1">{wt.plates}</td><td className="text-right p-1">{int(wt.fullSheets)}</td><td className="text-right p-1">{money(wt.total)}</td></tr>
+                      <tr><td colSpan={4} className="p-1 font-semibold">{save > 0 ? `ওয়ার্ক অ্যান্ড টার্নে ${money(save)} বাঁচে` : `ব্যাক টু ব্যাকে ${money(-save)} কম`}</td></tr>
+                    </tbody>
+                  </table>
+                );
+              })()}
+            </Box>
+          )}
+
+          {advice && (
+            <Box title="পৃষ্ঠার পরামর্শ">
+              <p className="text-sm">{advice.pages} পৃষ্ঠা পুরো {advice.max} পৃষ্ঠার ফর্মায় মেলে না — এখন {money(advice.cur.total)}।</p>
+              <ul className="text-sm space-y-1">
+                {advice.low && <li>• {advice.lowP} পৃষ্ঠা করলে: {advice.low.plates} প্লেট, {money(advice.low.total)} ({money(advice.cur.total - advice.low.total)} কম)</li>}
+                {advice.high && <li>• {advice.highP} পৃষ্ঠা করলে: {advice.high.plates} প্লেট, {money(advice.high.total)} ({advice.high.total >= advice.cur.total ? `${money(advice.high.total - advice.cur.total)} বেশি` : `${money(advice.cur.total - advice.high.total)} কম`}, {advice.highP - advice.pages} পৃষ্ঠা বেশি)</li>}
+              </ul>
+            </Box>
+          )}
+
+          <Box title="কপি বাড়ালে দাম কত">
+            <Field label="কপিগুলো (কমা দিয়ে)" k="ladder" s={s} set={set} w="w-72" />
+            <table className="w-full text-sm">
+              <thead className="text-muted-foreground"><tr><th className="text-left p-1">কপি</th><th className="text-right p-1">খরচ</th><th className="text-right p-1">প্রতি কপি</th><th className="text-right p-1">দাম (লাভসহ)</th></tr></thead>
+              <tbody>
+                {ladder.map((r) => (
+                  <tr key={r.qty} className="border-t border-border"><td className="p-1">{int(r.qty)}</td><td className="text-right p-1">{money(r.total)}</td><td className="text-right p-1">{money(r.perCopy)}</td><td className="text-right p-1">{money(r.price)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </Box>
         </>
       )}
+
+      <Box title="অন্য মেশিনে তুলনা (নিজের মেশিনের সাইজ দিন)">
+        <div className="flex flex-wrap gap-3">
+          <Field label="মেশিন ২ চওড়া" k="m2W" s={s} set={set} />
+          <Field label="মেশিন ২ লম্বা" k="m2H" s={s} set={set} />
+          <Field label="মেশিন ৩ চওড়া" k="m3W" s={s} set={set} />
+          <Field label="মেশিন ৩ লম্বা" k="m3H" s={s} set={set} />
+        </div>
+        {machines.length > 0 && (
+          <table className="w-full text-sm">
+            <thead className="text-muted-foreground"><tr><th className="text-left p-1">মেশিন</th><th className="text-right p-1">এক পাশে পৃষ্ঠা</th><th className="text-left p-1 pl-3">ফর্মা</th><th className="text-right p-1">প্লেট</th><th className="text-right p-1">কেনা শিট</th><th className="text-right p-1">মোট</th></tr></thead>
+            <tbody>
+              {machines.map((m, idx) => {
+                const best = Math.min(...machines.map((x) => x.plan?.total ?? Infinity));
+                return (
+                  <tr key={idx} className="border-t border-border">
+                    <td className="p-1">{m.w}×{m.h}</td><td className="text-right p-1">{m.piece?.upsPerPiece ?? "—"}</td>
+                    <td className="p-1 pl-3">{m.plan?.label ?? "বসে না"}</td><td className="text-right p-1">{m.plan?.plates ?? "—"}</td>
+                    <td className="text-right p-1">{m.plan ? int(m.plan.fullSheets) : "—"}</td>
+                    <td className="text-right p-1 font-semibold">{m.plan ? money(m.plan.total) : "—"}{m.plan && m.plan.total === best && machines.length > 1 ? " ✓" : ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Box>
     </div>
   );
 }
