@@ -1,1 +1,2 @@
 - Gang layout lives in its own /gang page (src/pages/Gang.tsx, src/lib/gang/*), separate from the Job calculator, with its own guillotine packer — so changes never break Job.
+- Magazine forma (src/lib/magazine/forma.ts): pages joined edge to edge in fixed grids (4=2×1, 8=2×2, 16=4×2, 32=8×2 per side), front+back; user picks forma size — matches the shop's real imposition; Job engine not reused.

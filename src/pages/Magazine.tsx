@@ -1,16 +1,17 @@
 // Magazine / book — segment based like Job.
-// Inner pages use shop forma rules; cover & binding reuse Job segments.
+// Inner pages use shop forma rules (pages joined, front + back); cover & binding reuse Job segments.
 import { useEffect, useMemo, useState } from "react";
 import { Plus, X, Copy, Download, Save, FolderOpen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
-import SheetPlan from "@/components/press/SheetPlan";
+import FormaSheet from "@/components/magazine/FormaSheet";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { magazinePlans, machinePlan, roundPages, REAM, type MagInput, type MagPlan } from "@/lib/magazine/forma";
+import { magazinePlans, machinePlan, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 
 const KEY = "magazine-v2";
@@ -20,32 +21,34 @@ type IK = (typeof IF)[number];
 type Inner = { id: string; type: "inner"; name: string; wt: boolean } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
-const SIZES: [string, number, number][] = [["A4", 8.27, 11.69], ["A5", 5.83, 8.27], ["A6", 4.13, 5.83], ["5.5×8.5", 5.5, 8.5]];
+// Shop paper sizes (inches)
+const SIZES: [string, number, number][] = [["A4", 8.5, 11.25], ["A5", 7, 10], ["A6", 5.5, 8.5], ["5.5×8.5", 5.5, 8.5]];
 
 const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
-  pages: "", forma: "", minImpr: base?.minImpr || "1000",
+  pages: "", forma: "", minImpr: "1000",
 });
 
 const int = (v: number) => v.toLocaleString("en-US");
 
 function innerCalc(s: Inner, copies: number) {
   const i: MagInput = {
-    ...(Object.fromEntries(IF.map((k) => [k, num(s[k])])) as unknown as MagInput),
-    copies, wt: s.wt, forma: num(s.forma) || undefined,
+    pages: roundPages(num(s.pages)), pageW: num(s.pageW), pageH: num(s.pageH), copies,
+    sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
+    machineW: num(s.machineW), machineH: num(s.machineH),
+    front: num(s.front), back: num(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
+    minImpr: 1000, forma: num(s.forma) || undefined,
   };
-  const r = magazinePlans(i);
-  const plan: MagPlan | undefined = r.plans.find((p) => p.key === String(r.max)) ?? r.plans[0];
-  return { i, ...r, plan };
+  return { i, ...magazinePlans(i) };
 }
 
 function innerCost(s: Inner, copies: number): CostResult {
-  const { plan } = innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies);
+  const { plan } = innerCalc(s, copies);
   const g = plan?.total ?? 0;
   const steps = (plan?.lines ?? []).map((l, k) => ({
     key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}`, labelEn: `${l.size}-page forma × ${l.count}`,
-    formula: `plate ${l.plates} · sheet ${l.pressSheets}`, value: l.total, isMoney: true,
+    formula: `plate ${l.plates} · sheet ${l.pressSheets} · impression ${l.realImpressions}`, value: l.total, isMoney: true,
   })) as CostResult["steps"];
   return {
     totalSheets: plan?.fullSheets ?? 0, cutPieces: plan?.pressSheets ?? 0, paper: plan?.paper ?? 0,
@@ -66,17 +69,17 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
 const MACHINES: [string, number, number][] = [["GTO 13×19", 13, 19], ["ডিমাই 18×23", 18, 23], ["ডাবল ডিমাই 23×36", 23, 36]];
 
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
-  const calc = useMemo(() => innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies), [s, copies]);
-  const { i, piece, max, auto, plan } = calc;
+  const calc = useMemo(() => innerCalc(s, copies), [s, copies]);
+  const { i, fits, max, plans, plan } = calc;
   const compare = useMemo(() => MACHINES
     .filter(([, w, h]) => !(w === num(s.machineW) && h === num(s.machineH)))
     .map(([label, w, h]) => ({ label, ...machinePlan(i, w, h) }))
     .filter((m) => m.plan), [i, s.machineW, s.machineH]);
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
-  const perSide = piece?.upsPerPiece ?? 0;
   const front = num(s.front), back = num(s.back);
   const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.machineW) > 0 && num(s.machineH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
+  const main = plan?.lines[0];
   return (
     <div className="space-y-4">
       <section className="rounded-xl border-2 border-border p-4 space-y-3">
@@ -93,90 +96,99 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           {f("machineW", "মেশিন চওড়া")}{f("machineH", "মেশিন লম্বা")}
+          <div className="flex flex-wrap gap-1.5 pb-1">
+            {MACHINES.map(([n, w, h]) => (
+              <button key={n} onClick={() => upd({ machineW: String(w), machineH: String(h) })}
+                className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">{n}</button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /১০০০")}
         </div>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
 
       {!hasSize ? (
-        <p className="text-sm text-muted-foreground">ফুল শিট, পৃষ্ঠার মাপ আর মেশিনের মাপ দিলেই নিচে হিসাব আসবে।</p>
-      ) : !piece || perSide < 2 ? (
-        <p className="text-sm text-destructive">এই কাগজ কেটে মেশিনে এই মাপের পৃষ্ঠা বসছে না। মাপগুলো দেখুন।</p>
+        <p className="text-sm text-muted-foreground">ফুল শিট, পৃষ্ঠার মাপ আর মেশিনের মাপ দিলেই নিচে ফর্মা আসবে।</p>
+      ) : fits.length === 0 ? (
+        <p className="text-sm text-destructive">এই মাপের পৃষ্ঠা দিয়ে ৪ পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।</p>
+      ) : !plan || !main ? (
+        <p className="text-sm text-muted-foreground">মোট পৃষ্ঠা আর কপি দিলেই ফর্মার হিসাব আসবে।</p>
       ) : (
         <>
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
-            <h3 className="font-semibold">২. কাগজ কাটা আর ফর্মা</h3>
-            <SheetPlan sheetW={num(s.sheetW)} sheetH={num(s.sheetH)} cutsX={piece.cutsX} cutsY={piece.cutsY}
-              pieceW={piece.pieceW} pieceH={piece.pieceH} cols={piece.cols} rows={piece.rows}
-              prodW={piece.pieceW / Math.max(1, piece.cols)} prodH={piece.pieceH / Math.max(1, piece.rows)}
-              rotated={false} gripper={0} margin={0} gap={0} machineW={num(s.machineW)} machineH={num(s.machineH)}
-              upsPerPiece={perSide} wastePct={piece.wastePct} bn />
-            <div className="space-y-1 text-sm">
-              <p>• ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {piece.parts > 1 ? `${piece.parts} টুকরা করে` : "না কেটে পুরোটা"} মেশিনে যাবে ({+piece.pieceW.toFixed(2)}×{+piece.pieceH.toFixed(2)})</p>
-              <p>• এক পাশে <b>{perSide} পৃষ্ঠা</b> বসে → সামনে {max / 2} + পিছনে {max / 2} = <b>{max} পৃষ্ঠার ফর্মা</b></p>
-              {plan && <p>• {pages} পৃষ্ঠা = <b>{plan.lines.map((l) => `${l.size} পৃষ্ঠার ${l.count}টা ফর্মা`).join(" + ")}</b></p>}
-              {plan && plan.lines.map((l) => (
-                <p key={l.size}>• {l.size} পৃষ্ঠার ফর্মা: {l.count} × {int(copies)} কপি = {int(l.pressSheets)} কাটা শিট (সামনে ছেপে, কাগজ উল্টে পিছনে ছাপা)</p>
-              ))}
-              {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
+            <h3 className="font-semibold">২. ফর্মা বেছে নিন</h3>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {plans.map((p) => {
+                const on = p.size === max;
+                const l = p.lines[0];
+                return (
+                  <button key={p.size} onClick={() => upd({ forma: String(p.size) })}
+                    className={`flex flex-col justify-start rounded-xl border-2 p-3 text-left space-y-2 transition ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
+                    <div className="flex items-center justify-between">
+                      <b>{p.size} পৃষ্ঠার ফর্মা</b>
+                      {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}
+                    </div>
+                    <FormaSheet size={l.size} block={l.block} piece={l.piece} small />
+                    <div className="text-xs space-y-0.5">
+                      <div>{pages} পৃষ্ঠা = <b>{p.lines.map((x) => `${x.size}×${x.count}`).join(" + ")}</b></div>
+                      <div>মোট ফর্মা: <b>{p.formas}</b></div>
+                      {front + back > 0 && <div>প্লেট: <b>{int(p.plates)}</b> · ছাপ: <b>{int(p.realImpressions)}</b></div>}
+                      <div>কেনা ফুল শিট: {int(p.fullSheets)}</div>
+                      <div className="text-sm font-bold">{taka(p.total)}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted-foreground">ফর্মা বদলাতে চাইলে:</span>
-              {[0, 4, 8, 16, 32].filter((n) => n <= auto).map((n) => (
-                <button key={n} onClick={() => upd({ forma: n ? String(n) : "" })}
-                  className={`rounded-md border px-2 py-0.5 ${(num(s.forma) || 0) === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}>
-                  {n ? n : `নিজে (${auto})`}
-                </button>
-              ))}
-            </div>
-            {plan && (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Stat t="মোট ফর্মা" v={int(plan.lines.reduce((a, l) => a + l.count, 0))} />
-                <Stat t="মেশিনে কাটা শিট" v={int(plan.pressSheets)} />
-                <Stat t="কেনা ফুল শিট" v={int(plan.fullSheets)} sub={`${(plan.fullSheets / REAM).toFixed(2)} রিম`} />
-                <Stat t="কাগজের দাম" v={taka(plan.paper)} />
-              </div>
-            )}
+            <p className="text-xs text-muted-foreground">যে ফর্মায় ক্লিক করবেন সেটাই হিসাবে যাবে।</p>
           </section>
 
-          {plan && (
-            <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-              <h3 className="font-semibold">৩. ব্যাক টু ব্যাক ছাপা আর প্লেট (রেট আপনি দিন)</h3>
-              <div className="flex flex-wrap gap-3">
-                {f("front", "সামনে রং")}{f("back", "পিছনে রং")}{f("plateRate", "প্লেট রেট")}{f("printRate", "ছাপা রেট /১০০০")}
+          <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
+            <h3 className="font-semibold">৩. {plan.size} পৃষ্ঠার ফর্মা — সামনে {plan.size / 2} + পিছনে {plan.size / 2}</h3>
+            {plan.lines.map((l) => (
+              <div key={l.size} className="rounded-lg bg-muted/40 p-3 space-y-2">
+                <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count}</p>
+                <FormaSheet size={l.size} block={l.block} piece={l.piece} />
+                <p className="text-xs text-muted-foreground">
+                  ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
+                </p>
+                <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
+                <p>• ছাপা: প্রথমে সামনে {int(copies)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(copies)} → প্রতি ফর্মায় {int(copies * (back > 0 ? 2 : 1))} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
+                {front + back > 0 && <p>• প্লেট: {l.count} ফর্মা × ({front} + {back}) = <b>{l.plates}টা</b> → {taka(l.plateCost)} · ছাপা খরচ (কমপক্ষে ১০০০ ধরে) → {taka(l.printCost)}</p>}
               </div>
-              {front + back > 0 && plan.lines.map((l) => (
-                <div key={l.size} className="rounded-lg bg-muted/50 p-3 space-y-1">
-                  <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count}</p>
-                  <p>প্লেট: {l.count} ফর্মা × ({front} + {back}) = {l.plates}টা → {taka(l.plateCost)}</p>
-                  <p>ছাপা: প্রতি শিট সামনে ১ বার + পিছনে ১ বার = {int(l.realImpressions)} ছাপ (কমপক্ষে ১০০০ ধরে) → {taka(l.printCost)}</p>
+            ))}
+            {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Stat t="মোট ফর্মা" v={int(plan.formas)} />
+              <Stat t="মোট প্লেট" v={int(plan.plates)} />
+              <Stat t="মোট ছাপ" v={int(plan.realImpressions)} />
+              <Stat t="কেনা ফুল শিট" v={int(plan.fullSheets)} sub={`${(plan.fullSheets / REAM).toFixed(2)} রিম`} />
+              <Stat t="কাগজের দাম" v={taka(plan.paper)} />
+              <Stat t="প্লেট খরচ" v={taka(plan.plateCost)} />
+              <Stat t="ছাপা খরচ" v={taka(plan.printCost)} />
+              <Stat t="ভিতরের মোট" v={taka(plan.total)} />
+            </div>
+            {compare.length > 0 && (
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer text-sm font-semibold">আরো দেখুন — অন্য মেশিনে হিসাব</summary>
+                <div className="mt-2 space-y-2 text-sm">
+                  {compare.map((m) => (
+                    <div key={m.label} className="flex flex-wrap justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0">
+                      <span className="font-semibold">{m.label}</span>
+                      <span className="text-right">
+                        {m.plan!.label} ফর্মা · প্লেট {int(m.plan!.plates)} · কেনা শিট {int(m.plan!.fullSheets)} · <b>{taka(m.plan!.total)}</b>
+                      </span>
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground">এই মেশিনে কাজ করাতে চাইলে উপরে মেশিনের বাটনে চাপুন।</p>
                 </div>
-              ))}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Stat t="মোট প্লেট" v={int(plan.plates)} />
-                <Stat t="প্লেট খরচ" v={taka(plan.plateCost)} />
-                <Stat t="ছাপা খরচ" v={taka(plan.printCost)} />
-                <Stat t="ভিতরের মোট" v={taka(plan.total)} />
-              </div>
-              {compare.length > 0 && (
-                <details className="rounded-lg border border-border p-3">
-                  <summary className="cursor-pointer text-sm font-semibold">আরো দেখুন — অন্য মেশিনে হিসাব</summary>
-                  <div className="mt-2 space-y-2 text-sm">
-                    {compare.map((m) => (
-                      <div key={m.label} className="flex flex-wrap justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0">
-                        <span className="font-semibold">{m.label}</span>
-                        <span className="text-right">
-                          {m.plan!.lines.map((l) => `${l.size}×${l.count}`).join(" + ")} ফর্মা · প্লেট {int(m.plan!.plates)} · কেনা শিট {int(m.plan!.fullSheets)} · <b>{taka(m.plan!.total)}</b>
-                        </span>
-                      </div>
-                    ))}
-                    <p className="text-xs text-muted-foreground">এই মেশিনে কাজ করাতে চাইলে উপরের "মেশিন চওড়া / মেশিন লম্বা" ঘরে সেই মাপ দিন।</p>
-                  </div>
-                </details>
-              )}
-            </section>
-          )}
+              </details>
+            )}
+          </section>
         </>
       )}
     </div>
@@ -255,12 +267,15 @@ export default function Magazine() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
-        const { piece } = innerCalc(s, copies);
+        const { plan } = innerCalc(s, copies);
+        const piece = plan?.lines[0]?.piece;
         return {
           name: label(s), qty: copies, prodW: num(s.pageW), prodH: num(s.pageH), sheetW: num(s.sheetW), sheetH: num(s.sheetH),
           sheetPrice: num(s.sheetPrice), machineW: num(s.machineW), machineH: num(s.machineH),
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
-          upsPerPiece: piece?.upsPerPiece ?? 0, upsPerSheet: piece?.upsPerSheet ?? 0, cost, kind: "print" as SegmentKind,
+          upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
+          draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w) : undefined,
+          drawH: plan ? 30 + plan.lines.length * 150 : 0,
         };
       }
       const r = costs[k].r!; const p = r.picked; const g = s.seg;
