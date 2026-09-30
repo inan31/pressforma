@@ -3,8 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   Home, Info, Languages, Scissors,
   FileText, MoreHorizontal,
-  Sun, Moon, Inbox, Receipt, LogIn, LogOut, NotebookPen,
-} from "lucide-react";
+  Sun, Moon, Inbox, Receipt, LogIn, LogOut, NotebookPen,, LayoutGrid } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -82,6 +81,7 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
+    { to: "/gang", label: bn ? "গ্যাং লেআউট" : "Gang" },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
@@ -184,6 +184,7 @@ function MobileNav() {
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
     { to: "/job", label: bn ? "জব" : "Job", icon: Inbox, primary: true },
+    { to: "/gang", label: bn ? "গ্যাং" : "Gang", icon: LayoutGrid },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];

@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import GangSheet from "@/components/gang/GangSheet";
+import PdfPreview from "@/components/press/PdfPreview";
+import { A_SERIES } from "@/lib/cutting/aseries";
+import {
+  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, type GangState, type GangItem,
+} from "@/lib/gang/compute";
+import { buildGangPDF } from "@/lib/gang/pdf";
+import { listGang, saveGang, deleteGang, type GangSave } from "@/lib/gang/saves";
+
+const KEY = "gang-layout-v1";
+
+function load(): GangState {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (p && Array.isArray(p.items)) return { ...emptyGang(), ...p };
+  } catch { /* ignore */ }
+  return emptyGang();
+}
+
+const money = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
+function Field({ label, value, onChange, placeholder, w = "w-20" }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; w?: string }) {
+  return (
+    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+      {label}
+      <Input inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${w} h-9 text-sm text-foreground`} />
+    </label>
+  );
+}
+
+export default function Gang() {
+  const [s, setS] = useState<GangState>(load);
+  const [saveId, setSaveId] = useState<string | undefined>();
+  const [saves, setSaves] = useState<GangSave[] | null>(null);
+  const [preview, setPreview] = useState<ArrayBuffer | null>(null);
+  const r = useMemo(() => computeGang(s), [s]);
+
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
+
+  const set = (patch: Partial<GangState>) => setS((p) => ({ ...p, ...patch }));
+  const setItem = (id: string, patch: Partial<GangItem>) =>
+    setS((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
+  const moveItem = (i: number, d: number) => setS((p) => {
+    const items = [...p.items]; const j = i + d;
+    if (j < 0 || j >= items.length) return p;
+    [items[i], items[j]] = [items[j], items[i]];
+    return { ...p, items };
+  });
+
+  const SW = num(s.sheetW), SH = num(s.sheetH);
+  const layout = r.layout;
+  const bigFree = layout?.free[0];
+  const sizesToTry = useMemo(() => {
+    const list: { label: string; w: number; h: number }[] = [];
+    const seen = new Set<string>();
+    for (const row of r.rows) if (row.w > 0 && row.h > 0) {
+      const k = `${row.w}x${row.h}`; if (seen.has(k)) continue; seen.add(k);
+      list.push({ label: `${row.item.name || "কাজ"} (${fmt(row.w)}×${fmt(row.h)})`, w: row.w, h: row.h });
+    }
+    for (const a of A_SERIES) { const k = `${a.w}x${a.h}`; if (!seen.has(k)) { seen.add(k); list.push({ label: a.name, w: a.w, h: a.h }); } }
+    return list;
+  }, [r.rows]);
+
+  const makePdf = async () => (await buildGangPDF(s, r));
+  const fileName = `gang-${(s.name || "layout").replace(/\s+/g, "-")}.pdf`;
+
+  const doSave = async (status: "draft" | "final") => {
+    try {
+      const id = await saveGang({ id: saveId, data: s, grandTotal: r.cost.total, status });
+      setSaveId(id);
+      toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
+      if (saves) setSaves(await listGang());
+    } catch { toast.error("সেভ হয়নি — আবার চেষ্টা করুন"); }
+  };
+  const download = async () => {
+    const d = await makePdf(); d.save(fileName);
+    doSave("final");
+  };
+  const openList = async () => {
+    try { setSaves(await listGang()); } catch { toast.error("তালিকা আনা যায়নি"); }
+  };
+
+  return (
+    <div className="container max-w-[1400px] py-6 pb-28 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">গ্যাং লেআউট</h1>
+          <p className="text-sm text-muted-foreground">এক শিটে অনেক কাজ — কী বসলো, কতটা খালি, কী আরো ঢুকবে</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Input placeholder="কাজের নাম" value={s.name} onChange={(e) => set({ name: e.target.value })} className="w-40 h-9" />
+          <Input placeholder="কাস্টমার" value={s.customer} onChange={(e) => set({ customer: e.target.value })} className="w-40 h-9" />
+          <Button variant="outline" size="sm" onClick={() => { if (confirm("নতুন করে শুরু করবেন?")) { setS(emptyGang()); setSaveId(undefined); } }}>
+            <RotateCcw className="h-4 w-4" /> নতুন
+          </Button>
+        </div>
+      </div>
+
+      {/* Sheet */}
+      <section className="rounded-xl border-2 border-border bg-card p-4">
+        <h2 className="font-semibold mb-3">শিট (মেশিনে যে কাগজ ঢুকবে)</h2>
+        <div className="flex flex-wrap gap-3">
+          <Field label="চওড়া (ইঞ্চি)" value={s.sheetW} onChange={(v) => set({ sheetW: v })} placeholder="23" />
+          <Field label="লম্বা (ইঞ্চি)" value={s.sheetH} onChange={(v) => set({ sheetH: v })} placeholder="36" />
+          <Field label="গ্রিপার" value={s.gripper} onChange={(v) => set({ gripper: v })} placeholder="0" />
+          <Field label="চারপাশে মার্জিন" value={s.margin} onChange={(v) => set({ margin: v })} placeholder="0" />
+          <Field label="কাজের মাঝে গ্যাপ" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
+          <Field label="কতবার ছাপা (রান)" value={s.runs} onChange={(v) => set({ runs: v })} placeholder={r.runs ? `অটো ${r.runs}` : "অটো"} w="w-28" />
+        </div>
+      </section>
+
+      {/* Items */}
+      <section className="rounded-xl border-2 border-border bg-card p-4">
+        <h2 className="font-semibold mb-3">কাজের তালিকা</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[760px]">
+            <thead>
+              <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                <th className="py-2 w-4"></th><th>নাম</th><th>সাইজ (A4 বা মাপ)</th><th>দরকার</th><th className="text-center">ঘর</th>
+                <th>পাবেন</th><th>বাড়তি</th><th title="ঘোরানো যাবে">ঘোরানো</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.items.map((it, i) => {
+                const row = r.rows[i];
+                const notPlaced = row && layout && row.placed < row.ups;
+                return (
+                  <tr key={it.id} className="border-b border-border/60 align-middle">
+                    <td><span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} /></td>
+                    <td className="py-2 pr-2"><Input value={it.name} placeholder="যেমন লেটারহেড" onChange={(e) => setItem(it.id, { name: e.target.value })} className="h-9 w-40" /></td>
+                    <td className="pr-2">
+                      <div className="flex items-center gap-1">
+                        <Input value={it.size} placeholder="A4" onChange={(e) => setItem(it.id, { size: e.target.value })} className="h-9 w-14" />
+                        <span className="text-muted-foreground text-xs">বা</span>
+                        <Input inputMode="decimal" value={it.w} placeholder="চ" disabled={!!A_SERIES.find((a) => a.name === it.size.trim().toUpperCase())} onChange={(e) => setItem(it.id, { w: e.target.value })} className="h-9 w-14" />
+                        <span>×</span>
+                        <Input inputMode="decimal" value={it.h} placeholder="ল" disabled={!!A_SERIES.find((a) => a.name === it.size.trim().toUpperCase())} onChange={(e) => setItem(it.id, { h: e.target.value })} className="h-9 w-14" />
+                      </div>
+                      {row && row.w > 0 && it.size.trim() && <div className="text-[11px] text-muted-foreground mt-0.5">{fmt(row.w)}×{fmt(row.h)}"</div>}
+                    </td>
+                    <td className="pr-2"><Input inputMode="numeric" value={it.need} placeholder="500" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-9 w-20" /></td>
+                    <td className="pr-2">
+                      <div className="flex items-center justify-center gap-1">
+                        <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setItem(it.id, { ups: String(Math.max(0, (row?.ups ?? 0) - 1)) })}><Minus className="h-3.5 w-3.5" /></Button>
+                        <span className={`w-7 text-center font-bold ${row?.autoUps ? "" : "text-primary"}`}>{row?.ups ?? 0}</span>
+                        <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setItem(it.id, { ups: String((row?.ups ?? 0) + 1) })}><Plus className="h-3.5 w-3.5" /></Button>
+                        {!row?.autoUps && <button className="text-[11px] text-muted-foreground underline ml-1" onClick={() => setItem(it.id, { ups: "" })}>অটো</button>}
+                      </div>
+                      {notPlaced && <div className="text-[11px] text-destructive text-center">{row.ups - row.placed}টা বসেনি</div>}
+                    </td>
+                    <td className="font-semibold">{row?.get || 0}</td>
+                    <td className={row && row.extra < 0 ? "text-destructive font-semibold" : "text-muted-foreground"}>{row ? (row.extra > 0 ? `+${row.extra}` : row.extra) : 0}</td>
+                    <td><input type="checkbox" checked={it.rotate} onChange={(e) => setItem(it.id, { rotate: e.target.checked })} className="h-4 w-4 accent-primary" /></td>
+                    <td>
+                      <div className="flex gap-0.5">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => moveItem(i, -1)}><ArrowUp className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => moveItem(i, 1)}><ArrowDown className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setS((p) => { const items = [...p.items]; items.splice(i + 1, 0, { ...it, id: newId() }); return { ...p, items }; })}><Copy className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setS((p) => ({ ...p, items: p.items.filter((x) => x.id !== it.id) }))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <Button variant="outline" size="sm" className="mt-3" onClick={() => set({ items: [...s.items, newItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
+      </section>
+
+      {/* Layout */}
+      <section className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="rounded-xl border-2 border-border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="font-semibold">শিটের ছবি {SW > 0 && `(${s.sheetW}×${s.sheetH}")`}</h2>
+            {layout && <span className="text-sm">ব্যবহার <b>{layout.util.toFixed(0)}%</b> · নষ্ট <b>{(100 - layout.util).toFixed(0)}%</b></span>}
+          </div>
+          {!layout ? (
+            <p className="text-sm text-muted-foreground py-16 text-center">শিটের মাপ আর কাজের সাইজ/সংখ্যা দিলে এখানে ছবি আসবে</p>
+          ) : (
+            <>
+              {layout.missing > 0 && (
+                <div className="mb-3 rounded-md bg-destructive/10 text-destructive text-sm px-3 py-2 font-medium">
+                  জায়গা নেই — {layout.missing}টা ঘর বসেনি। কোনো ঘর কমান বা রান বাড়ান।
+                </div>
+              )}
+              <GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} />
+            </>
+          )}
+          {r.layouts.length > 1 && (
+            <div className="mt-4">
+              <div className="text-sm font-semibold mb-2">ঘুরিয়ে দেখুন</div>
+              <div className="grid grid-cols-3 gap-2">
+                {r.layouts.map((L, i) => (
+                  <button key={i} onClick={() => set({ alt: i })} className={`rounded-lg border-2 p-2 text-left transition ${Math.min(s.alt, r.layouts.length - 1) === i ? "border-primary" : "border-border hover:border-primary/50"}`}>
+                    <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} />
+                    <div className="text-xs mt-1">বিকল্প {i + 1} · {L.util.toFixed(0)}%{L.missing > 0 ? ` · ${L.missing} বসেনি` : ""}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-xl border-2 border-border bg-card p-4">
+            <h2 className="font-semibold mb-2">ফলাফল</h2>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div className="rounded-lg bg-muted p-2"><div className="text-xs text-muted-foreground">কতবার ছাপা</div><div className="text-xl font-bold">{r.runs}</div></div>
+              <div className="rounded-lg bg-muted p-2"><div className="text-xs text-muted-foreground">শিটে বসেছে</div><div className="text-xl font-bold">{layout?.placed.length ?? 0} ঘর</div></div>
+            </div>
+          </div>
+          <div className="rounded-xl border-2 border-border bg-card p-4">
+            <h2 className="font-semibold mb-2">খালি জায়গা</h2>
+            {!layout || layout.free.length === 0 ? (
+              <p className="text-sm text-muted-foreground">কোনো খালি জায়গা নেই</p>
+            ) : (
+              <div className="space-y-3">
+                {layout.free.filter((f) => f.w * f.h >= 4).slice(0, 4).map((f, i) => {
+                  const fits = sizesToTry.map((z) => ({ ...z, n: fitCount(f, z.w, z.h, num(s.gap)) })).filter((z) => z.n > 0).slice(0, 5);
+                  return (
+                    <div key={i} className="text-sm border-b border-border/60 pb-2 last:border-0">
+                      <div className="font-semibold">{fmt(f.w)} × {fmt(f.h)}"</div>
+                      {fits.length ? (
+                        <div className="text-muted-foreground">বসে: {fits.map((z) => `${z.label} ${z.n}টা`).join(" / ")}</div>
+                      ) : <div className="text-muted-foreground">কিছু বসে না</div>}
+                    </div>
+                  );
+                })}
+                {bigFree && bigFree.w * bigFree.h < 4 && <p className="text-sm text-muted-foreground">শুধু সরু ফাঁকা অংশ আছে</p>}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Cost */}
+      <section className="rounded-xl border-2 border-border bg-card p-4">
+        <h2 className="font-semibold mb-3">খরচ</h2>
+        <div className="flex flex-wrap gap-3">
+          <Field label="এক ফুল শিটে কয় টুকরা" value={s.parts} onChange={(v) => set({ parts: v })} placeholder="1" w="w-28" />
+          <Field label="ফুল শিটের দাম" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} w="w-24" />
+          <Field label="বাড়তি শিট" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
+          <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder="4" />
+          <Field label="প্লেট রেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} />
+          <Field label="ছাপার রেট" value={s.printRate} onChange={(v) => set({ printRate: v })} />
+          <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={s.plates || "প্লেট"} />
+        </div>
+        <div className="mt-3 space-y-2">
+          {s.lines.map((l) => (
+            <div key={l.id} className="flex gap-2">
+              <Input placeholder="যেমন কাটিং, নম্বরিং" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-56" />
+              <Input inputMode="decimal" placeholder="টাকা" value={l.amount} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, amount: e.target.value } : x)) })} className="h-9 w-28" />
+              <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" onClick={() => set({ lines: s.lines.filter((x) => x.id !== l.id) })}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={() => set({ lines: [...s.lines, { id: newId(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> অন্যান্য খরচ</Button>
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="text-sm space-y-1">
+            <div className="flex justify-between"><span>কাগজ ({r.fullSheets} শিট × {s.paperPrice || 0})</span><b>{money(r.cost.paper)}</b></div>
+            <div className="flex justify-between"><span>প্লেট ({s.plates || 0} × {s.plateRate || 0})</span><b>{money(r.cost.plate)}</b></div>
+            <div className="flex justify-between"><span>ছাপা ({s.printRate || 0} × {s.printCount || s.plates || 0})</span><b>{money(r.cost.printing)}</b></div>
+            {r.cost.others > 0 && <div className="flex justify-between"><span>অন্যান্য</span><b>{money(r.cost.others)}</b></div>}
+            <div className="flex justify-between rounded-lg bg-primary text-primary-foreground px-3 py-2 mt-2 text-base"><span>মোট</span><b>{money(r.cost.total)}</b></div>
+          </div>
+          <div className="text-sm">
+            <div className="font-semibold mb-1">প্রতিটি কাজের ভাগ (জায়গা অনুযায়ী)</div>
+            {r.cost.shares.map((sh) => (
+              <div key={sh.itemId} className="flex justify-between border-b border-border/60 py-1">
+                <span>{sh.name} <span className="text-muted-foreground">({sh.pct.toFixed(0)}%)</span></span>
+                <span><b>{money(sh.amount)}</b> <span className="text-muted-foreground">· {money(sh.perPiece)}/পিস</span></span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Actions */}
+      <section className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
+        <Button variant="outline" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
+        <Button variant="outline" onClick={async () => setPreview((await makePdf()).output("arraybuffer") as ArrayBuffer)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+        <Button onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+        <Button variant="ghost" onClick={openList}><FolderOpen className="h-4 w-4" /> সেভ করা লেআউট</Button>
+      </section>
+
+      {saves && (
+        <section className="rounded-xl border-2 border-border bg-card p-4">
+          <div className="flex justify-between mb-2"><h2 className="font-semibold">সেভ করা লেআউট</h2><button className="text-sm text-muted-foreground" onClick={() => setSaves(null)}>বন্ধ</button></div>
+          {saves.length === 0 ? <p className="text-sm text-muted-foreground">এখনো কিছু সেভ হয়নি</p> : (
+            <div className="divide-y divide-border">
+              {saves.map((sv) => (
+                <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <div>
+                    <b>{sv.name || "নামহীন"}</b> {sv.customer && <span className="text-muted-foreground">— {sv.customer}</span>}
+                    <div className="text-xs text-muted-foreground">{new Date(sv.updatedAt).toLocaleString("en-GB")} · {sv.createdByEmail} · <span className={sv.status === "final" ? "text-primary font-semibold" : ""}>{sv.status === "final" ? "ফাইনাল" : "ড্রাফট"}</span></div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <b>{money(sv.grandTotal)}</b>
+                    <Button size="sm" variant="outline" onClick={() => { setS({ ...emptyGang(), ...sv.data }); setSaveId(sv.id); window.scrollTo({ top: 0 }); }}>খুলুন</Button>
+                    <Button size="icon" variant="ghost" className="text-destructive" onClick={async () => { if (!confirm("মুছে ফেলবেন?")) return; try { await deleteGang(sv.id); setSaves(saves.filter((x) => x.id !== sv.id)); } catch { toast.error("মুছা যায়নি"); } }}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
+    </div>
+  );
+}
