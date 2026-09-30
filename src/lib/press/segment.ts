@@ -102,11 +102,12 @@ export function duplicateSegment(s: SegmentState, name: string): SegmentState {
   };
 }
 
-export type RankedPlan = { o: SplitOption; press: number; full: number; paper: number };
+export type RankedPlan = { o: SplitOption; press: number; full: number; paper: number; valid: boolean };
 export type MethodComparison = SidesResult & {
   cutPieces: number;
   totalSheets: number;
   paperCost: number;
+  possible: boolean;
 };
 
 export type SegmentResult = {
@@ -122,13 +123,14 @@ export type SegmentResult = {
   effPlateCount: number;
   effImpressions: number;
   effectiveUpsPerPiece: number;
+  wtImpossible: boolean;
 };
 
 function emptyResult(cost: CostResult | null): SegmentResult {
   return {
     options: [], ranked: [], picked: null, resolved: [],
     cutPieces: cost?.cutPieces ?? 0, totalSheets: cost?.totalSheets ?? 0,
-    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0, effectiveUpsPerPiece: 0,
+    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
 }
 
@@ -186,21 +188,32 @@ function computePrint(s: SegmentState): SegmentResult {
     machineW: num(s.machineW), machineH: num(s.machineH),
     prodW: w, prodH: h,
     gripper: num(s.gripper), margin: num(s.margin), gap: num(s.gap),
-  }).slice(0, 6);
+  });
 
   const q = num(s.qty);
   const sp = num(s.sheetPrice);
   const mode: PrintMode = s.printMode ?? "single";
-  const ranked: RankedPlan[] = options
-    .map((o) => {
-      const effectiveUps = effectiveUpsForMode(mode, o.upsPerPiece);
-      const press = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
-      const full = o.parts > 0 ? Math.ceil(press / o.parts) : 0;
-      return { o, press, full, paper: full * sp };
-    })
-    .sort((a, b) => a.full - b.full || a.press - b.press);
 
-  const picked = options.find((o) => o.id === s.pickedKey) ?? ranked[0]?.o ?? options[0] ?? null;
+  // Rank for a given method. A plan that yields 0 finished products (e.g. work & turn
+  // on a piece that holds only one product — no room for A + B) is invalid and sorts last.
+  const rankFor = (m: PrintMode): RankedPlan[] =>
+    options
+      .map((o) => {
+        const effectiveUps = effectiveUpsForMode(m, o.upsPerPiece);
+        const valid = effectiveUps > 0;
+        const press = valid ? Math.ceil(q / effectiveUps) : 0;
+        const full = valid && o.parts > 0 ? Math.ceil(press / o.parts) : 0;
+        return { o, press, full, paper: full * sp, valid };
+      })
+      .sort((a, b) => Number(b.valid) - Number(a.valid) || a.full - b.full || a.press - b.press);
+
+  const allRanked = rankFor(mode);
+  const validRanked = allRanked.filter((x) => x.valid);
+  const ranked = [...validRanked.slice(0, 6), ...allRanked.filter((x) => !x.valid).slice(0, 2)];
+  const wtImpossible = mode === "wt" && options.length > 0 && validRanked.length === 0;
+
+  const userPick = validRanked.find((x) => x.o.id === s.pickedKey)?.o;
+  const picked = userPick ?? validRanked[0]?.o ?? null;
 
   const effectiveUpsPerPiece = picked ? effectiveUpsForMode(mode, picked.upsPerPiece) : 0;
   const cutPieces = effectiveUpsPerPiece > 0 ? Math.ceil(q / effectiveUpsPerPiece) : 0;
@@ -222,14 +235,19 @@ function computePrint(s: SegmentState): SegmentResult {
     ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups })
     : null;
   const comparisonFor = (comparisonMode: "b2b" | "wt"): MethodComparison => {
-    const effectiveUps = effectiveUpsForMode(comparisonMode, ups);
+    const plan = picked && effectiveUpsForMode(comparisonMode, picked.upsPerPiece) > 0
+      ? picked
+      : rankFor(comparisonMode).find((x) => x.valid)?.o ?? null;
+    const planUps = plan?.upsPerPiece ?? 0;
+    const effectiveUps = effectiveUpsForMode(comparisonMode, planUps);
     const comparisonPieces = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
-    const comparisonSheets = picked && picked.parts > 0 ? Math.ceil(comparisonPieces / picked.parts) : 0;
+    const comparisonSheets = plan && plan.parts > 0 ? Math.ceil(comparisonPieces / plan.parts) : 0;
     return {
-      ...calcSides({ mode: comparisonMode, front, back, pressSheets: comparisonPieces, upsPerPiece: ups }),
+      ...calcSides({ mode: comparisonMode, front, back, pressSheets: comparisonPieces, upsPerPiece: planUps }),
       cutPieces: comparisonPieces,
       totalSheets: comparisonSheets,
       paperCost: comparisonSheets * sp,
+      possible: effectiveUps > 0,
     };
   };
   const compare = front > 0 && mode !== "single"
@@ -253,7 +271,7 @@ function computePrint(s: SegmentState): SegmentResult {
       })
     : null;
 
-  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece };
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece, wtImpossible };
 }
 
 // ── Grand totals across every segment ─────────────────────────────────────
