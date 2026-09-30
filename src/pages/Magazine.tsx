@@ -226,10 +226,10 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </section>
 
           <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <h3 className="font-semibold">3. {plan.size} পৃষ্ঠার ফর্মা — সামনে {plan.size / 2} + পিছনে {plan.size / 2}</h3>
+            <h3 className="font-semibold">3. বাছাই করা ভাগ: {plan.label}</h3>
             {plan.lines.map((l) => (
               <div key={l.size} className="rounded-lg bg-muted/40 p-3 space-y-2">
-                <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count}</p>
+                <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} (সামনে {l.size / 2} + পিছনে {l.size / 2})</p>
                 <FormaSheet size={l.size} block={l.block} piece={l.piece} />
                 <p className="text-xs text-muted-foreground">
                   ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
@@ -237,10 +237,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: এক টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → এক শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
-                <p>• প্লেট: {l.count} ফর্মা × (সামনে {front} + পিছনে {back}) = <b>{l.count * (front + back)}টা</b> (নিচের তালিকায় প্রতিটা ফর্মা আলাদা বদলানো যাবে)</p>
+                <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
             ))}
-            {num(s.pages) % 4 !== 0 && num(s.pages) > 0 && <p className="text-muted-foreground">• পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} ধরা হলো।</p>}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat t="মোট ফর্মা" v={int(plan.formas)} />
               <Stat t="মোট প্লেট" v={int(fin.plates)} />
@@ -255,8 +254,13 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               {int(plan.formas)} ফর্মা · {int(fin.plates)} প্লেট · {int(fin.impr)} ছাপ · {(plan.fullSheets / REAM).toFixed(2)} রিম কাগজ
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
-              <p className="font-semibold">প্রতিটা ফর্মা আলাদা — রং বদলালে মোট নিজে বদলাবে</p>
-              <p className="text-xs text-muted-foreground">উপরের রং সব ফর্মায় বসেছে। কোনো ফর্মা ৩ বা ৪ রং হলে শুধু সেই লাইনে লিখুন।</p>
+              <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
+              <div className="flex flex-wrap items-end gap-2 rounded-md bg-muted/50 p-2">
+                <span className="text-xs font-semibold pb-2">সব ফর্মায় একসাথে:</span>
+                <F label="সামনে রং" v={s.front} on={(v) => upd({ front: v, fc: {} })} w="w-16" />
+                <F label="পিছনে রং" v={s.back} on={(v) => upd({ back: v, fc: {} })} w="w-16" />
+                <span className="text-[11px] text-muted-foreground pb-2">খালি থাকলে ১ + ১ ধরা হয়। কোনো ফর্মা ৩ বা ৪ রং হলে শুধু সেই লাইনে লিখুন।</span>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
