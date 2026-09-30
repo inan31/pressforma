@@ -42,7 +42,7 @@ function Side({ title, block, piece, small }: { title: string; block: Block; pie
 export default function FormaSheet({ size, block, piece, small }: Props) {
   const half = size / 2;
   return (
-    <div className="flex gap-3 items-start">
+    <div className={`flex gap-3 items-start ${small ? "" : "mx-auto max-w-2xl"}`}>
       <Side title={small ? "সামনে" : `সামনে — ${half} পৃষ্ঠা`} block={block} piece={piece} small={small} />
       <Side title={small ? "পিছনে" : `পিছনে — ${half} পৃষ্ঠা`} block={block} piece={piece} small={small} />
     </div>
