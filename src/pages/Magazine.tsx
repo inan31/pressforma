@@ -159,6 +159,22 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 <Stat t="ছাপা খরচ" v={taka(plan.printCost)} />
                 <Stat t="ভিতরের মোট" v={taka(plan.total)} />
               </div>
+              {compare.length > 0 && (
+                <details className="rounded-lg border border-border p-3">
+                  <summary className="cursor-pointer text-sm font-semibold">আরো দেখুন — অন্য মেশিনে হিসাব</summary>
+                  <div className="mt-2 space-y-2 text-sm">
+                    {compare.map((m) => (
+                      <div key={m.label} className="flex flex-wrap justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0">
+                        <span className="font-semibold">{m.label}</span>
+                        <span className="text-right">
+                          {m.plan!.lines.map((l) => `${l.size}×${l.count}`).join(" + ")} ফর্মা · প্লেট {int(m.plan!.plates)} · কেনা শিট {int(m.plan!.fullSheets)} · <b>{taka(m.plan!.total)}</b>
+                        </span>
+                      </div>
+                    ))}
+                    <p className="text-xs text-muted-foreground">এই মেশিনে কাজ করাতে চাইলে উপরের "মেশিন চওড়া / মেশিন লম্বা" ঘরে সেই মাপ দিন।</p>
+                  </div>
+                </details>
+              )}
             </section>
           )}
         </>
