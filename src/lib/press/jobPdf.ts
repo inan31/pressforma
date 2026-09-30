@@ -23,6 +23,10 @@ export type JobPdfSegment = {
   upsPerSheet: number;
   cost: CostResult;
   kind?: "print" | "material" | "cost";
+  /** optional custom drawing (e.g. magazine forma) — replaces the cut plan blocks; returns height used */
+  draw?: (doc: jsPDF, x: number, y: number, w: number) => number;
+  /** estimated height of `draw` for page breaks */
+  drawH?: number;
 };
 
 export type JobPdfInput = {
@@ -98,7 +102,10 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     );
     y += 32;
 
-    if ((sg.kind ?? "print") === "print") {
+    if (sg.draw) {
+      ensure(sg.drawH ?? 200);
+      y += sg.draw(doc, margin, y, contentW) + 10;
+    } else if ((sg.kind ?? "print") === "print") {
     // Segment details
     const rows: [string, string][] = [
       [bn ? "কোয়ান্টিটি" : "Quantity", `${sg.qty}`],
