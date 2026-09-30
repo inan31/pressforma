@@ -22,6 +22,13 @@ export type SidesResult = {
   impressions: number;    // multiplier for print rate = plateRuns × blocks
   passes: number;         // physical sheet passes through the press
   oddUps: boolean;        // work-and-turn needs an even number of cells
+  effectiveUps: number;   // sellable products per press sheet after A/B pairing
+};
+
+/** Work-and-turn needs equal A/B cells; an unmatched cell cannot produce a finished item. */
+export const effectiveUpsForMode = (mode: PrintMode, upsPerPiece: number) => {
+  const ups = Math.max(0, Math.floor(upsPerPiece));
+  return mode === "wt" ? Math.floor(ups / 2) * 2 : ups;
 };
 
 export function calcSides(i: SidesInput): SidesResult {
@@ -48,6 +55,7 @@ export function calcSides(i: SidesInput): SidesResult {
     impressions: plateRuns * blocks,
     passes,
     oddUps: i.mode === "wt" && i.upsPerPiece % 2 === 1,
+    effectiveUps: effectiveUpsForMode(i.mode, i.upsPerPiece),
   };
 }
 

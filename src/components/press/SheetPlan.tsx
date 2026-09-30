@@ -34,6 +34,7 @@ export default function SheetPlan(p: Props) {
         <FullSheet {...p} />
         <PressPiece {...p} />
       </div>
+      {p.mode !== "single" && <TwoSideLayout {...p} />}
       {p.mode === "b2b" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
           {bnOr(p.bn, "ব্যাক টু ব্যাক: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। একই কাগজ মেশিনে ২ বার যায়।", "Back-to-back: print all pieces with front plates → turn over, print with separate back plates. Each sheet runs twice.")}
@@ -45,6 +46,89 @@ export default function SheetPlan(p: Props) {
         </p>
       )}
     </div>
+  );
+}
+
+/* ── The two actual press passes: separate A/B plates or one shared A+B plate ── */
+function TwoSideLayout(p: Props) {
+  const cols = Math.max(1, Math.min(p.cols, 8));
+  const rows = Math.max(1, Math.min(p.rows, 6));
+  const total = cols * rows;
+  const paired = Math.floor(total / 2) * 2;
+  const panelW = 96;
+  const panelH = 62;
+  const gapX = 20;
+  const cellW = panelW / cols;
+  const cellH = panelH / rows;
+  const panelX = (panel: number) => panel * (panelW + gapX);
+
+  const cellTag = (index: number, pass: number) => {
+    if (p.mode === "b2b") return pass === 0 ? "1A" : "1B";
+    if (index >= paired) return "—";
+    const firstPass = index < paired / 2 ? "1A" : "1B";
+    return pass === 0 ? firstPass : firstPass === "1A" ? "1B" : "1A";
+  };
+
+  const cells = (pass: number) => Array.from({ length: total }, (_, index) => {
+    const c = index % cols;
+    const r = Math.floor(index / cols);
+    const tag = cellTag(index, pass);
+    const isB = tag === "1B";
+    const empty = tag === "—";
+    return (
+      <g key={`${pass}-${index}`}>
+        <rect
+          x={panelX(pass) + c * cellW}
+          y={18 + r * cellH}
+          width={cellW}
+          height={cellH}
+          className={empty ? "fill-muted stroke-destructive" : isB ? "fill-accent/35 stroke-accent" : "fill-primary/20 stroke-primary"}
+          strokeWidth={0.7}
+        />
+        <text
+          x={panelX(pass) + c * cellW + cellW / 2}
+          y={18 + r * cellH + cellH / 2}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize={Math.min(8, cellH * 0.42, cellW * 0.32)}
+          className={empty ? "fill-destructive" : "fill-foreground"}
+          fontWeight={700}
+        >
+          {tag}
+        </text>
+      </g>
+    );
+  });
+
+  return (
+    <figure className="rounded-lg border border-border bg-background p-3">
+      <div className="mb-1 text-[11px] font-bold text-foreground">
+        {p.mode === "b2b"
+          ? bnOr(p.bn, "ব্যাক টু ব্যাক — দুইটি আলাদা প্লেট", "Back-to-back — two separate plates")
+          : bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন — একই প্লেট দুইবার", "Work & turn — same plate twice")}
+      </div>
+      <svg viewBox={`-5 0 ${panelW * 2 + gapX + 10} 92`} className="w-full max-h-52">
+        <text x={panelW / 2} y={10} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
+          {p.mode === "b2b" ? bnOr(p.bn, "প্লেট ১ · সামনে", "Plate 1 · front") : bnOr(p.bn, "প্রথম ছাপ", "First pass")}
+        </text>
+        <text x={panelX(1) + panelW / 2} y={10} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
+          {p.mode === "b2b" ? bnOr(p.bn, "প্লেট ২ · পিছনে", "Plate 2 · back") : bnOr(p.bn, "কাগজ ঘুরিয়ে · একই প্লেট", "Turn sheet · same plate")}
+        </text>
+        {cells(0)}
+        {cells(1)}
+        <path d={`M ${panelW + 3} 47 H ${panelW + gapX - 3}`} className="stroke-primary" strokeWidth={1.2} />
+        <path d={`M ${panelW + gapX - 7} 43 L ${panelW + gapX - 3} 47 L ${panelW + gapX - 7} 51`} fill="none" className="stroke-primary" strokeWidth={1.2} />
+        <rect x={0} y={80} width={panelW} height={3} className="fill-destructive/30" />
+        <rect x={panelX(1)} y={80} width={panelW} height={3} className="fill-destructive/30" />
+        <text x={panelW / 2} y={89} textAnchor="middle" fontSize={5.5} className="fill-destructive">{bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}</text>
+        <text x={panelX(1) + panelW / 2} y={89} textAnchor="middle" fontSize={5.5} className="fill-destructive">{bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}</text>
+      </svg>
+      <figcaption className="mt-1 text-center text-[10px] font-semibold text-muted-foreground">
+        {p.mode === "b2b"
+          ? bnOr(p.bn, "সব 1A ছাপার পর কাগজ উল্টে আলাদা 1B প্লেট", "Print all 1A, then turn the sheet for the separate 1B plate")
+          : bnOr(p.bn, "প্রথম ছাপের 1A/1B কাগজ ঘোরালে জায়গা বদলায়—প্লেট বদলায় না", "Turning the sheet swaps 1A/1B positions—the plate does not change")}
+      </figcaption>
+    </figure>
   );
 }
 
