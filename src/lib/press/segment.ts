@@ -55,9 +55,11 @@ export const num = (s: string) => {
 };
 
 /** New segment; sheet / machine / allowance fields are inherited from `base` when given. */
-export function newSegment(name: string, base?: SegmentState): SegmentState {
+export function newSegment(name: string, base?: SegmentState, kind: SegmentKind = "print"): SegmentState {
+  if (kind !== "print" || (base && (base.kind ?? "print") !== "print")) base = undefined;
   return {
     id: newId(),
+    kind,
     name,
     qty: "",
     prodW: "",
@@ -115,7 +117,60 @@ export type SegmentResult = {
   effImpressions: number;
 };
 
+function emptyResult(cost: CostResult | null): SegmentResult {
+  return {
+    options: [], ranked: [], picked: null, resolved: [],
+    cutPieces: cost?.cutPieces ?? 0, totalSheets: cost?.totalSheets ?? 0,
+    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0,
+  };
+}
+
+function extrasOf(s: SegmentState) {
+  return s.extras.map((e) => ({ id: e.id, label: e.label || "—", amount: Math.round(extraAmount(e) * 100) / 100 }));
+}
+
+function simpleCost(
+  s: SegmentState,
+  base: { totalSheets: number; paper: number; steps: CostResult["steps"] },
+): CostResult {
+  const extraTotals = extrasOf(s);
+  const extrasTotal = extraTotals.reduce((a, e) => a + e.amount, 0);
+  const grand = Math.round((base.paper + extrasTotal) * 100) / 100;
+  const q = num(s.qty);
+  const steps = [
+    ...base.steps,
+    ...extraTotals.map((e) => ({
+      key: `x-${e.id}`, labelBn: e.label, labelEn: e.label, formula: "", value: e.amount, isMoney: true,
+    })),
+  ] as CostResult["steps"];
+  return {
+    totalSheets: base.totalSheets, cutPieces: 0, paper: base.paper, plate: 0, printing: 0,
+    chargeTotals: [], chargesTotal: 0, cutting: 0, extraTotals, extrasTotal,
+    grandTotal: grand, perPiece: q > 0 ? Math.round((grand / q) * 1000) / 1000 : 0, steps,
+  };
+}
+
 export function computeSegment(s: SegmentState): SegmentResult {
+  const kind = s.kind ?? "print";
+  if (kind === "cost") return emptyResult(simpleCost(s, { totalSheets: 0, paper: 0, steps: [] }));
+  if (kind === "material") {
+    const fit = fitMaterial(num(s.sheetW), num(s.sheetH), num(s.prodW), num(s.prodH), num(s.gap));
+    const q = num(s.qty);
+    const sheets = fit && fit.perSheet > 0 ? Math.ceil(q / fit.perSheet) : 0;
+    const price = num(s.sheetPrice);
+    const steps = fit
+      ? ([
+          { key: "fit", labelBn: "এক শিটে পিস", labelEn: "Pieces per sheet", formula: `${fit.across} × ${fit.down}`, value: fit.perSheet, isMoney: false },
+          { key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed", formula: `${q} ÷ ${fit.perSheet}`, value: sheets, isMoney: false },
+          { key: "mat", labelBn: "ম্যাটেরিয়ালের দাম", labelEn: "Material cost", formula: `${sheets} × ${price}`, value: sheets * price, isMoney: true },
+        ] as CostResult["steps"])
+      : [];
+    return emptyResult(simpleCost(s, { totalSheets: sheets, paper: sheets * price, steps }));
+  }
+  return computePrint(s);
+}
+
+function computePrint(s: SegmentState): SegmentResult {
   const w = num(s.prodW);
   const h = num(s.prodH);
 
