@@ -27,6 +27,8 @@ export type JobPdfSegment = {
   colorsFront?: number;
   colorsBack?: number;
   sides?: SidesResult | null;
+  effectivePlateCount?: number;
+  effectiveImpressions?: number;
   kind?: "print" | "material" | "cost";
   /** optional custom drawing (e.g. magazine forma) — replaces the cut plan blocks; returns height used */
   draw?: (doc: jsPDF, x: number, y: number, w: number) => number;
@@ -119,7 +121,8 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       [bn ? "প্রিন্ট এরিয়া" : "Print area", `${sg.machineW} x ${sg.machineH} in`],
       [bn ? "টুকরা" : "Cut piece", `${sg.parts} x (${sg.pieceW} x ${sg.pieceH} in)`],
       [bn ? "ছাপার পদ্ধতি" : "Print method", modeLabel(sg.mode ?? "single", bn)],
-      [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} colors → ${sg.cost.plate > 0 || sg.sides ? `${sg.sides?.plates ?? 0} plates` : "—"}`],
+      [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} colors → ${sg.effectivePlateCount ?? sg.sides?.plates ?? 0} plates`],
+      [bn ? "ছাপার গুণ" : "Print multiplier", `${sg.effectiveImpressions ?? sg.sides?.impressions ?? 0}`],
     ];
     const boxH = 26 + rows.length * 14 + 8;
     ensure(boxH);

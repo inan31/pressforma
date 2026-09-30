@@ -173,6 +173,8 @@ export default function Job() {
         colorsFront: front,
         colorsBack: back,
         sides: r.sides,
+        effectivePlateCount: r.effPlateCount,
+        effectiveImpressions: r.effImpressions,
       }];
       }),
     });

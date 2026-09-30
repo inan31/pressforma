@@ -462,7 +462,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                   {bn ? "কাটার নির্দেশ" : "Cutting instruction"}
                 </div>
                 <p className="text-xs font-semibold leading-relaxed break-words">
-                  {cutPlanSentence(num(s.sheetW), num(s.sheetH), picked, bn)}
+                  {cutPlanSentence(num(s.sheetW), num(s.sheetH), {
+                    ...picked,
+                    upsPerPiece: effectiveUpsPerPiece,
+                    upsPerSheet: effectiveUpsPerPiece * picked.parts,
+                  }, bn)}
                 </p>
               </div>
               <SheetPlan
