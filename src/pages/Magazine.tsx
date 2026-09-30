@@ -210,7 +210,7 @@ export default function Magazine() {
           name: label(s), qty: copies, prodW: num(s.pageW), prodH: num(s.pageH), sheetW: num(s.sheetW), sheetH: num(s.sheetH),
           sheetPrice: num(s.sheetPrice), machineW: num(s.machineW), machineH: num(s.machineH),
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
-          upsPerPiece: piece?.upsPerPiece ?? 0, upsPerSheet: piece?.upsPerSheet ?? 0, cost, kind: "print",
+          upsPerPiece: piece?.upsPerPiece ?? 0, upsPerSheet: piece?.upsPerSheet ?? 0, cost, kind: "print" as SegmentKind,
         };
       }
       const r = costs[k].r!; const p = r.picked; const g = s.seg;
