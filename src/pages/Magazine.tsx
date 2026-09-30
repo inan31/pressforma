@@ -1,7 +1,7 @@
 // Magazine / book — segment based like Job.
 // Inner pages use shop forma rules; cover & binding reuse Job segments.
 import { useEffect, useMemo, useState } from "react";
-import { Plus, X, Copy, Download } from "lucide-react";
+import { Plus, X, Copy, Download, Save, FolderOpen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import JobSegment from "@/components/press/JobSegment";
@@ -10,7 +10,8 @@ import SheetPlan from "@/components/press/SheetPlan";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { magazinePlans, roundPages, REAM, type MagInput, type MagPlan } from "@/lib/magazine/forma";
+import { magazinePlans, machinePlan, roundPages, REAM, type MagInput, type MagPlan } from "@/lib/magazine/forma";
+import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
@@ -62,8 +63,15 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
   );
 }
 
+const MACHINES: [string, number, number][] = [["GTO 13×19", 13, 19], ["ডিমাই 18×23", 18, 23], ["ডাবল ডিমাই 23×36", 23, 36]];
+
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
-  const { piece, max, auto, plan } = useMemo(() => innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies), [s, copies]);
+  const calc = useMemo(() => innerCalc({ ...s, wt: false, wastePct: "", minImpr: "1000" }, copies), [s, copies]);
+  const { i, piece, max, auto, plan } = calc;
+  const compare = useMemo(() => MACHINES
+    .filter(([, w, h]) => !(w === num(s.machineW) && h === num(s.machineH)))
+    .map(([label, w, h]) => ({ label, ...machinePlan(i, w, h) }))
+    .filter((m) => m.plan), [i, s.machineW, s.machineH]);
   const f = (k: IK, label: string, w?: string) => <F label={label} v={s[k]} on={(v) => upd({ [k]: v } as Partial<Inner>)} w={w} />;
   const pages = roundPages(num(s.pages));
   const perSide = piece?.upsPerPiece ?? 0;
