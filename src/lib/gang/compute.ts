@@ -105,9 +105,9 @@ export type GangResult = {
 
 // ── Guillotine packer ─────────────────────────────────────────────────────
 
-type Piece = { itemId: string; w: number; h: number; rotate: boolean };
+export type Piece = { itemId: string; w: number; h: number; rotate: boolean };
 
-function pack(W: number, H: number, pieces: Piece[], gap: number, splitShort: boolean): Layout {
+export function pack(W: number, H: number, pieces: Piece[], gap: number, splitShort: boolean): Layout {
   let free: Rect[] = [{ x: 0, y: 0, w: W, h: H }];
   const placed: Placed[] = [];
   let missing = 0;
