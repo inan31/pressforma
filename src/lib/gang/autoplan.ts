@@ -6,7 +6,7 @@ import { A_SERIES } from "@/lib/cutting/aseries";
 import type { Machine } from "@/lib/magazine/machines";
 import { calcSides, type PrintMode } from "@/lib/press/sides";
 import { pack, pressPiece, num, newId, type Layout, type Piece } from "./compute";
-import { gridImpose, mirror } from "./pairgrid";
+import { twoSidedLayouts } from "./pairgrid";
 
 export type OrderItem = {
   id: string; name: string; size: string; w: string; h: string;
@@ -84,29 +84,13 @@ function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
 
 /** Lay out cells for a mode. Two-sided = fixed paired grid; work-and-turn: A left half, B mirrored right half. */
 function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode): { front: Layout; back: Layout | null } | null {
-  if (mode === "wt") {
-    const halfCells: Record<string, number> = {};
-    for (const j of jobs) halfCells[j.id] = ups[j.id] / 2;
-    const half = gridImpose(c.W / 2, c.H, jobs, halfCells, true);
-    if (!half) return null;
-    const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
-    const B = A.map((p) => ({ ...p, x: c.W - p.x - p.w, side: "B" as const, mirrored: true }));
-    const free = [...half.free, ...half.free.map((f) => ({ ...f, x: c.W - f.x - f.w }))];
-    const usedArea = half.usedArea * 2;
-    const front: Layout = { placed: [...A, ...B], free, usedArea, areaW: c.W, areaH: c.H, util: (usedArea / (c.W * c.H)) * 100, missing: 0 };
-    // after turning, cell under A now carries B on the back and vice versa → same plate image
-    return { front, back: mirror(front, c.W, (s) => (s === "A" ? "B" : "A")) };
-  }
   if (mode === "single") {
     const pieces: Piece[] = [];
     for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
     const L = bestPack(c.W, c.H, pieces);
     return L ? { front: L, back: null } : null;
   }
-  const L = gridImpose(c.W, c.H, jobs, ups);
-  if (!L) return null;
-  const front: Layout = { ...L, placed: L.placed.map((p) => ({ ...p, side: "A" as const })) };
-  return { front, back: mirror(front, c.W, () => "B") };
+  return twoSidedLayouts(c.W, c.H, jobs, ups, mode);
 }
 
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {

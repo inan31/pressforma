@@ -64,3 +64,24 @@ export function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B"
   };
 }
 
+
+/** Front + back layouts for a two-sided sheet. WT: A grid in the left half against the centre, B mirrored right. */
+export function twoSidedLayouts(W: number, H: number, jobs: GridJob[], ups: Record<string, number>, mode: "b2b" | "wt"): { front: Layout; back: Layout } | null {
+  if (mode === "wt") {
+    const halfCells: Record<string, number> = {};
+    for (const j of jobs) halfCells[j.id] = ups[j.id] / 2;
+    const half = gridImpose(W / 2, H, jobs, halfCells, true);
+    if (!half) return null;
+    const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
+    const B = A.map((p) => ({ ...p, x: W - p.x - p.w, side: "B" as const, mirrored: true }));
+    const free = [...half.free, ...half.free.map((f) => ({ ...f, x: W - f.x - f.w }))];
+    const usedArea = half.usedArea * 2;
+    const front: Layout = { placed: [...A, ...B], free, usedArea, areaW: W, areaH: H, util: (usedArea / (W * H)) * 100, missing: 0 };
+    // after turning, the cell under A carries B on its back → same plate image
+    return { front, back: mirror(front, W, (s) => (s === "A" ? "B" : "A")) };
+  }
+  const L = gridImpose(W, H, jobs, ups);
+  if (!L) return null;
+  const front: Layout = { ...L, placed: L.placed.map((p) => ({ ...p, side: "A" as const })) };
+  return { front, back: mirror(front, W, () => "B") };
+}
