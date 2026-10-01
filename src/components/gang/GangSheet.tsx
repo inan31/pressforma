@@ -8,10 +8,11 @@ type Props = {
   layout: Layout;
   rows: ItemRow[];
   small?: boolean;
+  onCellClick?: (itemId: string) => void;
   turnLine?: boolean; // work-and-turn: dashed centre line where the sheet is turned / cut
 };
 
-export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, small, turnLine }: Props) {
+export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, small, turnLine, onCellClick }: Props) {
   const idx = new Map(rows.map((r, i) => [r.item.id, i]));
   const fs = Math.max(sheetW, sheetH) / (small ? 30 : 55);
   return (
@@ -52,7 +53,7 @@ export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows,
           : p.mirrored ? `${X + p.w - a * 1.2},${cy - a} ${X + p.w - a * 1.2},${cy + a} ${X + p.w - 0.15},${cy}`
           : `${X + a * 1.2},${cy - a} ${X + a * 1.2},${cy + a} ${X + 0.15},${cy}`;
         return (
-          <g key={i}>
+          <g key={i} onClick={onCellClick ? () => onCellClick(p.itemId) : undefined} style={onCellClick ? { cursor: "pointer" } : undefined}>
             <rect x={X} y={Y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={isB ? 0.15 : 0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={0.1} strokeDasharray={isB ? "0.4 0.2" : undefined} />
             {head && <polygon points={head} fill="hsl(var(--foreground))" opacity={0.6} />}
             {!small && (
