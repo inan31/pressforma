@@ -8,7 +8,7 @@ import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
-  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, orderNeed, parseOrderText, planToManual, usableMachines,
+  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
 import type { PrintMode } from "@/lib/press/sides";
@@ -50,6 +50,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const plan = manual ? manualPlan : autoPlan;
   const single = plans.filter((p) => p.groups.length === 1 || new Set(p.groups.map((g) => g.machine.id)).size === 1)[0];
   const skipped = usableMachines(machines, fixed || undefined).skipped;
+  const unfit = useMemo(() => unfitJobs(s, machines, fixed || undefined), [s, machines, fixed]);
 
   const upd = (id: string, p: Partial<OrderItem>) => setS({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const dimensionValues = (it: OrderItem) => {
@@ -242,6 +243,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {plan && single && !manual && plan !== single && single.total > plan.total && (
           <p className="text-sm font-semibold">এক মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>
         )}
+        {unfit.length > 0 && <p className="text-destructive text-sm">{unfit.join(", ")} — কোনো মেশিনেই ধরছে না (মাপ বা কাগজ বড় করুন), তাই এটা বাদ দিয়ে বাকিগুলো সাজানো হয়েছে।</p>}
         {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
         {plan?.groups.map((g, gi) => (

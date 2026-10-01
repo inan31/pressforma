@@ -195,9 +195,16 @@ export function usableMachines(all: Machine[], fixed?: string) {
   return { machines: rated, skipped: en.filter((m) => !hasRates(m)) };
 }
 
+/** Names of jobs that fit on no usable machine even alone — left out so the rest still get a plan. */
+export function unfitJobs(s: AutoState, allMachines: Machine[], fixed?: string): string[] {
+  const { machines } = usableMachines(allMachines, fixed);
+  if (!machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
+  return buildJobs(s).filter((j) => !machines.some((m) => groupCost([j], m, s))).map((j) => j.name);
+}
+
 export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
   const { machines } = usableMachines(allMachines, fixed);
-  const jobs = buildJobs(s);
+  const jobs = buildJobs(s).filter((j) => machines.some((m) => groupCost([j], m, s)));
   if (!jobs.length || !machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
   const cache = new Map<string, GroupPlan | null>();
   // jobs with different colour/side setups always print on separate plates → own group class

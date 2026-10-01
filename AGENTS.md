@@ -6,3 +6,4 @@
 - Gang auto/manual two-side printing uses calcSides (src/lib/press/sides.ts) for b2b/wt plates and impressions, and the auto planner skips machines with blank rates (all blank = no plan, never a free fallback) — same rules as Job, and a blank rate must never look free.
 - Two-sided gang groups use a fixed paired grid (gridImpose: one orientation per job, rows in order, deterministic) — free rotation breaks front/back registration; work-and-turn charges each plate sheets × 2 impressions.
 - Old manual gang (computeGang) uses the same calcSides + twoSidedLayouts (src/lib/gang/pairgrid.ts) as the auto planner for b2b/wt — one rule for both, no duplicated layout code.
+- Gang auto planner drops jobs that fit no usable machine (unfitJobs) and names them, so one oversize job never blocks the rest.
