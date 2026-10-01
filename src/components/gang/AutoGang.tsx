@@ -243,6 +243,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {plan && single && !manual && plan !== single && single.total > plan.total && (
           <p className="text-sm font-semibold">এক মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>
         )}
+        {unfit.length > 0 && <p className="text-destructive text-sm">{unfit.join(", ")} — কোনো মেশিনেই ধরছে না (মাপ বা কাগজ বড় করুন), তাই এটা বাদ দিয়ে বাকিগুলো সাজানো হয়েছে।</p>}
         {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
         {plan?.groups.map((g, gi) => (
