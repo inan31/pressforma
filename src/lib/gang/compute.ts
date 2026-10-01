@@ -13,7 +13,11 @@ export type GangItem = {
   need: string;
   ups: string;       // blank → auto
   rotate: boolean;
+  orient?: Orient;   // auto = software chooses; straight/turned = fixed by the user (old saves: from rotate)
 };
+
+export type Orient = "auto" | "straight" | "turned";
+export const orientOf = (it: GangItem): Orient => it.orient ?? (it.rotate ? "auto" : "straight");
 
 export type CostLine = { id: string; label: string; amount: string };
 
@@ -207,7 +211,11 @@ export function computeGang(s: GangState): GangResult {
 
   const mode: PrintMode = s.mode ?? "single";
   const twoSided = mode !== "single";
-  const valid = s.items.map((it) => ({ it, ...itemSize(it), need: num(it.need) }));
+  const valid = s.items.map((it) => {
+    const sz = itemSize(it), o = orientOf(it);
+    const turned = o === "turned";
+    return { it, w: turned ? sz.h : sz.w, h: turned ? sz.w : sz.h, canRotate: o === "auto", need: num(it.need) };
+  });
   const needs = valid.filter((v) => v.need > 0).map((v) => v.need);
   const baseRuns = num(s.runs) > 0 ? num(s.runs) : needs.length ? Math.min(...needs) : 0;
 
@@ -224,9 +232,10 @@ export function computeGang(s: GangState): GangResult {
 
   // pieces list
   const pieces: Piece[] = [];
-  for (const v of pre) if (v.w > 0 && v.h > 0) for (let k = 0; k < v.ups; k++) pieces.push({ itemId: v.it.id, w: v.w, h: v.h, rotate: v.it.rotate });
+  for (const v of pre) if (v.w > 0 && v.h > 0) for (let k = 0; k < v.ups; k++) pieces.push({ itemId: v.it.id, w: v.w, h: v.h, rotate: v.canRotate });
 
   const orders: ((a: Piece, b: Piece) => number)[] = [
+    () => 0, // list order (↑ ↓ buttons): first job sits at the top
     (a, b) => b.w * b.h - a.w * a.h,
     (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h),
     (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h),
@@ -234,7 +243,7 @@ export function computeGang(s: GangState): GangResult {
   const layouts: Layout[] = [];
   const seen = new Set<string>();
   if (area.w > 0 && area.h > 0 && pieces.length) {
-    const rotatable = pre.filter((v) => v.it.rotate && v.w !== v.h && v.ups > 0).map((v) => v.it.id);
+    const rotatable = pre.filter((v) => v.canRotate && v.w !== v.h && v.ups > 0).map((v) => v.it.id);
     const rotations: Record<string, boolean>[] = [];
     const masks = rotatable.length <= 5 ? 1 << rotatable.length : 2;
     for (let mask = 0; mask < masks; mask++) {
@@ -252,7 +261,7 @@ export function computeGang(s: GangState): GangResult {
     layouts.sort((a, b) => a.missing - b.missing || (b.free[0]?.w ?? 0) * (b.free[0]?.h ?? 0) - (a.free[0]?.w ?? 0) * (a.free[0]?.h ?? 0));
   }
   // Do not offer a knowingly incomplete alternative when a complete one exists.
-  let top = layouts.filter((L) => L.missing === layouts[0]?.missing).slice(0, 3);
+  let top = layouts.filter((L) => L.missing === layouts[0]?.missing).slice(0, 6);
   let layout = top[Math.min(s.alt, top.length - 1)] ?? null;
   let backLayout: Layout | null = null;
   if (twoSided && area.w > 0 && area.h > 0) {
