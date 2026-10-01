@@ -50,9 +50,16 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const single = plans.filter((p) => p.groups.length === 1 || new Set(p.groups.map((g) => g.machine.id)).size === 1)[0];
 
   const upd = (id: string, p: Partial<OrderItem>) => setS({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
+  const dimensionValues = (it: OrderItem) => {
+    const preset = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
+    if (preset) return { w: String(preset.w), h: String(preset.h) };
+    const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
+    if (oldSize) return { w: oldSize[1], h: oldSize[2] };
+    return { w: it.w ?? "", h: it.h ?? "" };
+  };
   const updateDimension = (it: OrderItem, dimension: "w" | "h", value: string) => {
-    const resolved = orderSize(it);
-    upd(it.id, { size: "", w: dimension === "w" ? value : String(resolved.w || ""), h: dimension === "h" ? value : String(resolved.h || "") });
+    const current = dimensionValues(it);
+    upd(it.id, { size: "", w: dimension === "w" ? value : current.w, h: dimension === "h" ? value : current.h });
   };
   const setM = (id: string, p: Partial<Machine>) => { const ms = machines.map((m) => (m.id === id ? { ...m, ...p } : m)); setMachines(ms); saveMachines(ms); };
   const rows: ItemRow[] = s.items.map((it) => ({ item: { ...newItem(), id: it.id, name: it.name }, w: 0, h: 0, need: 0, ups: 0, autoUps: true, get: 0, extra: 0, placed: 0 }));
@@ -123,7 +130,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         )}
         <div className="space-y-2">
           {s.items.map((it, i) => {
-            const dimensions = orderSize(it);
+            const dimensions = dimensionValues(it);
             const preset = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
             return <div key={it.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-2">
               <span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />
@@ -132,17 +139,17 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <select className="h-9 w-28 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
                   const a = A_SERIES.find((entry) => entry.name === e.target.value);
                   if (a) upd(it.id, { size: a.name, w: String(a.w), h: String(a.h) });
-                  else upd(it.id, { size: "", w: String(dimensions.w || ""), h: String(dimensions.h || "") });
+                  else upd(it.id, { size: "", w: dimensions.w, h: dimensions.h });
                 }}>
                   <option value="">নিজের মাপ</option>
                   {A_SERIES.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">চওড়া (ইঞ্চি)
-                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.w || ""} onChange={(e) => updateDimension(it, "w", e.target.value)} />
+                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.w} onChange={(e) => updateDimension(it, "w", e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">লম্বা (ইঞ্চি)
-                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.h || ""} onChange={(e) => updateDimension(it, "h", e.target.value)} />
+                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
               </label>
               <Input className="w-16 h-9" placeholder="বই" value={it.books} onChange={(e) => upd(it.id, { books: e.target.value })} />
               <span className="text-xs">×</span>
