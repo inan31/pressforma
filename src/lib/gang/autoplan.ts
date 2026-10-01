@@ -192,7 +192,7 @@ export function usableMachines(all: Machine[], fixed?: string) {
   const en = all.filter((m) => m.enabled && (!fixed || m.id === fixed));
   if (fixed) return { machines: en, skipped: [] as Machine[] };
   const rated = en.filter(hasRates);
-  return rated.length ? { machines: rated, skipped: en.filter((m) => !hasRates(m)) } : { machines: en, skipped: [] as Machine[] };
+  return { machines: rated, skipped: en.filter((m) => !hasRates(m)) };
 }
 
 export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
