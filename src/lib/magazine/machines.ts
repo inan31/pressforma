@@ -1,5 +1,5 @@
 // Shop press machines for magazine auto-pick. Three built-ins always exist (can be switched off, never deleted).
-export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean };
+export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean; minImp?: string };
 
 const KEY = "mag-machines-v1";
 export const BUILTIN: Machine[] = [
