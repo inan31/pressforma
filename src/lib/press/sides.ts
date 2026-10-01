@@ -1,8 +1,10 @@
 // Double-sided printing methods: single side, back-to-back (sheetwise), work-and-turn.
-// Back-to-back: separate plate set for front and back → plates = front + back colors.
+// Back-to-back: separate plate set for front and back → plates = front + back colors,
+//   each plate prints `sheets` times.
 // Work-and-turn: front + back laid side by side on ONE plate set → plates = max(front, back);
-//   the sheet is turned and run again through the same plates, so each plate runs twice.
-// Printing charge multiplier = plate runs × (per-1000 blocks, minimum 1).
+//   the sheet is turned and run again through the same plates, so each plate prints `sheets × 2` times.
+// Printing charge multiplier = plates × per-plate 1000-blocks (minimum `minImp`, default 1000).
+//   e.g. 500 sheets, 4+4 colours: B2B 8 plates × 1 = 8; WT 4 plates × ceil(1000/1000) = 4.
 
 export type PrintMode = "single" | "b2b" | "wt";
 
@@ -12,14 +14,16 @@ export type SidesInput = {
   back: number;       // colors on back
   pressSheets: number;
   upsPerPiece: number;
+  minImp?: number;    // minimum impressions charged per plate (default 1000)
 };
 
 export type SidesResult = {
   mode: PrintMode;
   plates: number;
-  plateRuns: number;      // how many times a plate goes on the press
-  blocks: number;         // ceil(pressSheets / 1000), minimum 1
-  impressions: number;    // multiplier for print rate = plateRuns × blocks
+  plateRuns: number;      // plate mountings on the press (WT: each plate runs twice)
+  perPlate: number;       // impressions each plate prints
+  blocks: number;         // per-plate 1000-blocks after the minimum
+  impressions: number;    // multiplier for print rate = plates × blocks
   passes: number;         // physical sheet passes through the press
   oddUps: boolean;        // work-and-turn needs an even number of cells
   effectiveUps: number;   // sellable products per press sheet after A/B pairing
@@ -34,10 +38,11 @@ export const effectiveUpsForMode = (mode: PrintMode, upsPerPiece: number) => {
 export function calcSides(i: SidesInput): SidesResult {
   const f = Math.max(0, Math.round(i.front));
   const b = Math.max(0, Math.round(i.back));
-  const blocks = Math.max(1, Math.ceil(i.pressSheets / 1000));
+  const minImp = i.minImp && i.minImp > 0 ? i.minImp : 1000;
   let plates = f;
   let plateRuns = f;
   let passes = i.pressSheets;
+  let perPlate = i.pressSheets;
   if (i.mode === "b2b") {
     plates = f + b;
     plateRuns = f + b;
@@ -46,13 +51,16 @@ export function calcSides(i: SidesInput): SidesResult {
     plates = Math.max(f, b);
     plateRuns = plates * 2;
     passes = i.pressSheets * 2;
+    perPlate = i.pressSheets * 2;
   }
+  const blocks = Math.max(1, Math.ceil(Math.max(perPlate, minImp) / 1000));
   return {
     mode: i.mode,
     plates,
     plateRuns,
+    perPlate,
     blocks,
-    impressions: plateRuns * blocks,
+    impressions: plates * blocks,
     passes,
     oddUps: i.mode === "wt" && i.upsPerPiece % 2 === 1,
     effectiveUps: effectiveUpsForMode(i.mode, i.upsPerPiece),

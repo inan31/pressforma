@@ -239,9 +239,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           {sides && (
             <div className="rounded-md border border-border bg-background p-2.5 text-[11px] space-y-0.5 tabular-nums">
               <div>{bn ? "প্লেট লাগবে" : "Plates needed"}: <b>{sides.plates}</b></div>
+              <div>{bn ? "প্রতি প্লেট ছাপে" : "Each plate prints"}: <b>{sides.perPlate}</b> {bn ? "বার" : "times"}{mode === "wt" && <> ({cutPieces} × 2)</>}</div>
               <div>
-                {bn ? "ছাপার গুণ" : "Print multiplier"}: <b>{sides.plateRuns}</b>
-                {sides.blocks > 1 && <> × {sides.blocks} ({bn ? "প্রতি ১০০০ শিট" : "per 1000 sheets"})</>} = <b>{sides.impressions}</b>
+                {bn ? "ছাপার গুণ" : "Print multiplier"}: {sides.plates} {bn ? "প্লেট" : "plates"} × {sides.blocks} ({bn ? "প্রতি ১০০০, ন্যূনতম ১০০০" : "per 1000, min 1000"}) = <b>{sides.impressions}</b>
               </div>
               {mode !== "single" && (
                 <div>{bn ? "মেশিনে মোট চালানো" : "Total press passes"}: {cutPieces} × 2 = <b>{sides.passes}</b></div>
