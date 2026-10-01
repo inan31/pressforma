@@ -217,7 +217,9 @@ export default function Gang() {
             <>
               {layout.missing > 0 && (
                 <div className="mb-3 rounded-md bg-destructive/10 text-destructive text-sm px-3 py-2 font-medium">
-                  জায়গা নেই — {layout.missing}টা ঘর বসেনি। কোনো ঘর কমান বা রান বাড়ান।
+                  {r.mode === "wt"
+                    ? `ওয়ার্ক অ্যান্ড টার্নে শিটের অর্ধেকে সামনে, অর্ধেকে পিছন বসে — তাই সব কাজ মিলে ${r.rows.reduce((a, x) => a + (x.ups || 0), 0)}টা ঘর এই টুকরায় ধরছে না। ঘর কমান, বড় মেশিন/টুকরা নিন, বা ব্যাক টু ব্যাক বেছে নিন।`
+                    : `জায়গা নেই — ${layout.missing}টা ঘর বসেনি। কোনো ঘর কমান বা রান বাড়ান।`}
                 </div>
               )}
               {r.backLayout ? (
