@@ -121,6 +121,22 @@ export default function Gang() {
           <Field label="কাজের মাঝে গ্যাপ" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
           <Field label="কতবার ছাপা (রান)" value={s.runs} onChange={(v) => set({ runs: v })} placeholder={r.runs ? `অটো ${r.runs}` : "অটো"} w="w-28" />
         </div>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1 text-xs text-muted-foreground">ছাপা
+            <div className="flex gap-1">
+              {(["single", "b2b", "wt"] as const).map((m) => (
+                <Button key={m} size="sm" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
+                  {m === "single" ? "এক পাশ" : m === "b2b" ? "ব্যাক টু ব্যাক" : "ওয়ার্ক অ্যান্ড টার্ন"}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} placeholder="4" />
+          {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
+        </div>
+        {(s.mode ?? "single") !== "single" && (
+          <p className="mt-2 text-xs text-muted-foreground">দুই পাশে কাজগুলো সোজা সারিতে জোড়ায় জোড়ায় বসে, এক কাজের সব ঘর একই দিকে মুখ করা — তাই "ঘোরানো" টিক এখানে কাজ করে না।{r.sides?.evened ? " ওয়ার্ক অ্যান্ড টার্নে ঘর জোড় লাগে — বিজোড় ঘর নিজে এক বাড়িয়ে নিয়েছি।" : ""}</p>
+        )}
         {!r.press.fits && <p className="mt-3 text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
         {r.press.fits && r.press.cut && (
           <p className="mt-3 text-sm bg-accent/20 rounded-md px-3 py-2">
@@ -204,7 +220,14 @@ export default function Gang() {
                   জায়গা নেই — {layout.missing}টা ঘর বসেনি। কোনো ঘর কমান বা রান বাড়ান।
                 </div>
               )}
-              <GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} />
+              {r.backLayout ? (
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} turnLine={r.mode === "wt"} /></div>
+                  <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} turnLine={r.mode === "wt"} /></div>
+                </div>
+              ) : <GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} />}
+              {r.mode === "wt" && <p className="mt-2 text-xs">কিভাবে: {r.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতি ঘরের সামনে A, পিছনে B পড়বে।</p>}
+              {r.mode === "b2b" && <p className="mt-2 text-xs">কিভাবে: {r.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়বে।</p>}
             </>
           )}
           {r.layouts.length > 1 && (
@@ -229,6 +252,16 @@ export default function Gang() {
               <div className="rounded-lg bg-muted p-2"><div className="text-xs text-muted-foreground">কতবার ছাপা</div><div className="text-xl font-bold">{r.runs}</div></div>
               <div className="rounded-lg bg-muted p-2"><div className="text-xs text-muted-foreground">শিটে বসেছে</div><div className="text-xl font-bold">{layout?.placed.length ?? 0} ঘর</div></div>
             </div>
+            {r.sides && (
+              <ul className="mt-3 space-y-0.5 text-sm">
+                <li>• পদ্ধতি: <b>{r.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : r.mode === "b2b" ? "ব্যাক টু ব্যাক" : "এক পাশ"}</b></li>
+                <li>• প্লেট: <b>{r.sides.plates}</b> টা{r.sides.autoPlates ? "" : " (নিজে লেখা)"}</li>
+                <li>• প্রতি প্লেট ছাপে: {r.sides.perPlate} বার</li>
+                {r.mode !== "single" && <li>• মেশিনে চলবে: {r.sides.passes} বার (দুই পাশ)</li>}
+                <li>• ছাপার রেট ধরা হবে: {r.sides.impressions} বার{r.sides.autoPrint ? "" : " (নিজে লেখা)"}</li>
+                {r.alt && <li className="text-muted-foreground">{r.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {r.alt.plates} প্লেট, {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</li>}
+              </ul>
+            )}
           </div>
           <div className="rounded-xl border-2 border-border bg-card p-4">
             <h2 className="font-semibold mb-2">খালি জায়গা</h2>
@@ -261,10 +294,10 @@ export default function Gang() {
           <Field label="এক ফুল শিটে কয় টুকরা" value={s.parts} onChange={(v) => set({ parts: v })} placeholder="1" w="w-28" />
           <Field label="ফুল শিটের দাম" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} w="w-24" />
           <Field label="বাড়তি শিট" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
-          <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder="4" />
+          <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides ? `অটো ${r.sides.plates}` : "4"} />
           <Field label="প্লেট রেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} />
           <Field label="ছাপার রেট" value={s.printRate} onChange={(v) => set({ printRate: v })} />
-          <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={s.plates || "প্লেট"} />
+          <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={r.sides?.autoPrint ? `অটো ${r.sides.impressions}` : s.plates || "প্লেট"} />
         </div>
         <div className="mt-3 space-y-2">
           {s.lines.map((l) => (
@@ -280,8 +313,8 @@ export default function Gang() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="text-sm space-y-1">
             <div className="flex justify-between"><span>কাগজ ({r.fullSheets} শিট × {s.paperPrice || 0})</span><b>{money(r.cost.paper)}</b></div>
-            <div className="flex justify-between"><span>প্লেট ({s.plates || 0} × {s.plateRate || 0})</span><b>{money(r.cost.plate)}</b></div>
-            <div className="flex justify-between"><span>ছাপা ({s.printRate || 0} × {s.printCount || s.plates || 0})</span><b>{money(r.cost.printing)}</b></div>
+            <div className="flex justify-between"><span>প্লেট ({r.sides ? r.sides.plates : s.plates || 0} × {s.plateRate || 0})</span><b>{money(r.cost.plate)}</b></div>
+            <div className="flex justify-between"><span>ছাপা ({s.printRate || 0} × {r.sides ? r.sides.impressions : s.printCount || s.plates || 0})</span><b>{money(r.cost.printing)}</b></div>
             {r.cost.others > 0 && <div className="flex justify-between"><span>অন্যান্য</span><b>{money(r.cost.others)}</b></div>}
             <div className="flex justify-between rounded-lg bg-primary text-primary-foreground px-3 py-2 mt-2 text-base"><span>মোট</span><b>{money(r.cost.total)}</b></div>
           </div>
