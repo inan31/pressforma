@@ -11,3 +11,4 @@
 - [x] Magazine phase 3: copy hints, machine in PDF per forma, legacy saves
 - [x] Gang auto: order list, paste text, auto groups + cheapest machine per group, alternatives
 - [x] Gang auto: PDF preview/download + draft/final cloud save; manual edit (move jobs, ups +/-)
+- [x] Gang auto: show separate width and length inputs for each job while retaining A-series shortcuts and old saved sizes
