@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
+import AutoGang from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import {
@@ -326,6 +327,9 @@ export default function Gang() {
           )}
         </section>
       )}
+
+      </div>
+      </details>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
