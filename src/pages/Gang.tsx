@@ -101,6 +101,11 @@ export default function Gang() {
         </div>
       </div>
 
+      <AutoGang />
+
+      <details className="rounded-xl border-2 border-dashed border-border p-3">
+      <summary className="cursor-pointer font-semibold">হাতে সাজানো (পুরনো পদ্ধতি — এক শিট, সব নিজে লিখে)</summary>
+      <div className="space-y-5 mt-4">
       {/* Sheet */}
       <section className="rounded-xl border-2 border-border bg-card p-4">
         <h2 className="font-semibold mb-3">কাগজ ও মেশিন</h2>
