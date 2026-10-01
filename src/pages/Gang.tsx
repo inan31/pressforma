@@ -8,7 +8,7 @@ import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import {
-  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, type GangState, type GangItem,
+  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, itemSize, orientOf, type GangState, type GangItem, type Orient,
 } from "@/lib/gang/compute";
 import { buildGangPDF } from "@/lib/gang/pdf";
 import { listGang, saveGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
@@ -53,6 +53,23 @@ export default function Gang() {
     [items[i], items[j]] = [items[j], items[i]];
     return { ...p, items };
   });
+
+  const setOrient = (id: string, o: Orient) => setS((p) => ({ ...p, alt: 0, items: p.items.map((it) => (it.id === id ? { ...it, orient: o, rotate: o === "auto" } : it)) }));
+  const resetOrient = () => setS((p) => ({ ...p, alt: 0, items: p.items.map((it) => ({ ...it, orient: "auto" as Orient, rotate: true })) }));
+  // Tap a cell → turn that job 90°. Placement is always recomputed, so cells can never overlap.
+  const tapCell = (id: string) => {
+    const it = s.items.find((x) => x.id === id);
+    const cell = r.layout?.placed.find((p) => p.itemId === id);
+    if (!it || !cell) return;
+    const sz = itemSize(it);
+    const nowTurned = sz.w !== sz.h && Math.abs(cell.w - sz.h) < 0.01 && Math.abs(cell.h - sz.w) < 0.01;
+    const o: Orient = nowTurned ? "straight" : "turned";
+    const next: GangState = { ...s, alt: 0, items: s.items.map((x) => (x.id === id ? { ...x, orient: o, rotate: false } : x)) };
+    const before = r.layout?.placed.length ?? 0;
+    const after = computeGang(next).layout?.placed.length ?? 0;
+    if (after < before) { toast.error(`ঘোরালে জায়গা হয় না — ${before - after}টা ঘর বাদ পড়বে, তাই ঘোরাইনি।`); return; }
+    setS(next);
+  };
 
   const SW = r.press.w, SH = r.press.h;
   const layout = r.layout;
@@ -135,7 +152,7 @@ export default function Gang() {
           {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
         </div>
         {(s.mode ?? "single") !== "single" && (
-          <p className="mt-2 text-xs text-muted-foreground">দুই পাশে কাজগুলো সোজা সারিতে জোড়ায় জোড়ায় বসে, এক কাজের সব ঘর একই দিকে মুখ করা — তাই "ঘোরানো" টিক এখানে কাজ করে না।{r.sides?.evened ? " ওয়ার্ক অ্যান্ড টার্নে ঘর জোড় লাগে — বিজোড় ঘর নিজে এক বাড়িয়ে নিয়েছি।" : ""}</p>
+          <p className="mt-2 text-xs text-muted-foreground">দুই পাশে কাজগুলো সোজা সারিতে জোড়ায় জোড়ায় বসে, এক কাজের সব ঘর একই দিকে মুখ করা — "নিজে" দিলে সোজা বসে; "ঘোরানো" দিলে ওই কাজের সব ঘর একসাথে ঘুরবে।{r.sides?.evened ? " ওয়ার্ক অ্যান্ড টার্নে ঘর জোড় লাগে — বিজোড় ঘর নিজে এক বাড়িয়ে নিয়েছি।" : ""}</p>
         )}
         {!r.press.fits && <p className="mt-3 text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
         {r.press.fits && r.press.cut && (
@@ -153,7 +170,7 @@ export default function Gang() {
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
                 <th className="py-2 w-4"></th><th>নাম</th><th>সাইজ (A4 বা মাপ)</th><th>দরকার</th><th className="text-center">ঘর</th>
-                <th>পাবেন</th><th>বাড়তি</th><th title="ঘোরানো যাবে">ঘোরানো</th><th></th>
+                <th>পাবেন</th><th>বাড়তি</th><th title="নিজে = সফটওয়্যার বাছবে">দিক</th><th></th>
               </tr>
             </thead>
             <tbody>
@@ -186,7 +203,13 @@ export default function Gang() {
                     </td>
                     <td className="font-semibold">{row?.get || 0}</td>
                     <td className={row && row.extra < 0 ? "text-destructive font-semibold" : "text-muted-foreground"}>{row ? (row.extra > 0 ? `+${row.extra}` : row.extra) : 0}</td>
-                    <td><input type="checkbox" checked={it.rotate} onChange={(e) => setItem(it.id, { rotate: e.target.checked })} className="h-4 w-4 accent-primary" /></td>
+                    <td>
+                      <div className="inline-flex rounded-md border border-border overflow-hidden text-[11px]">
+                        {([["auto", "নিজে"], ["straight", "সোজা"], ["turned", "ঘোরানো"]] as [Orient, string][]).map(([o, label]) => (
+                          <button key={o} type="button" onClick={() => setOrient(it.id, o)} className={`px-2 py-1 ${orientOf(it) === o ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>{label}</button>
+                        ))}
+                      </div>
+                    </td>
                     <td>
                       <div className="flex gap-0.5">
                         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => moveItem(i, -1)}><ArrowUp className="h-3.5 w-3.5" /></Button>
@@ -224,17 +247,21 @@ export default function Gang() {
               )}
               {r.backLayout ? (
                 <div className="grid gap-3 md:grid-cols-2">
-                  <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} turnLine={r.mode === "wt"} /></div>
+                  <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} turnLine={r.mode === "wt"} onCellClick={tapCell} /></div>
                   <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} turnLine={r.mode === "wt"} /></div>
                 </div>
-              ) : <GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} />}
+              ) : <GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} onCellClick={tapCell} />}
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>ছবির কোনো ঘরে টোকা দিলে ওই কাজটা ৯০° ঘুরে যাবে। ক্রম বদলাতে তালিকার ↑ ↓ চাপুন।</span>
+                <Button size="sm" variant="outline" className="h-7" onClick={resetOrient}><RotateCcw className="h-3.5 w-3.5" /> আগের মতো করে দিন</Button>
+              </div>
               {r.mode === "wt" && <p className="mt-2 text-xs">কিভাবে: {r.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতি ঘরের সামনে A, পিছনে B পড়বে।</p>}
               {r.mode === "b2b" && <p className="mt-2 text-xs">কিভাবে: {r.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়বে।</p>}
             </>
           )}
           {r.layouts.length > 1 && (
             <div className="mt-4">
-              <div className="text-sm font-semibold mb-2">ঘুরিয়ে দেখুন</div>
+              <div className="text-sm font-semibold mb-2">আরও সাজানো — পছন্দেরটায় টোকা দিন</div>
               <div className="grid grid-cols-3 gap-2">
                 {r.layouts.map((L, i) => (
                   <button key={i} onClick={() => set({ alt: i })} className={`rounded-lg border-2 p-2 text-left transition ${Math.min(s.alt, r.layouts.length - 1) === i ? "border-primary" : "border-border hover:border-primary/50"}`}>
