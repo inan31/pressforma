@@ -1,7 +1,12 @@
 // Run with bun run src/lib/gang/__tests__/layout.test.ts
-import { strict as assert } from "node:assert";
 import { computeGang, emptyGang, itemSize, pack, type GangItem } from "../compute";
 import { twoSidedLayouts } from "../pairgrid";
+
+const assert = {
+  equal(actual: unknown, expected: unknown, message = "values differ") { if (actual !== expected) throw new Error(`${message}: ${actual} !== ${expected}`); },
+  ok(value: unknown, message = "assertion failed") { if (!value) throw new Error(message); },
+  deepEqual(actual: unknown, expected: unknown, message = "values differ") { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(message); },
+};
 
 for (const [sw, sh] of [[12, 18], [13, 19], [23, 36]]) {
   const s = emptyGang();
