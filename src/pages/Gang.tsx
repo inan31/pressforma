@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
+import AutoGang from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import {
@@ -101,6 +102,11 @@ export default function Gang() {
         </div>
       </div>
 
+      <AutoGang />
+
+      <details className="rounded-xl border-2 border-dashed border-border p-3">
+      <summary className="cursor-pointer font-semibold">হাতে সাজানো (পুরনো পদ্ধতি — এক শিট, সব নিজে লিখে)</summary>
+      <div className="space-y-5 mt-4">
       {/* Sheet */}
       <section className="rounded-xl border-2 border-border bg-card p-4">
         <h2 className="font-semibold mb-3">কাগজ ও মেশিন</h2>
@@ -321,6 +327,9 @@ export default function Gang() {
           )}
         </section>
       )}
+
+      </div>
+      </details>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>

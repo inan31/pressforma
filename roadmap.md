@@ -9,3 +9,5 @@
 - [x] Magazine phase 1: auto machine comparison (GTO/Demai/Double Demai), per-machine rates
 - [x] Magazine phase 2: mixed machines in one book (e.g. 32 on big, 4 on GTO) — waits for user check of phase 1
 - [x] Magazine phase 3: copy hints, machine in PDF per forma, legacy saves
+- [x] Gang auto: order list, paste text, auto groups + cheapest machine per group, alternatives
+- [ ] Gang auto: PDF + cloud save for the auto plan (next step)
