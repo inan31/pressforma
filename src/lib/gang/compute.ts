@@ -251,7 +251,8 @@ export function computeGang(s: GangState): GangResult {
     }
     layouts.sort((a, b) => a.missing - b.missing || (b.free[0]?.w ?? 0) * (b.free[0]?.h ?? 0) - (a.free[0]?.w ?? 0) * (a.free[0]?.h ?? 0));
   }
-  let top = layouts.slice(0, 3);
+  // Do not offer a knowingly incomplete alternative when a complete one exists.
+  let top = layouts.filter((L) => L.missing === layouts[0]?.missing).slice(0, 3);
   let layout = top[Math.min(s.alt, top.length - 1)] ?? null;
   let backLayout: Layout | null = null;
   if (twoSided && area.w > 0 && area.h > 0) {
