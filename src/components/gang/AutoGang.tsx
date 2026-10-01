@@ -1,32 +1,99 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2, ClipboardPaste } from "lucide-react";
+import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
+import PdfPreview from "@/components/press/PdfPreview";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
-import { autoPlans, emptyAuto, newOrderItem, orderNeed, parseOrderText, type AutoState, type OrderItem } from "@/lib/gang/autoplan";
+import {
+  autoPlans, buildManualPlan, emptyAuto, newOrderItem, orderNeed, parseOrderText, planToManual,
+  type AutoState, type ManualGroup, type OrderItem,
+} from "@/lib/gang/autoplan";
+import { buildAutoGangPDF } from "@/lib/gang/pdf";
+import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
 
 const KEY = "gang-auto-v1";
 const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
 
-export default function AutoGang() {
+export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGroup[]; id?: string; key: number };
+
+export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
   const [s, setS] = useState<AutoState>(() => { try { return { ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return emptyAuto(); } });
   const [machines, setMachines] = useState<Machine[]>(loadMachines);
   const [fixed, setFixed] = useState("");
   const [pick, setPick] = useState(0);
   const [paste, setPaste] = useState<string | null>(null);
+  const [manual, setManual] = useState<ManualGroup[] | null>(null);
+  const [saveId, setSaveId] = useState<string | undefined>();
+  const [preview, setPreview] = useState<ArrayBuffer | null>(null);
+
+  // opened from the saved list
+  useEffect(() => {
+    if (!initial) return;
+    setS({ ...emptyAuto(), ...initial.state });
+    setFixed(initial.fixed || "");
+    setManual(initial.manual ?? null);
+    setSaveId(initial.id);
+    setPick(0);
+  }, [initial]);
+
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
-  useEffect(() => { setPick(0); }, [s, fixed, machines]);
+  useEffect(() => { setPick(0); setManual(null); }, [s, fixed, machines]);
 
   const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [s, machines, fixed]);
-  const plan = plans[pick];
+  const autoPlan = plans[pick];
+  const manualPlan = useMemo(() => (manual ? buildManualPlan(s, machines, manual) : null), [manual, s, machines]);
+  const plan = manual ? manualPlan : autoPlan;
   const single = plans.filter((p) => p.groups.length === 1 || new Set(p.groups.map((g) => g.machine.id)).size === 1)[0];
 
   const upd = (id: string, p: Partial<OrderItem>) => setS({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const setM = (id: string, p: Partial<Machine>) => { const ms = machines.map((m) => (m.id === id ? { ...m, ...p } : m)); setMachines(ms); saveMachines(ms); };
   const rows: ItemRow[] = s.items.map((it) => ({ item: { ...newItem(), id: it.id, name: it.name }, w: 0, h: 0, need: 0, ups: 0, autoUps: true, get: 0, extra: 0, placed: 0 }));
   const idx = new Map(s.items.map((it, i) => [it.id, i]));
+
+  // ---- hand edits ----
+  const startEdit = () => { if (!manual && autoPlan) setManual(planToManual(autoPlan)); };
+  const moveJob = (jobId: string, to: number) => {
+    if (!manual) return;
+    const next = manual.map((g) => ({ ...g, jobIds: g.jobIds.filter((id) => id !== jobId) }));
+    if (next[to]) next[to].jobIds.push(jobId);
+    setManual(next.filter((g) => g.jobIds.length > 0));
+  };
+  const bumpUps = (jobId: string, d: number) => {
+    if (!manual) return;
+    setManual(manual.map((g) => g.jobIds.includes(jobId)
+      ? { ...g, ups: { ...g.ups, [jobId]: Math.max(1, (g.ups[jobId] ?? 1) + d) } }
+      : g));
+  };
+  const setGroupMachine = (gi: number, machineId: string) => {
+    if (!manual) return;
+    setManual(manual.map((g, i) => (i === gi ? { ...g, machineId } : g)));
+  };
+  const addGroup = () => {
+    if (!manual) return;
+    setManual([...manual, { machineId: machines.find((m) => m.enabled)?.id ?? "", jobIds: [], ups: {} }]);
+  };
+
+  // ---- save / pdf ----
+  const fileName = `gang-${(s.name || "auto").replace(/\s+/g, "-")}.pdf`;
+  const doSave = async (status: "draft" | "final") => {
+    if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
+    try {
+      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total, status });
+      setSaveId(id);
+      toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
+      onSaved?.();
+    } catch { toast.error("সেভ হয়নি — আবার চেষ্টা করুন"); }
+  };
+  const makePdf = async () => (plan ? buildAutoGangPDF(s, plan) : null);
+  const download = async () => {
+    const d = await makePdf();
+    if (!d) { toast.error("আগে সাজানো ঠিক করুন"); return; }
+    d.save(fileName);
+    doSave("final");
+  };
 
   return (
     <div className="space-y-5">
@@ -35,6 +102,10 @@ export default function AutoGang() {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 className="font-semibold">১. অর্ডার লিখুন</h2>
           <Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>
+        </div>
+        <div className="flex flex-wrap gap-2 mb-3">
+          <Input className="w-44 h-9" placeholder="কাজের নাম" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
+          <Input className="w-44 h-9" placeholder="কাস্টমার" value={s.customer} onChange={(e) => setS({ ...s, customer: e.target.value })} />
         </div>
         {paste !== null && (
           <div className="mb-3 space-y-2">
@@ -97,9 +168,16 @@ export default function AutoGang() {
 
       {/* 3. Result */}
       <section className="rounded-xl border-2 border-primary bg-card p-4 space-y-4">
-        <h2 className="font-semibold">৩. সফটওয়্যারের সাজানো</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">৩. সফটওয়্যারের সাজানো</h2>
+          {manual ? (
+            <Button variant="outline" size="sm" onClick={() => setManual(null)}><RotateCcw className="h-4 w-4" /> অটোতে ফিরুন</Button>
+          ) : (
+            autoPlan && <Button variant="outline" size="sm" onClick={startEdit}>হাতে বদল করুন</Button>
+          )}
+        </div>
         {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
-        {plans.length > 0 && (
+        {!manual && plans.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-3">
             {plans.map((p, i) => (
               <button key={i} onClick={() => setPick(i)} className={`rounded-lg border-2 p-2 text-left text-sm ${i === pick ? "border-primary bg-primary/10" : "border-border"}`}>
@@ -110,22 +188,49 @@ export default function AutoGang() {
             ))}
           </div>
         )}
-        {plan && single && plan !== single && single.total > plan.total && (
+        {manual && !manualPlan && (
+          <p className="text-destructive text-sm font-semibold">এই বদলে সাজানো যাচ্ছে না — ঘর কম/বেশি হয়েছে, কাজ মেশিনে ধরছে না, বা আলাদা রঙের কাজ এক দলে গেছে। ঠিক করুন অথবা "অটোতে ফিরুন" চাপুন।</p>
+        )}
+        {plan && single && !manual && plan !== single && single.total > plan.total && (
           <p className="text-sm font-semibold">এক মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>
         )}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
         {plan?.groups.map((g, gi) => (
           <div key={gi} className="rounded-lg border-2 border-border p-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
             <div className="space-y-2 text-sm">
-              <div className="font-bold text-base">দল {gi + 1} — {g.machine.name} ({fmt(g.pieceW)}×{fmt(g.pieceH)})</div>
+              <div className="font-bold text-base flex flex-wrap items-center gap-2">
+                দল {gi + 1} —{" "}
+                {manual ? (
+                  <select className="h-8 rounded-md border border-input bg-background px-2 text-sm" value={g.machine.id} onChange={(e) => setGroupMachine(gi, e.target.value)}>
+                    {machines.filter((m) => m.enabled).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                ) : g.machine.name}{" "}
+                ({fmt(g.pieceW)}×{fmt(g.pieceH)})
+              </div>
               <table className="w-full">
                 <tbody>
                   {g.jobs.map((j) => (
                     <tr key={j.id} className="border-b border-border">
                       <td className="py-1"><span className="inline-block h-3 w-3 rounded mr-1" style={{ background: GANG_COLORS[(idx.get(j.id) ?? 0) % GANG_COLORS.length] }} />{j.name}</td>
-                      <td>{g.ups[j.id]} ঘর</td>
+                      <td>
+                        {manual ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => bumpUps(j.id, -1)}><Minus className="h-3 w-3" /></Button>
+                            <b>{g.ups[j.id]}</b>
+                            <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => bumpUps(j.id, 1)}><Plus className="h-3 w-3" /></Button>
+                            ঘর
+                          </span>
+                        ) : `${g.ups[j.id]} ঘর`}
+                      </td>
                       <td>দরকার {j.need.toLocaleString("en-US")}</td>
                       <td>পাবেন {(g.ups[j.id] * g.runs).toLocaleString("en-US")}</td>
+                      {manual && manual.length > 1 && (
+                        <td>
+                          <select className="h-7 rounded-md border border-input bg-background px-1 text-xs" value={gi} onChange={(e) => moveJob(j.id, Number(e.target.value))}>
+                            {manual.map((_, i) => <option key={i} value={i}>দল {i + 1}</option>)}
+                          </select>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -141,8 +246,19 @@ export default function AutoGang() {
             <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: g.layout.areaW, h: g.layout.areaH }} layout={g.layout} rows={rows} />
           </div>
         ))}
+        {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
         {plan && <div className="text-xl font-bold">সব মিলিয়ে মোট: {tk(plan.total)}</div>}
+
+        {/* actions */}
+        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+          <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
+          <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
+          <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+          <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+        </div>
       </section>
+
+      {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
   );
 }
