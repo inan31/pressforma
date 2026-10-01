@@ -1,18 +1,21 @@
 // Auto gang planner: split an order into groups, pick the cheapest machine per group,
 // decide cells (ups) per job and the run count. Uses the guillotine packer from compute.ts.
+// Two-sided jobs: back-to-back (separate front/back plates) or work-and-turn (A+B on one plate,
+// sheet turned side-to-side). Plates/impressions come from calcSides, same rule as the Job tab.
 import { A_SERIES } from "@/lib/cutting/aseries";
 import type { Machine } from "@/lib/magazine/machines";
+import { calcSides, type PrintMode } from "@/lib/press/sides";
 import { pack, pressPiece, num, newId, type Layout, type Piece } from "./compute";
 
 export type OrderItem = {
   id: string; name: string; size: string; w: string; h: string;
   books: string; pages: string; qty: string; // qty used when books blank
-  colors: string; sides: "1" | "2";
+  colors: string; back?: string; sides: "1" | "2"; // colors = front colours
 };
 
 export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string };
 
-export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", books: "", pages: "", qty: "", colors: "1", sides: "1" });
+export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", books: "", pages: "", qty: "", colors: "1", back: "", sides: "1" });
 export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
 
 export function orderSize(it: OrderItem) {
@@ -24,32 +27,108 @@ export function orderSize(it: OrderItem) {
 }
 export const orderNeed = (it: OrderItem) => (num(it.books) > 0 ? num(it.books) * num(it.pages) : num(it.qty));
 
-type Job = { id: string; name: string; w: number; h: number; need: number; colors: number; sides: number };
+export type Job = { id: string; name: string; w: number; h: number; need: number; colors: number; back: number; sides: number };
 
 export type GroupPlan = {
   machine: Machine; jobs: Job[]; ups: Record<string, number>; runs: number;
   pieceW: number; pieceH: number; parts: number; fullSheets: number;
   plates: number; paper: number; plate: number; printing: number; total: number;
-  layout: Layout; colors: number; sides: number; rateMissing: boolean;
+  layout: Layout; backLayout: Layout | null; colors: number; back: number; sides: number; rateMissing: boolean;
+  mode: PrintMode; passes: number; impressions: number;
+  alt: { mode: PrintMode; total: number; plates: number } | null; // the other two-side method
+  wtNote: string;                                                  // why work-and-turn is not possible
+  compare: { name: string; total: number }[];                      // same group on other machines
 };
 export type AutoPlan = { groups: GroupPlan[]; total: number; label: string };
 
-function groupCost(jobs: Job[], m: Machine, s: AutoState): GroupPlan | null {
+export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate) > 0;
+
+type Ctx = { W: number; H: number; grip: number; parts: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
+
+function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
   const pp = pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h);
   if (!pp.fits) return null;
   const grip = num(s.gripper);
   const W = Math.min(pp.w, pp.h), H = Math.max(pp.w, pp.h) - grip;
   if (W <= 0 || H <= 0) return null;
-  for (const j of jobs) {
-    const fit = (j.w <= W && j.h <= H) || (j.h <= W && j.w <= H);
-    if (!fit) return null;
+  for (const j of jobs) if (!((j.w <= W && j.h <= H) || (j.h <= W && j.w <= H))) return null;
+  return {
+    W, H, grip, parts: pp.parts,
+    front: Math.max(...jobs.map((j) => j.colors)), back: Math.max(...jobs.map((j) => j.back)), sides: Math.max(...jobs.map((j) => j.sides)),
+    plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: num(m.minImp) > 0 ? num(m.minImp) : 1000,
+  };
+}
+
+function costFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, s: AutoState) {
+  const runs = Math.max(...jobs.map((j) => Math.ceil(j.need / ups[j.id])));
+  const fullSheets = Math.ceil(runs / c.parts) + num(s.spare);
+  const sd = calcSides({ mode, front: c.front, back: mode === "single" ? 0 : c.back, pressSheets: runs, upsPerPiece: 2 });
+  const blocks = Math.max(1, Math.ceil(Math.max(runs, c.minImp) / 1000));
+  const impressions = sd.plateRuns * blocks;
+  const paper = fullSheets * num(s.paperPrice);
+  const plate = sd.plates * c.plateRate;
+  const printing = impressions * c.printRate;
+  return { runs, fullSheets, paper, plate, printing, total: paper + plate + printing, plates: sd.plates, passes: sd.passes, impressions };
+}
+
+const SORTS = [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)];
+function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
+  let L: Layout | null = null;
+  for (const sort of SORTS) for (const sp of [true, false]) for (const turn of [false, true]) {
+    if (L && L.missing === 0) return L;
+    const list = [...pieces].sort(sort).map((p) => (turn ? { ...p, w: p.h, h: p.w } : p));
+    const t = pack(W, H, list, 0, sp);
+    if (!L || t.missing < L.missing) L = t;
   }
-  const colors = Math.max(...jobs.map((j) => j.colors));
-  const sides = Math.max(...jobs.map((j) => j.sides));
-  const plates = colors * sides;
-  const plateRate = num(m.plateRate), printRate = num(m.printRate);
-  const area = W * H;
-  // candidate run counts
+  return L && L.missing === 0 ? L : null;
+}
+
+/** Mirror left↔right (what the sheet looks like after it is turned side-to-side). */
+function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B" | undefined): Layout {
+  return {
+    ...L,
+    placed: L.placed.map((p) => ({ ...p, x: W - p.x - p.w, side: side ? side(p.side) : p.side })),
+    free: L.free.map((f) => ({ ...f, x: W - f.x - f.w })),
+  };
+}
+
+/** Lay out cells for a mode. Work-and-turn: A in the left half, B mirrored in the right half. */
+function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode): { front: Layout; back: Layout | null } | null {
+  const pieces: Piece[] = [];
+  if (mode === "wt") {
+    for (const j of jobs) for (let k = 0; k < ups[j.id] / 2; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
+    const half = bestPack(c.W / 2, c.H, pieces);
+    if (!half) return null;
+    const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
+    const B = A.map((p) => ({ ...p, x: c.W - p.x - p.w, side: "B" as const }));
+    const free = [...half.free, ...half.free.map((f) => ({ ...f, x: c.W - f.x - f.w }))];
+    const usedArea = half.usedArea * 2;
+    const front: Layout = { placed: [...A, ...B], free, usedArea, areaW: c.W, areaH: c.H, util: (usedArea / (c.W * c.H)) * 100, missing: 0 };
+    // after turning, cell under A now carries B on the back and vice versa → same plate image
+    return { front, back: mirror(front, c.W, (s) => (s === "A" ? "B" : "A")) };
+  }
+  for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
+  const L = bestPack(c.W, c.H, pieces);
+  if (!L) return null;
+  if (mode === "single") return { front: L, back: null };
+  const front: Layout = { ...L, placed: L.placed.map((p) => ({ ...p, side: "A" as const })) };
+  return { front, back: mirror(front, c.W, () => "B") };
+}
+
+function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {
+  return {
+    machine: m, jobs, ups, runs: cost.runs, pieceW: c.W, pieceH: c.H + c.grip, parts: c.parts, fullSheets: cost.fullSheets,
+    plates: cost.plates, paper: cost.paper, plate: cost.plate, printing: cost.printing, total: cost.total,
+    layout: lay.front, backLayout: lay.back, colors: c.front, back: c.back, sides: c.sides,
+    rateMissing: !(c.plateRate > 0 && c.printRate > 0), mode, passes: cost.passes, impressions: cost.impressions,
+    alt: null, wtNote: "", compare: [],
+  };
+}
+
+function groupCostMode(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode): GroupPlan | null {
+  const c = ctxFor(jobs, m, s);
+  if (!c) return null;
+  const area = mode === "wt" ? (c.W / 2) * c.H : c.W * c.H;
   const cand = new Set<number>();
   for (const j of jobs) for (let k = 1; k <= 60; k++) cand.add(Math.ceil(j.need / k));
   const runsList = [...cand].filter((r) => r > 0).sort((a, b) => a - b);
@@ -57,39 +136,51 @@ function groupCost(jobs: Job[], m: Machine, s: AutoState): GroupPlan | null {
   for (const R of runsList) {
     const ups: Record<string, number> = {};
     let a = 0;
-    for (const j of jobs) { ups[j.id] = Math.ceil(j.need / R); a += ups[j.id] * j.w * j.h; }
+    for (const j of jobs) {
+      let u = Math.ceil(j.need / R);
+      if (mode === "wt" && u % 2) u++;
+      ups[j.id] = u;
+      a += (mode === "wt" ? u / 2 : u) * j.w * j.h;
+    }
     if (a > area + 1e-6) continue;
-    const runs = Math.max(...jobs.map((j) => Math.ceil(j.need / ups[j.id])));
-    const fullSheets = Math.ceil(runs / pp.parts) + num(s.spare);
-    const paper = fullSheets * num(s.paperPrice);
-    const plate = plates * plateRate;
-    const printing = plates * Math.max(1, Math.ceil(runs / 1000)) * printRate;
-    const total = paper + plate + printing;
-    if (best && total >= best.total) continue;
-    const pieces: Piece[] = [];
-    for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
-    let L: Layout | null = null;
-    for (const sort of [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)])
-      for (const sp of [true, false]) for (const turn of [false, true]) {
-        if (L && L.missing === 0) break;
-        const list = [...pieces].sort(sort).map((p) => (turn ? { ...p, w: p.h, h: p.w } : p));
-        const t = pack(W, H, list, 0, sp);
-        if (!L || t.missing < L.missing) L = t;
-      }
-    if (!L || L.missing > 0) continue;
-    best = { machine: m, jobs, ups, runs, pieceW: W, pieceH: H + grip, parts: pp.parts, fullSheets, plates, paper, plate, printing, total, layout: L, colors, sides, rateMissing: !(plateRate > 0 && printRate > 0) };
+    const cost = costFor(c, jobs, ups, mode, s);
+    if (best && cost.total >= best.total) continue;
+    const lay = layoutFor(c, jobs, ups, mode);
+    if (!lay) continue;
+    best = makePlan(m, c, jobs, ups, mode, cost, lay);
   }
   return best;
 }
+
+/** Best plan for one group on one machine; two-sided groups try both methods and keep the other as `alt`. */
+function groupCost(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): GroupPlan | null {
+  const sides = Math.max(...jobs.map((j) => j.sides));
+  if (sides === 1) return groupCostMode(jobs, m, s, "single");
+  const b2b = !force || force === "b2b" ? groupCostMode(jobs, m, s, "b2b") : null;
+  const wt = !force || force === "wt" ? groupCostMode(jobs, m, s, "wt") : null;
+  const wtNote = wt ? "" : "সব কাজ জোড়ায় জোড়ায় (সামনে A + পিছনে B) শিটের অর্ধেকে বসছে না";
+  let pick = force === "wt" ? wt : force === "b2b" ? b2b : !wt ? b2b : !b2b ? wt : wt.total <= b2b.total ? wt : b2b;
+  if (!pick) return null;
+  const other = pick === wt ? b2b : wt;
+  pick = { ...pick, wtNote, alt: other ? { mode: other.mode, total: other.total, plates: other.plates } : null };
+  return pick;
+}
+
+const mArea = (m: Machine) => m.w * m.h;
 
 function bestForGroup(jobs: Job[], machines: Machine[], s: AutoState, cache: Map<string, GroupPlan | null>) {
   const key = jobs.map((j) => j.id).sort().join(",");
   if (cache.has(key)) return cache.get(key)!;
   let best: GroupPlan | null = null;
+  const compare: { name: string; total: number }[] = [];
   for (const m of machines) {
     const g = groupCost(jobs, m, s);
-    if (g && (!best || g.total < best.total)) best = g;
+    if (!g) continue;
+    compare.push({ name: m.name, total: g.total });
+    // nearly the same price → the smaller machine wins (less setup, frees the big press)
+    if (!best || g.total < best.total - 1 || (Math.abs(g.total - best.total) <= 1 && mArea(m) < mArea(best.machine))) best = g;
   }
+  if (best) best = { ...best, compare: compare.sort((a, b) => a.total - b.total) };
   cache.set(key, best);
   return best;
 }
@@ -108,19 +199,32 @@ function partitions<T>(xs: T[], k: number): T[][][] {
 }
 
 function buildJobs(s: AutoState): Job[] {
-  return s.items.map((it) => ({ id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: Math.max(1, num(it.colors)), sides: it.sides === "2" ? 2 : 1 }))
-    .filter((j) => j.w > 0 && j.h > 0 && j.need > 0);
+  return s.items.map((it) => {
+    const sides = it.sides === "2" ? 2 : 1;
+    const front = Math.max(1, num(it.colors));
+    const back = sides === 2 ? (num(it.back) > 0 ? num(it.back) : front) : 0;
+    return { id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: front, back, sides };
+  }).filter((j) => j.w > 0 && j.h > 0 && j.need > 0);
+}
+
+const classKey = (j: Job) => (j.sides === 2 ? `2-${j.colors}-${j.back}` : `1-${j.colors}`);
+
+/** Machines the auto planner compares: enabled and with both rates typed (blank rate ≠ free). */
+export function usableMachines(all: Machine[], fixed?: string) {
+  const en = all.filter((m) => m.enabled && (!fixed || m.id === fixed));
+  if (fixed) return { machines: en, skipped: [] as Machine[] };
+  const rated = en.filter(hasRates);
+  return rated.length ? { machines: rated, skipped: en.filter((m) => !hasRates(m)) } : { machines: en, skipped: [] as Machine[] };
 }
 
 export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
-  const machines = allMachines.filter((m) => m.enabled && (!fixed || m.id === fixed));
+  const { machines } = usableMachines(allMachines, fixed);
   const jobs = buildJobs(s);
   if (!jobs.length || !machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
   const cache = new Map<string, GroupPlan | null>();
   // jobs with different colour/side setups always print on separate plates → own group class
   const classes = new Map<string, Job[]>();
-  for (const j of jobs) { const k = `${j.colors}-${j.sides}`; classes.set(k, [...(classes.get(k) ?? []), j]); }
-  // best few plans per class, then combine
+  for (const j of jobs) { const k = classKey(j); classes.set(k, [...(classes.get(k) ?? []), j]); }
   const perClass: AutoPlan[][] = [];
   for (const cls of classes.values()) {
     const maxK = Math.min(cls.length, cls.length > 9 ? 2 : 3);
@@ -149,49 +253,36 @@ export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string):
   }).slice(0, 6);
 }
 
-/** Cost one group with fixed ups per job (used for manual edits). */
-export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, ups: Record<string, number>): GroupPlan | null {
-  const pp = pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h);
-  if (!pp.fits) return null;
-  const grip = num(s.gripper);
-  const W = Math.min(pp.w, pp.h), H = Math.max(pp.w, pp.h) - grip;
-  if (W <= 0 || H <= 0) return null;
+/** Cost one group with fixed ups per job (used for manual edits). Work-and-turn rounds odd cells up. */
+export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn?: PrintMode): GroupPlan | null {
+  const c = ctxFor(jobs, m, s);
+  if (!c) return null;
+  const mode: PrintMode = c.sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
+  const ups: Record<string, number> = {};
   for (const j of jobs) {
-    const fit = (j.w <= W && j.h <= H) || (j.h <= W && j.w <= H);
-    if (!fit) return null;
+    let u = Math.max(1, upsIn[j.id] ?? 1);
+    if (mode === "wt" && u % 2) u++;
+    ups[j.id] = u;
   }
-  const colors = Math.max(...jobs.map((j) => j.colors));
-  const sides = Math.max(...jobs.map((j) => j.sides));
-  const plates = colors * sides;
-  const plateRate = num(m.plateRate), printRate = num(m.printRate);
-  const runs = Math.max(...jobs.map((j) => Math.ceil(j.need / Math.max(1, ups[j.id] ?? 1))));
-  if (!(runs > 0)) return null;
-  const fullSheets = Math.ceil(runs / pp.parts) + num(s.spare);
-  const paper = fullSheets * num(s.paperPrice);
-  const plate = plates * plateRate;
-  const printing = plates * Math.max(1, Math.ceil(runs / 1000)) * printRate;
-  const total = paper + plate + printing;
-  const pieces: Piece[] = [];
-  for (const j of jobs) for (let k = 0; k < Math.max(1, ups[j.id] ?? 1); k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
-  let L: Layout | null = null;
-  for (const sort of [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)])
-    for (const sp of [true, false]) for (const turn of [false, true]) {
-      if (L && L.missing === 0) break;
-      const list = [...pieces].sort(sort).map((p) => (turn ? { ...p, w: p.h, h: p.w } : p));
-      const t = pack(W, H, list, 0, sp);
-      if (!L || t.missing < L.missing) L = t;
-    }
-  if (!L || L.missing > 0) return null;
-  const fixedUps: Record<string, number> = {};
-  for (const j of jobs) fixedUps[j.id] = Math.max(1, ups[j.id] ?? 1);
-  return { machine: m, jobs, ups: fixedUps, runs, pieceW: W, pieceH: H + grip, parts: pp.parts, fullSheets, plates, paper, plate, printing, total, layout: L, colors, sides, rateMissing: !(plateRate > 0 && printRate > 0) };
+  const cost = costFor(c, jobs, ups, mode, s);
+  if (!(cost.runs > 0)) return null;
+  const lay = layoutFor(c, jobs, ups, mode);
+  if (!lay) return null;
+  const g = makePlan(m, c, jobs, ups, mode, cost, lay);
+  if (c.sides === 2) {
+    const otherMode: PrintMode = mode === "wt" ? "b2b" : "wt";
+    const oc = costFor(c, jobs, ups, otherMode, s);
+    g.alt = { mode: otherMode, total: oc.total, plates: oc.plates };
+    if (mode === "b2b" && !layoutFor(c, jobs, Object.fromEntries(jobs.map((j) => [j.id, ups[j.id] % 2 ? ups[j.id] + 1 : ups[j.id]])), "wt")) g.wtNote = "এই ঘরগুলো জোড়ায় অর্ধেক শিটে বসছে না";
+  }
+  return g;
 }
 
 /** A hand-edited arrangement: which jobs sit in which group, on which machine, with how many cells. */
-export type ManualGroup = { machineId: string; jobIds: string[]; ups: Record<string, number> };
+export type ManualGroup = { machineId: string; jobIds: string[]; ups: Record<string, number>; mode?: PrintMode };
 
 export function planToManual(p: AutoPlan): ManualGroup[] {
-  return p.groups.map((g) => ({ machineId: g.machine.id, jobIds: g.jobs.map((j) => j.id), ups: { ...g.ups } }));
+  return p.groups.map((g) => ({ machineId: g.machine.id, jobIds: g.jobs.map((j) => j.id), ups: { ...g.ups }, mode: g.mode }));
 }
 
 /** Recompute a hand-edited arrangement into a full plan. Null if any group no longer fits. */
@@ -204,8 +295,8 @@ export function buildManualPlan(s: AutoState, allMachines: Machine[], groups: Ma
     const js = mg.jobIds.map((id) => jobs.find((j) => j.id === id)).filter((j): j is Job => !!j);
     if (!js.length) continue;
     // different colour/side setups cannot share a plate
-    if (new Set(js.map((j) => `${j.colors}-${j.sides}`)).size > 1) return null;
-    const g = costGroupFixed(js, m, s, mg.ups);
+    if (new Set(js.map(classKey)).size > 1) return null;
+    const g = costGroupFixed(js, m, s, mg.ups, mg.mode);
     if (!g) return null;
     gs.push(g);
   }
