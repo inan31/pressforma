@@ -8,9 +8,10 @@ import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
-  autoPlans, buildManualPlan, emptyAuto, newOrderItem, orderNeed, parseOrderText, planToManual,
+  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, orderNeed, parseOrderText, planToManual, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
+import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF } from "@/lib/gang/pdf";
 import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
@@ -48,6 +49,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const manualPlan = useMemo(() => (manual ? buildManualPlan(s, machines, manual) : null), [manual, s, machines]);
   const plan = manual ? manualPlan : autoPlan;
   const single = plans.filter((p) => p.groups.length === 1 || new Set(p.groups.map((g) => g.machine.id)).size === 1)[0];
+  const skipped = usableMachines(machines, fixed || undefined).skipped;
 
   const upd = (id: string, p: Partial<OrderItem>) => setS({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const dimensionValues = (it: OrderItem) => {
@@ -82,6 +84,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const setGroupMachine = (gi: number, machineId: string) => {
     if (!manual) return;
     setManual(manual.map((g, i) => (i === gi ? { ...g, machineId } : g)));
+  };
+  const setGroupMode = (gi: number, mode: PrintMode) => {
+    if (!manual) return;
+    setManual(manual.map((g, i) => {
+      if (i !== gi) return g;
+      const ups = mode === "wt" ? Object.fromEntries(Object.entries(g.ups).map(([k, v]) => [k, v % 2 ? v + 1 : v])) : g.ups;
+      return { ...g, mode, ups };
+    }));
   };
   const addGroup = () => {
     if (!manual) return;
@@ -156,10 +166,17 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <Input className="w-20 h-9" placeholder="পাতা/বই" value={it.pages} onChange={(e) => upd(it.id, { pages: e.target.value })} />
               <span className="text-xs text-muted-foreground">অথবা</span>
               <Input className="w-20 h-9" placeholder="মোট কপি" value={it.qty} disabled={!!it.books} onChange={(e) => upd(it.id, { qty: e.target.value })} />
-              <Input className="w-14 h-9" placeholder="রং" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
               <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
                 <option value="1">এক পাশ</option><option value="2">দুই পাশ</option>
               </select>
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">{it.sides === "2" ? "সামনে রং" : "রং"}
+                <Input className="w-16 h-9 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
+              </label>
+              {it.sides === "2" && (
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">পিছনে রং
+                  <Input className="w-16 h-9 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
+                </label>
+              )}
               <span className="text-sm font-semibold">= {orderNeed(it).toLocaleString("en-US")} পিস</span>
               <Button size="icon" variant="ghost" onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
             </div>;
@@ -189,7 +206,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <div className="flex gap-2">
                 <Input className="h-8" placeholder="প্লেট ৳" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} />
                 <Input className="h-8" placeholder="ছাপা ৳/১০০০" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} />
+                <Input className="h-8 w-20" placeholder="ন্যূনতম ১০০০" title="ন্যূনতম ছাপ (খালি = ১০০০)" value={m.minImp ?? ""} onChange={(e) => setM(m.id, { minImp: e.target.value })} />
               </div>
+              {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
             </div>
           ))}
         </div>
@@ -223,6 +242,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {plan && single && !manual && plan !== single && single.total > plan.total && (
           <p className="text-sm font-semibold">এক মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>
         )}
+        {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
         {plan?.groups.map((g, gi) => (
           <div key={gi} className="rounded-lg border-2 border-border p-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
@@ -264,15 +284,40 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   ))}
                 </tbody>
               </table>
+              {g.sides === 2 && (
+                <div className="rounded-md border border-border p-2 space-y-1">
+                  <div className="font-semibold">দুই পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
+                  {manual ? (
+                    <div className="flex gap-1">
+                      {(["b2b", "wt"] as const).map((md) => (
+                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{md === "b2b" ? "ব্যাক টু ব্যাক" : "ওয়ার্ক অ্যান্ড টার্ন"}</Button>
+                      ))}
+                    </div>
+                  ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"}</b></div>}
+                  {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
+                  {g.wtNote && <div className="text-xs text-destructive">ওয়ার্ক অ্যান্ড টার্ন হয় না — {g.wtNote}</div>}
+                  {manual && g.mode === "wt" && <div className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
+                </div>
+              )}
               <ul className="space-y-0.5">
-                <li>• মেশিনে ছাপা: {g.runs.toLocaleString("en-US")} বার ({g.colors} রং{g.sides === 2 ? ", দুই পাশ" : ""})</li>
+                <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (দুই পাশ)` : ""}</li>
                 <li>• কাগজ: {g.fullSheets.toLocaleString("en-US")} ফুল শিট{g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""} = {tk(g.paper)}</li>
-                <li>• প্লেট: {g.plates} টা = {tk(g.plate)}</li>
-                <li>• ছাপা: {tk(g.printing)}</li>
+                <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
+                <li>• ছাপা: {g.impressions} বার ১০০০-এর রেট = {tk(g.printing)}</li>
                 <li className="font-bold">• এই দলের মোট: {tk(g.total)}</li>
+                {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
             </div>
-            <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: g.layout.areaW, h: g.layout.areaH }} layout={g.layout} rows={rows} />
+            <div className="space-y-2">
+              {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
+                <div key={title}>
+                  {title && <div className="text-sm font-semibold mb-1">{title}</div>}
+                  <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} />
+                </div>
+              ))}
+              {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে।</p>}
+              {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
+            </div>
           </div>
         ))}
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
