@@ -62,13 +62,11 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
 function costFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, s: AutoState) {
   const runs = Math.max(...jobs.map((j) => Math.ceil(j.need / ups[j.id])));
   const fullSheets = Math.ceil(runs / c.parts) + num(s.spare);
-  const sd = calcSides({ mode, front: c.front, back: mode === "single" ? 0 : c.back, pressSheets: runs, upsPerPiece: 2 });
-  const blocks = Math.max(1, Math.ceil(Math.max(runs, c.minImp) / 1000));
-  const impressions = sd.plateRuns * blocks;
+  const sd = calcSides({ mode, front: c.front, back: mode === "single" ? 0 : c.back, pressSheets: runs, upsPerPiece: 2, minImp: c.minImp });
   const paper = fullSheets * num(s.paperPrice);
   const plate = sd.plates * c.plateRate;
-  const printing = impressions * c.printRate;
-  return { runs, fullSheets, paper, plate, printing, total: paper + plate + printing, plates: sd.plates, passes: sd.passes, impressions };
+  const printing = sd.impressions * c.printRate;
+  return { runs, fullSheets, paper, plate, printing, total: paper + plate + printing, plates: sd.plates, passes: sd.passes, impressions: sd.impressions, perPlate: sd.perPlate };
 }
 
 const SORTS = [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)];
@@ -83,6 +81,50 @@ function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
   return L && L.missing === 0 ? L : null;
 }
 
+/**
+ * Fixed grid for two-sided work (like a magazine forma): every cell of a job faces the same way,
+ * jobs sit in rows top to bottom in order, and the same input always gives the same layout.
+ * Each job's orientation is chosen once (prefer upright, then fewest turned jobs, then least height).
+ */
+function gridImpose(W: number, H: number, jobs: Job[], cells: Record<string, number>): Layout | null {
+  const n = jobs.length;
+  const combos: boolean[][] = [];
+  if (n <= 6) for (let mask = 0; mask < 1 << n; mask++) combos.push(jobs.map((_, i) => !!(mask & (1 << i))));
+  else { combos.push(jobs.map(() => false)); combos.push(jobs.map(() => true)); }
+  let best: { L: Layout; turned: number; height: number } | null = null;
+  for (const turn of combos) {
+    const placed: Layout["placed"] = [];
+    const free: Layout["free"] = [];
+    let y = 0, x = 0, rowH = 0, prevKey = "", ok = true;
+    const closeRow = () => { if (rowH > 0 && W - x > 0.05) free.push({ x, y, w: W - x, h: rowH }); y += rowH; x = 0; rowH = 0; };
+    jobs.forEach((j, i) => {
+      if (!ok) return;
+      const w = turn[i] ? j.h : j.w, h = turn[i] ? j.w : j.h;
+      if (w > W + 1e-6) { ok = false; return; }
+      const key = `${w}x${h}`;
+      if (key !== prevKey) closeRow(); // a new size always starts a fresh row → clean straight cuts
+      prevKey = key;
+      for (let k = 0; k < cells[j.id]; k++) {
+        if (x + w > W + 1e-6) closeRow();
+        if (y + h > H + 1e-6) { ok = false; return; }
+        placed.push({ x, y, w, h, itemId: j.id, rotated: turn[i] });
+        x += w; rowH = Math.max(rowH, h);
+      }
+    });
+    if (!ok) continue;
+    closeRow();
+    if (H - y > 0.05) free.push({ x: 0, y, w: W, h: H - y });
+    const turned = turn.filter(Boolean).length;
+    const usedArea = placed.reduce((a, p) => a + p.w * p.h, 0);
+    const L: Layout = { placed, free, usedArea, areaW: W, areaH: H, util: (usedArea / (W * H)) * 100, missing: 0 };
+    if (!best || turned < best.turned || (turned === best.turned && y < best.height - 1e-6)) best = { L, turned, height: y };
+  }
+  if (!best) return null;
+  // pair numbers in reading order
+  best.L.placed.forEach((p, i) => { p.pair = i + 1; });
+  return best.L;
+}
+
 /** Mirror left↔right (what the sheet looks like after it is turned side-to-side). */
 function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B" | undefined): Layout {
   return {
@@ -92,12 +134,12 @@ function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B" | unde
   };
 }
 
-/** Lay out cells for a mode. Work-and-turn: A in the left half, B mirrored in the right half. */
+/** Lay out cells for a mode. Two-sided = fixed paired grid; work-and-turn: A left half, B mirrored right half. */
 function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode): { front: Layout; back: Layout | null } | null {
-  const pieces: Piece[] = [];
   if (mode === "wt") {
-    for (const j of jobs) for (let k = 0; k < ups[j.id] / 2; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
-    const half = bestPack(c.W / 2, c.H, pieces);
+    const halfCells: Record<string, number> = {};
+    for (const j of jobs) halfCells[j.id] = ups[j.id] / 2;
+    const half = gridImpose(c.W / 2, c.H, jobs, halfCells);
     if (!half) return null;
     const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
     const B = A.map((p) => ({ ...p, x: c.W - p.x - p.w, side: "B" as const }));
@@ -107,10 +149,14 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
     // after turning, cell under A now carries B on the back and vice versa → same plate image
     return { front, back: mirror(front, c.W, (s) => (s === "A" ? "B" : "A")) };
   }
-  for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
-  const L = bestPack(c.W, c.H, pieces);
+  if (mode === "single") {
+    const pieces: Piece[] = [];
+    for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
+    const L = bestPack(c.W, c.H, pieces);
+    return L ? { front: L, back: null } : null;
+  }
+  const L = gridImpose(c.W, c.H, jobs, ups);
   if (!L) return null;
-  if (mode === "single") return { front: L, back: null };
   const front: Layout = { ...L, placed: L.placed.map((p) => ({ ...p, side: "A" as const })) };
   return { front, back: mirror(front, c.W, () => "B") };
 }
