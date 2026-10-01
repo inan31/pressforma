@@ -3,6 +3,7 @@ import jsPDF from "jspdf";
 import { drawText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { num, fmt, type GangState, type GangResult } from "./compute";
+import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";
 
 const BRAND: [number, number, number] = [107, 36, 247];
 const INK: [number, number, number] = [24, 24, 34];
