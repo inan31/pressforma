@@ -214,7 +214,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     T(`দল ${gi + 1} মোট`, tx + 6, ty + 9, { size: 9, bold: true, color: [255, 255, 255] });
     T(money(g.total), tx + tw - 6, ty + 9, { size: 9, bold: true, color: [255, 255, 255], align: "right" });
 
-    y = Math.max(oy + SH * k, ty + 14) + 26;
+    y = Math.max(oy, ty + 14) + 20;
   });
 
   if (y + 40 > pageH - 40) { doc.addPage(); header(); y = 80; }
