@@ -104,6 +104,7 @@ export type GangResult = {
   area: Rect;          // printable area on the sheet
   press: { w: number; h: number; parts: number; cut: boolean; fits: boolean };
   layouts: Layout[];
+  labels: string[];      // name of each layout choice
   layout: Layout | null;
   backLayout: Layout | null;
   mode: PrintMode;
@@ -356,7 +357,7 @@ export function computeGang(s: GangState): GangResult {
     return { itemId: r.item.id, name: r.item.name || "—", pct, amount, perPiece: r.get > 0 ? Math.round((amount / r.get) * 1000) / 1000 : 0 };
   });
 
-  return { rows, runs, area, press, layouts: top, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, total, shares } };
+  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, total, shares } };
 }
 
 export const GANG_COLORS = [
