@@ -258,7 +258,7 @@ export function computeGang(s: GangState): GangResult {
     // two-sided: one fixed paired grid (no free rotation) so fronts and backs register
     const gj = pre.filter((v) => v.w > 0 && v.h > 0 && v.ups > 0).map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
     const ups = Object.fromEntries(pre.map((v) => [v.it.id, v.ups]));
-    const tl = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode) : null;
+    const tl = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap) : null;
     const total = pre.reduce((a, v) => a + (v.w > 0 && v.h > 0 ? v.ups : 0), 0);
     layout = tl ? tl.front : { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
     backLayout = tl ? tl.back : null;
