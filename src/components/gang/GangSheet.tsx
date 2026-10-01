@@ -44,13 +44,21 @@ export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows,
         const cx = area.x + p.x + p.w / 2, cy = area.y + p.y + p.h / 2;
         const t = Math.min(fs, p.w / 7);
         const isB = p.side === "B";
+        const X = area.x + p.x, Y = area.y + p.y;
+        // head marker: upright cell → top edge; turned cell → left edge (right edge when mirrored)
+        const a = Math.min(p.w, p.h) * 0.12;
+        const head = !p.side ? null
+          : !p.rotated ? `${cx - a},${Y + a * 1.2} ${cx + a},${Y + a * 1.2} ${cx},${Y + 0.15}`
+          : p.mirrored ? `${X + p.w - a * 1.2},${cy - a} ${X + p.w - a * 1.2},${cy + a} ${X + p.w - 0.15},${cy}`
+          : `${X + a * 1.2},${cy - a} ${X + a * 1.2},${cy + a} ${X + 0.15},${cy}`;
         return (
           <g key={i}>
-            <rect x={area.x + p.x} y={area.y + p.y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={isB ? 0.15 : 0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={0.1} strokeDasharray={isB ? "0.4 0.2" : undefined} />
+            <rect x={X} y={Y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={isB ? 0.15 : 0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={0.1} strokeDasharray={isB ? "0.4 0.2" : undefined} />
+            {head && <polygon points={head} fill="hsl(var(--foreground))" opacity={0.6} />}
             {!small && (
               <>
                 <text x={cx} y={cy - t * 0.6} fontSize={t} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--foreground))" fontWeight={700}>{row?.item.name || `কাজ ${n + 1}`}{p.side ? (isB ? " — পিছন" : " — সামনে") : ""}</text>
-                <text x={cx} y={cy + t * 0.8} fontSize={t * 0.8} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">{p.side ? `${p.side} · ` : ""}{fmt(p.w)}×{fmt(p.h)}</text>
+                <text x={cx} y={cy + t * 0.8} fontSize={t * 0.8} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">{p.side ? `${p.pair ?? ""}${p.side} · ` : ""}{fmt(p.w)}×{fmt(p.h)}</text>
               </>
             )}
           </g>

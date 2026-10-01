@@ -170,7 +170,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
         doc.rect(x, yy, p.w * k, p.h * k, "FD");
         const job = g.jobs.find((j) => j.id === p.itemId);
         if (p.w * k > 30) {
-          T((job?.name || "—") + (p.side ? ` (${p.side})` : ""), x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 6.5, bold: true, color: INK, align: "center" });
+          T((job?.name || "—") + (p.side ? ` (${p.pair ?? ""}${p.side})` : ""), x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 6.5, bold: true, color: INK, align: "center" });
           T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 7, { size: 6, color: MUTED, align: "center" });
         }
       }
