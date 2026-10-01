@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Gang layout: compare straight and 90° arrangements in manual and automatic plans; clarify custom dimensions and verify front/back diagrams
+
 - [x] Verify back-to-back and work-and-turn plate/pass rules
 - [x] Correct mode-aware product, paper, plate, and printing calculations
 - [x] Show the 1A/1B two-pass layouts clearly

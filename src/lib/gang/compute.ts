@@ -116,7 +116,7 @@ export type GangResult = {
 
 export type Piece = { itemId: string; w: number; h: number; rotate: boolean };
 
-export function pack(W: number, H: number, pieces: Piece[], gap: number, splitShort: boolean): Layout {
+export function pack(W: number, H: number, pieces: Piece[], gap: number, splitShort: boolean, preferredRotation: Record<string, boolean> = {}): Layout {
   let free: Rect[] = [{ x: 0, y: 0, w: W, h: H }];
   const placed: Placed[] = [];
   let missing = 0;
@@ -128,8 +128,9 @@ export function pack(W: number, H: number, pieces: Piece[], gap: number, splitSh
       if (p.rotate && p.w !== p.h) tries.push([p.h, p.w, true]);
       for (const [w, h, rot] of tries) {
         if (w <= f.w + 1e-6 && h <= f.h + 1e-6) {
-          // prefer top-left, then tight fit
-          const score = f.y * 10000 + f.x * 10 + Math.min(f.w - w, f.h - h);
+          // Keep the preferred direction for this job until it cannot fit.
+          // A locally tighter first cell may otherwise block an entire 2×2 grid.
+          const score = f.y * 100000 + f.x * 100 + (rot === (preferredRotation[p.itemId] ?? false) ? 0 : 50) + Math.min(f.w - w, f.h - h) / 100;
           if (!best || score < best.score) best = { i, w, h, rot, score };
         }
       }
@@ -233,24 +234,32 @@ export function computeGang(s: GangState): GangResult {
   const layouts: Layout[] = [];
   const seen = new Set<string>();
   if (area.w > 0 && area.h > 0 && pieces.length) {
-    for (const o of orders) for (const sp of [true, false]) for (const turn of [false, true]) {
-      const list = [...pieces].sort(o).map((p) => (turn && p.rotate ? { ...p, w: p.h, h: p.w } : p));
-      const L = pack(area.w, area.h, list, gap, sp);
-      const sig = L.placed.map((p) => `${p.itemId}${p.x.toFixed(1)}${p.y.toFixed(1)}`).sort().join("|");
+    const rotatable = pre.filter((v) => v.it.rotate && v.w !== v.h && v.ups > 0).map((v) => v.it.id);
+    const rotations: Record<string, boolean>[] = [];
+    const masks = rotatable.length <= 5 ? 1 << rotatable.length : 2;
+    for (let mask = 0; mask < masks; mask++) {
+      const prefs: Record<string, boolean> = {};
+      rotatable.forEach((id, i) => { prefs[id] = rotatable.length <= 5 ? !!(mask & (1 << i)) : mask === 1; });
+      rotations.push(prefs);
+    }
+    for (const o of orders) for (const sp of [true, false]) for (const prefs of rotations) {
+      const L = pack(area.w, area.h, [...pieces].sort(o), gap, sp, prefs);
+      const sig = L.placed.map((p) => `${p.itemId}:${p.x.toFixed(2)}:${p.y.toFixed(2)}:${p.w.toFixed(2)}:${p.h.toFixed(2)}`).sort().join("|");
       if (seen.has(sig)) continue;
       seen.add(sig);
       layouts.push(L);
     }
     layouts.sort((a, b) => a.missing - b.missing || (b.free[0]?.w ?? 0) * (b.free[0]?.h ?? 0) - (a.free[0]?.w ?? 0) * (a.free[0]?.h ?? 0));
   }
-  let top = layouts.slice(0, 3);
+  // Do not offer a knowingly incomplete alternative when a complete one exists.
+  let top = layouts.filter((L) => L.missing === layouts[0]?.missing).slice(0, 3);
   let layout = top[Math.min(s.alt, top.length - 1)] ?? null;
   let backLayout: Layout | null = null;
   if (twoSided && area.w > 0 && area.h > 0) {
     // two-sided: one fixed paired grid (no free rotation) so fronts and backs register
     const gj = pre.filter((v) => v.w > 0 && v.h > 0 && v.ups > 0).map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
     const ups = Object.fromEntries(pre.map((v) => [v.it.id, v.ups]));
-    const tl = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode) : null;
+    const tl = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap) : null;
     const total = pre.reduce((a, v) => a + (v.w > 0 && v.h > 0 ? v.ups : 0), 0);
     layout = tl ? tl.front : { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
     backLayout = tl ? tl.back : null;
