@@ -296,7 +296,7 @@ export function computeGang(s: GangState): GangResult {
     addCand([...complete].sort((a, b) => bigFree(b) - bigFree(a))[0], "বড় খালি জায়গা রেখে");
     addCand(complete.find((L) => splitOf.get(L) === true), "আড়াআড়ি সারি");
     addCand(complete.find((L) => splitOf.get(L) === false), "লম্বালম্বি সারি");
-    for (const L of complete) addCand(L, "অন্যভাবে");
+    for (const L of complete) { if (labels.includes("অন্যভাবে")) break; addCand(L, "অন্যভাবে"); }
   }
   let layout = top[Math.min(s.alt, top.length - 1)] ?? null;
   let backLayout: Layout | null = null;
