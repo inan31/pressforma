@@ -1,12 +1,19 @@
 // Cloud saves for gang layouts (same owner/designer rules as job quotations).
 import { supabase } from "@/integrations/supabase/client";
 import type { GangState } from "./compute";
+import type { AutoState, ManualGroup } from "./autoplan";
+
+export type AutoSaveData = { kind: "auto"; auto: AutoState; fixed?: string; manual?: ManualGroup[] };
+export type GangData = GangState | AutoSaveData;
+
+export const isAutoSave = (d: unknown): d is AutoSaveData =>
+  !!d && typeof d === "object" && (d as { kind?: string }).kind === "auto" && !!(d as AutoSaveData).auto;
 
 export type GangSave = {
   id: string;
   name: string;
   customer: string;
-  data: GangState;
+  data: GangData;
   grandTotal: number;
   status: "draft" | "final";
   createdByEmail: string;
@@ -25,7 +32,7 @@ const toSave = (r: Row): GangSave => ({
   id: r.id,
   name: r.name ?? "",
   customer: r.customer ?? "",
-  data: r.data as GangState,
+  data: r.data as GangData,
   grandTotal: Number(r.grand_total ?? 0),
   status: r.status === "final" ? "final" : "draft",
   createdByEmail: r.created_by_email ?? "",
@@ -38,10 +45,12 @@ export async function listGang(): Promise<GangSave[]> {
   return (data as Row[]).map(toSave);
 }
 
-export async function saveGang(input: { id?: string; data: GangState; grandTotal: number; status: "draft" | "final" }): Promise<string> {
+export async function saveGang(input: { id?: string; data: GangData; grandTotal: number; status: "draft" | "final" }): Promise<string> {
+  const name = isAutoSave(input.data) ? input.data.auto.name : input.data.name;
+  const customer = isAutoSave(input.data) ? input.data.auto.customer : input.data.customer;
   const payload = {
-    name: input.data.name,
-    customer: input.data.customer,
+    name,
+    customer,
     data: input.data,
     grand_total: input.grandTotal,
     status: input.status,
