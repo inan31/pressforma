@@ -96,3 +96,111 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   T(money(r.cost.total), m + cw - 8, y + 9, { size: 11, bold: true, color: [255, 255, 255], align: "right" });
   return doc;
 }
+
+/** Per-job share of a group cost, by area occupied. */
+export function groupShares(g: GroupPlan): Map<string, { pct: number; amount: number; perPiece: number }> {
+  const area = new Map(g.jobs.map((j) => [j.id, (g.ups[j.id] ?? 0) * j.w * j.h]));
+  const tot = [...area.values()].reduce((a, b) => a + b, 0) || 1;
+  const out = new Map<string, { pct: number; amount: number; perPiece: number }>();
+  for (const j of g.jobs) {
+    const pct = ((area.get(j.id) ?? 0) / tot) * 100;
+    const amount = (g.total * pct) / 100;
+    const get = (g.ups[j.id] ?? 0) * g.runs;
+    out.set(j.id, { pct, amount, perPiece: get > 0 ? amount / get : 0 });
+  }
+  return out;
+}
+
+/** Auto plan (multi-group, multi-machine) → A4 PDF. One section per group with its drawing and cost. */
+export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<jsPDF> {
+  await ensureBnFont();
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const m = 40;
+  const cw = pageW - m * 2;
+  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, x, y, o);
+  const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
+
+  const header = () => {
+    doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
+    T(BRAND_NAME, m, 40, { size: 15, bold: true, color: BRAND });
+    T(`${BRAND_ADDRESS}  |  ${BRAND_PHONE}`, m, 54, { size: 8, color: MUTED });
+    T("গ্যাং লেআউট (অটো সাজানো)", pageW - m, 40, { size: 13, bold: true, color: INK, align: "right" });
+    T(new Date().toLocaleDateString("en-GB"), pageW - m, 54, { size: 8, color: MUTED, align: "right" });
+  };
+  header();
+  let y = 80;
+  if (s.name || s.customer) { T([s.name, s.customer].filter(Boolean).join("  —  "), m, y, { size: 11, bold: true, color: INK }); y += 18; }
+  T(`কাগজ ${s.sheetW}×${s.sheetH}" · দাম ৳${s.paperPrice || 0}/শিট · ${plan.groups.length} দল · মেশিন: ${plan.label}`, m, y, { size: 9, color: MUTED });
+  y += 16;
+
+  plan.groups.forEach((g, gi) => {
+    const need = 560;
+    if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
+    doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
+    T(`দল ${gi + 1} — ${g.machine.name} (${fmt(g.pieceW)}×${fmt(g.pieceH)}")`, m + 6, y + 2, { size: 11, bold: true, color: INK });
+    T(`${g.colors} রং${g.sides === 2 ? ", দুই পাশ" : ""} · প্লেট ${g.plates} · ছাপা ${g.runs.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
+    y += 16;
+
+    // drawing (left) + job table (right)
+    const drawW = cw * 0.44;
+    const SW = g.pieceW, SH = g.pieceH;
+    const k = Math.min(drawW / SW, 240 / SH);
+    const ox = m, oy = y;
+    doc.setDrawColor(...INK); doc.setLineWidth(1); doc.rect(ox, oy, SW * k, SH * k);
+    const grip = num(s.gripper);
+    if (grip > 0) { doc.setFillColor(235, 235, 240); doc.rect(ox, oy, SW * k, grip * k, "F"); }
+    doc.setLineWidth(0.5);
+    for (const f of g.layout.free) {
+      doc.setDrawColor(...LINE); doc.setLineDashPattern([3, 2], 0);
+      doc.rect(ox + f.x * k, oy + (grip + f.y) * k, f.w * k, f.h * k);
+      doc.setLineDashPattern([], 0);
+    }
+    for (const p of g.layout.placed) {
+      const c = PALETTE[(colorIdx.get(p.itemId) ?? 0) % PALETTE.length];
+      const x = ox + p.x * k, yy = oy + (grip + p.y) * k;
+      doc.setFillColor(...c); doc.setDrawColor(...INK);
+      doc.rect(x, yy, p.w * k, p.h * k, "FD");
+      const job = g.jobs.find((j) => j.id === p.itemId);
+      if (p.w * k > 30) {
+        T(job?.name || "—", x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 6.5, bold: true, color: INK, align: "center" });
+        T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 7, { size: 6, color: MUTED, align: "center" });
+      }
+    }
+
+    const tx = m + drawW + 14;
+    const tw = cw - drawW - 14;
+    let ty = y + 4;
+    const shares = groupShares(g);
+    T("কাজ — ঘর — দরকার — পাবেন — প্রতি পিস", tx, ty, { size: 8, bold: true, color: INK });
+    ty += 13;
+    for (const j of g.jobs) {
+      const sh = shares.get(j.id);
+      const get = (g.ups[j.id] ?? 0) * g.runs;
+      T(j.name, tx, ty, { size: 8, color: INK });
+      T(`${g.ups[j.id]} ঘর · দরকার ${j.need.toLocaleString("en-US")} · পাবেন ${get.toLocaleString("en-US")}`, tx, ty + 10, { size: 7, color: MUTED });
+      if (sh) T(`${money(sh.amount)} (${money(sh.perPiece)}/পিস)`, tx + tw, ty + 10, { size: 7, color: INK, align: "right" });
+      doc.setDrawColor(...LINE); doc.line(tx, ty + 15, tx + tw, ty + 15);
+      ty += 26;
+    }
+    ty += 4;
+    const costLines: [string, number][] = [
+      [`কাগজ ${g.fullSheets.toLocaleString("en-US")} শিট${g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""}`, g.paper],
+      [`প্লেট ${g.plates} টা`, g.plate],
+      [`ছাপা`, g.printing],
+    ];
+    for (const [l, v] of costLines) { T(l, tx, ty, { size: 8, color: MUTED }); T(money(v), tx + tw, ty, { size: 8, color: INK, align: "right" }); ty += 12; }
+    doc.setFillColor(...BRAND); doc.rect(tx, ty - 4, tw, 18, "F");
+    T(`দল ${gi + 1} মোট`, tx + 6, ty + 9, { size: 9, bold: true, color: [255, 255, 255] });
+    T(money(g.total), tx + tw - 6, ty + 9, { size: 9, bold: true, color: [255, 255, 255], align: "right" });
+
+    y = Math.max(oy + SH * k, ty + 14) + 26;
+  });
+
+  if (y + 40 > pageH - 40) { doc.addPage(); header(); y = 80; }
+  doc.setFillColor(...BRAND); doc.rect(m, y - 6, cw, 24, "F");
+  T("সব মিলিয়ে মোট", m + 10, y + 10, { size: 12, bold: true, color: [255, 255, 255] });
+  T(money(plan.total), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
+  return doc;
+}
