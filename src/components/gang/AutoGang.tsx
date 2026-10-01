@@ -303,7 +303,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (দুই পাশ)` : ""}</li>
                 <li>• কাগজ: {g.fullSheets.toLocaleString("en-US")} ফুল শিট{g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""} = {tk(g.paper)}</li>
                 <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
-                <li>• ছাপা: {g.impressions} বার ১০০০-এর রেট = {tk(g.printing)}</li>
+                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে দুই পাশ)` : ""}</li>
+                <li>• ছাপা: {g.plates} প্লেট × {g.impressions / Math.max(1, g.plates)} (প্রতি ১০০০, ন্যূনতম ১০০০) = {g.impressions} বার রেট = {tk(g.printing)}</li>
                 <li className="font-bold">• এই দলের মোট: {tk(g.total)}</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
@@ -315,7 +316,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} />
                 </div>
               ))}
-              {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে।</p>}
+              {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই রকম দেখায় (একই প্লেট)।</p>}
               {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
             </div>
           </div>

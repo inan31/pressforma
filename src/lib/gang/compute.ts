@@ -65,7 +65,7 @@ export function itemSize(it: GangItem): { w: number; h: number } {
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Placed = Rect & { itemId: string; rotated: boolean; side?: "A" | "B" };
+export type Placed = Rect & { itemId: string; rotated: boolean; side?: "A" | "B"; pair?: number; mirrored?: boolean };
 
 export type ItemRow = {
   item: GangItem;
