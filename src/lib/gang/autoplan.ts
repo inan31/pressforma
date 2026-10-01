@@ -10,10 +10,10 @@ export type OrderItem = {
   colors: string; sides: "1" | "2";
 };
 
-export type AutoState = { items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string };
+export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string };
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", books: "", pages: "", qty: "", colors: "1", sides: "1" });
-export const emptyAuto = (): AutoState => ({ items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
+export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
 
 export function orderSize(it: OrderItem) {
   const a = A_SERIES.find((e) => e.name === it.size.trim().toUpperCase());
