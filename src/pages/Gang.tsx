@@ -103,7 +103,7 @@ export default function Gang() {
         </div>
       </div>
 
-      <AutoGang />
+      <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { if (saves) listGang().then(setSaves).catch(() => {}); }} />
 
       <details className="rounded-xl border-2 border-dashed border-border p-3">
       <summary className="cursor-pointer font-semibold">হাতে সাজানো (পুরনো পদ্ধতি — এক শিট, সব নিজে লিখে)</summary>
@@ -319,7 +319,14 @@ export default function Gang() {
                   </div>
                   <div className="flex items-center gap-2">
                     <b>{money(sv.grandTotal)}</b>
-                    <Button size="sm" variant="outline" onClick={() => { setS({ ...emptyGang(), ...sv.data }); setSaveId(sv.id); window.scrollTo({ top: 0 }); }}>খুলুন</Button>
+                    <Button size="sm" variant="outline" onClick={() => {
+                      if (isAutoSave(sv.data)) {
+                        setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
+                      } else {
+                        setS({ ...emptyGang(), ...sv.data }); setSaveId(sv.id);
+                      }
+                      window.scrollTo({ top: 0 });
+                    }}>খুলুন</Button>
                     <Button size="icon" variant="ghost" className="text-destructive" onClick={async () => { if (!confirm("মুছে ফেলবেন?")) return; try { await deleteGang(sv.id); setSaves(saves.filter((x) => x.id !== sv.id)); } catch { toast.error("মুছা যায়নি"); } }}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </div>
