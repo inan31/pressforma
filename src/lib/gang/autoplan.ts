@@ -73,10 +73,10 @@ function costFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMo
 const SORTS = [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)];
 function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
   let L: Layout | null = null;
+  const turned = Object.fromEntries(pieces.map((p) => [p.itemId, true]));
   for (const sort of SORTS) for (const sp of [true, false]) for (const turn of [false, true]) {
-    if (L && L.missing === 0) return L;
-    const list = [...pieces].sort(sort).map((p) => (turn ? { ...p, w: p.h, h: p.w } : p));
-    const t = pack(W, H, list, 0, sp);
+    const list = [...pieces].sort(sort);
+    const t = pack(W, H, list, 0, sp, turn ? turned : {});
     if (!L || t.missing < L.missing) L = t;
   }
   return L && L.missing === 0 ? L : null;

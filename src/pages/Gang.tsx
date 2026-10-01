@@ -168,9 +168,9 @@ export default function Gang() {
                       <div className="flex items-center gap-1">
                         <Input value={it.size} placeholder="A4" onChange={(e) => setItem(it.id, { size: e.target.value })} className="h-9 w-14" />
                         <span className="text-muted-foreground text-xs">বা</span>
-                        <Input inputMode="decimal" value={it.w} placeholder="চ" disabled={!!A_SERIES.find((a) => a.name === it.size.trim().toUpperCase())} onChange={(e) => setItem(it.id, { w: e.target.value })} className="h-9 w-14" />
+                        <Input inputMode="decimal" value={A_SERIES.find((a) => a.name === it.size.trim().toUpperCase())?.w ?? it.w} placeholder="চ" onChange={(e) => setItem(it.id, { size: "", w: e.target.value, h: String(row?.h ?? it.h) })} className="h-9 w-14" />
                         <span>×</span>
-                        <Input inputMode="decimal" value={it.h} placeholder="ল" disabled={!!A_SERIES.find((a) => a.name === it.size.trim().toUpperCase())} onChange={(e) => setItem(it.id, { h: e.target.value })} className="h-9 w-14" />
+                        <Input inputMode="decimal" value={A_SERIES.find((a) => a.name === it.size.trim().toUpperCase())?.h ?? it.h} placeholder="ল" onChange={(e) => setItem(it.id, { size: "", w: String(row?.w ?? it.w), h: e.target.value })} className="h-9 w-14" />
                       </div>
                       {row && row.w > 0 && it.size.trim() && <div className="text-[11px] text-muted-foreground mt-0.5">{fmt(row.w)}×{fmt(row.h)}"</div>}
                     </td>
