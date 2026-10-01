@@ -50,6 +50,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const plan = manual ? manualPlan : autoPlan;
   const single = plans.filter((p) => p.groups.length === 1 || new Set(p.groups.map((g) => g.machine.id)).size === 1)[0];
   const skipped = usableMachines(machines, fixed || undefined).skipped;
+  const unfit = useMemo(() => unfitJobs(s, machines, fixed || undefined), [s, machines, fixed]);
 
   const upd = (id: string, p: Partial<OrderItem>) => setS({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const dimensionValues = (it: OrderItem) => {
