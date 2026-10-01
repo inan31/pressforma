@@ -12,3 +12,4 @@
 - [x] Gang auto: order list, paste text, auto groups + cheapest machine per group, alternatives
 - [x] Gang auto: PDF preview/download + draft/final cloud save; manual edit (move jobs, ups +/-)
 - [x] Gang auto: show separate width and length inputs for each job while retaining A-series shortcuts and old saved sizes
+- [x] Gang: blank-rate machines skipped, smaller machine on tie, min impressions, two-side B2B/WT in auto + manual + PDF

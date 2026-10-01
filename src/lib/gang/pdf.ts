@@ -140,33 +140,52 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
     T(`দল ${gi + 1} — ${g.machine.name} (${fmt(g.pieceW)}×${fmt(g.pieceH)}")`, m + 6, y + 2, { size: 11, bold: true, color: INK });
-    T(`${g.colors} রং${g.sides === 2 ? ", দুই পাশ" : ""} · প্লেট ${g.plates} · ছাপা ${g.runs.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
+    const modeTxt = g.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : g.mode === "b2b" ? "ব্যাক টু ব্যাক" : "এক পাশ";
+    T(`${modeTxt} · ${g.sides === 2 ? `সামনে ${g.colors} + পিছনে ${g.back} রং` : `${g.colors} রং`} · প্লেট ${g.plates} · শিট ${g.runs.toLocaleString("en-US")} · মেশিনে ${g.passes.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
     y += 16;
 
-    // drawing (left) + job table (right)
+    // drawing(s) (left) + job table (right)
     const drawW = cw * 0.44;
     const SW = g.pieceW, SH = g.pieceH;
-    const k = Math.min(drawW / SW, 240 / SH);
-    const ox = m, oy = y;
-    doc.setDrawColor(...INK); doc.setLineWidth(1); doc.rect(ox, oy, SW * k, SH * k);
+    const sheets = g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const;
+    const each = g.backLayout ? 150 : 240;
+    const k = Math.min(drawW / SW, each / SH);
+    const ox = m;
     const grip = num(s.gripper);
-    if (grip > 0) { doc.setFillColor(235, 235, 240); doc.rect(ox, oy, SW * k, grip * k, "F"); }
-    doc.setLineWidth(0.5);
-    for (const f of g.layout.free) {
-      doc.setDrawColor(...LINE); doc.setLineDashPattern([3, 2], 0);
-      doc.rect(ox + f.x * k, oy + (grip + f.y) * k, f.w * k, f.h * k);
-      doc.setLineDashPattern([], 0);
-    }
-    for (const p of g.layout.placed) {
-      const c = PALETTE[(colorIdx.get(p.itemId) ?? 0) % PALETTE.length];
-      const x = ox + p.x * k, yy = oy + (grip + p.y) * k;
-      doc.setFillColor(...c); doc.setDrawColor(...INK);
-      doc.rect(x, yy, p.w * k, p.h * k, "FD");
-      const job = g.jobs.find((j) => j.id === p.itemId);
-      if (p.w * k > 30) {
-        T(job?.name || "—", x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 6.5, bold: true, color: INK, align: "center" });
-        T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 7, { size: 6, color: MUTED, align: "center" });
+    let oy = y;
+    for (const [title, L] of sheets) {
+      if (title) { T(title, ox, oy + 6, { size: 8, bold: true, color: INK }); oy += 12; }
+      doc.setDrawColor(...INK); doc.setLineWidth(1); doc.rect(ox, oy, SW * k, SH * k);
+      if (grip > 0) { doc.setFillColor(235, 235, 240); doc.rect(ox, oy, SW * k, grip * k, "F"); }
+      doc.setLineWidth(0.5);
+      for (const f of L.free) {
+        doc.setDrawColor(...LINE); doc.setLineDashPattern([3, 2], 0);
+        doc.rect(ox + f.x * k, oy + (grip + f.y) * k, f.w * k, f.h * k);
+        doc.setLineDashPattern([], 0);
       }
+      for (const p of L.placed) {
+        const c = PALETTE[(colorIdx.get(p.itemId) ?? 0) % PALETTE.length];
+        const x = ox + p.x * k, yy = oy + (grip + p.y) * k;
+        doc.setFillColor(...c); doc.setDrawColor(...INK);
+        doc.rect(x, yy, p.w * k, p.h * k, "FD");
+        const job = g.jobs.find((j) => j.id === p.itemId);
+        if (p.w * k > 30) {
+          T((job?.name || "—") + (p.side ? ` (${p.side})` : ""), x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 6.5, bold: true, color: INK, align: "center" });
+          T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 7, { size: 6, color: MUTED, align: "center" });
+        }
+      }
+      if (g.mode === "wt") {
+        doc.setDrawColor(220, 40, 40); doc.setLineDashPattern([4, 3], 0);
+        doc.line(ox + (SW * k) / 2, oy, ox + (SW * k) / 2, oy + SH * k);
+        doc.setLineDashPattern([], 0);
+      }
+      oy += SH * k + 8;
+    }
+    if (g.mode !== "single") {
+      T(g.mode === "wt"
+        ? `${g.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন`
+        : `${g.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন`, ox, oy + 4, { size: 7, color: INK });
+      oy += 12;
     }
 
     const tx = m + drawW + 14;
@@ -195,7 +214,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     T(`দল ${gi + 1} মোট`, tx + 6, ty + 9, { size: 9, bold: true, color: [255, 255, 255] });
     T(money(g.total), tx + tw - 6, ty + 9, { size: 9, bold: true, color: [255, 255, 255], align: "right" });
 
-    y = Math.max(oy + SH * k, ty + 14) + 26;
+    y = Math.max(oy, ty + 14) + 20;
   });
 
   if (y + 40 > pageH - 40) { doc.addPage(); header(); y = 80; }

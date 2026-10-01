@@ -8,9 +8,10 @@ type Props = {
   layout: Layout;
   rows: ItemRow[];
   small?: boolean;
+  turnLine?: boolean; // work-and-turn: dashed centre line where the sheet is turned / cut
 };
 
-export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, small }: Props) {
+export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, small, turnLine }: Props) {
   const idx = new Map(rows.map((r, i) => [r.item.id, i]));
   const fs = Math.max(sheetW, sheetH) / (small ? 30 : 55);
   return (
@@ -42,18 +43,25 @@ export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows,
         const row = rows[n];
         const cx = area.x + p.x + p.w / 2, cy = area.y + p.y + p.h / 2;
         const t = Math.min(fs, p.w / 7);
+        const isB = p.side === "B";
         return (
           <g key={i}>
-            <rect x={area.x + p.x} y={area.y + p.y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={0.1} />
+            <rect x={area.x + p.x} y={area.y + p.y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={isB ? 0.15 : 0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={0.1} strokeDasharray={isB ? "0.4 0.2" : undefined} />
             {!small && (
               <>
-                <text x={cx} y={cy - t * 0.6} fontSize={t} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--foreground))" fontWeight={700}>{row?.item.name || `কাজ ${n + 1}`}</text>
-                <text x={cx} y={cy + t * 0.8} fontSize={t * 0.8} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">{fmt(p.w)}×{fmt(p.h)}</text>
+                <text x={cx} y={cy - t * 0.6} fontSize={t} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--foreground))" fontWeight={700}>{row?.item.name || `কাজ ${n + 1}`}{p.side ? (isB ? " — পিছন" : " — সামনে") : ""}</text>
+                <text x={cx} y={cy + t * 0.8} fontSize={t * 0.8} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">{p.side ? `${p.side} · ` : ""}{fmt(p.w)}×{fmt(p.h)}</text>
               </>
             )}
           </g>
         );
       })}
+      {turnLine && (
+        <g>
+          <line x1={area.x + area.w / 2} y1={0} x2={area.x + area.w / 2} y2={sheetH} stroke="hsl(var(--destructive))" strokeWidth={0.12} strokeDasharray="0.5 0.3" />
+          {!small && <text x={area.x + area.w / 2} y={sheetH - fs * 0.6} fontSize={fs * 0.9} textAnchor="middle" fill="hsl(var(--destructive))" fontWeight={700}>এখানে উল্টাবেন / কাটবেন</text>}
+        </g>
+      )}
     </svg>
   );
 }
