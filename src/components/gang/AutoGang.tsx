@@ -8,7 +8,7 @@ import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
-  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, orderNeed, parseOrderText, planToManual, usableMachines,
+  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
 import type { PrintMode } from "@/lib/press/sides";
