@@ -107,10 +107,14 @@ function partitions<T>(xs: T[], k: number): T[][][] {
   return out;
 }
 
+function buildJobs(s: AutoState): Job[] {
+  return s.items.map((it) => ({ id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: Math.max(1, num(it.colors)), sides: it.sides === "2" ? 2 : 1 }))
+    .filter((j) => j.w > 0 && j.h > 0 && j.need > 0);
+}
+
 export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
   const machines = allMachines.filter((m) => m.enabled && (!fixed || m.id === fixed));
-  const jobs: Job[] = s.items.map((it) => ({ id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: Math.max(1, num(it.colors)), sides: it.sides === "2" ? 2 : 1 }))
-    .filter((j) => j.w > 0 && j.h > 0 && j.need > 0);
+  const jobs = buildJobs(s);
   if (!jobs.length || !machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
   const cache = new Map<string, GroupPlan | null>();
   // jobs with different colour/side setups always print on separate plates → own group class
