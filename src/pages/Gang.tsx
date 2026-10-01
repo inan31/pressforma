@@ -259,17 +259,27 @@ export default function Gang() {
               {r.mode === "b2b" && <p className="mt-2 text-xs">কিভাবে: {r.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়বে।</p>}
             </>
           )}
-          {r.layouts.length > 1 && (
+          {layout && (
             <div className="mt-4">
-              <div className="text-sm font-semibold mb-2">আরও সাজানো — পছন্দেরটায় টোকা দিন</div>
-              <div className="grid grid-cols-3 gap-2">
-                {r.layouts.map((L, i) => (
-                  <button key={i} onClick={() => set({ alt: i })} className={`rounded-lg border-2 p-2 text-left transition ${Math.min(s.alt, r.layouts.length - 1) === i ? "border-primary" : "border-border hover:border-primary/50"}`}>
-                    <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} />
-                    <div className="text-xs mt-1">বিকল্প {i + 1} · {L.util.toFixed(0)}%{L.missing > 0 ? ` · ${L.missing} বসেনি` : ""}</div>
-                  </button>
-                ))}
-              </div>
+              <div className="text-sm font-semibold mb-2">ঘুরিয়ে দেখুন — পছন্দেরটায় টোকা দিন</div>
+              {r.layouts.length <= 1 ? (
+                <p className="text-xs text-muted-foreground">এই মাপে এটাই সবচেয়ে ভালো — অন্যভাবে সাজালে কম বসে।</p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {r.layouts.map((L, i) => {
+                    const less = L.missing - (r.layouts[0]?.missing ?? 0);
+                    const f = L.free[0];
+                    return (
+                      <button key={i} onClick={() => set({ alt: i })} className={`rounded-lg border-2 p-2 text-left transition ${Math.min(s.alt, r.layouts.length - 1) === i ? "border-primary" : "border-border hover:border-primary/50"}`}>
+                        <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} />
+                        <div className="text-xs mt-1 font-semibold">{r.labels[i] ?? `বিকল্প ${i + 1}`}</div>
+                        <div className="text-[11px] text-muted-foreground">{L.placed.length} ঘর · {L.util.toFixed(0)}% কাজে লাগে{f ? ` · খালি ${fmt(f.w)}×${fmt(f.h)}` : ""}</div>
+                        {less > 0 && <div className="text-[11px] text-destructive font-medium">{less}টা কম বসে</div>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

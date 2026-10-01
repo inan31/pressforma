@@ -104,6 +104,7 @@ export type GangResult = {
   area: Rect;          // printable area on the sheet
   press: { w: number; h: number; parts: number; cut: boolean; fits: boolean };
   layouts: Layout[];
+  labels: string[];      // name of each layout choice
   layout: Layout | null;
   backLayout: Layout | null;
   mode: PrintMode;
@@ -241,7 +242,18 @@ export function computeGang(s: GangState): GangResult {
     (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h),
   ];
   const layouts: Layout[] = [];
+  const splitOf = new Map<Layout, boolean>();
   const seen = new Set<string>();
+  const bigFree = (L: Layout) => (L.free[0]?.w ?? 0) * (L.free[0]?.h ?? 0);
+  const better = (a: Layout, b: Layout) => a.missing - b.missing || bigFree(b) - bigFree(a);
+  const packBest = (ps: Piece[]) => {
+    let best: Layout | null = null;
+    for (const o of orders) for (const sp of [true, false]) {
+      const L = pack(area.w, area.h, [...ps].sort(o), gap, sp);
+      if (!best || better(L, best) < 0) best = L;
+    }
+    return best;
+  };
   if (area.w > 0 && area.h > 0 && pieces.length) {
     const rotatable = pre.filter((v) => v.canRotate && v.w !== v.h && v.ups > 0).map((v) => v.it.id);
     const rotations: Record<string, boolean>[] = [];
@@ -256,23 +268,54 @@ export function computeGang(s: GangState): GangResult {
       const sig = L.placed.map((p) => `${p.itemId}:${p.x.toFixed(2)}:${p.y.toFixed(2)}:${p.w.toFixed(2)}:${p.h.toFixed(2)}`).sort().join("|");
       if (seen.has(sig)) continue;
       seen.add(sig);
+      splitOf.set(L, sp);
       layouts.push(L);
     }
-    layouts.sort((a, b) => a.missing - b.missing || (b.free[0]?.w ?? 0) * (b.free[0]?.h ?? 0) - (a.free[0]?.w ?? 0) * (a.free[0]?.h ?? 0));
+    layouts.sort(better);
   }
-  // Do not offer a knowingly incomplete alternative when a complete one exists.
-  let top = layouts.filter((L) => L.missing === layouts[0]?.missing).slice(0, 6);
+
+  // Named, genuinely different choices for the shop (best always first).
+  const top: Layout[] = [];
+  const labels: string[] = [];
+  const shapes: string[] = [];
+  const shapeSig = (L: Layout) => L.placed.map((p) => [p.x, p.y, p.w, p.h].map((n) => (Math.round(n * 4) / 4).toFixed(2)).join(":")).sort().join("|");
+  const addCand = (L: Layout | null | undefined, label: string) => {
+    if (!L || L.placed.length === 0 || top.length >= 6) return;
+    const sh = shapeSig(L);
+    if (shapes.includes(sh)) return;
+    const near = top.some((T) => T.missing === L.missing && Math.abs(T.util - L.util) < 2 && Math.abs(bigFree(T) - bigFree(L)) <= 0.02 * Math.max(1, bigFree(T)));
+    if (near && top.length > 0) return;
+    top.push(L); labels.push(label); shapes.push(sh);
+  };
+  if (!twoSided && layouts.length) {
+    const minMissing = layouts[0].missing;
+    const complete = layouts.filter((L) => L.missing === minMissing);
+    addCand(layouts[0], "সবচেয়ে ভালো");
+    addCand(packBest(pieces.map((p) => ({ ...p, rotate: false }))), "সব সোজা");
+    addCand(packBest(pieces.map((p) => (p.rotate ? { ...p, w: p.h, h: p.w, rotate: false } : { ...p, rotate: false }))), "সব ঘোরানো");
+    addCand([...complete].sort((a, b) => bigFree(b) - bigFree(a))[0], "বড় খালি জায়গা রেখে");
+    addCand(complete.find((L) => splitOf.get(L) === true), "আড়াআড়ি সারি");
+    addCand(complete.find((L) => splitOf.get(L) === false), "লম্বালম্বি সারি");
+    for (const L of complete) { if (labels.includes("অন্যভাবে")) break; addCand(L, "অন্যভাবে"); }
+  }
   let layout = top[Math.min(s.alt, top.length - 1)] ?? null;
   let backLayout: Layout | null = null;
   if (twoSided && area.w > 0 && area.h > 0) {
     // two-sided: one fixed paired grid (no free rotation) so fronts and backs register
     const gj = pre.filter((v) => v.w > 0 && v.h > 0 && v.ups > 0).map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
     const ups = Object.fromEntries(pre.map((v) => [v.it.id, v.ups]));
-    const tl = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap) : null;
     const total = pre.reduce((a, v) => a + (v.w > 0 && v.h > 0 ? v.ups : 0), 0);
-    layout = tl ? tl.front : { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
-    backLayout = tl ? tl.back : null;
-    top = [];
+    const empty: Layout = { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
+    const straight = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap) : null;
+    const canTurn = pre.some((v) => v.canRotate && v.w !== v.h && v.ups > 0);
+    const turned = gj.length && canTurn
+      ? twoSidedLayouts(area.w, area.h, gj.map((g) => (pre.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap)
+      : null;
+    const opts = [{ t: straight, label: "সব সোজা" }, { t: turned, label: "সব ঘোরানো" }].filter((o) => o.t && o.t.front.placed.length > 0);
+    const pick = opts.length ? opts[Math.min(s.alt, opts.length - 1)] : null;
+    layout = pick ? pick.t!.front : straight ? straight.front : empty;
+    backLayout = pick ? pick.t!.back : straight ? straight.back : null;
+    if (opts.length > 1) opts.forEach((o) => { top.push(o.t!.front); labels.push(o.label); });
   }
 
   const rows: ItemRow[] = pre.map((v) => {
@@ -314,7 +357,7 @@ export function computeGang(s: GangState): GangResult {
     return { itemId: r.item.id, name: r.item.name || "—", pct, amount, perPiece: r.get > 0 ? Math.round((amount / r.get) * 1000) / 1000 : 0 };
   });
 
-  return { rows, runs, area, press, layouts: top, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, total, shares } };
+  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, total, shares } };
 }
 
 export const GANG_COLORS = [
