@@ -4,14 +4,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
-import AutoGang from "@/components/gang/AutoGang";
+import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import {
   computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, type GangState, type GangItem,
 } from "@/lib/gang/compute";
 import { buildGangPDF } from "@/lib/gang/pdf";
-import { listGang, saveGang, deleteGang, type GangSave } from "@/lib/gang/saves";
+import { listGang, saveGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
 
 const KEY = "gang-layout-v1";
 
@@ -39,6 +39,7 @@ export default function Gang() {
   const [saveId, setSaveId] = useState<string | undefined>();
   const [saves, setSaves] = useState<GangSave[] | null>(null);
   const [preview, setPreview] = useState<ArrayBuffer | null>(null);
+  const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
   const r = useMemo(() => computeGang(s), [s]);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
