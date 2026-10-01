@@ -34,7 +34,7 @@ export type GroupPlan = {
   pieceW: number; pieceH: number; parts: number; fullSheets: number;
   plates: number; paper: number; plate: number; printing: number; total: number;
   layout: Layout; backLayout: Layout | null; colors: number; back: number; sides: number; rateMissing: boolean;
-  mode: PrintMode; passes: number; impressions: number;
+  mode: PrintMode; passes: number; impressions: number; perPlate: number;
   alt: { mode: PrintMode; total: number; plates: number } | null; // the other two-side method
   wtNote: string;                                                  // why work-and-turn is not possible
   compare: { name: string; total: number }[];                      // same group on other machines
@@ -129,7 +129,7 @@ function gridImpose(W: number, H: number, jobs: Job[], cells: Record<string, num
 function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B" | undefined): Layout {
   return {
     ...L,
-    placed: L.placed.map((p) => ({ ...p, x: W - p.x - p.w, side: side ? side(p.side) : p.side })),
+    placed: L.placed.map((p) => ({ ...p, x: W - p.x - p.w, side: side ? side(p.side) : p.side, mirrored: !p.mirrored })),
     free: L.free.map((f) => ({ ...f, x: W - f.x - f.w })),
   };
 }
@@ -142,7 +142,7 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
     const half = gridImpose(c.W / 2, c.H, jobs, halfCells);
     if (!half) return null;
     const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
-    const B = A.map((p) => ({ ...p, x: c.W - p.x - p.w, side: "B" as const }));
+    const B = A.map((p) => ({ ...p, x: c.W - p.x - p.w, side: "B" as const, mirrored: true }));
     const free = [...half.free, ...half.free.map((f) => ({ ...f, x: c.W - f.x - f.w }))];
     const usedArea = half.usedArea * 2;
     const front: Layout = { placed: [...A, ...B], free, usedArea, areaW: c.W, areaH: c.H, util: (usedArea / (c.W * c.H)) * 100, missing: 0 };
@@ -166,7 +166,7 @@ function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, 
     machine: m, jobs, ups, runs: cost.runs, pieceW: c.W, pieceH: c.H + c.grip, parts: c.parts, fullSheets: cost.fullSheets,
     plates: cost.plates, paper: cost.paper, plate: cost.plate, printing: cost.printing, total: cost.total,
     layout: lay.front, backLayout: lay.back, colors: c.front, back: c.back, sides: c.sides,
-    rateMissing: !(c.plateRate > 0 && c.printRate > 0), mode, passes: cost.passes, impressions: cost.impressions,
+    rateMissing: !(c.plateRate > 0 && c.printRate > 0), mode, passes: cost.passes, impressions: cost.impressions, perPlate: cost.perPlate,
     alt: null, wtNote: "", compare: [],
   };
 }
