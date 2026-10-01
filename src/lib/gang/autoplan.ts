@@ -86,7 +86,7 @@ function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
  * jobs sit in rows top to bottom in order, and the same input always gives the same layout.
  * Each job's orientation is chosen once (prefer upright, then fewest turned jobs, then least height).
  */
-function gridImpose(W: number, H: number, jobs: Job[], cells: Record<string, number>): Layout | null {
+function gridImpose(W: number, H: number, jobs: Job[], cells: Record<string, number>, alignRight = false): Layout | null {
   const n = jobs.length;
   const combos: boolean[][] = [];
   if (n <= 6) for (let mask = 0; mask < 1 << n; mask++) combos.push(jobs.map((_, i) => !!(mask & (1 << i))));
@@ -95,8 +95,16 @@ function gridImpose(W: number, H: number, jobs: Job[], cells: Record<string, num
   for (const turn of combos) {
     const placed: Layout["placed"] = [];
     const free: Layout["free"] = [];
-    let y = 0, x = 0, rowH = 0, prevKey = "", ok = true;
-    const closeRow = () => { if (rowH > 0 && W - x > 0.05) free.push({ x, y, w: W - x, h: rowH }); y += rowH; x = 0; rowH = 0; };
+    let y = 0, x = 0, rowH = 0, prevKey = "", ok = true, rowStart = 0;
+    const closeRow = () => {
+      const left = W - x;
+      if (rowH > 0 && left > 0.05) {
+        // work-and-turn: push the row against the centre line so each A sits right next to its B
+        if (alignRight) { for (let q = rowStart; q < placed.length; q++) placed[q].x += left; free.push({ x: 0, y, w: left, h: rowH }); }
+        else free.push({ x, y, w: left, h: rowH });
+      }
+      y += rowH; x = 0; rowH = 0; rowStart = placed.length;
+    };
     jobs.forEach((j, i) => {
       if (!ok) return;
       const w = turn[i] ? j.h : j.w, h = turn[i] ? j.w : j.h;
@@ -139,7 +147,7 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
   if (mode === "wt") {
     const halfCells: Record<string, number> = {};
     for (const j of jobs) halfCells[j.id] = ups[j.id] / 2;
-    const half = gridImpose(c.W / 2, c.H, jobs, halfCells);
+    const half = gridImpose(c.W / 2, c.H, jobs, halfCells, true);
     if (!half) return null;
     const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
     const B = A.map((p) => ({ ...p, x: c.W - p.x - p.w, side: "B" as const, mirrored: true }));
