@@ -1,6 +1,8 @@
 // Gang layout — many jobs on one press sheet. Pure calculation, no UI.
 // Packing is guillotine-style so every layout can be cut on a real cutter.
 import { A_SERIES } from "@/lib/cutting/aseries";
+import { calcSides, type PrintMode } from "@/lib/press/sides";
+import { twoSidedLayouts } from "./pairgrid";
 
 export type GangItem = {
   id: string;
@@ -36,6 +38,9 @@ export type GangState = {
   lines: CostLine[];
   items: GangItem[];
   alt: number;
+  mode?: PrintMode;    // single / back-to-back / work-and-turn (old saves: single)
+  front?: string;      // front colours
+  back?: string;       // back colours
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -96,6 +101,10 @@ export type GangResult = {
   press: { w: number; h: number; parts: number; cut: boolean; fits: boolean };
   layouts: Layout[];
   layout: Layout | null;
+  backLayout: Layout | null;
+  mode: PrintMode;
+  sides: { plates: number; impressions: number; perPlate: number; passes: number; autoPlates: boolean; autoPrint: boolean; evened: boolean } | null;
+  alt: { mode: PrintMode; plates: number; total: number } | null;
   fullSheets: number;
   cost: {
     paper: number; plate: number; printing: number; others: number; total: number;
@@ -195,6 +204,8 @@ export function computeGang(s: GangState): GangResult {
     h: press.fits ? Math.max(0, press.h - gripper - margin * 2) : 0,
   };
 
+  const mode: PrintMode = s.mode ?? "single";
+  const twoSided = mode !== "single";
   const valid = s.items.map((it) => ({ it, ...itemSize(it), need: num(it.need) }));
   const needs = valid.filter((v) => v.need > 0).map((v) => v.need);
   const baseRuns = num(s.runs) > 0 ? num(s.runs) : needs.length ? Math.min(...needs) : 0;
@@ -202,8 +213,10 @@ export function computeGang(s: GangState): GangResult {
   const pre = valid.map((v) => {
     const manual = num(v.it.ups);
     const ups = manual > 0 ? Math.round(manual) : baseRuns > 0 && v.need > 0 ? Math.ceil(v.need / baseRuns) : 0;
-    return { ...v, ups, autoUps: !(manual > 0) };
+    const even = mode === "wt" && ups % 2 === 1;
+    return { ...v, ups: even ? ups + 1 : ups, autoUps: !(manual > 0), even };
   });
+  const evened = pre.some((v) => v.even);
   const runs = num(s.runs) > 0
     ? num(s.runs)
     : pre.reduce((m, v) => (v.ups > 0 && v.need > 0 ? Math.max(m, Math.ceil(v.need / v.ups)) : m), 0);
@@ -230,8 +243,19 @@ export function computeGang(s: GangState): GangResult {
     }
     layouts.sort((a, b) => a.missing - b.missing || (b.free[0]?.w ?? 0) * (b.free[0]?.h ?? 0) - (a.free[0]?.w ?? 0) * (a.free[0]?.h ?? 0));
   }
-  const top = layouts.slice(0, 3);
-  const layout = top[Math.min(s.alt, top.length - 1)] ?? null;
+  let top = layouts.slice(0, 3);
+  let layout = top[Math.min(s.alt, top.length - 1)] ?? null;
+  let backLayout: Layout | null = null;
+  if (twoSided && area.w > 0 && area.h > 0) {
+    // two-sided: one fixed paired grid (no free rotation) so fronts and backs register
+    const gj = pre.filter((v) => v.w > 0 && v.h > 0 && v.ups > 0).map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
+    const ups = Object.fromEntries(pre.map((v) => [v.it.id, v.ups]));
+    const tl = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode) : null;
+    const total = pre.reduce((a, v) => a + (v.w > 0 && v.h > 0 ? v.ups : 0), 0);
+    layout = tl ? tl.front : { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
+    backLayout = tl ? tl.back : null;
+    top = [];
+  }
 
   const rows: ItemRow[] = pre.map((v) => {
     const get = v.ups * runs;
@@ -246,11 +270,25 @@ export function computeGang(s: GangState): GangResult {
   const parts = press.cut ? press.parts : Math.max(1, num(s.parts));
   const fullSheets = runs > 0 ? Math.ceil(runs / parts) + num(s.spare) : 0;
   const paper = fullSheets * num(s.paperPrice);
-  const plate = num(s.plates) * num(s.plateRate);
-  const printCount = s.printCount.trim() !== "" ? num(s.printCount) : num(s.plates);
+  const front = num(s.front), back = num(s.back);
+  const colorsGiven = front > 0 || (twoSided && back > 0);
+  const sdFor = (m: PrintMode) => calcSides({ mode: m, front: Math.max(front, m === "single" ? 0 : 1), back: m === "single" ? 0 : back > 0 ? back : front, pressSheets: runs, upsPerPiece: 2 });
+  const sd = colorsGiven ? sdFor(mode) : null;
+  const autoPlates = !!sd && s.plates.trim() === "";
+  const plates = autoPlates ? sd!.plates : num(s.plates);
+  const autoPrint = !!sd && s.printCount.trim() === "";
+  const printCount = autoPrint ? sd!.impressions : s.printCount.trim() !== "" ? num(s.printCount) : num(s.plates);
+  const plate = plates * num(s.plateRate);
   const printing = num(s.printRate) * printCount;
   const others = s.lines.reduce((a, l) => a + num(l.amount), 0);
   const total = Math.round((paper + plate + printing + others) * 100) / 100;
+  let alt: GangResult["alt"] = null;
+  if (twoSided && colorsGiven) {
+    const om: PrintMode = mode === "wt" ? "b2b" : "wt";
+    const o = sdFor(om);
+    alt = { mode: om, plates: o.plates, total: Math.round((paper + o.plates * num(s.plateRate) + o.impressions * num(s.printRate) + others) * 100) / 100 };
+  }
+  const sides = sd ? { plates, impressions: printCount, perPlate: sd.perPlate, passes: sd.passes, autoPlates, autoPrint, evened } : null;
   const totalArea = rows.reduce((a, r) => a + r.ups * r.w * r.h, 0);
   const shares = rows.filter((r) => r.ups > 0).map((r) => {
     const pct = totalArea > 0 ? (r.ups * r.w * r.h) / totalArea * 100 : 0;
@@ -258,7 +296,7 @@ export function computeGang(s: GangState): GangResult {
     return { itemId: r.item.id, name: r.item.name || "—", pct, amount, perPiece: r.get > 0 ? Math.round((amount / r.get) * 1000) / 1000 : 0 };
   });
 
-  return { rows, runs, area, press, layouts: top, layout, fullSheets, cost: { paper, plate, printing, others, total, shares } };
+  return { rows, runs, area, press, layouts: top, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, total, shares } };
 }
 
 export const GANG_COLORS = [

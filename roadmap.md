@@ -14,3 +14,4 @@
 - [x] Gang auto: show separate width and length inputs for each job while retaining A-series shortcuts and old saved sizes
 - [x] Gang: blank-rate machines skipped, smaller machine on tie, min impressions, two-side B2B/WT in auto + manual + PDF
 - [x] Two-side: WT print charge = plates × per-plate (sheets×2) blocks (Job + Gang); gang two-side groups use fixed paired grid, A next to B
+- [x] Gang old manual section: single/B2B/WT buttons, auto plates & print count, paired front/back pictures
