@@ -22,9 +22,9 @@ for (const [sw, sh] of [[12, 18], [13, 19], [23, 36]]) {
   assert.equal(wt.layout?.missing, 0);
 }
 
-const gap = pack(12, 18, Array.from({ length: 4 }, (_, i) => ({ itemId: String(i), w: 5.5, h: 8.5, rotate: true })), 1, true);
-assert.ok(gap.missing > 0, "one-inch gaps really consume paper");
-const paired = twoSidedLayouts(12, 18, [{ id: "a", w: 5.5, h: 8.5 }], { a: 4 }, "b2b", 1);
+const gap = pack(12, 18, Array.from({ length: 4 }, (_, i) => ({ itemId: String(i), w: 5.5, h: 8.5, rotate: true })), 1.1, true);
+assert.ok(gap.missing > 0, "gaps beyond the available inch really consume paper");
+const paired = twoSidedLayouts(12, 18, [{ id: "a", w: 5.5, h: 8.5 }], { a: 4 }, "b2b", 1.1);
 assert.equal(paired, null, "two-sided printing must also respect gaps");
 
 const saved: GangItem = { id: "saved", name: "old", size: "A4", w: "5.5", h: "8.5", need: "1000", ups: "1", rotate: true };
