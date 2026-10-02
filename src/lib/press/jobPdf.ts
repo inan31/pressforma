@@ -4,6 +4,7 @@ import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { cutPlanSentence, type CostResult } from "./engine";
 import { modeLabel, type PrintMode, type SidesResult } from "./sides";
+import type { FoldKind, TriFoldStyle } from "./segment";
 
 export type JobPdfSegment = {
   name: string;
@@ -30,6 +31,9 @@ export type JobPdfSegment = {
   effectivePlateCount?: number;
   effectiveImpressions?: number;
   kind?: "print" | "material" | "cost";
+  foldKind?: FoldKind;
+  triFoldStyle?: TriFoldStyle;
+  foldInset?: number;
   /** optional custom drawing (e.g. magazine forma) — replaces the cut plan blocks; returns height used */
   draw?: (doc: jsPDF, x: number, y: number, w: number) => number;
   /** estimated height of `draw` for page breaks */
@@ -189,6 +193,33 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       T(ln, margin + 16, y + 28 + k * 12, { size: 9, bold: true, color: INK }),
     );
     y += cutH + 18;
+
+    if (sg.foldKind && sg.foldKind !== "flat") {
+      const tri = sg.foldKind === "trifold";
+      const roll = tri && (sg.triFoldStyle ?? "roll") === "roll";
+      const inset = Math.max(0, Math.min(sg.foldInset ?? 0.12, sg.prodW / 4));
+      const outer = tri ? (sg.prodW + (roll ? inset : 0)) / 3 : sg.prodW / 2;
+      const widths = tri ? [roll ? outer - inset : outer, outer, outer] : [outer, outer];
+      const labels = tri
+        ? (bn ? ["ভেতরে ঢোকে", "পেছনের কভার", "সামনের কভার"] : ["Fold-in", "Back cover", "Front cover"])
+        : (bn ? ["পেছনের কভার", "সামনের কভার"] : ["Back cover", "Front cover"]);
+      ensure(76);
+      T(tri ? (bn ? `ট্রাই-ফোল্ড · ${roll ? "রোল-ফোল্ড" : "Z-fold"}` : `Tri-fold · ${roll ? "Roll fold" : "Z-fold"}`) : (bn ? "বাই-ফোল্ড" : "Bi-fold"), margin, y, { size: 8, bold: true, color: BRAND });
+      const gy = y + 10;
+      const total = widths.reduce((a, n) => a + n, 0) || 1;
+      let gx = margin;
+      widths.forEach((pw, idx) => {
+        const gw = contentW * pw / total;
+        doc.setDrawColor(...BRAND);
+        doc.setFillColor(...SOFT);
+        doc.rect(gx, gy, gw, 38, "FD");
+        T(labels[idx] ?? "", gx + gw / 2, gy + 16, { size: 7, bold: true, color: INK, align: "center" });
+        T(`${Math.round(pw * 100) / 100} in`, gx + gw / 2, gy + 29, { size: 6.5, color: MUTED, align: "center" });
+        gx += gw;
+      });
+      T(bn ? "একই গ্রিপার দিক" : "Same gripper edge", margin + contentW / 2, gy + 52, { size: 7, color: MUTED, align: "center" });
+      y += 76;
+    }
     }
 
     // Steps table
