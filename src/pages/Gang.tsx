@@ -243,7 +243,7 @@ export default function Gang() {
                       </div>
                     </td>
                   </tr>
-                );
+                ];
               })}
             </tbody>
           </table>
