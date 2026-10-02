@@ -166,9 +166,9 @@ export default function Gang() {
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">ছাপা</div>
-            <div className="flex gap-1">
+             <div className="flex flex-wrap gap-2">
               {(["single", "b2b", "wt"] as const).map((m) => (
-                <Button key={m} size="sm" className="h-10" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
+                 <Button key={m} size="sm" className="h-10 max-w-full whitespace-normal" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
                   {m === "single" ? "এক পাশ" : m === "b2b" ? "দুই পাশ (ব্যাক টু ব্যাক)" : "দুই পাশ (ওয়ার্ক অ্যান্ড টার্ন)"}
                 </Button>
               ))}
