@@ -84,7 +84,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="mb-8">
+      <div className="mb-14">
         <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
       </div>
 
