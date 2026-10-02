@@ -1,7 +1,7 @@
 // Gang layout — many jobs on one press sheet. Pure calculation, no UI.
 // Packing is guillotine-style so every layout can be cut on a real cutter.
 import { A_SERIES } from "@/lib/cutting/aseries";
-import { calcSides, type PrintMode } from "@/lib/press/sides";
+import { calcSides, printBlocks, printCharge, type PrintMode } from "@/lib/press/sides";
 import { twoSidedLayouts } from "./pairgrid";
 
 export type GangItem = {
