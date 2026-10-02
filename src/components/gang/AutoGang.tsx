@@ -127,7 +127,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-10">
       {/* 1. Order */}
       <StepBox n={1} title="অর্ডার লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
         right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
@@ -144,15 +144,19 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             </div>
           </div>
         )}
-        <div className="space-y-2">
+        <div className="space-y-5">
           {s.items.map((it, i) => {
             const dimensions = dimensionValues(it);
             const preset = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
-            return <div key={it.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-2">
-              <span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />
-              <Input className="w-44 h-9" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} />
+             return <div key={it.id} className="rounded-md border-2 border-foreground/25 p-4 sm:p-5">
+               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+                 <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
+                 <div className="flex items-center gap-3"><span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span><Button size="icon" variant="outline" className="h-10 w-10" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button></div>
+               </div>
+               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
+               <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কাজের নাম<Input className="h-11 w-full" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} /></label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রচলিত মাপ
-                <select className="h-9 w-28 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
+                 <select className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
                   const a = A_SERIES.find((entry) => entry.name === e.target.value);
                   if (a) upd(it.id, { size: a.name, w: String(a.w), h: String(a.h) });
                   else upd(it.id, { size: "", w: dimensions.w, h: dimensions.h });
@@ -162,27 +166,28 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">চওড়া (ইঞ্চি)
-                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.w} onChange={(e) => updateDimension(it, "w", e.target.value)} />
+                 <Input className="h-11 w-full text-foreground" inputMode="decimal" value={dimensions.w} onChange={(e) => updateDimension(it, "w", e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">লম্বা (ইঞ্চি)
-                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
+                 <Input className="h-11 w-full text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট পিস
-                <Input className="w-24 h-9 text-foreground" inputMode="numeric" value={it.qty} onChange={(e) => upd(it.id, { qty: e.target.value })} />
+                 <Input className="h-11 w-full text-foreground" inputMode="numeric" value={it.qty} onChange={(e) => upd(it.id, { qty: e.target.value })} />
               </label>
-              <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
+               </div>
+               <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-4">
+               <label className="flex flex-col gap-1 text-xs text-muted-foreground">ছাপা<select className="h-11 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
                 <option value="1">এক পাশ</option><option value="2">দুই পাশ</option>
-              </select>
+               </select></label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">{it.sides === "2" ? "সামনে রং" : "রং"}
-                <Input className="w-16 h-9 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
+                 <Input className="w-24 h-11 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
               </label>
               {it.sides === "2" && (
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">পিছনে রং
-                  <Input className="w-16 h-9 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
+                   <Input className="w-24 h-11 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
                 </label>
               )}
-              <span className="text-sm font-semibold">= {orderNeed(it).toLocaleString("en-US")} পিস</span>
-              <Button size="icon" variant="ghost" onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
+               </div>
             </div>;
           })}
         </div>
@@ -202,11 +207,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             {machines.filter((m) => m.enabled).map((m) => <option key={m.id} value={m.id}>শুধু {m.name}</option>)}
           </select></label>
         </div>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           {machines.map((m) => (
-            <div key={m.id} className="rounded-lg border border-border p-2 text-sm space-y-1">
+             <div key={m.id} className="rounded-md border-2 border-border p-4 text-sm space-y-3">
               <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} /> {m.name} {m.w}×{m.h}</label>
-              <div className="flex gap-2">
+               <div className="flex flex-wrap gap-2">
                 <Input className="h-8" placeholder="প্লেট ৳" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} />
                 <Input className="h-8" placeholder="ছাপা ৳/১০০০" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} />
                 <Input className="h-8 w-20" placeholder="ন্যূনতম ১০০০" title="ন্যূনতম ছাপ (খালি = ১০০০)" value={m.minImp ?? ""} onChange={(e) => setM(m.id, { minImp: e.target.value })} />
@@ -245,7 +250,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {unfit.length > 0 && <p className="text-destructive text-sm">{unfit.join(", ")} — কোনো মেশিনেই ধরছে না (মাপ বা কাগজ বড় করুন), তাই এটা বাদ দিয়ে বাকিগুলো সাজানো হয়েছে।</p>}
         {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
-        {plan?.groups.map((g, gi) => (
+         <div className="space-y-8">
+         {plan?.groups.map((g, gi) => (
           <div key={gi} className="overflow-hidden rounded-xl border-2 border-border">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-muted/40 px-3 py-2">
               <div className="font-bold text-base flex flex-wrap items-center gap-2">
@@ -259,8 +265,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               </div>
               <div className="text-lg font-extrabold tabular-nums">{tk(g.total)}</div>
             </div>
-          <div className="grid gap-3 p-3 lg:grid-cols-[1fr_1.2fr]">
-            <div className="space-y-2 text-sm">
+           <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+             <div className="min-w-0 space-y-5 text-sm">
+               <div className="overflow-x-auto">
               <table className="w-full">
                 <tbody>
                   {g.jobs.map((j) => (
@@ -289,6 +296,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   ))}
                 </tbody>
               </table>
+               </div>
               {g.sides === 2 && (
                 <div className="rounded-md border border-border p-2 space-y-1">
                   <div className="font-semibold">দুই পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
@@ -331,13 +339,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 summary={`${g.plates} প্লেট × ${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
               />
             </div>
-            <div className="space-y-2">
+             <div className="min-w-0 space-y-4 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
               {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
                 <div key={title}>
                   {title && <div className="text-sm font-semibold mb-1">{title}</div>}
                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} />
                 </div>
               ))}
+         </div>
               {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই রকম দেখায় (একই প্লেট)।</p>}
               {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
             </div>
