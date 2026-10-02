@@ -654,34 +654,42 @@ export default function Magazine() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4">
-      <h1 className="text-xl font-bold">ম্যাগাজিন / বই</h1>
-      <div className="flex flex-wrap gap-3">
-        <F label="বইয়ের নাম" v={st.name} on={(v) => setSt((p) => ({ ...p, name: v }))} w="w-56" />
-        <F label="কপি" v={st.copies} on={(v) => setSt((p) => ({
-          ...p, copies: v,
-          segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: v } } : s),
-        }))} w="w-28" />
+    <div className="mx-auto max-w-5xl space-y-5 p-4">
+      <div>
+        <h1 className="text-2xl font-bold">ম্যাগাজিন / বই</h1>
+        <p className="text-sm text-muted-foreground">পৃষ্ঠা দিন → মেশিন আর ফর্মা বাছুন → দাম পান</p>
       </div>
+      <section className="rounded-2xl border-2 border-border bg-card p-4 shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
+        <div className="flex flex-wrap gap-3">
+          <F label="বইয়ের নাম" v={st.name} on={(v) => setSt((p) => ({ ...p, name: v }))} w="w-56" />
+          <F label="কপি" v={st.copies} on={(v) => setSt((p) => ({
+            ...p, copies: v,
+            segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: v } } : s),
+          }))} w="w-28" />
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        {st.segs.map((s, k) => (
-          <div key={s.id} className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs ${s.id === cur.id ? "border-primary bg-primary/10" : "border-border"}`}>
-            <button onClick={() => setActive(s.id)}>
-              <span className="font-semibold">{label(s)}</span>
-              <span className="ml-1.5 tabular-nums opacity-80">{taka(costs[k].cost?.grandTotal ?? 0)}</span>
-            </button>
-            {st.segs.length > 1 && (
-              <button onClick={() => del(s.id)} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
-            )}
-          </div>
-        ))}
+        {st.segs.map((s, k) => {
+          const on = s.id === cur.id;
+          return (
+            <div key={s.id} className={`flex items-center gap-1 rounded-xl border-2 px-3 py-2 text-sm shadow-sm transition ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/50"}`}>
+              <button onClick={() => setActive(s.id)}>
+                <span className="font-bold">{label(s)}</span>
+                <span className="ml-1.5 tabular-nums opacity-80">{taka(costs[k].cost?.grandTotal ?? 0)}</span>
+              </button>
+              {st.segs.length > 1 && (
+                <button onClick={() => del(s.id)} className="text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
+              )}
+            </div>
+          );
+        })}
         {([["inner", "ভিতরের পৃষ্ঠা"], ["cover", "কভার"], ["cost", "বাইন্ডিং / অন্যান্য"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => add(k)} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+          <button key={k} onClick={() => add(k)} className="inline-flex items-center gap-1 rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Plus className="h-3.5 w-3.5" /> {l}
           </button>
         ))}
-        <button onClick={dup} className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+        <button onClick={dup} className="inline-flex items-center gap-1 rounded-xl border-2 border-border px-3 py-2 text-sm hover:bg-muted">
           <Copy className="h-3.5 w-3.5" /> কপি
         </button>
       </div>
@@ -694,12 +702,13 @@ export default function Magazine() {
         <SimpleSegment s={cur.seg} r={costs[idx].r!} bn upd={(p) => updCur((s) => ({ ...s, seg: { ...(s as { seg: SegmentState }).seg, ...p } }) as Seg)} />
       )}
 
-      <section className="rounded-xl border-2 border-border p-4 space-y-2">
-        <h2 className="font-semibold">সব মিলিয়ে</h2>
+      <section className="overflow-hidden rounded-2xl border-2 border-primary/50 bg-card shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
+        <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3"><h2 className="text-lg font-bold">সব মিলিয়ে</h2></div>
+        <div className="space-y-2 p-4">
         {st.segs.map((s, k) => (
           <div key={s.id} className="flex justify-between text-sm"><span>{label(s)}</span><span className="tabular-nums">{taka(costs[k].cost?.grandTotal ?? 0)}</span></div>
         ))}
-        <div className="flex justify-between border-t border-border pt-2 font-bold"><span>মোট</span><span className="tabular-nums">{taka(grand)}</span></div>
+        <div className="flex justify-between border-t-2 border-border pt-2 text-lg font-extrabold"><span>মোট</span><span className="tabular-nums text-primary">{taka(grand)}</span></div>
         {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
