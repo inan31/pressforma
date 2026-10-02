@@ -86,9 +86,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
     <div className="space-y-5">
       <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="space-y-5">
       {/* Step 1 */}
       <StepBox n={1} title={bn ? "কাজ" : "Job"} hint={bn ? "কী ছাপবেন, কত পিস, কোন মাপে, কয় রঙে" : "What, how many, size, colours"}>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2">
           <Field label={bn ? "এই অংশের নাম (যেমন কভার)" : "Part name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
           </Field>
@@ -117,8 +119,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </Field></div>}
         </div>
         {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — ১ রং = ১ প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
-        <div>
-          <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "লিফলেট / ব্রোশারের ধরন" : "Leaflet / brochure type"}</span>
+        <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
+          <summary className="cursor-pointer text-sm font-semibold">{bn ? "ভাঁজ (ঐচ্ছিক) — বাই-ফোল্ড / ট্রাই-ফোল্ড" : "Fold (optional)"}{foldKind !== "flat" && <span className="ml-2 text-primary">· {foldKind === "bifold" ? (bn ? "বাই-ফোল্ড" : "Bi-fold") : (bn ? "ট্রাই-ফোল্ড" : "Tri-fold")}</span>}</summary>
+          <div className="mt-2 space-y-2">
           <div className="flex flex-wrap gap-1">
             {(["flat", "bifold", "trifold"] as FoldKind[]).map((f) => (
               <button key={f} type="button" onClick={() => upd({ foldKind: f })}
@@ -127,7 +130,6 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               </button>
             ))}
           </div>
-        </div>
         {foldKind === "trifold" && (
           <div className="flex flex-wrap items-end gap-3 rounded-md bg-muted/40 p-3">
             <div>
@@ -145,6 +147,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <p className="basis-full text-[10px] text-muted-foreground">{bn ? "এটি শুধু ভাঁজ ও প্যানেলের নির্দেশ; কাগজ, প্লেট বা ছাপার দাম বদলাবে না।" : "Guide only; costing does not change."}</p>
           </div>
         )}
+          </div>
+        </details>
         {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ওয়ার্ক অ্যান্ড টার্ন হয় না (এক টুকরায় সামনে-পিছন দুটো বসে না) — ব্যাক টু ব্যাক নিন।" : "Work & turn not possible — use back-to-back."}</p>}
         {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
@@ -206,9 +210,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           )}
         </details>
       </StepBox>
+      </div>
 
       {/* Step 3 */}
-      <StepBox n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
+      <StepBox className="lg:sticky lg:top-4" n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
         right={picked ? <button onClick={() => upd({ pickedKey: null })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /> {bn ? "সেরাটায় ফিরুন" : "Best"}</button> : null}>
         {!picked || !cost ? (
           <div className="rounded-md bg-destructive/10 px-3 py-8 text-center text-sm font-medium text-destructive">
@@ -267,11 +272,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         )}
       </StepBox>
 
+      </div>
+
       {/* Step 4 */}
       {picked && cost && (
         <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
           <ProductionSummary
-            instruction={cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn)}
             stats={[
               { label: bn ? "প্রতি প্রেস শিটে পিস" : "Pieces per press sheet", value: effectiveUpsPerPiece },
               { label: bn ? "মেশিনে ছাপার শিট" : "Press sheets", value: cutPieces.toLocaleString("en-US") },
@@ -329,9 +335,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 ))}
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-2xl font-bold tabular-nums">{taka(cost.grandTotal)}</div></div>
-              <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">{bn ? "প্রতি পিস খরচ" : "Per piece"}</div><div className="text-2xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
+              <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
+              <div className="text-right"><div className="text-xs opacity-80">{bn ? "প্রতি পিস" : "Per piece"}</div><div className="text-xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
             </div>
             <PriceRow label={bn ? "লাভ %" : "Profit %"} unit={bn ? "খরচের উপর" : "on cost"} value={s.profitPct ?? ""} onChange={(v) => upd({ profitPct: v })}
               total={Math.round(cost.grandTotal * num(s.profitPct ?? "")) / 100} />
