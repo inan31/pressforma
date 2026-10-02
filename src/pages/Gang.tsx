@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
+import ExtrasEditor from "@/components/gang/ExtrasEditor";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
@@ -362,8 +363,8 @@ export default function Gang() {
         <div className="rounded-xl border-2 border-border bg-card p-4">
           <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
             <div>
-              <h2 className="font-semibold">২. প্রতিটা প্রোডাক্টের দাম</h2>
-              <p className="text-xs text-muted-foreground">নিজের খরচ (বাইন্ডিং ইত্যাদি) কাজের তালিকায় প্রতিটা কাজের নিচে লিখুন।</p>
+              <h2 className="font-semibold">২. প্রতিটা প্রোডাক্টের আলাদা খরচ ও দাম</h2>
+              <p className="text-xs text-muted-foreground">প্রতিটা প্রোডাক্টের ঘরে "খরচ যোগ" চেপে তার নিজের খরচ (বাইন্ডিং, ল্যামিনেশন, ডাই...) লিখুন।</p>
             </div>
             <Field label="লাভ %" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} placeholder="0" />
           </div>
@@ -373,12 +374,14 @@ export default function Gang() {
             <div className="space-y-3">
               {r.cost.shares.map((sh) => {
                 const idx = s.items.findIndex((x) => x.id === sh.itemId);
+                const item = s.items[idx];
                 return (
-                  <div key={sh.itemId} className="rounded-lg border border-border p-3 text-sm">
-                    <div className="flex items-center gap-2 font-semibold mb-1">
+                  <div key={sh.itemId} className="rounded-lg border-2 border-border p-3 text-sm">
+                    <div className="flex items-center gap-2 font-semibold mb-2">
                       <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[Math.max(0, idx) % GANG_COLORS.length] }} />
                       {sh.name} <span className="text-xs font-normal text-muted-foreground">· {sh.pieces} পিস</span>
                     </div>
+                    {item && <div className="mb-2 rounded-md bg-muted/50 p-2"><ExtrasEditor extras={item.extras ?? []} pieces={sh.pieces} onChange={(x) => setItem(item.id, { extras: x })} /></div>}
                     <div className="flex justify-between"><span className="text-muted-foreground">শিটের খরচের ভাগ ({sh.pct.toFixed(0)}%)</span><span>{money(sh.shared)}</span></div>
                     {sh.ownLines.map((l, k) => (
                       <div key={k} className="flex justify-between"><span className="text-muted-foreground">{l.label} ({l.note})</span><span>{money(l.amount)}</span></div>
