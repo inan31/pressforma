@@ -35,19 +35,13 @@ const EIGHT: Imposition = {
 // Standard 16-page back-to-back signature: four columns by two rows per side.
 const SIXTEEN: Imposition = {
   front: [
-    [{ page: 16, head: "down" }, { page: 1, head: "down" }, { page: 4, head: "down" }, { page: 13, head: "down" }],
-    [{ page: 9, head: "up" }, { page: 8, head: "up" }, { page: 5, head: "up" }, { page: 12, head: "up" }],
+    [{ page: 16, head: "down" }, { page: 5, head: "down" }, { page: 12, head: "down" }, { page: 9, head: "down" }],
+    [{ page: 1, head: "up" }, { page: 8, head: "up" }, { page: 13, head: "up" }, { page: 4, head: "up" }],
   ],
   back: [
-    [{ page: 2, head: "down" }, { page: 15, head: "down" }, { page: 14, head: "down" }, { page: 3, head: "down" }],
-    [{ page: 7, head: "up" }, { page: 10, head: "up" }, { page: 11, head: "up" }, { page: 6, head: "up" }],
+    [{ page: 2, head: "down" }, { page: 15, head: "down" }, { page: 6, head: "down" }, { page: 11, head: "down" }],
+    [{ page: 7, head: "up" }, { page: 10, head: "up" }, { page: 3, head: "up" }, { page: 14, head: "up" }],
   ],
-};
-
-const jurySide = (side: "front" | "back"): ImpositionSide => {
-  const first = EIGHT[side];
-  const second = add(first, 8);
-  return first.map((row, r) => [...row, ...second[r]]);
 };
 
 export function formaImposition(size: number, startPage = 1, style: FormaStyle = "back-to-back"): Imposition {
@@ -55,9 +49,7 @@ export function formaImposition(size: number, startPage = 1, style: FormaStyle =
     ? FOUR
     : size === 8
       ? EIGHT
-      : style === "jury-8-8"
-        ? { front: jurySide("front"), back: jurySide("back") }
-        : SIXTEEN;
+      : SIXTEEN;
   const offset = Math.max(0, startPage - 1);
   return { front: add(base.front, offset), back: add(base.back, offset) };
 }
