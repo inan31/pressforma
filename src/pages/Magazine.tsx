@@ -9,7 +9,7 @@ import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import ProductionSummary from "@/components/press/ProductionSummary";
-import { Step, PriceRow } from "@/components/press/StepUI";
+import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
@@ -229,8 +229,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border-2 border-border p-4 space-y-3">
-        <Step n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা আর পৃষ্ঠার মাপ দিন (কপি উপরে)" />
+      <StepBox n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা আর পৃষ্ঠার মাপ দিন (কপি উপরে)">
         <div className="flex flex-wrap items-end gap-3">
           {f("pages", "মোট পৃষ্ঠা")}{f("pageW", "পৃষ্ঠা চওড়া")}{f("pageH", "পৃষ্ঠা লম্বা")}
           <div className="flex flex-wrap gap-1.5 pb-1">
@@ -250,9 +249,8 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             <p className="text-xs text-muted-foreground">না বাছলে {up4} পৃষ্ঠা ধরে হিসাব হবে ({up4 - rawPages} পৃষ্ঠা খালি থাকবে)।</p>
           </div>
         )}
-      </section>
-      <section className="rounded-xl border-2 border-border p-4 space-y-3">
-        <Step n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে" />
+      </StepBox>
+      <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
         <div className="flex flex-wrap gap-3">
           {f("sheetW", "ফুল শিট চওড়া")}{f("sheetH", "ফুল শিট লম্বা")}{f("sheetPrice", "শিটের দাম")}
         </div>
@@ -292,7 +290,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </div>
         </details>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
-      </section>
+      </StepBox>
 
       {!hasSize ? (
         <p className="text-sm text-muted-foreground">ফুল শিট আর পৃষ্ঠার মাপ দিলেই নিচে মেশিন আর ফর্মা আসবে।</p>
@@ -303,8 +301,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
       ) : (
         <>
           {!manual && (
-            <section className="rounded-xl border-2 border-border p-4 space-y-3">
-              <h3 className="font-semibold">কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)</h3>
+            <StepBox n={2.5} title="কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)" hint="একটা চাপুন — নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে">
               {noRate.length > 0 && <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">এই মেশিনগুলোর প্লেট/ছাপার রেট দিন: <b>{noRate.join(", ")}</b> — ধাপ ২-এর "মেশিন আর রেট" খোলা আছে। রেট ছাড়া দাম শুধু কাগজের, তুলনা ঠিক হবে না।</p>}
               <div className="grid gap-3 sm:grid-cols-3">
                 {options.map((o) => {
@@ -337,10 +334,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               </div>
               {hint && <p className="rounded-lg bg-accent/15 px-3 py-2 text-xs">{hint}</p>}
               <p className="text-xs text-muted-foreground">দাম প্রতি পাশে ১ রং ধরে। মেশিনে চাপলে নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে।</p>
-            </section>
+            </StepBox>
           )}
-          <section className="rounded-xl border-2 border-border p-4 space-y-3">
-            <Step n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে" />
+          <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quick.map((q) => {
                 const on = q.p && q.p.key === plan.key && (!q.o || q.o.id === calc.pickId);
@@ -406,10 +402,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               </button>
             )}
             </details>
-          </section>
+          </StepBox>
 
-          <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <Step n={4} title="কাটিং, ছাপা ও রং" hint={`বাছাই: ${plan.label}${calc.m && !calc.mixed ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}`} />
+          <StepBox n={4} title="কাটিং, ছাপা ও রং" hint={`বাছাই: ${plan.label}${calc.m && !calc.mixed ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}`} className="text-sm">
             {plan.lines.map((l, li) => {
               const firstPage = 1 + plan.lines.slice(0, li).reduce((sum, line) => sum + line.size * line.count, 0);
               return (
@@ -506,10 +501,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               {fin.plates === 0 && <p className="text-xs text-destructive">রং লিখুন (1, 2, 4...) — তাহলে প্লেট গোনা হবে।</p>}
               {plan.lines.some((l) => !l.plateRate || !l.printRate) && <p className="text-xs text-destructive">"আমার মেশিন আর রেট"-এ এই মেশিনের প্লেট আর ছাপা রেট দিন, তাহলে পুরো দাম আসবে।</p>}
             </div>
-          </section>
+          </StepBox>
 
-          <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <Step n={5} title="দামের তালিকা" hint="যেকোনো দাম বদলালে সব হিসাব সাথে সাথে বদলাবে" />
+          <StepBox n={5} tone="price" title="দামের তালিকা" hint="যেকোনো দাম বদলালে সব হিসাব সাথে সাথে বদলাবে" className="text-sm">
             <div className="divide-y divide-border">
               <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })}
                 calc={`${int(plan.fullSheets)} শিট`} total={plan.paper} />
@@ -543,7 +537,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 {perCopy.map((x) => <div key={x.c} className="rounded bg-muted/50 p-2 text-center"><div className="text-xs">{int(x.c)} কপি</div><b>{taka(x.v)}</b>{x.best && <div className="text-[10px] text-muted-foreground">সস্তা: {x.best}</div>}</div>)}
               </div>
             </details>
-          </section>
+          </StepBox>
         </>
       )}
     </div>
@@ -660,34 +654,42 @@ export default function Magazine() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4">
-      <h1 className="text-xl font-bold">ম্যাগাজিন / বই</h1>
-      <div className="flex flex-wrap gap-3">
-        <F label="বইয়ের নাম" v={st.name} on={(v) => setSt((p) => ({ ...p, name: v }))} w="w-56" />
-        <F label="কপি" v={st.copies} on={(v) => setSt((p) => ({
-          ...p, copies: v,
-          segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: v } } : s),
-        }))} w="w-28" />
+    <div className="mx-auto max-w-5xl space-y-5 p-4">
+      <div>
+        <h1 className="text-2xl font-bold">ম্যাগাজিন / বই</h1>
+        <p className="text-sm text-muted-foreground">পৃষ্ঠা দিন → মেশিন আর ফর্মা বাছুন → দাম পান</p>
       </div>
+      <section className="rounded-2xl border-2 border-border bg-card p-4 shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
+        <div className="flex flex-wrap gap-3">
+          <F label="বইয়ের নাম" v={st.name} on={(v) => setSt((p) => ({ ...p, name: v }))} w="w-56" />
+          <F label="কপি" v={st.copies} on={(v) => setSt((p) => ({
+            ...p, copies: v,
+            segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: v } } : s),
+          }))} w="w-28" />
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        {st.segs.map((s, k) => (
-          <div key={s.id} className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs ${s.id === cur.id ? "border-primary bg-primary/10" : "border-border"}`}>
-            <button onClick={() => setActive(s.id)}>
-              <span className="font-semibold">{label(s)}</span>
-              <span className="ml-1.5 tabular-nums opacity-80">{taka(costs[k].cost?.grandTotal ?? 0)}</span>
-            </button>
-            {st.segs.length > 1 && (
-              <button onClick={() => del(s.id)} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
-            )}
-          </div>
-        ))}
+        {st.segs.map((s, k) => {
+          const on = s.id === cur.id;
+          return (
+            <div key={s.id} className={`flex items-center gap-1 rounded-xl border-2 px-3 py-2 text-sm shadow-sm transition ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/50"}`}>
+              <button onClick={() => setActive(s.id)}>
+                <span className="font-bold">{label(s)}</span>
+                <span className="ml-1.5 tabular-nums opacity-80">{taka(costs[k].cost?.grandTotal ?? 0)}</span>
+              </button>
+              {st.segs.length > 1 && (
+                <button onClick={() => del(s.id)} className="text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
+              )}
+            </div>
+          );
+        })}
         {([["inner", "ভিতরের পৃষ্ঠা"], ["cover", "কভার"], ["cost", "বাইন্ডিং / অন্যান্য"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => add(k)} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+          <button key={k} onClick={() => add(k)} className="inline-flex items-center gap-1 rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Plus className="h-3.5 w-3.5" /> {l}
           </button>
         ))}
-        <button onClick={dup} className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+        <button onClick={dup} className="inline-flex items-center gap-1 rounded-xl border-2 border-border px-3 py-2 text-sm hover:bg-muted">
           <Copy className="h-3.5 w-3.5" /> কপি
         </button>
       </div>
@@ -700,12 +702,13 @@ export default function Magazine() {
         <SimpleSegment s={cur.seg} r={costs[idx].r!} bn upd={(p) => updCur((s) => ({ ...s, seg: { ...(s as { seg: SegmentState }).seg, ...p } }) as Seg)} />
       )}
 
-      <section className="rounded-xl border-2 border-border p-4 space-y-2">
-        <h2 className="font-semibold">সব মিলিয়ে</h2>
+      <section className="overflow-hidden rounded-2xl border-2 border-primary/50 bg-card shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
+        <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3"><h2 className="text-lg font-bold">সব মিলিয়ে</h2></div>
+        <div className="space-y-2 p-4">
         {st.segs.map((s, k) => (
           <div key={s.id} className="flex justify-between text-sm"><span>{label(s)}</span><span className="tabular-nums">{taka(costs[k].cost?.grandTotal ?? 0)}</span></div>
         ))}
-        <div className="flex justify-between border-t border-border pt-2 font-bold"><span>মোট</span><span className="tabular-nums">{taka(grand)}</span></div>
+        <div className="flex justify-between border-t-2 border-border pt-2 text-lg font-extrabold"><span>মোট</span><span className="tabular-nums text-primary">{taka(grand)}</span></div>
         {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
@@ -723,6 +726,7 @@ export default function Magazine() {
           <button onClick={pdf} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" /> PDF ডাউনলোড
           </button>
+        </div>
         </div>
       </section>
 

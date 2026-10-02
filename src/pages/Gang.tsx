@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
-import { Step, PriceRow } from "@/components/press/StepUI";
+import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
@@ -143,8 +143,7 @@ export default function Gang() {
       </div>
 
       {/* Step 1 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={1} title="কাগজ ও মেশিন" hint="কোন কাগজে, কোন মেশিনে, কয় রঙে ছাপবেন" />
+      <StepBox n={1} title="কাগজ ও মেশিন" hint="কোন কাগজে, কোন মেশিনে, কয় রঙে ছাপবেন">
         <div className="flex flex-wrap gap-6">
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">ফুল শিট (ইঞ্চি)</div>
@@ -202,11 +201,10 @@ export default function Gang() {
         {r.press.fits && r.press.cut && (
           <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")।</p>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 2 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-3">
-        <Step n={2} title="কাজগুলো লিখুন" hint="নাম, সাইজ (A4 লিখুন বা মাপ দিন), কত পিস লাগবে" />
+      <StepBox n={2} title="কাজগুলো লিখুন" hint="নাম, সাইজ (A4 লিখুন বা মাপ দিন), কত পিস লাগবে">
         <div className="space-y-2">
           {s.items.map((it, i) => {
             const row = r.rows[i];
@@ -271,14 +269,11 @@ export default function Gang() {
           })}
         </div>
         <Button variant="outline" onClick={() => set({ items: [...s.items, newItem()] })}><Plus className="h-4 w-4" /> আরেকটা কাজ যোগ করুন</Button>
-      </section>
+      </StepBox>
 
       {/* Step 3 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-          <Step n={3} title={`শিটের ছবি${SW > 0 ? ` (${fmt(SW)}×${fmt(SH)}")` : ""}`} hint="কোন কাজ কোথায় বসলো — ঘরে টোকা দিলে ঘুরে যায়" />
-          {layout && !blocked && <span className="text-sm">{layout.placed.length} ঘর বসেছে · কাজে লাগে <b>{layout.util.toFixed(0)}%</b> · নষ্ট <b>{(100 - layout.util).toFixed(0)}%</b></span>}
-        </div>
+      <StepBox n={3} title={`শিটের ছবি${SW > 0 ? ` (${fmt(SW)}×${fmt(SH)}")` : ""}`} hint="কোন কাজ কোথায় বসলো — ঘরে টোকা দিলে ঘুরে যায়"
+        right={layout && !blocked ? <span className="text-sm">{layout.placed.length} ঘর বসেছে · কাজে লাগে <b>{layout.util.toFixed(0)}%</b> · নষ্ট <b>{(100 - layout.util).toFixed(0)}%</b></span> : null}>
         {!r.press.fits ? (
           <div className="rounded-md bg-destructive/10 text-destructive text-sm px-3 py-6 font-medium text-center">কাগজ মেশিনে ঢুকবে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। মেশিন বা শিটের মাপ বদলান।</div>
         ) : !layout ? (
@@ -330,12 +325,11 @@ export default function Gang() {
             )}
           </>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 4 */}
       {!blocked && r.runs > 0 && (
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={4} title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম" />
+      <StepBox n={4} tone="price" title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম">
         <ProductionSummary
           instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
           stats={[
@@ -392,7 +386,7 @@ export default function Gang() {
             {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
           </div>
         </div>
-      </section>
+      </StepBox>
       )}
 
       {/* Actions */}

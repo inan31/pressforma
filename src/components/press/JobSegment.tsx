@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { RotateCcw, Plus, X } from "lucide-react";
-import { Step, StepGuide, PriceRow } from "@/components/press/StepUI";
+import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { BUILTIN } from "@/lib/magazine/machines";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
@@ -87,8 +87,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
 
       {/* Step 1 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={1} title={bn ? "কাজ" : "Job"} hint={bn ? "কী ছাপবেন, কত পিস, কোন মাপে, কয় রঙে" : "What, how many, size, colours"} />
+      <StepBox n={1} title={bn ? "কাজ" : "Job"} hint={bn ? "কী ছাপবেন, কত পিস, কোন মাপে, কয় রঙে" : "What, how many, size, colours"}>
         <div className="grid gap-3 sm:grid-cols-4">
           <Field label={bn ? "এই অংশের নাম (যেমন কভার)" : "Part name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
@@ -154,11 +153,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               : (bn ? `ব্যাক টু ব্যাকে ${taka(wtT - b2bT)} কম।` : `Back-to-back saves ${taka(wtT - b2bT)}.`)}
           </p>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 2 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"} />
+      <StepBox n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"}>
         <div className="flex flex-wrap gap-6">
           <div>
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ফুল শিট (ইঞ্চি)" : "Full sheet (in)"}</span>
@@ -207,12 +205,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <button type="button" onClick={() => upd({ plateCount: "", printK: "" })} className="mt-2 text-xs font-semibold text-primary hover:underline">{bn ? "সব অটোতে ফিরুন" : "Back to auto"}</button>
           )}
         </details>
-      </section>
+      </StepBox>
 
       {/* Step 3 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-3">
-        <Step n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
-          right={picked ? <button onClick={() => upd({ pickedKey: null })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /> {bn ? "সেরাটায় ফিরুন" : "Best"}</button> : null} />
+      <StepBox n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
+        right={picked ? <button onClick={() => upd({ pickedKey: null })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /> {bn ? "সেরাটায় ফিরুন" : "Best"}</button> : null}>
         {!picked || !cost ? (
           <div className="rounded-md bg-destructive/10 px-3 py-8 text-center text-sm font-medium text-destructive">
             {num(s.prodW) <= 0 || num(s.sheetW) <= 0 || num(s.machineW) <= 0
@@ -268,12 +265,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             )}
           </>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 4 */}
       {picked && cost && (
-        <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-          <Step n={4} title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"} />
+        <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
           <ProductionSummary
             instruction={cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn)}
             stats={[
@@ -378,7 +374,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               </div>
             )}
           </details>
-        </section>
+        </StepBox>
       )}
     </div>
   );

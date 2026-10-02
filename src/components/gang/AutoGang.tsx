@@ -7,6 +7,7 @@ import { A_SERIES } from "@/lib/cutting/aseries";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
+import { StepBox } from "@/components/press/StepUI";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
@@ -128,11 +129,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   return (
     <div className="space-y-5">
       {/* 1. Order */}
-      <section className="rounded-xl border-2 border-border bg-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className="font-semibold">১. অর্ডার লিখুন</h2>
-          <Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>
-        </div>
+      <StepBox n={1} title="অর্ডার লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
+        right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
         <div className="flex flex-wrap gap-2 mb-3">
           <Input className="w-44 h-9" placeholder="কাজের নাম" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
           <Input className="w-44 h-9" placeholder="কাস্টমার" value={s.customer} onChange={(e) => setS({ ...s, customer: e.target.value })} />
@@ -189,11 +187,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
-      </section>
+      </StepBox>
 
       {/* 2. Paper & machines */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-3">
-        <h2 className="font-semibold">২. কাগজ ও মেশিন</h2>
+      <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
         <div className="flex flex-wrap gap-3 items-end text-sm">
           <label>কাগজ চওড়া<Input className="w-20 h-9" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
           <label>লম্বা<Input className="w-20 h-9" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
@@ -218,18 +215,15 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             </div>
           ))}
         </div>
-      </section>
+      </StepBox>
 
       {/* 3. Result */}
-      <section className="rounded-xl border-2 border-primary bg-card p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">৩. সফটওয়্যারের সাজানো</h2>
-          {manual ? (
-            <Button variant="outline" size="sm" onClick={() => setManual(null)}><RotateCcw className="h-4 w-4" /> অটোতে ফিরুন</Button>
-          ) : (
-            autoPlan && <Button variant="outline" size="sm" onClick={startEdit}>হাতে বদল করুন</Button>
-          )}
-        </div>
+      <StepBox n={3} tone="price" title="সফটওয়্যারের সাজানো" hint="সবচেয়ে সস্তা দল নিজে বাছা হয়েছে — চাইলে হাতে বদলান"
+        right={manual ? (
+          <Button variant="outline" size="sm" onClick={() => setManual(null)}><RotateCcw className="h-4 w-4" /> অটোতে ফিরুন</Button>
+        ) : (
+          autoPlan && <Button variant="outline" size="sm" onClick={startEdit}>হাতে বদল করুন</Button>
+        )}>
         {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
         {!manual && plans.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-3">
@@ -402,7 +396,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
           <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
         </div>
-      </section>
+      </StepBox>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
