@@ -30,8 +30,10 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   T(new Date().toLocaleDateString("en-GB"), pageW - m, 54, { size: 8, color: MUTED, align: "right" });
   let y = 80;
   if (s.name || s.customer) { T([s.name, s.customer].filter(Boolean).join("  —  "), m, y, { size: 11, bold: true, color: INK }); y += 18; }
-  T(`শিট ${s.sheetW}×${s.sheetH}"${r.press.cut ? ` → মেশিনে ${r.press.parts} ভাগ (${Math.round(r.press.w*100)/100}×${Math.round(r.press.h*100)/100}")` : ""}   ·   রান (কতবার ছাপা): ${r.runs}   ·   ফুল শিট: ${r.fullSheets}   ·   ব্যবহার ${r.layout ? r.layout.util.toFixed(0) : 0}%`, m, y, { size: 9, color: MUTED });
+  T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
   y += 14;
+  T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? num(s.plates)} · ছাপার গুণ ${r.sides?.impressions ?? num(s.printCount || s.plates)}`, m, y, { size: 8.5, color: INK });
+  y += 16;
 
   // Sheet drawing
   const SW = r.press.w, SH = r.press.h;
@@ -80,8 +82,8 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   // Cost
   y += 10;
   const costRows: [string, number][] = [
-    [`কাগজ (${r.fullSheets} × ${s.paperPrice || 0})`, r.cost.paper],
-    [`প্লেট (${s.plates || 0} × ${s.plateRate || 0})`, r.cost.plate],
+    [`কাগজ (দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = ${r.fullSheets} × ${s.paperPrice || 0})`, r.cost.paper],
+    [`প্লেট (${r.sides?.plates ?? num(s.plates)} × ${s.plateRate || 0})`, r.cost.plate],
     [`ছাপা`, r.cost.printing],
     ...s.lines.map((l) => [l.label || "অন্যান্য", num(l.amount)] as [string, number]),
     ...r.cost.shares.flatMap((sh) => sh.ownLines.map((l) => [`${sh.name}: ${l.label}`, l.amount] as [string, number])),
@@ -122,6 +124,11 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const cw = pageW - m * 2;
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, x, y, o);
   const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
+  const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => {
+    const amount = num(e.amount);
+    return sum + (e.per === "piece" ? amount * num(it.qty) : amount);
+  }, 0);
+  const ownTotal = s.items.reduce((sum, it) => sum + ownCost(it), 0);
 
   const header = () => {
     doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
@@ -142,7 +149,9 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
     T(`দল ${gi + 1} — ${g.machine.name} (${fmt(g.pieceW)}×${fmt(g.pieceH)}")`, m + 6, y + 2, { size: 11, bold: true, color: INK });
     const modeTxt = g.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : g.mode === "b2b" ? "ব্যাক টু ব্যাক" : "এক পাশ";
-    T(`${modeTxt} · ${g.sides === 2 ? `সামনে ${g.colors} + পিছনে ${g.back} রং` : `${g.colors} রং`} · প্লেট ${g.plates} · শিট ${g.runs.toLocaleString("en-US")} · মেশিনে ${g.passes.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
+    T(`${modeTxt} · ${g.sides === 2 ? `সামনে ${g.colors} + পিছনে ${g.back} রং` : `${g.colors} রং`} · প্লেট ${g.plates} · প্রেস শিট ${g.runs.toLocaleString("en-US")} · মেশিনে ${g.passes.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
+    y += 16;
+    T(`ফুল শিট ${s.sheetW}×${s.sheetH}" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}" · দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = মোট ${g.fullSheets} ফুল শিট`, m, y + 8, { size: 8, color: INK });
     y += 16;
 
     // drawing(s) (left) + job table (right)
@@ -200,13 +209,18 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
       const get = (g.ups[j.id] ?? 0) * g.runs;
       T(j.name, tx, ty, { size: 8, color: INK });
       T(`${g.ups[j.id]} ঘর · দরকার ${j.need.toLocaleString("en-US")} · পাবেন ${get.toLocaleString("en-US")}`, tx, ty + 10, { size: 7, color: MUTED });
-      if (sh) T(`${money(sh.amount)} (${money(sh.perPiece)}/পিস)`, tx + tw, ty + 10, { size: 7, color: INK, align: "right" });
+      if (sh) {
+        const item = s.items.find((it) => it.id === j.id);
+        const own = item ? ownCost(item) : 0;
+        const total = sh.amount + own;
+        T(`${money(total)} (${money(j.need > 0 ? total / j.need : 0)}/পিস)`, tx + tw, ty + 10, { size: 7, color: INK, align: "right" });
+      }
       doc.setDrawColor(...LINE); doc.line(tx, ty + 15, tx + tw, ty + 15);
       ty += 26;
     }
     ty += 4;
     const costLines: [string, number][] = [
-      [`কাগজ ${g.fullSheets.toLocaleString("en-US")} শিট${g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""}`, g.paper],
+      [`কাগজ: দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = ${g.fullSheets} শিট${g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""}`, g.paper],
       [`প্লেট ${g.plates} টা`, g.plate],
       [`ছাপা`, g.printing],
     ];
@@ -221,6 +235,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   if (y + 40 > pageH - 40) { doc.addPage(); header(); y = 80; }
   doc.setFillColor(...BRAND); doc.rect(m, y - 6, cw, 24, "F");
   T("সব মিলিয়ে মোট", m + 10, y + 10, { size: 12, bold: true, color: [255, 255, 255] });
-  T(money(plan.total), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
+  T(money(plan.total + ownTotal), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
+  if (ownTotal > 0) T(`ছাপা ${money(plan.total)} + প্রোডাক্টের নিজের খরচ ${money(ownTotal)}`, m + 10, y + 26, { size: 8, color: INK });
   return doc;
 }

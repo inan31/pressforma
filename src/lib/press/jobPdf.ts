@@ -143,19 +143,28 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     // Plan strip
     const stats: [string, string][] = [
       [bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per cut sheet", `${sg.upsPerPiece}`],
+      [bn ? "মেশিনে ছাপার শিট" : "Press sheets", `${sg.cost.cutPieces}`],
       [bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", `${sg.cost.totalSheets}`],
       [bn ? "মেশিনে মোট চালানো" : "Total press passes", `${sg.sides?.passes ?? sg.cost.cutPieces}`],
+      [bn ? "মোট প্লেট" : "Total plates", `${sg.effectivePlateCount ?? sg.sides?.plates ?? 0}`],
+      [bn ? "ছাপার রেটের মোট গুণ" : "Print charge multiplier", `${sg.effectiveImpressions ?? sg.sides?.impressions ?? 0}`],
     ];
-    const cw = contentW / stats.length;
-    ensure(42);
+    const cols = 3;
+    const rowsN = Math.ceil(stats.length / cols);
+    const cw = contentW / cols;
+    const statsH = rowsN * 42;
+    ensure(statsH);
     doc.setFillColor(...SOFT);
-    doc.roundedRect(margin, y, contentW, 42, 8, 8, "F");
+    doc.roundedRect(margin, y, contentW, statsH, 8, 8, "F");
     stats.forEach(([k, v], idx) => {
-      const cx = margin + cw * idx + cw / 2;
-      T(k, cx, y + 16, { size: 7.5, color: MUTED, align: "center" });
-      T(v, cx, y + 33, { size: 12, bold: true, color: INK, align: "center" });
+      const row = Math.floor(idx / cols);
+      const col = idx % cols;
+      const cx = margin + cw * col + cw / 2;
+      const sy = y + row * 42;
+      T(k, cx, sy + 16, { size: 7.5, color: MUTED, align: "center" });
+      T(v, cx, sy + 33, { size: 12, bold: true, color: INK, align: "center" });
     });
-    y += 42 + 14;
+    y += statsH + 14;
 
     // Cutting instruction
     const cutLine = cutPlanSentence(
