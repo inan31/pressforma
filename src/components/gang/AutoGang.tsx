@@ -215,18 +215,15 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             </div>
           ))}
         </div>
-      </section>
+      </StepBox>
 
       {/* 3. Result */}
-      <section className="rounded-xl border-2 border-primary bg-card p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">৩. সফটওয়্যারের সাজানো</h2>
-          {manual ? (
-            <Button variant="outline" size="sm" onClick={() => setManual(null)}><RotateCcw className="h-4 w-4" /> অটোতে ফিরুন</Button>
-          ) : (
-            autoPlan && <Button variant="outline" size="sm" onClick={startEdit}>হাতে বদল করুন</Button>
-          )}
-        </div>
+      <StepBox n={3} tone="price" title="সফটওয়্যারের সাজানো" hint="সবচেয়ে সস্তা দল নিজে বাছা হয়েছে — চাইলে হাতে বদলান"
+        right={manual ? (
+          <Button variant="outline" size="sm" onClick={() => setManual(null)}><RotateCcw className="h-4 w-4" /> অটোতে ফিরুন</Button>
+        ) : (
+          autoPlan && <Button variant="outline" size="sm" onClick={startEdit}>হাতে বদল করুন</Button>
+        )}>
         {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
         {!manual && plans.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-3">
@@ -399,7 +396,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
           <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
         </div>
-      </section>
+      </StepBox>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
