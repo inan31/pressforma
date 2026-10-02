@@ -8,7 +8,7 @@ import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
-  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
+  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
 import type { PrintMode } from "@/lib/press/sides";
@@ -22,7 +22,7 @@ const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
 export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGroup[]; id?: string; key: number };
 
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
-  const [s, setS] = useState<AutoState>(() => { try { return { ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return emptyAuto(); } });
+  const [s, setS] = useState<AutoState>(() => { try { return normalizeAutoState({ ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }); } catch { return emptyAuto(); } });
   const [machines, setMachines] = useState<Machine[]>(loadMachines);
   const [fixed, setFixed] = useState("");
   const [pick, setPick] = useState(0);
@@ -34,7 +34,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   // opened from the saved list
   useEffect(() => {
     if (!initial) return;
-    setS({ ...emptyAuto(), ...initial.state });
+    setS(normalizeAutoState({ ...emptyAuto(), ...initial.state }));
     setFixed(initial.fixed || "");
     setManual(initial.manual ?? null);
     setSaveId(initial.id);
@@ -132,7 +132,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         </div>
         {paste !== null && (
           <div className="mb-3 space-y-2">
-            <textarea className="w-full min-h-40 rounded-md border border-input bg-background p-2 text-sm" placeholder={"1. Letterhead\nSize: A4\nQuantity: 10 Books\nPages: 1,000 Pages / Book"} value={paste} onChange={(e) => setPaste(e.target.value)} />
+            <textarea className="w-full min-h-40 rounded-md border border-input bg-background p-2 text-sm" placeholder={"1. Letterhead\nSize: A4\nQuantity: 10,000"} value={paste} onChange={(e) => setPaste(e.target.value)} />
             <div className="flex gap-2">
               <Button size="sm" onClick={() => { const its = parseOrderText(paste); if (its.length) setS({ ...s, items: its }); setPaste(null); }}>তালিকায় বসান</Button>
               <Button size="sm" variant="ghost" onClick={() => setPaste(null)}>বাদ</Button>
@@ -162,11 +162,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">লম্বা (ইঞ্চি)
                 <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
               </label>
-              <Input className="w-16 h-9" placeholder="বই" value={it.books} onChange={(e) => upd(it.id, { books: e.target.value })} />
-              <span className="text-xs">×</span>
-              <Input className="w-20 h-9" placeholder="পাতা/বই" value={it.pages} onChange={(e) => upd(it.id, { pages: e.target.value })} />
-              <span className="text-xs text-muted-foreground">অথবা</span>
-              <Input className="w-20 h-9" placeholder="মোট কপি" value={it.qty} disabled={!!it.books} onChange={(e) => upd(it.id, { qty: e.target.value })} />
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট পিস
+                <Input className="w-24 h-9 text-foreground" inputMode="numeric" value={it.qty} onChange={(e) => upd(it.id, { qty: e.target.value })} />
+              </label>
               <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
                 <option value="1">এক পাশ</option><option value="2">দুই পাশ</option>
               </select>

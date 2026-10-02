@@ -10,14 +10,24 @@ import { twoSidedLayouts } from "./pairgrid";
 
 export type OrderItem = {
   id: string; name: string; size: string; w: string; h: string;
-  books: string; pages: string; qty: string; // qty used when books blank
+  books?: string; pages?: string; qty: string; // legacy saves may contain books/pages
   colors: string; back?: string; sides: "1" | "2"; // colors = front colours
 };
 
 export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string };
 
-export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", books: "", pages: "", qty: "", colors: "1", back: "", sides: "1" });
+export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
 export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
+
+/** Convert old book × page orders into the single piece count used by gang layouts. */
+export function normalizeAutoState(state: AutoState): AutoState {
+  return { ...state, items: (Array.isArray(state.items) ? state.items : []).map((it) => {
+    if (!it.books && !it.pages) return it;
+    const qty = num(it.books) > 0 ? (num(it.pages) > 0 ? String(num(it.books) * num(it.pages)) : "") : it.qty;
+    const { books, pages, ...rest } = it;
+    return { ...rest, qty };
+  }) };
+}
 
 export function orderSize(it: OrderItem) {
   const a = A_SERIES.find((e) => e.name === it.size.trim().toUpperCase());
@@ -302,7 +312,7 @@ export function parseOrderText(text: string): OrderItem[] {
     const n = (s?: string) => (s ? s.replace(/,/g, "") : "");
     const q = b.match(/Quantity:\s*([\d,]+)\s*(\w+)?/i);
     const per = b.match(/([\d,]+)\s*Pages?\s*\/\s*Book/i);
-    if (q && /book/i.test(q[2] ?? "") && per) { it.books = n(q[1]); it.pages = n(per[1]); }
+    if (q && /book/i.test(q[2] ?? "")) it.qty = per ? String(Number(n(q[1])) * Number(n(per[1]))) : "";
     else it.qty = n(q?.[1]);
     if (/Print:\s*Colou?r/i.test(b)) it.colors = "4";
     return it;
