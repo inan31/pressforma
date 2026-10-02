@@ -114,11 +114,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Field label={mode === "single" ? (bn ? "কয় রং" : "Colors") : (bn ? "সামনে কয় রং" : "Front colors")} hint={bn ? "১ রং = ১ প্লেট" : "1 color = 1 plate"}>
-                <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", impressions: "" })} />
+                <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", printK: "" })} />
               </Field>
               {mode !== "single" && (
                 <Field label={bn ? "পিছনে কয় রং" : "Back colors"} hint={bn ? "খালি = সামনের সমান" : "Blank = same as front"}>
-                  <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v, plateCount: "", impressions: "" })} />
+                  <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v, plateCount: "", printK: "" })} />
                 </Field>
               )}
             </div>
@@ -242,7 +242,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <div>{bn ? "প্লেট লাগবে" : "Plates needed"}: <b>{sides.plates}</b></div>
               <div>{bn ? "প্রতি প্লেট ছাপে" : "Each plate prints"}: <b>{sides.perPlate}</b> {bn ? "বার" : "times"}{mode === "wt" && <> ({cutPieces} × 2)</>}</div>
               <div>
-                {bn ? "ছাপার গুণ" : "Print multiplier"}: {sides.plates} {bn ? "প্লেট" : "plates"} × {sides.blocks} ({bn ? "প্রতি ১০০০, ন্যূনতম ১০০০" : "per 1000, min 1000"}) = <b>{sides.impressions}</b>
+                {bn ? "ছাপা ধরা হবে" : "Printing billed"}: {sides.plates} {bn ? "প্লেট" : "plates"} × <b>{sides.blocks} {bn ? "হাজার" : "thousand"}</b> ({bn ? "১০০০-এর কম হলেও পুরো ১০০০" : "under 1000 counts as 1000"})
               </div>
               {mode !== "single" && (
                 <div>{bn ? "মেশিনে মোট চালানো" : "Total press passes"}: {cutPieces} × 2 = <b>{sides.passes}</b></div>
@@ -551,12 +551,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                   { label: bn ? "প্রয়োজনীয় ফুল শিট" : "Required full sheets", value: totalSheets.toLocaleString("en-US") },
                   { label: bn ? "অতিরিক্ত ফুল শিট" : "Extra full sheets", value: "0", sub: bn ? "এই পাতায় আলাদা অতিরিক্ত ঘর নেই" : "No extra-sheet field here" },
                   { label: bn ? "মোট প্লেট" : "Total plates", value: effPlateCount },
-                  { label: bn ? "ছাপার রেটের মোট গুণ" : "Print charge multiplier", value: effImpressions },
+                  { label: bn ? "প্রতি প্লেট ছাপা" : "Per plate", value: bn ? `${effBlocks} হাজার` : `${effBlocks} thousand`, sub: bn ? "১০০০-এর কম হলেও পুরো ১০০০" : "under 1000 = 1000" },
                   { label: bn ? "কাগজ / প্লেট / ছাপা" : "Paper / plate / print", value: `${taka(cost.paper)} / ${taka(cost.plate)} / ${taka(cost.printing)}` },
                 ]}
                 summary={bn
-                  ? `${cutPieces.toLocaleString("en-US")} প্রেস শিট · ${totalSheets.toLocaleString("en-US")} ফুল শিট · ${effPlateCount} প্লেট · ${effImpressions.toLocaleString("en-US")} ছাপার গুণ`
-                  : `${cutPieces.toLocaleString("en-US")} press sheets · ${totalSheets.toLocaleString("en-US")} full sheets · ${effPlateCount} plates · ${effImpressions.toLocaleString("en-US")} print multiplier`}
+                  ? `${cutPieces.toLocaleString("en-US")} প্রেস শিট · ${totalSheets.toLocaleString("en-US")} ফুল শিট · ${effPlateCount} প্লেট × ${effBlocks} হাজার ছাপা`
+                  : `${cutPieces.toLocaleString("en-US")} press sheets · ${totalSheets.toLocaleString("en-US")} full sheets · ${effPlateCount} plates × ${effBlocks} thousand printing`}
               />
               <p className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-center text-[11px] font-semibold text-foreground">
                 {bn
