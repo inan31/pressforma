@@ -7,6 +7,7 @@ import { A_SERIES } from "@/lib/cutting/aseries";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
+import { StepBox } from "@/components/press/StepUI";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
@@ -128,11 +129,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   return (
     <div className="space-y-5">
       {/* 1. Order */}
-      <section className="rounded-xl border-2 border-border bg-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className="font-semibold">১. অর্ডার লিখুন</h2>
-          <Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>
-        </div>
+      <StepBox n={1} title="অর্ডার লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
+        right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
         <div className="flex flex-wrap gap-2 mb-3">
           <Input className="w-44 h-9" placeholder="কাজের নাম" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
           <Input className="w-44 h-9" placeholder="কাস্টমার" value={s.customer} onChange={(e) => setS({ ...s, customer: e.target.value })} />
@@ -189,11 +187,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
-      </section>
+      </StepBox>
 
       {/* 2. Paper & machines */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-3">
-        <h2 className="font-semibold">২. কাগজ ও মেশিন</h2>
+      <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
         <div className="flex flex-wrap gap-3 items-end text-sm">
           <label>কাগজ চওড়া<Input className="w-20 h-9" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
           <label>লম্বা<Input className="w-20 h-9" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
