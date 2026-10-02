@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
-import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
+import { StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
@@ -130,21 +130,13 @@ export default function Gang() {
 
       <details className="rounded-xl border-2 border-border bg-card/40 p-3" open={s.items.some((x) => x.name || x.w || x.size) || undefined}>
       <summary className="cursor-pointer text-lg font-semibold">হাতে সাজানো — নিজে কাজ ও সাইজ দিয়ে এক শিট</summary>
-      <div className="space-y-5 mt-4">
+       <div className="space-y-10 mt-6">
       {/* Guide */}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        {["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"].map((t, i) => (
-          <span key={t} className="flex items-center gap-2">
-            <span className="rounded-full bg-primary text-primary-foreground h-6 w-6 grid place-items-center text-xs font-bold">{i + 1}</span>
-            <span className="font-medium">{t}</span>
-            {i < 3 && <span className="text-muted-foreground">→</span>}
-          </span>
-        ))}
-      </div>
+       <div className="mb-14"><StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} /></div>
 
       {/* Step 1 */}
       <StepBox n={1} title="কাগজ ও মেশিন" hint="কোন কাগজে, কোন মেশিনে, কয় রঙে ছাপবেন">
-        <div className="flex flex-wrap gap-6">
+        <div className="flex flex-wrap gap-x-10 gap-y-6">
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">ফুল শিট (ইঞ্চি)</div>
             <div className="flex items-center gap-1">
@@ -171,7 +163,7 @@ export default function Gang() {
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-6">
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">ছাপা</div>
             <div className="flex gap-1">
@@ -204,45 +196,53 @@ export default function Gang() {
       </StepBox>
 
       {/* Step 2 */}
-      <StepBox n={2} title="কাজগুলো লিখুন" hint="নাম, সাইজ (A4 লিখুন বা মাপ দিন), কত পিস লাগবে">
-        <div className="space-y-2">
+       <StepBox n={2} title="কাজগুলো লিখুন" hint="নাম, প্রচলিত মাপ বা নিজের মাপ, কত পিস লাগবে">
+         <div className="space-y-5">
           {s.items.map((it, i) => {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
             const aw = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
             return (
-              <div key={it.id} className="rounded-lg border-2 border-border p-3">
-                <div className="flex flex-wrap items-end gap-3">
-                  <span className="mb-3 inline-block h-4 w-4 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">কাজের নাম
-                    <Input value={it.name} placeholder="যেমন লেটারহেড" onChange={(e) => setItem(it.id, { name: e.target.value })} className="h-10 w-44 text-foreground" />
-                  </label>
-                  <div className="flex flex-col gap-1 text-xs text-muted-foreground">সাইজ
-                    <div className="flex items-center gap-1">
-                      <Input value={it.size} placeholder="A4" onChange={(e) => setItem(it.id, { size: e.target.value })} className="h-10 w-16 text-foreground" />
-                      <span>বা</span>
-                      <Input inputMode="decimal" value={aw?.w ?? it.w} placeholder="চওড়া" onChange={(e) => setItem(it.id, { size: "", w: e.target.value, h: String(row?.h ?? it.h) })} className="h-10 w-16 text-foreground" />
-                      <span>×</span>
-                      <Input inputMode="decimal" value={aw?.h ?? it.h} placeholder="লম্বা" onChange={(e) => setItem(it.id, { size: "", w: String(row?.w ?? it.w), h: e.target.value })} className="h-10 w-16 text-foreground" />
-                    </div>
-                  </div>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">কত পিস
-                    <Input inputMode="numeric" value={it.need} placeholder="1000" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-10 w-24 text-foreground" />
-                  </label>
+               <div key={it.id} className="rounded-md border-2 border-foreground/25 bg-card p-4 sm:p-5">
+                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+                   <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
                   {row && row.get > 0 && (
-                    <div className="mb-2 text-sm">
+                     <div className="text-sm">
                       পাবেন <b>{row.get}</b>{" "}
                       <span className={row.extra < 0 ? "text-destructive font-semibold" : "text-success"}>({row.extra >= 0 ? `+${row.extra}` : row.extra} {row.extra < 0 ? "কম" : "বাড়তি"})</span>
                     </div>
                   )}
-                  <div className="ml-auto flex gap-0.5">
-                    <Button size="icon" variant="ghost" className="h-9 w-9" title="কপি" onClick={() => setS((p) => { const items = [...p.items]; items.splice(i + 1, 0, { ...it, id: newId() }); return { ...p, items }; })}><Copy className="h-4 w-4" /></Button>
-                    <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" title="মুছুন" onClick={() => setS((p) => ({ ...p, items: p.items.filter((x) => x.id !== it.id) }))}><Trash2 className="h-4 w-4" /></Button>
+                   <div className="flex gap-1">
+                     <Button size="icon" variant="outline" className="h-10 w-10" title="কপি" aria-label={`কাজ ${i + 1} কপি করুন`} onClick={() => setS((p) => { const items = [...p.items]; items.splice(i + 1, 0, { ...it, id: newId() }); return { ...p, items }; })}><Copy className="h-4 w-4" /></Button>
+                     <Button size="icon" variant="outline" className="h-10 w-10 text-destructive" title="মুছুন" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS((p) => ({ ...p, items: p.items.filter((x) => x.id !== it.id) }))}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </div>
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-muted-foreground">বদলান: শিটে কয় ঘর ({row?.ups ?? 0}{row?.autoUps ? " অটো" : ""}) · দিক · ক্রম</summary>
-                  <div className="mt-2 flex flex-wrap items-center gap-4 text-xs">
+                 <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
+                   <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কাজের নাম
+                     <Input value={it.name} placeholder="যেমন লেটারহেড" onChange={(e) => setItem(it.id, { name: e.target.value })} className="h-11 w-full text-foreground" />
+                   </label>
+                   <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">প্রচলিত মাপ
+                     <select aria-label={`কাজ ${i + 1} প্রচলিত মাপ`} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" value={aw?.name ?? ""} onChange={(e) => {
+                       const preset = A_SERIES.find((a) => a.name === e.target.value);
+                       if (preset) setItem(it.id, { size: preset.name, w: String(preset.w), h: String(preset.h) });
+                       else setItem(it.id, { size: "", w: String(aw?.w ?? it.w), h: String(aw?.h ?? it.h) });
+                     }}>
+                       <option value="">নিজের মাপ</option>
+                       {A_SERIES.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+                     </select>
+                   </label>
+                   <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
+                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)<Input inputMode="decimal" value={aw?.w ?? it.w} placeholder="চওড়া" onChange={(e) => setItem(it.id, { size: "", w: e.target.value, h: String(aw?.h ?? it.h) })} className="h-11 w-full text-foreground" /></label>
+                     <span className="pb-3">×</span>
+                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা (ইঞ্চি)<Input inputMode="decimal" value={aw?.h ?? it.h} placeholder="লম্বা" onChange={(e) => setItem(it.id, { size: "", w: String(aw?.w ?? it.w), h: e.target.value })} className="h-11 w-full text-foreground" /></label>
+                   </div>
+                   <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কত পিস
+                     <Input inputMode="numeric" value={it.need} placeholder="1000" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
+                   </label>
+                 </div>
+                 <details className="mt-5 border-t border-border pt-3">
+                   <summary className="cursor-pointer text-sm font-medium text-foreground">বদলান: শিটে কয় ঘর ({row?.ups ?? 0}{row?.autoUps ? " অটো" : ""}) · দিক · ক্রম</summary>
+                   <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-4 text-sm">
                     <div className="flex items-center gap-1">ঘর
                       <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setItem(it.id, { ups: String(Math.max(0, (row?.ups ?? 0) - 1)) })}><Minus className="h-3.5 w-3.5" /></Button>
                       <span className={`w-7 text-center font-bold ${row?.autoUps ? "" : "text-primary"}`}>{row?.ups ?? 0}</span>
@@ -262,8 +262,8 @@ export default function Gang() {
                     </div>
                   </div>
                 </details>
-                {notPlaced && <div className="mt-1 text-xs text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
-                <details className="mt-1"><summary className="cursor-pointer text-xs text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras!.length}টা` : ""}</summary><div className="mt-2"><ExtrasEditor extras={it.extras ?? []} pieces={row?.get ?? num(it.need)} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
+                 {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
+                 <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} pieces={row?.get ?? num(it.need)} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
               </div>
             );
           })}
