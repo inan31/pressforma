@@ -9,7 +9,7 @@ import {
   type CostResult,
 } from "./engine";
 import { fitMaterial } from "./material";
-import { calcSides, effectiveUpsForMode, type PrintMode, type SidesResult } from "./sides";
+import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 /** amount wins; when blank, qty × rate is used. */

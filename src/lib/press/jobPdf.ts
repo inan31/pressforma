@@ -122,7 +122,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       [bn ? "টুকরা" : "Cut piece", `${sg.parts} x (${sg.pieceW} x ${sg.pieceH} in)`],
       [bn ? "ছাপার পদ্ধতি" : "Print method", modeLabel(sg.mode ?? "single", bn)],
       [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} colors → ${sg.effectivePlateCount ?? sg.sides?.plates ?? 0} plates`],
-      [bn ? "ছাপার গুণ" : "Print multiplier", `${sg.effectiveImpressions ?? sg.sides?.impressions ?? 0}`],
+      [bn ? "ছাপা (প্রতি রং প্রতি ১০০০)" : "Printing (per colour per 1000)", (() => { const pl = sg.effectivePlateCount ?? sg.sides?.plates ?? 0; const im = sg.effectiveImpressions ?? sg.sides?.impressions ?? 0; const k = pl > 0 ? Math.round(im / pl) : 0; return bn ? `${pl} প্লেট × ${k} হাজার = ${im} বার রেট` : `${pl} plates × ${k} thousand = ${im} × rate`; })()],
     ];
     const boxH = 26 + rows.length * 14 + 8;
     ensure(boxH);
@@ -147,7 +147,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       [bn ? "বাজারের ফুল শিট লাগবে" : "Full sheets needed", `${sg.cost.totalSheets}`],
       [bn ? "মেশিনে মোট চালানো" : "Total press passes", `${sg.sides?.passes ?? sg.cost.cutPieces}`],
       [bn ? "মোট প্লেট" : "Total plates", `${sg.effectivePlateCount ?? sg.sides?.plates ?? 0}`],
-      [bn ? "ছাপার রেটের মোট গুণ" : "Print charge multiplier", `${sg.effectiveImpressions ?? sg.sides?.impressions ?? 0}`],
+      [bn ? "প্রতি প্লেট ছাপা" : "Per plate", (() => { const pl = sg.effectivePlateCount ?? sg.sides?.plates ?? 0; const im = sg.effectiveImpressions ?? sg.sides?.impressions ?? 0; return `${pl > 0 ? Math.round(im / pl) : 0} ${bn ? "হাজার" : "thousand"}`; })()],
     ];
     const cols = 3;
     const rowsN = Math.ceil(stats.length / cols);
