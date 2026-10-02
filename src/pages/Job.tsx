@@ -128,7 +128,7 @@ export default function Job() {
 
   function removeSegment(id: string) {
     if (segments.length <= 1) {
-      toast.info(bn ? "অন্তত একটি সেগমেন্ট থাকতে হবে" : "At least one segment is required");
+      toast.info(bn ? "অন্তত একটি অংশ থাকতে হবে" : "At least one segment is required");
       return;
     }
     setSegments((ss) => ss.filter((s) => s.id !== id));
@@ -160,7 +160,7 @@ export default function Job() {
         const back = num(s.colorsBack ?? "") || front;
         return [{
         kind: s.kind ?? "print",
-        name: s.name || (bn ? "সেগমেন্ট" : "Segment"),
+        name: s.name || (bn ? "অংশ" : "Part"),
         qty: num(s.qty),
         prodW: num(s.prodW), prodH: num(s.prodH),
         sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
@@ -223,7 +223,7 @@ export default function Job() {
           </h1>
           <p className="text-xs text-muted-foreground">
             {bn
-              ? "একাধিক সেগমেন্ট (কভার, ভেতরের কাগজ…) আলাদা করে হিসাব, শেষে একসাথে টোটাল"
+              ? "কাজের প্রতিটা অংশ (কভার, ভেতরের পাতা…) আলাদা হিসাব, শেষে সব মিলিয়ে মোট"
               : "Several segments (cover, inside pages…) costed separately, then totalled"}
           </p>
         </div>
@@ -232,7 +232,7 @@ export default function Job() {
       {/* Mode tabs */}
       <div className="mb-4 inline-flex rounded-lg border border-border p-1">
         {([
-          { k: "segments" as const, icon: LayoutGrid, l: bn ? "সেগমেন্ট হিসাব" : "Segment costing" },
+          { k: "segments" as const, icon: LayoutGrid, l: bn ? "ছাপার কাজের হিসাব" : "Segment costing" },
           { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad" },
         ]).map((t) => (
           <button key={t.k} onClick={() => setMode(t.k)}
@@ -291,7 +291,7 @@ export default function Job() {
               }`}>
               <button onClick={() => setActiveId(s.id)} className="text-left leading-tight">
                 <span className="mr-1 opacity-70">{s.kind === "material" ? "▦" : s.kind === "cost" ? "৳" : "⎙"}</span>
-                <span className="font-semibold">{s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "সেগমেন্ট" : "Segment"))}</span>
+                <span className="font-semibold">{s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"))}</span>
                 <span className="ml-1.5 tabular-nums opacity-80">{taka(total)}</span>
               </button>
               {segments.length > 1 && (
@@ -304,8 +304,8 @@ export default function Job() {
           );
         })}
         {([
-          ["print", bn ? "ছাপার কাজ" : "Print job"],
-          ["material", bn ? "শুধু ম্যাটেরিয়াল" : "Material only"],
+          ["print", bn ? "ছাপার অংশ" : "Print part"],
+          ["material", bn ? "শুধু কাগজ/মাল" : "Material only"],
           ["cost", bn ? "শুধু খরচ" : "Cost only"],
         ] as [SegmentKind, string][]).map(([k, l]) => (
           <button key={k} onClick={() => addSegment(k)}
@@ -326,14 +326,14 @@ export default function Job() {
       {/* Grand total */}
       <section className="mt-6 rounded-xl border border-border bg-surface/60 p-4">
         <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-3">
-          {bn ? "সব সেগমেন্ট মিলিয়ে টোটাল" : "All segments — total"}
+          {bn ? "সব অংশ মিলিয়ে মোট" : "All segments — total"}
         </h2>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wide text-muted-foreground">
-                <th className="py-1.5 pr-2">{bn ? "সেগমেন্ট" : "Segment"}</th>
+                <th className="py-1.5 pr-2">{bn ? "অংশ" : "Part"}</th>
                 <th className="py-1.5 px-2 text-right">{bn ? "ফুল শিট" : "Full sheets"}</th>
                 <th className="py-1.5 px-2 text-right">{bn ? "কাগজ" : "Paper"}</th>
                 <th className="py-1.5 px-2 text-right">{bn ? "প্লেট" : "Plate"}</th>
@@ -345,7 +345,7 @@ export default function Job() {
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : k === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "সেগমেন্ট" : "Segment"); })()}</td>
+                  <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : k === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
@@ -382,11 +382,11 @@ export default function Job() {
 
         <p className="mt-2 text-[10px] text-muted-foreground">
           {bn
-            ? "শিটের সাইজ বা দাম সেগমেন্ট-ভেদে আলাদা হলেও উপরের সারিতে সেগমেন্ট অনুযায়ী আলাদা দেখানো হচ্ছে।"
+            ? "প্রতিটা অংশের কাগজ ও দাম আলাদা সারিতে দেখানো হচ্ছে।"
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="sticky bottom-2 z-10 mt-3 grid gap-2 rounded-xl border-2 border-border bg-card/95 p-2 backdrop-blur sm:grid-cols-2">
           <button onClick={() => handleSave("draft")}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" />
