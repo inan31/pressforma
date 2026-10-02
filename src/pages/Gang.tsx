@@ -408,7 +408,7 @@ export default function Gang() {
                       <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[Math.max(0, idx) % GANG_COLORS.length] }} />
                       {sh.name} <span className="text-xs font-normal text-muted-foreground">· {sh.pieces} পিস</span>
                     </div>
-                    {item && <div className="mb-2 rounded-md bg-muted/50 p-2"><ExtrasEditor extras={item.extras ?? []} pieces={sh.pieces} onChange={(x) => setItem(item.id, { extras: x })} /></div>}
+                     {item && <div className="mb-3 border-t border-border pt-3"><ExtrasEditor extras={item.extras ?? []} pieces={sh.pieces} onChange={(x) => setItem(item.id, { extras: x })} /></div>}
                     <div className="flex justify-between"><span className="text-muted-foreground">শিটের খরচের ভাগ ({sh.pct.toFixed(0)}%)</span><span>{money(sh.shared)}</span></div>
                     {sh.ownLines.map((l, k) => (
                       <div key={k} className="flex justify-between"><span className="text-muted-foreground">{l.label} ({l.note})</span><span>{money(l.amount)}</span></div>
