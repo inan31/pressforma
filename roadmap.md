@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Gang auto: show only total pieces, convert old book × page saves and pasted orders without losing counts
+- [x] Gang auto: show only total pieces, convert old book × page saves and pasted orders without losing counts
 
 - [x] Gang layout: compare straight and 90° arrangements in manual and automatic plans; clarify custom dimensions and verify front/back diagrams
 
