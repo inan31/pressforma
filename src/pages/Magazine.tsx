@@ -501,10 +501,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               {fin.plates === 0 && <p className="text-xs text-destructive">রং লিখুন (1, 2, 4...) — তাহলে প্লেট গোনা হবে।</p>}
               {plan.lines.some((l) => !l.plateRate || !l.printRate) && <p className="text-xs text-destructive">"আমার মেশিন আর রেট"-এ এই মেশিনের প্লেট আর ছাপা রেট দিন, তাহলে পুরো দাম আসবে।</p>}
             </div>
-          </section>
+          </StepBox>
 
-          <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <Step n={5} title="দামের তালিকা" hint="যেকোনো দাম বদলালে সব হিসাব সাথে সাথে বদলাবে" />
+          <StepBox n={5} tone="price" title="দামের তালিকা" hint="যেকোনো দাম বদলালে সব হিসাব সাথে সাথে বদলাবে" className="text-sm">
             <div className="divide-y divide-border">
               <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })}
                 calc={`${int(plan.fullSheets)} শিট`} total={plan.paper} />
@@ -538,7 +537,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 {perCopy.map((x) => <div key={x.c} className="rounded bg-muted/50 p-2 text-center"><div className="text-xs">{int(x.c)} কপি</div><b>{taka(x.v)}</b>{x.best && <div className="text-[10px] text-muted-foreground">সস্তা: {x.best}</div>}</div>)}
               </div>
             </details>
-          </section>
+          </StepBox>
         </>
       )}
     </div>
