@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
+import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
@@ -333,14 +334,30 @@ export default function Gang() {
           <h2 className="font-semibold mb-1">১. শিটের খরচ (সবার মিলিত)</h2>
           <p className="text-xs text-muted-foreground mb-3">কাগজ, প্লেট, ছাপা — সব কাজ জায়গা অনুযায়ী ভাগ করে নেবে।</p>
           <div className="flex flex-wrap gap-3">
-            <Field label="এক ফুল শিটে কয় টুকরা" value={s.parts} onChange={(v) => set({ parts: v })} placeholder="1" w="w-28" />
             <Field label="ফুল শিটের দাম" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} w="w-24" />
-            <Field label="বাড়তি শিট" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
+            <Field label="মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" w="w-40" />
             <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides ? `অটো ${r.sides.plates}` : "4"} />
             <Field label="প্লেট রেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} />
             <Field label="ছাপার রেট" value={s.printRate} onChange={(v) => set({ printRate: v })} />
             <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={r.sides?.autoPrint ? `অটো ${r.sides.impressions}` : s.plates || "প্লেট"} />
           </div>
+          {r.press.fits && r.runs > 0 && (
+            <ProductionSummary
+              className="mt-4"
+              instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}\" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → ${fmt(r.press.w)}×${fmt(r.press.h)}\" মেশিনে যাবে`}
+              stats={[
+                { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${r.press.parts} টুকরা` },
+                { label: "মেশিনে ছাপার শিট", value: r.runs.toLocaleString("en-US") },
+                { label: "মেশিনে মোট চলবে", value: (r.sides?.passes ?? r.runs).toLocaleString("en-US"), sub: r.mode === "single" ? "এক পাশ" : "সামনে + পিছনে" },
+                { label: "প্রয়োজনীয় ফুল শিট", value: r.requiredFullSheets.toLocaleString("en-US") },
+                { label: "অতিরিক্ত ফুল শিট", value: num(s.spare).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
+                { label: "কিনতে হবে মোট", value: `${r.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(r.fullSheets / 500).toFixed(2)} রিম` },
+                { label: "মোট প্লেট", value: r.sides?.plates ?? num(s.plates) },
+                { label: "ছাপার রেটের মোট গুণ", value: r.sides?.impressions ?? num(s.printCount || s.plates) },
+              ]}
+              summary={`${r.press.parts} ভাগ · ${r.runs.toLocaleString("en-US")} প্রেস শিট · ${r.requiredFullSheets.toLocaleString("en-US")} দরকার + ${num(s.spare).toLocaleString("en-US")} অতিরিক্ত = ${r.fullSheets.toLocaleString("en-US")} ফুল শিট`}
+            />
+          )}
           <div className="mt-3 space-y-2">
             {s.lines.map((l) => (
               <div key={l.id} className="flex gap-2">

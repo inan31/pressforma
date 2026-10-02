@@ -55,7 +55,7 @@ export type AutoPlan = { groups: GroupPlan[]; total: number; label: string };
 
 export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate) > 0;
 
-type Ctx = { W: number; H: number; grip: number; parts: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
+type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
 
 function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
   const pp = pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h);
@@ -65,7 +65,7 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
   if (W <= 0 || H <= 0) return null;
   for (const j of jobs) if (!((j.w <= W && j.h <= H) || (j.h <= W && j.w <= H))) return null;
   return {
-    W, H, grip, parts: pp.parts,
+    W, H, grip, parts: pp.parts, cutsX: pp.cutsX, cutsY: pp.cutsY,
     front: Math.max(...jobs.map((j) => j.colors)), back: Math.max(...jobs.map((j) => j.back)), sides: Math.max(...jobs.map((j) => j.sides)),
     plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: num(m.minImp) > 0 ? num(m.minImp) : 1000,
   };
@@ -109,8 +109,7 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {
   return {
     machine: m, jobs, ups, runs: cost.runs, pieceW: c.W, pieceH: c.H + c.grip, parts: c.parts,
-    cutsX: pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h).cutsX,
-    cutsY: pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h).cutsY,
+    cutsX: c.cutsX, cutsY: c.cutsY,
     requiredFullSheets: cost.requiredFullSheets, fullSheets: cost.fullSheets,
     plates: cost.plates, paper: cost.paper, plate: cost.plate, printing: cost.printing, total: cost.total,
     layout: lay.front, backLayout: lay.back, colors: c.front, back: c.back, sides: c.sides,

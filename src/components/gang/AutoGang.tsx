@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
+import ProductionSummary from "@/components/press/ProductionSummary";
 import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
@@ -197,7 +198,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <label>কাগজ চওড়া<Input className="w-20 h-9" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
           <label>লম্বা<Input className="w-20 h-9" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
           <label>দাম / শিট<Input className="w-24 h-9" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
-          <label>বাড়তি শিট<Input className="w-20 h-9" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
+          <label>মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="w-40 h-9" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
           <label>গ্রিপার<Input className="w-16 h-9" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
           <label>মেশিন<select className="block h-9 rounded-md border border-input bg-background px-2" value={fixed} onChange={(e) => setFixed(e.target.value)}>
             <option value="">নিজে বাছাই (সব তুলনা)</option>
@@ -314,6 +315,25 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <li className="font-bold">• এই দলের মোট: {tk(g.total)}</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
+              <ProductionSummary
+                title={`দল ${gi + 1} — শিট, কাটিং ও ছাপা`}
+                instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে`}
+                stats={[
+                  { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${g.parts} টুকরা` },
+                  { label: "প্রতি প্রেস শিটে কাজ", value: `${g.layout.placed.length} ঘর` },
+                  { label: "মেশিনে ছাপার শিট", value: g.runs.toLocaleString("en-US") },
+                  { label: "মেশিনে মোট চলবে", value: g.passes.toLocaleString("en-US"), sub: g.mode === "single" ? "এক পাশ" : "সামনে + পিছনে" },
+                  { label: "প্রয়োজনীয় ফুল শিট", value: g.requiredFullSheets.toLocaleString("en-US") },
+                  { label: "অতিরিক্ত ফুল শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
+                  { label: "কিনতে হবে মোট", value: `${g.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
+                  { label: "প্লেট / ছাপার গুণ", value: `${g.plates} / ${g.impressions}` },
+                  { label: "কাগজের খরচ", value: tk(g.paper) },
+                  { label: "প্লেট খরচ", value: tk(g.plate) },
+                  { label: "ছাপা খরচ", value: tk(g.printing) },
+                  { label: "এই দলের মোট", value: tk(g.total) },
+                ]}
+                summary={`${g.plates} প্লেট · ${g.impressions.toLocaleString("en-US")} ছাপার গুণ · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
+              />
             </div>
             <div className="space-y-2">
               {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
