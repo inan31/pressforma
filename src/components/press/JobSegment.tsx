@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { RotateCcw, Plus, X } from "lucide-react";
-import { Step, StepGuide, PriceRow } from "@/components/press/StepUI";
+import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { BUILTIN } from "@/lib/magazine/machines";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
@@ -87,8 +87,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
 
       {/* Step 1 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={1} title={bn ? "কাজ" : "Job"} hint={bn ? "কী ছাপবেন, কত পিস, কোন মাপে, কয় রঙে" : "What, how many, size, colours"} />
+      <StepBox n={1} title={bn ? "কাজ" : "Job"} hint={bn ? "কী ছাপবেন, কত পিস, কোন মাপে, কয় রঙে" : "What, how many, size, colours"}>
         <div className="grid gap-3 sm:grid-cols-4">
           <Field label={bn ? "এই অংশের নাম (যেমন কভার)" : "Part name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
@@ -154,11 +153,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               : (bn ? `ব্যাক টু ব্যাকে ${taka(wtT - b2bT)} কম।` : `Back-to-back saves ${taka(wtT - b2bT)}.`)}
           </p>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 2 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"} />
+      <StepBox n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"}>
         <div className="flex flex-wrap gap-6">
           <div>
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ফুল শিট (ইঞ্চি)" : "Full sheet (in)"}</span>
