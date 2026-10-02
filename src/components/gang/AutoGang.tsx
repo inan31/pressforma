@@ -328,15 +328,16 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           </div>
         ))}
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
-        {plan && (() => {
-          const prod = s.items.filter((it) => orderNeed(it) > 0 || (it.extras ?? []).length).map((it, i) => {
-            const g = plan.groups.find((x) => x.jobs.some((j) => j.id === it.id));
+        {(() => {
+          const prod = s.items.map((it, i) => ({ it, i })).filter(({ it }) => orderNeed(it) > 0 || (it.extras ?? []).length).map(({ it, i }) => {
+            const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
             const share = g ? groupShares(g).get(it.id)?.amount ?? 0 : 0;
             const pieces = orderNeed(it);
             const own = extrasTotal(it.extras, pieces);
             return { it, i, pieces, share, own, total: share + own };
           });
           const ownSum = prod.reduce((a, p) => a + p.own, 0);
+          if (!prod.length) return null;
           return (
             <>
               <div className="rounded-xl border-2 border-primary/40 bg-card p-3 space-y-3">
@@ -369,7 +370,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   </table>
                 </div>
               </div>
-              <div className="text-xl font-bold">সব মিলিয়ে মোট: {tk(plan.total + ownSum)}{ownSum > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">(ছাপা {tk(plan.total)} + প্রোডাক্টের নিজের খরচ {tk(ownSum)})</span>}</div>
+              {plan && <div className="text-xl font-bold">সব মিলিয়ে মোট: {tk(plan.total + ownSum)}{ownSum > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">(ছাপা {tk(plan.total)} + প্রোডাক্টের নিজের খরচ {tk(ownSum)})</span>}</div>}
             </>
           );
         })()}
