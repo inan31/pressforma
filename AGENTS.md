@@ -12,3 +12,4 @@
 - Manual gang layout is never positioned by hand: users pick per-job orientation (auto/straight/turned), tap a cell to turn a job, or choose among packer alternatives — the packer always places cells, so overlap is impossible (drag-and-drop caused breakage before).
 - Job, Magazine and both Gang planners use one shared production-summary presentation so full-sheet cutting, press sheets, press passes, plates and costs stay worded consistently.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multiplier boxes printCount/impressions are ignored) — the shop bills per colour per 1000, so a free multiplier caused wrong prices.
+- Gang, Job and Magazine pages use shared numbered steps and an editable end-of-page price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
