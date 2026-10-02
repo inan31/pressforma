@@ -303,9 +303,21 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">{bn ? "এই অংশের মোট" : "Part total"}</div><div className="text-2xl font-bold tabular-nums">{taka(cost.grandTotal)}</div></div>
-              <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">{bn ? "প্রতি পিস" : "Per piece"}</div><div className="text-2xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
+              <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-2xl font-bold tabular-nums">{taka(cost.grandTotal)}</div></div>
+              <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">{bn ? "প্রতি পিস খরচ" : "Per piece"}</div><div className="text-2xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
             </div>
+            <PriceRow label={bn ? "লাভ %" : "Profit %"} unit={bn ? "খরচের উপর" : "on cost"} value={s.profitPct ?? ""} onChange={(v) => upd({ profitPct: v })}
+              total={Math.round(cost.grandTotal * num(s.profitPct ?? "")) / 100} />
+            {num(s.profitPct ?? "") > 0 && (() => {
+              const sell = Math.round(cost.grandTotal * (1 + num(s.profitPct ?? "") / 100) * 100) / 100;
+              const q = num(s.qty);
+              return (
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border-2 border-accent p-3"><div className="text-xs text-muted-foreground">{bn ? "বিক্রি দাম" : "Selling price"}</div><div className="text-2xl font-bold tabular-nums">{taka(sell)}</div></div>
+                  <div className="rounded-lg border-2 border-accent p-3"><div className="text-xs text-muted-foreground">{bn ? "প্রতি পিস বিক্রি দাম" : "Selling per piece"}</div><div className="text-2xl font-bold tabular-nums">{taka(q > 0 ? Math.round((sell / q) * 1000) / 1000 : 0)}</div></div>
+                </div>
+              );
+            })()}
           </div>
 
           <details>

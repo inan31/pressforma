@@ -258,7 +258,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </label>
           ))}
         </div>
-        <details className="rounded-lg bg-muted/40 p-3 space-y-2">
+        <details open={noRate.length > 0 || undefined} className="rounded-lg bg-muted/40 p-3 space-y-2">
           <summary className="cursor-pointer text-xs font-semibold">মেশিন আর রেট (আরও সেটিং)</summary>
           {manual && <p className="text-xs">পুরনো সেভ: শুধু {s.machineW}×{s.machineH} মেশিনের হিসাব। <button onClick={() => upd({ machineW: "", machineH: "" })} className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted">সব মেশিনে তুলনা করুন</button></p>}
           <div className="flex gap-2 text-[11px] text-muted-foreground pl-[11.5rem]"><span className="w-20">প্লেট রেট</span><span className="w-20">ছাপা /1000</span></div>
@@ -507,7 +507,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> খরচ যোগ (কাটিং, ভাঁজ, বাইন্ডিং...)</button>
             {calc.mixed && <p className="text-xs text-muted-foreground">মিশ্র মেশিনে প্লেট/ছাপার রেট বদলাতে ধাপ ২-এর "মেশিন আর রেট" খুলুন।</p>}
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
-              <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}</div></div>
+              <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
               <div className="text-right"><div className="text-xs">প্রতি কপি</div><div className="text-lg font-bold tabular-nums">{taka(copies > 0 ? fin.total / copies : 0)}</div></div>
             </div>
             <details className="rounded-lg border border-border p-3">

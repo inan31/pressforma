@@ -49,6 +49,8 @@ export type SegmentState = {
   cutting: string;
   extras: ExtraRow[];
   pickedKey: string | null;
+  /** Optional profit % shown as a selling price; cost totals stay unchanged. */
+  profitPct?: string;
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
