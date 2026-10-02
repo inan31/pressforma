@@ -41,7 +41,10 @@ export type GangState = {
   plates: string;
   plateRate: string;
   printRate: string;
+  /** @deprecated old "times the print rate" box — ignored; kept so old saves load. */
   printCount: string;
+  /** Optional override: 1000-blocks per plate (blank = auto from sheets). */
+  printK?: string;
   lines: CostLine[];
   items: GangItem[];
   alt: number;
@@ -112,7 +115,8 @@ export type GangResult = {
   layout: Layout | null;
   backLayout: Layout | null;
   mode: PrintMode;
-  sides: { plates: number; impressions: number; perPlate: number; passes: number; autoPlates: boolean; autoPrint: boolean; evened: boolean } | null;
+  /** impressions = plates × blocks (1000-blocks per plate, min 1). */
+  sides: { plates: number; blocks: number; impressions: number; perPlate: number; passes: number; autoPlates: boolean; autoPrint: boolean; evened: boolean } | null;
   alt: { mode: PrintMode; plates: number; total: number } | null;
   fullSheets: number;
   requiredFullSheets: number;
@@ -378,9 +382,11 @@ export function computeGang(s: GangState): GangResult {
   if (twoSided && colorsGiven) {
     const om: PrintMode = mode === "wt" ? "b2b" : "wt";
     const o = sdFor(om);
-    alt = { mode: om, plates: o.plates, total: r2(paper + o.plates * num(s.plateRate) + o.impressions * num(s.printRate) + others + own) };
+    alt = { mode: om, plates: o.plates, total: r2(paper + o.plates * num(s.plateRate) + printCharge(o.plates, o.blocks, num(s.printRate)) + others + own) };
   }
-  const sides = sd ? { plates, impressions: printCount, perPlate: sd.perPlate, passes: sd.passes, autoPlates, autoPrint, evened } : null;
+  const sides = sd || plates > 0
+    ? { plates, blocks, impressions: printCount, perPlate, passes: sd ? sd.passes : runs, autoPlates, autoPrint, evened }
+    : null;
   const totalArea = rows.reduce((a, r) => a + r.ups * r.w * r.h, 0);
   const shares = rows.filter((r) => r.ups > 0 || (r.item.extras ?? []).some((e) => num(e.amount) > 0)).map((r) => {
     const pct = totalArea > 0 ? (r.ups * r.w * r.h) / totalArea * 100 : 0;
