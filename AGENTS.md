@@ -10,3 +10,4 @@
 - Gang auto planner drops jobs that fit no usable machine (unfitJobs) and names them, so one oversize job never blocks the rest.
 - Gang single-side packing compares per-job straight/90° orientations before choosing a full-sheet plan; two-sided fixed paired grids remain registration-safe and respect job gaps — a locally tight first piece must never hide a fuller layout.
 - Manual gang layout is never positioned by hand: users pick per-job orientation (auto/straight/turned), tap a cell to turn a job, or choose among packer alternatives — the packer always places cells, so overlap is impossible (drag-and-drop caused breakage before).
+- Job, Magazine and both Gang planners use one shared production-summary presentation so full-sheet cutting, press sheets, press passes, plates and costs stay worded consistently.

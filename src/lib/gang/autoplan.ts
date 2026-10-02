@@ -43,7 +43,7 @@ export type Job = { id: string; name: string; w: number; h: number; need: number
 
 export type GroupPlan = {
   machine: Machine; jobs: Job[]; ups: Record<string, number>; runs: number;
-  pieceW: number; pieceH: number; parts: number; fullSheets: number;
+  pieceW: number; pieceH: number; parts: number; cutsX: number; cutsY: number; requiredFullSheets: number; fullSheets: number;
   plates: number; paper: number; plate: number; printing: number; total: number;
   layout: Layout; backLayout: Layout | null; colors: number; back: number; sides: number; rateMissing: boolean;
   mode: PrintMode; passes: number; impressions: number; perPlate: number;
@@ -55,7 +55,7 @@ export type AutoPlan = { groups: GroupPlan[]; total: number; label: string };
 
 export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate) > 0;
 
-type Ctx = { W: number; H: number; grip: number; parts: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
+type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
 
 function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
   const pp = pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h);
@@ -65,7 +65,7 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
   if (W <= 0 || H <= 0) return null;
   for (const j of jobs) if (!((j.w <= W && j.h <= H) || (j.h <= W && j.w <= H))) return null;
   return {
-    W, H, grip, parts: pp.parts,
+    W, H, grip, parts: pp.parts, cutsX: pp.cutsX, cutsY: pp.cutsY,
     front: Math.max(...jobs.map((j) => j.colors)), back: Math.max(...jobs.map((j) => j.back)), sides: Math.max(...jobs.map((j) => j.sides)),
     plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: num(m.minImp) > 0 ? num(m.minImp) : 1000,
   };
@@ -73,12 +73,13 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
 
 function costFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, s: AutoState) {
   const runs = Math.max(...jobs.map((j) => Math.ceil(j.need / ups[j.id])));
-  const fullSheets = Math.ceil(runs / c.parts) + num(s.spare);
+  const requiredFullSheets = Math.ceil(runs / c.parts);
+  const fullSheets = requiredFullSheets + num(s.spare);
   const sd = calcSides({ mode, front: c.front, back: mode === "single" ? 0 : c.back, pressSheets: runs, upsPerPiece: 2, minImp: c.minImp });
   const paper = fullSheets * num(s.paperPrice);
   const plate = sd.plates * c.plateRate;
   const printing = sd.impressions * c.printRate;
-  return { runs, fullSheets, paper, plate, printing, total: paper + plate + printing, plates: sd.plates, passes: sd.passes, impressions: sd.impressions, perPlate: sd.perPlate };
+  return { runs, requiredFullSheets, fullSheets, paper, plate, printing, total: paper + plate + printing, plates: sd.plates, passes: sd.passes, impressions: sd.impressions, perPlate: sd.perPlate };
 }
 
 const SORTS = [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)];
@@ -107,7 +108,9 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
 
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {
   return {
-    machine: m, jobs, ups, runs: cost.runs, pieceW: c.W, pieceH: c.H + c.grip, parts: c.parts, fullSheets: cost.fullSheets,
+    machine: m, jobs, ups, runs: cost.runs, pieceW: c.W, pieceH: c.H + c.grip, parts: c.parts,
+    cutsX: c.cutsX, cutsY: c.cutsY,
+    requiredFullSheets: cost.requiredFullSheets, fullSheets: cost.fullSheets,
     plates: cost.plates, paper: cost.paper, plate: cost.plate, printing: cost.printing, total: cost.total,
     layout: lay.front, backLayout: lay.back, colors: c.front, back: c.back, sides: c.sides,
     rateMissing: !(c.plateRate > 0 && c.printRate > 0), mode, passes: cost.passes, impressions: cost.impressions, perPlate: cost.perPlate,

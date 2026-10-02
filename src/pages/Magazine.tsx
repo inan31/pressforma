@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
+import ProductionSummary from "@/components/press/ProductionSummary";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
@@ -372,6 +373,21 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               <Stat t="ছাপা খরচ" v={taka(fin.printCost)} />
               <Stat t="ভিতরের মোট" v={taka(fin.total)} />
             </div>
+            <ProductionSummary
+              title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
+              instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${l.piece.cutsX}×${l.piece.cutsY} = ${l.piece.parts} ভাগ → ${l.piece.pieceW}×${l.piece.pieceH}\" ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
+              stats={[
+                { label: "মোট ফর্মা", value: int(plan.formas) },
+                { label: "মেশিনে ছাপার শিট", value: int(plan.pressSheets) },
+                { label: "মেশিনে মোট চলবে", value: int(fin.impr), sub: "সামনে + পিছনে" },
+                { label: "প্রয়োজনীয় ফুল শিট", value: int(plan.fullSheets) },
+                { label: "অতিরিক্ত ফুল শিট", value: "0", sub: "ম্যাগাজিনে আলাদা অতিরিক্ত ঘর নেই" },
+                { label: "কিনতে হবে মোট", value: `${int(plan.fullSheets)} শিট`, sub: `${(plan.fullSheets / REAM).toFixed(2)} রিম` },
+                { label: "মোট প্লেট", value: int(fin.plates) },
+                { label: "কাগজ / প্লেট / ছাপা", value: `${taka(plan.paper)} / ${taka(fin.plateCost)} / ${taka(fin.printCost)}` },
+              ]}
+              summary={`${int(plan.formas)} ফর্মা · ${int(fin.plates)} প্লেট · ${int(fin.impr)} ছাপ · ${int(plan.fullSheets)} ফুল শিট · ${taka(fin.total)}`}
+            />
             <p className="rounded-lg bg-primary/10 px-3 py-2 font-semibold">
               {int(plan.formas)} ফর্মা · {int(fin.plates)} প্লেট · {int(fin.impr)} ছাপ · {(plan.fullSheets / REAM).toFixed(2)} রিম কাগজ
             </p>

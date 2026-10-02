@@ -5,6 +5,7 @@ import { RotateCcw, Plus, X } from "lucide-react";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 import SimpleSegment from "@/components/press/SimpleSegment";
+import ProductionSummary from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
   num, newId,
@@ -530,6 +531,28 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                   </div>
                 ))}
               </div>
+              <ProductionSummary
+                className="mt-3"
+                title={bn ? "শিট, কাটিং ও ছাপার সারাংশ" : "Sheet, cutting and print summary"}
+                instruction={cutPlanSentence(num(s.sheetW), num(s.sheetH), {
+                  ...picked,
+                  upsPerPiece: effectiveUpsPerPiece,
+                  upsPerSheet: effectiveUpsPerPiece * picked.parts,
+                }, bn)}
+                stats={[
+                  { label: bn ? "প্রতি কাটা শিটে প্রোডাক্ট" : "Products per press sheet", value: effectiveUpsPerPiece },
+                  { label: bn ? "মেশিনে ছাপার শিট" : "Press sheets", value: cutPieces.toLocaleString("en-US") },
+                  { label: bn ? "মেশিনে মোট চলবে" : "Total press passes", value: (sides?.passes ?? cutPieces).toLocaleString("en-US"), sub: mode === "single" ? (bn ? "এক পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
+                  { label: bn ? "প্রয়োজনীয় ফুল শিট" : "Required full sheets", value: totalSheets.toLocaleString("en-US") },
+                  { label: bn ? "অতিরিক্ত ফুল শিট" : "Extra full sheets", value: "0", sub: bn ? "এই পাতায় আলাদা অতিরিক্ত ঘর নেই" : "No extra-sheet field here" },
+                  { label: bn ? "মোট প্লেট" : "Total plates", value: effPlateCount },
+                  { label: bn ? "ছাপার রেটের মোট গুণ" : "Print charge multiplier", value: effImpressions },
+                  { label: bn ? "কাগজ / প্লেট / ছাপা" : "Paper / plate / print", value: `${taka(cost.paper)} / ${taka(cost.plate)} / ${taka(cost.printing)}` },
+                ]}
+                summary={bn
+                  ? `${cutPieces.toLocaleString("en-US")} প্রেস শিট · ${totalSheets.toLocaleString("en-US")} ফুল শিট · ${effPlateCount} প্লেট · ${effImpressions.toLocaleString("en-US")} ছাপার গুণ`
+                  : `${cutPieces.toLocaleString("en-US")} press sheets · ${totalSheets.toLocaleString("en-US")} full sheets · ${effPlateCount} plates · ${effImpressions.toLocaleString("en-US")} print multiplier`}
+              />
               <p className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-center text-[11px] font-semibold text-foreground">
                 {bn
                    ? `${num(s.qty)} ÷ ${effectiveUpsPerPiece} = ${cost.cutPieces} কাটা শিট → ${cost.cutPieces} ÷ ${picked.parts} = ${cost.totalSheets} ফুল শিট`
