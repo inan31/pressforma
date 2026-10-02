@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, X, Copy, Download, Save, FolderOpen, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
@@ -16,6 +17,7 @@ import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, F
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
+import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 
 const KEY = "magazine-v2";
@@ -23,7 +25,7 @@ const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machin
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
 type Extra = { id: string; name: string; amount: string };
-type Inner = { id: string; type: "inner"; name: string; wt: boolean; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string; lm?: Record<string, string> } & Record<IK, string>;
+type Inner = { id: string; type: "inner"; name: string; wt: boolean; formaStyle?: FormaStyle; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string; lm?: Record<string, string> } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
@@ -33,6 +35,7 @@ const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
   pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
+  formaStyle: base?.formaStyle ?? "back-to-back",
   extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
@@ -207,6 +210,8 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
   const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   const main = plan?.lines[0];
+  const formaStyle = s.formaStyle ?? "back-to-back";
+  const has16 = plan?.lines.some((line) => line.size === 16) ?? false;
   const up4 = Math.ceil(rawPages / 4) * 4, down4 = Math.floor(rawPages / 4) * 4;
   // Search every machine option (not just the picked one), cheapest first.
   const findP = (ok: (p: MagPlan) => boolean): { p?: MagPlan; o?: MOpt } => {
@@ -218,6 +223,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const quick: { t: string; p?: MagPlan; o?: MOpt }[] = [
     { t: "সব ৪ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 4)) },
     { t: "সব ৮ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 8 || (l.size === 4 && l.count === 1)) && p.lines.some((l) => l.size === 8)) },
+    { t: "সব ১৬ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 16 || l.size === 8 || l.size === 4) && p.lines.some((l) => l.size === 16)) },
     { t: "মিশ্র (সবচেয়ে কম দাম)", ...findP(() => true) },
   ];
   const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
@@ -335,7 +341,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           )}
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
             <Step n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে" />
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quick.map((q) => {
                 const on = q.p && q.p.key === plan.key && (!q.o || q.o.id === calc.pickId);
                 return (
@@ -350,6 +356,20 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 );
               })}
             </div>
+            {has16 && (
+              <div className="space-y-2 border-t border-border pt-3">
+                <p className="text-xs font-semibold">১৬ পৃষ্ঠার ফর্মার ধরন</p>
+                <div className="flex flex-wrap gap-2">
+                  {(["back-to-back", "jury-8-8"] as FormaStyle[]).map((style) => (
+                    <Button key={style} type="button" size="sm" variant={formaStyle === style ? "default" : "outline"}
+                      onClick={() => upd({ formaStyle: style })}>
+                      {formaStyleLabel(style)}
+                    </Button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground">এটি পৃষ্ঠা সাজানোর ছবি ও কাজের নির্দেশ বদলায়; কাগজ, প্লেট, ছাপা ও দাম বদলায় না।</p>
+              </div>
+            )}
             <details className="rounded-lg border border-border p-3">
               <summary className="cursor-pointer text-sm font-semibold">অন্য উপায় দেখুন ({plans.length}টা ভাগ)</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -390,7 +410,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
 
           <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
             <Step n={4} title="কাটিং, ছাপা ও রং" hint={`বাছাই: ${plan.label}${calc.m && !calc.mixed ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}`} />
-            {plan.lines.map((l, li) => (
+            {plan.lines.map((l, li) => {
+              const firstPage = 1 + plan.lines.slice(0, li).reduce((sum, line) => sum + line.size * line.count, 0);
+              return (
               <div key={li} className="rounded-lg bg-muted/40 p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} (সামনে {l.size / 2} + পিছনে {l.size / 2})</p>
@@ -403,7 +425,12 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                     </label>
                   )}
                 </div>
-                <FormaSheet size={l.size} block={l.block} piece={l.piece} />
+                <div className="space-y-4">
+                  {Array.from({ length: l.count }, (_, formaNo) => (
+                    <FormaSheet key={formaNo} size={l.size} block={l.block} piece={l.piece}
+                      startPage={firstPage + formaNo * l.size} style={formaStyle} />
+                  ))}
+                </div>
                 <p className="text-xs text-muted-foreground">
                   ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
                 </p>
@@ -412,7 +439,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
-            ))}
+            );})}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat t="মোট ফর্মা" v={int(plan.formas)} />
               <Stat t="মোট প্লেট" v={int(fin.plates)} />
@@ -602,8 +629,8 @@ export default function Magazine() {
           sheetPrice: num(s.sheetPrice), machineW: mi.machineW, machineH: mi.machineH,
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
           upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
-          draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w) : undefined,
-          drawH: plan ? 30 + plan.lines.length * 150 : 0,
+          draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w, s.formaStyle ?? "back-to-back") : undefined,
+          drawH: plan ? 30 + plan.formas * 112 : 0,
         };
       }
       const r = costs[k].r!; const p = r.picked; const g = s.seg;

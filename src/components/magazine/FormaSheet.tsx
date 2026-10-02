@@ -1,9 +1,12 @@
-// Forma picture: front and back side by side, pages joined edge to edge.
+// Forma picture: real front/back page pairs shared with the PDF.
 import type { Block, Piece } from "@/lib/magazine/forma";
+import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
-type Props = { size: number; block: Block; piece: Piece; small?: boolean };
+type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle };
 
-function Side({ title, block, piece, small, startNum }: { title: string; block: Block; piece: Piece; small?: boolean; startNum: number }) {
+const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
+
+function Side({ title, block, piece, small, pages, jury }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean }) {
   // orient the piece like the block (landscape block → landscape piece)
   const land = block.w >= block.h;
   const pw = land ? Math.max(piece.pieceW, piece.pieceH) : Math.min(piece.pieceW, piece.pieceH);
@@ -13,19 +16,22 @@ function Side({ title, block, piece, small, startNum }: { title: string; block: 
   const ox = (W - block.w) / 2, oy = (H - block.h) / 2;
   const cells = [];
   for (let r = 0; r < block.rows; r++) for (let c = 0; c < block.cols; c++) {
-    const n = startNum + r * block.cols + c;
+    const cell = pages[r]?.[c];
+    if (!cell) continue;
+    const split = jury && c === Math.floor(block.cols / 2);
     cells.push(
       <g key={`${r}-${c}`}>
         <rect x={ox + c * block.cellW} y={oy + r * block.cellH} width={block.cellW} height={block.cellH}
           className="fill-primary/10 stroke-foreground" strokeWidth={W * 0.006} />
+        {split && <line x1={ox + c * block.cellW} y1={oy} x2={ox + c * block.cellW} y2={oy + block.h} className="stroke-accent" strokeWidth={W * 0.018} strokeDasharray={`${W * 0.02} ${W * 0.012}`} />}
         <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + (small ? 0.5 : 0.42)) * block.cellH} textAnchor="middle" dominantBaseline="middle"
           className="fill-foreground font-semibold" fontSize={Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.22)}>
-          {n}
+          {cell.page}
         </text>
         {!small && (
           <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + 0.68) * block.cellH} textAnchor="middle" dominantBaseline="middle"
-            className="fill-muted-foreground" fontSize={Math.min(block.cellW, block.cellH) * 0.13}>
-            {+block.cellW.toFixed(2)}×{+block.cellH.toFixed(2)}
+            className="fill-primary font-bold" fontSize={Math.min(block.cellW, block.cellH) * 0.2}>
+            {arrow[cell.head]}
           </text>
         )}
       </g>,
@@ -44,12 +50,17 @@ function Side({ title, block, piece, small, startNum }: { title: string; block: 
   );
 }
 
-export default function FormaSheet({ size, block, piece, small }: Props) {
-  const half = size / 2;
+export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back" }: Props) {
+  const imposed = formaImposition(size, startPage, style);
+  const endPage = startPage + size - 1;
+  const jury = size === 16 && style === "jury-8-8";
   return (
-    <div className={`flex gap-3 items-start ${small ? "" : "mx-auto max-w-2xl"}`}>
-      <Side title={small ? "সামনে" : `সামনে — পৃষ্ঠা 1–${half}`} block={block} piece={piece} small={small} startNum={1} />
-      <Side title={small ? "পিছনে" : `পিছনে — পৃষ্ঠা ${half + 1}–${size}`} block={block} piece={piece} small={small} startNum={half + 1} />
+    <div className={small ? "space-y-1" : "space-y-2"}>
+      {!small && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{size === 16 ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
+      <div className={`flex gap-3 items-start ${small ? "" : "mx-auto max-w-2xl"}`}>
+        <Side title="সামনে" block={block} piece={piece} small={small} pages={imposed.front} jury={jury} />
+        <Side title="পিছনে" block={block} piece={piece} small={small} pages={imposed.back} jury={jury} />
+      </div>
     </div>
   );
 }

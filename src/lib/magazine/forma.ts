@@ -1,11 +1,11 @@
 // Magazine / book forma costing. Separate from Job.
 // Shop rule: in a forma, pages sit edge to edge (no gap), all the same size.
-// Per side grid: 4-page = 2×1, 8-page = 2×2, 16-page = 4×2, 32-page = 8×2.
+// Per side grid: 4-page = 2×1, 8-page = 2×2, 16-page = 4×2. There is no single 32-page forma.
 // Back-to-back: front printed, sheet turned, back printed → 2 impressions per sheet.
 
-export const FORMA_SIZES = [32, 16, 8, 4] as const;
+export const FORMA_SIZES = [16, 8, 4] as const;
 export const REAM = 500;
-export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2], 32: [8, 2] };
+export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2] };
 const TOL = 1.06; // pages may be trimmed a little when folded
 
 export type MagInput = {
@@ -14,7 +14,7 @@ export type MagInput = {
   machineW: number; machineH: number;
   front: number; back: number;
   plateRate: number; printRate: number; minImpr: number;
-  /** user's chosen main forma (4/8/16/32) */
+  /** user's chosen main forma (4/8/16) */
   forma?: number;
 };
 
@@ -205,7 +205,7 @@ export function mixedPlans(i: MagInput, ms: MachineIn[]): MagPlan[] {
   const best = new Map<string, FormaLine | null>();
   const cheapest = (size: number, count: number) => {
     const k = `${size}:${count}`;
-    if (best.has(k)) return best.get(k)!;
+    if (best.has(k)) return best.get(k) ?? null;
     let b: FormaLine | null = null;
     for (const m of ms) {
       const l = costLine(onMachine(i, m), size, count, caches.get(m.id));
