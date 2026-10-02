@@ -12,6 +12,7 @@ import JobSegment from "@/components/press/JobSegment";
 import BlankCalc from "@/components/press/BlankCalc";
 import PdfPreview from "@/components/press/PdfPreview";
 import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
+import { Button } from "@/components/ui/button";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
   loadSegments, saveSegments, num,
@@ -283,43 +284,50 @@ export default function Job() {
 
 
       {/* Segment tabs */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {segments.map((s, i) => {
-          const isActive = s.id === active?.id;
-          const total = results[i]?.cost?.grandTotal ?? 0;
-          return (
-            <div key={s.id}
-              className={`group inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-sm shadow-sm transition ${
-                isActive ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted/50"
-              }`}>
-              <button onClick={() => setActiveId(s.id)} className="text-left leading-tight">
-                <span className="mr-1 opacity-70">{s.kind === "material" ? "▦" : s.kind === "cost" ? "৳" : "⎙"}</span>
-                <span className="font-bold">{s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"))}</span>
-                <span className="ml-1.5 tabular-nums opacity-80">{taka(total)}</span>
-              </button>
-              {segments.length > 1 && (
-                <button onClick={() => removeSegment(s.id)}
-                  className="grid h-5 w-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          );
-        })}
-        {([
-          ["print", bn ? "ছাপার অংশ" : "Print part"],
-          ["material", bn ? "শুধু কাগজ/মাল" : "Material only"],
-          ["cost", bn ? "শুধু খরচ" : "Cost only"],
-        ] as [SegmentKind, string][]).map(([k, l]) => (
-          <button key={k} onClick={() => addSegment(k)}
-            className="inline-flex items-center gap-1 rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
-            <Plus className="h-3.5 w-3.5" /> {l}
-          </button>
-        ))}
-        <button onClick={copySegment}
-          className="inline-flex items-center gap-1 rounded-xl border-2 border-border px-3 py-2 text-sm hover:bg-muted">
-          <Copy className="h-3.5 w-3.5" /> {bn ? "কপি" : "Duplicate"}
-        </button>
+      <div className="mb-7 space-y-4">
+        <div>
+          <h2 className="mb-2 text-sm font-bold text-foreground">{bn ? "কাজের অংশ" : "Job parts"}</h2>
+          <div className="flex flex-wrap gap-2">
+            {segments.map((s, i) => {
+              const isActive = s.id === active?.id;
+              const total = results[i]?.cost?.grandTotal ?? 0;
+              const label = s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"));
+              return (
+                <div key={s.id} className={`inline-flex min-w-0 items-center rounded-md border-2 bg-card transition-colors ${isActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
+                  <Button type="button" variant="ghost" onClick={() => setActiveId(s.id)} aria-current={isActive ? "true" : undefined}
+                    className={`h-auto min-h-12 min-w-24 flex-col items-start gap-0 rounded-md px-3 py-1.5 text-left leading-snug whitespace-normal ${isActive ? "text-primary" : "text-foreground"}`}>
+                    <span className="font-bold break-words">{label}</span>
+                    <span className="text-xs font-medium tabular-nums text-muted-foreground">{taka(total)}</span>
+                  </Button>
+                  {segments.length > 1 && (
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removeSegment(s.id)}
+                      aria-label={`${bn ? "মুছুন" : "Remove"}: ${label}`} title={bn ? "অংশ মুছুন" : "Remove part"}
+                      className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive">
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-3 py-3">
+          <span className="mr-2 text-sm font-semibold text-foreground">{bn ? "নতুন অংশ যোগ" : "Add a part"}</span>
+          {([
+            ["print", bn ? "ছাপার অংশ" : "Print part"],
+            ["material", bn ? "শুধু কাগজ/মাল" : "Material only"],
+            ["cost", bn ? "শুধু খরচ" : "Cost only"],
+          ] as [SegmentKind, string][]).map(([k, l]) => (
+            <Button key={k} type="button" variant="ghost" onClick={() => addSegment(k)}
+              className="h-auto min-h-10 whitespace-normal rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:border-primary/50">
+              <Plus className="h-4 w-4" /> {l}
+            </Button>
+          ))}
+          <Button type="button" variant="ghost" onClick={copySegment} title={bn ? "নির্বাচিত অংশ কপি" : "Duplicate selected part"}
+            className="h-auto min-h-10 whitespace-normal rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:border-primary/50">
+            <Copy className="h-4 w-4" /> {bn ? "কপি" : "Duplicate"}
+          </Button>
+        </div>
       </div>
 
       {active && activeResult && (

@@ -87,7 +87,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="space-y-5">
+      <div className="space-y-10">
       {/* Step 1 */}
       <StepBox n={1} title={bn ? "কাজ" : "Job"} hint={bn ? "কী ছাপবেন, কত পিস, কোন মাপে, কয় রঙে" : "What, how many, size, colours"}>
         <div className="grid gap-3 grid-cols-2">
