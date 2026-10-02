@@ -727,6 +727,7 @@ export default function Magazine() {
             <Download className="h-4 w-4" /> PDF ডাউনলোড
           </button>
         </div>
+        </div>
       </section>
 
       {saves && (
