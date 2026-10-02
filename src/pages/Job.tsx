@@ -250,32 +250,32 @@ export default function Job() {
       {mode === "segments" ? (
       <>
       {/* Job level fields */}
-      <section className="mb-4 rounded-xl border border-border bg-surface/60 p-4 grid gap-3 sm:grid-cols-3">
+      <section className="mb-4 rounded-2xl border-2 border-border bg-card p-4 shadow-[0_1px_3px_hsl(var(--foreground)/0.05)] grid gap-3 sm:grid-cols-3">
         <label className="block">
-          <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+          <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
             {bn ? "কাজের নাম" : "Job name"}
           </span>
           <input
-            className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+            className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={jobName} onChange={(e) => setJobName(e.target.value)}
           />
         </label>
         <label className="block">
-          <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+          <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
             {bn ? "কাস্টমার" : "Customer"}
           </span>
           <input
-            className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+            className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={customer} onChange={(e) => setCustomer(e.target.value)}
           />
         </label>
         <label className="block">
-          <span className="block text-[11px] font-medium text-muted-foreground mb-1">
+          <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
             {bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Number of copies (optional)"}
           </span>
           <input
             type="text" inputMode="decimal"
-            className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
+            className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
             value={copies} onChange={(e) => setCopies(e.target.value.replace(/[^\d.]/g, ""))}
           />
         </label>
@@ -283,24 +283,24 @@ export default function Job() {
 
 
       {/* Segment tabs */}
-      <div className="mb-4 flex flex-wrap items-center gap-1.5">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         {segments.map((s, i) => {
           const isActive = s.id === active?.id;
           const total = results[i]?.cost?.grandTotal ?? 0;
           return (
             <div key={s.id}
-              className={`group inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                isActive ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"
+              className={`group inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-sm shadow-sm transition ${
+                isActive ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted/50"
               }`}>
               <button onClick={() => setActiveId(s.id)} className="text-left leading-tight">
                 <span className="mr-1 opacity-70">{s.kind === "material" ? "▦" : s.kind === "cost" ? "৳" : "⎙"}</span>
-                <span className="font-semibold">{s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"))}</span>
+                <span className="font-bold">{s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"))}</span>
                 <span className="ml-1.5 tabular-nums opacity-80">{taka(total)}</span>
               </button>
               {segments.length > 1 && (
                 <button onClick={() => removeSegment(s.id)}
                   className="grid h-5 w-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive">
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
@@ -312,12 +312,12 @@ export default function Job() {
           ["cost", bn ? "শুধু খরচ" : "Cost only"],
         ] as [SegmentKind, string][]).map(([k, l]) => (
           <button key={k} onClick={() => addSegment(k)}
-            className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+            className="inline-flex items-center gap-1 rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Plus className="h-3.5 w-3.5" /> {l}
           </button>
         ))}
         <button onClick={copySegment}
-          className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+          className="inline-flex items-center gap-1 rounded-xl border-2 border-border px-3 py-2 text-sm hover:bg-muted">
           <Copy className="h-3.5 w-3.5" /> {bn ? "কপি" : "Duplicate"}
         </button>
       </div>
