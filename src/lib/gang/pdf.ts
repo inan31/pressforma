@@ -84,6 +84,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
     [`প্লেট (${s.plates || 0} × ${s.plateRate || 0})`, r.cost.plate],
     [`ছাপা`, r.cost.printing],
     ...s.lines.map((l) => [l.label || "অন্যান্য", num(l.amount)] as [string, number]),
+    ...r.cost.shares.flatMap((sh) => sh.ownLines.map((l) => [`${sh.name}: ${l.label}`, l.amount] as [string, number])),
   ];
   for (const [l, v] of costRows) {
     if (!v) continue;
