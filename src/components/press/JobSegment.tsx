@@ -272,6 +272,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         )}
       </StepBox>
 
+      </div>
+
       {/* Step 4 */}
       {picked && cost && (
         <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>

@@ -246,17 +246,21 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
         {plan?.groups.map((g, gi) => (
-          <div key={gi} className="rounded-lg border-2 border-border p-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
-            <div className="space-y-2 text-sm">
+          <div key={gi} className="overflow-hidden rounded-xl border-2 border-border">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-muted/40 px-3 py-2">
               <div className="font-bold text-base flex flex-wrap items-center gap-2">
-                দল {gi + 1} —{" "}
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">{gi + 1}</span>
                 {manual ? (
                   <select className="h-8 rounded-md border border-input bg-background px-2 text-sm" value={g.machine.id} onChange={(e) => setGroupMachine(gi, e.target.value)}>
                     {machines.filter((m) => m.enabled).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                   </select>
-                ) : g.machine.name}{" "}
-                ({fmt(g.pieceW)}×{fmt(g.pieceH)})
+                ) : g.machine.name}
+                <span className="text-sm font-medium text-muted-foreground">টুকরা {fmt(g.pieceW)}×{fmt(g.pieceH)}"</span>
               </div>
+              <div className="text-lg font-extrabold tabular-nums">{tk(g.total)}</div>
+            </div>
+          <div className="grid gap-3 p-3 lg:grid-cols-[1fr_1.2fr]">
+            <div className="space-y-2 text-sm">
               <table className="w-full">
                 <tbody>
                   {g.jobs.map((j) => (
@@ -300,15 +304,16 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   {manual && g.mode === "wt" && <div className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
                 </div>
               )}
-              <ul className="space-y-0.5">
+              <details className="rounded-md border border-border px-2 py-1">
+                <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
+              <ul className="mt-1 space-y-0.5">
                 <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (দুই পাশ)` : ""}</li>
-                <li>• কাগজ: {g.fullSheets.toLocaleString("en-US")} ফুল শিট{g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""} = {tk(g.paper)}</li>
                 <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
                 <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে দুই পাশ)` : ""}</li>
                 <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (১০০০-এর কম হলেও পুরো ১০০০)</li>
-                <li className="font-bold">• এই দলের মোট: {tk(g.total)}</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
+              </details>
               <ProductionSummary
                 title={`দল ${gi + 1} — শিট, কাটিং ও ছাপা`}
                 instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে`}
