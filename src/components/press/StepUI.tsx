@@ -26,13 +26,13 @@ export function StepBox({ n, title, hint, right, children, className, tone = "pl
 }) {
   return (
     <section className={cn(
-      "overflow-hidden rounded-2xl border-2 bg-card shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]",
-      tone === "price" ? "border-primary/50" : "border-border",
+      "overflow-hidden rounded-2xl border-[3px] bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]",
+      tone === "price" ? "border-primary/70" : "border-foreground/35",
       className,
     )}>
       <div className={cn(
         "border-b-2 px-4 py-3",
-        tone === "price" ? "border-primary/30 bg-primary/10" : "border-border bg-primary/5",
+        tone === "price" ? "border-primary/50 bg-primary/10" : "border-foreground/20 bg-primary/5",
       )}>
         <Step n={n} title={title} hint={hint} right={right} />
       </div>
