@@ -14,3 +14,4 @@
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multiplier boxes printCount/impressions are ignored) — the shop bills per colour per 1000, so a free multiplier caused wrong prices.
 - Gang, Job and Magazine pages use shared numbered steps and an editable end-of-page price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
 - Job leaflet folds are presentation-only finishing guides (flat/bi-fold/tri-fold roll or Z); they must never alter paper, plate, or printing calculations.
+- Spine page (src/pages/Spine.tsx, src/lib/spine.ts) is size-only (pages × gsm ÷ 2000 + extra) and never touches pricing — keeps cost engines untouched.
