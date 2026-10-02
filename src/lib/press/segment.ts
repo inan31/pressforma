@@ -38,7 +38,10 @@ export type SegmentState = {
   plateRate: string;
   plateCount: string;
   printRate: string;
+  /** @deprecated old free multiplier box — ignored; kept so old saves load. */
   impressions: string;
+  /** Optional override: 1000-blocks per plate (blank = auto from press sheets). */
+  printK?: string;
   printMode?: PrintMode;
   colorsFront?: string;
   colorsBack?: string;
@@ -254,7 +257,11 @@ function computePrint(s: SegmentState): SegmentResult {
     ? { b2b: comparisonFor("b2b"), wt: comparisonFor("wt") }
     : null;
   const effPlateCount = s.plateCount.trim() !== "" ? num(s.plateCount) : (sides?.plates ?? 0);
-  const effImpressions = s.impressions.trim() !== "" ? num(s.impressions) : (sides?.impressions ?? 0);
+  // Shop rule: print rate is per plate per 1000 (below 1000 = full 1000).
+  // The old free "multiplier" box (`impressions`) is ignored; only 1000-blocks can be overridden.
+  const autoBlocks = sides ? sides.blocks : cutPieces > 0 ? printBlocks(cutPieces) : 0;
+  const effBlocks = (s.printK ?? "").trim() !== "" ? Math.max(0, num(s.printK ?? "")) : autoBlocks;
+  const effImpressions = effPlateCount * effBlocks;
 
   const cost = picked
     ? calcCost({
@@ -271,7 +278,7 @@ function computePrint(s: SegmentState): SegmentResult {
       })
     : null;
 
-  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece, wtImpossible };
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible };
 }
 
 // ── Grand totals across every segment ─────────────────────────────────────
