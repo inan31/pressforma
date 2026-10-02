@@ -208,12 +208,19 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   const main = plan?.lines[0];
   const up4 = Math.ceil(rawPages / 4) * 4, down4 = Math.floor(rawPages / 4) * 4;
-  const findP = (ok: (p: MagPlan) => boolean) => plans.find(ok);
-  const quick: { t: string; p?: MagPlan }[] = [
-    { t: "সব ৪ পৃষ্ঠার", p: findP((p) => p.lines.every((l) => l.size === 4)) },
-    { t: "সব ৮ পৃষ্ঠার", p: findP((p) => p.lines.every((l) => l.size === 8 || (l.size === 4 && l.count === 1)) && p.lines.some((l) => l.size === 8)) },
-    { t: "মিশ্র (সবচেয়ে কম দাম)", p: plans[0] },
+  // Search every machine option (not just the picked one), cheapest first.
+  const findP = (ok: (p: MagPlan) => boolean): { p?: MagPlan; o?: MOpt } => {
+    if (manual || !options.length) return { p: plans.find(ok) };
+    let best: { p?: MagPlan; o?: MOpt } = {};
+    options.forEach((o) => o.plans.forEach((p) => { if (ok(p) && (!best.p || p.total < best.p.total)) best = { p, o }; }));
+    return best;
+  };
+  const quick: { t: string; p?: MagPlan; o?: MOpt }[] = [
+    { t: "সব ৪ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 4)) },
+    { t: "সব ৮ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 8 || (l.size === 4 && l.count === 1)) && p.lines.some((l) => l.size === 8)) },
+    { t: "মিশ্র (সবচেয়ে কম দাম)", ...findP(() => true) },
   ];
+  const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
   return (
     <div className="space-y-4">
       <section className="rounded-xl border-2 border-border p-4 space-y-3">
@@ -292,6 +299,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           {!manual && (
             <section className="rounded-xl border-2 border-border p-4 space-y-3">
               <h3 className="font-semibold">কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)</h3>
+              {noRate.length > 0 && <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">এই মেশিনগুলোর প্লেট/ছাপার রেট দিন: <b>{noRate.join(", ")}</b> — ধাপ ২-এর "মেশিন আর রেট" খোলা আছে। রেট ছাড়া দাম শুধু কাগজের, তুলনা ঠিক হবে না।</p>}
               <div className="grid gap-3 sm:grid-cols-3">
                 {options.map((o) => {
                   const p = o.plan; const on = o.id === calc.pickId;
@@ -329,24 +337,19 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             <Step n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে" />
             <div className="grid gap-3 sm:grid-cols-3">
               {quick.map((q) => {
-                const on = q.p && q.p.key === plan.key;
+                const on = q.p && q.p.key === plan.key && (!q.o || q.o.id === calc.pickId);
                 return (
-                  <button key={q.t} disabled={!q.p} onClick={() => q.p && upd({ forma: q.p.key, lm: {} })}
+                  <button key={q.t} disabled={!q.p} onClick={() => q.p && upd({ ...(q.o ? { mach: q.o.id } : {}), forma: q.p.key, lm: {} })}
                     className={`rounded-xl border-2 p-3 text-left disabled:opacity-50 ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
                     <div className="flex items-center justify-between gap-1"><b className="text-base">{q.t}</b>{on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}</div>
                     {q.p ? <>
-                      <div className="text-xs text-muted-foreground">{q.p.label} · {q.p.formas} ফর্মা · {int(q.p.plates)} প্লেট</div>
-                      <div className="text-lg font-bold">{taka(q.p.total)}</div>
-                    </> : <div className="text-xs text-destructive">এই মেশিনে হয় না</div>}
+                      <div className="text-xs text-muted-foreground">{q.o ? `${q.o.mixed ? "মিশ্র মেশিনে" : `${q.o.m?.name}-তে`} · ` : ""}{q.p.label} · {q.p.formas} ফর্মা · {int(q.p.plates)} প্লেট</div>
+                      <div className="text-lg font-bold">{taka(q.p.total)}{q.p.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">রেট বাকি</span>}</div>
+                    </> : <div className="text-xs text-destructive">কোনো চালু মেশিনে হয় না</div>}
                   </button>
                 );
               })}
             </div>
-            {lower?.plan && (
-              <p className="rounded-lg bg-accent/15 px-3 py-2 text-xs">
-                {rawPages} পৃষ্ঠা ৪ দিয়ে ভাগ যায় না, তাই {pages} পৃষ্ঠা ধরে হিসাব ({pages - rawPages} পৃষ্ঠা খালি)। {lower.plan.formas > 0 && <>{Math.floor(rawPages / 4) * 4} পৃষ্ঠায় করলে ভিতরের মোট <b>{taka(lower.total)}</b>।</>}
-              </p>
-            )}
             <details className="rounded-lg border border-border p-3">
               <summary className="cursor-pointer text-sm font-semibold">অন্য উপায় দেখুন ({plans.length}টা ভাগ)</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
