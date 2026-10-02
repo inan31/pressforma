@@ -348,10 +348,14 @@ export function computeGang(s: GangState): GangResult {
   const sd = colorsGiven ? sdFor(mode) : null;
   const autoPlates = !!sd && s.plates.trim() === "";
   const plates = autoPlates ? sd!.plates : num(s.plates);
-  const autoPrint = !!sd && s.printCount.trim() === "";
-  const printCount = autoPrint ? sd!.impressions : s.printCount.trim() !== "" ? num(s.printCount) : num(s.plates);
+  // Shop rule: print rate is per plate per 1000 (below 1000 = full 1000).
+  const perPlate = sd ? sd.perPlate : runs;
+  const autoBlocks = runs > 0 ? printBlocks(perPlate) : 0;
+  const autoPrint = (s.printK ?? "").trim() === "";
+  const blocks = autoPrint ? autoBlocks : Math.max(0, num(s.printK));
+  const printCount = plates * blocks;
   const plate = plates * num(s.plateRate);
-  const printing = num(s.printRate) * printCount;
+  const printing = printCharge(plates, blocks, num(s.printRate));
   const others = s.lines.reduce((a, l) => a + num(l.amount), 0);
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const shared = r2(paper + plate + printing + others);
