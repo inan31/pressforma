@@ -334,10 +334,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               </div>
               {hint && <p className="rounded-lg bg-accent/15 px-3 py-2 text-xs">{hint}</p>}
               <p className="text-xs text-muted-foreground">দাম প্রতি পাশে ১ রং ধরে। মেশিনে চাপলে নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে।</p>
-            </section>
+            </StepBox>
           )}
-          <section className="rounded-xl border-2 border-border p-4 space-y-3">
-            <Step n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে" />
+          <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quick.map((q) => {
                 const on = q.p && q.p.key === plan.key && (!q.o || q.o.id === calc.pickId);
@@ -403,10 +402,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               </button>
             )}
             </details>
-          </section>
+          </StepBox>
 
-          <section className="rounded-xl border-2 border-border p-4 space-y-3 text-sm">
-            <Step n={4} title="কাটিং, ছাপা ও রং" hint={`বাছাই: ${plan.label}${calc.m && !calc.mixed ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}`} />
+          <StepBox n={4} title="কাটিং, ছাপা ও রং" hint={`বাছাই: ${plan.label}${calc.m && !calc.mixed ? ` · ${calc.m.name} মেশিন (${calc.m.w}×${calc.m.h})` : ""}`} className="text-sm">
             {plan.lines.map((l, li) => {
               const firstPage = 1 + plan.lines.slice(0, li).reduce((sum, line) => sum + line.size * line.count, 0);
               return (
