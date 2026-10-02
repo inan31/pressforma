@@ -22,3 +22,4 @@
 - [x] Gang manual: choose layouts without drag-and-drop (orientation buttons, tap-to-turn, alternatives, reset)
 - [x] Show the same clear sheet, cutting, press-run and cost summary in Job, Magazine, Gang auto and Gang manual
 - [x] Printing charge per colour per 1000 (under 1000 = 1000) in Job, Gang manual/auto, Magazine + PDFs; tests with shop examples
+- [ ] Gang manual: show each product's cutting charge and other charges as simple named lines, matching the supplied second image without changing saved costs
