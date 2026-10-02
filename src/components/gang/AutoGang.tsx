@@ -43,9 +43,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   }, [initial]);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
-  useEffect(() => { setPick(0); setManual(null); }, [s, fixed, machines]);
+  // own-cost edits must not reset the chosen layout
+  const layoutKey = JSON.stringify({ ...s, items: s.items.map(({ extras, ...rest }) => rest) });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setPick(0); setManual(null); }, [layoutKey, fixed, machines]);
 
-  const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [s, machines, fixed]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [layoutKey, machines, fixed]);
   const autoPlan = plans[pick];
   const manualPlan = useMemo(() => (manual ? buildManualPlan(s, machines, manual) : null), [manual, s, machines]);
   const plan = manual ? manualPlan : autoPlan;
@@ -105,7 +109,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const doSave = async (status: "draft" | "final") => {
     if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
     try {
-      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total, status });
+      const own = s.items.reduce((a, it) => a + extrasTotal(it.extras, orderNeed(it)), 0);
+      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + own, status });
       setSaveId(id);
       toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
       onSaved?.();
