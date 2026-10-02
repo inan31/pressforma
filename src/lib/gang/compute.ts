@@ -14,7 +14,10 @@ export type GangItem = {
   ups: string;       // blank → auto
   rotate: boolean;
   orient?: Orient;   // auto = software chooses; straight/turned = fixed by the user (old saves: from rotate)
+  extras?: ItemExtra[]; // this product's own costs (binding, lamination...)
 };
+
+export type ItemExtra = { id: string; label: string; amount: string; per: "total" | "piece" };
 
 export type Orient = "auto" | "straight" | "turned";
 export const orientOf = (it: GangItem): Orient => it.orient ?? (it.rotate ? "auto" : "straight");
@@ -45,6 +48,7 @@ export type GangState = {
   mode?: PrintMode;    // single / back-to-back / work-and-turn (old saves: single)
   front?: string;      // front colours
   back?: string;       // back colours
+  markup?: string;     // profit % on cost
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -112,8 +116,13 @@ export type GangResult = {
   alt: { mode: PrintMode; plates: number; total: number } | null;
   fullSheets: number;
   cost: {
-    paper: number; plate: number; printing: number; others: number; total: number;
-    shares: { itemId: string; name: string; pct: number; amount: number; perPiece: number }[];
+    paper: number; plate: number; printing: number; others: number; shared: number; own: number; total: number;
+    markup: number; sell: number;
+    shares: {
+      itemId: string; name: string; pct: number; pieces: number;
+      shared: number; own: number; ownLines: { label: string; amount: number; note: string }[];
+      amount: number; perPiece: number; sell: number; sellPerPiece: number;
+    }[];
   };
 };
 
@@ -342,22 +351,42 @@ export function computeGang(s: GangState): GangResult {
   const plate = plates * num(s.plateRate);
   const printing = num(s.printRate) * printCount;
   const others = s.lines.reduce((a, l) => a + num(l.amount), 0);
-  const total = Math.round((paper + plate + printing + others) * 100) / 100;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const shared = r2(paper + plate + printing + others);
+  // each product's own costs (per piece × pieces ordered, or a fixed amount)
+  const ownOf = (r: ItemRow) => {
+    const pieces = r.need > 0 ? r.need : r.get;
+    const lines = (r.item.extras ?? []).filter((e) => num(e.amount) > 0).map((e) => {
+      const a = num(e.amount);
+      return e.per === "piece"
+        ? { label: e.label || "খরচ", amount: r2(a * pieces), note: `${a} × ${pieces} পিস` }
+        : { label: e.label || "খরচ", amount: r2(a), note: "মোট" };
+    });
+    return { pieces, lines, sum: r2(lines.reduce((x, l) => x + l.amount, 0)) };
+  };
+  const own = r2(rows.reduce((a, r) => a + ownOf(r).sum, 0));
+  const total = r2(shared + own);
+  const markup = Math.max(0, num(s.markup));
+  const withM = (n: number) => r2(n * (1 + markup / 100));
   let alt: GangResult["alt"] = null;
   if (twoSided && colorsGiven) {
     const om: PrintMode = mode === "wt" ? "b2b" : "wt";
     const o = sdFor(om);
-    alt = { mode: om, plates: o.plates, total: Math.round((paper + o.plates * num(s.plateRate) + o.impressions * num(s.printRate) + others) * 100) / 100 };
+    alt = { mode: om, plates: o.plates, total: r2(paper + o.plates * num(s.plateRate) + o.impressions * num(s.printRate) + others + own) };
   }
   const sides = sd ? { plates, impressions: printCount, perPlate: sd.perPlate, passes: sd.passes, autoPlates, autoPrint, evened } : null;
   const totalArea = rows.reduce((a, r) => a + r.ups * r.w * r.h, 0);
-  const shares = rows.filter((r) => r.ups > 0).map((r) => {
+  const shares = rows.filter((r) => r.ups > 0 || (r.item.extras ?? []).some((e) => num(e.amount) > 0)).map((r) => {
     const pct = totalArea > 0 ? (r.ups * r.w * r.h) / totalArea * 100 : 0;
-    const amount = Math.round((total * pct) / 100 * 100) / 100;
-    return { itemId: r.item.id, name: r.item.name || "—", pct, amount, perPiece: r.get > 0 ? Math.round((amount / r.get) * 1000) / 1000 : 0 };
+    const sh = r2((shared * pct) / 100);
+    const o = ownOf(r);
+    const amount = r2(sh + o.sum);
+    const per = (n: number) => (o.pieces > 0 ? Math.round((n / o.pieces) * 1000) / 1000 : 0);
+    const sell = withM(amount);
+    return { itemId: r.item.id, name: r.item.name || "—", pct, pieces: o.pieces, shared: sh, own: o.sum, ownLines: o.lines, amount, perPiece: per(amount), sell, sellPerPiece: per(sell) };
   });
 
-  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, total, shares } };
+  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, shared, own, total, markup, sell: withM(total), shares } };
 }
 
 export const GANG_COLORS = [

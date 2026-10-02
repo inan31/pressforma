@@ -8,7 +8,7 @@ import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import {
-  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, itemSize, orientOf, type GangState, type GangItem, type Orient,
+  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, itemSize, orientOf, type GangState, type GangItem, type Orient, type ItemExtra,
 } from "@/lib/gang/compute";
 import { buildGangPDF } from "@/lib/gang/pdf";
 import { listGang, saveGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
@@ -177,8 +177,8 @@ export default function Gang() {
               {s.items.map((it, i) => {
                 const row = r.rows[i];
                 const notPlaced = row && layout && row.placed < row.ups;
-                return (
-                  <tr key={it.id} className="border-b border-border/60 align-middle">
+                return [
+                  <tr key={it.id} className="align-middle">
                     <td><span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} /></td>
                     <td className="py-2 pr-2"><Input value={it.name} placeholder="যেমন লেটারহেড" onChange={(e) => setItem(it.id, { name: e.target.value })} className="h-9 w-40" /></td>
                     <td className="pr-2">
@@ -218,8 +218,32 @@ export default function Gang() {
                         <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setS((p) => ({ ...p, items: p.items.filter((x) => x.id !== it.id) }))}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </td>
+                  </tr>,
+                  <tr key={it.id + "-x"} className="border-b border-border/60">
+                    <td />
+                    <td colSpan={8} className="pb-2">
+                      <div className="flex flex-col gap-1.5">
+                        {(it.extras ?? []).map((e) => {
+                          const upd = (patch: Partial<ItemExtra>) => setItem(it.id, { extras: (it.extras ?? []).map((x) => (x.id === e.id ? { ...x, ...patch } : x)) });
+                          return (
+                            <div key={e.id} className="flex flex-wrap items-center gap-2">
+                              <Input value={e.label} placeholder="যেমন বাইন্ডিং, ল্যামিনেশন" onChange={(ev) => upd({ label: ev.target.value })} className="h-8 w-48 text-sm" />
+                              <Input inputMode="decimal" value={e.amount} placeholder="টাকা" onChange={(ev) => upd({ amount: ev.target.value })} className="h-8 w-24 text-sm" />
+                              <div className="inline-flex rounded-md border border-border overflow-hidden text-[11px]">
+                                {([["piece", "প্রতি পিস"], ["total", "মোট"]] as const).map(([p, label]) => (
+                                  <button key={p} type="button" onClick={() => upd({ per: p })} className={`px-2 py-1 ${e.per === p ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>{label}</button>
+                                ))}
+                              </div>
+                              {e.per === "piece" && num(e.amount) > 0 && <span className="text-xs text-muted-foreground">= {money(num(e.amount) * (num(it.need) || row?.get || 0))}</span>}
+                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setItem(it.id, { extras: (it.extras ?? []).filter((x) => x.id !== e.id) })}><Trash2 className="h-3.5 w-3.5" /></Button>
+                            </div>
+                          );
+                        })}
+                        <button type="button" className="self-start text-xs text-primary font-medium hover:underline" onClick={() => setItem(it.id, { extras: [...(it.extras ?? []), { id: newId(), label: "", amount: "", per: "piece" }] })}>+ এই কাজের খরচ (বাইন্ডিং, ল্যামিনেশন...)</button>
+                      </div>
+                    </td>
                   </tr>
-                );
+                ];
               })}
             </tbody>
           </table>
@@ -327,47 +351,94 @@ export default function Gang() {
       </section>
 
       {/* Cost */}
-      <section className="rounded-xl border-2 border-border bg-card p-4">
-        <h2 className="font-semibold mb-3">খরচ</h2>
-        <div className="flex flex-wrap gap-3">
-          <Field label="এক ফুল শিটে কয় টুকরা" value={s.parts} onChange={(v) => set({ parts: v })} placeholder="1" w="w-28" />
-          <Field label="ফুল শিটের দাম" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} w="w-24" />
-          <Field label="বাড়তি শিট" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
-          <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides ? `অটো ${r.sides.plates}` : "4"} />
-          <Field label="প্লেট রেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} />
-          <Field label="ছাপার রেট" value={s.printRate} onChange={(v) => set({ printRate: v })} />
-          <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={r.sides?.autoPrint ? `অটো ${r.sides.impressions}` : s.plates || "প্লেট"} />
-        </div>
-        <div className="mt-3 space-y-2">
-          {s.lines.map((l) => (
-            <div key={l.id} className="flex gap-2">
-              <Input placeholder="যেমন কাটিং, নম্বরিং" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-56" />
-              <Input inputMode="decimal" placeholder="টাকা" value={l.amount} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, amount: e.target.value } : x)) })} className="h-9 w-28" />
-              <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" onClick={() => set({ lines: s.lines.filter((x) => x.id !== l.id) })}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          ))}
-          <Button variant="outline" size="sm" onClick={() => set({ lines: [...s.lines, { id: newId(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> অন্যান্য খরচ</Button>
-        </div>
-
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="text-sm space-y-1">
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border-2 border-border bg-card p-4">
+          <h2 className="font-semibold mb-1">১. শিটের খরচ (সবার মিলিত)</h2>
+          <p className="text-xs text-muted-foreground mb-3">কাগজ, প্লেট, ছাপা — সব কাজ জায়গা অনুযায়ী ভাগ করে নেবে।</p>
+          <div className="flex flex-wrap gap-3">
+            <Field label="এক ফুল শিটে কয় টুকরা" value={s.parts} onChange={(v) => set({ parts: v })} placeholder="1" w="w-28" />
+            <Field label="ফুল শিটের দাম" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} w="w-24" />
+            <Field label="বাড়তি শিট" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
+            <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides ? `অটো ${r.sides.plates}` : "4"} />
+            <Field label="প্লেট রেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} />
+            <Field label="ছাপার রেট" value={s.printRate} onChange={(v) => set({ printRate: v })} />
+            <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={r.sides?.autoPrint ? `অটো ${r.sides.impressions}` : s.plates || "প্লেট"} />
+          </div>
+          <div className="mt-3 space-y-2">
+            {s.lines.map((l) => (
+              <div key={l.id} className="flex gap-2">
+                <Input placeholder="যেমন কাটিং (সবার)" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-56" />
+                <Input inputMode="decimal" placeholder="টাকা" value={l.amount} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, amount: e.target.value } : x)) })} className="h-9 w-28" />
+                <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" onClick={() => set({ lines: s.lines.filter((x) => x.id !== l.id) })}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" onClick={() => set({ lines: [...s.lines, { id: newId(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> সবার জন্য একসাথের খরচ</Button>
+          </div>
+          <div className="mt-4 text-sm space-y-1">
             <div className="flex justify-between"><span>কাগজ ({r.fullSheets} শিট × {s.paperPrice || 0})</span><b>{money(r.cost.paper)}</b></div>
             <div className="flex justify-between"><span>প্লেট ({r.sides ? r.sides.plates : s.plates || 0} × {s.plateRate || 0})</span><b>{money(r.cost.plate)}</b></div>
             <div className="flex justify-between"><span>ছাপা ({s.printRate || 0} × {r.sides ? r.sides.impressions : s.printCount || s.plates || 0})</span><b>{money(r.cost.printing)}</b></div>
-            {r.cost.others > 0 && <div className="flex justify-between"><span>অন্যান্য</span><b>{money(r.cost.others)}</b></div>}
-            <div className="flex justify-between rounded-lg bg-primary text-primary-foreground px-3 py-2 mt-2 text-base"><span>মোট</span><b>{money(r.cost.total)}</b></div>
-          </div>
-          <div className="text-sm">
-            <div className="font-semibold mb-1">প্রতিটি কাজের ভাগ (জায়গা অনুযায়ী)</div>
-            {r.cost.shares.map((sh) => (
-              <div key={sh.itemId} className="flex justify-between border-b border-border/60 py-1">
-                <span>{sh.name} <span className="text-muted-foreground">({sh.pct.toFixed(0)}%)</span></span>
-                <span><b>{money(sh.amount)}</b> <span className="text-muted-foreground">· {money(sh.perPiece)}/পিস</span></span>
-              </div>
-            ))}
+            {r.cost.others > 0 && <div className="flex justify-between"><span>একসাথের খরচ</span><b>{money(r.cost.others)}</b></div>}
+            <div className="flex justify-between border-t border-border pt-1 font-semibold"><span>শিটের মোট</span><span>{money(r.cost.shared)}</span></div>
           </div>
         </div>
+
+        <div className="rounded-xl border-2 border-border bg-card p-4">
+          <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
+            <div>
+              <h2 className="font-semibold">২. প্রতিটা প্রোডাক্টের দাম</h2>
+              <p className="text-xs text-muted-foreground">নিজের খরচ (বাইন্ডিং ইত্যাদি) কাজের তালিকায় প্রতিটা কাজের নিচে লিখুন।</p>
+            </div>
+            <Field label="লাভ %" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} placeholder="0" />
+          </div>
+          {r.cost.shares.length === 0 ? (
+            <p className="text-sm text-muted-foreground">কাজ যোগ করলে এখানে দাম আসবে।</p>
+          ) : (
+            <div className="space-y-3">
+              {r.cost.shares.map((sh) => {
+                const idx = s.items.findIndex((x) => x.id === sh.itemId);
+                return (
+                  <div key={sh.itemId} className="rounded-lg border border-border p-3 text-sm">
+                    <div className="flex items-center gap-2 font-semibold mb-1">
+                      <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[Math.max(0, idx) % GANG_COLORS.length] }} />
+                      {sh.name} <span className="text-xs font-normal text-muted-foreground">· {sh.pieces} পিস</span>
+                    </div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">শিটের খরচের ভাগ ({sh.pct.toFixed(0)}%)</span><span>{money(sh.shared)}</span></div>
+                    {sh.ownLines.map((l, k) => (
+                      <div key={k} className="flex justify-between"><span className="text-muted-foreground">{l.label} ({l.note})</span><span>{money(l.amount)}</span></div>
+                    ))}
+                    <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>খরচ</span><span>{money(sh.amount)} · <span className="text-primary">{money(sh.perPiece)}/পিস</span></span></div>
+                    {r.cost.markup > 0 && <div className="flex justify-between font-semibold"><span>বিক্রি ({r.cost.markup}% লাভ)</span><span>{money(sh.sell)} · <span className="text-primary">{money(sh.sellPerPiece)}/পিস</span></span></div>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
+
+      {r.cost.shares.length > 0 && (
+        <section className="rounded-xl border-2 border-border bg-card p-4 overflow-x-auto">
+          <h2 className="font-semibold mb-2">সারাংশ</h2>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs text-muted-foreground border-b border-border">
+              <th className="py-1">প্রোডাক্ট</th><th>পিস</th><th>খরচ</th><th>প্রতি পিস</th>{r.cost.markup > 0 && <><th>বিক্রি</th><th>বিক্রি/পিস</th></>}
+            </tr></thead>
+            <tbody>
+              {r.cost.shares.map((sh) => (
+                <tr key={sh.itemId} className="border-b border-border/60">
+                  <td className="py-1">{sh.name}</td><td>{sh.pieces}</td><td>{money(sh.amount)}</td><td>{money(sh.perPiece)}</td>
+                  {r.cost.markup > 0 && <><td>{money(sh.sell)}</td><td>{money(sh.sellPerPiece)}</td></>}
+                </tr>
+              ))}
+              <tr className="font-bold bg-primary text-primary-foreground">
+                <td className="py-1.5 px-1">মোট</td><td></td><td>{money(r.cost.total)}</td><td></td>
+                {r.cost.markup > 0 && <><td>{money(r.cost.sell)}</td><td></td></>}
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      )}
 
       {/* Actions */}
       <section className="flex flex-wrap gap-2">
