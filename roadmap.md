@@ -26,4 +26,4 @@
 ## Cleanup (shop-friendly)
 - [x] Gang manual: 4 numbered steps, machine buttons, item cards, editable price list at end
 - [x] Job page: same 4-step cleanup + editable price list at end (shared StepUI)
-- [ ] Magazine: same cleanup + forma options (all 4 / all 8 / mixed) and odd/non-4 page warning with nearest suggestion
+- [x] Magazine: same cleanup + forma options (all 4 / all 8 / mixed) and odd/non-4 page warning with nearest suggestion

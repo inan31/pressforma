@@ -8,6 +8,7 @@ import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import ProductionSummary from "@/components/press/ProductionSummary";
+import { Step, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
@@ -276,7 +277,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
               className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="inline h-3 w-3" /> নিজের মাপের মেশিন</button>
             <p className="text-[11px] text-muted-foreground">টিক দেওয়া সব মেশিনে হিসাব করে সফটওয়্যার সস্তাটা বাছবে। দোকানে যে মেশিন নেই, তার টিক তুলে দিন।</p>
           </div>
-        </div>
+        </details>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
       </section>
 
