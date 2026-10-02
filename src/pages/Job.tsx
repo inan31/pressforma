@@ -419,6 +419,7 @@ export default function Job() {
           <FileText className="h-3.5 w-3.5" />
           {bn ? "সেভ করা কোটেশনগুলো দেখুন" : "See saved quotations"}
         </Link>
+        </div>
 
       </section>
       </>
