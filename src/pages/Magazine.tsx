@@ -223,6 +223,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const quick: { t: string; p?: MagPlan; o?: MOpt }[] = [
     { t: "সব ৪ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 4)) },
     { t: "সব ৮ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 8 || (l.size === 4 && l.count === 1)) && p.lines.some((l) => l.size === 8)) },
+    { t: "সব ১৬ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 16 || l.size === 8 || l.size === 4) && p.lines.some((l) => l.size === 16)) },
     { t: "মিশ্র (সবচেয়ে কম দাম)", ...findP(() => true) },
   ];
   const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
@@ -340,7 +341,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           )}
           <section className="rounded-xl border-2 border-border p-4 space-y-3">
             <Step n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে" />
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quick.map((q) => {
                 const on = q.p && q.p.key === plan.key && (!q.o || q.o.id === calc.pickId);
                 return (
