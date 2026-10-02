@@ -125,6 +125,10 @@ export type SegmentResult = {
   compare: { b2b: MethodComparison; wt: MethodComparison } | null;
   effPlateCount: number;
   effImpressions: number;
+  /** 1000-blocks billed per plate (after any override). */
+  effBlocks: number;
+  /** 1000-blocks per plate from press sheets (min 1). */
+  autoBlocks: number;
   effectiveUpsPerPiece: number;
   wtImpossible: boolean;
 };
