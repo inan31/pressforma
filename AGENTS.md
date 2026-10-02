@@ -1,4 +1,5 @@
 - Gang layout lives in its own /gang page (src/pages/Gang.tsx, src/lib/gang/*), separate from the Job calculator, with its own guillotine packer — so changes never break Job.
+- Gang auto orders use total pieces as their quantity; normalize legacy book × page entries on load, since book forma planning belongs to Magazine.
 - Magazine forma (src/lib/magazine/forma.ts): pages joined edge to edge in fixed grids (4=2×1, 8=2×2, 16=4×2, 32=8×2 per side), front+back; user picks forma size — matches the shop's real imposition; Job engine not reused.
 - Job work-and-turn uses equal A/B cells on one plate; an odd layout cell stays blank and is excluded from product yield, while both sides still require two press passes.
 - Magazine machines live in src/lib/magazine/machines.ts (localStorage, 3 built-ins never deleted); empty machine box = auto-compare all enabled machines — shop picks machine by quantity.

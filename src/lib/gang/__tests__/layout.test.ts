@@ -1,7 +1,7 @@
 // Run with bun run src/lib/gang/__tests__/layout.test.ts
 import { computeGang, emptyGang, itemSize, pack, type GangItem } from "../compute";
 import { twoSidedLayouts } from "../pairgrid";
-import { autoPlans, emptyAuto } from "../autoplan";
+import { autoPlans, emptyAuto, normalizeAutoState, orderNeed, parseOrderText } from "../autoplan";
 
 const assert = {
   equal(actual: unknown, expected: unknown, message = "values differ") { if (actual !== expected) throw new Error(`${message}: ${actual} !== ${expected}`); },
@@ -39,4 +39,16 @@ const auto = emptyAuto();
 Object.assign(auto, { sheetW: "12", sheetH: "18", gripper: "0", items: [{ id: "a", name: "test", size: "", w: "5.5", h: "8.5", books: "", pages: "", qty: "4000", colors: "1", back: "", sides: "1" }] });
 const machines = [{ id: "gto", name: "GTO", w: 13, h: 19, enabled: true, plateRate: "150", printRate: "200", minImp: "1000" }];
 assert.equal(autoPlans(auto, machines)[0]?.groups[0]?.layout.placed.length, 4, "auto planner uses the full four-up grid");
+const legacy = { ...auto, items: [{ ...auto.items[0], books: "10", pages: "1000", qty: "25" }] };
+const converted = normalizeAutoState(legacy);
+assert.equal(converted.items[0].qty, "10000", "legacy save uses book × pages, not stale qty");
+assert.equal(orderNeed(converted.items[0]), 10000);
+assert.equal(autoPlans(converted, machines)[0]?.groups[0]?.jobs[0]?.need, 10000);
+assert.equal(normalizeAutoState(converted).items[0].qty, "10000", "conversion is repeatable");
+const incomplete = normalizeAutoState({ ...auto, items: [{ ...auto.items[0], books: "10", pages: "", qty: "25" }] });
+assert.equal(incomplete.items[0].qty, "", "incomplete old book count must not turn into stale copies");
+assert.equal(orderNeed({ ...converted.items[0], qty: "500" }), 500, "editing total pieces controls the order");
+assert.equal(parseOrderText("1. Memo\nSize: A4\nQuantity: 10 Books\nPages: 1,000 Pages / Book")[0]?.qty, "10000");
+assert.equal(parseOrderText("1. Memo\nSize: A4\nQuantity: 2000")[0]?.qty, "2000");
+assert.equal(parseOrderText("1. Memo\nSize: A4\nQuantity: 10 Books")[0]?.qty, "");
 console.log("Gang orientation and paired-layout cases passed");
