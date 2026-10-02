@@ -12,7 +12,8 @@ import {
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
 import type { PrintMode } from "@/lib/press/sides";
-import { buildAutoGangPDF } from "@/lib/gang/pdf";
+import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
+import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
 import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
 
@@ -42,9 +43,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   }, [initial]);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
-  useEffect(() => { setPick(0); setManual(null); }, [s, fixed, machines]);
+  // own-cost edits must not reset the chosen layout
+  const layoutKey = JSON.stringify({ ...s, items: s.items.map(({ extras, ...rest }) => rest) });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setPick(0); setManual(null); }, [layoutKey, fixed, machines]);
 
-  const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [s, machines, fixed]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [layoutKey, machines, fixed]);
   const autoPlan = plans[pick];
   const manualPlan = useMemo(() => (manual ? buildManualPlan(s, machines, manual) : null), [manual, s, machines]);
   const plan = manual ? manualPlan : autoPlan;
@@ -104,7 +109,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const doSave = async (status: "draft" | "final") => {
     if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
     try {
-      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total, status });
+      const own = s.items.reduce((a, it) => a + extrasTotal(it.extras, orderNeed(it)), 0);
+      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + own, status });
       setSaveId(id);
       toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
       onSaved?.();
@@ -322,7 +328,52 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           </div>
         ))}
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
-        {plan && <div className="text-xl font-bold">সব মিলিয়ে মোট: {tk(plan.total)}</div>}
+        {(() => {
+          const prod = s.items.map((it, i) => ({ it, i })).map(({ it, i }) => {
+            const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
+            const share = g ? groupShares(g).get(it.id)?.amount ?? 0 : 0;
+            const pieces = orderNeed(it);
+            const own = extrasTotal(it.extras, pieces);
+            return { it, i, pieces, share, own, total: share + own };
+          });
+          const ownSum = prod.reduce((a, p) => a + p.own, 0);
+          if (!prod.length) return null;
+          return (
+            <>
+              <div className="rounded-xl border-2 border-primary/40 bg-card p-3 space-y-3">
+                <div>
+                  <h3 className="font-semibold">প্রতিটা প্রোডাক্টের আলাদা খরচ ও দাম</h3>
+                  <p className="text-xs text-muted-foreground">প্রতিটা প্রোডাক্টের ঘরে "খরচ যোগ" চেপে তার নিজের খরচ (বাইন্ডিং, ল্যামিনেশন, ডাই...) লিখুন।</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {prod.map((p) => (
+                    <div key={p.it.id} className="rounded-lg border-2 border-border p-3 text-sm">
+                      <div className="flex items-center gap-2 font-semibold mb-2">
+                        <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[p.i % GANG_COLORS.length] }} />
+                        {p.it.name || `কাজ ${p.i + 1}`} <span className="text-xs font-normal text-muted-foreground">· {p.pieces.toLocaleString("en-US")} পিস</span>
+                      </div>
+                      <div className="mb-2 rounded-md bg-muted/50 p-2"><ExtrasEditor extras={p.it.extras ?? []} pieces={p.pieces} onChange={(x) => upd(p.it.id, { extras: x })} /></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">ছাপার খরচের ভাগ</span><span>{tk(p.share)}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">নিজের খরচ</span><span>{tk(p.own)}</span></div>
+                      <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>মোট</span><span>{tk(p.total)} · <span className="text-primary">৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}/পিস</span></span></div>
+                    </div>
+                  ))}
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-xs text-muted-foreground border-b border-border"><th className="py-1">প্রোডাক্ট</th><th>পিস</th><th>ছাপার ভাগ</th><th>নিজের খরচ</th><th>মোট</th><th>প্রতি পিস</th></tr></thead>
+                    <tbody>
+                      {prod.map((p) => (
+                        <tr key={p.it.id} className="border-b border-border/60"><td className="py-1">{p.it.name || `কাজ ${p.i + 1}`}</td><td>{p.pieces}</td><td>{tk(p.share)}</td><td>{tk(p.own)}</td><td>{tk(p.total)}</td><td>৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {plan && <div className="text-xl font-bold">সব মিলিয়ে মোট: {tk(plan.total + ownSum)}{ownSum > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">(ছাপা {tk(plan.total)} + প্রোডাক্টের নিজের খরচ {tk(ownSum)})</span>}</div>}
+            </>
+          );
+        })()}
 
         {/* actions */}
         <div className="flex flex-wrap gap-2 border-t border-border pt-3">

@@ -12,6 +12,7 @@ export type OrderItem = {
   id: string; name: string; size: string; w: string; h: string;
   books?: string; pages?: string; qty: string; // legacy saves may contain books/pages
   colors: string; back?: string; sides: "1" | "2"; // colors = front colours
+  extras?: { id: string; label: string; amount: string; per: "total" | "piece" }[]; // this product's own costs
 };
 
 export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string };
