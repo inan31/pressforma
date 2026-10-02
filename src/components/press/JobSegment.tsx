@@ -54,13 +54,13 @@ export default function JobSegment(p: Props) {
 function PrintSegment({ s, r, bn, upd }: Props) {
   const w = num(s.prodW);
   const h = num(s.prodH);
-  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effectiveUpsPerPiece, wtImpossible } = r;
+  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible } = r;
   const mode: PrintMode = s.printMode ?? "single";
   const autoPlate = s.plateCount.trim() === "" && !!sides;
-  const autoImp = s.impressions.trim() === "" && !!sides;
+  const autoImp = (s.printK ?? "").trim() === "";
   const cmpPressCost = (x: { plates: number; impressions: number }) => x.plates * num(s.plateRate) + x.impressions * num(s.printRate);
   const cmpTotal = (x: { plates: number; impressions: number; paperCost: number }) => x.paperCost + cmpPressCost(x);
-  const setPrintMode = (next: PrintMode) => upd({ printMode: next, plateCount: "", impressions: "" });
+  const setPrintMode = (next: PrintMode) => upd({ printMode: next, plateCount: "", printK: "" });
 
   const bestFull = ranked.length ? ranked[0].full : 0;
   const bestPaper = ranked.length ? ranked[0].paper : 0;
@@ -305,18 +305,23 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
           <div>
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">
-              {bn ? `ছাপার রেট × গুণ (${autoImp ? "অটো" : "নিজে ঠিক করা"})` : `Print rate × multiplier (${autoImp ? "auto" : "manual"})`}
+              {bn ? `ছাপার রেট (প্রতি রং, প্রতি ১০০০) × প্লেট × হাজার (${autoImp ? "অটো" : "নিজে ঠিক করা"})` : `Print rate (per colour per 1000) × plates × thousands (${autoImp ? "auto" : "manual"})`}
             </span>
             <div className="flex items-center gap-1.5">
               <NumInput value={s.printRate} onChange={(v) => upd({ printRate: v })} />
-              <span className="text-muted-foreground">×</span>
-              <NumInput value={s.impressions} placeholder={autoImp ? String(effImpressions) : undefined} onChange={(v) => upd({ impressions: v })} />
+              <span className="text-muted-foreground">× {effPlateCount} ×</span>
+              <NumInput value={s.printK ?? ""} placeholder={String(autoBlocks)} onChange={(v) => upd({ printK: v })} />
               <span className="text-muted-foreground">=</span>
               <span className="min-w-[74px] text-right text-sm font-bold tabular-nums">
                 {taka(num(s.printRate) * effImpressions)}
               </span>
             </div>
-            {!autoImp && sides && <button type="button" onClick={() => upd({ impressions: "" })} className="mt-1 text-[10px] font-semibold text-primary hover:underline">{bn ? `অটো হিসাবে ফিরুন (${sides.impressions})` : `Use auto multiplier (${sides.impressions})`}</button>}
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              {bn
+                ? `${effPlateCount} প্লেট × ${effBlocks} হাজার × ৳${num(s.printRate)} — ১০০০-এর কম ছাপলেও পুরো ১০০০ ধরা হয়।`
+                : `${effPlateCount} plates × ${effBlocks} thousand × ৳${num(s.printRate)} — under 1000 still counts as 1000.`}
+            </p>
+            {!autoImp && <button type="button" onClick={() => upd({ printK: "" })} className="mt-1 text-[10px] font-semibold text-primary hover:underline">{bn ? `অটো হিসাবে ফিরুন (${autoBlocks} হাজার)` : `Use auto (${autoBlocks} thousand)`}</button>}
           </div>
         </section>
 
