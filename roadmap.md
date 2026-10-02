@@ -11,7 +11,7 @@
 - [x] Verify example calculations and browser output- [x] Work & turn: never pick a piece that can't hold A + B (was showing 0 pcs)
 - [x] Colors asked right under print sides; plate count shown on each method button
 - [x] Magazine phase 1: auto machine comparison (GTO/Demai/Double Demai), per-machine rates
-- [x] Magazine phase 2: mixed machines in one book (e.g. 32 on big, 4 on GTO) — waits for user check of phase 1
+- [x] Magazine phase 2: mixed machines in one book (e.g. 16-page formas on a big press, 4-page remainder on GTO)
 - [x] Magazine phase 3: copy hints, machine in PDF per forma, legacy saves
 - [x] Gang auto: order list, paste text, auto groups + cheapest machine per group, alternatives
 - [x] Gang auto: PDF preview/download + draft/final cloud save; manual edit (move jobs, ups +/-)
@@ -27,3 +27,4 @@
 - [x] Gang manual: 4 numbered steps, machine buttons, item cards, editable price list at end
 - [x] Job page: same 4-step cleanup + editable price list at end (shared StepUI)
 - [x] Magazine: same cleanup + forma options (all 4 / all 8 / mixed) and odd/non-4 page warning with nearest suggestion
+- [x] Magazine: remove invalid 32-page forma; show real 4/8/16 page pairs, head direction and 16-page back-to-back / 8+8 jury choice on screen and PDF
