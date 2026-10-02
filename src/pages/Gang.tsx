@@ -325,12 +325,11 @@ export default function Gang() {
             )}
           </>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 4 */}
       {!blocked && r.runs > 0 && (
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-        <Step n={4} title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম" />
+      <StepBox n={4} tone="price" title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম">
         <ProductionSummary
           instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
           stats={[
@@ -387,7 +386,7 @@ export default function Gang() {
             {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
           </div>
         </div>
-      </section>
+      </StepBox>
       )}
 
       {/* Actions */}
