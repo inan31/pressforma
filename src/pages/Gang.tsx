@@ -8,7 +8,7 @@ import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import {
-  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, itemSize, orientOf, type GangState, type GangItem, type Orient, type ItemExtra,
+  computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, itemSize, orientOf, type GangState, type GangItem, type Orient,
 } from "@/lib/gang/compute";
 import { buildGangPDF } from "@/lib/gang/pdf";
 import { listGang, saveGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
@@ -177,8 +177,8 @@ export default function Gang() {
               {s.items.map((it, i) => {
                 const row = r.rows[i];
                 const notPlaced = row && layout && row.placed < row.ups;
-                return [
-                  <tr key={it.id} className="align-middle">
+                return (
+                  <tr key={it.id} className="border-b border-border/60 align-middle">
                     <td><span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} /></td>
                     <td className="py-2 pr-2"><Input value={it.name} placeholder="যেমন লেটারহেড" onChange={(e) => setItem(it.id, { name: e.target.value })} className="h-9 w-40" /></td>
                     <td className="pr-2">
@@ -218,32 +218,8 @@ export default function Gang() {
                         <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setS((p) => ({ ...p, items: p.items.filter((x) => x.id !== it.id) }))}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </td>
-                  </tr>,
-                  <tr key={it.id + "-x"} className="border-b border-border/60">
-                    <td />
-                    <td colSpan={8} className="pb-2">
-                      <div className="flex flex-col gap-1.5">
-                        {(it.extras ?? []).map((e) => {
-                          const upd = (patch: Partial<ItemExtra>) => setItem(it.id, { extras: (it.extras ?? []).map((x) => (x.id === e.id ? { ...x, ...patch } : x)) });
-                          return (
-                            <div key={e.id} className="flex flex-wrap items-center gap-2">
-                              <Input value={e.label} placeholder="যেমন বাইন্ডিং, ল্যামিনেশন" onChange={(ev) => upd({ label: ev.target.value })} className="h-8 w-48 text-sm" />
-                              <Input inputMode="decimal" value={e.amount} placeholder="টাকা" onChange={(ev) => upd({ amount: ev.target.value })} className="h-8 w-24 text-sm" />
-                              <div className="inline-flex rounded-md border border-border overflow-hidden text-[11px]">
-                                {([["piece", "প্রতি পিস"], ["total", "মোট"]] as const).map(([p, label]) => (
-                                  <button key={p} type="button" onClick={() => upd({ per: p })} className={`px-2 py-1 ${e.per === p ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>{label}</button>
-                                ))}
-                              </div>
-                              {e.per === "piece" && num(e.amount) > 0 && <span className="text-xs text-muted-foreground">= {money(num(e.amount) * (num(it.need) || row?.get || 0))}</span>}
-                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setItem(it.id, { extras: (it.extras ?? []).filter((x) => x.id !== e.id) })}><Trash2 className="h-3.5 w-3.5" /></Button>
-                            </div>
-                          );
-                        })}
-                        <button type="button" className="self-start text-xs text-primary font-medium hover:underline" onClick={() => setItem(it.id, { extras: [...(it.extras ?? []), { id: newId(), label: "", amount: "", per: "piece" }] })}>+ এই কাজের খরচ (বাইন্ডিং, ল্যামিনেশন...)</button>
-                      </div>
-                    </td>
                   </tr>
-                ];
+                );
               })}
             </tbody>
           </table>
