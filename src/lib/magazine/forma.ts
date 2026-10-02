@@ -21,6 +21,8 @@ export type MagInput = {
 export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number; ups?: number };
 export type Block = { cols: number; rows: number; cellW: number; cellH: number; w: number; h: number };
 
+import { printBlocks, printCharge } from "@/lib/press/sides";
+
 export const roundPages = (p: number) => (p <= 0 ? 0 : Math.ceil(p / 4) * 4);
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const fit = (w: number, h: number, W: number, H: number) =>
@@ -108,7 +110,7 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
   const perForma = Math.ceil(i.copies / ups);
   const run = Math.max(perForma, i.minImpr || 0);
   const platesPer = i.front + back;
-  const printPer = i.printRate * (i.front + back) * Math.ceil(run / 1000);
+  const printPer = printCharge(i.front + back, printBlocks(perForma, i.minImpr || 1000), i.printRate);
   const pressSheets = perForma * count;
   const fullSheets = Math.ceil(pressSheets / pf.piece.parts);
   const plateCost = platesPer * count * i.plateRate;
