@@ -2,13 +2,14 @@
 import type jsPDF from "jspdf";
 import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
+import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "./imposition";
 
 const INK: [number, number, number] = [24, 24, 34];
 const MUTED: [number, number, number] = [110, 110, 128];
 const BRAND: [number, number, number] = [107, 36, 247];
 
 /** Returns height used. */
-export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: number, y: number, w: number): number {
+export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: number, y: number, w: number, style: FormaStyle = "back-to-back"): number {
   const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, tx, ty, o);
   let cy = y;
   const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${l.machineW}x${l.machineH}` : `${l.machineW}x${l.machineH}`))];
@@ -16,29 +17,74 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   cy += 20;
   T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপ ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
   cy += 18;
+  let pageStart = 1;
   for (const l of plan.lines) {
     const b = l.block;
     const boxW = (w - 30) / 2;
-    const s = Math.min(boxW / b.w, 90 / b.h);
+    const s = Math.min(boxW / b.w, 64 / b.h);
     const bw = b.w * s, bh = b.h * s;
     T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  মেশিন ${l.machineName ?? ""} ${l.machineW}x${l.machineH}  —  ফুল শিট ${l.piece.cutsX}x${l.piece.cutsY} = ${l.piece.parts} ভাগ, মেশিনের টুকরা ${l.piece.pieceW} x ${l.piece.pieceH}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 16;
-    ["সামনে", "পিছনে"].forEach((t, k) => {
-      const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
-      T(t, ox + bw / 2, cy + 8, { size: 8, bold: true, color: MUTED, align: "center" });
-      doc.setDrawColor(...INK);
-      doc.setLineWidth(0.5);
-      for (let r = 0; r < b.rows; r++) for (let c = 0; c < b.cols; c++) {
-        doc.setFillColor(243, 240, 254);
-        doc.rect(ox + c * b.cellW * s, cy + 14 + r * b.cellH * s, b.cellW * s, b.cellH * s, "FD");
-      }
-      doc.setLineWidth(1.4);
-      doc.rect(ox, cy + 14, bw, bh);
-      doc.setLineWidth(0.5);
-    });
-    cy += 14 + bh + 8;
+    for (let formaNo = 0; formaNo < l.count; formaNo++) {
+      const startPage = pageStart + formaNo * l.size;
+      const imposed = formaImposition(l.size, startPage, style);
+      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${l.size === 16 ? ` · ${formaStyleLabel(style)}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
+      cy += 11;
+      (["front", "back"] as const).forEach((side, k) => {
+        const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
+        T(side === "front" ? "সামনে" : "পিছনে", ox + bw / 2, cy + 8, { size: 8, bold: true, color: MUTED, align: "center" });
+        drawSide(doc, imposed[side], ox, cy + 14, b.cellW * s, b.cellH * s, style === "jury-8-8" && l.size === 16);
+        doc.setDrawColor(...INK);
+        doc.setLineWidth(1.2);
+        doc.rect(ox, cy + 14, bw, bh);
+      });
+      cy += 14 + bh + 8;
+    }
+    pageStart += l.size * l.count;
     T(`প্লেট ${l.plates}টা  ·  ${l.count} x ${copies} = ${l.pressSheets.toLocaleString("en-US")} শিট  ·  ছাপ ${l.realImpressions.toLocaleString("en-US")} (সামনে + পিছনে)  ·  ফুল শিট ${l.fullSheets.toLocaleString("en-US")}  ·  ৳${l.total.toLocaleString("en-US")}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 22;
   }
   return cy - y;
+}
+
+function drawSide(doc: jsPDF, side: ImpositionSide, x: number, y: number, cellW: number, cellH: number, jury: boolean) {
+  const cols = side[0]?.length ?? 0;
+  side.forEach((row, r) => row.forEach((cell, c) => {
+    const cx = x + c * cellW;
+    const cy = y + r * cellH;
+    doc.setDrawColor(...INK);
+    doc.setFillColor(243, 240, 254);
+    doc.setLineWidth(0.45);
+    doc.rect(cx, cy, cellW, cellH, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(...INK);
+    doc.text(String(cell.page), cx + cellW / 2, cy + cellH * 0.45, { align: "center" });
+    drawArrow(doc, cx + cellW / 2, cy + cellH * 0.7, Math.min(cellW, cellH) * 0.22, cell.head);
+  }));
+  if (jury && cols > 1) {
+    const splitX = x + Math.floor(cols / 2) * cellW;
+    doc.setDrawColor(...BRAND);
+    doc.setLineWidth(2);
+    doc.setLineDashPattern([3, 2], 0);
+    doc.line(splitX, y, splitX, y + side.length * cellH);
+    doc.setLineDashPattern([], 0);
+  }
+}
+
+function drawArrow(doc: jsPDF, x: number, y: number, len: number, head: "up" | "down" | "left" | "right") {
+  const dx = head === "left" ? -len : head === "right" ? len : 0;
+  const dy = head === "up" ? -len : head === "down" ? len : 0;
+  const ex = x + dx;
+  const ey = y + dy;
+  doc.setDrawColor(...BRAND);
+  doc.setLineWidth(0.8);
+  doc.line(x, y, ex, ey);
+  if (dx === 0) {
+    doc.line(ex, ey, ex - len * 0.22, ey - Math.sign(dy) * len * 0.25);
+    doc.line(ex, ey, ex + len * 0.22, ey - Math.sign(dy) * len * 0.25);
+  } else {
+    doc.line(ex, ey, ex - Math.sign(dx) * len * 0.25, ey - len * 0.22);
+    doc.line(ex, ey, ex - Math.sign(dx) * len * 0.25, ey + len * 0.22);
+  }
 }
