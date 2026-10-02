@@ -51,4 +51,13 @@ assert.equal(orderNeed({ ...converted.items[0], qty: "500" }), 500, "editing tot
 assert.equal(parseOrderText("1. Memo\nSize: A4\nQuantity: 10 Books\nPages: 1,000 Pages / Book")[0]?.qty, "10000");
 assert.equal(parseOrderText("1. Memo\nSize: A4\nQuantity: 2000")[0]?.qty, "2000");
 assert.equal(parseOrderText("1. Memo\nSize: A4\nQuantity: 10 Books")[0]?.qty, "");
+
+const cut = emptyGang();
+Object.assign(cut, { sheetW: "23", sheetH: "36", machineW: "13", machineH: "19", runs: "1000", spare: "50", parts: "99" });
+cut.items = [{ id: "cut", name: "cut", size: "", w: "5.5", h: "8.5", need: "4000", ups: "4", rotate: true }];
+const cutResult = computeGang(cut);
+assert.equal(cutResult.press.parts, 4, "23×36 is cut into four 11.5×18 press sheets");
+assert.equal(cutResult.press.cutsX * cutResult.press.cutsY, 4);
+assert.equal(cutResult.requiredFullSheets, 250);
+assert.equal(cutResult.fullSheets, 300, "spoilage is added after required sheets");
 console.log("Gang orientation and paired-layout cases passed");

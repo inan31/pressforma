@@ -106,7 +106,7 @@ export type GangResult = {
   rows: ItemRow[];
   runs: number;
   area: Rect;          // printable area on the sheet
-  press: { w: number; h: number; parts: number; cut: boolean; fits: boolean };
+  press: { w: number; h: number; parts: number; cutsX: number; cutsY: number; cut: boolean; fits: boolean };
   layouts: Layout[];
   labels: string[];      // name of each layout choice
   layout: Layout | null;
@@ -115,6 +115,7 @@ export type GangResult = {
   sides: { plates: number; impressions: number; perPlate: number; passes: number; autoPlates: boolean; autoPrint: boolean; evened: boolean } | null;
   alt: { mode: PrintMode; plates: number; total: number } | null;
   fullSheets: number;
+  requiredFullSheets: number;
   cost: {
     paper: number; plate: number; printing: number; others: number; shared: number; own: number; total: number;
     markup: number; sell: number;
@@ -197,14 +198,14 @@ export function fitCount(r: { w: number; h: number }, w: number, h: number, gap 
 
 /** Piece of the full sheet that goes into the machine (equal division, fewest parts). */
 export function pressPiece(SW: number, SH: number, MW: number, MH: number) {
-  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cut: false, fits: true };
+  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: true };
   const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
-  let best: { w: number; h: number; parts: number } | null = null;
+  let best: { w: number; h: number; parts: number; cutsX: number; cutsY: number } | null = null;
   for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
     const w = SW / a, h = SH / b;
-    if (ok(w, h) && (!best || a * b < best.parts)) best = { w, h, parts: a * b };
+    if (ok(w, h) && (!best || a * b < best.parts)) best = { w, h, parts: a * b, cutsX: a, cutsY: b };
   }
-  if (!best) return { w: SW, h: SH, parts: 1, cut: false, fits: false };
+  if (!best) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: false };
   return { ...best, cut: best.parts > 1, fits: true };
 }
 
@@ -337,8 +338,9 @@ export function computeGang(s: GangState): GangResult {
   });
 
   // cost
-  const parts = press.cut ? press.parts : Math.max(1, num(s.parts));
-  const fullSheets = runs > 0 ? Math.ceil(runs / parts) + num(s.spare) : 0;
+  const parts = press.parts;
+  const requiredFullSheets = runs > 0 ? Math.ceil(runs / parts) : 0;
+  const fullSheets = requiredFullSheets + num(s.spare);
   const paper = fullSheets * num(s.paperPrice);
   const front = num(s.front), back = num(s.back);
   const colorsGiven = front > 0 || (twoSided && back > 0);
@@ -386,7 +388,7 @@ export function computeGang(s: GangState): GangResult {
     return { itemId: r.item.id, name: r.item.name || "—", pct, pieces: o.pieces, shared: sh, own: o.sum, ownLines: o.lines, amount, perPiece: per(amount), sell, sellPerPiece: per(sell) };
   });
 
-  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, cost: { paper, plate, printing, others, shared, own, total, markup, sell: withM(total), shares } };
+  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, requiredFullSheets, cost: { paper, plate, printing, others, shared, own, total, markup, sell: withM(total), shares } };
 }
 
 export const GANG_COLORS = [
