@@ -12,6 +12,7 @@ import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
 import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { printBlocks, printCharge } from "@/lib/press/sides";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
@@ -396,7 +397,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
-              <p className="text-[11px] text-muted-foreground">সব ফর্মা ১ + ১ রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন।</p>
+              <p className="text-[11px] text-muted-foreground">সব ফর্মা ১ + ১ রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন। ছাপা = প্লেট × হাজার × রেট (১০০০-এর কম হলেও পুরো ১০০০)।</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
@@ -418,7 +419,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                           <td className="p-1 font-semibold">{r.plates}</td>
                           <td className="p-1">{int(r.impr)}</td>
                           <td className="p-1">{taka(r.plateCost)}</td>
-                          <td className="p-1">{taka(r.printCost)}</td>
+                          <td className="p-1">{taka(r.printCost)}<div className="text-[10px] text-muted-foreground whitespace-nowrap">{r.plates} প্লেট × {r.blocks} হাজার</div></td>
                           <td className="p-1">{r.edited && <button onClick={reset} className="rounded border border-border px-1.5 py-0.5 hover:bg-muted whitespace-nowrap">আবার উপরের রং</button>}</td>
                         </tr>
                       );
