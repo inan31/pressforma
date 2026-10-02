@@ -301,8 +301,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
       ) : (
         <>
           {!manual && (
-            <section className="rounded-xl border-2 border-border p-4 space-y-3">
-              <h3 className="font-semibold">কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)</h3>
+            <StepBox n={2.5} title="কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)" hint="একটা চাপুন — নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে">
               {noRate.length > 0 && <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">এই মেশিনগুলোর প্লেট/ছাপার রেট দিন: <b>{noRate.join(", ")}</b> — ধাপ ২-এর "মেশিন আর রেট" খোলা আছে। রেট ছাড়া দাম শুধু কাগজের, তুলনা ঠিক হবে না।</p>}
               <div className="grid gap-3 sm:grid-cols-3">
                 {options.map((o) => {
