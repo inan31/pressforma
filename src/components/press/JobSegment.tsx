@@ -84,7 +84,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
   return (
     <div className="space-y-5">
-      <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
+      <div className="mb-8">
+        <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
+      </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="space-y-10">

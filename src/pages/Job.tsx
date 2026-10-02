@@ -251,7 +251,7 @@ export default function Job() {
       {mode === "segments" ? (
       <>
       {/* Job level fields */}
-      <section className="mb-4 rounded-2xl border-2 border-border bg-card p-4 shadow-[0_1px_3px_hsl(var(--foreground)/0.05)] grid gap-3 sm:grid-cols-3">
+      <section className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-4 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)] grid gap-3 sm:grid-cols-3">
         <label className="block">
           <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
             {bn ? "কাজের নাম" : "Job name"}
