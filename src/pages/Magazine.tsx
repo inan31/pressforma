@@ -12,6 +12,7 @@ import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
 import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { printBlocks, printCharge } from "@/lib/press/sides";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
@@ -108,7 +109,7 @@ function machineHint(s: Inner): string {
   return `এই বইয়ে ${int(w[0].c)} কপিতে ${w[0].n} সস্তা, ${parts.join(", ")} সস্তা।`;
 }
 
-export type FormaRow = { key: string; no: number; size: number; machine?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number };
+export type FormaRow = { key: string; no: number; size: number; machine?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number; printRate: number; blocks: number };
 
 /** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
 function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
@@ -118,7 +119,6 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
   const fc = s.fc ?? {};
   plan.lines.forEach((l) => {
     const perForma = l.count > 0 ? l.pressSheets / l.count : 0;
-    const run = Math.max(perForma, 1000);
     for (let k = 0; k < l.count; k++) {
       no++;
       const key = `${plan.key}-${no}`;
@@ -128,7 +128,8 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
       const plates = front + back;
       rows.push({
         key, no, size: l.size, machine: l.machineName, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
-        plateCost: plates * l.plateRate, printCost: l.printRate * plates * Math.ceil(run / 1000),
+        plateCost: plates * l.plateRate, printCost: printCharge(plates, printBlocks(perForma), l.printRate),
+        printRate: l.printRate, blocks: printBlocks(perForma),
       });
     }
   });
@@ -143,8 +144,11 @@ export function innerFinal(s: Inner, copies: number) {
   const realImpr = rows.reduce((a, r) => a + r.impr, 0);
   const impr = s.imprOv?.trim() ? num(s.imprOv) : realImpr;
   const plateCost = rows.reduce((a, r) => a + r.plateCost, 0);
-  const baseCost = rows.reduce((a, r) => a + r.printCost, 0);
-  const printCost = realImpr > 0 ? (baseCost * impr) / realImpr : 0;
+  // Override changes how many sheets each plate prints; billing stays per plate per 1000 (min 1000).
+  const ratio = realImpr > 0 ? impr / realImpr : 0;
+  const printCost = s.imprOv?.trim()
+    ? rows.reduce((a, r) => a + (r.perForma * ratio > 0 ? printCharge(r.plates, printBlocks(r.perForma * ratio), r.printRate) : 0), 0)
+    : rows.reduce((a, r) => a + r.printCost, 0);
   const extras = (s.extras ?? []).filter((e) => num(e.amount) > 0);
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
@@ -393,7 +397,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
-              <p className="text-[11px] text-muted-foreground">সব ফর্মা ১ + ১ রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন।</p>
+              <p className="text-[11px] text-muted-foreground">সব ফর্মা ১ + ১ রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন। ছাপা = প্লেট × হাজার × রেট (১০০০-এর কম হলেও পুরো ১০০০)।</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
@@ -415,7 +419,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                           <td className="p-1 font-semibold">{r.plates}</td>
                           <td className="p-1">{int(r.impr)}</td>
                           <td className="p-1">{taka(r.plateCost)}</td>
-                          <td className="p-1">{taka(r.printCost)}</td>
+                          <td className="p-1">{taka(r.printCost)}<div className="text-[10px] text-muted-foreground whitespace-nowrap">{r.plates} প্লেট × {r.blocks} হাজার</div></td>
                           <td className="p-1">{r.edited && <button onClick={reset} className="rounded border border-border px-1.5 py-0.5 hover:bg-muted whitespace-nowrap">আবার উপরের রং</button>}</td>
                         </tr>
                       );

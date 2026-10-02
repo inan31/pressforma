@@ -1,3 +1,4 @@
+import { printBlocks, printCharge } from "@/lib/press/sides";
 // Press Brain — scenario generator.
 // Given one job, generates 6-8 alternative ways to print it and costs each.
 // All sizes in mm. Sheet sizes are presets (full 23×36, half 18×11.5, quarter 9×11.5).
@@ -122,7 +123,9 @@ function priceCost(args: {
 
   const paperCost = fullSheetsConsumed * getPaperPrice(rates, paper, 23, 36);
   const plateCost = plates * rates.plate[sheet.plate];
-  const impressionCost = (impressions / 1000) * rates.impression[sheet.press];
+  // Shop rule: per plate per 1000, below 1000 = full 1000.
+  const perPlate = sides === "both" && workAndTurn ? sheetsToRun * 2 : sheetsToRun;
+  const impressionCost = printCharge(Math.max(1, plates), printBlocks(perPlate), rates.impression[sheet.press]);
   // cutting only if we pre-cut
   const cuttingCost = cutFromFull ? Math.ceil(fullSheetsConsumed / 100) * rates.cutting : 0;
 

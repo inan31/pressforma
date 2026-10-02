@@ -61,3 +61,26 @@ assert.equal(cutResult.press.cutsX * cutResult.press.cutsY, 4);
 assert.equal(cutResult.requiredFullSheets, 250);
 assert.equal(cutResult.fullSheets, 300, "spoilage is added after required sheets");
 console.log("Gang orientation and paired-layout cases passed");
+// ── Shop printing rule: per plate per 1000, below 1000 = full 1000 (GTO 1 colour = ৳250) ──
+{
+  const { calcSides, printBlocks, printCharge } = await import("@/lib/press/sides");
+  const cases: [number, number, number][] = [[500, 1, 250], [1000, 1, 250], [2000, 1, 500], [500, 4, 1000], [1000, 4, 1000], [1001, 1, 500]];
+  for (const [sheets, colors, expected] of cases) {
+    const sd = calcSides({ mode: "single", front: colors, back: 0, pressSheets: sheets, upsPerPiece: 1 });
+    assert.equal(sd.impressions * 250, expected, `${sheets} sheets ${colors} colour`);
+    assert.equal(printCharge(colors, printBlocks(sheets), 250), expected, `helper ${sheets}×${colors}`);
+  }
+  // back-to-back 500 sheets 4+4: 8 plates × 1 thousand; work-and-turn: 4 plates × 1 thousand
+  assert.equal(calcSides({ mode: "b2b", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).impressions, 8);
+  assert.equal(calcSides({ mode: "wt", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).impressions, 4);
+
+  // Manual gang: only plate count typed (no colours) must still bill per 1000.
+  const g = emptyGang();
+  Object.assign(g, { sheetW: "13", sheetH: "19", runs: "2000", plates: "1", printRate: "250", printCount: "1" });
+  g.items = [{ id: "p", name: "p", size: "", w: "5", h: "8", need: "", ups: "1", rotate: true }];
+  const gr = computeGang(g);
+  assert.equal(gr.cost.printing, 500, "manual gang 2000 sheets × 1 plate = ৳500 (old printCount ignored)");
+  const g4 = { ...g, runs: "500", plates: "", front: "4" };
+  assert.equal(computeGang(g4).cost.printing, 1000, "manual gang 500 sheets 4 colour = ৳1000");
+}
+console.log("print-rule tests passed");

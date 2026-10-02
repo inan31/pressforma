@@ -21,3 +21,4 @@
 - [x] Gang old manual section: single/B2B/WT buttons, auto plates & print count, paired front/back pictures
 - [x] Gang manual: choose layouts without drag-and-drop (orientation buttons, tap-to-turn, alternatives, reset)
 - [x] Show the same clear sheet, cutting, press-run and cost summary in Job, Magazine, Gang auto and Gang manual
+- [x] Printing charge per colour per 1000 (under 1000 = 1000) in Job, Gang manual/auto, Magazine + PDFs; tests with shop examples

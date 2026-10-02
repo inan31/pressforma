@@ -297,9 +297,9 @@ export default function Gang() {
               <ul className="mt-3 space-y-0.5 text-sm">
                 <li>• পদ্ধতি: <b>{r.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : r.mode === "b2b" ? "ব্যাক টু ব্যাক" : "এক পাশ"}</b></li>
                 <li>• প্লেট: <b>{r.sides.plates}</b> টা{r.sides.autoPlates ? "" : " (নিজে লেখা)"}</li>
-                <li>• প্রতি প্লেট ছাপে: {r.sides.perPlate} বার</li>
+                <li>• প্রতি প্লেট ছাপে: {r.sides.perPlate} বার → <b>{r.sides.blocks} হাজার</b> ধরা হবে{r.sides.autoPrint ? " (১০০০-এর কম হলেও পুরো ১০০০)" : " (নিজে লেখা)"}</li>
                 {r.mode !== "single" && <li>• মেশিনে চলবে: {r.sides.passes} বার (দুই পাশ)</li>}
-                <li>• ছাপার রেট ধরা হবে: {r.sides.impressions} বার{r.sides.autoPrint ? "" : " (নিজে লেখা)"}</li>
+                <li>• ছাপা: {r.sides.plates} প্লেট × {r.sides.blocks} হাজার × ৳{s.printRate || 0} = <b>{money(r.cost.printing)}</b></li>
                 {r.alt && <li className="text-muted-foreground">{r.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {r.alt.plates} প্লেট, {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</li>}
               </ul>
             )}
@@ -336,10 +336,10 @@ export default function Gang() {
           <div className="flex flex-wrap gap-3">
             <Field label="ফুল শিটের দাম" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} w="w-24" />
             <Field label="মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" w="w-40" />
-            <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides ? `অটো ${r.sides.plates}` : "4"} />
-            <Field label="প্লেট রেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} />
-            <Field label="ছাপার রেট" value={s.printRate} onChange={(v) => set({ printRate: v })} />
-            <Field label="ছাপা কয়বার" value={s.printCount} onChange={(v) => set({ printCount: v })} placeholder={r.sides?.autoPrint ? `অটো ${r.sides.impressions}` : s.plates || "প্লেট"} />
+            <Field label="প্লেট সংখ্যা (= রং)" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides?.autoPlates ? `অটো ${r.sides.plates}` : "রং দিন"} />
+            <Field label="প্লেট রেট (প্রতি প্লেট)" value={s.plateRate} onChange={(v) => set({ plateRate: v })} w="w-28" />
+            <Field label="ছাপার রেট (প্রতি রং, প্রতি ১০০০)" value={s.printRate} onChange={(v) => set({ printRate: v })} w="w-40" />
+            <Field label="প্রতি প্লেট কত হাজার" value={s.printK ?? ""} onChange={(v) => set({ printK: v })} placeholder={`অটো ${r.sides?.blocks ?? 1}`} w="w-32" />
           </div>
           {r.press.fits && r.runs > 0 && (
             <ProductionSummary
@@ -352,8 +352,8 @@ export default function Gang() {
                 { label: "প্রয়োজনীয় ফুল শিট", value: r.requiredFullSheets.toLocaleString("en-US") },
                 { label: "অতিরিক্ত ফুল শিট", value: num(s.spare).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
                 { label: "কিনতে হবে মোট", value: `${r.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(r.fullSheets / 500).toFixed(2)} রিম` },
-                { label: "মোট প্লেট", value: r.sides?.plates ?? num(s.plates) },
-                { label: "ছাপার রেটের মোট গুণ", value: r.sides?.impressions ?? num(s.printCount || s.plates) },
+                { label: "মোট প্লেট", value: r.sides?.plates ?? 0 },
+                { label: "প্রতি প্লেট ছাপা", value: `${r.sides?.blocks ?? 0} হাজার`, sub: "১০০০-এর কম হলেও পুরো ১০০০" },
               ]}
               summary={`${r.press.parts} ভাগ · ${r.runs.toLocaleString("en-US")} প্রেস শিট · ${r.requiredFullSheets.toLocaleString("en-US")} দরকার + ${num(s.spare).toLocaleString("en-US")} অতিরিক্ত = ${r.fullSheets.toLocaleString("en-US")} ফুল শিট`}
             />
@@ -370,8 +370,8 @@ export default function Gang() {
           </div>
           <div className="mt-4 text-sm space-y-1">
             <div className="flex justify-between"><span>কাগজ ({r.fullSheets} শিট × {s.paperPrice || 0})</span><b>{money(r.cost.paper)}</b></div>
-            <div className="flex justify-between"><span>প্লেট ({r.sides ? r.sides.plates : s.plates || 0} × {s.plateRate || 0})</span><b>{money(r.cost.plate)}</b></div>
-            <div className="flex justify-between"><span>ছাপা ({s.printRate || 0} × {r.sides ? r.sides.impressions : s.printCount || s.plates || 0})</span><b>{money(r.cost.printing)}</b></div>
+            <div className="flex justify-between"><span>প্লেট ({r.sides?.plates ?? 0} × ৳{s.plateRate || 0})</span><b>{money(r.cost.plate)}</b></div>
+            <div className="flex justify-between"><span>ছাপা ({r.sides?.plates ?? 0} প্লেট × {r.sides?.blocks ?? 0} হাজার × ৳{s.printRate || 0})</span><b>{money(r.cost.printing)}</b></div>
             {r.cost.others > 0 && <div className="flex justify-between"><span>একসাথের খরচ</span><b>{money(r.cost.others)}</b></div>}
             <div className="flex justify-between border-t border-border pt-1 font-semibold"><span>শিটের মোট</span><span>{money(r.cost.shared)}</span></div>
           </div>

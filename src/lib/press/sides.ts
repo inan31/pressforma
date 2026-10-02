@@ -35,6 +35,18 @@ export const effectiveUpsForMode = (mode: PrintMode, upsPerPiece: number) => {
   return mode === "wt" ? Math.floor(ups / 2) * 2 : ups;
 };
 
+/**
+ * Shop rule: printing is billed per colour (plate) per 1000 impressions.
+ * Anything below 1000 is billed as a full 1000; 1001 counts as 2000.
+ */
+export const printBlocks = (perPlate: number, minImp = 1000) => {
+  const min = minImp > 0 ? minImp : 1000;
+  return Math.max(1, Math.ceil(Math.max(Math.max(0, perPlate), min) / 1000));
+};
+
+/** Printing charge = plates × 1000-blocks × rate (plate cost is separate). */
+export const printCharge = (plates: number, blocks: number, rate: number) => plates * blocks * rate;
+
 export function calcSides(i: SidesInput): SidesResult {
   const f = Math.max(0, Math.round(i.front));
   const b = Math.max(0, Math.round(i.back));
@@ -53,7 +65,7 @@ export function calcSides(i: SidesInput): SidesResult {
     passes = i.pressSheets * 2;
     perPlate = i.pressSheets * 2;
   }
-  const blocks = Math.max(1, Math.ceil(Math.max(perPlate, minImp) / 1000));
+  const blocks = printBlocks(perPlate, minImp);
   return {
     mode: i.mode,
     plates,
