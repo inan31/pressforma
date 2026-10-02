@@ -311,7 +311,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <li>• কাগজ: {g.fullSheets.toLocaleString("en-US")} ফুল শিট{g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""} = {tk(g.paper)}</li>
                 <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
                 <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে দুই পাশ)` : ""}</li>
-                <li>• ছাপা: {g.plates} প্লেট × {g.impressions / Math.max(1, g.plates)} (প্রতি ১০০০, ন্যূনতম ১০০০) = {g.impressions} বার রেট = {tk(g.printing)}</li>
+                <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (১০০০-এর কম হলেও পুরো ১০০০)</li>
                 <li className="font-bold">• এই দলের মোট: {tk(g.total)}</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
@@ -326,13 +326,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "প্রয়োজনীয় ফুল শিট", value: g.requiredFullSheets.toLocaleString("en-US") },
                   { label: "অতিরিক্ত ফুল শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
                   { label: "কিনতে হবে মোট", value: `${g.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
-                  { label: "প্লেট / ছাপার গুণ", value: `${g.plates} / ${g.impressions}` },
+                  { label: "প্লেট × হাজার ছাপা", value: `${g.plates} × ${Math.round(g.impressions / Math.max(1, g.plates))}` },
                   { label: "কাগজের খরচ", value: tk(g.paper) },
                   { label: "প্লেট খরচ", value: tk(g.plate) },
                   { label: "ছাপা খরচ", value: tk(g.printing) },
                   { label: "এই দলের মোট", value: tk(g.total) },
                 ]}
-                summary={`${g.plates} প্লেট · ${g.impressions.toLocaleString("en-US")} ছাপার গুণ · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
+                summary={`${g.plates} প্লেট × ${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
               />
             </div>
             <div className="space-y-2">

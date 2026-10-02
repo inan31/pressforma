@@ -4,6 +4,7 @@
 
 import type { ComboResult } from "@/lib/combo";
 import { getPaperPrice, type Rates, type PaperKey } from "@/lib/brain/rates";
+import { printBlocks, printCharge } from "@/lib/press/sides";
 import {
   calcFinishingCost,
   type FinishingRate,
@@ -69,7 +70,8 @@ export function calcJobCost(input: JobCostInput): JobCostResult {
   const totalPlate = plates * platePrice;
 
   const impressionPer1000 = rates.impression?.big ?? rates.impression?.small ?? 0;
-  const totalImpression = (totalSheets / 1000) * impressionPer1000;
+  // Shop rule: per plate per 1000, below 1000 = full 1000.
+  const totalImpression = printCharge(plates, printBlocks(totalSheets), impressionPer1000);
 
   // ── Per-job allocation
   const jobs = result.perJob;
