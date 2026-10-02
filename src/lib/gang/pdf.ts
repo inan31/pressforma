@@ -32,7 +32,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   if (s.name || s.customer) { T([s.name, s.customer].filter(Boolean).join("  —  "), m, y, { size: 11, bold: true, color: INK }); y += 18; }
   T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
   y += 14;
-  T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? num(s.plates)} · ছাপার গুণ ${r.sides?.impressions ?? num(s.printCount || s.plates)}`, m, y, { size: 8.5, color: INK });
+  T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
   y += 16;
 
   // Sheet drawing
@@ -84,7 +84,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   const costRows: [string, number][] = [
     [`কাগজ (দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = ${r.fullSheets} × ${s.paperPrice || 0})`, r.cost.paper],
     [`প্লেট (${r.sides?.plates ?? num(s.plates)} × ${s.plateRate || 0})`, r.cost.plate],
-    [`ছাপা`, r.cost.printing],
+    [`ছাপা (${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার × ৳${s.printRate || 0})`, r.cost.printing],
     ...s.lines.map((l) => [l.label || "অন্যান্য", num(l.amount)] as [string, number]),
     ...r.cost.shares.flatMap((sh) => sh.ownLines.map((l) => [`${sh.name}: ${l.label}`, l.amount] as [string, number])),
   ];
@@ -222,7 +222,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     const costLines: [string, number][] = [
       [`কাগজ: দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = ${g.fullSheets} শিট${g.parts > 1 ? ` (প্রতি শিট ${g.parts} ভাগ)` : ""}`, g.paper],
       [`প্লেট ${g.plates} টা`, g.plate],
-      [`ছাপা`, g.printing],
+      [`ছাপা: ${g.plates} প্লেট × ${g.plates > 0 ? Math.round(g.impressions / g.plates) : 0} হাজার × ৳${num(g.machine.printRate)}`, g.printing],
     ];
     for (const [l, v] of costLines) { T(l, tx, ty, { size: 8, color: MUTED }); T(money(v), tx + tw, ty, { size: 8, color: INK, align: "right" }); ty += 12; }
     doc.setFillColor(...BRAND); doc.rect(tx, ty - 4, tw, 18, "F");
