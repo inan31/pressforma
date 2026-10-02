@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
+import { Step, PriceRow } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
@@ -34,26 +35,6 @@ function Field({ label, value, onChange, placeholder, w = "w-20" }: { label: str
       {label}
       <Input inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${w} h-9 text-sm text-foreground`} />
     </label>
-  );
-}
-
-function Step({ n, title, hint }: { n: number; title: string; hint: string }) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
-      <div><h2 className="text-lg font-semibold leading-tight">{title}</h2><p className="text-xs text-muted-foreground">{hint}</p></div>
-    </div>
-  );
-}
-
-function PriceRow({ label, unit, value, onChange, calc, total }: { label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 py-2">
-      <div className="w-48"><div className="font-medium">{label}</div><div className="text-[11px] text-muted-foreground">{unit}</div></div>
-      <Input inputMode="decimal" value={value} placeholder="0" onChange={(e) => onChange(e.target.value)} className="h-9 w-28" />
-      {calc && <span className="text-xs text-muted-foreground">{calc}</span>}
-      {total !== undefined && <span className="ml-auto font-semibold">{money(total)}</span>}
-    </div>
   );
 }
 
