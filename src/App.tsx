@@ -36,7 +36,7 @@ const queryClient = new QueryClient({
 });
 
 // Stage 4: legacy URLs now redirect to /job so old bookmarks never 404.
-const LEGACY_REDIRECTS = ["/spine", "/forma", "/back-to-back", "/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
+const LEGACY_REDIRECTS = ["/forma", "/back-to-back", "/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
