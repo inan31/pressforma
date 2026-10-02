@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import NumField from "@/components/ui/NumField";
+import { Step } from "@/components/press/StepUI";
+import { calcSpine, MM_PER_IN, COVER_BLEED_MM } from "@/lib/spine";
+
+const inputCls =
+  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50";
+const f = (n: number, d = 2) => n.toFixed(d).replace(/\.?0+$/, "");
+const both = (mm: number) => `${f(mm)} mm (${f(mm / MM_PER_IN, 3)}")`;
+
+export default function Spine() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const [pages, setPages] = useState(64);
+  const [gsm, setGsm] = useState(120);
+  const [extra, setExtra] = useState(1);
+  const [unit, setUnit] = useState<"in" | "mm">("in");
+  const [pw, setPw] = useState(0);
+  const [ph, setPh] = useState(0);
+  const k = unit === "in" ? MM_PER_IN : 1;
+  const r = calcSpine({ pages, gsm, extraMm: extra, pageWmm: pw * k, pageHmm: ph * k });
+
+  const Field = ({ label, v, set }: { label: string; v: number; set: (n: number) => void }) => (
+    <label className="space-y-1 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <NumField className={inputCls} value={v} onChange={set} />
+    </label>
+  );
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 p-4">
+      <h1 className="text-2xl font-bold">{bn ? "স্পাইন / বইয়ের কভার" : "Spine / Book cover"}</h1>
+
+      <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
+        <Step n={1} title={bn ? "বইয়ের ভেতরের তথ্য" : "Inside of the book"} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={bn ? "ভেতরের পৃষ্ঠা" : "Inside pages"} v={pages} set={setPages} />
+          <Field label={bn ? "কাগজের জিএসএম" : "Paper GSM"} v={gsm} set={setGsm} />
+          <Field label={bn ? "বাড়তি (মিলি)" : "Extra (mm)"} v={extra} set={setExtra} />
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
+        <Step n={2} title={bn ? "এক পাতার মাপ (ইচ্ছা হলে)" : "One page size (optional)"}
+          right={
+            <div className="flex gap-1">
+              {(["in", "mm"] as const).map((u) => (
+                <button key={u} onClick={() => setUnit(u)}
+                  className={`rounded-md border px-3 py-1 text-sm ${unit === u ? "bg-primary text-primary-foreground" : "bg-surface"}`}>
+                  {u === "in" ? (bn ? "ইঞ্চি" : "inch") : (bn ? "মিলি" : "mm")}
+                </button>
+              ))}
+            </div>
+          } />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={bn ? "চওড়া" : "Width"} v={pw} set={setPw} />
+          <Field label={bn ? "লম্বা" : "Height"} v={ph} set={setPh} />
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
+        <Step n={3} title={bn ? "ফলাফল" : "Result"} />
+        {!r ? (
+          <p className="text-sm text-muted-foreground">{bn ? "পৃষ্ঠা আর জিএসএম লিখুন।" : "Enter pages and GSM."}</p>
+        ) : (
+          <div className="space-y-3 text-sm">
+            <p className="font-mono text-muted-foreground">{pages} × {gsm} ÷ 2000 = {f(r.raw)} mm + {f(extra)} mm</p>
+            <p className="text-xl font-bold">{bn ? "স্পাইন" : "Spine"}: {both(r.spine)}</p>
+            {r.hasPage && (
+              <>
+                <p>{bn ? "খোলা কভার (ব্যাক + স্পাইন + কভার)" : "Open cover (back + spine + front)"}: <b>{both(r.openW)} × {both(r.openH)}</b></p>
+                <p>{bn ? `চারপাশে ${COVER_BLEED_MM} মিলি কাটার বাড়তি সহ` : `With ${COVER_BLEED_MM} mm trim each side`}: <b>{both(r.withBleedW)} × {both(r.withBleedH)}</b></p>
+                <div className="flex h-32 overflow-hidden rounded border-2 border-foreground/60 text-xs">
+                  <div className="grid flex-1 place-items-center bg-muted">{bn ? "ব্যাক পেজ" : "Back"}</div>
+                  <div className="grid place-items-center border-x-2 border-dashed border-primary bg-primary/20"
+                    style={{ width: `${Math.max(4, (r.spine / r.openW) * 100)}%` }}>
+                    <span className="[writing-mode:vertical-rl]">{bn ? "স্পাইন" : "Spine"}</span>
+                  </div>
+                  <div className="grid flex-1 place-items-center bg-accent/20">{bn ? "কভার পেজ" : "Front"}</div>
+                </div>
+              </>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {bn ? "নোট: পিন বাইন্ডিং বইয়ে স্পাইন লাগে না, মাঝখানে শুধু ভাঁজ।" : "Note: pin-bound books need no spine, only a centre fold."}
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

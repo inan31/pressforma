@@ -17,6 +17,7 @@ import Notes from "@/pages/Notes";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
+import Spine from "@/pages/Spine";
 import AuthPage from "@/pages/Auth";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -35,7 +36,7 @@ const queryClient = new QueryClient({
 });
 
 // Stage 4: legacy URLs now redirect to /job so old bookmarks never 404.
-const LEGACY_REDIRECTS = ["/spine", "/forma", "/back-to-back", "/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
+const LEGACY_REDIRECTS = ["/forma", "/back-to-back", "/plan", "/brain", "/advisor", "/wastage", "/calculator", "/cost", "/combo", "/presstray", "/tray"];
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -55,6 +56,7 @@ const App = () => (
               <Route element={<Layout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/cutting" element={<PaperCutting />} />
+                <Route path="/spine" element={<Spine />} />
                 <Route path="/quotation" element={<Quotation />} />
                 <Route path="/job" element={<Job />} />
                 <Route path="/gang" element={<Gang />} />
