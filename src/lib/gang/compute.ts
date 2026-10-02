@@ -14,7 +14,10 @@ export type GangItem = {
   ups: string;       // blank → auto
   rotate: boolean;
   orient?: Orient;   // auto = software chooses; straight/turned = fixed by the user (old saves: from rotate)
+  extras?: ItemExtra[]; // this product's own costs (binding, lamination...)
 };
+
+export type ItemExtra = { id: string; label: string; amount: string; per: "total" | "piece" };
 
 export type Orient = "auto" | "straight" | "turned";
 export const orientOf = (it: GangItem): Orient => it.orient ?? (it.rotate ? "auto" : "straight");
@@ -45,6 +48,7 @@ export type GangState = {
   mode?: PrintMode;    // single / back-to-back / work-and-turn (old saves: single)
   front?: string;      // front colours
   back?: string;       // back colours
+  markup?: string;     // profit % on cost
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -112,8 +116,13 @@ export type GangResult = {
   alt: { mode: PrintMode; plates: number; total: number } | null;
   fullSheets: number;
   cost: {
-    paper: number; plate: number; printing: number; others: number; total: number;
-    shares: { itemId: string; name: string; pct: number; amount: number; perPiece: number }[];
+    paper: number; plate: number; printing: number; others: number; shared: number; own: number; total: number;
+    markup: number; sell: number;
+    shares: {
+      itemId: string; name: string; pct: number; pieces: number;
+      shared: number; own: number; ownLines: { label: string; amount: number; note: string }[];
+      amount: number; perPiece: number; sell: number; sellPerPiece: number;
+    }[];
   };
 };
 
