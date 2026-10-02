@@ -127,7 +127,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-10">
       {/* 1. Order */}
       <StepBox n={1} title="অর্ডার লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
         right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
@@ -144,15 +144,19 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             </div>
           </div>
         )}
-        <div className="space-y-2">
+        <div className="space-y-5">
           {s.items.map((it, i) => {
             const dimensions = dimensionValues(it);
             const preset = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
-            return <div key={it.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-2">
-              <span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />
-              <Input className="w-44 h-9" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} />
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রচলিত মাপ
-                <select className="h-9 w-28 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
+             return <div key={it.id} className="rounded-md border-2 border-foreground/25 p-4 sm:p-5">
+               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+                 <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
+                 <div className="flex items-center gap-3"><span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span><Button size="icon" variant="outline" className="h-10 w-10" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button></div>
+               </div>
+               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
+               <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কাজের নাম<Input className="h-11 w-full" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} /></label>
+               <label className="flex flex-col gap-1 text-sm font-medium">প্রচলিত মাপ
+                 <select className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
                   const a = A_SERIES.find((entry) => entry.name === e.target.value);
                   if (a) upd(it.id, { size: a.name, w: String(a.w), h: String(a.h) });
                   else upd(it.id, { size: "", w: dimensions.w, h: dimensions.h });
@@ -161,28 +165,29 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   {A_SERIES.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">চওড়া (ইঞ্চি)
-                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.w} onChange={(e) => updateDimension(it, "w", e.target.value)} />
+               <label className="flex flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)
+                 <Input className="h-11 w-full text-foreground" inputMode="decimal" value={dimensions.w} onChange={(e) => updateDimension(it, "w", e.target.value)} />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">লম্বা (ইঞ্চি)
-                <Input className="w-24 h-9 text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
+               <label className="flex flex-col gap-1 text-sm font-medium">লম্বা (ইঞ্চি)
+                 <Input className="h-11 w-full text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">মোট পিস
-                <Input className="w-24 h-9 text-foreground" inputMode="numeric" value={it.qty} onChange={(e) => upd(it.id, { qty: e.target.value })} />
+               <label className="flex flex-col gap-1 text-sm font-medium">মোট পিস
+                 <Input className="h-11 w-full text-foreground" inputMode="numeric" value={it.qty} onChange={(e) => upd(it.id, { qty: e.target.value })} />
               </label>
-              <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
+               </div>
+               <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-4">
+               <label className="flex flex-col gap-1 text-xs text-muted-foreground">ছাপা<select className="h-11 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
                 <option value="1">এক পাশ</option><option value="2">দুই পাশ</option>
-              </select>
+               </select></label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">{it.sides === "2" ? "সামনে রং" : "রং"}
-                <Input className="w-16 h-9 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
+                 <Input className="w-24 h-11 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
               </label>
               {it.sides === "2" && (
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">পিছনে রং
-                  <Input className="w-16 h-9 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
+                   <Input className="w-24 h-11 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
                 </label>
               )}
-              <span className="text-sm font-semibold">= {orderNeed(it).toLocaleString("en-US")} পিস</span>
-              <Button size="icon" variant="ghost" onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
+               </div>
             </div>;
           })}
         </div>
@@ -191,25 +196,27 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
       {/* 2. Paper & machines */}
       <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
-        <div className="flex flex-wrap gap-3 items-end text-sm">
-          <label>কাগজ চওড়া<Input className="w-20 h-9" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
-          <label>লম্বা<Input className="w-20 h-9" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
-          <label>দাম / শিট<Input className="w-24 h-9" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
-          <label>মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="w-40 h-9" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
-          <label>গ্রিপার<Input className="w-16 h-9" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
-          <label>মেশিন<select className="block h-9 rounded-md border border-input bg-background px-2" value={fixed} onChange={(e) => setFixed(e.target.value)}>
+         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)] text-sm">
+           <label className="flex flex-col gap-1 font-medium">কাগজ চওড়া (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">কাগজ লম্বা (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">দাম / শিট<Input className="h-11 w-full" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">মেশিন<select className="h-11 w-full rounded-md border border-input bg-background px-2" value={fixed} onChange={(e) => setFixed(e.target.value)}>
             <option value="">নিজে বাছাই (সব তুলনা)</option>
             {machines.filter((m) => m.enabled).map((m) => <option key={m.id} value={m.id}>শুধু {m.name}</option>)}
           </select></label>
         </div>
-        <div className="grid gap-2 sm:grid-cols-3">
+         <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm">
+           <label className="flex flex-col gap-1 font-medium">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-11 w-48 max-w-full" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">গ্রিপার<Input className="h-11 w-28" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
+         </div>
+        <div className="grid gap-4 sm:grid-cols-3">
           {machines.map((m) => (
-            <div key={m.id} className="rounded-lg border border-border p-2 text-sm space-y-1">
+              <div key={m.id} className={`rounded-md border-2 p-4 text-sm space-y-4 ${m.enabled && !hasRates(m) ? "border-destructive/65" : "border-foreground/25"}`}>
               <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} /> {m.name} {m.w}×{m.h}</label>
-              <div className="flex gap-2">
-                <Input className="h-8" placeholder="প্লেট ৳" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} />
-                <Input className="h-8" placeholder="ছাপা ৳/১০০০" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} />
-                <Input className="h-8 w-20" placeholder="ন্যূনতম ১০০০" title="ন্যূনতম ছাপ (খালি = ১০০০)" value={m.minImp ?? ""} onChange={(e) => setM(m.id, { minImp: e.target.value })} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                 <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
+                 <label className="flex flex-col gap-1 font-medium">ছাপা / ১০০০ (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
+                 <label className="flex flex-col gap-1 font-medium sm:col-span-2">ন্যূনতম ছাপ (খালি = ১০০০)<Input className="h-11" placeholder="১০০০" value={m.minImp ?? ""} onChange={(e) => setM(m.id, { minImp: e.target.value })} /></label>
               </div>
               {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
             </div>
@@ -226,13 +233,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         )}>
         {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
         {!manual && plans.length > 0 && (
-          <div className="grid gap-2 sm:grid-cols-3">
+           <div className="grid gap-4 sm:grid-cols-3">
             {plans.map((p, i) => (
-              <button key={i} onClick={() => setPick(i)} className={`rounded-lg border-2 p-2 text-left text-sm ${i === pick ? "border-primary bg-primary/10" : "border-border"}`}>
+               <Button key={i} variant="outline" onClick={() => setPick(i)} className={`h-auto min-h-24 flex-col items-start gap-1 rounded-md border-2 p-4 text-left text-sm whitespace-normal ${i === pick ? "border-primary bg-primary/10" : "border-border"}`}>
                 <div className="font-semibold">{p.groups.length} দল — {p.label}</div>
                 <div className="text-lg font-bold">{tk(p.total)}</div>
                 <div className="text-xs text-muted-foreground">{i === 0 ? "সবচেয়ে সস্তা" : `সস্তার চেয়ে ${tk(p.total - plans[0].total)} বেশি`}</div>
-              </button>
+               </Button>
             ))}
           </div>
         )}
@@ -245,7 +252,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {unfit.length > 0 && <p className="text-destructive text-sm">{unfit.join(", ")} — কোনো মেশিনেই ধরছে না (মাপ বা কাগজ বড় করুন), তাই এটা বাদ দিয়ে বাকিগুলো সাজানো হয়েছে।</p>}
         {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
         {plan?.groups.some((g) => g.rateMissing) && <p className="text-destructive text-sm">কিছু মেশিনের প্লেট/ছাপার রেট খালি — উপরে রেট দিন, নাহলে দাম ঠিক আসবে না।</p>}
-        {plan?.groups.map((g, gi) => (
+         <div className="space-y-8">
+         {plan?.groups.map((g, gi) => (
           <div key={gi} className="overflow-hidden rounded-xl border-2 border-border">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-muted/40 px-3 py-2">
               <div className="font-bold text-base flex flex-wrap items-center gap-2">
@@ -259,8 +267,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               </div>
               <div className="text-lg font-extrabold tabular-nums">{tk(g.total)}</div>
             </div>
-          <div className="grid gap-3 p-3 lg:grid-cols-[1fr_1.2fr]">
-            <div className="space-y-2 text-sm">
+           <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+             <div className="min-w-0 space-y-5 text-sm">
+               <div className="overflow-x-auto">
               <table className="w-full">
                 <tbody>
                   {g.jobs.map((j) => (
@@ -289,6 +298,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   ))}
                 </tbody>
               </table>
+               </div>
               {g.sides === 2 && (
                 <div className="rounded-md border border-border p-2 space-y-1">
                   <div className="font-semibold">দুই পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
@@ -331,7 +341,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 summary={`${g.plates} প্লেট × ${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
               />
             </div>
-            <div className="space-y-2">
+             <div className="min-w-0 space-y-4 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
               {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
                 <div key={title}>
                   {title && <div className="text-sm font-semibold mb-1">{title}</div>}
@@ -344,6 +354,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           </div>
           </div>
         ))}
+         </div>
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
         {(() => {
           const prod = s.items.map((it, i) => ({ it, i })).map(({ it, i }) => {
@@ -357,7 +368,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           if (!prod.length) return null;
           return (
             <>
-              <div className="rounded-xl border-2 border-primary/40 bg-card p-3 space-y-3">
+              <div className="rounded-md border-2 border-primary/40 bg-card p-4 space-y-5">
                 <div>
                   <h3 className="font-semibold">প্রতিটা প্রোডাক্টের আলাদা খরচ ও দাম</h3>
                   <p className="text-xs text-muted-foreground">প্রতিটা প্রোডাক্টের ঘরে "খরচ যোগ" চেপে তার নিজের খরচ (বাইন্ডিং, ল্যামিনেশন, ডাই...) লিখুন।</p>
@@ -369,7 +380,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                         <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[p.i % GANG_COLORS.length] }} />
                         {p.it.name || `কাজ ${p.i + 1}`} <span className="text-xs font-normal text-muted-foreground">· {p.pieces.toLocaleString("en-US")} পিস</span>
                       </div>
-                      <div className="mb-2 rounded-md bg-muted/50 p-2"><ExtrasEditor extras={p.it.extras ?? []} pieces={p.pieces} onChange={(x) => upd(p.it.id, { extras: x })} /></div>
+                      <details className="mb-3 border-b border-border pb-3"><summary className="cursor-pointer font-medium text-primary">এই কাজের নিজের খরচ যোগ করুন</summary><div className="mt-3"><ExtrasEditor extras={p.it.extras ?? []} pieces={p.pieces} onChange={(x) => upd(p.it.id, { extras: x })} /></div></details>
                       <div className="flex justify-between"><span className="text-muted-foreground">ছাপার খরচের ভাগ</span><span>{tk(p.share)}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">নিজের খরচ</span><span>{tk(p.own)}</span></div>
                       <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>মোট</span><span>{tk(p.total)} · <span className="text-primary">৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}/পিস</span></span></div>
