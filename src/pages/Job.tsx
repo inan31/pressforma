@@ -327,10 +327,13 @@ export default function Job() {
       )}
 
       {/* Grand total */}
-      <section className="mt-6 rounded-xl border border-border bg-surface/60 p-4">
-        <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-3">
-          {bn ? "সব অংশ মিলিয়ে মোট" : "All segments — total"}
-        </h2>
+      <section className="mt-6 overflow-hidden rounded-2xl border-2 border-primary/50 bg-card shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
+        <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3">
+          <h2 className="text-lg font-bold">
+            {bn ? "সব অংশ মিলিয়ে মোট" : "All segments — total"}
+          </h2>
+        </div>
+        <div className="p-4">
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-xs">
