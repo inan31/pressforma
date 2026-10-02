@@ -205,12 +205,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <button type="button" onClick={() => upd({ plateCount: "", printK: "" })} className="mt-2 text-xs font-semibold text-primary hover:underline">{bn ? "সব অটোতে ফিরুন" : "Back to auto"}</button>
           )}
         </details>
-      </section>
+      </StepBox>
 
       {/* Step 3 */}
-      <section className="rounded-xl border-2 border-border bg-card p-4 space-y-3">
-        <Step n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
-          right={picked ? <button onClick={() => upd({ pickedKey: null })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /> {bn ? "সেরাটায় ফিরুন" : "Best"}</button> : null} />
+      <StepBox n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
+        right={picked ? <button onClick={() => upd({ pickedKey: null })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /> {bn ? "সেরাটায় ফিরুন" : "Best"}</button> : null}>
         {!picked || !cost ? (
           <div className="rounded-md bg-destructive/10 px-3 py-8 text-center text-sm font-medium text-destructive">
             {num(s.prodW) <= 0 || num(s.sheetW) <= 0 || num(s.machineW) <= 0
@@ -266,12 +265,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             )}
           </>
         )}
-      </section>
+      </StepBox>
 
       {/* Step 4 */}
       {picked && cost && (
-        <section className="rounded-xl border-2 border-border bg-card p-4 space-y-4">
-          <Step n={4} title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"} />
+        <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
           <ProductionSummary
             instruction={cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn)}
             stats={[
