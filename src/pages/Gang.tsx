@@ -75,6 +75,7 @@ export default function Gang() {
 
   const SW = r.press.w, SH = r.press.h;
   const layout = r.layout;
+  const blocked = !r.press.fits || !!(layout && layout.missing > 0);
   const bigFree = layout?.free[0];
   const sizesToTry = useMemo(() => {
     const list: { label: string; w: number; h: number }[] = [];
@@ -236,8 +237,16 @@ export default function Gang() {
             <h2 className="font-semibold">শিটের ছবি {SW > 0 && `(${fmt(SW)}×${fmt(SH)}")`}</h2>
             {layout && <span className="text-sm">ব্যবহার <b>{layout.util.toFixed(0)}%</b> · নষ্ট <b>{(100 - layout.util).toFixed(0)}%</b></span>}
           </div>
-          {!layout ? (
+          {!r.press.fits ? (
+            <div className="rounded-md bg-destructive/10 text-destructive text-sm px-3 py-6 font-medium text-center">কাগজ মেশিনে ঢুকবে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। মেশিন বা শিটের মাপ বদলান।</div>
+          ) : !layout ? (
             <p className="text-sm text-muted-foreground py-16 text-center">শিটের মাপ আর কাজের সাইজ/সংখ্যা দিলে এখানে ছবি আসবে</p>
+          ) : blocked ? (
+            <div className="rounded-md bg-destructive/10 text-destructive text-sm px-3 py-6 font-medium text-center">
+              {r.mode === "wt"
+                ? `ওয়ার্ক অ্যান্ড টার্নে সব ঘর এই টুকরায় ধরছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, বড় মেশিন/টুকরা নিন, বা ব্যাক টু ব্যাক বেছে নিন।`
+                : `জায়গা নেই — ${layout.missing}টা ঘর বসেনি, তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, সাইজ/দিক বদলান বা বড় শিট নিন।`}
+            </div>
           ) : (
             <>
               {layout.missing > 0 && (
@@ -261,7 +270,7 @@ export default function Gang() {
               {r.mode === "b2b" && <p className="mt-2 text-xs">কিভাবে: {r.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়বে।</p>}
             </>
           )}
-          {layout && (
+          {layout && !blocked && (
             <div className="mt-4">
               <div className="text-sm font-semibold mb-2">ঘুরিয়ে দেখুন — পছন্দেরটায় টোকা দিন</div>
               {r.layouts.length <= 1 ? (
@@ -286,7 +295,7 @@ export default function Gang() {
           )}
         </div>
 
-        <div className="space-y-4">
+        {!blocked && <div className="space-y-4">
           <div className="rounded-xl border-2 border-border bg-card p-4">
             <h2 className="font-semibold mb-2">ফলাফল</h2>
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -325,10 +334,11 @@ export default function Gang() {
               </div>
             )}
           </div>
-        </div>
+        </div>}
       </section>
 
       {/* Cost */}
+      {!blocked && (<>
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border-2 border-border bg-card p-4">
           <h2 className="font-semibold mb-1">১. শিটের খরচ (সবার মিলিত)</h2>
@@ -435,13 +445,14 @@ export default function Gang() {
           </table>
         </section>
       )}
+      </>)}
 
       {/* Actions */}
       <section className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
-        <Button variant="outline" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-        <Button variant="outline" onClick={async () => setPreview((await makePdf()).output("arraybuffer") as ArrayBuffer)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
-        <Button onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+        <Button variant="outline" disabled={blocked} onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
+        <Button variant="outline" disabled={blocked} onClick={async () => setPreview((await makePdf()).output("arraybuffer") as ArrayBuffer)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+        <Button disabled={blocked} onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
         <Button variant="ghost" onClick={openList}><FolderOpen className="h-4 w-4" /> সেভ করা লেআউট</Button>
       </section>
 
