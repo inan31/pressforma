@@ -326,10 +326,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "অতিরিক্ত ফুল শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
                   { label: "কিনতে হবে মোট", value: `${g.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
                   { label: "প্লেট × হাজার ছাপা", value: `${g.plates} × ${Math.round(g.impressions / Math.max(1, g.plates))}` },
-                  { label: "কাগজের খরচ", value: tk(g.paper) },
-                  { label: "প্লেট খরচ", value: tk(g.plate) },
-                  { label: "ছাপা খরচ", value: tk(g.printing) },
-                  { label: "এই দলের মোট", value: tk(g.total) },
+                  { label: "কাগজ / প্লেট / ছাপা", value: `${tk(g.paper)} / ${tk(g.plate)} / ${tk(g.printing)}` },
                 ]}
                 summary={`${g.plates} প্লেট × ${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
               />
@@ -344,6 +341,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই রকম দেখায় (একই প্লেট)।</p>}
               {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
             </div>
+          </div>
           </div>
         ))}
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
