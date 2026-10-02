@@ -329,7 +329,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         ))}
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
         {(() => {
-          const prod = s.items.map((it, i) => ({ it, i })).filter(({ it }) => orderNeed(it) > 0 || (it.extras ?? []).length).map(({ it, i }) => {
+          const prod = s.items.map((it, i) => ({ it, i })).map(({ it, i }) => {
             const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
             const share = g ? groupShares(g).get(it.id)?.amount ?? 0 : 0;
             const pieces = orderNeed(it);
