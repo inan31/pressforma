@@ -12,7 +12,7 @@ import ProductionSummary from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
   num, newId,
-  type SegmentState, type SegmentResult, type ChargeRow,
+  type SegmentState, type SegmentResult, type ChargeRow, type FoldKind, type TriFoldStyle,
 } from "@/lib/press/segment";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -59,6 +59,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   const h = num(s.prodH);
   const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible } = r;
   const mode: PrintMode = s.printMode ?? "single";
+  const foldKind: FoldKind = s.foldKind ?? "flat";
+  const triFoldStyle: TriFoldStyle = s.triFoldStyle ?? "roll";
   const autoPlate = s.plateCount.trim() === "" && !!sides;
   const autoImp = (s.printK ?? "").trim() === "";
   const cmpPressCost = (x: { plates: number; impressions: number }) => x.plates * num(s.plateRate) + x.impressions * num(s.printRate);
@@ -116,6 +118,34 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </Field></div>}
         </div>
         {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — ১ রং = ১ প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
+        <div>
+          <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "লিফলেট / ব্রোশারের ধরন" : "Leaflet / brochure type"}</span>
+          <div className="flex flex-wrap gap-1">
+            {(["flat", "bifold", "trifold"] as FoldKind[]).map((f) => (
+              <button key={f} type="button" onClick={() => upd({ foldKind: f })}
+                className={`rounded-md border px-3 py-2 text-xs font-semibold ${foldKind === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
+                {f === "flat" ? (bn ? "সাধারণ লিফলেট" : "Flat leaflet") : f === "bifold" ? (bn ? "বাই-ফোল্ড" : "Bi-fold") : (bn ? "ট্রাই-ফোল্ড" : "Tri-fold")}
+              </button>
+            ))}
+          </div>
+        </div>
+        {foldKind === "trifold" && (
+          <div className="flex flex-wrap items-end gap-3 rounded-md bg-muted/40 p-3">
+            <div>
+              <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ভাঁজের ধরন" : "Fold style"}</span>
+              <div className="flex gap-1">
+                {(["roll", "z"] as TriFoldStyle[]).map((f) => (
+                  <button key={f} type="button" onClick={() => upd({ triFoldStyle: f })}
+                    className={`rounded-md border px-3 py-2 text-xs font-semibold ${triFoldStyle === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
+                    {f === "roll" ? (bn ? "রোল-ফোল্ড" : "Roll fold") : "Z-fold"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {triFoldStyle === "roll" && <div className="w-32"><Field label={bn ? "ভেতরের প্যানেল কম (ইঞ্চি)" : "Inner panel less (in)"}><NumInput value={s.foldInset ?? "0.12"} onChange={(v) => upd({ foldInset: v })} /></Field></div>}
+            <p className="basis-full text-[10px] text-muted-foreground">{bn ? "এটি শুধু ভাঁজ ও প্যানেলের নির্দেশ; কাগজ, প্লেট বা ছাপার দাম বদলাবে না।" : "Guide only; costing does not change."}</p>
+          </div>
+        )}
         {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ওয়ার্ক অ্যান্ড টার্ন হয় না (এক টুকরায় সামনে-পিছন দুটো বসে না) — ব্যাক টু ব্যাক নিন।" : "Work & turn not possible — use back-to-back."}</p>}
         {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
@@ -212,6 +242,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 machineW={num(s.machineW)} machineH={num(s.machineH)}
                 upsPerPiece={picked.upsPerPiece} wastePct={picked.wastePct}
                 bn={bn} mode={mode}
+                foldKind={foldKind} triFoldStyle={triFoldStyle} foldInset={num(s.foldInset ?? "0.12")}
               />
             </div>
             {sides?.oddUps && (

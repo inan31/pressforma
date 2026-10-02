@@ -28,3 +28,4 @@
 - [x] Job page: same 4-step cleanup + editable price list at end (shared StepUI)
 - [x] Magazine: same cleanup + forma options (all 4 / all 8 / mixed) and odd/non-4 page warning with nearest suggestion
 - [x] Magazine: remove invalid 32-page forma; show real 4/8/16 page pairs, head direction and 16-page back-to-back / 8+8 jury choice on screen and PDF
+- [x] Job leaflet guide: flat/bi-fold/tri-fold, roll/Z panel sizing, front/back fold marks and matching PDF without changing costing

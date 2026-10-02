@@ -175,6 +175,9 @@ export default function Job() {
         sides: r.sides,
         effectivePlateCount: r.effPlateCount,
         effectiveImpressions: r.effImpressions,
+         foldKind: s.foldKind ?? "flat",
+         triFoldStyle: s.triFoldStyle ?? "roll",
+         foldInset: num(s.foldInset ?? "0.12"),
       }];
       }),
     });

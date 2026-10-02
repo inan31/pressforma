@@ -16,6 +16,8 @@ export type ChargeRow = { id: string; label: string; w: string; h: string; qty: 
 export type ExtraRow = { id: string; label: string; amount: string; qty?: string; rate?: string };
 
 export type SegmentKind = "print" | "material" | "cost";
+export type FoldKind = "flat" | "bifold" | "trifold";
+export type TriFoldStyle = "roll" | "z";
 
 export const extraAmount = (e: ExtraRow) =>
   e.amount.trim() !== "" ? num(e.amount) : num(e.qty ?? "") * num(e.rate ?? "");
@@ -51,6 +53,11 @@ export type SegmentState = {
   pickedKey: string | null;
   /** Optional profit % shown as a selling price; cost totals stay unchanged. */
   profitPct?: string;
+  /** Finishing guide only; never changes paper/plate/printing cost. */
+  foldKind?: FoldKind;
+  triFoldStyle?: TriFoldStyle;
+  /** Roll-fold inner panel reduction in inches. */
+  foldInset?: string;
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -89,6 +96,9 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     cutting: "",
     extras: [],
     pickedKey: null,
+    foldKind: base?.foldKind ?? "flat",
+    triFoldStyle: base?.triFoldStyle ?? "roll",
+    foldInset: base?.foldInset ?? "0.12",
   };
 }
 

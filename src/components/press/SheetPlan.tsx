@@ -22,6 +22,9 @@ interface Props {
   wastePct: number;
   bn: boolean;
   mode?: "single" | "b2b" | "wt";
+  foldKind?: "flat" | "bifold" | "trifold";
+  triFoldStyle?: "roll" | "z";
+  foldInset?: number;
 }
 
 const bnOr = (bn: boolean, b: string, e: string) => (bn ? b : e);
@@ -35,6 +38,7 @@ export default function SheetPlan(p: Props) {
         <PressPiece {...p} />
       </div>
       {p.mode !== "single" && <TwoSideLayout {...p} />}
+      {p.foldKind && p.foldKind !== "flat" && <FoldGuide {...p} />}
       {p.mode === "b2b" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
           {bnOr(p.bn, "ব্যাক টু ব্যাক: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। একই কাগজ মেশিনে ২ বার যায়।", "Back-to-back: print all pieces with front plates → turn over, print with separate back plates. Each sheet runs twice.")}
@@ -46,6 +50,67 @@ export default function SheetPlan(p: Props) {
         </p>
       )}
     </div>
+  );
+}
+
+function FoldGuide(p: Props) {
+  const tri = p.foldKind === "trifold";
+  const roll = tri && (p.triFoldStyle ?? "roll") === "roll";
+  const inset = Math.max(0, Math.min(p.foldInset ?? 0.12, p.prodW / 4));
+  const outer = tri ? (p.prodW + (roll ? inset : 0)) / 3 : p.prodW / 2;
+  const widths = tri ? [roll ? outer - inset : outer, outer, outer] : [outer, outer];
+  const total = widths.reduce((a, x) => a + x, 0) || 1;
+  const scale = 210 / total;
+  const labels = tri
+    ? {
+        outside: roll
+          ? [bnOr(p.bn, "ভেতরে ঢোকে", "Fold-in"), bnOr(p.bn, "পেছনের কভার", "Back cover"), bnOr(p.bn, "সামনের কভার", "Front cover")]
+          : [bnOr(p.bn, "পেছনের প্যানেল", "Back panel"), bnOr(p.bn, "সামনের কভার", "Front cover"), bnOr(p.bn, "ভেতরের প্যানেল", "Inside panel")],
+        inside: [bnOr(p.bn, "ভেতর ১", "Inside 1"), bnOr(p.bn, "ভেতর ২", "Inside 2"), bnOr(p.bn, "ভেতর ৩", "Inside 3")],
+      }
+    : {
+        outside: [bnOr(p.bn, "পেছনের কভার", "Back cover"), bnOr(p.bn, "সামনের কভার", "Front cover")],
+        inside: [bnOr(p.bn, "ভেতর-বাম", "Inside left"), bnOr(p.bn, "ভেতর-ডান", "Inside right")],
+      };
+
+  const face = (names: string[], y: number) => {
+    let x = 0;
+    return widths.map((pw, idx) => {
+      const w = pw * scale;
+      const sx = x;
+      x += w;
+      return (
+        <g key={`${y}-${idx}`}>
+          <rect x={sx} y={y} width={w} height={38} className="fill-primary/10 stroke-primary/60" strokeWidth={0.7} />
+          {idx > 0 && <line x1={sx} y1={y} x2={sx} y2={y + 38} className="stroke-destructive" strokeDasharray="3 2" />}
+          <text x={sx + w / 2} y={y + 17} textAnchor="middle" fontSize={Math.min(6.5, w / 7)} className="fill-foreground" fontWeight={600}>{names[idx]}</text>
+          <text x={sx + w / 2} y={y + 29} textAnchor="middle" fontSize={5.5} className="fill-muted-foreground">{fmt(pw)}″</text>
+        </g>
+      );
+    });
+  };
+
+  return (
+    <figure className="rounded-lg border border-border bg-background p-3">
+      <div className="mb-2 text-[11px] font-bold text-foreground">
+        {tri
+          ? bnOr(p.bn, `ট্রাই-ফোল্ড · ${roll ? "রোল-ফোল্ড" : "Z-fold"}`, `Tri-fold · ${roll ? "Roll fold" : "Z-fold"}`)
+          : bnOr(p.bn, "বাই-ফোল্ড · একবার ভাঁজ", "Bi-fold · one fold")}
+      </div>
+      <svg viewBox="0 0 210 112" className="w-full max-h-64">
+        <text x={0} y={8} fontSize={6} className="fill-muted-foreground">{bnOr(p.bn, "বাইরের পাশ", "Outside")}</text>
+        {face(labels.outside, 12)}
+        <text x={0} y={64} fontSize={6} className="fill-muted-foreground">{bnOr(p.bn, "ভেতরের পাশ", "Inside")}</text>
+        {face(labels.inside, 68)}
+        <rect x={0} y={108} width={210} height={2.5} className="fill-destructive/35" />
+        <text x={105} y={106} textAnchor="middle" fontSize={5.5} className="fill-destructive">{bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}</text>
+      </svg>
+      <figcaption className="mt-1 text-center text-[10px] font-semibold text-muted-foreground">
+        {roll
+          ? bnOr(p.bn, `ভেতরে ঢোকা প্যানেল ${fmt(inset)}″ ছোট রাখা হয়েছে`, `Fold-in panel is ${fmt(inset)}″ narrower`)
+          : bnOr(p.bn, "লাল ভাঙা দাগ বরাবর ভাঁজ করুন", "Fold along the red dashed guides")}
+      </figcaption>
+    </figure>
   );
 }
 
