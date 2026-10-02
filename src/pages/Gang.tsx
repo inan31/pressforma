@@ -202,6 +202,9 @@ export default function Gang() {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
             const aw = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
+             const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
+             const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
+             const sizeH = String(aw?.h ?? oldSize?.[2] ?? it.h);
             return (
                <div key={it.id} className="rounded-md border-2 border-foreground/25 bg-card p-4 sm:p-5">
                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -225,16 +228,16 @@ export default function Gang() {
                      <select aria-label={`কাজ ${i + 1} প্রচলিত মাপ`} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" value={aw?.name ?? ""} onChange={(e) => {
                        const preset = A_SERIES.find((a) => a.name === e.target.value);
                        if (preset) setItem(it.id, { size: preset.name, w: String(preset.w), h: String(preset.h) });
-                       else setItem(it.id, { size: "", w: String(aw?.w ?? it.w), h: String(aw?.h ?? it.h) });
+                       else setItem(it.id, { size: "", w: sizeW, h: sizeH });
                      }}>
                        <option value="">নিজের মাপ</option>
                        {A_SERIES.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
                      </select>
                    </label>
                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
-                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)<Input inputMode="decimal" value={aw?.w ?? it.w} placeholder="চওড়া" onChange={(e) => setItem(it.id, { size: "", w: e.target.value, h: String(aw?.h ?? it.h) })} className="h-11 w-full text-foreground" /></label>
+                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)<Input inputMode="decimal" value={sizeW} placeholder="চওড়া" onChange={(e) => setItem(it.id, { size: "", w: e.target.value, h: sizeH })} className="h-11 w-full text-foreground" /></label>
                      <span className="pb-3">×</span>
-                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা (ইঞ্চি)<Input inputMode="decimal" value={aw?.h ?? it.h} placeholder="লম্বা" onChange={(e) => setItem(it.id, { size: "", w: String(aw?.w ?? it.w), h: e.target.value })} className="h-11 w-full text-foreground" /></label>
+                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা (ইঞ্চি)<Input inputMode="decimal" value={sizeH} placeholder="লম্বা" onChange={(e) => setItem(it.id, { size: "", w: sizeW, h: e.target.value })} className="h-11 w-full text-foreground" /></label>
                    </div>
                    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কত পিস
                      <Input inputMode="numeric" value={it.need} placeholder="1000" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
