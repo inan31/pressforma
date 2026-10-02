@@ -9,7 +9,7 @@ import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import ProductionSummary from "@/components/press/ProductionSummary";
-import { Step, PriceRow } from "@/components/press/StepUI";
+import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
@@ -229,8 +229,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border-2 border-border p-4 space-y-3">
-        <Step n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা আর পৃষ্ঠার মাপ দিন (কপি উপরে)" />
+      <StepBox n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা আর পৃষ্ঠার মাপ দিন (কপি উপরে)">
         <div className="flex flex-wrap items-end gap-3">
           {f("pages", "মোট পৃষ্ঠা")}{f("pageW", "পৃষ্ঠা চওড়া")}{f("pageH", "পৃষ্ঠা লম্বা")}
           <div className="flex flex-wrap gap-1.5 pb-1">
@@ -250,9 +249,8 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             <p className="text-xs text-muted-foreground">না বাছলে {up4} পৃষ্ঠা ধরে হিসাব হবে ({up4 - rawPages} পৃষ্ঠা খালি থাকবে)।</p>
           </div>
         )}
-      </section>
-      <section className="rounded-xl border-2 border-border p-4 space-y-3">
-        <Step n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে" />
+      </StepBox>
+      <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
         <div className="flex flex-wrap gap-3">
           {f("sheetW", "ফুল শিট চওড়া")}{f("sheetH", "ফুল শিট লম্বা")}{f("sheetPrice", "শিটের দাম")}
         </div>
@@ -292,7 +290,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
           </div>
         </details>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}
-      </section>
+      </StepBox>
 
       {!hasSize ? (
         <p className="text-sm text-muted-foreground">ফুল শিট আর পৃষ্ঠার মাপ দিলেই নিচে মেশিন আর ফর্মা আসবে।</p>
