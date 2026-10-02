@@ -137,7 +137,7 @@ function emptyResult(cost: CostResult | null): SegmentResult {
   return {
     options: [], ranked: [], picked: null, resolved: [],
     cutPieces: cost?.cutPieces ?? 0, totalSheets: cost?.totalSheets ?? 0,
-    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
+    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
 }
 
