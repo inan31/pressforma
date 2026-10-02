@@ -44,12 +44,20 @@ const SIXTEEN: Imposition = {
   ],
 };
 
+const jurySide = (side: "front" | "back"): ImpositionSide => {
+  const first = EIGHT[side];
+  const second = add(first, 8);
+  return first.map((row, r) => [...row, ...(second[r] ?? [])]);
+};
+
 export function formaImposition(size: number, startPage = 1, style: FormaStyle = "back-to-back"): Imposition {
   const base = size === 4
     ? FOUR
     : size === 8
       ? EIGHT
-      : SIXTEEN;
+      : style === "jury-8-8"
+        ? { front: jurySide("front"), back: jurySide("back") }
+        : SIXTEEN;
   const offset = Math.max(0, startPage - 1);
   return { front: add(base.front, offset), back: add(base.back, offset) };
 }
