@@ -38,4 +38,5 @@
 - [x] Gang manual: optionally fill leftover sheet space with real surplus cells, show exact extra pieces without claiming fewer press sheets, and preserve ordered-only saves
 
 - [x] Phase 1: Job "many jobs on one sheet" part (gang inside Job)
-- [ ] Phase 2: save/PDF/quotation for gang part, old gang saves open in Job, Gang page = auto only (waits for user OK)
+- [x] Phase 2: gang part in Job save/open, Job PDF, per-job quotation lines helper; menu "Auto gang"
+- [ ] Remove manual section from old Gang page (waits for user OK)

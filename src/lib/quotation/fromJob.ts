@@ -82,3 +82,13 @@ export function consumeJobBridge(): JobBridgePayload | null {
     return null;
   }
 }
+
+/** Gang part → one quotation line per job, priced by that job's share of the gang total. */
+export function quotationLinesFromGang(r: import("@/lib/gang/compute").GangResult): QuotationLine[] {
+  return r.cost.shares.filter((sh) => sh.pieces > 0).map((sh) => ({
+    id: crypto.randomUUID(),
+    description: sh.name || "—",
+    qty: sh.pieces,
+    unitPrice: round2(sh.perPiece),
+  }));
+}

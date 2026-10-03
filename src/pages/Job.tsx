@@ -1,3 +1,4 @@
+import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
 // Job — multi-segment press calculator.
 // Each segment (cover / inside pages / insert …) has its own full costing,
@@ -145,19 +146,31 @@ export default function Job() {
   async function buildDoc() {
     const usable = segments
       .map((s, i) => ({ s, r: results[i] }))
-      .filter((x) => x.s.kind !== "gang" && x.r.cost && ((x.s.kind ?? "print") !== "print" ? x.r.cost.grandTotal > 0 : !!x.r.picked));
+      .filter((x) => x.r.cost && ((x.s.kind ?? "print") !== "print" ? x.r.cost.grandTotal > 0 : !!x.r.picked));
     if (usable.length === 0) {
       toast.error(bn ? "হিসাব করার মতো কিছু নেই" : "Nothing to export yet");
       return null;
     }
     const { buildJobPDF } = await import("@/lib/press/jobPdf");
+    const { drawGangBody, gangBodyHeight } = await import("@/lib/gang/pdf");
     const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
     return buildJobPDF({
       bn,
       jobName: name,
       copies: num(copies),
-      segments: usable.flatMap(({ s, r }) => {
+      segments: usable.flatMap(({ s, r }): JobPdfSegment[] => {
         if (!r.cost) return [];
+        if (s.kind === "gang" && s.gang && r.gang) {
+          const g = s.gang, gr = r.gang;
+          return [{
+            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet"),
+            qty: gr.rows.reduce((a, row) => a + row.need, 0), prodW: 0, prodH: 0,
+            sheetW: num(g.sheetW), sheetH: num(g.sheetH), sheetPrice: num(g.paperPrice), machineW: 0, machineH: 0,
+            pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
+            draw: (doc: Parameters<typeof drawGangBody>[0], x: number, y: number, w: number) => drawGangBody(doc, x, y + 10, w, g, gr) + 10,
+            drawH: gangBodyHeight(gr),
+          }];
+        }
         const front = num(s.colorsFront ?? "");
         const back = num(s.colorsBack ?? "") || front;
         return [{

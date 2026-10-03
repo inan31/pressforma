@@ -30,61 +30,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   T(new Date().toLocaleDateString("en-GB"), pageW - m, 54, { size: 8, color: MUTED, align: "right" });
   let y = 80;
   if (s.name || s.customer) { T([s.name, s.customer].filter(Boolean).join("  —  "), m, y, { size: 11, bold: true, color: INK }); y += 18; }
-  T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
-  y += 14;
-  T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
-  y += 16;
-  if (s.fill) { T(`খালি জায়গা ভরানো: একই ${r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়`, m, y, { size: 9, bold: true, color: INK }); y += 15; }
-
-  // Sheet drawing
-  const SW = r.press.w, SH = r.press.h;
-  if (SW > 0 && SH > 0 && r.layout) {
-    const maxH = 330;
-    const k = Math.min(cw / SW, maxH / SH);
-    const ox = m + (cw - SW * k) / 2, oy = y;
-    doc.setDrawColor(...INK); doc.setLineWidth(1); doc.rect(ox, oy, SW * k, SH * k);
-    if (num(s.gripper) > 0) { doc.setFillColor(235, 235, 240); doc.rect(ox, oy, SW * k, num(s.gripper) * k, "F"); }
-    doc.setLineWidth(0.5);
-    for (const f of r.layout.free) {
-      doc.setDrawColor(...LINE); doc.setLineDashPattern([3, 2], 0);
-      doc.rect(ox + (r.area.x + f.x) * k, oy + (r.area.y + f.y) * k, f.w * k, f.h * k);
-      doc.setLineDashPattern([], 0);
-      if (f.w * k > 40 && f.h * k > 14) T(`খালি ${fmt(f.w)}×${fmt(f.h)}`, ox + (r.area.x + f.x + f.w / 2) * k, oy + (r.area.y + f.y + f.h / 2) * k, { size: 7, color: MUTED, align: "center" });
-    }
-    const idx = new Map(r.rows.map((row, i) => [row.item.id, i]));
-    const placedCounts = new Map<string, number>();
-    for (const p of r.layout.placed) {
-      const count = (placedCounts.get(p.itemId) ?? 0) + 1;
-      placedCounts.set(p.itemId, count);
-      const surplus = count > (r.baseUps?.[p.itemId] ?? Infinity);
-      const c = PALETTE[(idx.get(p.itemId) ?? 0) % PALETTE.length];
-      const x = ox + (r.area.x + p.x) * k, yy = oy + (r.area.y + p.y) * k;
-      doc.setFillColor(...c); doc.setDrawColor(...INK);
-      if (surplus) doc.setLineDashPattern([3, 2], 0);
-      doc.rect(x, yy, p.w * k, p.h * k, "FD");
-      if (surplus) doc.setLineDashPattern([], 0);
-      const row = r.rows[idx.get(p.itemId) ?? 0];
-      if (p.w * k > 30) {
-        T(`${row?.item.name || "—"}${surplus ? " +" : ""}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 7, bold: true, color: INK, align: "center" });
-        T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 8, { size: 6, color: MUTED, align: "center" });
-      }
-    }
-    y = oy + SH * k + 22;
-  }
-
-  // Job table
-  const cols = [m, m + 190, m + 270, m + 330, m + 380, m + 440];
-  doc.setFillColor(244, 243, 252); doc.rect(m, y - 11, cw, 16, "F");
-  ["কাজ", "সাইজ", "দরকার", "ঘর", "পাবেন", "প্রতি পিস"].forEach((h, i) => T(h, cols[i] + 4, y, { size: 8, bold: true, color: INK }));
-  y += 16;
-  for (const row of r.rows) {
-    if (!row.need && !row.ups) continue;
-    const sh = r.cost.shares.find((x) => x.itemId === row.item.id);
-    const vals = [row.item.name || "—", `${fmt(row.w)}×${fmt(row.h)}`, String(row.need), String(row.ups), s.fill && row.extra > 0 ? `${row.get} (+${row.extra})` : String(row.get), sh ? money(sh.perPiece) : "-"];
-    vals.forEach((v, i) => T(v, cols[i] + 4, y, { size: 8, color: INK }));
-    doc.setDrawColor(...LINE); doc.line(m, y + 5, m + cw, y + 5);
-    y += 16;
-  }
+  y += drawGangBody(doc, m, y, cw, s, r);
 
   // Cost
   y += 10;
@@ -246,3 +192,64 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   if (ownTotal > 0) T(`ছাপা ${money(plan.total)} + প্রোডাক্টের নিজের খরচ ${money(ownTotal)}`, m + 10, y + 26, { size: 8, color: INK });
   return doc;
 }
+
+/** Sheet line, sheet drawing and job table for one manual gang; returns height used. Shared by the Gang PDF and the Job PDF. */
+export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: GangState, r: GangResult): number {
+  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, x, y, o);
+  let y = y0;
+  T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
+  y += 14;
+  T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
+  y += 16;
+  if (s.fill) { T(`খালি জায়গা ভরানো: একই ${r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়`, m, y, { size: 9, bold: true, color: INK }); y += 15; }
+  const SW = r.press.w, SH = r.press.h;
+  if (SW > 0 && SH > 0 && r.layout) {
+    const maxH = 300;
+    const k = Math.min(cw / SW, maxH / SH);
+    const ox = m + (cw - SW * k) / 2, oy = y;
+    doc.setDrawColor(...INK); doc.setLineWidth(1); doc.rect(ox, oy, SW * k, SH * k);
+    if (num(s.gripper) > 0) { doc.setFillColor(235, 235, 240); doc.rect(ox, oy, SW * k, num(s.gripper) * k, "F"); }
+    doc.setLineWidth(0.5);
+    for (const f of r.layout.free) {
+      doc.setDrawColor(...LINE); doc.setLineDashPattern([3, 2], 0);
+      doc.rect(ox + (r.area.x + f.x) * k, oy + (r.area.y + f.y) * k, f.w * k, f.h * k);
+      doc.setLineDashPattern([], 0);
+      if (f.w * k > 40 && f.h * k > 14) T(`খালি ${fmt(f.w)}×${fmt(f.h)}`, ox + (r.area.x + f.x + f.w / 2) * k, oy + (r.area.y + f.y + f.h / 2) * k, { size: 7, color: MUTED, align: "center" });
+    }
+    const idx = new Map(r.rows.map((row, i) => [row.item.id, i]));
+    const placedCounts = new Map<string, number>();
+    for (const p of r.layout.placed) {
+      const count = (placedCounts.get(p.itemId) ?? 0) + 1;
+      placedCounts.set(p.itemId, count);
+      const surplus = count > (r.baseUps?.[p.itemId] ?? Infinity);
+      const c = PALETTE[(idx.get(p.itemId) ?? 0) % PALETTE.length];
+      const x = ox + (r.area.x + p.x) * k, yy = oy + (r.area.y + p.y) * k;
+      doc.setFillColor(...c); doc.setDrawColor(...INK);
+      if (surplus) doc.setLineDashPattern([3, 2], 0);
+      doc.rect(x, yy, p.w * k, p.h * k, "FD");
+      if (surplus) doc.setLineDashPattern([], 0);
+      const row = r.rows[idx.get(p.itemId) ?? 0];
+      if (p.w * k > 30) {
+        T(`${row?.item.name || "—"}${surplus ? " +" : ""}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 7, bold: true, color: INK, align: "center" });
+        T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 8, { size: 6, color: MUTED, align: "center" });
+      }
+    }
+    y = oy + SH * k + 22;
+  }
+  const cols = [m, m + 190, m + 270, m + 330, m + 380, m + 440];
+  doc.setFillColor(244, 243, 252); doc.rect(m, y - 11, cw, 16, "F");
+  ["কাজ", "সাইজ", "দরকার", "ঘর", "পাবেন", "প্রতি পিস"].forEach((h, i) => T(h, cols[i] + 4, y, { size: 8, bold: true, color: INK }));
+  y += 16;
+  for (const row of r.rows) {
+    if (!row.need && !row.ups) continue;
+    const sh = r.cost.shares.find((x) => x.itemId === row.item.id);
+    const vals = [row.item.name || "—", `${fmt(row.w)}×${fmt(row.h)}`, String(row.need), String(row.ups), s.fill && row.extra > 0 ? `${row.get} (+${row.extra})` : String(row.get), sh ? money(sh.perPiece) : "-"];
+    vals.forEach((v, i) => T(v, cols[i] + 4, y, { size: 8, color: INK }));
+    doc.setDrawColor(...LINE); doc.line(m, y + 5, m + cw, y + 5);
+    y += 16;
+  }
+  return y - y0;
+}
+
+/** Height estimate for drawGangBody (page-break planning). */
+export const gangBodyHeight = (r: GangResult) => 70 + (r.layout ? 322 : 0) + 16 * (r.rows.length + 1);
