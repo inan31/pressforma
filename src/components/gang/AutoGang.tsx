@@ -3,13 +3,12 @@ import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw } f
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PlatePick } from "@/components/press/StepUI";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
-import { StepBox } from "@/components/press/StepUI";
+import { StepBox, PlatePick } from "@/components/press/StepUI";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
