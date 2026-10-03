@@ -380,44 +380,26 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         {(() => {
           const prod = s.items.map((it, i) => ({ it, i })).map(({ it, i }) => {
             const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
-            const share = g ? groupShares(g).get(it.id)?.amount ?? 0 : 0;
+            const sh = g ? groupShares(g).get(it.id) : undefined;
+            const share = sh?.amount ?? 0;
             const pieces = orderNeed(it);
             const own = extrasTotal(it.extras, pieces);
-            return { it, i, pieces, share, own, total: share + own };
+            return { it, i, g, pct: sh?.pct ?? 0, pieces, share, own, total: share + own };
           });
           const ownSum = prod.reduce((a, p) => a + p.own, 0);
           if (!prod.length) return null;
           return (
             <>
-              <div className="rounded-md border-2 border-primary/40 bg-card p-4 space-y-5">
-                <div>
-                  <h3 className="font-semibold">প্রতিটা প্রোডাক্টের আলাদা খরচ ও দাম</h3>
-                  <p className="text-xs text-muted-foreground">প্রতিটা কাজের নিজের খরচ উপরে ধাপ 1-এ কাজের ঘরে লিখুন।</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {prod.map((p) => (
-                    <div key={p.it.id} className="rounded-lg border-2 border-border p-3 text-sm">
-                      <div className="flex items-center gap-2 font-semibold mb-2">
-                        <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[p.i % GANG_COLORS.length] }} />
-                        {p.it.name || `কাজ ${p.i + 1}`} <span className="text-xs font-normal text-muted-foreground">· {p.pieces.toLocaleString("en-US")} পিস</span>
-                      </div>
-                                            <div className="flex justify-between"><span className="text-muted-foreground">ছাপার খরচের ভাগ</span><span>{tk(p.share)}</span></div>
-                      <div className="flex justify-between"><span className="text-muted-foreground">নিজের খরচ</span><span>{tk(p.own)}</span></div>
-                      <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>মোট</span><span>{tk(p.total)} · <span className="text-primary">৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}/পিস</span></span></div>
-                    </div>
-                  ))}
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead><tr className="text-left text-xs text-muted-foreground border-b border-border"><th className="py-1">প্রোডাক্ট</th><th>পিস</th><th>ছাপার ভাগ</th><th>নিজের খরচ</th><th>মোট</th><th>প্রতি পিস</th></tr></thead>
-                    <tbody>
-                      {prod.map((p) => (
-                        <tr key={p.it.id} className="border-b border-border/60"><td className="py-1">{p.it.name || `কাজ ${p.i + 1}`}</td><td>{p.pieces}</td><td>{tk(p.share)}</td><td>{tk(p.own)}</td><td>{tk(p.total)}</td><td>৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <JobPriceList rows={prod.map((p) => ({
+                id: p.it.id, name: p.it.name || `কাজ ${p.i + 1}`, color: GANG_COLORS[p.i % GANG_COLORS.length], pieces: p.pieces,
+                pct: p.pct, sharedBase: p.g?.total ?? 0, shared: p.share,
+                ownLines: (p.it.extras ?? []).filter((e) => num(e.amount) > 0).map((e) => ({
+                  label: e.label, amount: e.per === "piece" ? num(e.amount) * p.pieces : num(e.amount),
+                  note: e.per === "piece" ? `৳${e.amount} × ${p.pieces} পিস` : "মোট",
+                })),
+                total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
+                unfit: !!plan && !p.g,
+              }))} />
               {plan && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-5 py-4 text-primary-foreground">
                   <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{ownSum > 0 && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)} + প্রোডাক্টের নিজের খরচ {tk(ownSum)}</span>}</div>
