@@ -8,7 +8,7 @@ import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
-import { StepBox, PlatePick } from "@/components/press/StepUI";
+import { StepBox, StepGuide, PlatePick } from "@/components/press/StepUI";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
@@ -130,8 +130,48 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
   return (
     <div className="space-y-10">
-      {/* 1. Order */}
-      <StepBox n={1} title="অর্ডার লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
+      <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
+      {/* 1. Paper & machines */}
+      <StepBox n={1} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
+         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+           <label className="flex flex-col gap-1 font-medium">কাগজ চওড়া (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">কাগজ লম্বা (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">দাম / শিট<Input className="h-11 w-full" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
+
+        </div>
+         <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm">
+           <label className="flex flex-col gap-1 font-medium">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-11 w-48 max-w-full" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
+           <label className="flex flex-col gap-1 font-medium">গ্রিপার<Input className="h-11 w-28" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
+         </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {machines.map((m) => (
+              <div key={m.id} className={`rounded-md border-2 p-4 text-sm space-y-4 ${m.enabled && !hasRates(m) ? "border-destructive/65" : "border-foreground/25"}`}>
+              <div className="flex items-center gap-2 font-semibold">
+                <input type="checkbox" aria-label="মেশিন চালু" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
+                <Input className="h-9 min-w-0 flex-1" placeholder="মেশিনের নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} />
+                {!m.builtin && <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" aria-label="মেশিন মুছুন" onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) saveMachines(machines.filter((x) => x.id !== m.id)); }}><Trash2 className="h-4 w-4" /></Button>}
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="flex flex-1 flex-col gap-1 font-medium">চওড়া<Input key={`w${m.id}${m.w}`} className="h-10" inputMode="decimal" placeholder="চওড়া" defaultValue={m.w ? String(m.w) : ""} onBlur={(e) => setM(m.id, { w: parseFloat(e.target.value) || 0 })} /></label>
+                <span className="pt-5">×</span>
+                <label className="flex flex-1 flex-col gap-1 font-medium">লম্বা<Input key={`h${m.id}${m.h}`} className="h-10" inputMode="decimal" placeholder="লম্বা" defaultValue={m.h ? String(m.h) : ""} onBlur={(e) => setM(m.id, { h: parseFloat(e.target.value) || 0 })} /></label>
+              </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                 <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<PlatePick className="h-11 w-full" value={m.plateRate} onChange={(v) => setM(m.id, { plateRate: v })} /><Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
+                 <label className="flex flex-col gap-1 font-medium">ছাপা / 1000 (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
+              </div>
+              {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
+            </div>
+          ))}
+          <button type="button" onClick={() => saveMachines([...machines, { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
+            className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary/50 p-4 text-sm font-semibold text-primary hover:bg-primary/5">
+            <Plus className="h-6 w-6" /> নিজের মেশিন যোগ
+          </button>
+        </div>
+      </StepBox>
+
+      {/* 2. Jobs */}
+      <StepBox n={2} title="কাজগুলো লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
         right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
         <div className="flex flex-wrap gap-2 mb-3">
           <Input className="w-44 h-9" placeholder="কাজের নাম" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
@@ -197,47 +237,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
       </StepBox>
 
-      {/* 2. Paper & machines */}
-      <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
-         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
-           <label className="flex flex-col gap-1 font-medium">কাগজ চওড়া (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">কাগজ লম্বা (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">দাম / শিট<Input className="h-11 w-full" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
-
-        </div>
-         <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm">
-           <label className="flex flex-col gap-1 font-medium">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-11 w-48 max-w-full" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">গ্রিপার<Input className="h-11 w-28" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
-         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {machines.map((m) => (
-              <div key={m.id} className={`rounded-md border-2 p-4 text-sm space-y-4 ${m.enabled && !hasRates(m) ? "border-destructive/65" : "border-foreground/25"}`}>
-              <div className="flex items-center gap-2 font-semibold">
-                <input type="checkbox" aria-label="মেশিন চালু" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
-                <Input className="h-9 min-w-0 flex-1" placeholder="মেশিনের নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} />
-                {!m.builtin && <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" aria-label="মেশিন মুছুন" onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) saveMachines(machines.filter((x) => x.id !== m.id)); }}><Trash2 className="h-4 w-4" /></Button>}
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="flex flex-1 flex-col gap-1 font-medium">চওড়া<Input key={`w${m.id}${m.w}`} className="h-10" inputMode="decimal" placeholder="চওড়া" defaultValue={m.w ? String(m.w) : ""} onBlur={(e) => setM(m.id, { w: parseFloat(e.target.value) || 0 })} /></label>
-                <span className="pt-5">×</span>
-                <label className="flex flex-1 flex-col gap-1 font-medium">লম্বা<Input key={`h${m.id}${m.h}`} className="h-10" inputMode="decimal" placeholder="লম্বা" defaultValue={m.h ? String(m.h) : ""} onBlur={(e) => setM(m.id, { h: parseFloat(e.target.value) || 0 })} /></label>
-              </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                 <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<PlatePick className="h-11 w-full" value={m.plateRate} onChange={(v) => setM(m.id, { plateRate: v })} /><Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
-                 <label className="flex flex-col gap-1 font-medium">ছাপা / 1000 (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
-              </div>
-              {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
-            </div>
-          ))}
-          <button type="button" onClick={() => saveMachines([...machines, { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
-            className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary/50 p-4 text-sm font-semibold text-primary hover:bg-primary/5">
-            <Plus className="h-6 w-6" /> নিজের মেশিন যোগ
-          </button>
-        </div>
-      </StepBox>
-
-      {/* 3. Result */}
-      <StepBox n={3} tone="price" title="সফটওয়্যারের সাজানো" hint="সবচেয়ে সস্তা দল নিজে বাছা হয়েছে — চাইলে হাতে বদলান"
+      {/* 3. Arrangement */}
+      <StepBox n={3} title="শিটের ছবি" hint="সফটওয়্যারের সাজানো — সবচেয়ে সস্তা দল নিজে বাছা হয়েছে"
         right={manual ? (
           <Button variant="outline" size="sm" onClick={() => setManual(null)}><RotateCcw className="h-4 w-4" /> অটোতে ফিরুন</Button>
         ) : (
@@ -336,16 +337,19 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   {manual && g.mode === "wt" && <div className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
                 </div>
               )}
-              <details className="rounded-md border border-border px-2 py-1">
-                <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
-              <ul className="mt-1 space-y-0.5">
-                <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (2 পাশ)` : ""}</li>
-                <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
-                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে 2 পাশ)` : ""}</li>
-                <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (1000-এর কম হলেও পুরো 1000)</li>
-                {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
-              </ul>
-              </details>
+
+            </div>
+          </div>
+          </div>
+        ))}
+         </div>
+        {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
+      </StepBox>
+
+      {/* 4. Cutting and prices */}
+      <StepBox n={4} tone="price" title="হিসাব ও দাম" hint="ফুল শিট, কাটিং, ছাপা ও প্রতিটা কাজের দাম">
+        {plan?.groups.map((g, gi) => (
+          <div key={gi} className="space-y-3">
               <ProductionSummary
                 title={`দল ${gi + 1} — শিট, কাটিং ও ছাপা`}
                 instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে`}
@@ -361,13 +365,18 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "কাগজ / প্লেট / ছাপা", value: `${tk(g.paper)} / ${tk(g.plate)} / ${tk(g.printing)}` },
                 ]}
                 summary={`${g.plates} প্লেট × ${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
-              />
-            </div>
-          </div>
+              />              <details className="rounded-md border border-border px-2 py-1">
+                <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
+              <ul className="mt-1 space-y-0.5">
+                <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (2 পাশ)` : ""}</li>
+                <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
+                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে 2 পাশ)` : ""}</li>
+                <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (1000-এর কম হলেও পুরো 1000)</li>
+                {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
+              </ul>
+              </details>
           </div>
         ))}
-         </div>
-        {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
         {(() => {
           const prod = s.items.map((it, i) => ({ it, i })).map(({ it, i }) => {
             const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
