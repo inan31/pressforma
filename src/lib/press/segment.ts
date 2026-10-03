@@ -412,3 +412,9 @@ export function computeGangSegment(s: SegmentState): SegmentResult {
   } : null;
   return { ...emptyResult(cost), gang: r };
 }
+
+/** Fill missing gang fields on old/partial saves so a gang part always reopens intact. */
+export function normalizeSegment(s: SegmentState): SegmentState {
+  if (s.kind !== "gang") return s;
+  return { ...s, gang: { ...emptyGang(), ...(s.gang ?? {}) } as GangState };
+}

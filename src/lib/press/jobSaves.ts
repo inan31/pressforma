@@ -2,7 +2,7 @@
 // Stored in the cloud against the signed-in user.
 
 import { supabase } from "@/integrations/supabase/client";
-import type { SegmentState } from "./segment";
+import { normalizeSegment, type SegmentState } from "./segment";
 
 export type JobStage = "draft" | "final";
 
@@ -38,7 +38,7 @@ function toSaved(r: Row): SavedJob {
     jobName: r.job_name ?? "",
     customer: r.customer ?? "",
     copies: r.copies ?? "",
-    segments: Array.isArray(r.segments) ? (r.segments as SegmentState[]) : [],
+    segments: Array.isArray(r.segments) ? (r.segments as SegmentState[]).map(normalizeSegment) : [],
     grandTotal: Number(r.grand_total ?? 0),
     status: r.status === "final" ? "final" : "draft",
     createdByEmail: r.created_by_email ?? "",
