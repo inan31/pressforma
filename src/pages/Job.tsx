@@ -449,7 +449,7 @@ export default function Job() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode !== "many" || (s.kind ?? "print") === "gang").map(({ s, i }) => {
+          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? (s.kind ?? "print") === "gang" : mode === "single" ? s.kind !== "gang" : true).map(({ s, i }) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
             const label = s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : s.kind === "gang" ? (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet") : (bn ? "অংশ" : "Part"));
@@ -493,7 +493,7 @@ export default function Job() {
               ["material", bn ? "শুধু কাগজ/মাল" : "Material only", bn ? "ছাপা ছাড়া শুধু কাগজ বা মাল" : "Paper or goods, no printing"],
               ["cost", bn ? "শুধু খরচ" : "Cost only", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
               ["gang", bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", bn ? "অনেক কাজ একই শিটে সাজিয়ে ছাপা (গ্যাং)" : "Gang several jobs on one sheet"],
-            ] as [SegmentKind, string, string][]).filter(([k]) => mode !== "many" || k === "gang").map(([k, l, d]) => (
+            ] as [SegmentKind, string, string][]).filter(([k]) => mode === "many" ? k === "gang" : mode === "single" ? k !== "gang" : true).map(([k, l, d]) => (
               <button key={k} type="button" onClick={() => addSegment(k)}
                 className="flex items-center gap-3 rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
