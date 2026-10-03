@@ -375,7 +375,7 @@ export function loadSegments(): { segments: SegmentState[]; copies: string } | n
     if (!raw) return null;
     const p = JSON.parse(raw);
     if (!Array.isArray(p?.segments) || p.segments.length === 0) return null;
-    return { segments: p.segments as SegmentState[], copies: typeof p.copies === "string" ? p.copies : "" };
+    return { segments: (p.segments as SegmentState[]).map(normalizeSegment), copies: typeof p.copies === "string" ? p.copies : "" };
   } catch {
     return null;
   }
