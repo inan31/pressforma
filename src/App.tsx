@@ -18,6 +18,7 @@ import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
 import Spine from "@/pages/Spine";
+import SettingsPage from "@/pages/Settings";
 import AuthPage from "@/pages/Auth";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -64,7 +65,7 @@ const App = () => (
                 <Route path="/quotes" element={<Quotes />} />
                 <Route path="/notes" element={<Notes />} />
                 <Route path="/notes/:folderId" element={<Notes />} />
-                <Route path="/settings" element={<Navigate to="/" replace />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/about" element={<About />} />
                 {LEGACY_REDIRECTS.map((p) => (
                   <Route key={p} path={p} element={<Navigate to="/job" replace />} />

@@ -88,6 +88,7 @@ function Header() {
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
     { to: "/notes", label: bn ? "নোট" : "Notes" },
+    { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -139,6 +140,7 @@ function MoreDrawer() {
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/magazine", label: bn ? "ম্যাগাজিন" : "Magazine", icon: BookOpen },
     { to: "/spine", label: bn ? "স্পাইন" : "Spine", icon: BookOpen },
+    { to: "/settings", label: bn ? "সেটিং" : "Settings", icon: BookOpen },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
     { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
     
