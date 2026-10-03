@@ -10,8 +10,9 @@ import { StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
-import { A_SERIES } from "@/lib/cutting/aseries";
-import { BUILTIN } from "@/lib/magazine/machines";
+import { loadMachines } from "@/lib/magazine/machines";
+import PresetSelect from "@/components/press/PresetSelect";
+import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import {
   computeGang, emptyGang, newItem, newId, num, fmt, fitCount, GANG_COLORS, itemSize, orientOf, type GangState, type GangItem, type Orient,
 } from "@/lib/gang/compute";
@@ -46,7 +47,8 @@ export default function Gang() {
   const [preview, setPreview] = useState<ArrayBuffer | null>(null);
   const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
   const r = useMemo(() => computeGang(s), [s]);
-  const [customMachine, setCustomMachine] = useState(() => !!s.machineW && !BUILTIN.some((m) => String(m.w) === s.machineW && String(m.h) === s.machineH));
+  const { sizes, papers } = usePresetLists();
+  const [machines] = useState(loadMachines);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
 
@@ -88,9 +90,9 @@ export default function Gang() {
       const k = `${row.w}x${row.h}`; if (seen.has(k)) continue; seen.add(k);
       list.push({ label: `${row.item.name || "কাজ"} (${fmt(row.w)}×${fmt(row.h)})`, w: row.w, h: row.h });
     }
-    for (const a of A_SERIES) { const k = `${a.w}x${a.h}`; if (!seen.has(k)) { seen.add(k); list.push({ label: a.name, w: a.w, h: a.h }); } }
+    for (const a of sizes) { const k = `${a.w}x${a.h}`; if (!seen.has(k)) { seen.add(k); list.push({ label: a.name, w: a.w, h: a.h }); } }
     return list;
-  }, [r.rows]);
+  }, [r.rows, sizes]);
 
   const makePdf = async () => (await buildGangPDF(s, r));
   const fileName = `gang-${(s.name || "layout").replace(/\s+/g, "-")}.pdf`;
@@ -140,31 +142,14 @@ export default function Gang() {
       {/* Step 1 */}
       <StepBox n={1} title="কাগজ ও মেশিন" hint="কোন কাগজে, কোন মেশিনে, কয় রঙে ছাপবেন">
         <div className="flex flex-wrap gap-x-10 gap-y-6">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">ফুল শিট (ইঞ্চি)</div>
-            <div className="flex items-center gap-1">
-              <Input inputMode="decimal" value={s.sheetW} placeholder="23" onChange={(e) => set({ sheetW: e.target.value })} className="h-10 w-20" />
-              <span>×</span>
-              <Input inputMode="decimal" value={s.sheetH} placeholder="36" onChange={(e) => set({ sheetH: e.target.value })} className="h-10 w-20" />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">মেশিন</div>
-            <div className="flex flex-wrap gap-1">
-              {BUILTIN.map((m) => {
-                const on = num(s.machineW ?? "") === m.w && num(s.machineH ?? "") === m.h;
-                return <Button key={m.id} size="sm" className="h-10" variant={on ? "default" : "outline"} onClick={() => set({ machineW: String(m.w), machineH: String(m.h) })}>{m.name} <span className="text-[11px] opacity-80">{m.w}×{m.h}</span></Button>;
-              })}
-              <Button size="sm" className="h-10" variant={customMachine ? "default" : "outline"} onClick={() => setCustomMachine(true)}>নিজের মাপ</Button>
-            </div>
-            {customMachine && (
-              <div className="flex items-center gap-1 pt-1">
-                <Input inputMode="decimal" value={s.machineW ?? ""} placeholder="চওড়া" onChange={(e) => set({ machineW: e.target.value })} className="h-9 w-20" />
-                <span>×</span>
-                <Input inputMode="decimal" value={s.machineH ?? ""} placeholder="লম্বা" onChange={(e) => set({ machineH: e.target.value })} className="h-9 w-20" />
-              </div>
-            )}
-          </div>
+          <PresetSelect label="কাগজ / ফুল শিট — প্রচলিত মাপ" options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
+            w={s.sheetW} h={s.sheetH}
+            onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; set({ sheetW: String(o.w), sheetH: String(o.h), ...(pr ? { paperPrice: pr } : {}) }); }}
+            onW={(v) => set({ sheetW: v })} onH={(v) => set({ sheetH: v })} />
+          <PresetSelect label="মেশিন — প্রচলিত মাপ" options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
+            w={s.machineW ?? ""} h={s.machineH ?? ""}
+            onPick={(o) => { const m = machines.find((x) => x.id === o.id); set({ machineW: String(o.w), machineH: String(o.h), ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
+            onW={(v) => set({ machineW: v })} onH={(v) => set({ machineH: v })} />
         </div>
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
@@ -196,6 +181,26 @@ export default function Gang() {
         {r.press.fits && r.press.cut && (
           <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")।</p>
         )}
+        {/* Price list (moved up so prices are set first) */}
+        <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
+          <h3 className="font-semibold">দামের তালিকা — এখানে যেকোনো দাম বদলান, সব হিসাব সাথে সাথে বদলাবে</h3>
+          <div className="mt-3 divide-y divide-border text-sm">
+            <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} calc={`${r.fullSheets} শিট`} total={r.cost.paper} />
+            <PriceRow label="বাড়তি শিট (নষ্ট/মেকরেডি)" unit="কয়টা" value={s.spare} onChange={(v) => set({ spare: v })} calc="ঐচ্ছিক" />
+            <PriceRow label="প্লেট" unit="প্রতি প্লেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট`} total={r.cost.plate} />
+            <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি ১০০০" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
+            {s.lines.map((l) => (
+              <div key={l.id} className="flex flex-wrap items-center gap-2 py-2">
+                <Input placeholder="যেমন কাটিং" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-48" />
+                <Input inputMode="decimal" placeholder="টাকা" value={l.amount} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, amount: e.target.value } : x)) })} className="h-9 w-28" />
+                <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" onClick={() => set({ lines: s.lines.filter((x) => x.id !== l.id) })}><Trash2 className="h-4 w-4" /></Button>
+                <span className="ml-auto font-semibold">{money(num(l.amount))}</span>
+              </div>
+            ))}
+            <div className="py-2"><Button variant="outline" size="sm" onClick={() => set({ lines: [...s.lines, { id: newId(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> অন্য খরচ যোগ (সবার জন্য)</Button></div>
+            <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
+          </div>
+        </div>
       </StepBox>
 
       {/* Step 2 */}
@@ -204,7 +209,7 @@ export default function Gang() {
           {s.items.map((it, i) => {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
-            const aw = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
+            const aw = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
              const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
              const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
              const sizeH = String(aw?.h ?? oldSize?.[2] ?? it.h);
@@ -229,12 +234,12 @@ export default function Gang() {
                    </label>
                    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">প্রচলিত মাপ
                      <select aria-label={`কাজ ${i + 1} প্রচলিত মাপ`} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" value={aw?.name ?? ""} onChange={(e) => {
-                       const preset = A_SERIES.find((a) => a.name === e.target.value);
+                       const preset = sizes.find((a) => a.name === e.target.value);
                        if (preset) setItem(it.id, { size: preset.name, w: String(preset.w), h: String(preset.h) });
                        else setItem(it.id, { size: "", w: sizeW, h: sizeH });
                      }}>
                        <option value="">নিজের মাপ</option>
-                       {A_SERIES.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+                       {sizes.map((a) => <option key={a.id} value={a.name}>{a.name} ({a.w}×{a.h})</option>)}
                      </select>
                    </label>
                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
@@ -367,25 +372,8 @@ export default function Gang() {
           </div>
         )}
 
-        {/* Price list */}
         <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-          <h3 className="font-semibold">দামের তালিকা — এখানে যেকোনো দাম বদলান, সব হিসাব সাথে সাথে বদলাবে</h3>
-          <div className="mt-3 divide-y divide-border text-sm">
-            <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} calc={`${r.fullSheets} শিট`} total={r.cost.paper} />
-            <PriceRow label="বাড়তি শিট (নষ্ট/মেকরেডি)" unit="কয়টা" value={s.spare} onChange={(v) => set({ spare: v })} calc="ঐচ্ছিক" />
-            <PriceRow label="প্লেট" unit="প্রতি প্লেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট`} total={r.cost.plate} />
-            <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি ১০০০" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
-            {s.lines.map((l) => (
-              <div key={l.id} className="flex flex-wrap items-center gap-2 py-2">
-                <Input placeholder="যেমন কাটিং" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-48" />
-                <Input inputMode="decimal" placeholder="টাকা" value={l.amount} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, amount: e.target.value } : x)) })} className="h-9 w-28" />
-                <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" onClick={() => set({ lines: s.lines.filter((x) => x.id !== l.id) })}><Trash2 className="h-4 w-4" /></Button>
-                <span className="ml-auto font-semibold">{money(num(l.amount))}</span>
-              </div>
-            ))}
-            <div className="py-2"><Button variant="outline" size="sm" onClick={() => set({ lines: [...s.lines, { id: newId(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> অন্য খরচ যোগ (সবার জন্য)</Button></div>
-            <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
-          </div>
+          <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — দাম বদলাতে উপরে ধাপ ১-এর "দামের তালিকা" দেখুন</div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
             <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম</div><div className="text-xl font-bold">{money(r.cost.markup > 0 ? r.cost.sell : r.cost.total)}</div></div>

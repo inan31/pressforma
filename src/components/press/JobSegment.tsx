@@ -4,7 +4,9 @@
 import { useState } from "react";
 import { RotateCcw, Plus, X } from "lucide-react";
 import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
-import { BUILTIN } from "@/lib/magazine/machines";
+import { loadMachines } from "@/lib/magazine/machines";
+import PresetSelect from "@/components/press/PresetSelect";
+import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 import SimpleSegment from "@/components/press/SimpleSegment";
@@ -77,7 +79,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   const updCharge = (id: string, patch: Partial<ChargeRow>) =>
     setCharges((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
 
-  const [customMachine, setCustomMachine] = useState(() => !!s.machineW && !BUILTIN.some((m) => String(m.w) === s.machineW && String(m.h) === s.machineH));
+  const { sizes, papers } = usePresetLists();
+  const [machines] = useState(loadMachines);
   const b2bT = compare ? cmpTotal(compare.b2b) : 0;
   const wtT = compare ? cmpTotal(compare.wt) : 0;
   const smallInput = "w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary";
@@ -97,8 +100,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
           </Field>
           <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} placeholder="1000" /></Field>
-          <Field label={bn ? "মাপ: দৈর্ঘ্য (ইঞ্চি)" : "Length (in)"}><NumInput value={s.prodW} onChange={(v) => upd({ prodW: v })} /></Field>
-          <Field label={bn ? "মাপ: প্রস্থ (ইঞ্চি)" : "Width (in)"}><NumInput value={s.prodH} onChange={(v) => upd({ prodH: v })} /></Field>
+          <div className="sm:col-span-2"><PresetSelect label={bn ? "কাজের মাপ — প্রচলিত মাপ" : "Size"} options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
+            w={s.prodW} h={s.prodH} onPick={(o) => upd({ prodW: String(o.w), prodH: String(o.h) })}
+            onW={(v) => upd({ prodW: v })} onH={(v) => upd({ prodH: v })} /></div>
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <div>
@@ -164,39 +168,14 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       {/* Step 2 */}
       <StepBox n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"}>
         <div className="flex flex-wrap gap-6">
-          <div>
-            <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ফুল শিট (ইঞ্চি)" : "Full sheet (in)"}</span>
-            <div className="flex items-center gap-1">
-              <NumInput className={`${inputCls} w-20`} value={s.sheetW} placeholder="23" onChange={(v) => upd({ sheetW: v, pickedKey: null })} />
-              <span>×</span>
-              <NumInput className={`${inputCls} w-20`} value={s.sheetH} placeholder="36" onChange={(v) => upd({ sheetH: v, pickedKey: null })} />
-            </div>
-          </div>
-          <div>
-            <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "মেশিন" : "Machine"}</span>
-            <div className="flex flex-wrap gap-1">
-              {BUILTIN.map((m) => {
-                const on = !customMachine && num(s.machineW) === m.w && num(s.machineH) === m.h;
-                return (
-                  <button key={m.id} type="button" onClick={() => { setCustomMachine(false); upd({ machineW: String(m.w), machineH: String(m.h), pickedKey: null }); }}
-                    className={`rounded-md border px-3 py-2 text-xs font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                    {m.name} <span className="opacity-80">{m.w}×{m.h}</span>
-                  </button>
-                );
-              })}
-              <button type="button" onClick={() => setCustomMachine(true)}
-                className={`rounded-md border px-3 py-2 text-xs font-semibold ${customMachine ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                {bn ? "নিজের মাপ" : "Custom"}
-              </button>
-            </div>
-            {customMachine && (
-              <div className="mt-2 flex items-center gap-1">
-                <NumInput className={`${inputCls} w-20`} value={s.machineW} placeholder={bn ? "দৈর্ঘ্য" : "L"} onChange={(v) => upd({ machineW: v, pickedKey: null })} />
-                <span>×</span>
-                <NumInput className={`${inputCls} w-20`} value={s.machineH} placeholder={bn ? "প্রস্থ" : "W"} onChange={(v) => upd({ machineH: v, pickedKey: null })} />
-              </div>
-            )}
-          </div>
+          <PresetSelect label={bn ? "কাগজ / ফুল শিট — প্রচলিত মাপ" : "Paper"} options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
+            w={s.sheetW} h={s.sheetH}
+            onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; upd({ sheetW: String(o.w), sheetH: String(o.h), pickedKey: null, ...(pr ? { sheetPrice: pr } : {}) }); }}
+            onW={(v) => upd({ sheetW: v, pickedKey: null })} onH={(v) => upd({ sheetH: v, pickedKey: null })} />
+          <PresetSelect label={bn ? "মেশিন — প্রচলিত মাপ" : "Machine"} options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
+            w={s.machineW} h={s.machineH}
+            onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
+            onW={(v) => upd({ machineW: v, pickedKey: null })} onH={(v) => upd({ machineH: v, pickedKey: null })} />
         </div>
         <details className="rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে প্লেট/হাজার) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
