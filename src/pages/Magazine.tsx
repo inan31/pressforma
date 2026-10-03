@@ -1,3 +1,4 @@
+import { ResetButton } from "@/components/press/StepUI";
 // Magazine / book — segment based like Job.
 // Inner pages use shop forma rules (pages joined, front + back); cover & binding reuse Job segments.
 import { useEffect, useMemo, useState } from "react";
@@ -655,9 +656,12 @@ export default function Magazine() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
         <h1 className="text-2xl font-bold">ম্যাগাজিন / বই</h1>
         <p className="text-sm text-muted-foreground">পৃষ্ঠা দিন → মেশিন আর ফর্মা বাছুন → দাম পান</p>
+        </div>
+        <ResetButton keys={[KEY]} />
       </div>
       <section className="rounded-2xl border-2 border-border bg-card p-4 shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
         <div className="flex flex-wrap gap-3">

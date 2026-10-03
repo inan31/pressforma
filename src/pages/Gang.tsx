@@ -1,3 +1,4 @@
+import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -118,6 +119,7 @@ export default function Gang() {
           <p className="text-sm text-muted-foreground">এক শিটে অনেক কাজ — কী বসলো, কতটা খালি, কী আরো ঢুকবে</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ResetButton keys={[KEY, "gang-auto-v1"]} />
           <Input placeholder="কাজের নাম" value={s.name} onChange={(e) => set({ name: e.target.value })} className="w-40 h-9" />
           <Input placeholder="কাস্টমার" value={s.customer} onChange={(e) => set({ customer: e.target.value })} className="w-40 h-9" />
           <Button variant="outline" size="sm" onClick={() => { if (confirm("নতুন করে শুরু করবেন?")) { setS(emptyGang()); setSaveId(undefined); } }}>

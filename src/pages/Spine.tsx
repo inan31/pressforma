@@ -9,6 +9,15 @@ const inputCls =
 const f = (n: number, d = 2) => n.toFixed(d).replace(/\.?0+$/, "");
 const both = (mm: number) => `${f(mm)} mm (${f(mm / MM_PER_IN, 3)}")`;
 
+function Field({ label, v, set }: { label: string; v: number; set: (n: number) => void }) {
+  return (
+    <label className="space-y-1 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <NumField className={inputCls} value={v} onChange={set} />
+    </label>
+  );
+}
+
 export default function Spine() {
   const { lang } = useI18n();
   const bn = lang === "bn";
@@ -21,12 +30,6 @@ export default function Spine() {
   const k = unit === "in" ? MM_PER_IN : 1;
   const r = calcSpine({ pages, gsm, extraMm: extra, pageWmm: pw * k, pageHmm: ph * k });
 
-  const Field = ({ label, v, set }: { label: string; v: number; set: (n: number) => void }) => (
-    <label className="space-y-1 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <NumField className={inputCls} value={v} onChange={set} />
-    </label>
-  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4">
