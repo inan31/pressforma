@@ -118,14 +118,7 @@ export default function Gang() {
           <h1 className="text-2xl font-bold">গ্যাং লেআউট</h1>
           <p className="text-sm text-muted-foreground">এক শিটে অনেক কাজ — কী বসলো, কতটা খালি, কী আরো ঢুকবে</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ResetButton keys={[KEY, "gang-auto-v1"]} />
-          <Input placeholder="কাজের নাম" value={s.name} onChange={(e) => set({ name: e.target.value })} className="w-40 h-9" />
-          <Input placeholder="কাস্টমার" value={s.customer} onChange={(e) => set({ customer: e.target.value })} className="w-40 h-9" />
-          <Button variant="outline" size="sm" onClick={() => { if (confirm("নতুন করে শুরু করবেন?")) { setS(emptyGang()); setSaveId(undefined); } }}>
-            <RotateCcw className="h-4 w-4" /> নতুন
-          </Button>
-        </div>
+        <ResetButton keys={[KEY, "gang-auto-v1"]} />
       </div>
 
       <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { if (saves) listGang().then(setSaves).catch(() => {}); }} />
@@ -133,6 +126,14 @@ export default function Gang() {
       <details className="rounded-xl border-2 border-border bg-card/40 p-3" open={s.items.some((x) => x.name || x.w || x.size) || undefined}>
       <summary className="cursor-pointer text-lg font-semibold">হাতে সাজানো — নিজে কাজ ও সাইজ দিয়ে এক শিট</summary>
        <div className="space-y-10 mt-6">
+       <div className="grid gap-4 rounded-md border-2 border-foreground/35 bg-card p-4 sm:grid-cols-2">
+         <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম
+           <Input placeholder="কাজের নাম" value={s.name} onChange={(e) => set({ name: e.target.value })} className="h-11 w-full" />
+         </label>
+         <label className="flex flex-col gap-1 text-sm font-semibold">কাস্টমার
+           <Input placeholder="কাস্টমার" value={s.customer} onChange={(e) => set({ customer: e.target.value })} className="h-11 w-full" />
+         </label>
+       </div>
       {/* Guide */}
        <div className="mb-14"><StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} /></div>
 
