@@ -34,6 +34,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   y += 14;
   T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
   y += 16;
+  if (s.fill) { T(`খালি জায়গা ভরানো: একই ${r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়`, m, y, { size: 9, bold: true, color: INK }); y += 15; }
 
   // Sheet drawing
   const SW = r.press.w, SH = r.press.h;
@@ -73,7 +74,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   for (const row of r.rows) {
     if (!row.need && !row.ups) continue;
     const sh = r.cost.shares.find((x) => x.itemId === row.item.id);
-    const vals = [row.item.name || "—", `${fmt(row.w)}×${fmt(row.h)}`, String(row.need), String(row.ups), String(row.get), sh ? money(sh.perPiece) : "-"];
+    const vals = [row.item.name || "—", `${fmt(row.w)}×${fmt(row.h)}`, String(row.need), String(row.ups), s.fill && row.extra > 0 ? `${row.get} (+${row.extra})` : String(row.get), sh ? money(sh.perPiece) : "-"];
     vals.forEach((v, i) => T(v, cols[i] + 4, y, { size: 8, color: INK }));
     doc.setDrawColor(...LINE); doc.line(m, y + 5, m + cw, y + 5);
     y += 16;

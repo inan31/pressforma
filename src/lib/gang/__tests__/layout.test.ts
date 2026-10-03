@@ -84,3 +84,28 @@ console.log("Gang orientation and paired-layout cases passed");
   assert.equal(computeGang(g4).cost.printing, 1000, "manual gang 500 sheets 4 colour = ৳1000");
 }
 console.log("print-rule tests passed");
+
+// The customer's four stickers on an 11.5×18 press sheet: spare space may yield
+// extras, but never reduce the run count unless all orders fit at that run.
+{
+  const stickers = emptyGang();
+  stickers.sheetW = "11.5"; stickers.sheetH = "18";
+  stickers.items = [["st1", "4", "2"], ["st2", "4", "2"], ["st3", "2", "4"], ["st4", "5", "3"]].map(([id, w, h]) => ({ id, name: id, size: "", w, h, need: "100", ups: "", rotate: true }));
+  const ordered = computeGang(stickers);
+  assert.equal(ordered.runs, 25);
+  assert.deepEqual(ordered.rows.map((r) => r.get), [100, 100, 100, 100]);
+  const filled = computeGang({ ...stickers, fill: true });
+  assert.equal(filled.runs, 25, "surplus cannot promise fewer press sheets");
+  assert.equal(filled.layout?.missing, 0);
+  assert.ok(filled.layout?.usedArea > (ordered.layout?.usedArea ?? 0), "real cells occupy spare space");
+  assert.ok(filled.rows.some((r) => r.extra > 0));
+  assert.ok(filled.rows.every((r) => r.placed === r.ups && r.get >= r.need));
+  assert.ok(filled.layouts.every((L) => L.missing === 0), "no incomplete alternatives");
+  const protectedJob = computeGang({ ...stickers, fill: true, items: stickers.items.map((it, i) => i === 0 ? { ...it, allowExtra: false } : it) });
+  assert.equal(protectedJob.rows[0].get, 100);
+  const restricted = computeGang({ ...stickers, fill: true, items: stickers.items.map((it) => ({ ...it, allowExtra: false })) });
+  assert.deepEqual(restricted.rows.map((r) => r.get), ordered.rows.map((r) => r.get));
+  const grip = computeGang({ ...stickers, fill: true, gripper: "0.5", gap: "0.1" });
+  assert.ok(grip.rows.every((r) => r.placed === r.ups), "gripper and gaps remain cutter-safe");
+}
+console.log("gang spare-space cases passed");
