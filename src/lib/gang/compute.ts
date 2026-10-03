@@ -13,6 +13,7 @@ export type GangItem = {
   need: string;
   ups: string;       // blank → auto
   rotate: boolean;
+  allowExtra?: boolean; // false = do not fill the spare area with this job
   orient?: Orient;   // auto = software chooses; straight/turned = fixed by the user (old saves: from rotate)
   extras?: ItemExtra[]; // this product's own costs (binding, lamination...)
 };
@@ -48,6 +49,7 @@ export type GangState = {
   lines: CostLine[];
   items: GangItem[];
   alt: number;
+  fill?: boolean;       // optional surplus pieces, without changing the ordered quantity
   mode?: PrintMode;    // single / back-to-back / work-and-turn (old saves: single)
   front?: string;      // front colours
   back?: string;       // back colours
@@ -113,6 +115,7 @@ export type GangResult = {
   layouts: Layout[];
   labels: string[];      // name of each layout choice
   layout: Layout | null;
+  baseUps?: Record<string, number>; // minimum ordered cells before optional surplus
   backLayout: Layout | null;
   mode: PrintMode;
   /** impressions = plates × blocks (1000-blocks per plate, min 1). */
@@ -328,6 +331,7 @@ export function computeGang(s: GangState): GangResult {
   const shapeSig = (L: Layout) => L.placed.map((p) => [p.x, p.y, p.w, p.h].map((n) => (Math.round(n * 4) / 4).toFixed(2)).join(":")).sort().join("|");
   const addCand = (L: Layout | null | undefined, label: string) => {
     if (!L || L.placed.length === 0 || top.length >= 6) return;
+    if (layouts[0]?.missing === 0 && L.missing !== 0) return;
     const sh = shapeSig(L);
     if (shapes.includes(sh)) return;
     const near = top.some((T) => T.missing === L.missing && Math.abs(T.util - L.util) < 2 && Math.abs(bigFree(T) - bigFree(L)) <= 0.02 * Math.max(1, bigFree(T)));
@@ -358,7 +362,8 @@ export function computeGang(s: GangState): GangResult {
     const turned = gj.length && canTurn
       ? twoSidedLayouts(area.w, area.h, gj.map((g) => (pre.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap)
       : null;
-    const opts = [{ t: straight, label: "সব সোজা" }, { t: turned, label: "সব ঘোরানো" }].filter((o) => o.t && o.t.front.placed.length > 0);
+    const rawOpts = [{ t: straight, label: "সব সোজা" }, { t: turned, label: "সব ঘোরানো" }].filter((o) => o.t && o.t.front.placed.length > 0);
+    const opts = rawOpts.some((o) => o.t?.front.missing === 0) ? rawOpts.filter((o) => o.t?.front.missing === 0) : rawOpts;
     const pick = opts.length ? opts[Math.min(s.alt, opts.length - 1)] : null;
     layout = pick ? pick.t!.front : straight ? straight.front : empty;
     backLayout = pick ? pick.t!.back : straight ? straight.back : null;
@@ -431,7 +436,37 @@ export function computeGang(s: GangState): GangResult {
     return { itemId: r.item.id, name: r.item.name || "—", pct, pieces: o.pieces, shared: sh, own: o.sum, ownLines: o.lines, amount, perPiece: per(amount), sell, sellPerPiece: per(sell) };
   });
 
-  return { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, requiredFullSheets, cost: { paper, plate, printing, others, shared, own, total, markup, sell: withM(total), shares } };
+  const result: GangResult = { rows, runs, area, press, layouts: top, labels, layout, backLayout, mode, sides, alt, fullSheets, requiredFullSheets, cost: { paper, plate, printing, others, shared, own, total, markup, sell: withM(total), shares } };
+  return s.fill ? fillGangSurplus(s, result) : result;
+}
+
+/** Add only cells that the cutter-safe packer can actually place at the same press run. */
+export function fillGangSurplus(s: GangState, base: GangResult): GangResult {
+  if (!base.runs || base.layout?.missing !== 0 || base.rows.some((r) => r.ups > 0 && r.placed < r.ups)) return base;
+  const eligible = base.rows.filter((r) => r.autoUps && r.need > 0 && r.item.allowExtra !== false && r.w > 0 && r.h > 0);
+  if (!eligible.length) return base;
+  const baseUps = Object.fromEntries(base.rows.map((r) => [r.item.id, r.ups]));
+  const ups = { ...baseUps };
+  let best = base;
+  // Limit work on large orders; stop as soon as no single extra cell can fit.
+  for (let step = 0; step < 30 && Object.values(ups).reduce((a, b) => a + b, 0) < 140; step++) {
+    let chosen: { id: string; result: GangResult; area: number; surplus: number } | null = null;
+    for (const row of eligible) {
+      const id = row.item.id;
+      const nextUps = { ...ups, [id]: ups[id] + (base.mode === "wt" ? 2 : 1) };
+      const candidate = computeGang({ ...s, fill: false, runs: String(base.runs), alt: 0, items: s.items.map((it) => ({ ...it, ups: String(nextUps[it.id] ?? 0) })) });
+      if (candidate.layout?.missing !== 0 || candidate.rows.some((r) => r.ups > 0 && r.placed < r.ups) || candidate.backLayout?.missing) continue;
+      const area = candidate.layout.usedArea;
+      const surplus = (ups[id] * base.runs - row.need) / Math.max(1, row.need);
+      if (!chosen || area > chosen.area + 1e-6 || (Math.abs(area - chosen.area) < 1e-6 && surplus < chosen.surplus)) chosen = { id, result: candidate, area, surplus };
+    }
+    if (!chosen) break;
+    ups[chosen.id] += base.mode === "wt" ? 2 : 1;
+    best = chosen.result;
+  }
+  if (best === base) return base;
+  // Surplus mode changes the chosen cells, not the saved manual/automatic status.
+  return { ...best, baseUps, rows: best.rows.map((row) => ({ ...row, autoUps: base.rows.find((r) => r.item.id === row.item.id)?.autoUps ?? false })) };
 }
 
 export const GANG_COLORS = [
