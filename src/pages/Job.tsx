@@ -474,7 +474,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
                             setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
                           } else {
                             sessionStorage.setItem("job-import-gang", JSON.stringify(sv.data));
-                            setModeTo("many");
+                            onOpenMode("many");
                           }
                           window.scrollTo({ top: 0 });
                         }}>{bn ? "খুলুন" : "Open"}</Button>
