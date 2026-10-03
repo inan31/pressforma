@@ -323,12 +323,13 @@ export default function Job() {
       </div>
 
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
-      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {([
           { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
           { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
           { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
           { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
+          { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
         ]).map((t) => (
           <button key={t.k} onClick={() => setModeTo(t.k)}
             className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -346,12 +347,6 @@ export default function Job() {
           </button>
         ))}
       </div>
-      <button onClick={() => setModeTo("blank")}
-        className={`mb-5 inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-xs font-semibold transition ${
-          mode === "blank" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
-        }`}>
-        <NotebookPen className="h-3.5 w-3.5" /> {bn ? "ব্ল্যাংক হিসাব" : "Blank pad"}
-      </button>
 
       {mode === "magazine" ? (
         <Magazine />
