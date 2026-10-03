@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { A_SERIES } from "@/lib/cutting/aseries";
+import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
@@ -27,6 +28,7 @@ export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGrou
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
   const [s, setS] = useState<AutoState>(() => { try { return normalizeAutoState({ ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }); } catch { return emptyAuto(); } });
   const [machines, setMachines] = useState<Machine[]>(loadMachines);
+  const { sizes } = usePresetLists();
   const [fixed, setFixed] = useState("");
   const [pick, setPick] = useState(0);
   const [paste, setPaste] = useState<string | null>(null);
@@ -147,7 +149,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="space-y-5">
           {s.items.map((it, i) => {
             const dimensions = dimensionValues(it);
-            const preset = A_SERIES.find((a) => a.name === it.size.trim().toUpperCase());
+            const preset = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
              return <div key={it.id} className="rounded-md border-2 border-foreground/25 p-4 sm:p-5">
                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
                  <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
@@ -157,12 +159,12 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কাজের নাম<Input className="h-11 w-full" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} /></label>
                <label className="flex flex-col gap-1 text-sm font-medium">প্রচলিত মাপ
                  <select className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
-                  const a = A_SERIES.find((entry) => entry.name === e.target.value);
+                  const a = sizes.find((entry) => entry.name === e.target.value);
                   if (a) upd(it.id, { size: a.name, w: String(a.w), h: String(a.h) });
                   else upd(it.id, { size: "", w: dimensions.w, h: dimensions.h });
                 }}>
                   <option value="">নিজের মাপ</option>
-                  {A_SERIES.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+                  {sizes.map((a) => <option key={a.id} value={a.name}>{a.name} ({a.w}×{a.h})</option>)}
                 </select>
               </label>
                <label className="flex flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)
