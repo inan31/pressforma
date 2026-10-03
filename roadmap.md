@@ -34,3 +34,4 @@
 - [x] Job leaflet guide: flat/bi-fold/tri-fold, roll/Z panel sizing, front/back fold marks and matching PDF without changing costing
 - [x] Job step 2: paper and machine pickers in large bordered cards
 - [x] Auto Gang: sheet picture on the left, info on the right; big total strip at the end
+- [x] Gang manual: replace duplicate machine suggestion strip with directly editable settings-backed machine cards and custom machine; display numeric labels with English digits across app/PDF while preserving Bengali-digit input parsing
