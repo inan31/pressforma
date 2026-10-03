@@ -323,7 +323,7 @@ export default function Job() {
       </div>
 
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
-      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {([
           { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
           { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
@@ -347,12 +347,6 @@ export default function Job() {
           </button>
         ))}
       </div>
-      <button onClick={() => setModeTo("blank")}
-        className={`mb-5 inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-xs font-semibold transition ${
-          mode === "blank" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
-        }`}>
-        <NotebookPen className="h-3.5 w-3.5" /> {bn ? "ব্ল্যাংক হিসাব" : "Blank pad"}
-      </button>
 
       {mode === "magazine" ? (
         <Magazine />
