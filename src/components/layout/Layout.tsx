@@ -81,7 +81,7 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
-    { to: "/gang", label: bn ? "গ্যাং লেআউট" : "Gang" },
+    { to: "/gang", label: bn ? "অটো গ্যাং" : "Auto gang" },
     { to: "/magazine", label: bn ? "ম্যাগাজিন" : "Magazine" },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/spine", label: bn ? "স্পাইন" : "Spine" },
@@ -190,7 +190,7 @@ function MobileNav() {
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
     { to: "/job", label: bn ? "জব" : "Job", icon: Inbox, primary: true },
-    { to: "/gang", label: bn ? "গ্যাং" : "Gang", icon: LayoutGrid },
+    { to: "/gang", label: bn ? "অটো গ্যাং" : "Auto gang", icon: LayoutGrid },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
   ];
