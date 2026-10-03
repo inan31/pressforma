@@ -1,4 +1,4 @@
-- Gang layout lives in its own /gang page (src/pages/Gang.tsx, src/lib/gang/*), separate from the Job calculator, with its own guillotine packer — so changes never break Job.
+- Job page (/job) is the one calculator with mode classification (?mode=single|many|auto|blank: একক জব / এক শিটে অনেক কাজ / অটো গ্যাং / ব্ল্যাংক); /gang is a redirect wrapper to /job?mode=auto, and gang engines (src/lib/gang/*) keep their own guillotine packer so gang changes never break Job's print costing.
 - Magazine forma (src/lib/magazine/forma.ts): pages use fixed 4=2×1, 8=2×2 and 16=4×2 per-side grids; 32 pages must split into 16×2, and screen/PDF share the page-pair map — matches the shop's real imposition; Job engine not reused.
 - Job work-and-turn uses equal A/B cells on one plate; an odd layout cell stays blank and is excluded from product yield, while both sides still require two press passes.
 - Magazine machines live in src/lib/magazine/machines.ts (localStorage, 3 built-ins never deleted); empty machine box = auto-compare all enabled machines — shop picks machine by quantity.
