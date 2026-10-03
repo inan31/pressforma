@@ -90,3 +90,24 @@ export function orderLabel(o: Order, i: number): { title: string; sub: string } 
     sub: modes[o.data["job-mode-v1"] || "single"] || "একক জব",
   };
 }
+
+export const orderMode = (o: Order) => o.data["job-mode-v1"] || "single";
+
+/** Open a section (mode): its last-used order, or a fresh blank one in that mode. */
+export function openMode(s: OrderStore & { lastByMode?: Record<string, string> }, mode: string): OrderStore {
+  const c = captureActive(s) as OrderStore & { lastByMode?: Record<string, string> };
+  const last = { ...(c.lastByMode ?? {}), [orderMode(c.orders.find((o) => o.id === c.activeId)!)]: c.activeId };
+  const want = c.orders.find((o) => o.id === last[mode] && orderMode(o) === mode) ?? [...c.orders].reverse().find((o) => orderMode(o) === mode);
+  let n: OrderStore;
+  if (want) n = switchTo(c, want.id);
+  else {
+    const id = crypto.randomUUID();
+    const data: Record<string, string | null> = Object.fromEntries(ORDER_KEYS.map((k) => [k, null]));
+    data["job-mode-v1"] = mode;
+    apply(data);
+    n = { activeId: id, orders: [...c.orders, { id, data }] };
+  }
+  const out = { ...n, lastByMode: { ...last, [mode]: n.activeId } };
+  persist(out);
+  return out;
+}
