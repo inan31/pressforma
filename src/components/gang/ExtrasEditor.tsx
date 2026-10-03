@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { newId, type ItemExtra } from "@/lib/gang/compute";
+import { newId, num, type ItemExtra } from "@/lib/gang/compute";
 
 
 /** One product's own costs (binding, lamination...). Just a name and an amount — per piece by default. */
