@@ -37,7 +37,7 @@ const saved: GangItem = { id: "saved", name: "old", size: "A4", w: "5.5", h: "8.
 assert.deepEqual(itemSize(saved), { w: 8.5, h: 11.25 }, "legacy presets remain readable");
 const auto = emptyAuto();
 Object.assign(auto, { sheetW: "12", sheetH: "18", gripper: "0", items: [{ id: "a", name: "test", size: "", w: "5.5", h: "8.5", books: "", pages: "", qty: "4000", colors: "1", back: "", sides: "1" }] });
-const machines = [{ id: "gto", name: "GTO", w: 13, h: 19, enabled: true, plateRate: "150", printRate: "200", minImp: "1000" }];
+const machines = [{ id: "gto", name: "GTO", w: 13, h: 19, enabled: true, plateRate: "150", printRate: "200" }];
 assert.equal(autoPlans(auto, machines)[0]?.groups[0]?.layout.placed.length, 4, "auto planner uses the full four-up grid");
 const legacy = { ...auto, items: [{ ...auto.items[0], books: "10", pages: "1000", qty: "25" }] };
 const converted = normalizeAutoState(legacy);
