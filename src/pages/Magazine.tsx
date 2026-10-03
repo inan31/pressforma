@@ -18,7 +18,8 @@ import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, F
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
+import { loadMachines, saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
+import { PRESETS_EVENT } from "@/lib/settings/presets";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
@@ -45,6 +46,9 @@ const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 let MS: Machine[] = loadMachines();
+// keep the calc cache in sync when machines change on /settings or other pages
+window.addEventListener(PRESETS_EVENT, () => { MS = loadMachines(); });
+window.addEventListener("storage", () => { MS = loadMachines(); });
 
 export type MOpt = { id: string; name: string; plan: MagPlan; m?: Machine; mixed?: boolean; plans: MagPlan[]; why?: string };
 
