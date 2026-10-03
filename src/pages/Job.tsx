@@ -1,3 +1,4 @@
+import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
 // Job — multi-segment press calculator.
 // Each segment (cover / inside pages / insert …) has its own full costing,
@@ -157,7 +158,7 @@ export default function Job() {
       bn,
       jobName: name,
       copies: num(copies),
-      segments: usable.flatMap(({ s, r }): import("@/lib/press/jobPdf").JobPdfSegment[] => {
+      segments: usable.flatMap(({ s, r }): JobPdfSegment[] => {
         if (!r.cost) return [];
         if (s.kind === "gang" && s.gang && r.gang) {
           const g = s.gang, gr = r.gang;
