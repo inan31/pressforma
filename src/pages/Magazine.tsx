@@ -673,30 +673,52 @@ export default function Magazine() {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {st.segs.map((s, k) => {
-          const on = s.id === cur.id;
-          return (
-            <div key={s.id} className={`flex items-center gap-1 rounded-xl border-2 px-3 py-2 text-sm shadow-sm transition ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/50"}`}>
-              <button onClick={() => setActive(s.id)}>
-                <span className="font-bold">{label(s)}</span>
-                <span className="ml-1.5 tabular-nums opacity-80">{taka(costs[k].cost?.grandTotal ?? 0)}</span>
-              </button>
-              {st.segs.length > 1 && (
-                <button onClick={() => del(s.id)} className="text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
-              )}
-            </div>
-          );
-        })}
-        {([["inner", "ভিতরের পৃষ্ঠা"], ["cover", "কভার"], ["cost", "বাইন্ডিং / অন্যান্য"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => add(k)} className="inline-flex items-center gap-1 rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
-            <Plus className="h-3.5 w-3.5" /> {l}
-          </button>
-        ))}
-        <button onClick={dup} className="inline-flex items-center gap-1 rounded-xl border-2 border-border px-3 py-2 text-sm hover:bg-muted">
-          <Copy className="h-3.5 w-3.5" /> কপি
-        </button>
-      </div>
+      <section className="overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
+        <div className="border-b-2 border-foreground/20 bg-primary/10 px-4 py-3">
+          <h2 className="text-lg font-bold">এই বইয়ের অংশগুলো</h2>
+          <p className="text-sm text-muted-foreground">যে অংশ খুলতে চান তাতে চাপুন</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+          {st.segs.map((s, k) => {
+            const on = s.id === cur.id;
+            const name = label(s);
+            return (
+              <div key={s.id} className="relative min-w-0">
+                <Button type="button" variant="ghost" onClick={() => setActive(s.id)} aria-current={on ? "true" : undefined}
+                  className={`flex h-full min-h-24 w-full flex-col items-start justify-start gap-1 whitespace-normal rounded-md border-[3px] px-3 py-3 pr-9 text-left hover:text-foreground ${on ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+                  <span className={`text-xs font-semibold ${on ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ {k + 1}</span>
+                  <span className="w-full break-words text-base font-bold leading-snug">{name}</span>
+                  <span className={`text-sm font-semibold tabular-nums ${on ? "text-primary-foreground" : "text-muted-foreground"}`}>{taka(costs[k].cost?.grandTotal ?? 0)}</span>
+                  {on && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
+                </Button>
+                {st.segs.length > 1 && (
+                  <Button type="button" size="icon" variant="ghost" onClick={() => del(s.id)} aria-label={`${name} মুছুন`} title="অংশ মুছুন"
+                    className={`absolute right-2 top-2 h-7 w-7 rounded-full border-2 ${on ? "border-primary-foreground/40 text-primary-foreground hover:text-primary-foreground" : "border-foreground/20 bg-card text-muted-foreground hover:text-destructive"}`}><X className="h-4 w-4" /></Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-bold">নতুন অংশ যোগ করুন</h3>
+            <Button type="button" variant="outline" onClick={dup} className="h-auto min-h-10 whitespace-normal border-2 border-foreground/30"><Copy className="h-4 w-4" /> খোলা অংশটা কপি করুন</Button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([
+              ["inner", "ভিতরের পৃষ্ঠা", "বইয়ের ভেতরের পাতা"],
+              ["cover", "কভার", "বইয়ের বাইরের মলাট"],
+              ["cost", "বাইন্ডিং / অন্যান্য", "বাঁধাই ও অন্য খরচ"],
+            ] as const).map(([kind, name, hint]) => (
+              <Button key={kind} type="button" variant="outline" onClick={() => add(kind)}
+                className="flex h-auto min-h-20 items-center justify-start gap-3 whitespace-normal rounded-md border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left hover:border-primary hover:bg-primary/5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Plus className="h-6 w-6" /></span>
+                <span className="min-w-0"><span className="block font-bold text-foreground">{name}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {cur.type === "inner" ? (
         <InnerSegment s={cur} copies={copies} upd={(p) => updCur((s) => ({ ...(s as Inner), ...p }))} />
