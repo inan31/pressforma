@@ -9,13 +9,14 @@ import {
   type CostResult,
 } from "./engine";
 import { fitMaterial } from "./material";
+import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/gang/compute";
 import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 /** amount wins; when blank, qty × rate is used. */
 export type ExtraRow = { id: string; label: string; amount: string; qty?: string; rate?: string };
 
-export type SegmentKind = "print" | "material" | "cost";
+export type SegmentKind = "print" | "material" | "cost" | "gang";
 export type FoldKind = "flat" | "bifold" | "trifold";
 export type TriFoldStyle = "roll" | "z";
 
@@ -58,6 +59,8 @@ export type SegmentState = {
   triFoldStyle?: TriFoldStyle;
   /** Roll-fold inner panel reduction in inches. */
   foldInset?: string;
+  /** kind "gang": many jobs on one sheet, priced unchanged by computeGang. */
+  gang?: GangState;
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -99,6 +102,7 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     foldKind: base?.foldKind ?? "flat",
     triFoldStyle: base?.triFoldStyle ?? "roll",
     foldInset: base?.foldInset ?? "0.12",
+    ...(kind === "gang" ? { gang: emptyGang() } : {}),
   };
 }
 
@@ -114,6 +118,7 @@ export function duplicateSegment(s: SegmentState, name: string): SegmentState {
     name,
     charges: s.charges.map((c) => ({ ...c, id: newId() })),
     extras: s.extras.map((e) => ({ ...e, id: newId() })),
+    ...(s.gang ? { gang: JSON.parse(JSON.stringify(s.gang)) as GangState } : {}),
   };
 }
 
@@ -143,6 +148,8 @@ export type SegmentResult = {
   autoBlocks: number;
   effectiveUpsPerPiece: number;
   wtImpossible: boolean;
+  /** kind "gang" only. */
+  gang?: GangResult;
 };
 
 function emptyResult(cost: CostResult | null): SegmentResult {
@@ -180,6 +187,7 @@ function simpleCost(
 
 export function computeSegment(s: SegmentState): SegmentResult {
   const kind = s.kind ?? "print";
+  if (kind === "gang") return computeGangSegment(s);
   if (kind === "cost") return emptyResult(simpleCost(s, { totalSheets: 0, paper: 0, steps: [] }));
   if (kind === "material") {
     const fit = fitMaterial(num(s.sheetW), num(s.sheetH), num(s.prodW), num(s.prodH), num(s.gap));
@@ -379,4 +387,21 @@ export function saveSegments(segments: SegmentState[], copies: string) {
   } catch {
     /* ignore */
   }
+}
+
+/** Gang part: the gang engine's own totals, mapped into the shared cost shape. */
+export function computeGangSegment(s: SegmentState): SegmentResult {
+  const g = { ...emptyGang(), ...(s.gang ?? {}) } as GangState;
+  const r = computeGang(g);
+  const ok = r.runs > 0 && r.press.fits && !(r.layout && r.layout.missing > 0);
+  const c = r.cost;
+  const other = Math.round((c.others + c.own) * 100) / 100;
+  const pieces = r.rows.reduce((a, row) => a + row.need, 0);
+  const cost: CostResult | null = ok ? {
+    totalSheets: r.fullSheets, cutPieces: r.runs, paper: c.paper, plate: c.plate, printing: c.printing,
+    chargeTotals: [], chargesTotal: 0, cutting: 0,
+    extraTotals: other ? [{ id: "gang-other", label: "অন্যান্য ও কাজের নিজের খরচ", amount: other }] : [], extrasTotal: other,
+    grandTotal: c.total, perPiece: pieces > 0 ? Math.round((c.total / pieces) * 1000) / 1000 : 0, steps: [],
+  } : null;
+  return { ...emptyResult(cost), gang: r };
 }

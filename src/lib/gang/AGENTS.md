@@ -1,0 +1,11 @@
+- Gang auto orders use total pieces as their quantity; normalize legacy book × page entries on load, since book forma planning belongs to Magazine.
+- Gang auto/manual two-side printing uses calcSides (src/lib/press/sides.ts) for b2b/wt plates and impressions, and the auto planner skips machines with blank rates (all blank = no plan, never a free fallback) — same rules as Job, and a blank rate must never look free.
+- Two-sided gang groups use a fixed paired grid (gridImpose: one orientation per job, rows in order, deterministic) — free rotation breaks front/back registration; work-and-turn charges each plate sheets × 2 impressions.
+- Old manual gang (computeGang) uses the same calcSides + twoSidedLayouts (src/lib/gang/pairgrid.ts) as the auto planner for b2b/wt — one rule for both, no duplicated layout code.
+- Gang auto planner drops jobs that fit no usable machine (unfitJobs) and names them, so one oversize job never blocks the rest.
+- Gang single-side packing compares per-job straight/90° orientations before choosing a full-sheet plan; two-sided fixed paired grids remain registration-safe and respect job gaps — a locally tight first piece must never hide a fuller layout.
+- Manual gang layout is never positioned by hand: users pick per-job orientation (auto/straight/turned), tap a cell to turn a job, or choose among packer alternatives — the packer always places cells, so overlap is impossible (drag-and-drop caused breakage before).
+- Manual Gang shows the settings-backed machines directly as editable cards rather than a separate suggestion strip; selecting a card fills this calculation's dimensions and rates, and adding a custom machine creates blank editable fields — avoids duplicate machine controls while preserving saved settings.
+- Built-in machines (gto/demai/dd) keep `builtin` on load and show no delete button in Gang; only shop-added machines are deletable — settings-backed defaults must stay.
+- Auto Gang per-job own costs are edited inside each order card (step 1), not in the result section — same as manual Gang.
+- Manual gang finds the fewest runs for all orders; optional surplus fills only truly packable cells at those runs, never changes ordered counts or old saves — empty space alone cannot reduce press sheets.

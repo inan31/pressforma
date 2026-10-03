@@ -1,15 +1,8 @@
 - Gang layout lives in its own /gang page (src/pages/Gang.tsx, src/lib/gang/*), separate from the Job calculator, with its own guillotine packer — so changes never break Job.
-- Gang auto orders use total pieces as their quantity; normalize legacy book × page entries on load, since book forma planning belongs to Magazine.
 - Magazine forma (src/lib/magazine/forma.ts): pages use fixed 4=2×1, 8=2×2 and 16=4×2 per-side grids; 32 pages must split into 16×2, and screen/PDF share the page-pair map — matches the shop's real imposition; Job engine not reused.
 - Job work-and-turn uses equal A/B cells on one plate; an odd layout cell stays blank and is excluded from product yield, while both sides still require two press passes.
 - Magazine machines live in src/lib/magazine/machines.ts (localStorage, 3 built-ins never deleted); empty machine box = auto-compare all enabled machines — shop picks machine by quantity.
 - Magazine mixed machines: mixedPlans in forma.ts gives each forma part its cheapest machine; shown only when cheaper than best single machine — mirrors shop sending leftover small formas to GTO.
-- Gang auto/manual two-side printing uses calcSides (src/lib/press/sides.ts) for b2b/wt plates and impressions, and the auto planner skips machines with blank rates (all blank = no plan, never a free fallback) — same rules as Job, and a blank rate must never look free.
-- Two-sided gang groups use a fixed paired grid (gridImpose: one orientation per job, rows in order, deterministic) — free rotation breaks front/back registration; work-and-turn charges each plate sheets × 2 impressions.
-- Old manual gang (computeGang) uses the same calcSides + twoSidedLayouts (src/lib/gang/pairgrid.ts) as the auto planner for b2b/wt — one rule for both, no duplicated layout code.
-- Gang auto planner drops jobs that fit no usable machine (unfitJobs) and names them, so one oversize job never blocks the rest.
-- Gang single-side packing compares per-job straight/90° orientations before choosing a full-sheet plan; two-sided fixed paired grids remain registration-safe and respect job gaps — a locally tight first piece must never hide a fuller layout.
-- Manual gang layout is never positioned by hand: users pick per-job orientation (auto/straight/turned), tap a cell to turn a job, or choose among packer alternatives — the packer always places cells, so overlap is impossible (drag-and-drop caused breakage before).
 - Job, Magazine and both Gang planners use one shared production-summary presentation so full-sheet cutting, press sheets, press passes, plates and costs stay worded consistently.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multiplier boxes printCount/impressions are ignored) — the shop bills per colour per 1000, so a free multiplier caused wrong prices.
 - Gang, Job and Magazine pages use shared numbered steps and an editable end-of-page price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
@@ -18,7 +11,4 @@
 - Preset lists (job sizes, papers, plate prices) come from one settings store (src/lib/settings/presets.ts) and machines from src/lib/magazine/machines.ts, edited on /settings and picked everywhere via PresetSelect / PlatePick — picking only fills inputs, so per-job edits never change settings or engines.
 - Preset pickers never hide their value boxes: W×H and plate-price inputs stay visible and editable; a preset fills them, "নিজের মাপ/দাম" clears them — the shop must always be able to type over a preset.
 - Display numeric counts, dimensions, prices, step labels, and PDF copy with English digits throughout the app; retain Bengali-digit parsing for incoming user text and legacy data — shop-facing numbers must read consistently without breaking imports.
-- Manual Gang shows the settings-backed machines directly as editable cards rather than a separate suggestion strip; selecting a card fills this calculation's dimensions and rates, and adding a custom machine creates blank editable fields — avoids duplicate machine controls while preserving saved settings.
-- Built-in machines (gto/demai/dd) keep `builtin` on load and show no delete button in Gang; only shop-added machines are deletable — settings-backed defaults must stay.
-- Auto Gang per-job own costs are edited inside each order card (step 1), not in the result section — same as manual Gang.
-- Manual gang finds the fewest runs for all orders; optional surplus fills only truly packable cells at those runs, never changes ordered counts or old saves — empty space alone cannot reduce press sheets.
+- Job segments may be kind "gang" (many jobs on one sheet): the UI reuses src/components/gang/ManualGang.tsx and pricing comes unchanged from computeGang via computeGangSegment — one gang engine for Job and Gang.

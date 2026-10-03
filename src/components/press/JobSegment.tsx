@@ -10,6 +10,7 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 import SimpleSegment from "@/components/press/SimpleSegment";
+import GangSegment from "@/components/press/GangSegment";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
@@ -52,6 +53,7 @@ type Props = {
 };
 
 export default function JobSegment(p: Props) {
+  if (p.s.kind === "gang") return <GangSegment s={p.s} upd={p.upd} />;
   if (p.s.kind === "material" || p.s.kind === "cost") return <SimpleSegment {...p} />;
   return <PrintSegment {...p} />;
 }
