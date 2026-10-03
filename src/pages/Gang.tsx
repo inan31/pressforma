@@ -351,10 +351,11 @@ export default function Gang() {
              </div>
             {r.backLayout ? (
               <div className="grid gap-3 md:grid-cols-2">
-                <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} turnLine={r.mode === "wt"} onCellClick={tapCell} /></div>
-                <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} turnLine={r.mode === "wt"} /></div>
+                <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} onCellClick={tapCell} /></div>
+                <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} /></div>
               </div>
-            ) : <div className="max-w-3xl mx-auto"><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} onCellClick={tapCell} /></div>}
+              ) : <div className="max-w-3xl mx-auto"><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} onCellClick={tapCell} /></div>}
+              {r.baseUps && <p className="mt-1 text-center text-xs text-muted-foreground">ছবিতে + দেওয়া ঘরগুলো বাড়তি ছাপা হবে</p>}
             {r.runs > 0 && <div className="mt-3 rounded-md border-2 border-primary bg-primary/5 p-3 text-center text-lg font-bold text-primary">মোট {r.runs.toLocaleString("en-US")} শিট ছাপুন</div>}
              {s.fill && r.baseUps && <div className="mt-3 text-sm text-muted-foreground">{r.rows.filter((row) => row.ups > (r.baseUps?.[row.item.id] ?? row.ups)).map((row) => `${row.item.name || "কাজ"}: চাই ${row.need}, ছাপা হবে ${row.get} (+${row.extra} বাড়তি)`).join(" · ") || "এই শিটে আর বাড়তি ঘর বসানো যায়নি"}</div>}
              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -375,14 +376,12 @@ export default function Gang() {
                 <summary className="cursor-pointer text-sm font-semibold">অন্যভাবে সাজিয়ে দেখুন ({r.layouts.length}টা)</summary>
                 <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {r.layouts.map((L, i) => {
-                     const less = L.missing - (r.layouts[0]?.missing ?? 0);
                      if (L.missing > 0) return null;
                     return (
                       <button key={i} onClick={() => set({ alt: i })} className={`rounded-lg border-2 p-2 text-left transition ${Math.min(s.alt, r.layouts.length - 1) === i ? "border-primary" : "border-border hover:border-primary/50"}`}>
-                        <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} />
+                        <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} baseUps={r.baseUps} />
                         <div className="text-xs mt-1 font-semibold">{r.labels[i] ?? `বিকল্প ${i + 1}`}</div>
                          <div className="text-[11px] text-muted-foreground">{r.runs} শিট · {L.placed.length} ঘর · {L.util.toFixed(0)}%{s.fill ? ` · ${r.rows.reduce((n, row) => n + Math.max(0, row.extra), 0)} বাড়তি` : ""}</div>
-                        {less > 0 && <div className="text-[11px] text-destructive font-medium">{less}টা কম বসে</div>}
                       </button>
                     );
                   })}
