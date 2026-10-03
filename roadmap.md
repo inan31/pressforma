@@ -40,3 +40,4 @@
 - [x] Phase 1: Job "many jobs on one sheet" part (gang inside Job)
 - [x] Phase 2: gang part in Job save/open, Job PDF, per-job quotation lines helper; menu "Auto gang"
 - [ ] Remove manual section from old Gang page (waits for user OK)
+- [x] Job + manual gang all-in-one: manual section removed from Gang page, old manual saves open as Job gang part, menu "গ্যাং (অটো)", quotation button sends per-job lines

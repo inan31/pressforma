@@ -126,7 +126,7 @@ export default function Job() {
     });
     if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
     stashJobBridge({ source: "job", jobName: jobName.trim(), paperLabel: "", variantLabel: "", lines, customer: customer ? { name: customer } : undefined });
-    navigate("/quotation");
+    navigate("/quotation?from=job");
   }
 
   async function handleSave(stage: "draft" | "final", silent = false) {
