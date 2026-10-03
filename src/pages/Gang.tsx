@@ -10,7 +10,7 @@ import { StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
-import { loadMachines } from "@/lib/magazine/machines";
+import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import {
@@ -48,7 +48,9 @@ export default function Gang() {
   const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
   const r = useMemo(() => computeGang(s), [s]);
   const { sizes, papers } = usePresetLists();
-  const [machines] = useState(loadMachines);
+  const machines = useMachines();
+  const setM = (id: string, p: Partial<Machine>) => saveMachines(machines.map((m) => (m.id === id ? { ...m, ...p } : m)));
+  const selM = machines.find((m) => Math.abs(m.w - num(s.machineW ?? "")) < 0.001 && Math.abs(m.h - num(s.machineH ?? "")) < 0.001);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
 
