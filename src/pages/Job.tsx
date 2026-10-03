@@ -393,20 +393,6 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
         </div>
       </div>
 
-      {/* This order's customer — same place for every kind of work */}
-      <section className="mb-4 grid gap-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
-          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
-            value={customer} placeholder={bn ? "যেমন: রহিম স্টোর" : "e.g. Rahim Store"} onChange={(e) => setCustomer(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold">{bn ? "কাজের নাম" : "Job name"}</span>
-          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
-            value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
-        </label>
-      </section>
-
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {([
@@ -416,7 +402,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
           { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
           { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
         ]).map((t) => (
-          <button key={t.k} onClick={() => setModeTo(t.k)}
+          <button key={t.k} onClick={() => { if (t.k !== mode) onOpenMode(t.k); }}
             className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               mode === t.k ? "border-primary bg-primary/5" : "border-foreground/30 bg-card hover:border-primary"
             }`}>
@@ -432,6 +418,22 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
           </button>
         ))}
       </div>
+
+      {tabs}
+      {/* This order's customer — same place for every kind of work */}
+      <section className="mb-4 grid gap-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
+          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+            value={customer} placeholder={bn ? "যেমন: রহিম স্টোর" : "e.g. Rahim Store"} onChange={(e) => setCustomer(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">{bn ? "কাজের নাম" : "Job name"}</span>
+          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+            value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
+        </label>
+      </section>
+
 
       {mode === "magazine" ? (
         <Magazine />
