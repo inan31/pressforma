@@ -1,3 +1,4 @@
+import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
