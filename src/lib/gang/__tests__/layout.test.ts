@@ -107,5 +107,19 @@ console.log("print-rule tests passed");
   assert.deepEqual(restricted.rows.map((r) => r.get), ordered.rows.map((r) => r.get));
   const grip = computeGang({ ...stickers, fill: true, gripper: "0.5", gap: "0.1" });
   assert.ok(grip.rows.every((r) => r.placed === r.ups), "gripper and gaps remain cutter-safe");
+  const manual = computeGang({ ...stickers, fill: true, runs: "25", items: stickers.items.map((it) => ({ ...it, ups: "4" })) });
+  assert.deepEqual(manual.rows.map((r) => r.ups), [4, 4, 4, 4], "hand-set cells never get silently increased");
+  const previousSave = computeGang({ ...stickers, fill: undefined });
+  assert.deepEqual(previousSave.rows.map((r) => r.get), ordered.rows.map((r) => r.get), "old saves remain ordered-only");
+  assert.equal(previousSave.cost.printing, ordered.cost.printing);
+  for (const mode of ["b2b", "wt"] as const) {
+    const two = { ...stickers, mode, front: "1", back: "1", fill: true };
+    const result = computeGang(two);
+    assert.equal(result.runs, computeGang({ ...two, fill: false }).runs, `${mode}: no false sheet saving`);
+    assert.ok(result.rows.every((r) => r.placed === r.ups && r.get >= r.need), `${mode}: all ordered cells present`);
+    assert.equal(result.layout?.missing, 0);
+    assert.equal(result.backLayout?.missing, 0);
+    if (mode === "wt") assert.ok(result.rows.every((r) => r.ups % 2 === 0), "paired cells stay even");
+  }
 }
 console.log("gang spare-space cases passed");
