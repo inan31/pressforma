@@ -1,3 +1,4 @@
+import { ResetButton } from "@/components/press/StepUI";
 // Job — multi-segment press calculator.
 // Each segment (cover / inside pages / insert …) has its own full costing,
 // and every segment rolls up into one grand total.
@@ -217,6 +218,7 @@ export default function Job() {
 
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
+      <div className="mb-3 flex justify-end"><ResetButton keys={["job-segments-v1"]} /></div>
       <div className="flex items-center gap-2 mb-5">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
           <Calculator className="h-4.5 w-4.5" />
