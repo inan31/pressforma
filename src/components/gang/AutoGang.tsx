@@ -190,7 +190,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 </label>
               )}
                </div>
-            </div>;
+               <details className="mt-4 border-t border-border pt-4" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
+             </div>;
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>

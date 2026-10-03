@@ -19,3 +19,5 @@
 - Preset pickers never hide their value boxes: W×H and plate-price inputs stay visible and editable; a preset fills them, "নিজের মাপ/দাম" clears them — the shop must always be able to type over a preset.
 - Display numeric counts, dimensions, prices, step labels, and PDF copy with English digits throughout the app; retain Bengali-digit parsing for incoming user text and legacy data — shop-facing numbers must read consistently without breaking imports.
 - Manual Gang shows the settings-backed machines directly as editable cards rather than a separate suggestion strip; selecting a card fills this calculation's dimensions and rates, and adding a custom machine creates blank editable fields — avoids duplicate machine controls while preserving saved settings.
+- Built-in machines (gto/demai/dd) keep `builtin` on load and show no delete button in Gang; only shop-added machines are deletable — settings-backed defaults must stay.
+- Auto Gang per-job own costs are edited inside each order card (step 1), not in the result section — same as manual Gang.
