@@ -232,14 +232,47 @@ export function computeGang(s: GangState): GangResult {
     return { it, w: turned ? sz.h : sz.w, h: turned ? sz.w : sz.h, canRotate: o === "auto", need: num(it.need) };
   });
   const needs = valid.filter((v) => v.need > 0).map((v) => v.need);
-  const baseRuns = num(s.runs) > 0 ? num(s.runs) : needs.length ? Math.min(...needs) : 0;
+  let baseRuns = num(s.runs) > 0 ? num(s.runs) : needs.length ? Math.min(...needs) : 0;
 
-  const pre = valid.map((v) => {
+  const upsFor = (R: number) => valid.map((v) => {
     const manual = num(v.it.ups);
-    const ups = manual > 0 ? Math.round(manual) : baseRuns > 0 && v.need > 0 ? Math.ceil(v.need / baseRuns) : 0;
+    const ups = manual > 0 ? Math.round(manual) : R > 0 && v.need > 0 ? Math.ceil(v.need / R) : 0;
     const even = mode === "wt" && ups % 2 === 1;
     return { ...v, ups: even ? ups + 1 : ups, autoUps: !(manual > 0), even };
   });
+
+  // Fill the sheet: fewest runs whose cells all still fit (the designer's trick: 1000 pcs → 2 cells × 500).
+  if (!(num(s.runs) > 0) && area.w > 0 && area.h > 0 && valid.some((v) => !(num(v.it.ups) > 0) && v.need > 0 && v.w > 0 && v.h > 0)) {
+    const sized = (p: ReturnType<typeof upsFor>) => p.filter((v) => v.w > 0 && v.h > 0 && v.ups > 0);
+    const fits = (p: ReturnType<typeof upsFor>) => {
+      const ps = sized(p);
+      if (!ps.length) return false;
+      if (ps.some((v) => !((v.w <= area.w + 1e-6 && v.h <= area.h + 1e-6) || (v.canRotate && v.h <= area.w + 1e-6 && v.w <= area.h + 1e-6)))) return false;
+      const a = ps.reduce((t, v) => t + (mode === "wt" ? v.ups / 2 : v.ups) * (v.w + gap) * (v.h + gap), 0);
+      if (a > (area.w + gap) * (area.h + gap) + 1e-6) return false;
+      if (twoSided) {
+        const gj = ps.map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
+        const ups = Object.fromEntries(ps.map((v) => [v.it.id, v.ups]));
+        const ok = (t: ReturnType<typeof twoSidedLayouts>) => !!t && t.front.missing === 0;
+        if (ok(twoSidedLayouts(area.w, area.h, gj, ups, mode, gap))) return true;
+        return ok(twoSidedLayouts(area.w, area.h, gj.map((g) => (ps.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap));
+      }
+      const pieces: Piece[] = [];
+      for (const v of ps) for (let k = 0; k < v.ups; k++) pieces.push({ itemId: v.it.id, w: v.w, h: v.h, rotate: v.canRotate });
+      const rot = ps.filter((v) => v.canRotate && v.w !== v.h).map((v) => v.it.id);
+      const prefsList = [{}, Object.fromEntries(rot.map((id) => [id, true]))];
+      const sorts: ((x: Piece, y: Piece) => number)[] = [() => 0, (x, y) => y.w * y.h - x.w * x.h, (x, y) => Math.max(y.w, y.h) - Math.max(x.w, x.h)];
+      for (const o of sorts) for (const sp of [true, false]) for (const pr of prefsList) if (pack(area.w, area.h, [...pieces].sort(o), gap, sp, pr).missing === 0) return true;
+      return false;
+    };
+    const cand = new Set<number>();
+    for (const v of valid) if (!(num(v.it.ups) > 0) && v.need > 0) for (let k = 1; k <= 200; k++) cand.add(Math.ceil(v.need / k));
+    for (const R of [...cand].filter((r) => r > 0).sort((a, b) => a - b)) {
+      if (fits(upsFor(R))) { baseRuns = R; break; }
+    }
+  }
+
+  const pre = upsFor(baseRuns);
   const evened = pre.some((v) => v.even);
   const runs = num(s.runs) > 0
     ? num(s.runs)
