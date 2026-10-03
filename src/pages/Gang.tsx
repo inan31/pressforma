@@ -161,39 +161,41 @@ export default function Gang() {
             onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; set({ sheetW: String(o.w), sheetH: String(o.h), ...(pr ? { paperPrice: pr } : {}) }); }}
             onW={(v) => set({ sheetW: v })} onH={(v) => set({ sheetH: v })} />
         </div>
-        <div className="space-y-1">
-          <div className="text-xs text-muted-foreground">মেশিন — একটা বাছুন (তালিকা সেটিং থেকে আসে)</div>
-          <div className="flex flex-wrap gap-2">
-            {machines.filter((m) => m.enabled).map((m) => (
-              <button key={m.id} type="button" onClick={() => pickM(m)}
-                className={`rounded-lg border-2 px-3 py-2 text-sm ${selM?.id === m.id ? "border-primary bg-primary/5" : "border-border"}`}>
-                <b>{m.name || "নতুন মেশিন"}</b> <span className="text-xs text-muted-foreground">{m.w || "?"}×{m.h || "?"}</span>
-              </button>
-            ))}
-            <button type="button"
-              onClick={() => { const m: Machine = { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }; saveMachines([...machines, m]); pickM(m); }}
-              className="rounded-lg border-2 border-dashed border-primary/60 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
-              <Plus className="inline h-4 w-4" /> নিজের মেশিন
-            </button>
-          </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {machines.filter((m) => m.enabled).map((m) => {
+            const selected = selM?.id === m.id;
+            return <div key={m.id} className={`min-w-0 space-y-3 rounded-md border-2 p-4 text-sm ${selected ? "border-primary bg-primary/5" : "border-border"}`}>
+              <Button type="button" variant={selected ? "default" : "outline"} className="h-auto min-h-10 w-full justify-start whitespace-normal text-left" onClick={() => pickM(m)} aria-pressed={selected}>
+                {m.name || "নিজের মেশিন"}{m.w && m.h ? ` · ${m.w}×${m.h}` : ""}
+              </Button>
+              <label className="flex flex-col gap-1">নাম
+                <Input value={m.name} placeholder="মেশিনের নাম" onChange={(e) => selected ? editSel({ name: e.target.value }) : setM(m.id, { name: e.target.value })} className="h-10 w-full" />
+              </label>
+              <div className="flex items-center gap-2">
+                <label className="flex min-w-0 flex-1 flex-col gap-1">চওড়া
+                  <Input key={`w${m.id}${m.w}`} inputMode="decimal" placeholder="চওড়া" defaultValue={m.w ? String(m.w) : ""} onBlur={(e) => selected ? editSel({ w: num(e.target.value) }) : setM(m.id, { w: num(e.target.value) })} className="h-10 w-full" />
+                </label><span className="pt-5">×</span>
+                <label className="flex min-w-0 flex-1 flex-col gap-1">লম্বা
+                  <Input key={`h${m.id}${m.h}`} inputMode="decimal" placeholder="লম্বা" defaultValue={m.h ? String(m.h) : ""} onBlur={(e) => selected ? editSel({ h: num(e.target.value) }) : setM(m.id, { h: num(e.target.value) })} className="h-10 w-full" />
+                </label>
+              </div>
+              <label className="flex flex-col gap-1">প্লেটের দাম
+                <span className="flex flex-wrap gap-1"><PlatePick value={m.plateRate} onChange={(v) => selected ? editSel({ plateRate: v }) : setM(m.id, { plateRate: v })} className="min-w-0 flex-1" /><Input inputMode="decimal" placeholder="৳" value={m.plateRate} onChange={(e) => selected ? editSel({ plateRate: e.target.value }) : setM(m.id, { plateRate: e.target.value })} className="h-10 w-24" /></span>
+              </label>
+              <div className="flex items-end gap-2">
+                <label className="flex min-w-0 flex-1 flex-col gap-1">ছাপা / 1000
+                  <Input inputMode="decimal" placeholder="৳" value={m.printRate} onChange={(e) => selected ? editSel({ printRate: e.target.value }) : setM(m.id, { printRate: e.target.value })} className="h-10 w-full" />
+                </label>
+                <Button variant="ghost" size="icon" className="shrink-0 text-destructive" aria-label={`${m.name || "মেশিন"} মুছুন`} onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) { saveMachines(machines.filter((x) => x.id !== m.id)); if (selected) setSelId(null); } }}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </div>;
+          })}
+          <Button type="button" variant="outline" className="min-h-40 h-full w-full flex-col border-2 border-dashed border-primary/60 text-primary" onClick={() => { const m: Machine = { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }; saveMachines([...machines, m]); pickM(m); }}>
+            <Plus className="h-6 w-6" /> নিজের মেশিন যোগ
+          </Button>
         </div>
-        {selM && (
-          <div className="rounded-lg border-2 border-border bg-muted/30 p-3">
-            <div className="mb-2 text-xs text-muted-foreground">বাছাই করা মেশিন — এখানে বদলালে সেটিংয়েও সেভ হবে</div>
-            <div className="flex flex-wrap items-end gap-3 text-sm">
-              <label className="flex flex-col gap-1">নাম<Input value={selM.name} placeholder="মেশিনের নাম" onChange={(e) => editSel({ name: e.target.value })} className="h-10 w-40" /></label>
-              <label className="flex flex-col gap-1">চওড়া<Input key={`w${selM.id}`} inputMode="decimal" placeholder="চওড়া" defaultValue={selM.w ? String(selM.w) : ""} onBlur={(e) => editSel({ w: num(e.target.value) })} className="h-10 w-20" /></label>
-              <span className="pb-2">×</span>
-              <label className="flex flex-col gap-1">লম্বা<Input key={`h${selM.id}`} inputMode="decimal" placeholder="লম্বা" defaultValue={selM.h ? String(selM.h) : ""} onBlur={(e) => editSel({ h: num(e.target.value) })} className="h-10 w-20" /></label>
-              <label className="flex flex-col gap-1">প্লেটের দাম<span className="flex gap-1"><PlatePick value={selM.plateRate} onChange={(v) => editSel({ plateRate: v })} className="w-40" /><Input inputMode="decimal" placeholder="৳" value={selM.plateRate} onChange={(e) => editSel({ plateRate: e.target.value })} className="h-10 w-24" /></span></label>
-              <label className="flex flex-col gap-1">ছাপা / ১০০০<Input inputMode="decimal" placeholder="৳" value={selM.printRate} onChange={(e) => editSel({ printRate: e.target.value })} className="h-10 w-24" /></label>
-              <Button variant="ghost" size="icon" className="text-destructive" aria-label="মেশিন মুছুন"
-                onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) { saveMachines(machines.filter((x) => x.id !== selM.id)); setSelId(null); } }}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          </div>
-        )}
         {selM && !(num(selM.plateRate) > 0 && num(selM.printRate) > 0) && (
-          <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name || "এই মেশিন"}</b>-এর প্লেট/ছাপার রেট দিন — উপরের বাছাই করা মেশিনের ঘরে লিখুন।</p>
+          <p className="rounded-md border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name || "এই মেশিন"}</b>-এর প্লেট/ছাপার রেট দিন।</p>
         )}
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
