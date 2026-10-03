@@ -466,7 +466,7 @@ export function fillGangSurplus(s: GangState, base: GangResult): GangResult {
   }
   if (best === base) return base;
   // Surplus mode changes the chosen cells, not the saved manual/automatic status.
-  return { ...best, baseUps, rows: best.rows.map((row) => ({ ...row, autoUps: base.rows.find((r) => r.item.id === row.item.id)?.autoUps ?? false })) };
+  return { ...best, baseUps, cost: base.cost, rows: best.rows.map((row) => ({ ...row, autoUps: base.rows.find((r) => r.item.id === row.item.id)?.autoUps ?? false })) };
 }
 
 export const GANG_COLORS = [
