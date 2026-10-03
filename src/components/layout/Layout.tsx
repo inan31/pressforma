@@ -137,6 +137,7 @@ function MoreDrawer() {
   const [open, setOpen] = useState(false);
   const items = [
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
+    { to: "/magazine", label: bn ? "ম্যাগাজিন" : "Magazine", icon: BookOpen },
     { to: "/spine", label: bn ? "স্পাইন" : "Spine", icon: BookOpen },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
     { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
