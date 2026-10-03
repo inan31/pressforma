@@ -86,7 +86,13 @@ const dict: Record<string, { en: string; bn: string }> = {
   "footer.built": { en: "Built with care, in Bangladesh.", bn: "যত্নে তৈরি, বাংলাদেশে।" },
 };
 
-const I18nContext = React.createContext<Ctx | null>(null);
+// Keep the provider and consumers on the same context when Vite replaces this
+// module during a live edit. Otherwise an older provider can wrap a newer hook.
+const contextHost = globalThis as typeof globalThis & {
+  __printingsunI18nContext?: React.Context<Ctx | null>;
+};
+const I18nContext = contextHost.__printingsunI18nContext ?? React.createContext<Ctx | null>(null);
+contextHost.__printingsunI18nContext = I18nContext;
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = React.useState<Lang>(() => {
