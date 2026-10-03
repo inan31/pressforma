@@ -157,7 +157,7 @@ export default function Job() {
       bn,
       jobName: name,
       copies: num(copies),
-      segments: usable.flatMap(({ s, r }) => {
+      segments: usable.flatMap((({ s, r }): import("@/lib/press/jobPdf").JobPdfSegment[] => {
         if (!r.cost) return [];
         if (s.kind === "gang" && s.gang && r.gang) {
           const g = s.gang, gr = r.gang;
