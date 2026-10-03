@@ -21,7 +21,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "nav.menu": { en: "Menu", bn: "মেনু" },
   "nav.more": { en: "More", bn: "আরও" },
 
-  "home.eyebrow": { en: "PressForma · v0.4 — Phase 4", bn: "PressForma · v0.4 — ফেজ ৪" },
+  "home.eyebrow": { en: "PressForma · v0.4 — Phase 4", bn: "PressForma · v0.4 — ফেজ 4" },
   "home.title": { en: "The world's smartest printing cutting calculator.", bn: "বিশ্বের সবচেয়ে স্মার্ট প্রিন্টিং কাটিং ক্যালকুলেটর।" },
   "home.subtitle": {
     en: "Built by press operators, for press operators. Pick your product, paper, and machine — get the best imposition layout, sheet count, and wastage instantly. Free. No login.",
@@ -33,9 +33,9 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.feat1.title": { en: "Smart Imposition", bn: "স্মার্ট ইম্পোজিশন" },
   "home.feat1.body": { en: "Auto-fits the maximum pieces per sheet across both orientations. Gripper, bleed and plate margins respected.", bn: "দুই দিক ঘুরিয়ে সর্বাধিক পিস বসায়। গ্রিপার, ব্লিড, প্লেট মার্জিন সব হিসাব করে।" },
   "home.feat2.title": { en: "Spine Calculator", bn: "স্পেইন ক্যালকুলেটর" },
-  "home.feat2.body": { en: "Exact book spine width from page count × GSM ÷ 2000. With folding safety margin.", bn: "পেজ সংখ্যা × GSM ÷ ২০০০ — exact স্পেইন width। সেফটি মার্জিন সহ।" },
+  "home.feat2.body": { en: "Exact book spine width from page count × GSM ÷ 2000. With folding safety margin.", bn: "পেজ সংখ্যা × GSM ÷ 2000 — exact স্পেইন width। সেফটি মার্জিন সহ।" },
   "home.feat3.title": { en: "Forma Generator", bn: "ফর্মা জেনারেটর" },
-  "home.feat3.body": { en: "4+4 juri pin, 8-page B2B, 8+8 juri, 16-page B2B — auto page-pairing with downloadable forma sheet.", bn: "৪+৪ জুরি পিন, ৮-পেজ B2B, ৮+৮ জুরি, ১৬-পেজ B2B — page pairing automatic, PDF download।" },
+  "home.feat3.body": { en: "4+4 juri pin, 8-page B2B, 8+8 juri, 16-page B2B — auto page-pairing with downloadable forma sheet.", bn: "4+4 জুরি পিন, 8-পেজ B2B, 8+8 জুরি, 16-পেজ B2B — page pairing automatic, PDF download।" },
   "home.feat4.title": { en: "Combo Calculator", bn: "কম্বো ক্যালকুলেটর" },
   "home.feat4.body": { en: "Pack multiple jobs onto one sheet — card + sticker + label — and slash paper cost across the run.", bn: "একাধিক job এক শিটে — কার্ড + স্টিকার + লেবেল — কাগজ খরচ অর্ধেক করো।" },
   "home.feat5.title": { en: "Smart Wastage", bn: "স্মার্ট ওয়েস্টেজ" },
@@ -45,11 +45,11 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.feat7.title": { en: "Quotation Generator", bn: "কোটেশন জেনারেটর" },
   "home.feat7.body": { en: "Branded PDF quotations with logo, client block, itemized totals — auto-saved drafts and one-click import from Cost.", bn: "লোগো সহ ব্র্যান্ডেড PDF কোটেশন, draft auto-save, এক-ক্লিকে Cost থেকে import।" },
 
-  "home.how1.title": { en: "1 · Tell us the job", bn: "১ · কাজের তথ্য দাও" },
+  "home.how1.title": { en: "1 · Tell us the job", bn: "1 · কাজের তথ্য দাও" },
   "home.how1.body": { en: "Product type, cut size, quantity, paper & machine.", bn: "প্রোডাক্ট, কাট সাইজ, পরিমাণ, কাগজ ও মেশিন।" },
-  "home.how2.title": { en: "2 · We compute", bn: "২ · আমরা হিসাব করি" },
+  "home.how2.title": { en: "2 · We compute", bn: "2 · আমরা হিসাব করি" },
   "home.how2.body": { en: "Best imposition, plate size, sheets needed, wastage %.", bn: "সেরা ইম্পোজিশন, প্লেট সাইজ, শিট সংখ্যা, ওয়েস্টেজ %।" },
-  "home.how3.title": { en: "3 · Print & share", bn: "৩ · প্রিন্ট ও শেয়ার" },
+  "home.how3.title": { en: "3 · Print & share", bn: "3 · প্রিন্ট ও শেয়ার" },
   "home.how3.body": { en: "Download visual layout & job card PDF for the press floor.", bn: "Visual layout ও job card PDF download করে প্রেসে দাও।" },
 
   "calc.title": { en: "Cutting Calculator", bn: "কাটিং ক্যালকুলেটর" },

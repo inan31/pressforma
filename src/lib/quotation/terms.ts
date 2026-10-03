@@ -11,8 +11,8 @@ const uid = () =>
     : Math.random().toString(36).slice(2);
 
 export const FACTORY_TERMS: string[] = [
-  "কাজ কনফার্ম করার সময় অবশ্যই ৫০% অগ্রিম প্রদান করতে হবে। বাকি টাকা ডেলিভারির সময় পরিশোধ করতে হবে। (50% advance payment must be given when confirming the order. The remaining amount is payable at delivery.)",
-  "স্ক্রিনের কালার ও প্রিন্টের কালারের মধ্যে সামান্য ১৯–২০ পার্থক্য হতে পারে বা নাও পারে। (There may or may not be a slight difference between the screen color and the printed color.)",
+  "কাজ কনফার্ম করার সময় অবশ্যই 50% অগ্রিম প্রদান করতে হবে। বাকি টাকা ডেলিভারির সময় পরিশোধ করতে হবে। (50% advance payment must be given when confirming the order. The remaining amount is payable at delivery.)",
+  "স্ক্রিনের কালার ও প্রিন্টের কালারের মধ্যে সামান্য 19–20 পার্থক্য হতে পারে বা নাও পারে। (There may or may not be a slight difference between the screen color and the printed color.)",
   "প্রিন্টের আগে বানান, লেখা ও ডিজাইন চেক করার দায়িত্ব সম্পূর্ণভাবে কাস্টমারের। (The customer is fully responsible for checking the spelling, text and design before printing.)",
 ];
 

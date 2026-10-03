@@ -124,7 +124,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <NumInput value={s.colorsBack ?? ""} placeholder={s.colorsFront || "4"} onChange={(v) => upd({ colorsBack: v, plateCount: "", printK: "" })} />
           </Field></div>}
         </div>
-        {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — ১ রং = ১ প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
+        {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — 1 রং = 1 প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
         <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
           <summary className="cursor-pointer text-sm font-semibold">{bn ? "ভাঁজ (ঐচ্ছিক) — বাই-ফোল্ড / ট্রাই-ফোল্ড" : "Fold (optional)"}{foldKind !== "flat" && <span className="ml-2 text-primary">· {foldKind === "bifold" ? (bn ? "বাই-ফোল্ড" : "Bi-fold") : (bn ? "ট্রাই-ফোল্ড" : "Tri-fold")}</span>}</summary>
           <div className="mt-2 space-y-2">
@@ -233,7 +233,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               />
             </div>
             {sides?.oddUps && (
-              <p className="text-xs font-semibold text-destructive">{bn ? `ঘর বেজোড় (${picked.upsPerPiece}) — ১টি ঘর খালি থাকবে; হিসাব ${effectiveUpsPerPiece} পিস ধরে।` : "Odd cell count — one cell blank."}</p>
+              <p className="text-xs font-semibold text-destructive">{bn ? `ঘর বেজোড় (${picked.upsPerPiece}) — 1টি ঘর খালি থাকবে; হিসাব ${effectiveUpsPerPiece} পিস ধরে।` : "Odd cell count — one cell blank."}</p>
             )}
             {ranked.filter((x) => x.valid).length > 1 && (
               <details>
@@ -269,7 +269,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               { label: bn ? "মেশিনে মোট চলবে" : "Press passes", value: (sides?.passes ?? cutPieces).toLocaleString("en-US"), sub: mode === "single" ? (bn ? "এক পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
               { label: bn ? "কিনতে হবে" : "Buy", value: `${totalSheets.toLocaleString("en-US")} ${bn ? "ফুল শিট" : "sheets"}`, sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
               { label: bn ? "মোট প্লেট" : "Plates", value: effPlateCount },
-              { label: bn ? "প্রতি প্লেট ছাপা" : "Per plate", value: `${effBlocks} ${bn ? "হাজার" : "k"}`, sub: bn ? "১০০০-এর কম হলেও পুরো ১০০০" : "under 1000 = 1000" },
+              { label: bn ? "প্রতি প্লেট ছাপা" : "Per plate", value: `${effBlocks} ${bn ? "হাজার" : "k"}`, sub: bn ? "1000-এর কম হলেও পুরো 1000" : "under 1000 = 1000" },
             ]}
           />
 
@@ -278,7 +278,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <div className="mt-3 divide-y divide-border text-sm">
               <PriceRow label={bn ? "কাগজ" : "Paper"} unit={bn ? "প্রতি ফুল শিট" : "per full sheet"} value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} calc={`${totalSheets} ${bn ? "শিট" : "sheets"}`} total={cost.paper} />
               <PriceRow plates label={bn ? "প্লেট" : "Plate"} unit={bn ? "প্রতি প্লেট" : "per plate"} value={s.plateRate} onChange={(v) => upd({ plateRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"}`} total={num(s.plateRate) * effPlateCount} />
-              <PriceRow label={bn ? "ছাপা" : "Printing"} unit={bn ? "প্রতি রং, প্রতি ১০০০" : "per colour per 1000"} value={s.printRate} onChange={(v) => upd({ printRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"} × ${effBlocks} ${bn ? "হাজার" : "k"}`} total={num(s.printRate) * effImpressions} />
+              <PriceRow label={bn ? "ছাপা" : "Printing"} unit={bn ? "প্রতি রং, প্রতি 1000" : "per colour per 1000"} value={s.printRate} onChange={(v) => upd({ printRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"} × ${effBlocks} ${bn ? "হাজার" : "k"}`} total={num(s.printRate) * effImpressions} />
               <PriceRow label={bn ? "কাটিং" : "Cutting"} unit={bn ? "মোট টাকা" : "total"} value={s.cutting} onChange={(v) => upd({ cutting: v })} total={num(s.cutting)} />
 
               <div className="py-2 space-y-2">

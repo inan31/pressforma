@@ -68,7 +68,7 @@ export const DEFAULT_FROM: QuotationData["from"] = {
 };
 
 export const DEFAULT_NOTES =
-  "৫০% অগ্রিম প্রয়োজন। আর্টওয়ার্ক approval-এর পর ৫ কর্মদিবসে ডেলিভারি।\n50% advance required. Delivery within 5 working days from artwork approval.";
+  "50% অগ্রিম প্রয়োজন। আর্টওয়ার্ক approval-এর পর 5 কর্মদিবসে ডেলিভারি।\n50% advance required. Delivery within 5 working days from artwork approval.";
 
 const COUNTER_KEY = "pf.quotation.counter";
 

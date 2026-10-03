@@ -223,7 +223,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                  <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<PlatePick className="h-11 w-full" value={m.plateRate} onChange={(v) => setM(m.id, { plateRate: v })} /><Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
-                 <label className="flex flex-col gap-1 font-medium">ছাপা / ১০০০ (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
+                 <label className="flex flex-col gap-1 font-medium">ছাপা / 1000 (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
               </div>
               {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
             </div>
@@ -341,7 +341,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (দুই পাশ)` : ""}</li>
                 <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
                 <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে দুই পাশ)` : ""}</li>
-                <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (১০০০-এর কম হলেও পুরো ১০০০)</li>
+                <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (1000-এর কম হলেও পুরো 1000)</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
               </details>

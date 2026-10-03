@@ -50,12 +50,12 @@ export default function Gang() {
   const machines = useMachines();
   const setM = (id: string, p: Partial<Machine>) => saveMachines(machines.map((m) => (m.id === id ? { ...m, ...p } : m)));
   const [selId, setSelId] = useState<string | null>(null);
-  const selM = machines.find((m) => m.id === selId) ?? machines.find((m) => Math.abs(m.w - num(s.machineW ?? "")) < 0.001 && Math.abs(m.h - num(s.machineH ?? "")) < 0.001);
+  const selM = machines.find((m) => m.id === selId) ?? machines.find((m) => num(s.machineW ?? "") > 0 && num(s.machineH ?? "") > 0 && Math.abs(m.w - num(s.machineW ?? "")) < 0.001 && Math.abs(m.h - num(s.machineH ?? "")) < 0.001);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
 
   const set = (patch: Partial<GangState>) => setS((p) => ({ ...p, ...patch }));
-  const pickM = (m: Machine) => { setSelId(m.id); set({ machineW: m.w ? String(m.w) : "", machineH: m.h ? String(m.h) : "", ...(m.plateRate ? { plateRate: m.plateRate } : {}), ...(m.printRate ? { printRate: m.printRate } : {}) }); };
+  const pickM = (m: Machine) => { setSelId(m.id); set({ machineW: m.w ? String(m.w) : "", machineH: m.h ? String(m.h) : "", plateRate: m.plateRate, printRate: m.printRate }); };
   /** Edit the selected machine: saves to settings and fills this job's boxes. */
   const editSel = (p: Partial<Machine>) => {
     if (!selM) return;
@@ -234,7 +234,7 @@ export default function Gang() {
             <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} calc={`${r.fullSheets} শিট`} total={r.cost.paper} />
             <PriceRow label="বাড়তি শিট (নষ্ট/মেকরেডি)" unit="কয়টা" value={s.spare} onChange={(v) => set({ spare: v })} calc="ঐচ্ছিক" />
             <PriceRow plates label="প্লেট" unit="প্রতি প্লেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট`} total={r.cost.plate} />
-            <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি ১০০০" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
+            <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি 1000" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
             {s.lines.map((l) => (
               <div key={l.id} className="flex flex-wrap items-center gap-2 py-2">
                 <Input placeholder="যেমন কাটিং" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-48" />
@@ -395,7 +395,7 @@ export default function Gang() {
             { label: "মেশিনে মোট চলবে", value: (r.sides?.passes ?? r.runs).toLocaleString("en-US"), sub: r.mode === "single" ? "এক পাশ" : "সামনে + পিছনে" },
             { label: "কিনতে হবে", value: `${r.fullSheets.toLocaleString("en-US")} ফুল শিট`, sub: `${(r.fullSheets / 500).toFixed(2)} রিম${num(s.spare) ? ` (${num(s.spare)} বাড়তি সহ)` : ""}` },
             { label: "মোট প্লেট", value: r.sides?.plates ?? 0 },
-            { label: "প্রতি প্লেট ছাপা", value: `${r.sides?.blocks ?? 0} হাজার`, sub: "১০০০-এর কম হলেও পুরো ১০০০" },
+            { label: "প্রতি প্লেট ছাপা", value: `${r.sides?.blocks ?? 0} হাজার`, sub: "1000-এর কম হলেও পুরো 1000" },
           ]}
         />
         {r.cost.shares.length > 0 && (
@@ -419,7 +419,7 @@ export default function Gang() {
         )}
 
         <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-          <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — দাম বদলাতে উপরে ধাপ ১-এর "দামের তালিকা" দেখুন</div>
+          <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — দাম বদলাতে উপরে ধাপ 1-এর "দামের তালিকা" দেখুন</div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
             <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম</div><div className="text-xl font-bold">{money(r.cost.markup > 0 ? r.cost.sell : r.cost.total)}</div></div>
