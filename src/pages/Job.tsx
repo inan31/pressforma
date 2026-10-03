@@ -145,7 +145,7 @@ export default function Job() {
   async function buildDoc() {
     const usable = segments
       .map((s, i) => ({ s, r: results[i] }))
-      .filter((x) => x.r.cost && ((x.s.kind ?? "print") !== "print" ? x.r.cost.grandTotal > 0 : !!x.r.picked));
+      .filter((x) => x.s.kind !== "gang" && x.r.cost && ((x.s.kind ?? "print") !== "print" ? x.r.cost.grandTotal > 0 : !!x.r.picked));
     if (usable.length === 0) {
       toast.error(bn ? "হিসাব করার মতো কিছু নেই" : "Nothing to export yet");
       return null;
@@ -296,7 +296,7 @@ export default function Job() {
           {segments.map((s, i) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
-            const label = s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"));
+            const label = s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : s.kind === "gang" ? (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet") : (bn ? "অংশ" : "Part"));
             return (
               <div key={s.id} className="relative">
                 <button type="button" onClick={() => setActiveId(s.id)} aria-current={isActive ? "true" : undefined}
@@ -331,11 +331,12 @@ export default function Job() {
               <Copy className="h-4 w-4" /> {bn ? "খোলা অংশটা কপি করুন" : "Duplicate open part"}
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ["print", bn ? "ছাপার অংশ" : "Print part", bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper"],
               ["material", bn ? "শুধু কাগজ/মাল" : "Material only", bn ? "ছাপা ছাড়া শুধু কাগজ বা মাল" : "Paper or goods, no printing"],
               ["cost", bn ? "শুধু খরচ" : "Cost only", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
+              ["gang", bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", bn ? "অনেক কাজ একই শিটে সাজিয়ে ছাপা (গ্যাং)" : "Gang several jobs on one sheet"],
             ] as [SegmentKind, string, string][]).map(([k, l, d]) => (
               <button key={k} type="button" onClick={() => addSegment(k)}
                 className="flex items-center gap-3 rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -382,7 +383,7 @@ export default function Job() {
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : k === "cost" ? (bn ? "খরচ" : "Cost") : (bn ? "অংশ" : "Part"); })()}</td>
+                  <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : k === "cost" ? (bn ? "খরচ" : "Cost") : k === "gang" ? (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet") : (bn ? "অংশ" : "Part"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
