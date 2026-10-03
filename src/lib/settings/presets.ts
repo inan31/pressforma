@@ -17,8 +17,8 @@ export const DEFAULT_SIZES: SizePreset[] = [
   { id: "card", name: "ভিজিটিং কার্ড", w: 3.5, h: 2 },
 ];
 export const DEFAULT_PAPERS: PaperPreset[] = [
-  { id: "p1", name: "ফুল শিট ২৩×৩৬", w: 23, h: 36, price: "", unit: "sheet" },
-  { id: "p2", name: "ফুল শিট ২০×৩০", w: 20, h: 30, price: "", unit: "sheet" },
+  { id: "p1", name: "ফুল শিট 23×36", w: 23, h: 36, price: "", unit: "sheet" },
+  { id: "p2", name: "ফুল শিট 20×30", w: 20, h: 30, price: "", unit: "sheet" },
 ];
 
 export const DEFAULT_PLATES: PlatePreset[] = [

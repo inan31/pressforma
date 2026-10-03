@@ -42,7 +42,7 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <StepBox n={2} title="মেশিন" hint="নাম, মাপ, প্লেট রেট, ছাপার রেট (প্রতি রং প্রতি ১০০০)">
+      <StepBox n={2} title="মেশিন" hint="নাম, মাপ, প্লেট রেট, ছাপার রেট (প্রতি রং প্রতি 1000)">
         <div className="space-y-2">
           {ms.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center gap-2">
@@ -51,7 +51,7 @@ export default function SettingsPage() {
               <span>×</span>
               <Input inputMode="decimal" defaultValue={m.h} onBlur={(e) => upM(m.id, { h: n(e.target.value) })} className="h-10 w-20" />
               <Input inputMode="decimal" value={m.plateRate} placeholder="প্লেট ৳" onChange={(e) => upM(m.id, { plateRate: e.target.value })} className="h-10 w-24" />
-              <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/১০০০" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
+              <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}
@@ -59,11 +59,11 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <StepBox n={3} title="কাগজ" hint="নাম, ফুল শিটের মাপ, দাম (প্রতি শিট বা প্রতি রিম = ৫০০ শিট)">
+      <StepBox n={3} title="কাগজ" hint="নাম, ফুল শিটের মাপ, দাম (প্রতি শিট বা প্রতি রিম = 500 শিট)">
         <div className="space-y-2">
           {papers.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2">
-              <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-48" placeholder="যেমন ১২০ গ্রাম আর্ট পেপার" />
+              <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-48" placeholder="যেমন 120 গ্রাম আর্ট পেপার" />
               <Input inputMode="decimal" defaultValue={p.w} onBlur={(e) => upP(p.id, { w: n(e.target.value) })} className="h-10 w-20" />
               <span>×</span>
               <Input inputMode="decimal" defaultValue={p.h} onBlur={(e) => upP(p.id, { h: n(e.target.value) })} className="h-10 w-20" />

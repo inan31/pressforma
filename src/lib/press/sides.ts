@@ -81,7 +81,7 @@ export function calcSides(i: SidesInput): SidesResult {
 
 export const modeLabel = (m: PrintMode, bn: boolean) =>
   m === "single"
-    ? bn ? "এক পাশ" : "Single side"
+    ? bn ? "1 পাশ" : "Single side"
     : m === "b2b"
       ? bn ? "ব্যাক টু ব্যাক" : "Back-to-back"
       : bn ? "ওয়ার্ক অ্যান্ড টার্ন" : "Work & turn";

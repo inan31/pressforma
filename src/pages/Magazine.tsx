@@ -228,9 +228,9 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
     return best;
   };
   const quick: { t: string; p?: MagPlan; o?: MOpt }[] = [
-    { t: "সব ৪ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 4)) },
-    { t: "সব ৮ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 8 || (l.size === 4 && l.count === 1)) && p.lines.some((l) => l.size === 8)) },
-    { t: "সব ১৬ পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 16 || l.size === 8 || l.size === 4) && p.lines.some((l) => l.size === 16)) },
+    { t: "সব 4 পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 4)) },
+    { t: "সব 8 পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 8 || (l.size === 4 && l.count === 1)) && p.lines.some((l) => l.size === 8)) },
+    { t: "সব 16 পৃষ্ঠার", ...findP((p) => p.lines.every((l) => l.size === 16 || l.size === 8 || l.size === 4) && p.lines.some((l) => l.size === 16)) },
     { t: "মিশ্র (সবচেয়ে কম দাম)", ...findP(() => true) },
   ];
   const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
@@ -245,7 +245,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
         </div>
         {rawPages > 0 && rawPages % 4 !== 0 && (
           <div className="rounded-lg border-2 border-destructive/50 bg-destructive/5 p-3 text-sm space-y-2">
-            <p><b>{rawPages} পৃষ্ঠা হবে না</b> — ফর্মায় পৃষ্ঠা ৪ করে বসে। কাছের সংখ্যা নিন:</p>
+            <p><b>{rawPages} পৃষ্ঠা হবে না</b> — ফর্মায় পৃষ্ঠা 4 করে বসে। কাছের সংখ্যা নিন:</p>
             <div className="flex flex-wrap gap-2">
               {down4 >= 4 && <button onClick={() => upd({ pages: String(down4), forma: "", fc: {} })} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted">{down4} পৃষ্ঠা{lower?.plan ? ` · ${taka(lower.total)}` : ""}</button>}
               <button onClick={() => upd({ pages: String(up4), forma: "", fc: {} })} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted">{up4} পৃষ্ঠা{fin.plan ? ` · ${taka(fin.total)}` : ""}</button>
@@ -303,14 +303,14 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
       {!hasSize ? (
         <p className="text-sm text-muted-foreground">ফুল শিট আর পৃষ্ঠার মাপ দিলেই নিচে মেশিন আর ফর্মা আসবে।</p>
       ) : fits.length === 0 ? (
-        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে ৪ পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠা ধরছে না। মাপগুলো দেখুন।"}</p>
+        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে 4 পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠা ধরছে না। মাপগুলো দেখুন।"}</p>
       ) : !plan || !main ? (
         <p className="text-sm text-muted-foreground">মোট পৃষ্ঠা আর কপি দিলেই ফর্মার হিসাব আসবে।</p>
       ) : (
         <>
           {!manual && (
             <StepBox n={2.5} title="কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)" hint="একটা চাপুন — নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে">
-              {noRate.length > 0 && <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">এই মেশিনগুলোর প্লেট/ছাপার রেট দিন: <b>{noRate.join(", ")}</b> — ধাপ ২-এর "মেশিন আর রেট" খোলা আছে। রেট ছাড়া দাম শুধু কাগজের, তুলনা ঠিক হবে না।</p>}
+              {noRate.length > 0 && <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">এই মেশিনগুলোর প্লেট/ছাপার রেট দিন: <b>{noRate.join(", ")}</b> — ধাপ 2-এর "মেশিন আর রেট" খোলা আছে। রেট ছাড়া দাম শুধু কাগজের, তুলনা ঠিক হবে না।</p>}
               <div className="grid gap-3 sm:grid-cols-3">
                 {options.map((o) => {
                   const p = o.plan; const on = o.id === calc.pickId;
@@ -341,7 +341,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 ))}
               </div>
               {hint && <p className="rounded-lg bg-accent/15 px-3 py-2 text-xs">{hint}</p>}
-              <p className="text-xs text-muted-foreground">দাম প্রতি পাশে ১ রং ধরে। মেশিনে চাপলে নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে।</p>
+              <p className="text-xs text-muted-foreground">দাম প্রতি পাশে 1 রং ধরে। মেশিনে চাপলে নিচের ফর্মা, রং, মোট আর PDF সেই মেশিনে বদলাবে।</p>
             </StepBox>
           )}
           <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
@@ -362,7 +362,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </div>
             {has16 && (
               <div className="space-y-2 border-t border-border pt-3">
-                <p className="text-xs font-semibold">১৬ পৃষ্ঠার ফর্মার ধরন</p>
+                <p className="text-xs font-semibold">16 পৃষ্ঠার ফর্মার ধরন</p>
                 <div className="flex flex-wrap gap-2">
                   {(["back-to-back", "jury-8-8"] as FormaStyle[]).map((style) => (
                     <Button key={style} type="button" size="sm" variant={formaStyle === style ? "default" : "outline"}
@@ -437,7 +437,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 <p className="text-xs text-muted-foreground">
                   ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
                 </p>
-                {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: এক টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → এক শিটে {l.piece.ups} কপি</p>}
+                {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
@@ -473,7 +473,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
-              <p className="text-[11px] text-muted-foreground">সব ফর্মা ১ + ১ রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন। ছাপা = প্লেট × হাজার × রেট (১০০০-এর কম হলেও পুরো ১০০০)।</p>
+              <p className="text-[11px] text-muted-foreground">সব ফর্মা 1 + 1 রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন। ছাপা = প্লেট × হাজার × রেট (1000-এর কম হলেও পুরো 1000)।</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
@@ -519,10 +519,10 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
                 value={calc.m && !calc.mixed ? calc.m.plateRate : s.plateRate}
                 onChange={(v) => (calc.m && !calc.mixed ? setM(calc.m.id, { plateRate: v }) : upd({ plateRate: v }))}
                 calc={`${int(fin.plates)} প্লেট`} total={fin.plateCost} />
-              <PriceRow label="ছাপা" unit={`প্রতি রং প্রতি ১০০০${calc.m && !calc.mixed ? ` (${calc.m.name})` : ""}`}
+              <PriceRow label="ছাপা" unit={`প্রতি রং প্রতি 1000${calc.m && !calc.mixed ? ` (${calc.m.name})` : ""}`}
                 value={calc.m && !calc.mixed ? calc.m.printRate : s.printRate}
                 onChange={(v) => (calc.m && !calc.mixed ? setM(calc.m.id, { printRate: v }) : upd({ printRate: v }))}
-                calc="প্লেট × হাজার × রেট (১০০০-এর কম হলেও পুরো ১০০০)" total={fin.printCost} />
+                calc="প্লেট × হাজার × রেট (1000-এর কম হলেও পুরো 1000)" total={fin.printCost} />
               {extras.map((e) => (
                 <div key={e.id} className="flex flex-wrap items-center gap-2 py-2">
                   <Input value={e.name} placeholder="খরচের নাম" onChange={(ev) => setEx(e.id, { name: ev.target.value })} className="h-9 w-48 text-sm" />
@@ -534,7 +534,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </div>
             <button onClick={() => upd({ extras: [...extras, { id: newId(), name: "", amount: "" }] })}
               className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> খরচ যোগ (কাটিং, ভাঁজ, বাইন্ডিং...)</button>
-            {calc.mixed && <p className="text-xs text-muted-foreground">মিশ্র মেশিনে প্লেট/ছাপার রেট বদলাতে ধাপ ২-এর "মেশিন আর রেট" খুলুন।</p>}
+            {calc.mixed && <p className="text-xs text-muted-foreground">মিশ্র মেশিনে প্লেট/ছাপার রেট বদলাতে ধাপ 2-এর "মেশিন আর রেট" খুলুন।</p>}
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
               <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
               <div className="text-right"><div className="text-xs">প্রতি কপি</div><div className="text-lg font-bold tabular-nums">{taka(copies > 0 ? fin.total / copies : 0)}</div></div>

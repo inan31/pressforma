@@ -66,14 +66,14 @@ export const DEFAULT_BINDING_RATES: BindingRates = {
 };
 
 export const PAPER_LABEL: Record<PaperKey, { en: string; bn: string }> = {
-  "offset-80": { en: "80gsm Offset", bn: "৮০ gsm অফসেট" },
-  "art-100": { en: "100gsm Art Paper", bn: "১০০ gsm আর্ট পেপার" },
-  "art-120": { en: "120gsm Art Paper", bn: "১২০ gsm আর্ট পেপার" },
-  "art-card-230": { en: "230gsm Art Card", bn: "২৩০ gsm আর্ট কার্ড" },
-  "art-card-250": { en: "250gsm Art Card", bn: "২৫০ gsm আর্ট কার্ড" },
-  "art-card-300": { en: "300gsm Art Card", bn: "৩০০ gsm আর্ট কার্ড" },
-  "board-300": { en: "300gsm Board", bn: "৩০০ gsm বোর্ড" },
-  "board-350": { en: "350gsm Board", bn: "৩৫০ gsm বোর্ড" },
+  "offset-80": { en: "80gsm Offset", bn: "80 gsm অফসেট" },
+  "art-100": { en: "100gsm Art Paper", bn: "100 gsm আর্ট পেপার" },
+  "art-120": { en: "120gsm Art Paper", bn: "120 gsm আর্ট পেপার" },
+  "art-card-230": { en: "230gsm Art Card", bn: "230 gsm আর্ট কার্ড" },
+  "art-card-250": { en: "250gsm Art Card", bn: "250 gsm আর্ট কার্ড" },
+  "art-card-300": { en: "300gsm Art Card", bn: "300 gsm আর্ট কার্ড" },
+  "board-300": { en: "300gsm Board", bn: "300 gsm বোর্ড" },
+  "board-350": { en: "350gsm Board", bn: "350 gsm বোর্ড" },
 };
 
 export const DEFAULT_FINISHING: FinishingRates = {

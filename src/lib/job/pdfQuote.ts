@@ -192,10 +192,10 @@ function buildHtml(p: QuotePdfPayload): string {
       <table style="width:100%;font-size:10px;color:#374151;">
         <tr>
           <td style="vertical-align:top;width:50%;padding-right:12px;">
-            <div>• ৫০% অগ্রিম, ৫০% ডেলিভারির সময়</div>
-            <div>• কোটেশন ৭ দিন পর্যন্ত বৈধ</div>
+            <div>• 50% অগ্রিম, 50% ডেলিভারির সময়</div>
+            <div>• কোটেশন 7 দিন পর্যন্ত বৈধ</div>
             <div>• দামে ভ্যাট অন্তর্ভুক্ত নয়</div>
-            <div>• ডেলিভারি সময়: অর্ডার নিশ্চিতের পর ৩-৫ কার্যদিবস</div>
+            <div>• ডেলিভারি সময়: অর্ডার নিশ্চিতের পর 3-5 কার্যদিবস</div>
           </td>
           <td style="vertical-align:top;width:50%;border-left:1px solid #e5e7eb;padding-left:12px;">
             <div>• 50% advance, 50% on delivery</div>

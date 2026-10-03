@@ -63,4 +63,4 @@ export function formaImposition(size: number, startPage = 1, style: FormaStyle =
 }
 
 export const formaStyleLabel = (style: FormaStyle) =>
-  style === "jury-8-8" ? "৮+৮ জুড়ি ফর্মা" : "১৬ পৃষ্ঠা ব্যাক-টু-ব্যাক";
+  style === "jury-8-8" ? "8+8 জুড়ি ফর্মা" : "16 পৃষ্ঠা ব্যাক-টু-ব্যাক";

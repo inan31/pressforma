@@ -29,7 +29,7 @@ function NumInput({ value, onChange, className, placeholder }: {
 
 export default function BlankCalc({ bn }: { bn: boolean }) {
   const [sheets, setSheets] = useState<BlankSheet[]>(
-    () => loadBlank() ?? [newSheet(bn ? "হিসাব ১" : "Sheet 1")]
+    () => loadBlank() ?? [newSheet(bn ? "হিসাব 1" : "Sheet 1")]
   );
   const [activeId, setActiveId] = useState<string>(() => sheets[0].id);
 
@@ -155,10 +155,10 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
         {/* header (desktop) */}
         <div className="hidden sm:grid grid-cols-[1fr,72px,72px,72px,72px,110px,64px] gap-2 px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
           <span>{bn ? "বিবরণ" : "Description"}</span>
-          <span className="text-right">১</span>
-          <span className="text-right">২</span>
-          <span className="text-right">৩</span>
-          <span className="text-right">৪</span>
+          <span className="text-right">1</span>
+          <span className="text-right">2</span>
+          <span className="text-right">3</span>
+          <span className="text-right">4</span>
           <span className="text-right">{bn ? "টাকা" : "Amount"}</span>
           <span />
         </div>
@@ -175,7 +175,7 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
                 className="col-span-2 sm:col-span-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-primary"
                 value={l.label}
                 onChange={(e) => updLine(l.id, { label: e.target.value })}
-                placeholder={bn ? "বিবরণ (যেমন: কাগজ ২৩×৩৬)" : "Description (e.g. paper 23x36)"}
+                placeholder={bn ? "বিবরণ (যেমন: কাগজ 23×36)" : "Description (e.g. paper 23x36)"}
               />
               <NumInput value={l.a} onChange={(v) => updLine(l.id, { a: v })} placeholder="1" className={boxCls} />
               <NumInput value={l.b} onChange={(v) => updLine(l.id, { b: v })} placeholder="2" className={boxCls} />
@@ -233,7 +233,7 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">
               {bn ? "পিস / কপি সংখ্যা (ঐচ্ছিক)" : "Pieces / copies (optional)"}
             </span>
-            <NumInput value={sheet.pieces} onChange={(v) => upd({ pieces: v })} placeholder={bn ? "যেমন ১০০০" : "e.g. 1000"} />
+            <NumInput value={sheet.pieces} onChange={(v) => upd({ pieces: v })} placeholder={bn ? "যেমন 1000" : "e.g. 1000"} />
           </label>
         </div>
 

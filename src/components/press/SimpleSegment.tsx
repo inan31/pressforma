@@ -114,7 +114,7 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
                 </svg>
                 <p className="mt-2 text-sm">
                   {bn
-                    ? `এক শিটে ${fit.across} × ${fit.down} = ${fit.perSheet} পিস${fit.rotated ? " (ঘুরিয়ে)" : ""}, নষ্ট ${fit.wastePct}%`
+                    ? `1 শিটে ${fit.across} × ${fit.down} = ${fit.perSheet} পিস${fit.rotated ? " (ঘুরিয়ে)" : ""}, নষ্ট ${fit.wastePct}%`
                     : `${fit.across} × ${fit.down} = ${fit.perSheet} pieces per sheet${fit.rotated ? " (rotated)" : ""}, ${fit.wastePct}% waste`}
                 </p>
               </>
