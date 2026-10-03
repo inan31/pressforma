@@ -685,7 +685,7 @@ export default function Magazine() {
             return (
               <div key={s.id} className="relative min-w-0">
                 <Button type="button" variant="ghost" onClick={() => setActive(s.id)} aria-current={on ? "true" : undefined}
-                  className={`flex h-full min-h-24 w-full flex-col items-start justify-start gap-1 whitespace-normal rounded-md border-[3px] px-3 py-3 pr-9 text-left hover:text-foreground ${on ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+                  className={`flex h-full min-h-24 w-full flex-col items-start justify-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${on ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                   <span className={`text-xs font-semibold ${on ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ {k + 1}</span>
                   <span className="w-full break-words text-base font-bold leading-snug">{name}</span>
                   <span className={`text-sm font-semibold tabular-nums ${on ? "text-primary-foreground" : "text-muted-foreground"}`}>{taka(costs[k].cost?.grandTotal ?? 0)}</span>
@@ -711,7 +711,7 @@ export default function Magazine() {
               ["cost", "বাইন্ডিং / অন্যান্য", "বাঁধাই ও অন্য খরচ"],
             ] as const).map(([kind, name, hint]) => (
               <Button key={kind} type="button" variant="outline" onClick={() => add(kind)}
-                className="flex h-auto min-h-20 items-center justify-start gap-3 whitespace-normal rounded-md border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left hover:border-primary hover:bg-primary/5">
+                className="flex h-auto min-h-20 items-center justify-start gap-3 whitespace-normal rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left hover:border-primary hover:bg-primary/5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Plus className="h-6 w-6" /></span>
                 <span className="min-w-0"><span className="block font-bold text-foreground">{name}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
               </Button>
