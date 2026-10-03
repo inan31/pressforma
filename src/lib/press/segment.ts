@@ -397,11 +397,18 @@ export function computeGangSegment(s: SegmentState): SegmentResult {
   const c = r.cost;
   const other = Math.round((c.others + c.own) * 100) / 100;
   const pieces = r.rows.reduce((a, row) => a + row.need, 0);
+  const steps = [
+    { key: "paper", labelBn: "কাগজ", labelEn: "Paper", formula: `${r.fullSheets} × ${g.paperPrice || 0}`, value: c.paper, isMoney: true },
+    { key: "plate", labelBn: "প্লেট", labelEn: "Plates", formula: `${r.sides?.plates ?? 0} × ${g.plateRate || 0}`, value: c.plate, isMoney: true },
+    { key: "print", labelBn: "ছাপা", labelEn: "Printing", formula: `${r.sides?.plates ?? 0} × ${r.sides?.blocks ?? 0} × ${g.printRate || 0}`, value: c.printing, isMoney: true },
+    ...(other ? [{ key: "other", labelBn: "অন্যান্য ও কাজের নিজের খরচ", labelEn: "Other and job costs", formula: "—", value: other, isMoney: true }] : []),
+    { key: "total", labelBn: "মোট", labelEn: "Total", formula: "—", value: c.total, isMoney: true },
+  ];
   const cost: CostResult | null = ok ? {
     totalSheets: r.fullSheets, cutPieces: r.runs, paper: c.paper, plate: c.plate, printing: c.printing,
     chargeTotals: [], chargesTotal: 0, cutting: 0,
     extraTotals: other ? [{ id: "gang-other", label: "অন্যান্য ও কাজের নিজের খরচ", amount: other }] : [], extrasTotal: other,
-    grandTotal: c.total, perPiece: pieces > 0 ? Math.round((c.total / pieces) * 1000) / 1000 : 0, steps: [],
+    grandTotal: c.total, perPiece: pieces > 0 ? Math.round((c.total / pieces) * 1000) / 1000 : 0, steps,
   } : null;
   return { ...emptyResult(cost), gang: r };
 }
