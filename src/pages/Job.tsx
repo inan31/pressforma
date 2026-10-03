@@ -349,7 +349,64 @@ export default function Job() {
         <NotebookPen className="h-3.5 w-3.5" /> {bn ? "ব্ল্যাংক হিসাব" : "Blank pad"}
       </button>
 
-      {mode === "segments" ? (
+      {mode === "auto" ? (
+        <>
+          <section className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={openAutoList} className="border-2 border-foreground/30">
+              <FolderOpen className="h-4 w-4" /> {bn ? "সেভ করা লেআউট" : "Saved layouts"}
+            </Button>
+          </section>
+
+          {autoSaves && (
+            <section className="mb-6 rounded-2xl border-[3px] border-foreground/35 bg-card p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="font-bold text-foreground">{bn ? "সেভ করা লেআউট" : "Saved layouts"}</h2>
+                <button className="text-sm text-muted-foreground" onClick={() => setAutoSaves(null)}>{bn ? "বন্ধ" : "Close"}</button>
+              </div>
+              {autoSaves.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{bn ? "এখনো কিছু সেভ হয়নি" : "Nothing saved yet"}</p>
+              ) : (
+                <div className="divide-y divide-border">
+                  {autoSaves.map((sv) => (
+                    <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                      <div className="min-w-0">
+                        <b>{sv.name || "নামহীন"}</b>
+                        {sv.customer && <span className="text-muted-foreground"> — {sv.customer}</span>}
+                        <div className="text-xs text-muted-foreground">
+                          {new Date(sv.updatedAt).toLocaleString("en-GB")} · {sv.createdByEmail} ·{" "}
+                          <span className={sv.status === "final" ? "font-semibold text-primary" : ""}>
+                            {sv.status === "final" ? (bn ? "ফাইনাল" : "Final") : (bn ? "ড্রাফট" : "Draft")}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <b>{taka(sv.grandTotal)}</b>
+                        <Button size="sm" variant="outline" onClick={() => {
+                          if (isAutoSave(sv.data)) {
+                            setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
+                          } else {
+                            sessionStorage.setItem("job-import-gang", JSON.stringify(sv.data));
+                            setModeTo("many");
+                          }
+                          window.scrollTo({ top: 0 });
+                        }}>{bn ? "খুলুন" : "Open"}</Button>
+                        <Button size="icon" variant="ghost" className="text-destructive" onClick={async () => {
+                          if (!confirm(bn ? "মুছে ফেলবেন?" : "Delete?")) return;
+                          try { await deleteGang(sv.id); setAutoSaves(autoSaves.filter((x) => x.id !== sv.id)); } catch { toast.error(bn ? "মুছা যায়নি" : "Could not delete"); }
+                        }}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { listGang().then(setAutoSaves).catch(() => {}); }} />
+        </>
+      ) : mode === "blank" ? (
+        <BlankCalc bn={bn} />
+      ) : (
       <>
       {/* Job level fields */}
       <section className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-4 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)] grid gap-3 sm:grid-cols-3">
