@@ -167,15 +167,19 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
       {/* Step 2 */}
       <StepBox n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"}>
-        <div className="flex flex-wrap gap-6">
-          <PresetSelect label={bn ? "কাগজ / ফুল শিট — প্রচলিত মাপ" : "Paper"} options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
-            w={s.sheetW} h={s.sheetH}
-            onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; upd({ sheetW: String(o.w), sheetH: String(o.h), pickedKey: null, ...(pr ? { sheetPrice: pr } : {}) }); }}
-            onW={(v) => upd({ sheetW: v, pickedKey: null })} onH={(v) => upd({ sheetH: v, pickedKey: null })} />
-          <PresetSelect label={bn ? "মেশিন — প্রচলিত মাপ" : "Machine"} options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
-            w={s.machineW} h={s.machineH}
-            onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
-            onW={(v) => upd({ machineW: v, pickedKey: null })} onH={(v) => upd({ machineH: v, pickedKey: null })} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border-2 border-foreground/30 bg-card p-4">
+            <PresetSelect label={bn ? "কাগজ / ফুল শিট — প্রচলিত মাপ" : "Paper"} options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
+              w={s.sheetW} h={s.sheetH}
+              onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; upd({ sheetW: String(o.w), sheetH: String(o.h), pickedKey: null, ...(pr ? { sheetPrice: pr } : {}) }); }}
+              onW={(v) => upd({ sheetW: v, pickedKey: null })} onH={(v) => upd({ sheetH: v, pickedKey: null })} />
+          </div>
+          <div className="rounded-xl border-2 border-foreground/30 bg-card p-4">
+            <PresetSelect label={bn ? "মেশিন — প্রচলিত মাপ" : "Machine"} options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
+              w={s.machineW} h={s.machineH}
+              onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
+              onW={(v) => upd({ machineW: v, pickedKey: null })} onH={(v) => upd({ machineH: v, pickedKey: null })} />
+          </div>
         </div>
         <details className="rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে প্লেট/হাজার) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
