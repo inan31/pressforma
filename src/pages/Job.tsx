@@ -7,7 +7,8 @@ import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2 } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen } from "lucide-react";
+import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
@@ -34,9 +35,9 @@ export default function Job() {
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
-  type JobMode = "single" | "many" | "auto" | "blank";
+  type JobMode = "single" | "many" | "auto" | "blank" | "magazine";
   const modeFromUrl = (m: string | null): JobMode =>
-    m === "many" || m === "auto" || m === "blank" ? m : "single";
+    m === "many" || m === "auto" || m === "blank" || m === "magazine" ? m : "single";
   const [mode, setMode] = useState<JobMode>(() =>
     modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
   );
@@ -302,7 +303,9 @@ export default function Job() {
 
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
-      <div className="mb-3 flex justify-end"><ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} /></div>
+      {mode !== "magazine" && (
+        <div className="mb-3 flex justify-end"><ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} /></div>
+      )}
       <div className="flex items-center gap-2 mb-5">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
           <Calculator className="h-4.5 w-4.5" />
@@ -320,11 +323,12 @@ export default function Job() {
       </div>
 
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
-      <div className="mb-3 grid gap-3 sm:grid-cols-3">
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {([
           { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
           { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
           { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
+          { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
         ]).map((t) => (
           <button key={t.k} onClick={() => setModeTo(t.k)}
             className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -349,7 +353,9 @@ export default function Job() {
         <NotebookPen className="h-3.5 w-3.5" /> {bn ? "ব্ল্যাংক হিসাব" : "Blank pad"}
       </button>
 
-      {mode === "auto" ? (
+      {mode === "magazine" ? (
+        <Magazine />
+      ) : mode === "auto" ? (
         <>
           <section className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={openAutoList} className="border-2 border-foreground/30">
