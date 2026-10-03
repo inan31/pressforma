@@ -1,6 +1,6 @@
 import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen } from "lucide-react";
+import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
