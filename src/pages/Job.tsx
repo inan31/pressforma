@@ -25,8 +25,67 @@ import {
   loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
+import { loadOrders, captureActive, switchTo, addOrder, removeOrder, orderLabel, type OrderStore } from "@/lib/job/orders";
+
+const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null } => {
+  try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
+};
 
 export default function Job() {
+  const { lang } = useI18n();
+  const bn = lang !== "en";
+  const [, setParams] = useSearchParams();
+  const [store, setStore] = useState<OrderStore>(() => loadOrders());
+  const syncUrl = (s: OrderStore) => {
+    const o = s.orders.find((x) => x.id === s.activeId);
+    const p = new URLSearchParams();
+    p.set("mode", o?.data["job-mode-v1"] || "single");
+    setParams(p, { replace: true });
+  };
+  const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); window.scrollTo({ top: 0 }); };
+  return (
+    <>
+      <div className={`container pt-5 ${bn ? "font-bn" : ""}`}>
+        <div className="rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold">{bn ? "অর্ডারগুলো (প্রতি কাস্টমার আলাদা)" : "Orders (one per customer)"}</h2>
+            <span className="text-xs text-muted-foreground">{bn ? "ট্যাবে চাপলে সেই কাস্টমারের হিসাব খুলবে" : "Tap a tab to open"}</span>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {store.orders.map((o, i) => {
+              const { title, sub } = orderLabel(o, i);
+              const on = o.id === store.activeId;
+              return (
+                <div key={o.id} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
+                  <button type="button" onClick={() => !on && go((s) => switchTo(s, o.id))} className="min-w-32 max-w-56 px-3 py-2 pr-8 text-left">
+                    <span className="block truncate text-sm font-bold">{title}</span>
+                    <span className={`block text-[11px] ${on ? "text-primary-foreground/85" : "text-muted-foreground"}`}>{sub}</span>
+                  </button>
+                  <button type="button" aria-label={bn ? "অর্ডার মুছুন" : "Remove order"}
+                    onClick={() => { if (window.confirm(bn ? `"${title}" অর্ডারটা মুছবেন?` : "Remove this order?")) go((s) => removeOrder(s, o.id)); }}
+                    className={`absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full ${on ? "hover:bg-primary-foreground/20" : "text-muted-foreground hover:text-destructive"}`}>
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+            <button type="button" onClick={() => go((s) => addOrder(s))}
+              className="flex shrink-0 items-center gap-1 rounded-xl border-[3px] border-dashed border-foreground/40 px-3 py-2 text-sm font-bold hover:border-primary">
+              <Plus className="h-4 w-4" /> {bn ? "নতুন অর্ডার" : "New order"}
+            </button>
+            <button type="button" onClick={() => go((s) => addOrder(s, true))}
+              className="flex shrink-0 items-center gap-1 rounded-xl border-2 border-foreground/30 px-3 py-2 text-sm hover:border-primary">
+              <Copy className="h-4 w-4" /> {bn ? "এটা কপি" : "Copy this"}
+            </button>
+          </div>
+        </div>
+      </div>
+      <JobInner key={store.activeId} onMeta={() => setStore((s) => captureActive(s))} />
+    </>
+  );
+}
+
+function JobInner({ onMeta }: { onMeta: () => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
