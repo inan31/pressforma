@@ -269,8 +269,18 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               </div>
               <div className="text-lg font-extrabold tabular-nums">{tk(g.total)}</div>
             </div>
-           <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-             <div className="min-w-0 space-y-5 text-sm">
+           <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+             <div className="min-w-0 space-y-4 order-2 lg:order-1">
+              {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
+                <div key={title}>
+                  {title && <div className="text-sm font-semibold mb-1">{title}</div>}
+                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} />
+                </div>
+              ))}
+              {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই রকম দেখায় (একই প্লেট)।</p>}
+              {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
+            </div>
+             <div className="min-w-0 space-y-5 text-sm order-1 lg:order-2">
                <div className="overflow-x-auto">
               <table className="w-full">
                 <tbody>
