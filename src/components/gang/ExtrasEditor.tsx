@@ -3,23 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { newId, num, type ItemExtra } from "@/lib/gang/compute";
 
-const money = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
-/** One product's own costs (binding, lamination...). Per piece × pieces, or a fixed total. */
-export default function ExtrasEditor({ extras, pieces, onChange }: { extras: ItemExtra[]; pieces: number; onChange: (x: ItemExtra[]) => void }) {
+/** One product's own costs (binding, lamination...). Just a name and an amount — per piece by default. */
+export default function ExtrasEditor({ extras, onChange }: { extras: ItemExtra[]; onChange: (x: ItemExtra[]) => void }) {
   const upd = (id: string, patch: Partial<ItemExtra>) => onChange(extras.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   return (
     <div className="space-y-1.5">
       {extras.map((e) => (
         <div key={e.id} className="flex flex-wrap items-center gap-2">
           <Input value={e.label} placeholder="যেমন বাইন্ডিং, ল্যামিনেশন" onChange={(ev) => upd(e.id, { label: ev.target.value })} className="h-8 w-44 text-sm" />
-          <Input inputMode="decimal" value={e.amount} placeholder="টাকা" onChange={(ev) => upd(e.id, { amount: ev.target.value })} className="h-8 w-20 text-sm" />
-          <div className="inline-flex rounded-md border border-border overflow-hidden text-[11px]">
-            {([["piece", "প্রতি পিস"], ["total", "মোট"]] as const).map(([p, label]) => (
-              <button key={p} type="button" onClick={() => upd(e.id, { per: p })} className={`px-2 py-1 ${e.per === p ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>{label}</button>
-            ))}
-          </div>
-          {e.per === "piece" && num(e.amount) > 0 && <span className="text-xs text-muted-foreground">= {money(num(e.amount) * pieces)}</span>}
+          <Input inputMode="decimal" value={e.amount} placeholder="টাকা" onChange={(ev) => upd(e.id, { amount: ev.target.value })} className="h-8 w-28 text-sm" />
           <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => onChange(extras.filter((x) => x.id !== e.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
         </div>
       ))}
