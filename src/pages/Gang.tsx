@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -42,6 +43,7 @@ function Field({ label, value, onChange, placeholder, w = "w-20" }: { label: str
 }
 
 export default function Gang() {
+  const navigate = useNavigate();
   const [s, setS] = useState<GangState>(load);
   const [saveId, setSaveId] = useState<string | undefined>();
   const [saves, setSaves] = useState<GangSave[] | null>(null);
@@ -133,7 +135,7 @@ export default function Gang() {
     <div className="container max-w-[1400px] py-6 pb-28 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">গ্যাং লেআউট</h1>
+          <h1 className="text-2xl font-bold">গ্যাং (অটো)</h1>
           <p className="text-sm text-muted-foreground">1 শিটে অনেক কাজ — কী বসলো, কতটা খালি, কী আরো ঢুকবে</p>
         </div>
         <ResetButton keys={[KEY, "gang-auto-v1"]} />
@@ -141,25 +143,11 @@ export default function Gang() {
 
       <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { if (saves) listGang().then(setSaves).catch(() => {}); }} />
 
-      <details className="rounded-xl border-2 border-border bg-card/40 p-3" open={s.items.some((x) => x.name || x.w || x.size) || undefined}>
-      <summary className="cursor-pointer text-lg font-semibold">হাতে সাজানো — নিজে কাজ ও সাইজ দিয়ে 1 শিট</summary>
-       <div className="space-y-10 mt-6">
-       <div className="grid gap-4 rounded-md border-2 border-foreground/35 bg-card p-4 sm:grid-cols-2">
-         <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম
-           <Input placeholder="কাজের নাম" value={s.name} onChange={(e) => set({ name: e.target.value })} className="h-11 w-full" />
-         </label>
-         <label className="flex flex-col gap-1 text-sm font-semibold">কাস্টমার
-           <Input placeholder="কাস্টমার" value={s.customer} onChange={(e) => set({ customer: e.target.value })} className="h-11 w-full" />
-         </label>
-       </div>
-      <ManualGang s={s} setS={setS} />
-
-      {/* Actions */}
-      <section className="sticky bottom-2 z-10 flex flex-wrap gap-2 rounded-xl border-2 border-border bg-card/95 p-2 backdrop-blur">
-        <Button variant="outline" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
-        <Button variant="outline" disabled={blocked} onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-        <Button variant="outline" disabled={blocked} onClick={async () => setPreview((await makePdf()).output("arraybuffer") as ArrayBuffer)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
-        <Button disabled={blocked} onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+      <div className="rounded-xl border-2 border-dashed border-border bg-card/40 p-4 text-sm">
+        হাতে সাজানো গ্যাং (নিজে কাজ ও সাইজ দিয়ে 1 শিট) এখন <Link to="/job" className="font-semibold text-primary underline">Job পাতায়</Link> — "নতুন অংশ যোগ করুন" থেকে "এক শিটে অনেক কাজ" বাছুন।
+      </div>
+      <div className="space-y-4">
+      <section className="flex flex-wrap gap-2">
         <Button variant="ghost" onClick={openList}><FolderOpen className="h-4 w-4" /> সেভ করা লেআউট</Button>
       </section>
 
@@ -180,7 +168,8 @@ export default function Gang() {
                       if (isAutoSave(sv.data)) {
                         setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
                       } else {
-                        setS({ ...emptyGang(), ...sv.data }); setSaveId(sv.id);
+                        sessionStorage.setItem("job-import-gang", JSON.stringify(sv.data));
+                        navigate("/job");
                       }
                       window.scrollTo({ top: 0 });
                     }}>খুলুন</Button>
@@ -194,7 +183,6 @@ export default function Gang() {
       )}
 
       </div>
-      </details>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>

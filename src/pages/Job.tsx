@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { emptyGang } from "@/lib/gang/compute";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
@@ -17,7 +18,7 @@ import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
 import { Button } from "@/components/ui/button";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
-  loadSegments, saveSegments, num,
+  loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
 
@@ -62,6 +63,26 @@ export default function Job() {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadId]);
+
+  // Old hand-arranged gang save opened from the Gang page → becomes a gang part here.
+  useEffect(() => {
+    const raw = sessionStorage.getItem("job-import-gang");
+    if (!raw) return;
+    sessionStorage.removeItem("job-import-gang");
+    try {
+      const g = JSON.parse(raw);
+      const seg = normalizeSegment({ ...newSegment(g.name || "", undefined, "gang"), gang: { ...emptyGang(), ...g } });
+      setSegments((ss) => {
+        const blank = ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW;
+        return blank ? [seg] : [...ss, seg];
+      });
+      setActiveId(seg.id);
+      if (g.name) setJobName((n) => n || g.name);
+      if (g.customer) setCustomer((c) => c || g.customer);
+      toast.success(bn ? "পুরোনো গ্যাং Job-এর অংশ হিসেবে খুলেছে" : "Old gang opened as a Job part");
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
