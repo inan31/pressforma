@@ -106,11 +106,18 @@ function JobInner({ onMeta }: { onMeta: () => void }) {
     p.set("mode", m);
     setParams(p, { replace: true });
     localStorage.setItem("job-mode-v1", m);
+    onMeta();
   };
-  const [savedId, setSavedId] = useState<string | null>(loadId);
+  const meta0 = useMemo(readMeta, []);
+  const [savedId, setSavedId] = useState<string | null>(loadId ?? meta0.savedId ?? null);
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
-  const [jobName, setJobName] = useState("");
-  const [customer, setCustomer] = useState("");
+  const [jobName, setJobName] = useState(meta0.jobName ?? "");
+  const [customer, setCustomer] = useState(meta0.customer ?? "");
+  useEffect(() => {
+    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId }));
+    onMeta();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobName, customer, savedId]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
   const [segments, setSegments] = useState<SegmentState[]>(
     () => saved?.segments ?? [firstSegment("")]
