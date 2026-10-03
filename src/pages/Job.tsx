@@ -7,9 +7,11 @@ import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
+import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
+import { listGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
@@ -32,7 +34,19 @@ export default function Job() {
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
-  const [mode, setMode] = useState<"segments" | "blank">("segments");
+  type JobMode = "single" | "many" | "auto" | "blank";
+  const modeFromUrl = (m: string | null): JobMode =>
+    m === "many" || m === "auto" || m === "blank" ? m : "single";
+  const [mode, setMode] = useState<JobMode>(() =>
+    modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
+  );
+  const setModeTo = (m: JobMode) => {
+    setMode(m);
+    const p = new URLSearchParams(params);
+    p.set("mode", m);
+    setParams(p, { replace: true });
+    localStorage.setItem("job-mode-v1", m);
+  };
   const [savedId, setSavedId] = useState<string | null>(loadId);
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [jobName, setJobName] = useState("");
@@ -84,7 +98,28 @@ export default function Job() {
       toast.success(bn ? "পুরোনো গ্যাং Job-এর অংশ হিসেবে খুলেছে" : "Old gang opened as a Job part");
     } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mode]);
+
+  // "এক শিটে অনেক কাজ" মোডে সরাসরি গ্যাং অংশ খুলবে (না থাকলে নতুন হবে)।
+  const hasGang = segments.some((s) => (s.kind ?? "print") === "gang");
+  useEffect(() => {
+    if (mode !== "many" || hasGang) return;
+    addSegment("gang");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hasGang]);
+  useEffect(() => {
+    if (mode !== "many") return;
+    const g = segments.find((s) => (s.kind ?? "print") === "gang");
+    if (g && g.id !== activeId) setActiveId(g.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hasGang]);
+
+  // অটো গ্যাং — পুরোনো /gang পাতা থেকে সরে এসেছে।
+  const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
+  const [autoSaves, setAutoSaves] = useState<GangSave[] | null>(null);
+  const openAutoList = async () => {
+    try { setAutoSaves(await listGang()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved layouts"); }
+  };
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -267,7 +302,7 @@ export default function Job() {
 
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
-      <div className="mb-3 flex justify-end"><ResetButton keys={["job-segments-v1"]} /></div>
+      <div className="mb-3 flex justify-end"><ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} /></div>
       <div className="flex items-center gap-2 mb-5">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
           <Calculator className="h-4.5 w-4.5" />
