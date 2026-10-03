@@ -9,3 +9,4 @@
 - Built-in machines (gto/demai/dd) keep `builtin` on load and show no delete button in Gang; only shop-added machines are deletable — settings-backed defaults must stay.
 - Auto Gang per-job own costs are edited inside each order card (step 1), not in the result section — same as manual Gang.
 - Manual gang finds the fewest runs for all orders; optional surplus fills only truly packable cells at those runs, never changes ordered counts or old saves — empty space alone cannot reduce press sheets.
+- Job PDF draws gang parts with drawGangBody (src/lib/gang/pdf.ts), the same drawing the Gang PDF uses, and gang price rows come from computeGangSegment steps — one drawing, one price source.
