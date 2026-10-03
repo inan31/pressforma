@@ -319,20 +319,35 @@ export default function Job() {
         </div>
       </div>
 
-      {/* Mode tabs */}
-      <div className="mb-4 inline-flex rounded-lg border border-border p-1">
+      {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
+      <div className="mb-3 grid gap-3 sm:grid-cols-3">
         {([
-          { k: "segments" as const, icon: LayoutGrid, l: bn ? "ছাপার কাজের হিসাব" : "Segment costing" },
-          { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad" },
+          { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
+          { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
+          { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
         ]).map((t) => (
-          <button key={t.k} onClick={() => setMode(t.k)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-              mode === t.k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+          <button key={t.k} onClick={() => setModeTo(t.k)}
+            className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              mode === t.k ? "border-primary bg-primary/5" : "border-foreground/30 bg-card hover:border-primary"
             }`}>
-            <t.icon className="h-3.5 w-3.5" /> {t.l}
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+              mode === t.k ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
+            }`}>
+              <t.icon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-bold text-foreground">{t.l}</span>
+              <span className="block text-xs text-muted-foreground">{t.d}</span>
+            </span>
           </button>
         ))}
       </div>
+      <button onClick={() => setModeTo("blank")}
+        className={`mb-5 inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-xs font-semibold transition ${
+          mode === "blank" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
+        }`}>
+        <NotebookPen className="h-3.5 w-3.5" /> {bn ? "ব্ল্যাংক হিসাব" : "Blank pad"}
+      </button>
 
       {mode === "segments" ? (
       <>
