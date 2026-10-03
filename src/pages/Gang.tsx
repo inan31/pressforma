@@ -211,7 +211,7 @@ export default function Gang() {
           <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} placeholder="4" />
           {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
         </div>
-        {(s.mode ?? "single") !== "single" && r.sides?.evened && <p className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে ঘর জোড় লাগে — বিজোড় ঘর নিজে এক বাড়িয়ে নিয়েছি।</p>}
+        {(s.mode ?? "single") !== "single" && r.sides?.evened && <p className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
         <details className="rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে রান/প্লেট) — দরকার না হলে খুলবেন না</summary>
           <div className="flex flex-wrap gap-3 mt-3">

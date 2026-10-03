@@ -31,7 +31,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.cta2": { en: "How it works", bn: "কিভাবে কাজ করে" },
 
   "home.feat1.title": { en: "Smart Imposition", bn: "স্মার্ট ইম্পোজিশন" },
-  "home.feat1.body": { en: "Auto-fits the maximum pieces per sheet across both orientations. Gripper, bleed and plate margins respected.", bn: "দুই দিক ঘুরিয়ে সর্বাধিক পিস বসায়। গ্রিপার, ব্লিড, প্লেট মার্জিন সব হিসাব করে।" },
+  "home.feat1.body": { en: "Auto-fits the maximum pieces per sheet across both orientations. Gripper, bleed and plate margins respected.", bn: "2 দিক ঘুরিয়ে সর্বাধিক পিস বসায়। গ্রিপার, ব্লিড, প্লেট মার্জিন সব হিসাব করে।" },
   "home.feat2.title": { en: "Spine Calculator", bn: "স্পেইন ক্যালকুলেটর" },
   "home.feat2.body": { en: "Exact book spine width from page count × GSM ÷ 2000. With folding safety margin.", bn: "পেজ সংখ্যা × GSM ÷ 2000 — exact স্পেইন width। সেফটি মার্জিন সহ।" },
   "home.feat3.title": { en: "Forma Generator", bn: "ফর্মা জেনারেটর" },

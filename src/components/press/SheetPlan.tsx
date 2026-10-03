@@ -95,7 +95,7 @@ function FoldGuide(p: Props) {
       <div className="mb-2 text-[11px] font-bold text-foreground">
         {tri
           ? bnOr(p.bn, `ট্রাই-ফোল্ড · ${roll ? "রোল-ফোল্ড" : "Z-fold"}`, `Tri-fold · ${roll ? "Roll fold" : "Z-fold"}`)
-          : bnOr(p.bn, "বাই-ফোল্ড · একবার ভাঁজ", "Bi-fold · one fold")}
+          : bnOr(p.bn, "বাই-ফোল্ড · 1 বার ভাঁজ", "Bi-fold · one fold")}
       </div>
       <svg viewBox="0 0 210 112" className="w-full max-h-64">
         <text x={0} y={8} fontSize={6} className="fill-muted-foreground">{bnOr(p.bn, "বাইরের পাশ", "Outside")}</text>
@@ -179,7 +179,7 @@ function TwoSideLayout(p: Props) {
       <div className="mb-1 text-[11px] font-bold text-foreground">
         {p.mode === "b2b"
           ? bnOr(p.bn, "ব্যাক টু ব্যাক — 2টি আলাদা প্লেট", "Back-to-back — two separate plates")
-          : bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন — একই প্লেট দুইবার", "Work & turn — same plate twice")}
+          : bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন — একই প্লেট 2 বার", "Work & turn — same plate twice")}
       </div>
       <svg viewBox={`-5 0 ${panelW * 2 + gapX + 10} 92`} className="w-full max-h-52">
         <text x={panelW / 2} y={10} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
