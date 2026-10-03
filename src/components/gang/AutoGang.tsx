@@ -9,7 +9,7 @@ import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { StepBox } from "@/components/press/StepUI";
-import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
+import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
@@ -27,7 +27,7 @@ export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGrou
 
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
   const [s, setS] = useState<AutoState>(() => { try { return normalizeAutoState({ ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }); } catch { return emptyAuto(); } });
-  const [machines, setMachines] = useState<Machine[]>(loadMachines);
+  const machines = useMachines();
   const { sizes } = usePresetLists();
   const [fixed, setFixed] = useState("");
   const [pick, setPick] = useState(0);
@@ -73,7 +73,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
     const current = dimensionValues(it);
     upd(it.id, { size: "", w: dimension === "w" ? value : current.w, h: dimension === "h" ? value : current.h });
   };
-  const setM = (id: string, p: Partial<Machine>) => { const ms = machines.map((m) => (m.id === id ? { ...m, ...p } : m)); setMachines(ms); saveMachines(ms); };
+  const setM = (id: string, p: Partial<Machine>) => saveMachines(machines.map((m) => (m.id === id ? { ...m, ...p } : m)));
   const rows: ItemRow[] = s.items.map((it) => ({ item: { ...newItem(), id: it.id, name: it.name }, w: 0, h: 0, need: 0, ups: 0, autoUps: true, get: 0, extra: 0, placed: 0 }));
   const idx = new Map(s.items.map((it, i) => [it.id, i]));
 
@@ -218,7 +218,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <div className="grid gap-3 sm:grid-cols-2">
                  <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
                  <label className="flex flex-col gap-1 font-medium">ছাপা / ১০০০ (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
-                 <label className="flex flex-col gap-1 font-medium sm:col-span-2">ন্যূনতম ছাপ (খালি = ১০০০)<Input className="h-11" placeholder="১০০০" value={m.minImp ?? ""} onChange={(e) => setM(m.id, { minImp: e.target.value })} /></label>
               </div>
               {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
             </div>
