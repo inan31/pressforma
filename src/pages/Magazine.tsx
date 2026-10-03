@@ -16,6 +16,8 @@ import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
 import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
 import { printBlocks, printCharge } from "@/lib/press/sides";
+import PresetSelect from "@/components/press/PresetSelect";
+import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
@@ -30,7 +32,6 @@ type Inner = { id: string; type: "inner"; name: string; wt: boolean; formaStyle?
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
 // Shop paper sizes (inches)
-const SIZES: [string, number, number][] = [["A4", 8.5, 11.25], ["A5", 7, 10], ["A6", 5.5, 8.5], ["5.5×8.5", 5.5, 8.5]];
 
 const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
@@ -189,6 +190,7 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
 
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
   const [ms, setMsState] = useState<Machine[]>(() => MS);
+  const { sizes, papers } = usePresetLists();
   const setMs = (n: Machine[]) => { MS = n; saveMachines(n); setMsState(n); };
   const setM = (id: string, p: Partial<Machine>) => setMs(ms.map((m) => (m.id === id ? { ...m, ...p } : m)));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -232,13 +234,10 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
     <div className="space-y-4">
       <StepBox n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা আর পৃষ্ঠার মাপ দিন (কপি উপরে)">
         <div className="flex flex-wrap items-end gap-3">
-          {f("pages", "মোট পৃষ্ঠা")}{f("pageW", "পৃষ্ঠা চওড়া")}{f("pageH", "পৃষ্ঠা লম্বা")}
-          <div className="flex flex-wrap gap-1.5 pb-1">
-            {SIZES.map(([n, w, h]) => (
-              <button key={n} onClick={() => upd({ pageW: String(w), pageH: String(h) })}
-                className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">{n}</button>
-            ))}
-          </div>
+          {f("pages", "মোট পৃষ্ঠা")}
+          <PresetSelect label="পৃষ্ঠার মাপ — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
+            w={s.pageW} h={s.pageH} onPick={(o) => upd({ pageW: String(o.w), pageH: String(o.h) })}
+            onW={(v) => upd({ pageW: v })} onH={(v) => upd({ pageH: v })} />
         </div>
         {rawPages > 0 && rawPages % 4 !== 0 && (
           <div className="rounded-lg border-2 border-destructive/50 bg-destructive/5 p-3 text-sm space-y-2">
@@ -253,10 +252,14 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
       </StepBox>
       <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
         <div className="flex flex-wrap gap-3">
-          {f("sheetW", "ফুল শিট চওড়া")}{f("sheetH", "ফুল শিট লম্বা")}{f("sheetPrice", "শিটের দাম")}
+          <PresetSelect label="কাগজ / ফুল শিট — প্রচলিত মাপ" options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
+            w={s.sheetW} h={s.sheetH}
+            onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; upd({ sheetW: String(o.w), sheetH: String(o.h), ...(pr ? { sheetPrice: pr } : {}) }); }}
+            onW={(v) => upd({ sheetW: v })} onH={(v) => upd({ sheetH: v })} />
+          {f("sheetPrice", "শিটের দাম")}
         </div>
         <div className="flex flex-wrap gap-2">
-          {ms.filter((m) => m.builtin).map((m) => (
+          {ms.map((m) => (
             <label key={m.id} className={`flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm ${m.enabled ? "border-primary bg-primary/5" : "border-border"}`}>
               <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
               <b>{m.name}</b> <span className="text-xs text-muted-foreground">{m.w}×{m.h}</span>
