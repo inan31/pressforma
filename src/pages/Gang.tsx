@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
@@ -319,7 +320,7 @@ export default function Gang() {
                     </div>
                   </div>
                 </details>
-                  {row?.autoUps && <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={it.allowExtra !== false} onChange={(e) => setItem(it.id, { allowExtra: e.target.checked })} />এই কাজে বাড়তি পিস চলবে</label>}
+                  {row?.autoUps && <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={it.allowExtra !== false} onCheckedChange={(checked) => setItem(it.id, { allowExtra: checked === true })} />এই কাজে বাড়তি পিস চলবে</label>}
                   {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
                  <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
               </div>
@@ -357,7 +358,7 @@ export default function Gang() {
               ) : <div className="max-w-3xl mx-auto"><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} onCellClick={tapCell} /></div>}
               {r.baseUps && <p className="mt-1 text-center text-xs text-muted-foreground">ছবিতে + দেওয়া ঘরগুলো বাড়তি ছাপা হবে</p>}
             {r.runs > 0 && <div className="mt-3 rounded-md border-2 border-primary bg-primary/5 p-3 text-center text-lg font-bold text-primary">মোট {r.runs.toLocaleString("en-US")} শিট ছাপুন</div>}
-             {s.fill && r.baseUps && <div className="mt-3 text-sm text-muted-foreground">{r.rows.filter((row) => row.ups > (r.baseUps?.[row.item.id] ?? row.ups)).map((row) => `${row.item.name || "কাজ"}: চাই ${row.need}, ছাপা হবে ${row.get} (+${row.extra} বাড়তি)`).join(" · ") || "এই শিটে আর বাড়তি ঘর বসানো যায়নি"}</div>}
+              {s.fill && <div className="mt-3 text-sm text-muted-foreground">{r.baseUps ? r.rows.filter((row) => row.ups > (r.baseUps?.[row.item.id] ?? row.ups)).map((row) => `${row.item.name || "কাজ"}: চাই ${row.need}, ছাপা হবে ${row.get} (+${row.extra} বাড়তি)`).join(" · ") : "এই শিটে আর বাড়তি ঘর বসানো যায়নি"}</div>}
              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {r.mode === "wt" && <span>{r.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
               {r.mode === "b2b" && <span>{r.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেটে আবার ছাপুন।</span>}
