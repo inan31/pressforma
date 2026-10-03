@@ -12,3 +12,4 @@
 - Preset pickers never hide their value boxes: W×H and plate-price inputs stay visible and editable; a preset fills them, "নিজের মাপ/দাম" clears them — the shop must always be able to type over a preset.
 - Display numeric counts, dimensions, prices, step labels, and PDF copy with English digits throughout the app; retain Bengali-digit parsing for incoming user text and legacy data — shop-facing numbers must read consistently without breaking imports.
 - Job segments may be kind "gang" (many jobs on one sheet): the UI reuses src/components/gang/ManualGang.tsx and pricing comes unchanged from computeGang via computeGangSegment — one gang engine for Job and Gang.
+- Manual gang lives only inside Job as a "gang" segment; the Gang page is auto-only and opens old manual saves by handing them to Job via sessionStorage "job-import-gang" — one place for hand-arranged gangs.
