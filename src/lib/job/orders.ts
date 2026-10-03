@@ -1,0 +1,92 @@
+// Multiple customer orders as tabs on the Job page.
+// Each order owns a snapshot of the working-draft keys; switching tabs swaps the
+// snapshot into those keys and remounts the calculators, so engines stay untouched.
+
+export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1"] as const;
+const STORE = "job-orders-v1";
+
+export type Order = { id: string; data: Record<string, string | null> };
+export type OrderStore = { activeId: string; orders: Order[] };
+
+const snap = (): Record<string, string | null> =>
+  Object.fromEntries(ORDER_KEYS.map((k) => [k, localStorage.getItem(k)]));
+
+const apply = (data: Record<string, string | null>) =>
+  ORDER_KEYS.forEach((k) => { const v = data[k]; if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
+
+export function loadOrders(): OrderStore {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || "null") as OrderStore | null;
+    if (s?.orders?.length && s.orders.some((o) => o.id === s.activeId)) return s;
+  } catch { /* ignore */ }
+  // First run: the current draft becomes order 1.
+  const id = crypto.randomUUID();
+  const s = { activeId: id, orders: [{ id, data: snap() }] };
+  localStorage.setItem(STORE, JSON.stringify(s));
+  return s;
+}
+
+const persist = (s: OrderStore) => localStorage.setItem(STORE, JSON.stringify(s));
+
+/** Save the live keys into the active order. */
+export function captureActive(s: OrderStore): OrderStore {
+  const n = { ...s, orders: s.orders.map((o) => (o.id === s.activeId ? { ...o, data: snap() } : o)) };
+  persist(n);
+  return n;
+}
+
+export function switchTo(s: OrderStore, id: string): OrderStore {
+  const c = captureActive(s);
+  const t = c.orders.find((o) => o.id === id);
+  if (!t) return c;
+  apply(t.data);
+  const n = { ...c, activeId: id };
+  persist(n);
+  return n;
+}
+
+export function addOrder(s: OrderStore, copyActive = false): OrderStore {
+  const c = captureActive(s);
+  const id = crypto.randomUUID();
+  const base = c.orders.find((o) => o.id === c.activeId)!;
+  let data: Record<string, string | null> = Object.fromEntries(ORDER_KEYS.map((k) => [k, null]));
+  if (copyActive) {
+    data = { ...base.data };
+    try {
+      const m = JSON.parse(data["job-meta-v1"] || "{}");
+      data["job-meta-v1"] = JSON.stringify({ ...m, savedId: null, jobName: m.jobName ? `${m.jobName} (কপি)` : "" });
+    } catch { /* ignore */ }
+  } else {
+    data["job-mode-v1"] = base.data["job-mode-v1"] ?? null;
+  }
+  const n = { activeId: id, orders: [...c.orders, { id, data }] };
+  apply(data);
+  persist(n);
+  return n;
+}
+
+export function removeOrder(s: OrderStore, id: string): OrderStore {
+  if (s.orders.length <= 1) {
+    apply(Object.fromEntries(ORDER_KEYS.map((k) => [k, null])));
+    const n = { activeId: s.orders[0].id, orders: [{ id: s.orders[0].id, data: snap() }] };
+    persist(n);
+    return n;
+  }
+  const c = captureActive(s);
+  const rest = c.orders.filter((o) => o.id !== id);
+  if (c.activeId !== id) { const n = { ...c, orders: rest }; persist(n); return n; }
+  apply(rest[0].data);
+  const n = { activeId: rest[0].id, orders: rest };
+  persist(n);
+  return n;
+}
+
+export function orderLabel(o: Order, i: number): { title: string; sub: string } {
+  let jobName = "", customer = "";
+  try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
+  const modes: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", blank: "ব্ল্যাংক" };
+  return {
+    title: [customer, jobName].filter(Boolean).join(" — ") || `অর্ডার ${i + 1}`,
+    sub: modes[o.data["job-mode-v1"] || "single"] || "একক জব",
+  };
+}
