@@ -1,5 +1,8 @@
 // Shop press machines (edited on /settings and in Magazine/Gang). Seeded with 3 shop machines; nothing is locked.
-export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean; minImp?: string };
+import { useEffect, useState } from "react";
+import { PRESETS_EVENT } from "@/lib/settings/presets";
+
+export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean };
 
 const KEY = "mag-machines-v1";
 export const BUILTIN: Machine[] = [
@@ -18,5 +21,16 @@ export function loadMachines(): Machine[] {
 
 export function saveMachines(ms: Machine[]) {
   localStorage.setItem(KEY, JSON.stringify(ms));
-  try { window.dispatchEvent(new CustomEvent("pf:settings-changed")); } catch { /* ignore */ }
+  try { window.dispatchEvent(new CustomEvent(PRESETS_EVENT)); } catch { /* ignore */ }
+}
+
+/** Live machine list — settings page edits show up everywhere without reload. */
+export function useMachines(): Machine[] {
+  const [v, setV] = useState<Machine[]>(loadMachines);
+  useEffect(() => {
+    const f = () => setV(loadMachines());
+    window.addEventListener(PRESETS_EVENT, f); window.addEventListener("storage", f);
+    return () => { window.removeEventListener(PRESETS_EVENT, f); window.removeEventListener("storage", f); };
+  }, []);
+  return v;
 }
