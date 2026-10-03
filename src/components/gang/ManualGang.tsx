@@ -350,25 +350,14 @@ export default function ManualGang({ s, setS }: Props) {
             { label: "প্রতি প্লেট ছাপা", value: `${r.sides?.blocks ?? 0} হাজার`, sub: "1000-এর কম হলেও পুরো 1000" },
           ]}
         />
-        {r.cost.shares.length > 0 && (
-          <div className="grid gap-3 md:grid-cols-2">
-            {r.cost.shares.map((sh) => {
-              const idx = s.items.findIndex((x) => x.id === sh.itemId);
-              return (
-                <div key={sh.itemId} className="rounded-lg border-2 border-border p-3 text-sm">
-                  <div className="flex items-center gap-2 font-semibold mb-1">
-                    <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[Math.max(0, idx) % GANG_COLORS.length] }} />
-                    {sh.name} <span className="text-xs font-normal text-muted-foreground">· {sh.pieces} পিস</span>
-                  </div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">শিটের খরচের ভাগ ({sh.pct.toFixed(0)}%)</span><span>{money(sh.shared)}</span></div>
-                  {sh.ownLines.map((l, k) => <div key={k} className="flex justify-between"><span className="text-muted-foreground">{l.label} ({l.note})</span><span>{money(l.amount)}</span></div>)}
-                  <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>খরচ</span><span>{money(sh.amount)} · <span className="text-primary">{money(sh.perPiece)}/পিস</span></span></div>
-                  {r.cost.markup > 0 && <div className="flex justify-between font-semibold"><span>বিক্রি ({r.cost.markup}% লাভ)</span><span>{money(sh.sell)} · <span className="text-primary">{money(sh.sellPerPiece)}/পিস</span></span></div>}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <JobPriceList rows={r.cost.shares.map((sh) => {
+          const idx = s.items.findIndex((x) => x.id === sh.itemId);
+          return {
+            id: sh.itemId, name: sh.name, color: GANG_COLORS[Math.max(0, idx) % GANG_COLORS.length], pieces: sh.pieces,
+            pct: sh.pct, sharedBase: r.cost.shared, shared: sh.shared, ownLines: sh.ownLines,
+            total: sh.amount, perPiece: sh.perPiece, sell: sh.sell, sellPerPiece: sh.sellPerPiece, markup: r.cost.markup,
+          };
+        })} />
 
         <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
           <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — দাম বদলাতে উপরে ধাপ 1-এর "দামের তালিকা" দেখুন</div>
