@@ -25,7 +25,7 @@ import {
   loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
-import { loadOrders, captureActive, switchTo, addOrder, removeOrder, orderLabel, type OrderStore } from "@/lib/job/orders";
+import { loadOrders, captureActive, switchTo, addOrder, removeOrder, orderLabel, openMode, orderMode, type OrderStore } from "@/lib/job/orders";
 
 const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
