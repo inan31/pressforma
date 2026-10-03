@@ -18,7 +18,7 @@ import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, F
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
+import { loadMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
@@ -44,7 +44,7 @@ const newInner = (base?: Inner): Inner => ({
 const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
-let MS: Machine[] = typeof window !== "undefined" ? loadMachines() : BUILTIN;
+let MS: Machine[] = loadMachines();
 
 export type MOpt = { id: string; name: string; plan: MagPlan; m?: Machine; mixed?: boolean; plans: MagPlan[]; why?: string };
 
