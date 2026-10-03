@@ -3,14 +3,15 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox } from "@/components/press/StepUI";
-import { usePresetLists, saveSizes, savePapers, resetPresetLists, type SizePreset, type PaperPreset } from "@/lib/settings/presets";
+import { usePresetLists, saveSizes, savePapers, savePlates, resetPresetLists, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { newId } from "@/lib/gang/compute";
 
 const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
 
 export default function SettingsPage() {
-  const { sizes, papers } = usePresetLists();
+  const { sizes, papers, plates } = usePresetLists();
+  const upPl = (id: string, p: Partial<PlatePreset>) => savePlates(plates.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const [ms, setMs] = useState<Machine[]>(loadMachines);
   const upMs = (l: Machine[]) => { setMs(l); saveMachines(l); };
   const upS = (id: string, p: Partial<SizePreset>) => saveSizes(sizes.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -21,7 +22,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-3 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ</h1>
+        <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ, প্লেট</h1>
         <Button variant="outline" onClick={() => { if (window.confirm("সব তালিকা শুরুর অবস্থায় ফেরত যাবে?")) { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); } }}>শুরুর তালিকায় ফেরত</Button>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। সব মাপ ইঞ্চিতে।</p>
@@ -75,6 +76,20 @@ export default function SettingsPage() {
             </div>
           ))}
           <Button variant="outline" onClick={() => savePapers([...papers, { id: newId(), name: "", w: 23, h: 36, price: "", unit: "sheet" }])}><Plus className="h-4 w-4" /> কাগজ যোগ</Button>
+        </div>
+      </StepBox>
+
+      <StepBox n={4} title="প্লেটের দাম" hint="যেমন GTO প্লেট, ডিমাই প্লেট — দামের তালিকার প্লেট ঘরে বাছলে দাম নিজে বসবে">
+        <div className="space-y-2">
+          {plates.map((p) => (
+            <div key={p.id} className="flex flex-wrap items-center gap-2">
+              <Input value={p.name} onChange={(e) => upPl(p.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম" />
+              <Input inputMode="decimal" value={p.price} placeholder="দাম ৳" onChange={(e) => upPl(p.id, { price: e.target.value.replace(/[^\d.]/g, "") })} className="h-10 w-28" />
+              <span className="text-xs text-muted-foreground">প্রতি প্লেট</span>
+              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => savePlates(plates.filter((y) => y.id !== p.id)))}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+          <Button variant="outline" onClick={() => savePlates([...plates, { id: newId(), name: "নতুন প্লেট", price: "" }])}><Plus className="h-4 w-4" /> প্লেট যোগ</Button>
         </div>
       </StepBox>
     </div>
