@@ -28,7 +28,7 @@ export const DEFAULT_PLATES: PlatePreset[] = [
 ];
 
 function read<T>(k: string, d: T[]): T[] {
-  try { const p = JSON.parse(localStorage.getItem(k) || "null"); if (Array.isArray(p)) return p; } catch { /* ignore */ }
+  try { const p = JSON.parse(localStorage.getItem(k) || "null"); if (Array.isArray(p)) return JSON.parse(JSON.stringify(p).replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))); } catch { /* ignore */ }
   return d;
 }
 const emit = () => window.dispatchEvent(new CustomEvent(PRESETS_EVENT));

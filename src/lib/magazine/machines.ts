@@ -4,6 +4,7 @@ import { PRESETS_EVENT } from "@/lib/settings/presets";
 
 export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean };
 
+const enD = (v: unknown) => (typeof v === "string" ? v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))) : v) as string;
 const KEY = "mag-machines-v1";
 export const BUILTIN: Machine[] = [
   { id: "gto", name: "GTO", w: 13, h: 19, plateRate: "", printRate: "", enabled: true },
@@ -14,9 +15,9 @@ export const BUILTIN: Machine[] = [
 export function loadMachines(): Machine[] {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (Array.isArray(saved) && saved.length) return saved.map((m: Machine) => ({ ...m, builtin: false }));
+    if (Array.isArray(saved) && saved.length) return saved.map((m: Machine) => ({ ...m, name: enD(m.name), builtin: BUILTIN.some((b) => b.id === m.id) }));
   } catch { /* ignore */ }
-  return BUILTIN.map((m) => ({ ...m }));
+  return BUILTIN.map((m) => ({ ...m, builtin: true }));
 }
 
 export function saveMachines(ms: Machine[]) {

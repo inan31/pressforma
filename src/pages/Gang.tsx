@@ -186,7 +186,7 @@ export default function Gang() {
                 <label className="flex min-w-0 flex-1 flex-col gap-1">ছাপা / 1000
                   <Input inputMode="decimal" placeholder="৳" value={m.printRate} onChange={(e) => selected ? editSel({ printRate: e.target.value }) : setM(m.id, { printRate: e.target.value })} className="h-10 w-full" />
                 </label>
-                <Button variant="ghost" size="icon" className="shrink-0 text-destructive" aria-label={`${m.name || "মেশিন"} মুছুন`} onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) { saveMachines(machines.filter((x) => x.id !== m.id)); if (selected) setSelId(null); } }}><Trash2 className="h-4 w-4" /></Button>
+                {!m.builtin && <Button variant="ghost" size="icon" className="shrink-0 text-destructive" aria-label={`${m.name || "মেশিন"} মুছুন`} onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) { saveMachines(machines.filter((x) => x.id !== m.id)); if (selected) setSelId(null); } }}><Trash2 className="h-4 w-4" /></Button>}
               </div>
             </div>;
           })}

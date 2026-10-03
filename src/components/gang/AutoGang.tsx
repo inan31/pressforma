@@ -190,7 +190,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 </label>
               )}
                </div>
-            </div>;
+               <details className="mt-4 border-t border-border pt-4" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
+             </div>;
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
@@ -214,7 +215,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <div className="flex items-center gap-2 font-semibold">
                 <input type="checkbox" aria-label="মেশিন চালু" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
                 <Input className="h-9 min-w-0 flex-1" placeholder="মেশিনের নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} />
-                <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" aria-label="মেশিন মুছুন" onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) saveMachines(machines.filter((x) => x.id !== m.id)); }}><Trash2 className="h-4 w-4" /></Button>
+                {!m.builtin && <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" aria-label="মেশিন মুছুন" onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) saveMachines(machines.filter((x) => x.id !== m.id)); }}><Trash2 className="h-4 w-4" /></Button>}
               </div>
               <div className="flex items-center gap-2">
                 <label className="flex flex-1 flex-col gap-1 font-medium">চওড়া<Input key={`w${m.id}${m.w}`} className="h-10" inputMode="decimal" placeholder="চওড়া" defaultValue={m.w ? String(m.w) : ""} onBlur={(e) => setM(m.id, { w: parseFloat(e.target.value) || 0 })} /></label>
@@ -258,7 +259,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <p className="text-destructive text-sm font-semibold">এই বদলে সাজানো যাচ্ছে না — ঘর কম/বেশি হয়েছে, কাজ মেশিনে ধরছে না, বা আলাদা রঙের কাজ এক দলে গেছে। ঠিক করুন অথবা "অটোতে ফিরুন" চাপুন।</p>
         )}
         {plan && single && !manual && plan !== single && single.total > plan.total && (
-          <p className="text-sm font-semibold">এক মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>
+          <p className="text-sm font-semibold">1 মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>
         )}
         {unfit.length > 0 && <p className="text-destructive text-sm">{unfit.join(", ")} — কোনো মেশিনেই ধরছে না (মাপ বা কাগজ বড় করুন), তাই এটা বাদ দিয়ে বাকিগুলো সাজানো হয়েছে।</p>}
         {skipped.length > 0 && <p className="text-destructive text-sm">{skipped.map((m) => m.name).join(", ")}-এর রেট খালি, তাই তুলনায় ধরা হয়নি — রেট দিলে ওই মেশিনও হিসাবে আসবে।</p>}
@@ -382,7 +383,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <div className="rounded-md border-2 border-primary/40 bg-card p-4 space-y-5">
                 <div>
                   <h3 className="font-semibold">প্রতিটা প্রোডাক্টের আলাদা খরচ ও দাম</h3>
-                  <p className="text-xs text-muted-foreground">প্রতিটা প্রোডাক্টের ঘরে "খরচ যোগ" চেপে তার নিজের খরচ (বাইন্ডিং, ল্যামিনেশন, ডাই...) লিখুন।</p>
+                  <p className="text-xs text-muted-foreground">প্রতিটা কাজের নিজের খরচ উপরে ধাপ 1-এ কাজের ঘরে লিখুন।</p>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
                   {prod.map((p) => (
@@ -391,8 +392,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                         <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[p.i % GANG_COLORS.length] }} />
                         {p.it.name || `কাজ ${p.i + 1}`} <span className="text-xs font-normal text-muted-foreground">· {p.pieces.toLocaleString("en-US")} পিস</span>
                       </div>
-                      <details className="mb-3 border-b border-border pb-3"><summary className="cursor-pointer font-medium text-primary">এই কাজের নিজের খরচ যোগ করুন</summary><div className="mt-3"><ExtrasEditor extras={p.it.extras ?? []} onChange={(x) => upd(p.it.id, { extras: x })} /></div></details>
-                      <div className="flex justify-between"><span className="text-muted-foreground">ছাপার খরচের ভাগ</span><span>{tk(p.share)}</span></div>
+                                            <div className="flex justify-between"><span className="text-muted-foreground">ছাপার খরচের ভাগ</span><span>{tk(p.share)}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">নিজের খরচ</span><span>{tk(p.own)}</span></div>
                       <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>মোট</span><span>{tk(p.total)} · <span className="text-primary">৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}/পিস</span></span></div>
                     </div>
