@@ -7,9 +7,11 @@ import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
+import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
+import { listGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
@@ -32,7 +34,19 @@ export default function Job() {
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
-  const [mode, setMode] = useState<"segments" | "blank">("segments");
+  type JobMode = "single" | "many" | "auto" | "blank";
+  const modeFromUrl = (m: string | null): JobMode =>
+    m === "many" || m === "auto" || m === "blank" ? m : "single";
+  const [mode, setMode] = useState<JobMode>(() =>
+    modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
+  );
+  const setModeTo = (m: JobMode) => {
+    setMode(m);
+    const p = new URLSearchParams(params);
+    p.set("mode", m);
+    setParams(p, { replace: true });
+    localStorage.setItem("job-mode-v1", m);
+  };
   const [savedId, setSavedId] = useState<string | null>(loadId);
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [jobName, setJobName] = useState("");
@@ -84,7 +98,28 @@ export default function Job() {
       toast.success(bn ? "পুরোনো গ্যাং Job-এর অংশ হিসেবে খুলেছে" : "Old gang opened as a Job part");
     } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mode]);
+
+  // "এক শিটে অনেক কাজ" মোডে সরাসরি গ্যাং অংশ খুলবে (না থাকলে নতুন হবে)।
+  const hasGang = segments.some((s) => (s.kind ?? "print") === "gang");
+  useEffect(() => {
+    if (mode !== "many" || hasGang) return;
+    addSegment("gang");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hasGang]);
+  useEffect(() => {
+    if (mode !== "many") return;
+    const g = segments.find((s) => (s.kind ?? "print") === "gang");
+    if (g && g.id !== activeId) setActiveId(g.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hasGang]);
+
+  // অটো গ্যাং — পুরোনো /gang পাতা থেকে সরে এসেছে।
+  const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
+  const [autoSaves, setAutoSaves] = useState<GangSave[] | null>(null);
+  const openAutoList = async () => {
+    try { setAutoSaves(await listGang()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved layouts"); }
+  };
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -267,7 +302,7 @@ export default function Job() {
 
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
-      <div className="mb-3 flex justify-end"><ResetButton keys={["job-segments-v1"]} /></div>
+      <div className="mb-3 flex justify-end"><ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} /></div>
       <div className="flex items-center gap-2 mb-5">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
           <Calculator className="h-4.5 w-4.5" />
@@ -284,22 +319,94 @@ export default function Job() {
         </div>
       </div>
 
-      {/* Mode tabs */}
-      <div className="mb-4 inline-flex rounded-lg border border-border p-1">
+      {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
+      <div className="mb-3 grid gap-3 sm:grid-cols-3">
         {([
-          { k: "segments" as const, icon: LayoutGrid, l: bn ? "ছাপার কাজের হিসাব" : "Segment costing" },
-          { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad" },
+          { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
+          { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
+          { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
         ]).map((t) => (
-          <button key={t.k} onClick={() => setMode(t.k)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-              mode === t.k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+          <button key={t.k} onClick={() => setModeTo(t.k)}
+            className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              mode === t.k ? "border-primary bg-primary/5" : "border-foreground/30 bg-card hover:border-primary"
             }`}>
-            <t.icon className="h-3.5 w-3.5" /> {t.l}
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+              mode === t.k ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
+            }`}>
+              <t.icon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-bold text-foreground">{t.l}</span>
+              <span className="block text-xs text-muted-foreground">{t.d}</span>
+            </span>
           </button>
         ))}
       </div>
+      <button onClick={() => setModeTo("blank")}
+        className={`mb-5 inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-xs font-semibold transition ${
+          mode === "blank" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
+        }`}>
+        <NotebookPen className="h-3.5 w-3.5" /> {bn ? "ব্ল্যাংক হিসাব" : "Blank pad"}
+      </button>
 
-      {mode === "segments" ? (
+      {mode === "auto" ? (
+        <>
+          <section className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={openAutoList} className="border-2 border-foreground/30">
+              <FolderOpen className="h-4 w-4" /> {bn ? "সেভ করা লেআউট" : "Saved layouts"}
+            </Button>
+          </section>
+
+          {autoSaves && (
+            <section className="mb-6 rounded-2xl border-[3px] border-foreground/35 bg-card p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="font-bold text-foreground">{bn ? "সেভ করা লেআউট" : "Saved layouts"}</h2>
+                <button className="text-sm text-muted-foreground" onClick={() => setAutoSaves(null)}>{bn ? "বন্ধ" : "Close"}</button>
+              </div>
+              {autoSaves.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{bn ? "এখনো কিছু সেভ হয়নি" : "Nothing saved yet"}</p>
+              ) : (
+                <div className="divide-y divide-border">
+                  {autoSaves.map((sv) => (
+                    <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                      <div className="min-w-0">
+                        <b>{sv.name || "নামহীন"}</b>
+                        {sv.customer && <span className="text-muted-foreground"> — {sv.customer}</span>}
+                        <div className="text-xs text-muted-foreground">
+                          {new Date(sv.updatedAt).toLocaleString("en-GB")} · {sv.createdByEmail} ·{" "}
+                          <span className={sv.status === "final" ? "font-semibold text-primary" : ""}>
+                            {sv.status === "final" ? (bn ? "ফাইনাল" : "Final") : (bn ? "ড্রাফট" : "Draft")}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <b>{taka(sv.grandTotal)}</b>
+                        <Button size="sm" variant="outline" onClick={() => {
+                          if (isAutoSave(sv.data)) {
+                            setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
+                          } else {
+                            sessionStorage.setItem("job-import-gang", JSON.stringify(sv.data));
+                            setModeTo("many");
+                          }
+                          window.scrollTo({ top: 0 });
+                        }}>{bn ? "খুলুন" : "Open"}</Button>
+                        <Button size="icon" variant="ghost" className="text-destructive" onClick={async () => {
+                          if (!confirm(bn ? "মুছে ফেলবেন?" : "Delete?")) return;
+                          try { await deleteGang(sv.id); setAutoSaves(autoSaves.filter((x) => x.id !== sv.id)); } catch { toast.error(bn ? "মুছা যায়নি" : "Could not delete"); }
+                        }}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { listGang().then(setAutoSaves).catch(() => {}); }} />
+        </>
+      ) : mode === "blank" ? (
+        <BlankCalc bn={bn} />
+      ) : (
       <>
       {/* Job level fields */}
       <section className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-4 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)] grid gap-3 sm:grid-cols-3">
@@ -337,12 +444,12 @@ export default function Job() {
       {/* Segment picker */}
       <section className="mb-8 overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
         <div className="border-b-2 border-foreground/20 bg-primary/10 px-4 py-3">
-          <h2 className="text-lg font-bold text-foreground">{bn ? "এই কাজের অংশগুলো" : "Parts of this job"}</h2>
+          <h2 className="text-lg font-bold text-foreground">{mode === "many" ? (bn ? "এক শিটে অনেক কাজ — কাজগুলো" : "Many jobs, one sheet") : (bn ? "এই কাজের অংশগুলো" : "Parts of this job")}</h2>
           <p className="text-sm text-muted-foreground">{bn ? "যে অংশ খুলতে চান তাতে চাপুন" : "Tap a part to open it"}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {segments.map((s, i) => {
+          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode !== "many" || (s.kind ?? "print") === "gang").map(({ s, i }) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
             const label = s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : s.kind === "gang" ? (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet") : (bn ? "অংশ" : "Part"));
@@ -386,7 +493,7 @@ export default function Job() {
               ["material", bn ? "শুধু কাগজ/মাল" : "Material only", bn ? "ছাপা ছাড়া শুধু কাগজ বা মাল" : "Paper or goods, no printing"],
               ["cost", bn ? "শুধু খরচ" : "Cost only", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
               ["gang", bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", bn ? "অনেক কাজ একই শিটে সাজিয়ে ছাপা (গ্যাং)" : "Gang several jobs on one sheet"],
-            ] as [SegmentKind, string, string][]).map(([k, l, d]) => (
+            ] as [SegmentKind, string, string][]).filter(([k]) => mode !== "many" || k === "gang").map(([k, l, d]) => (
               <button key={k} type="button" onClick={() => addSegment(k)}
                 className="flex items-center gap-3 rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -509,8 +616,6 @@ export default function Job() {
 
       </section>
       </>
-      ) : (
-        <BlankCalc bn={bn} />
       )}
 
       {previewData && (

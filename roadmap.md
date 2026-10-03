@@ -39,5 +39,7 @@
 
 - [x] Phase 1: Job "many jobs on one sheet" part (gang inside Job)
 - [x] Phase 2: gang part in Job save/open, Job PDF, per-job quotation lines helper; menu "Auto gang"
-- [ ] Remove manual section from old Gang page (waits for user OK)
+- [x] Remove manual section from old Gang page (waits for user OK)
+- [x] Job page three-way classification (?mode=single|many|auto|blank): একক জব / এক শিটে অনেক কাজ / অটো গ্যাং inside /job, saved layouts moved from /gang
+- [x] /gang redirects to /job?mode=auto; "গ্যাং (অটো)" menu entry removed
 - [x] Job + manual gang all-in-one: manual section removed from Gang page, old manual saves open as Job gang part, menu "গ্যাং (অটো)", quotation button sends per-job lines
