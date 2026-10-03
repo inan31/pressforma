@@ -5,10 +5,11 @@ import { ResetButton } from "@/components/press/StepUI";
 // and every segment rolls up into one grand total.
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link, useNavigate } from "react-router-dom";
+import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
 import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { emptyGang } from "@/lib/gang/compute";
+import { emptyGang, computeGang } from "@/lib/gang/compute";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
@@ -26,6 +27,7 @@ export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const loadId = params.get("load");
 
@@ -112,6 +114,19 @@ export default function Job() {
     const s = newSegment("", base, kind);
     setSegments((ss) => [...ss, s]);
     setActiveId(s.id);
+  }
+
+  function sendToQuotation() {
+    const lines = segments.flatMap((sg, i) => {
+      if (sg.kind === "gang" && sg.gang) return quotationLinesFromGang(computeGang(sg.gang));
+      const c = results[i]?.cost;
+      const q = num(sg.qty);
+      if (!c || c.grandTotal <= 0 || q <= 0) return [];
+      return [{ id: crypto.randomUUID(), description: sg.name || jobName || (bn ? "ছাপার কাজ" : "Print job"), qty: q, unitPrice: Math.round((c.grandTotal / q) * 100) / 100 }];
+    });
+    if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
+    stashJobBridge({ source: "job", jobName: jobName.trim(), paperLabel: "", variantLabel: "", lines, customer: customer ? { name: customer } : undefined });
+    navigate("/quotation");
   }
 
   async function handleSave(stage: "draft" | "final", silent = false) {
@@ -480,6 +495,11 @@ export default function Job() {
             {bn ? "PDF ডাউনলোড করুন" : "Download PDF"}
           </button>
         </div>
+        <button onClick={sendToQuotation}
+          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
+          <FileText className="h-4 w-4" />
+          {bn ? "কোটেশনে পাঠান (প্রতিটা কাজ আলাদা লাইনে)" : "Send to quotation"}
+        </button>
         <Link to="/quotes"
           className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
           <FileText className="h-3.5 w-3.5" />
