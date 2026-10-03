@@ -388,6 +388,20 @@ function JobInner({ onMeta }: { onMeta: () => void }) {
         </div>
       </div>
 
+      {/* This order's customer — same place for every kind of work */}
+      <section className="mb-4 grid gap-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
+          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+            value={customer} placeholder={bn ? "যেমন: রহিম স্টোর" : "e.g. Rahim Store"} onChange={(e) => setCustomer(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">{bn ? "কাজের নাম" : "Job name"}</span>
+          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+            value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
+        </label>
+      </section>
+
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {([
@@ -477,24 +491,6 @@ function JobInner({ onMeta }: { onMeta: () => void }) {
       <>
       {/* Job level fields */}
       <section className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-4 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)] grid gap-3 sm:grid-cols-3">
-        <label className="block">
-          <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
-            {bn ? "কাজের নাম" : "Job name"}
-          </span>
-          <input
-            className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
-            value={jobName} onChange={(e) => setJobName(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
-            {bn ? "কাস্টমার" : "Customer"}
-          </span>
-          <input
-            className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
-            value={customer} onChange={(e) => setCustomer(e.target.value)}
-          />
-        </label>
         <label className="block">
           <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
             {bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Number of copies (optional)"}
