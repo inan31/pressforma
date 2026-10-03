@@ -18,7 +18,7 @@ import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
 import { saveGang } from "@/lib/gang/saves";
-import { fmt, newItem, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
+import { fmt, newItem, newId, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
 
 const KEY = "gang-auto-v1";
 const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
