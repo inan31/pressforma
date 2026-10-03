@@ -198,14 +198,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
       {/* 2. Paper & machines */}
       <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
-         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)] text-sm">
+         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
            <label className="flex flex-col gap-1 font-medium">কাগজ চওড়া (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
            <label className="flex flex-col gap-1 font-medium">কাগজ লম্বা (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
            <label className="flex flex-col gap-1 font-medium">দাম / শিট<Input className="h-11 w-full" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">মেশিন<select className="h-11 w-full rounded-md border border-input bg-background px-2" value={fixed} onChange={(e) => setFixed(e.target.value)}>
-            <option value="">নিজে বাছাই (সব তুলনা)</option>
-            {machines.filter((m) => m.enabled).map((m) => <option key={m.id} value={m.id}>শুধু {m.name}</option>)}
-          </select></label>
+
         </div>
          <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm">
            <label className="flex flex-col gap-1 font-medium">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-11 w-48 max-w-full" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
@@ -214,7 +211,16 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="grid gap-4 sm:grid-cols-3">
           {machines.map((m) => (
               <div key={m.id} className={`rounded-md border-2 p-4 text-sm space-y-4 ${m.enabled && !hasRates(m) ? "border-destructive/65" : "border-foreground/25"}`}>
-              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} /> {m.name} {m.w}×{m.h}</label>
+              <div className="flex items-center gap-2 font-semibold">
+                <input type="checkbox" aria-label="মেশিন চালু" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
+                <Input className="h-9 min-w-0 flex-1" placeholder="মেশিনের নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} />
+                <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" aria-label="মেশিন মুছুন" onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) saveMachines(machines.filter((x) => x.id !== m.id)); }}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="flex flex-1 flex-col gap-1 font-medium">চওড়া<Input key={`w${m.id}${m.w}`} className="h-10" inputMode="decimal" placeholder="চওড়া" defaultValue={m.w ? String(m.w) : ""} onBlur={(e) => setM(m.id, { w: parseFloat(e.target.value) || 0 })} /></label>
+                <span className="pt-5">×</span>
+                <label className="flex flex-1 flex-col gap-1 font-medium">লম্বা<Input key={`h${m.id}${m.h}`} className="h-10" inputMode="decimal" placeholder="লম্বা" defaultValue={m.h ? String(m.h) : ""} onBlur={(e) => setM(m.id, { h: parseFloat(e.target.value) || 0 })} /></label>
+              </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                  <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<PlatePick className="h-11 w-full" value={m.plateRate} onChange={(v) => setM(m.id, { plateRate: v })} /><Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
                  <label className="flex flex-col gap-1 font-medium">ছাপা / ১০০০ (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
@@ -222,6 +228,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
             </div>
           ))}
+          <button type="button" onClick={() => saveMachines([...machines, { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
+            className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary/50 p-4 text-sm font-semibold text-primary hover:bg-primary/5">
+            <Plus className="h-6 w-6" /> নিজের মেশিন যোগ
+          </button>
         </div>
       </StepBox>
 
