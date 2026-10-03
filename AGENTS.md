@@ -21,4 +21,4 @@
 - Manual Gang shows the settings-backed machines directly as editable cards rather than a separate suggestion strip; selecting a card fills this calculation's dimensions and rates, and adding a custom machine creates blank editable fields — avoids duplicate machine controls while preserving saved settings.
 - Built-in machines (gto/demai/dd) keep `builtin` on load and show no delete button in Gang; only shop-added machines are deletable — settings-backed defaults must stay.
 - Auto Gang per-job own costs are edited inside each order card (step 1), not in the result section — same as manual Gang.
-- Manual gang auto cells use the fewest press runs that still place every cell on the chosen sheet (fill-the-sheet), like the auto planner — tiny mixed orders must not waste most of the sheet.
+- Manual gang finds the fewest runs for all orders; optional surplus fills only truly packable cells at those runs, never changes ordered counts or old saves — empty space alone cannot reduce press sheets.

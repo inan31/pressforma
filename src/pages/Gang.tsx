@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
@@ -45,7 +46,7 @@ export default function Gang() {
   const [saves, setSaves] = useState<GangSave[] | null>(null);
   const [preview, setPreview] = useState<ArrayBuffer | null>(null);
   const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
-  const r = useMemo(() => computeGang(s), [s]);
+   const r = useMemo(() => computeGang(s), [s]);
   const { sizes, papers } = usePresetLists();
   const machines = useMachines();
   const setM = (id: string, p: Partial<Machine>) => saveMachines(machines.map((m) => (m.id === id ? { ...m, ...p } : m)));
@@ -265,7 +266,7 @@ export default function Gang() {
                    <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
                   {row && row.get > 0 && (
                      <div className="text-sm">
-                      পাবেন <b>{row.get}</b>{" "}
+                       {s.fill ? <>চাই <b>{row.need}</b> · ছাপা হবে <b>{row.get}</b>{" "}</> : <>পাবেন <b>{row.get}</b>{" "}</>}
                       <span className={row.extra < 0 ? "text-destructive font-semibold" : "text-success"}>({row.extra >= 0 ? `+${row.extra}` : row.extra} {row.extra < 0 ? "কম" : "বাড়তি"})</span>
                     </div>
                   )}
@@ -319,7 +320,8 @@ export default function Gang() {
                     </div>
                   </div>
                 </details>
-                 {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
+                  {row?.autoUps && <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={it.allowExtra !== false} onCheckedChange={(checked) => setItem(it.id, { allowExtra: checked === true })} />এই কাজে বাড়তি পিস চলবে</label>}
+                  {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
                  <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
               </div>
             );
@@ -341,16 +343,23 @@ export default function Gang() {
               ? `ওয়ার্ক অ্যান্ড টার্নে সব ঘর এই টুকরায় ধরছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, বড় মেশিন নিন, বা ব্যাক টু ব্যাক বেছে নিন।`
               : `জায়গা নেই — ${layout.missing}টা ঘর বসেনি, তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, দিক বদলান বা বড় শিট নিন।`}
           </div>
-        ) : (
+         ) : (
           <>
+             <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="শিট সাজানোর পছন্দ">
+               <Button variant={!s.fill ? "default" : "outline"} onClick={() => set({ fill: false, alt: 0 })}>অর্ডারমতো</Button>
+               <Button variant={s.fill ? "default" : "outline"} onClick={() => set({ fill: true, alt: 0 })}>খালি জায়গা ভরুন</Button>
+               {s.fill && <span className="text-sm text-muted-foreground">একই {r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়</span>}
+             </div>
             {r.backLayout ? (
               <div className="grid gap-3 md:grid-cols-2">
-                <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} turnLine={r.mode === "wt"} onCellClick={tapCell} /></div>
-                <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} turnLine={r.mode === "wt"} /></div>
+                <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} onCellClick={tapCell} /></div>
+                <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} /></div>
               </div>
-            ) : <div className="max-w-3xl mx-auto"><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} onCellClick={tapCell} /></div>}
+              ) : <div className="max-w-3xl mx-auto"><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} onCellClick={tapCell} /></div>}
+              {r.baseUps && <p className="mt-1 text-center text-xs text-muted-foreground">ছবিতে + দেওয়া ঘরগুলো বাড়তি ছাপা হবে</p>}
             {r.runs > 0 && <div className="mt-3 rounded-md border-2 border-primary bg-primary/5 p-3 text-center text-lg font-bold text-primary">মোট {r.runs.toLocaleString("en-US")} শিট ছাপুন</div>}
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {s.fill && <div className="mt-3 text-sm text-muted-foreground">{r.baseUps ? r.rows.filter((row) => row.ups > (r.baseUps?.[row.item.id] ?? row.ups)).map((row) => `${row.item.name || "কাজ"}: চাই ${row.need}, ছাপা হবে ${row.get} (+${row.extra} বাড়তি)`).join(" · ") : "এই শিটে আর বাড়তি ঘর বসানো যায়নি"}</div>}
+             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {r.mode === "wt" && <span>{r.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
               {r.mode === "b2b" && <span>{r.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেটে আবার ছাপুন।</span>}
               <Button size="sm" variant="outline" className="h-7" onClick={resetOrient}><RotateCcw className="h-3.5 w-3.5" /> আগের মতো করে দিন</Button>
@@ -368,13 +377,12 @@ export default function Gang() {
                 <summary className="cursor-pointer text-sm font-semibold">অন্যভাবে সাজিয়ে দেখুন ({r.layouts.length}টা)</summary>
                 <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {r.layouts.map((L, i) => {
-                    const less = L.missing - (r.layouts[0]?.missing ?? 0);
+                     if (L.missing > 0) return null;
                     return (
                       <button key={i} onClick={() => set({ alt: i })} className={`rounded-lg border-2 p-2 text-left transition ${Math.min(s.alt, r.layouts.length - 1) === i ? "border-primary" : "border-border hover:border-primary/50"}`}>
-                        <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} />
+                        <GangSheet small sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={L} rows={r.rows} baseUps={r.baseUps} />
                         <div className="text-xs mt-1 font-semibold">{r.labels[i] ?? `বিকল্প ${i + 1}`}</div>
-                        <div className="text-[11px] text-muted-foreground">{L.placed.length} ঘর · {L.util.toFixed(0)}%</div>
-                        {less > 0 && <div className="text-[11px] text-destructive font-medium">{less}টা কম বসে</div>}
+                         <div className="text-[11px] text-muted-foreground">{r.runs} শিট · {L.placed.length} ঘর · {L.util.toFixed(0)}%{s.fill ? ` · ${r.rows.reduce((n, row) => n + Math.max(0, row.extra), 0)} বাড়তি` : ""}</div>
                       </button>
                     );
                   })}

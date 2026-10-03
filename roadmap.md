@@ -35,3 +35,4 @@
 - [x] Job step 2: paper and machine pickers in large bordered cards
 - [x] Auto Gang: sheet picture on the left, info on the right; big total strip at the end
 - [x] Gang manual: replace duplicate machine suggestion strip with directly editable settings-backed machine cards and custom machine; display numeric labels with English digits across app/PDF while preserving Bengali-digit input parsing
+- [x] Gang manual: optionally fill leftover sheet space with real surplus cells, show exact extra pieces without claiming fewer press sheets, and preserve ordered-only saves

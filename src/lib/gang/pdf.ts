@@ -34,6 +34,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   y += 14;
   T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
   y += 16;
+  if (s.fill) { T(`খালি জায়গা ভরানো: একই ${r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়`, m, y, { size: 9, bold: true, color: INK }); y += 15; }
 
   // Sheet drawing
   const SW = r.press.w, SH = r.press.h;
@@ -51,14 +52,20 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
       if (f.w * k > 40 && f.h * k > 14) T(`খালি ${fmt(f.w)}×${fmt(f.h)}`, ox + (r.area.x + f.x + f.w / 2) * k, oy + (r.area.y + f.y + f.h / 2) * k, { size: 7, color: MUTED, align: "center" });
     }
     const idx = new Map(r.rows.map((row, i) => [row.item.id, i]));
+    const placedCounts = new Map<string, number>();
     for (const p of r.layout.placed) {
+      const count = (placedCounts.get(p.itemId) ?? 0) + 1;
+      placedCounts.set(p.itemId, count);
+      const surplus = count > (r.baseUps?.[p.itemId] ?? Infinity);
       const c = PALETTE[(idx.get(p.itemId) ?? 0) % PALETTE.length];
       const x = ox + (r.area.x + p.x) * k, yy = oy + (r.area.y + p.y) * k;
       doc.setFillColor(...c); doc.setDrawColor(...INK);
+      if (surplus) doc.setLineDashPattern([3, 2], 0);
       doc.rect(x, yy, p.w * k, p.h * k, "FD");
+      if (surplus) doc.setLineDashPattern([], 0);
       const row = r.rows[idx.get(p.itemId) ?? 0];
       if (p.w * k > 30) {
-        T(row?.item.name || "—", x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 7, bold: true, color: INK, align: "center" });
+        T(`${row?.item.name || "—"}${surplus ? " +" : ""}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 - 2, { size: 7, bold: true, color: INK, align: "center" });
         T(`${fmt(p.w)}×${fmt(p.h)}`, x + (p.w * k) / 2, yy + (p.h * k) / 2 + 8, { size: 6, color: MUTED, align: "center" });
       }
     }
@@ -73,7 +80,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   for (const row of r.rows) {
     if (!row.need && !row.ups) continue;
     const sh = r.cost.shares.find((x) => x.itemId === row.item.id);
-    const vals = [row.item.name || "—", `${fmt(row.w)}×${fmt(row.h)}`, String(row.need), String(row.ups), String(row.get), sh ? money(sh.perPiece) : "-"];
+    const vals = [row.item.name || "—", `${fmt(row.w)}×${fmt(row.h)}`, String(row.need), String(row.ups), s.fill && row.extra > 0 ? `${row.get} (+${row.extra})` : String(row.get), sh ? money(sh.perPiece) : "-"];
     vals.forEach((v, i) => T(v, cols[i] + 4, y, { size: 8, color: INK }));
     doc.setDrawColor(...LINE); doc.line(m, y + 5, m + cw, y + 5);
     y += 16;
