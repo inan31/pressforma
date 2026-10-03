@@ -10,7 +10,7 @@ import { StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
 import PdfPreview from "@/components/press/PdfPreview";
-import { loadMachines } from "@/lib/magazine/machines";
+import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import {
@@ -48,7 +48,9 @@ export default function Gang() {
   const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
   const r = useMemo(() => computeGang(s), [s]);
   const { sizes, papers } = usePresetLists();
-  const [machines] = useState(loadMachines);
+  const machines = useMachines();
+  const setM = (id: string, p: Partial<Machine>) => saveMachines(machines.map((m) => (m.id === id ? { ...m, ...p } : m)));
+  const selM = machines.find((m) => Math.abs(m.w - num(s.machineW ?? "")) < 0.001 && Math.abs(m.h - num(s.machineH ?? "")) < 0.001);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
 
@@ -146,11 +148,46 @@ export default function Gang() {
             w={s.sheetW} h={s.sheetH}
             onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; set({ sheetW: String(o.w), sheetH: String(o.h), ...(pr ? { paperPrice: pr } : {}) }); }}
             onW={(v) => set({ sheetW: v })} onH={(v) => set({ sheetH: v })} />
-          <PresetSelect label="মেশিন — প্রচলিত মাপ" options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
-            w={s.machineW ?? ""} h={s.machineH ?? ""}
-            onPick={(o) => { const m = machines.find((x) => x.id === o.id); set({ machineW: String(o.w), machineH: String(o.h), ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
-            onW={(v) => set({ machineW: v })} onH={(v) => set({ machineH: v })} />
         </div>
+        <div className="space-y-1">
+          <div className="text-xs text-muted-foreground">মেশিন — একটা বাছুন (তালিকা সেটিং থেকে আসে)</div>
+          <div className="flex flex-wrap gap-2">
+            {machines.filter((m) => m.enabled).map((m) => (
+              <button key={m.id} type="button"
+                onClick={() => set({ machineW: String(m.w), machineH: String(m.h), ...(m.plateRate ? { plateRate: m.plateRate } : {}), ...(m.printRate ? { printRate: m.printRate } : {}) })}
+                className={`rounded-lg border-2 px-3 py-2 text-sm ${selM?.id === m.id ? "border-primary bg-primary/5" : "border-border"}`}>
+                <b>{m.name}</b> <span className="text-xs text-muted-foreground">{m.w}×{m.h}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <details className="rounded-lg bg-muted/40 p-3 space-y-2">
+          <summary className="cursor-pointer text-xs font-semibold">মেশিন আর রেট (আরও সেটিং) — এখানে বদলালে সেটিংয়েও সেভ হবে</summary>
+          <div className="flex gap-2 text-[11px] text-muted-foreground pl-44"><span className="w-20">প্লেট রেট</span><span className="w-20">ছাপা /1000</span></div>
+          <div className="space-y-1.5">
+            {machines.map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center gap-2 text-xs">
+                <label className="flex items-center gap-1 w-44">
+                  <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
+                  <span className="flex gap-1">
+                    <Input placeholder="নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} className="h-7 w-16 text-xs" />
+                    <Input placeholder="চওড়া" inputMode="decimal" defaultValue={String(m.w || "")} onBlur={(e) => setM(m.id, { w: num(e.target.value) })} className="h-7 w-12 text-xs" />
+                    <Input placeholder="লম্বা" inputMode="decimal" defaultValue={String(m.h || "")} onBlur={(e) => setM(m.id, { h: num(e.target.value) })} className="h-7 w-12 text-xs" />
+                  </span>
+                </label>
+                <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className="h-7 w-20 text-xs" />
+                <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className="h-7 w-20 text-xs" />
+                <button onClick={() => saveMachines(machines.filter((x) => x.id !== m.id))} className="rounded border border-border px-1.5 text-destructive"><Trash2 className="h-3 w-3" /></button>
+              </div>
+            ))}
+            <button onClick={() => saveMachines([...machines, { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
+              className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="inline h-3 w-3" /> নিজের মাপের মেশিন</button>
+            <p className="text-[11px] text-muted-foreground">টিক তুলে দিলে মেশিনটা উপরের বাছাইয়ে আসবে না। নতুন মেশিন সেটিং পাতা থেকেও যোগ করা যায়।</p>
+          </div>
+        </details>
+        {selM && !(num(selM.plateRate) > 0 && num(selM.printRate) > 0) && (
+          <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name}</b>-এর প্লেট/ছাপার রেট দিন — উপরের "মেশিন আর রেট" খোলা আছে।</p>
+        )}
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">ছাপা</div>

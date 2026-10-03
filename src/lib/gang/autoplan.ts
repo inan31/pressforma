@@ -67,7 +67,7 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
   return {
     W, H, grip, parts: pp.parts, cutsX: pp.cutsX, cutsY: pp.cutsY,
     front: Math.max(...jobs.map((j) => j.colors)), back: Math.max(...jobs.map((j) => j.back)), sides: Math.max(...jobs.map((j) => j.sides)),
-    plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: num(m.minImp) > 0 ? num(m.minImp) : 1000,
+    plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: 1000,
   };
 }
 
