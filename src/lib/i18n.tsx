@@ -37,7 +37,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.feat3.title": { en: "Forma Generator", bn: "ফর্মা জেনারেটর" },
   "home.feat3.body": { en: "4+4 juri pin, 8-page B2B, 8+8 juri, 16-page B2B — auto page-pairing with downloadable forma sheet.", bn: "4+4 জুরি পিন, 8-পেজ B2B, 8+8 জুরি, 16-পেজ B2B — page pairing automatic, PDF download।" },
   "home.feat4.title": { en: "Combo Calculator", bn: "কম্বো ক্যালকুলেটর" },
-  "home.feat4.body": { en: "Pack multiple jobs onto one sheet — card + sticker + label — and slash paper cost across the run.", bn: "একাধিক job এক শিটে — কার্ড + স্টিকার + লেবেল — কাগজ খরচ অর্ধেক করো।" },
+  "home.feat4.body": { en: "Pack multiple jobs onto one sheet — card + sticker + label — and slash paper cost across the run.", bn: "একাধিক job 1 শিটে — কার্ড + স্টিকার + লেবেল — কাগজ খরচ অর্ধেক করো।" },
   "home.feat5.title": { en: "Smart Wastage", bn: "স্মার্ট ওয়েস্টেজ" },
   "home.feat5.body": { en: "Compare sheet sizes side-by-side and see the lowest-waste choice, with kg saved estimate.", bn: "সব শিট সাইজ পাশাপাশি দেখো, সবচেয়ে কম ওয়েস্ট কোনটা — সাথে kg savings।" },
   "home.feat6.title": { en: "Cost Calculator", bn: "কস্ট ক্যালকুলেটর" },

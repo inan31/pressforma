@@ -111,7 +111,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               {(["single", "b2b", "wt"] as PrintMode[]).map((m) => (
                 <button key={m} type="button" onClick={() => setPrintMode(m)}
                   className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                  {m === "single" ? (bn ? "এক পাশ" : "One side") : m === "b2b" ? (bn ? "দুই পাশ (ব্যাক টু ব্যাক)" : "Both (back-to-back)") : (bn ? "দুই পাশ (ওয়ার্ক অ্যান্ড টার্ন)" : "Both (work & turn)")}
+                  {m === "single" ? (bn ? "1 পাশ" : "One side") : m === "b2b" ? (bn ? "2 পাশ (ব্যাক টু ব্যাক)" : "Both (back-to-back)") : (bn ? "2 পাশ (ওয়ার্ক অ্যান্ড টার্ন)" : "Both (work & turn)")}
                   {m !== "single" && colorFront > 0 && <span className="ml-1 opacity-80">· {platesFor(m)} {bn ? "প্লেট" : "plates"}</span>}
                 </button>
               ))}
@@ -155,7 +155,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         )}
           </div>
         </details>
-        {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ওয়ার্ক অ্যান্ড টার্ন হয় না (এক টুকরায় সামনে-পিছন দুটো বসে না) — ব্যাক টু ব্যাক নিন।" : "Work & turn not possible — use back-to-back."}</p>}
+        {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ওয়ার্ক অ্যান্ড টার্ন হয় না (1 টুকরায় সামনে-পিছন দুটো বসে না) — ব্যাক টু ব্যাক নিন।" : "Work & turn not possible — use back-to-back."}</p>}
         {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
             {b2bT > wtT
@@ -266,7 +266,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             stats={[
               { label: bn ? "প্রতি প্রেস শিটে পিস" : "Pieces per press sheet", value: effectiveUpsPerPiece },
               { label: bn ? "মেশিনে ছাপার শিট" : "Press sheets", value: cutPieces.toLocaleString("en-US") },
-              { label: bn ? "মেশিনে মোট চলবে" : "Press passes", value: (sides?.passes ?? cutPieces).toLocaleString("en-US"), sub: mode === "single" ? (bn ? "এক পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
+              { label: bn ? "মেশিনে মোট চলবে" : "Press passes", value: (sides?.passes ?? cutPieces).toLocaleString("en-US"), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
               { label: bn ? "কিনতে হবে" : "Buy", value: `${totalSheets.toLocaleString("en-US")} ${bn ? "ফুল শিট" : "sheets"}`, sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
               { label: bn ? "মোট প্লেট" : "Plates", value: effPlateCount },
               { label: bn ? "প্রতি প্লেট ছাপা" : "Per plate", value: `${effBlocks} ${bn ? "হাজার" : "k"}`, sub: bn ? "1000-এর কম হলেও পুরো 1000" : "under 1000 = 1000" },

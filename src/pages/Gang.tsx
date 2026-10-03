@@ -132,7 +132,7 @@ export default function Gang() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">গ্যাং লেআউট</h1>
-          <p className="text-sm text-muted-foreground">এক শিটে অনেক কাজ — কী বসলো, কতটা খালি, কী আরো ঢুকবে</p>
+          <p className="text-sm text-muted-foreground">1 শিটে অনেক কাজ — কী বসলো, কতটা খালি, কী আরো ঢুকবে</p>
         </div>
         <ResetButton keys={[KEY, "gang-auto-v1"]} />
       </div>
@@ -140,7 +140,7 @@ export default function Gang() {
       <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { if (saves) listGang().then(setSaves).catch(() => {}); }} />
 
       <details className="rounded-xl border-2 border-border bg-card/40 p-3" open={s.items.some((x) => x.name || x.w || x.size) || undefined}>
-      <summary className="cursor-pointer text-lg font-semibold">হাতে সাজানো — নিজে কাজ ও সাইজ দিয়ে এক শিট</summary>
+      <summary className="cursor-pointer text-lg font-semibold">হাতে সাজানো — নিজে কাজ ও সাইজ দিয়ে 1 শিট</summary>
        <div className="space-y-10 mt-6">
        <div className="grid gap-4 rounded-md border-2 border-foreground/35 bg-card p-4 sm:grid-cols-2">
          <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম
@@ -203,7 +203,7 @@ export default function Gang() {
              <div className="flex flex-wrap gap-2">
               {(["single", "b2b", "wt"] as const).map((m) => (
                  <Button key={m} size="sm" className="h-10 max-w-full whitespace-normal" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
-                  {m === "single" ? "এক পাশ" : m === "b2b" ? "দুই পাশ (ব্যাক টু ব্যাক)" : "দুই পাশ (ওয়ার্ক অ্যান্ড টার্ন)"}
+                  {m === "single" ? "1 পাশ" : m === "b2b" ? "2 পাশ (ব্যাক টু ব্যাক)" : "2 পাশ (ওয়ার্ক অ্যান্ড টার্ন)"}
                 </Button>
               ))}
             </div>
@@ -392,7 +392,7 @@ export default function Gang() {
           stats={[
             { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${r.press.parts} টুকরা` },
             { label: "মেশিনে ছাপার শিট", value: r.runs.toLocaleString("en-US") },
-            { label: "মেশিনে মোট চলবে", value: (r.sides?.passes ?? r.runs).toLocaleString("en-US"), sub: r.mode === "single" ? "এক পাশ" : "সামনে + পিছনে" },
+            { label: "মেশিনে মোট চলবে", value: (r.sides?.passes ?? r.runs).toLocaleString("en-US"), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
             { label: "কিনতে হবে", value: `${r.fullSheets.toLocaleString("en-US")} ফুল শিট`, sub: `${(r.fullSheets / 500).toFixed(2)} রিম${num(s.spare) ? ` (${num(s.spare)} বাড়তি সহ)` : ""}` },
             { label: "মোট প্লেট", value: r.sides?.plates ?? 0 },
             { label: "প্রতি প্লেট ছাপা", value: `${r.sides?.blocks ?? 0} হাজার`, sub: "1000-এর কম হলেও পুরো 1000" },

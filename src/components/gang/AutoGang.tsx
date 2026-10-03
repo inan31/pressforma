@@ -179,7 +179,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                </div>
                <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-4">
                <label className="flex flex-col gap-1 text-xs text-muted-foreground">ছাপা<select className="h-11 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
-                <option value="1">এক পাশ</option><option value="2">দুই পাশ</option>
+                <option value="1">1 পাশ</option><option value="2">2 পাশ</option>
                </select></label>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">{it.sides === "2" ? "সামনে রং" : "রং"}
                  <Input className="w-24 h-11 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
@@ -322,7 +322,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                </div>
               {g.sides === 2 && (
                 <div className="rounded-md border border-border p-2 space-y-1">
-                  <div className="font-semibold">দুই পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
+                  <div className="font-semibold">2 পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
                   {manual ? (
                     <div className="flex gap-1">
                       {(["b2b", "wt"] as const).map((md) => (
@@ -338,9 +338,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <details className="rounded-md border border-border px-2 py-1">
                 <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
               <ul className="mt-1 space-y-0.5">
-                <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (দুই পাশ)` : ""}</li>
+                <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (2 পাশ)` : ""}</li>
                 <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
-                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে দুই পাশ)` : ""}</li>
+                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে 2 পাশ)` : ""}</li>
                 <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (1000-এর কম হলেও পুরো 1000)</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>
@@ -352,7 +352,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${g.parts} টুকরা` },
                   { label: "প্রতি প্রেস শিটে কাজ", value: `${g.layout.placed.length} ঘর` },
                   { label: "মেশিনে ছাপার শিট", value: g.runs.toLocaleString("en-US") },
-                  { label: "মেশিনে মোট চলবে", value: g.passes.toLocaleString("en-US"), sub: g.mode === "single" ? "এক পাশ" : "সামনে + পিছনে" },
+                  { label: "মেশিনে মোট চলবে", value: g.passes.toLocaleString("en-US"), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
                   { label: "প্রয়োজনীয় ফুল শিট", value: g.requiredFullSheets.toLocaleString("en-US") },
                   { label: "অতিরিক্ত ফুল শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
                   { label: "কিনতে হবে মোট", value: `${g.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },

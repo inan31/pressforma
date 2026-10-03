@@ -188,7 +188,7 @@ export function computeSegment(s: SegmentState): SegmentResult {
     const price = num(s.sheetPrice);
     const steps = fit
       ? ([
-          { key: "fit", labelBn: "এক শিটে পিস", labelEn: "Pieces per sheet", formula: `${fit.across} × ${fit.down}`, value: fit.perSheet, isMoney: false },
+          { key: "fit", labelBn: "1 শিটে পিস", labelEn: "Pieces per sheet", formula: `${fit.across} × ${fit.down}`, value: fit.perSheet, isMoney: false },
           { key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed", formula: `${q} ÷ ${fit.perSheet}`, value: sheets, isMoney: false },
           { key: "mat", labelBn: "ম্যাটেরিয়ালের দাম", labelEn: "Material cost", formula: `${sheets} × ${price}`, value: sheets * price, isMoney: true },
         ] as CostResult["steps"])

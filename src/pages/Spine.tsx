@@ -45,7 +45,7 @@ export default function Spine() {
       </section>
 
       <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
-        <Step n={2} title={bn ? "এক পাতার মাপ (ইচ্ছা হলে)" : "One page size (optional)"}
+        <Step n={2} title={bn ? "1 পাতার মাপ (ইচ্ছা হলে)" : "One page size (optional)"}
           right={
             <div className="flex gap-1">
               {(["in", "mm"] as const).map((u) => (

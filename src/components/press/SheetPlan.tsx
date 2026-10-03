@@ -178,7 +178,7 @@ function TwoSideLayout(p: Props) {
     <figure className="rounded-lg border border-border bg-background p-3">
       <div className="mb-1 text-[11px] font-bold text-foreground">
         {p.mode === "b2b"
-          ? bnOr(p.bn, "ব্যাক টু ব্যাক — দুইটি আলাদা প্লেট", "Back-to-back — two separate plates")
+          ? bnOr(p.bn, "ব্যাক টু ব্যাক — 2টি আলাদা প্লেট", "Back-to-back — two separate plates")
           : bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন — একই প্লেট দুইবার", "Work & turn — same plate twice")}
       </div>
       <svg viewBox={`-5 0 ${panelW * 2 + gapX + 10} 92`} className="w-full max-h-52">
@@ -420,7 +420,7 @@ function PressPiece(p: Props) {
       <figcaption className="mt-2 text-center text-[11px] text-muted-foreground">
         {bnOr(
           p.bn,
-          `এক টুকরা ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows} = ${p.upsPerPiece} পিস · বাদ ${Math.round(p.wastePct)}%`,
+          `1 টুকরা ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows} = ${p.upsPerPiece} পিস · বাদ ${Math.round(p.wastePct)}%`,
           `One part ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows} = ${p.upsPerPiece} pcs · waste ${Math.round(p.wastePct)}%`
         )}
       </figcaption>
