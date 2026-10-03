@@ -193,9 +193,9 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
 }
 
 function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
-  const [ms, setMsState] = useState<Machine[]>(() => MS);
+  const ms = useMachines();
   const { sizes, papers } = usePresetLists();
-  const setMs = (n: Machine[]) => { MS = n; saveMachines(n); setMsState(n); };
+  const setMs = (n: Machine[]) => saveMachines(n);
   const setM = (id: string, p: Partial<Machine>) => setMs(ms.map((m) => (m.id === id ? { ...m, ...p } : m)));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const calc = useMemo(() => innerCalc(s, copies), [s, copies, ms]);
