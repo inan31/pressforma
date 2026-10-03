@@ -101,6 +101,7 @@ console.log("print-rule tests passed");
   assert.ok(filled.rows.some((r) => r.extra > 0));
   assert.ok(filled.rows.every((r) => r.placed === r.ups && r.get >= r.need));
   assert.ok(filled.layouts.every((L) => L.missing === 0), "no incomplete alternatives");
+  assert.deepEqual(filled.cost, ordered.cost, "surplus is not part of the priced order");
   const protectedJob = computeGang({ ...stickers, fill: true, items: stickers.items.map((it, i) => i === 0 ? { ...it, allowExtra: false } : it) });
   assert.equal(protectedJob.rows[0].get, 100);
   const restricted = computeGang({ ...stickers, fill: true, items: stickers.items.map((it) => ({ ...it, allowExtra: false })) });
