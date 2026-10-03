@@ -269,7 +269,7 @@ export default function Gang() {
                   </div>
                 </details>
                  {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
-                 <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} pieces={row?.get ?? num(it.need)} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
+                 <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
               </div>
             );
           })}

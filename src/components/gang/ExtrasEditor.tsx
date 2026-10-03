@@ -1,9 +1,8 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { newId, num, type ItemExtra } from "@/lib/gang/compute";
+import { newId, type ItemExtra } from "@/lib/gang/compute";
 
-const money = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 /** One product's own costs (binding, lamination...). Just a name and an amount — per piece by default. */
 export default function ExtrasEditor({ extras, onChange }: { extras: ItemExtra[]; onChange: (x: ItemExtra[]) => void }) {

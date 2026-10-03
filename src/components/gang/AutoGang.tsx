@@ -380,7 +380,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                         <span className="inline-block h-3 w-3 rounded-sm" style={{ background: GANG_COLORS[p.i % GANG_COLORS.length] }} />
                         {p.it.name || `কাজ ${p.i + 1}`} <span className="text-xs font-normal text-muted-foreground">· {p.pieces.toLocaleString("en-US")} পিস</span>
                       </div>
-                      <details className="mb-3 border-b border-border pb-3"><summary className="cursor-pointer font-medium text-primary">এই কাজের নিজের খরচ যোগ করুন</summary><div className="mt-3"><ExtrasEditor extras={p.it.extras ?? []} pieces={p.pieces} onChange={(x) => upd(p.it.id, { extras: x })} /></div></details>
+                      <details className="mb-3 border-b border-border pb-3"><summary className="cursor-pointer font-medium text-primary">এই কাজের নিজের খরচ যোগ করুন</summary><div className="mt-3"><ExtrasEditor extras={p.it.extras ?? []} onChange={(x) => upd(p.it.id, { extras: x })} /></div></details>
                       <div className="flex justify-between"><span className="text-muted-foreground">ছাপার খরচের ভাগ</span><span>{tk(p.share)}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">নিজের খরচ</span><span>{tk(p.own)}</span></div>
                       <div className="mt-1 flex justify-between border-t border-border pt-1 font-semibold"><span>মোট</span><span>{tk(p.total)} · <span className="text-primary">৳{p.pieces > 0 ? (p.total / p.pieces).toFixed(2) : 0}/পিস</span></span></div>
