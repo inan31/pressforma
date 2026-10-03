@@ -96,7 +96,7 @@ function Header() {
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-primary text-primary-foreground shadow-[0_0_24px_hsl(var(--primary)/0.35)] transition group-hover:scale-105">
             <Scissors className="h-4.5 w-4.5" strokeWidth={2.5} />
           </div>
-          <div className="flex flex-col leading-none">
+          <div className="hidden min-[400px]:flex flex-col leading-none">
             <span className="font-display text-base font-bold tracking-tight">PressForma</span>
             <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">cutting · imposition</span>
           </div>
