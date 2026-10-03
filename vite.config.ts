@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 
 export default defineConfig(({ mode }) => ({
   server: { host: "::", port: 8080 },
+  optimizeDeps: { include: ["react", "react-dom", "react-dom/client"] },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   build: {
     rollupOptions: {
@@ -18,5 +19,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  resolve: { alias: { "@": path.resolve(__dirname, "./src") }, dedupe: ["react", "react-dom"] },
 }));
