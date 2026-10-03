@@ -193,7 +193,7 @@ export default function Gang() {
           </div>
         )}
         {selM && !(num(selM.plateRate) > 0 && num(selM.printRate) > 0) && (
-          <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name}</b>-এর প্লেট/ছাপার রেট দিন — উপরের বাছাই করা মেশিনের ঘরে লিখুন।</p>
+          <p className="rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name || "এই মেশিন"}</b>-এর প্লেট/ছাপার রেট দিন — উপরের বাছাই করা মেশিনের ঘরে লিখুন।</p>
         )}
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
