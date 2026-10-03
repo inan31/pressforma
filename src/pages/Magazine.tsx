@@ -515,7 +515,7 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             <div className="divide-y divide-border">
               <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })}
                 calc={`${int(plan.fullSheets)} শিট`} total={plan.paper} />
-              <PriceRow label="প্লেট" unit={`প্রতি প্লেট${calc.m && !calc.mixed ? ` (${calc.m.name})` : ""}`}
+              <PriceRow plates label="প্লেট" unit={`প্রতি প্লেট${calc.m && !calc.mixed ? ` (${calc.m.name})` : ""}`}
                 value={calc.m && !calc.mixed ? calc.m.plateRate : s.plateRate}
                 onChange={(v) => (calc.m && !calc.mixed ? setM(calc.m.id, { plateRate: v }) : upd({ plateRate: v }))}
                 calc={`${int(fin.plates)} প্লেট`} total={fin.plateCost} />

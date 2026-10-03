@@ -8,7 +8,7 @@ import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
-import { StepBox } from "@/components/press/StepUI";
+import { StepBox, PlatePick } from "@/components/press/StepUI";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import {
   autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
@@ -216,7 +216,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <div key={m.id} className={`rounded-md border-2 p-4 text-sm space-y-4 ${m.enabled && !hasRates(m) ? "border-destructive/65" : "border-foreground/25"}`}>
               <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} /> {m.name} {m.w}×{m.h}</label>
                 <div className="grid gap-3 sm:grid-cols-2">
-                 <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
+                 <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<PlatePick className="h-11 w-full" value={m.plateRate} onChange={(v) => setM(m.id, { plateRate: v })} /><Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
                  <label className="flex flex-col gap-1 font-medium">ছাপা / ১০০০ (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
               </div>
               {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}

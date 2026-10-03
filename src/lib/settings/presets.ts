@@ -4,9 +4,11 @@ import { A_SERIES } from "@/lib/cutting/aseries";
 
 export type SizePreset = { id: string; name: string; w: number; h: number };
 export type PaperPreset = { id: string; name: string; w: number; h: number; price: string; unit: "sheet" | "ream" };
+export type PlatePreset = { id: string; name: string; price: string };
 
 const SIZE_KEY = "pf.presets.sizes.v1";
 const PAPER_KEY = "pf.presets.papers.v1";
+const PLATE_KEY = "pf.presets.plates.v1";
 export const PRESETS_EVENT = "pf:settings-changed";
 
 export const DEFAULT_SIZES: SizePreset[] = [
@@ -19,6 +21,12 @@ export const DEFAULT_PAPERS: PaperPreset[] = [
   { id: "p2", name: "ফুল শিট ২০×৩০", w: 20, h: 30, price: "", unit: "sheet" },
 ];
 
+export const DEFAULT_PLATES: PlatePreset[] = [
+  { id: "pl-gto", name: "GTO প্লেট", price: "" },
+  { id: "pl-demai", name: "ডিমাই প্লেট", price: "" },
+  { id: "pl-dd", name: "ডাবল ডিমাই প্লেট", price: "" },
+];
+
 function read<T>(k: string, d: T[]): T[] {
   try { const p = JSON.parse(localStorage.getItem(k) || "null"); if (Array.isArray(p)) return p; } catch { /* ignore */ }
   return d;
@@ -26,9 +34,11 @@ function read<T>(k: string, d: T[]): T[] {
 const emit = () => window.dispatchEvent(new CustomEvent(PRESETS_EVENT));
 export const loadSizes = () => read(SIZE_KEY, DEFAULT_SIZES);
 export const loadPapers = () => read(PAPER_KEY, DEFAULT_PAPERS);
+export const loadPlates = () => read(PLATE_KEY, DEFAULT_PLATES);
+export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY, JSON.stringify(l)); emit(); };
 export const saveSizes = (l: SizePreset[]) => { localStorage.setItem(SIZE_KEY, JSON.stringify(l)); emit(); };
 export const savePapers = (l: PaperPreset[]) => { localStorage.setItem(PAPER_KEY, JSON.stringify(l)); emit(); };
-export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); emit(); };
+export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); localStorage.removeItem(PLATE_KEY); emit(); };
 
 /** Per-sheet paper price (ream = 500 sheets). */
 export const paperSheetPrice = (p: PaperPreset) => {
@@ -37,9 +47,9 @@ export const paperSheetPrice = (p: PaperPreset) => {
 };
 
 export function usePresetLists() {
-  const [v, setV] = useState(() => ({ sizes: loadSizes(), papers: loadPapers() }));
+  const [v, setV] = useState(() => ({ sizes: loadSizes(), papers: loadPapers(), plates: loadPlates() }));
   useEffect(() => {
-    const f = () => setV({ sizes: loadSizes(), papers: loadPapers() });
+    const f = () => setV({ sizes: loadSizes(), papers: loadPapers(), plates: loadPlates() });
     window.addEventListener(PRESETS_EVENT, f); window.addEventListener("storage", f);
     return () => { window.removeEventListener(PRESETS_EVENT, f); window.removeEventListener("storage", f); };
   }, []);

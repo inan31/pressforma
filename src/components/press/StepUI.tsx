@@ -1,6 +1,7 @@
 // Shared shop-friendly building blocks: numbered step header, boxed step card + editable price row.
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { usePresetLists } from "@/lib/settings/presets";
 
 const money = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
@@ -55,12 +56,28 @@ export function StepGuide({ steps }: { steps: string[] }) {
   );
 }
 
-export function PriceRow({ label, unit, value, onChange, calc, total, placeholder = "0" }: {
-  label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number; placeholder?: string;
+/** Small "প্লেট বাছাই" picker from settings: picking fills the price box (still editable); "নিজের দাম" clears it. */
+export function PlatePick({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+  const { plates } = usePresetLists();
+  const list = plates.filter((p) => p.name);
+  const match = value ? list.find((p) => p.price !== "" && parseFloat(p.price) === parseFloat(value)) : undefined;
+  return (
+    <select aria-label="প্লেট বাছাই" value={match ? match.id : "__own"}
+      onChange={(e) => { if (e.target.value === "__own") { onChange(""); return; } const p = list.find((x) => x.id === e.target.value); if (p) onChange(p.price); }}
+      className={cn("h-10 rounded-md border-2 border-border bg-background px-2 text-sm", className)}>
+      <option value="__own">নিজের দাম</option>
+      {list.map((p) => <option key={p.id} value={p.id}>{p.name}{p.price ? ` (৳${p.price})` : " (দাম নেই)"}</option>)}
+    </select>
+  );
+}
+
+export function PriceRow({ label, unit, value, onChange, calc, total, placeholder = "0", plates }: {
+  label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number; placeholder?: string; plates?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 py-2.5">
       <div className="w-48"><div className="font-semibold">{label}</div><div className="text-[11px] text-muted-foreground">{unit}</div></div>
+      {plates && <PlatePick value={value} onChange={onChange} className="w-44" />}
       <Input inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))} className="h-10 w-28 border-2 font-semibold" />
       {calc && <span className="text-xs text-muted-foreground">{calc}</span>}
       {total !== undefined && <span className="ml-auto text-base font-bold tabular-nums">{money(total)}</span>}

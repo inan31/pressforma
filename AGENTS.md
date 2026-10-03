@@ -15,4 +15,5 @@
 - Gang, Job and Magazine pages use shared numbered steps and an editable end-of-page price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
 - Job leaflet folds are presentation-only finishing guides (flat/bi-fold/tri-fold roll or Z); they must never alter paper, plate, or printing calculations.
 - Spine page (src/pages/Spine.tsx, src/lib/spine.ts) is size-only (pages × gsm ÷ 2000 + extra) and never touches pricing — keeps cost engines untouched.
-- Preset lists (job sizes, papers) come from one settings store (src/lib/settings/presets.ts) and machines from src/lib/magazine/machines.ts, edited on /settings and picked everywhere via PresetSelect — picking only fills inputs, so per-job edits never change settings or engines.
+- Preset lists (job sizes, papers, plate prices) come from one settings store (src/lib/settings/presets.ts) and machines from src/lib/magazine/machines.ts, edited on /settings and picked everywhere via PresetSelect / PlatePick — picking only fills inputs, so per-job edits never change settings or engines.
+- Preset pickers never hide their value boxes: W×H and plate-price inputs stay visible and editable; a preset fills them, "নিজের মাপ/দাম" clears them — the shop must always be able to type over a preset.
