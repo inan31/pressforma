@@ -40,7 +40,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   useEffect(() => {
     if (!initial) return;
     setS(normalizeAutoState({ ...emptyAuto(), ...initial.state }));
-    setFixed(initial.fixed || "");
+    setFixed("");
     setManual(initial.manual ?? null);
     setSaveId(initial.id);
     setPick(0);
