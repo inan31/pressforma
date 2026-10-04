@@ -740,7 +740,7 @@ export default function Magazine() {
         <JobSegment s={cur.seg} r={costs[idx].r!} bn upd={(p) => updCur((s) => ({ ...s, seg: { ...(s as { seg: SegmentState }).seg, ...p } }) as Seg)} />
       ) : (
         <SimpleSegment s={cur.seg} r={costs[idx].r!} bn upd={(p) => updCur((s) => ({ ...s, seg: { ...(s as { seg: SegmentState }).seg, ...p } }) as Seg)} />
-      )}
+      ))}
 
       <section className="overflow-hidden rounded-2xl border-2 border-primary/50 bg-card shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
         <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3"><h2 className="text-lg font-bold">সব মিলিয়ে</h2></div>

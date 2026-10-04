@@ -147,7 +147,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobName, customer, savedId]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
-  const rough = useRoughParts(tabs ? (localStorage.getItem("job-orders-v1") && JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current") : "current", mode, bn);
+  const rough = useRoughParts(JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current", mode, bn);
   const [segments, setSegments] = useState<SegmentState[]>(
     () => saved?.segments ?? [firstSegment("")]
   );
