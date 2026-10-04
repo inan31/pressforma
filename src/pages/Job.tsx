@@ -50,7 +50,6 @@ export default function Job() {
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
   const mine = store.orders.filter((o) => orderMode(o) === curMode);
-  const modeNames: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", blank: "ব্ল্যাংক" };
   const tabs = (
     <div className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -116,14 +115,6 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
   const [mode, setMode] = useState<JobMode>(() =>
     modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
   );
-  const setModeTo = (m: JobMode) => {
-    setMode(m);
-    const p = new URLSearchParams(params);
-    p.set("mode", m);
-    setParams(p, { replace: true });
-    localStorage.setItem("job-mode-v1", m);
-    onMeta();
-  };
   const meta0 = useMemo(readMeta, []);
   const [savedId, setSavedId] = useState<string | null>(loadId ?? meta0.savedId ?? null);
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
