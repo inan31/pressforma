@@ -508,13 +508,13 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
               <div className="space-y-1 py-2">
                 <div className="font-bold">প্লেট · মোট {int(fin.plates)}টি <span className="float-right tabular-nums">{taka(fin.plateCost)}</span></div>
                 {machineCosts.map((g) => <PriceRow key={`plate-${g.id}`} plates label={`${g.name} · ${int(g.plates)} প্লেট`} unit="প্রতি প্লেটের দাম"
-                  value={g.id === "manual" ? s.plateRate : ms.find((m) => m.id === g.id)?.plateRate ?? ""}
+                  value={g.id === "manual" ? s.plateRate : ms.find((m) => m.id === g.id)?.plateRate || s.plateRate}
                   onChange={(v) => setMachineRate(g.id, "plateRate", v)} calc={`${int(g.plates)} প্লেট × রেট`} total={g.plateCost} />)}
               </div>
               <div className="space-y-1 py-2">
                 <div className="font-bold">ছাপা · মোট {int(fin.impr)} ছাপ <span className="float-right tabular-nums">{taka(fin.printCost)}</span></div>
                 {machineCosts.map((g) => <PriceRow key={`print-${g.id}`} label={`${g.name} · ${int(g.impressions)} ছাপ`} unit="প্রতি প্লেট প্রতি 1000 ছাপার রেট"
-                  value={g.id === "manual" ? s.printRate : ms.find((m) => m.id === g.id)?.printRate ?? ""}
+                  value={g.id === "manual" ? s.printRate : ms.find((m) => m.id === g.id)?.printRate || s.printRate}
                   onChange={(v) => setMachineRate(g.id, "printRate", v)}
                   calc={`${int(g.billed)} বিলযোগ্য প্লেট-হাজার × রেট (প্রতি প্লেটে অন্তত 1000)`} total={g.printCost} />)}
               </div>
