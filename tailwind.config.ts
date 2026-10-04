@@ -37,6 +37,7 @@ export default {
         gripper: "hsl(var(--gripper))",
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
+        rough: { DEFAULT: "hsl(var(--rough))", foreground: "hsl(var(--rough-foreground))" },
       },
       borderRadius: {
         lg: "var(--radius)",

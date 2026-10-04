@@ -27,13 +27,18 @@ function NumInput({ value, onChange, className, placeholder }: {
   );
 }
 
-export default function BlankCalc({ bn }: { bn: boolean }) {
-  const [sheets, setSheets] = useState<BlankSheet[]>(
+export default function BlankCalc({ bn, rough = false, sheets: controlled, onSheetsChange }: { bn: boolean; rough?: boolean; sheets?: BlankSheet[]; onSheetsChange?: (sheets: BlankSheet[]) => void }) {
+  const [localSheets, setLocalSheets] = useState<BlankSheet[]>(
     () => loadBlank() ?? [newSheet(bn ? "হিসাব 1" : "Sheet 1")]
   );
+  const sheets = controlled ?? localSheets;
+  const setSheets = (update: BlankSheet[] | ((previous: BlankSheet[]) => BlankSheet[])) => {
+    const next = typeof update === "function" ? update(sheets) : update;
+    if (onSheetsChange) onSheetsChange(next); else setLocalSheets(next);
+  };
   const [activeId, setActiveId] = useState<string>(() => sheets[0].id);
 
-  useEffect(() => { saveBlank(sheets); }, [sheets]);
+  useEffect(() => { if (!onSheetsChange) saveBlank(sheets); }, [sheets, onSheetsChange]);
   useEffect(() => {
     if (!sheets.some((s) => s.id === activeId)) setActiveId(sheets[0]?.id ?? "");
   }, [sheets, activeId]);
@@ -99,7 +104,7 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${rough ? "[&_section]:border-2 [&_section]:border-rough/70 [&_input]:border-2 [&_input]:border-rough/60" : ""}`}>
       {/* sheet tabs */}
       <div className="flex flex-wrap items-center gap-1.5">
         {sheets.map((s) => {
@@ -258,11 +263,11 @@ export default function BlankCalc({ bn }: { bn: boolean }) {
           </div>
         )}
 
-        <button onClick={downloadPdf}
+        {!rough && <button onClick={downloadPdf)
           className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
           <Download className="h-4 w-4" />
           {bn ? "PDF ডাউনলোড" : "Download PDF"}
-        </button>
+        </button>}
       </section>
     </div>
   );
