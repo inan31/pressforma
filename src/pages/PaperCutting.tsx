@@ -12,19 +12,10 @@ import {
 import { loadRates } from "@/lib/brain/rates";
 import CutResultCard from "@/components/cutting/CutResultCard";
 import NumField from "@/components/ui/NumField";
+import PresetSelect from "@/components/press/PresetSelect";
+import { usePresetLists } from "@/lib/settings/presets";
 
 type Mode = "auto" | "halving" | "grid" | "custom";
-
-const QUICK_SHEETS: Array<{ label: string; w: number; h: number }> = [
-  { label: "23 × 36 (DD)", w: 23, h: 36 },
-  { label: "25 × 37", w: 25, h: 37 },
-  { label: "25 × 35.5", w: 25, h: 35.5 },
-  { label: "22 × 28 (Art)", w: 22, h: 28 },
-  { label: "20 × 30 (DC)", w: 20, h: 30 },
-  { label: "18 × 23 (Demai)", w: 18, h: 23 },
-  { label: "31.5 × 41.5 (Duplex)", w: 31.5, h: 41.5 },
-  { label: "44 × 28 (Swedish)", w: 44, h: 28 },
-];
 
 const inputCls =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition";
@@ -33,31 +24,34 @@ export default function PaperCutting() {
   const { lang } = useI18n();
   const bn = lang === "bn";
 
-  const [w, setW] = useState(23);
-  const [h, setH] = useState(36);
+  const [w, setW] = useState("23");
+  const [h, setH] = useState("36");
   const [mode, setMode] = useState<Mode>("auto");
   const [targetN, setTargetN] = useState(4);
   const [customCols, setCustomCols] = useState(2);
   const [customRows, setCustomRows] = useState(2);
 
   const tiers = useMemo(() => loadRates().customTiers, []);
+  const { papers } = usePresetLists();
 
   const plans: CutPlan[] = useMemo(() => {
-    if (w <= 0 || h <= 0) return [];
+    const sheetW = Number(w.replace(/[০-৯]/g, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit))));
+    const sheetH = Number(h.replace(/[০-৯]/g, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit))));
+    if (!w.trim() || !h.trim() || !Number.isFinite(sheetW) || !Number.isFinite(sheetH) || sheetW <= 0 || sheetH <= 0) return [];
     switch (mode) {
       case "auto":
-        return enumerateAuto(w, h);
+        return enumerateAuto(sheetW, sheetH);
       case "halving":
-        return enumerateHalvings(w, h, 4);
+        return enumerateHalvings(sheetW, sheetH, 4);
       case "grid":
-        return enumerateGrids(w, h, Math.max(1, targetN));
+        return enumerateGrids(sheetW, sheetH, Math.max(1, targetN));
       case "custom":
-        return [customGrid(w, h, Math.max(1, customCols), Math.max(1, customRows))];
+        return [customGrid(sheetW, sheetH, Math.max(1, customCols), Math.max(1, customRows))];
     }
   }, [w, h, mode, targetN, customCols, customRows]);
 
   const reset = () => {
-    setW(23); setH(36); setMode("auto"); setTargetN(4);
+    setW("23"); setH("36"); setMode("auto"); setTargetN(4);
     setCustomCols(2); setCustomRows(2);
   };
 
@@ -93,42 +87,14 @@ export default function PaperCutting() {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
             {bn ? "শিটের সাইজ (ইঞ্চি)" : "Sheet size (inches)"}
           </div>
-          <div className="grid grid-cols-2 gap-3 max-w-sm">
-            <label className="block">
-              <span className="text-[11px] text-muted-foreground">W</span>
-              <NumField  inputMode="decimal"
-                step="0.25"
-                value={w}
-                onChange={(v) => setW(v || 0)}
-                className={inputCls}
-              />
-            </label>
-            <label className="block">
-              <span className="text-[11px] text-muted-foreground">H</span>
-              <NumField  inputMode="decimal"
-                step="0.25"
-                value={h}
-                onChange={(v) => setH(v || 0)}
-                className={inputCls}
-              />
-            </label>
-          </div>
-          <div className="flex flex-wrap gap-1.5 mt-2.5">
-            {QUICK_SHEETS.map((s) => (
-              <button
-                key={s.label}
-                onClick={() => { setW(s.w); setH(s.h); }}
-                className={cn(
-                  "rounded-md border px-2.5 py-1 text-[11px] font-medium transition",
-                  w === s.w && h === s.h
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-surface hover:bg-muted text-muted-foreground",
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <PresetSelect
+            label={bn ? "প্রচলিত মাপ" : "Common sizes"}
+            options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
+            w={w} h={h}
+            onPick={(p) => { setW(String(p.w)); setH(String(p.h)); }}
+            onW={setW} onH={setH}
+            wide
+          />
         </div>
 
         {/* Mode */}
