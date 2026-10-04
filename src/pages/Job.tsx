@@ -442,6 +442,44 @@ function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => voi
         </div>
       </section>
 
+      {savedList && (
+        <section className="mb-8 rounded-2xl border-[3px] border-foreground/35 bg-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-bold text-foreground">{bn ? "সেভ করা হিসাব — বাছাই করলে নতুন ট্যাবে খুলবে" : "Saved quotes — opens in a new tab"}</h2>
+            <button className="text-sm text-muted-foreground" onClick={() => setSavedList(null)}>{bn ? "বন্ধ" : "Close"}</button>
+          </div>
+          {savedList.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{bn ? "এখনো কিছু সেভ হয়নি" : "Nothing saved yet"}</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {savedList.map((sv) => (
+                <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <div className="min-w-0">
+                    <b>{sv.jobName || (bn ? "নামহীন" : "Untitled")}</b>
+                    {sv.customer && <span className="text-muted-foreground"> — {sv.customer}</span>}
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(sv.updatedAt).toLocaleString("en-GB")} ·{" "}
+                      <span className={sv.status === "final" ? "font-semibold text-primary" : ""}>
+                        {sv.status === "final" ? (bn ? "ফাইনাল" : "Final") : (bn ? "ড্রাফট" : "Draft")}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <b>{taka(sv.grandTotal)}</b>
+                    <Button size="sm" variant="outline" onClick={() => { setSavedList(null); onLoadSaved(sv); window.scrollTo({ top: 0 }); }}>
+                      {bn ? "খুলুন" : "Open"}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <Link to="/quotes" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+            <FileText className="h-3.5 w-3.5" />{bn ? "সব কোটেশনের পাতায় যান" : "Go to all quotations"}
+          </Link>
+        </section>
+      )}
+
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
       <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "কাজের ধরন বাছুন" : "Kind of work"}</h2>
       <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
