@@ -690,7 +690,7 @@ export default function Magazine() {
         </div>
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           {st.segs.map((s, k) => {
-            const on = s.id === cur.id;
+            const on = s.id === cur.id && !rough.activeId;
             const name = label(s);
             return (
               <div key={s.id} className="relative min-w-0">

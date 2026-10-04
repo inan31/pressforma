@@ -155,14 +155,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <p className="text-sm text-muted-foreground">যে অংশ খুলতে চান তাতে চাপুন</p>
         </div>
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+          <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
             <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
             <span className="w-full break-words text-base font-bold">ছাপার অংশ</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
             {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
             <div key={p.id} className="relative min-w-0">
-              <Button variant="outline" onClick={() => { rough.close(); setActivePart(p.id); }} aria-current={activePart === p.id ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${activePart === p.id ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+              <Button variant="outline" onClick={() => { rough.close(); setActivePart(p.id); }} aria-current={activePart === p.id && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${activePart === p.id ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                 <span className={`text-xs font-semibold ${activePart === p.id ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ {index + 2}</span>
                 <span className="w-full break-words text-base font-bold">{partLabel(p)}</span><span className="text-sm font-semibold">{taka(extraResults[index]?.cost?.grandTotal ?? 0)}</span>
                 {activePart === p.id && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
