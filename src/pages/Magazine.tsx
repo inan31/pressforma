@@ -218,7 +218,8 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
   const hint = useMemo(() => machineHint(s), [s, ms]);
   const extras = s.extras ?? [];
   const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
-  const imprintRatio = fin.rows.reduce((a, r) => a + r.impr, 0) > 0 ? fin.impr / fin.rows.reduce((a, r) => a + r.impr, 0) : 0;
+  const actualImpressions = fin.rows.reduce((a, r) => a + r.impr, 0);
+  const imprintRatio = actualImpressions > 0 ? fin.impr / actualImpressions : 0;
   const machineCosts = plan ? plan.lines.reduce((groups, line) => {
     const id = line.machineId ?? "manual";
     let group = groups.find((g) => g.id === id);
@@ -234,7 +235,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
     const blocks = printBlocks(row.perForma * imprintRatio);
     group.plates += row.plates;
     group.impressions += row.impr * imprintRatio;
-    group.billed += row.plates * blocks;
+    group.billed += s.imprOv?.trim() && row.perForma * imprintRatio <= 0 ? 0 : row.plates * blocks;
     group.plateCost += row.plateCost;
     group.printCost += s.imprOv?.trim() && row.perForma * imprintRatio <= 0 ? 0 : printCharge(row.plates, blocks, row.printRate);
   });
