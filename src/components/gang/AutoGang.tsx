@@ -54,7 +54,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
   // own-cost edits must not reset the chosen layout
-  const layoutKey = JSON.stringify({ ...s, items: s.items.map(({ extras, ...rest }) => rest) });
+  const layoutKey = JSON.stringify({ ...s, parts: undefined, items: s.items.map(({ extras, ...rest }) => rest) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setPick(0); setManual(null); }, [layoutKey, fixed, machines]);
 
@@ -167,7 +167,15 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           {activeExtra && <Button variant="outline" onClick={() => { const copy = duplicateSegment(activeExtra, `${partLabel(activeExtra)} (কপি)`); setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), copy] })); setActivePart(copy.id); }}><Copy className="h-4 w-4" /> খোলা অংশটা কপি করুন</Button>}
         </div>
       </section>
-      {activeExtra && <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />}
+      {activeExtra && <>
+        <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />
+        <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+          <Button variant="outline" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
+          <Button variant="outline" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
+          <Button variant="outline" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+          <Button onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+        </div>
+      </>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-y-2 border-primary/30 py-3 font-bold"><span>সব অংশ মিলিয়ে মোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
       {activePart === "print" && <>
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
