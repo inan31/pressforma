@@ -1,22 +1,26 @@
-// Diary / notebook part editor — lives inside "এই অর্ডারের হিসাবগুলো" like any other part.
-// The software compares every enabled machine and keeps the cheapest picked; tap another to change.
+// Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
+// The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
 import { useMemo } from "react";
-import { BookMarked, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
+import PresetSelect from "@/components/press/PresetSelect";
+import PaperMachineBox from "@/components/press/PaperMachineBox";
+import { StepBox } from "@/components/press/StepUI";
 import { useMachines } from "@/lib/magazine/machines";
-import { loadPapers } from "@/lib/settings/presets";
+import { usePresetLists } from "@/lib/settings/presets";
 import type { SegmentState } from "@/lib/press/segment";
-import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, type DiaryState, type PartResult } from "@/lib/diary/compute";
+import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
-const money = (v: number) => `৳${Math.round(v).toLocaleString("en-US")}`;
+const money = (v: number) => `৳${(Math.round(v * 100) / 100).toLocaleString("en-US")}`;
+const int = (v: number) => Math.round(v).toLocaleString("en-US");
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
-const methodL = (m: string, bn: boolean) =>
-  m === "loose" ? (bn ? "খোলা পাতা, work-and-turn" : "loose leaves, work & turn")
-  : m === "forma" ? (bn ? "ফর্মা" : "forma") : bn ? "লিফলেটের মতো আলাদা পাতা" : "leaflet style";
+const methodL = (m: DLine["method"]) =>
+  m === "loose" ? "পাতা কেটে আলাদা — এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা"
+  : m === "forma" ? "ফর্মা করে (সামনে ছেপে কাগজ ঘুরিয়ে পিছনে)" : "প্রতিটা পাতা আলাদা প্লেটে";
 
-export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
+export default function DiaryPart({ s, upd, onCopies }: Props) {
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
     const nd = { ...d, ...patch };
@@ -24,223 +28,185 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     if (patch.copies !== undefined) onCopies?.(patch.copies);
   };
   const machines = useMachines();
-  const papers = useMemo(loadPapers, []);
+  const { sizes } = usePresetLists();
   const f = diaryFacts(d);
   const ready = diaryReady(d);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const cards = useMemo(() => compareDiary(d, machines), [JSON.stringify(d), machines]);
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
   const chosen = pickedCard(d, cards);
-  const missingRates = machines.filter((m) => m.enabled && (!parseFloat(m.plateRate) || !parseFloat(m.printRate)));
+  const noRate = machines.filter((m) => m.enabled && (!parseFloat(m.plateRate) || !parseFloat(m.printRate))).map((m) => m.name);
 
-  const inp = "w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary";
-  const lbl = "mb-1 block text-sm font-semibold";
-  const field = (k: keyof DiaryState, label: string, ph = "") => (
-    <label className="block">
-      <span className={lbl}>{label}</span>
-      <input className={inp} inputMode="decimal" value={d[k] as string} placeholder={ph} onChange={(e) => set({ [k]: clean(e.target.value) } as Partial<DiaryState>)} />
+  const inp = "h-10 w-24 rounded-md border-2 border-border bg-background px-2.5 text-base outline-none focus:border-primary";
+  const field = (k: keyof DiaryState, label: string, ph = "", w = "w-24") => (
+    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+      {label}
+      <input className={`${inp} ${w} text-foreground`} inputMode="decimal" value={d[k] as string} placeholder={ph}
+        onChange={(e) => set({ [k]: clean(e.target.value) } as Partial<DiaryState>)} />
     </label>
   );
-  const chip = (on: boolean) => `rounded-lg border-2 px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary/10 font-bold" : "border-border bg-background"}`;
-  const step = (no: number, t: string) => (
-    <h3 className="mb-3 flex items-center gap-2 text-base font-bold">
-      <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground">{no}</span>{t}
-    </h3>
-  );
-  const partLine = (p: PartResult, name: string) => p && (
-    <li>
-      <b>{name}</b> — {p.machine.name}, {methodL(p.method, bn)}: {p.lines.map((l) => l.label).join(" + ")} ·{" "}
-      {bn ? `প্লেট ${p.lines.reduce((a, l) => a + l.plates, 0)}, ${p.lines.reduce((a, l) => a + l.fullSheets, 0)} শিট` : `${p.lines.reduce((a, l) => a + l.plates, 0)} plates, ${p.lines.reduce((a, l) => a + l.fullSheets, 0)} sheets`} — {money(p.total)}
-    </li>
+  const chip = (on: boolean) => `rounded-xl border-2 px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary/10 font-bold" : "border-border bg-background hover:bg-muted/50"}`;
+
+  const lineBox = (l: DLine) => {
+    const rate = parseFloat(l.machine.printRate) || 0;
+    const blocks = rate > 0 && l.plates > 0 ? Math.round(l.printCost / (l.plates * rate)) : 0;
+    const price = parseFloat(d.sheetPrice) || 0;
+    return (
+      <div key={`${l.part}-${l.label}`} className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
+        <p className="font-semibold">{l.forma ? `${l.forma.size} পৃষ্ঠার ফর্মা × ${l.forma.count}` : l.method === "leaflet" ? `${l.label.split(" × ")[0]} পাতা, প্রতিটা ${int(f.copies)} কপি` : `${l.label.split(" × ")[0]} পাতা × ${int(f.copies)} কপি = ${int(f.innerLeaves * f.copies)} পাতা`} <span className="text-xs font-normal text-muted-foreground">· {l.machine.name} মেশিন</span></p>
+        <p>• কাগজ: {int(l.fullSheets)} ফুল শিট × {money(price)} = <b>{money(l.paper)}</b> <span className="text-xs text-muted-foreground">(মেশিনে {int(l.pressSheets)} শিট)</span></p>
+        <p>• প্লেট: {l.plates}টা × {money(parseFloat(l.machine.plateRate) || 0)} = <b>{money(l.plateCost)}</b></p>
+        <p>• ছাপা: {l.plates} প্লেট × {blocks} হাজার × {money(rate)} = <b>{money(l.printCost)}</b></p>
+        <p className="text-right font-bold">{money(l.total)}</p>
+      </div>
+    );
+  };
+  const partBlock = (p: PartResult, title: string) => p && (
+    <div className="space-y-2">
+      <p className="font-bold">{title} <span className="text-xs font-normal text-muted-foreground">— {methodL(p.method)}</span></p>
+      {p.lines.map(lineBox)}
+    </div>
   );
 
   return (
-    <section className="mb-6 overflow-hidden rounded-2xl border-[3px] border-primary/50 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
-      <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><BookMarked className="h-5 w-5 text-primary" />{bn ? "ডাইরির হিসাব" : "Diary calculation"}</h2>
-        <p className="text-sm text-muted-foreground">{bn ? "তথ্য দিন — সফটওয়্যার নিজে সব মেশিনে তুলনা করে সবচেয়ে সস্তাটা বেছে রাখবে।" : "Enter details — the cheapest machine is picked for you."}</p>
-      </div>
-
-      <div className="space-y-6 p-4">
-        {/* 1 */}
-        <div>
-          {step(1, bn ? "ডাইরির তথ্য" : "Diary details")}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {field("pageW", bn ? "পাতার চওড়া (ইঞ্চি)" : "Page width (in)", "5.5")}
-            {field("pageH", bn ? "পাতার লম্বা (ইঞ্চি)" : "Page height (in)", "8.5")}
-            <label className="block">
-              <span className={lbl}>
-                {bn ? "মোট" : "Total"}{" "}
-                <span className="inline-flex overflow-hidden rounded border-2 border-border align-middle text-xs">
+    <div className="mb-6 space-y-4">
+      <StepBox n={1} title="ডাইরির তথ্য" hint="পাতার মাপ, মোট পৃষ্ঠা, কপি আর বাঁধাই দিন">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <PresetSelect label="পাতার মাপ — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
+              w={d.pageW} h={d.pageH} onPick={(o) => set({ pageW: String(o.w), pageH: String(o.h) })}
+              onW={(v) => set({ pageW: clean(v) })} onH={(v) => set({ pageH: clean(v) })} />
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <span>মোট{" "}
+                <span className="inline-flex overflow-hidden rounded border-2 border-border align-middle">
                   {(["pages", "leaves"] as const).map((u) => (
-                    <button key={u} type="button" onClick={() => set({ unit: u })} className={`px-2 py-0.5 ${d.unit === u ? "bg-primary text-primary-foreground" : "bg-background"}`}>
-                      {u === "pages" ? (bn ? "পৃষ্ঠা" : "pages") : bn ? "পাতা" : "leaves"}
+                    <button key={u} type="button" onClick={() => set({ unit: u })} className={`px-2 ${d.unit === u ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
+                      {u === "pages" ? "পৃষ্ঠা" : "পাতা"}
                     </button>
                   ))}
                 </span>
               </span>
-              <input className={inp} inputMode="decimal" value={d.total} placeholder={d.unit === "pages" ? "64" : "25"} onChange={(e) => set({ total: clean(e.target.value) })} />
-              <span className="mt-1 block text-xs text-muted-foreground">{d.unit === "pages" ? (bn ? "আলাদা পৃষ্ঠাসহ পুরো ডাইরি" : "Whole diary incl. unique") : bn ? "শুধু একই ছাপার পাতা (1 পাতা = 2 পৃষ্ঠা)" : "Same-print leaves only"}</span>
+              <input className={`${inp} text-foreground`} inputMode="decimal" value={d.total} placeholder={d.unit === "pages" ? "64" : "25"} onChange={(e) => set({ total: clean(e.target.value) })} />
             </label>
-            {field("copies", bn ? "কপি (কত ডাইরি)" : "Copies", "250")}
+            {field("copies", "কপি (কত ডাইরি)", "250")}
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {field("innerFront", bn ? "ভেতরের পাতা — সামনে রং" : "Inner front colours", "1")}
-            {field("innerBack", bn ? "ভেতরের পাতা — পেছনে রং" : "Inner back colours", "1")}
-            <label className="block">
-              <span className={lbl}>{bn ? "প্রচলিত কাগজ" : "Paper preset"}</span>
-              <select className={inp} value="" onChange={(e) => {
-                const p = papers.find((x) => x.id === e.target.value); if (!p) return;
-                const price = parseFloat(p.price) || 0;
-                set({ sheetW: String(p.w), sheetH: String(p.h), ...(price ? { sheetPrice: String(p.unit === "ream" ? Math.round((price / 500) * 100) / 100 : price) } : {}) });
-              }}>
-                <option value="">{bn ? "বাছুন…" : "Pick…"}</option>
-                {papers.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.w}×{p.h})</option>)}
-              </select>
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {field("sheetW", bn ? "কাগজ চওড়া" : "Sheet W", "23")}
-              {field("sheetH", bn ? "লম্বা" : "Sheet H", "36")}
-              {field("sheetPrice", bn ? "শিট ৳" : "৳/sheet", "")}
+          <p className="text-xs text-muted-foreground">{d.unit === "pages" ? "পৃষ্ঠা = পুরো ডাইরির সব পৃষ্ঠা (আলাদা পৃষ্ঠাসহ)। 1 পাতা = 2 পৃষ্ঠা।" : "পাতা = শুধু একই ছাপার পাতা (1 পাতা = সামনে + পিছনে 2 পৃষ্ঠা)। আলাদা পৃষ্ঠা নিচে আলাদা দিন।"}</p>
+
+          <div>
+            <p className="mb-1 text-sm font-semibold">বাঁধাই কেমন?</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button type="button" className={chip(d.binding === "loose")} onClick={() => set({ binding: "loose" })}>
+                <span className="block">স্পাইরাল / ওয়্যারো / প্যাড-গাম</span>
+                <span className="block text-xs font-normal text-muted-foreground">প্রতিটা পাতা আলাদা কেটে সাজানো হয়</span>
+              </button>
+              <button type="button" className={chip(d.binding === "forma")} onClick={() => set({ binding: "forma" })}>
+                <span className="block">সেলাই / গ্লু (ফর্মা ভাঁজ)</span>
+                <span className="block text-xs font-normal text-muted-foreground">পাতা ফর্মায় ভাঁজ হয়; একই ছাপার ফর্মায় প্লেট একবারই লাগে</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        {/* 2 */}
-        <div>
-          {step(2, bn ? "বাঁধাই কেমন?" : "Binding")}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" className={chip(d.binding === "loose")} onClick={() => set({ binding: "loose" })}>
-              <span className="block">{bn ? "খোলা পাতা — স্পাইরাল / ওয়্যারো / প্যাড-গাম" : "Loose leaves — spiral / wiro / pad"}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{bn ? "প্রতিটা পাতা আলাদা কেটে সাজানো হয়" : "Each leaf cut and stacked"}</span>
-            </button>
-            <button type="button" className={chip(d.binding === "forma")} onClick={() => set({ binding: "forma" })}>
-              <span className="block">{bn ? "ফর্মা ভাঁজ — সেলাই / পারফেক্ট / গ্লু" : "Folded formas — sewn / perfect"}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{bn ? "পাতা ফর্মায় ভাঁজ করে সাজানো হয়; একই ছাপার ফর্মায় প্লেট একবারই লাগে" : "Identical formas reuse one plate set"}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 3 */}
-        <div>
-          {step(3, bn ? "শুরুর আলাদা পৃষ্ঠা" : "Different first pages")}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="block">
-              <span className={lbl}>{bn ? "কয় পৃষ্ঠা আলাদা? (যেকোনো সংখ্যা)" : "How many pages? (any)"}</span>
-              <input className={inp} inputMode="numeric" value={d.unique} placeholder="0" onChange={(e) => set({ unique: clean(e.target.value) })} />
-              <span className="mt-1 flex flex-wrap gap-1">
-                {[0, 2, 3, 4, 8, 16].map((p) => (
-                  <button key={p} type="button" onClick={() => set({ unique: String(p) })}
-                    className={`rounded border-2 px-2 py-0.5 text-xs font-semibold ${Number(d.unique) === p ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
-                    {p === 0 ? (bn ? "নেই" : "None") : p}
-                  </button>
-                ))}
-              </span>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              শুরুতে কয় পৃষ্ঠা আলাদা ছাপা?
+              <input className={`${inp} text-foreground`} inputMode="numeric" value={d.unique} placeholder="0" onChange={(e) => set({ unique: clean(e.target.value) })} />
             </label>
-            {f.uniquePages > 0 && (
-              <>
-                {field("uniFront", bn ? "আলাদা পৃষ্ঠা — সামনে রং" : "Unique front colours", "4")}
-                {field("uniBack", bn ? "আলাদা পৃষ্ঠা — পেছনে রং" : "Unique back colours", "4")}
-                {d.binding === "loose" && (
-                  <label className="block">
-                    <span className={lbl}>{bn ? "কীভাবে ছাপা হবে" : "How to print"}</span>
-                    <select className={inp} value={d.uniMethod} onChange={(e) => set({ uniMethod: e.target.value as DiaryState["uniMethod"] })}>
-                      <option value="">{bn ? "যেটা সস্তা (অটো)" : "Cheapest (auto)"}</option>
-                      <option value="forma">{bn ? "ফর্মায় বসিয়ে" : "In forma"}</option>
-                      <option value="leaflet">{bn ? "লিফলেটের মতো প্রতিটা পাতা আলাদা" : "Each leaf separately"}</option>
-                    </select>
-                  </label>
-                )}
-              </>
-            )}
+            <div className="flex flex-wrap gap-1 pb-1">
+              {[0, 2, 3, 4, 5, 8].map((p) => (
+                <button key={p} type="button" onClick={() => set({ unique: String(p) })}
+                  className={`rounded border-2 px-2 py-1 text-xs font-semibold ${Number(d.unique || 0) === p ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
+                  {p === 0 ? "নেই" : p}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {(f.totalPages > 0 || f.uniquePages > 0) && (
-            <div className="mt-3 rounded-lg border-2 border-primary/30 bg-primary/5 p-3 text-sm leading-relaxed">
-              {bn ? (
-                <>
-                  <b>একই ছাপা:</b> {f.innerPages} পৃষ্ঠা = {f.innerLeaves} পাতা
-                  {f.copies > 0 && d.binding === "loose" && f.innerLeaves > 0 && <> → মোট {f.innerLeaves * f.copies} পাতা ছাপা (দুই পাস)</>}
-                  {f.uniquePages > 0 && <> · <b>আলাদা:</b> {f.uniquePages} পৃষ্ঠা = {f.uniqueLeaves} পাতা</>}
-                  {d.binding === "forma" && <> · <b>বইয়ে মোট:</b> {f.totalPages} পৃষ্ঠা</>}
-                  {f.blankPages > 0 && <span className="block text-xs text-destructive">{f.blankPages} পৃষ্ঠা খালি থাকবে (পাতার পিঠ বা ফর্মা পূরণ করতে)।</span>}
-                </>
-              ) : (
-                <>Same print: {f.innerPages} pages = {f.innerLeaves} leaves · Unique: {f.uniquePages} pages{f.blankPages > 0 && ` · ${f.blankPages} blank`}</>
-              )}
-            </div>
+          <div className="flex flex-wrap gap-3">
+            {field("innerFront", "ভেতরের পাতা — সামনে রং", "1", "w-20")}
+            {field("innerBack", "ভেতরের পাতা — পিছনে রং", "1", "w-20")}
+            {f.uniquePages > 0 && <>
+              {field("uniFront", "আলাদা পৃষ্ঠা — সামনে রং", "4", "w-20")}
+              {field("uniBack", "আলাদা পৃষ্ঠা — পিছনে রং", "4", "w-20")}
+            </>}
+          </div>
+
+          {(f.innerPages > 0 || f.uniquePages > 0) && (
+            <p className="rounded-lg border-2 border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              <b>{f.innerPages} পৃষ্ঠা একই ছাপা ({f.innerLeaves} পাতা)</b>
+              {f.uniquePages > 0 && <> + <b>{f.uniquePages} পৃষ্ঠা আলাদা</b></>}
+              {d.binding === "forma" && <> · বইয়ে মোট {f.totalPages} পৃষ্ঠা</>}
+              {f.blankPages > 0 && <span className="text-destructive"> · {f.blankPages} পৃষ্ঠা খালি থাকবে</span>}
+            </p>
           )}
         </div>
+      </StepBox>
 
-        {/* 4 */}
-        {ready && (
-          <div>
-            {step(4, bn ? "মেশিন — সফটওয়্যার সস্তাটা বেছে রেখেছে" : "Machine — cheapest picked")}
-            {missingRates.length > 0 && (
-              <p className="mb-2 rounded-md border-2 border-destructive/40 bg-destructive/10 p-2 text-xs">
-                {bn ? `${missingRates.map((m) => m.name).join(", ")} — প্লেট বা ছাপার রেট নেই। সেটিংসে বসান, না হলে দাম কম দেখাবে।` : `Missing rates: ${missingRates.map((m) => m.name).join(", ")}`}
-              </p>
-            )}
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {cards.map((c) => {
-                const on = chosen?.key === c.key;
-                return (
-                  <button key={c.key} type="button" disabled={!c.ok} onClick={() => set({ picked: c.key })}
-                    className={`rounded-xl border-[3px] p-3 text-left transition ${!c.ok ? "border-border bg-muted/40 opacity-60" : on ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/60"}`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold">{c.mixed ? (bn ? "মিশ্র: " : "Mixed: ") : ""}{c.label}</span>
-                      {on && <Check className="h-5 w-5 text-primary" />}
-                    </div>
-                    {c === best && <span className="mt-1 inline-block rounded bg-accent px-2 py-0.5 text-xs font-bold text-accent-foreground">{bn ? "সবচেয়ে সস্তা" : "Cheapest"}</span>}
-                    {c.ok ? (
-                      <>
-                        <div className="mt-2 text-2xl font-extrabold tabular-nums">{money(c.total)}</div>
-                        <div className="text-xs text-muted-foreground">{bn ? "প্রতি ডাইরি" : "per diary"} {money(c.total / Math.max(1, f.copies))}</div>
-                        {best && c !== best && <div className="text-xs font-semibold text-destructive">{money(c.total - best.total)} {bn ? "বেশি" : "more"}</div>}
-                      </>
-                    ) : (
-                      <p className="mt-2 text-xs">{bn ? "এই মাপ এই মেশিনে বা কাগজে বসে না" : "Doesn't fit"}</p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {!okCards.length && <p className="mt-2 text-sm text-destructive">{bn ? "কোনো মেশিনে বসছে না — কাগজ বা পাতার মাপ দেখুন।" : "Nothing fits — check sizes."}</p>}
+      <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
+        <PaperMachineBox sheetW={d.sheetW} sheetH={d.sheetH} sheetPrice={d.sheetPrice} noRate={noRate}
+          onSheet={(p) => set(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, clean(String(v))])) as Partial<DiaryState>)} />
+        {!ready && <p className="mt-2 text-sm text-muted-foreground">পাতার মাপ, মোট পৃষ্ঠা, কপি আর কাগজের মাপ দিলেই নিচে মেশিনের তুলনা আসবে।</p>}
+      </StepBox>
+
+      {ready && (
+        <StepBox n={3} title="কোন মেশিনে ছাপবেন (সস্তা থেকে দামি)" hint="সস্তাটা নিজে বাছা আছে — অন্যটায় চাপলে নিচের হিসাব সেই মেশিনে বদলাবে">
+          {noRate.length > 0 && <p className="mb-3 rounded-lg border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">এই মেশিনগুলোর প্লেট/ছাপার রেট দিন: <b>{noRate.join(", ")}</b> — ধাপ 2-এর "মেশিন আর রেট"-এ। রেট ছাড়া তুলনা ঠিক হবে না।</p>}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {cards.map((c) => {
+              const on = chosen?.key === c.key;
+              return (
+                <button key={c.key} type="button" disabled={!c.ok} onClick={() => set({ picked: c.key })}
+                  className={`rounded-xl border-2 p-3 text-left text-xs space-y-0.5 ${!c.ok ? "border-dashed border-border opacity-60" : on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
+                  <div className="flex items-center justify-between gap-1">
+                    <b className="text-sm">{c.mixed ? "মিশ্র: " : ""}{c.label}</b>
+                    <span className="flex gap-1">
+                      {c === best && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-accent-foreground">সবচেয়ে সস্তা</span>}
+                      {on && <Check className="h-4 w-4 text-primary" />}
+                    </span>
+                  </div>
+                  {c.ok ? <>
+                    {c.mixed && <div>ভেতরের পাতা {c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা {c.unique?.machine.name}-তে</div>}
+                    <div>প্লেট {[c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.plates, 0) ?? 0), 0)} · ফুল শিট {int([c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.fullSheets, 0) ?? 0), 0))}</div>
+                    <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· প্রতি ডাইরি {money(c.total / Math.max(1, f.copies))}</span></div>
+                    {best && c !== best && <div className="text-[11px] text-destructive">{money(c.total - best.total)} বেশি</div>}
+                  </> : <div className="text-muted-foreground">এই মাপের পাতা এই মেশিনে হয় না</div>}
+                </button>
+              );
+            })}
           </div>
-        )}
+          {!okCards.length && <p className="mt-2 text-sm text-destructive">কোনো মেশিনে বসছে না — কাগজ বা পাতার মাপ দেখুন।</p>}
+        </StepBox>
+      )}
 
-        {/* 5 */}
-        {chosen && (
-          <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-4">
-            {step(5, bn ? `প্রেসের জন্য নির্দেশ — ${chosen.label}` : `Press guide — ${chosen.label}`)}
-            <ul className="space-y-1.5 text-sm">
-              {partLine(chosen.inner, bn ? "ভেতরের পাতা" : "Inner pages")}
-              {partLine(chosen.unique, bn ? "আলাদা পৃষ্ঠা" : "Unique pages")}
-            </ul>
+      {chosen && (
+        <StepBox n={4} title="খরচের হিসাব" hint={`বাছাই: ${chosen.label}`} tone="price">
+          <div className="space-y-4">
+            {partBlock(chosen.unique, `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
+            {partBlock(chosen.inner, `ভেতরের একই ছাপার ${f.innerPages} পৃষ্ঠা`)}
             {chosen.alt && chosen.unique && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                {bn ? `অন্য উপায়ে আলাদা পৃষ্ঠা (${methodL(chosen.alt.method, bn)}): ${money(chosen.alt.total)} — ` : `Other way (${methodL(chosen.alt.method, bn)}): ${money(chosen.alt.total)} — `}
-                {chosen.alt.total > chosen.unique.total ? (bn ? `${money(chosen.alt.total - chosen.unique.total)} বেশি` : "more") : bn ? `${money(chosen.unique.total - chosen.alt.total)} কম` : "less"}
-              </p>
+              <div className="rounded-lg border-2 border-dashed border-border p-3 text-sm">
+                <p className="font-semibold">আলাদা পৃষ্ঠা অন্যভাবে করলে: {methodL(chosen.alt.method)}</p>
+                <p>{money(chosen.alt.total)} — {chosen.alt.total >= chosen.unique.total ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি, তাই উপরেরটা বাছা হয়েছে</span> : <span>{money(chosen.unique.total - chosen.alt.total)} কম</span>}</p>
+              </div>
             )}
-            <div className="mt-3 flex items-end justify-between border-t-2 border-primary/20 pt-3">
-              <span className="text-sm text-muted-foreground">{bn ? `প্রতি ডাইরি ${money(chosen.total / Math.max(1, f.copies))}` : `Per diary ${money(chosen.total / Math.max(1, f.copies))}`}</span>
-              <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
-            </div>
             {[chosen.unique, chosen.inner].some((p) => p?.lines.some((l) => l.forma)) && (
-              <div className="mt-3 flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3">
                 {[chosen.unique, chosen.inner].flatMap((p) => p?.lines.filter((l) => l.forma) ?? []).map((l, i) => (
                   <div key={i} className="rounded-lg border-2 border-border bg-background p-2">
-                    <p className="mb-1 text-xs font-semibold">{l.part === "inner" ? (bn ? "ভেতরের" : "Inner") : bn ? "আলাদা" : "Unique"} — {bn ? `${l.forma!.size} পৃষ্ঠার ফর্মা ×${l.forma!.count}` : `${l.forma!.size}-page forma ×${l.forma!.count}`}</p>
+                    <p className="mb-1 text-xs font-semibold">{l.part === "inner" ? "ভেতরের" : "আলাদা"} — {l.forma!.size} পৃষ্ঠার ফর্মা × {l.forma!.count}</p>
                     <FormaSheet size={l.forma!.size} block={l.forma!.block} piece={l.forma!.piece} small />
                   </div>
                 ))}
               </div>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">{bn ? "কভার লাগলে উপরে \"ছাপার অংশ\", স্পাইরাল/বাঁধাই লাগলে \"বাড়তি খরচ\" যোগ করুন — সব মোটে যোগ হবে।" : "Add a print part for the cover and extra costs for binding."}</p>
+            <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
+              <span className="text-sm text-muted-foreground">প্রতি ডাইরি {money(chosen.total / Math.max(1, f.copies))}</span>
+              <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ", স্পাইরাল/বাঁধাই লাগলে "বাড়তি খরচ" যোগ করুন — সব মোটে যোগ হবে।</p>
           </div>
-        )}
-      </div>
-    </section>
+        </StepBox>
+      )}
+    </div>
   );
 }
