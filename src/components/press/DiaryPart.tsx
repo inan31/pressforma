@@ -225,7 +225,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
                 <p className="font-semibold">আলাদা পৃষ্ঠা অন্যভাবে: {methodL(chosen.alt.method)}</p>
-                <p>{money(chosen.alt.total)} — {chosen.alt.total >= chosen.unique.total
+                <p>{money(chosen.alt.total)} — {Math.abs(chosen.alt.total - chosen.unique.total) < 0.5 ? <span>একই দাম</span> : chosen.alt.total > chosen.unique.total
                   ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি</span>
                   : <span className="text-primary">{money(chosen.unique.total - chosen.alt.total)} কম</span>}
                   <span className="text-xs text-muted-foreground"> · চাপলে এটাই বাছাই হবে{d.uniMethod ? " (আবার চাপলে সস্তায় ফিরবে)" : ""}</span></p>
