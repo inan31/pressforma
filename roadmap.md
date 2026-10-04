@@ -50,5 +50,6 @@
 - [x] Job page three-way classification (?mode=single|many|auto|blank): একক জব / এক শিটে অনেক কাজ / অটো গ্যাং inside /job, saved layouts moved from /gang
 - [x] /gang redirects to /job?mode=auto; "গ্যাং (অটো)" menu entry removed
 - [x] Job + manual gang all-in-one: manual section removed from Gang page, old manual saves open as Job gang part, menu "গ্যাং (অটো)", quotation button sends per-job lines
-- [x] Job page simplified layout: order tabs on top (mode name under each), step 1 job info (customer/name/copies in one box), step 2 work-type cards, step 3 calculate; mode switch with named order asks first and opens the new type as a separate order
+- [x] Job page simplified layout: order tabs on top, step 1 job info (customer/name/copies in one box), step 2 work-type cards, step 3 calculate
+- [x] Job order tabs are per-mode: each work type (single/many/auto/magazine/blank) shows only its own orders; switching a type opens that type's last-used order via openMode — types never mix
 - [x] Job: optional lamination/foil/extra-cost boxes folded under "আরও অপশন" in the print part; "আগের সেভ খুলুন" opens a picker that loads the saved quote as a new order tab; verified in browser on desktop and mobile (no sideways scroll)

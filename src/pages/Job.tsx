@@ -49,8 +49,7 @@ export default function Job() {
   };
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
-  const mine = store.orders;
-  const modeNames: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", blank: "ব্ল্যাংক" };
+  const mine = store.orders.filter((o) => orderMode(o) === curMode);
   const tabs = (
     <div className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -65,7 +64,6 @@ export default function Job() {
             <div key={o.id} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
               <button type="button" onClick={() => !on && go((s) => switchTo(s, o.id))} className="min-w-32 max-w-56 px-3 py-2.5 pr-8 text-left">
                 <span className="block truncate text-sm font-bold">{title}</span>
-                <span className={`block truncate text-[11px] ${on ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{modeNames[orderMode(o)] ?? ""}</span>
               </button>
               <button type="button" aria-label={bn ? "অর্ডার মুছুন" : "Remove order"}
                 onClick={() => {
@@ -97,10 +95,12 @@ export default function Job() {
     localStorage.setItem("job-mode-v1", "single");
     return captureActive(n);
   });
-  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); })} onLoadSaved={openSavedAsOrder} onMeta={() => setStore((s) => captureActive(s))} />;
+  // Switching kind opens that kind's own last-used order (or a fresh one) — kinds never mix.
+  const newOrderInMode = (m: string) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); });
+  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => openMode(s, m))} onNewInMode={newOrderInMode} onLoadSaved={openSavedAsOrder} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
-function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void; onLoadSaved: (rec: SavedJob) => void }) {
+function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void; onNewInMode: (m: string) => void; onLoadSaved: (rec: SavedJob) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
@@ -112,17 +112,9 @@ function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => voi
   type JobMode = "single" | "many" | "auto" | "blank" | "magazine";
   const modeFromUrl = (m: string | null): JobMode =>
     m === "many" || m === "auto" || m === "blank" || m === "magazine" ? m : "single";
-  const [mode, setMode] = useState<JobMode>(() =>
+  const [mode] = useState<JobMode>(() =>
     modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
   );
-  const setModeTo = (m: JobMode) => {
-    setMode(m);
-    const p = new URLSearchParams(params);
-    p.set("mode", m);
-    setParams(p, { replace: true });
-    localStorage.setItem("job-mode-v1", m);
-    onMeta();
-  };
   const meta0 = useMemo(readMeta, []);
   const [savedId, setSavedId] = useState<string | null>(loadId ?? meta0.savedId ?? null);
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
@@ -490,11 +482,7 @@ function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => voi
           { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
           { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
         ]).map((t) => (
-          <button key={t.k} onClick={() => {
-            if (t.k === mode) return;
-            if (!customer.trim() && !jobName.trim()) { setModeTo(t.k); return; }
-            if (window.confirm(bn ? "এই অর্ডারে আগে থেকে কাজ আছে। নতুন ধরনটা আলাদা নতুন অর্ডারে খুলবে — আগের হিসাব হারাবে না। ঠিক আছে?" : "Open this kind of work as a new order?")) onOpenMode(t.k);
-          }}
+          <button key={t.k} onClick={() => { if (t.k !== mode) onOpenMode(t.k); }}
             className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               mode === t.k ? "border-primary bg-primary/5" : "border-foreground/30 bg-card hover:border-primary"
             }`}>
@@ -551,7 +539,7 @@ function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => voi
                             setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
                           } else {
                             sessionStorage.setItem("job-import-gang", JSON.stringify(sv.data));
-                            onOpenMode("many");
+                            onNewInMode("many");
                           }
                           window.scrollTo({ top: 0 });
                         }}>{bn ? "খুলুন" : "Open"}</Button>
