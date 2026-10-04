@@ -6,10 +6,12 @@ import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { StepBox } from "@/components/press/StepUI";
+import SheetPlan from "@/components/press/SheetPlan";
+import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists } from "@/lib/settings/presets";
-import type { SegmentState } from "@/lib/press/segment";
-import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { num, type SegmentState } from "@/lib/press/segment";
+import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -68,6 +70,43 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       {p.lines.map(lineBox)}
     </div>
   );
+
+  const picture = (l: DLine, small = false) => {
+    if (l.forma) {
+      const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
+      return <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} />;
+    }
+    if (!l.seg || !l.pick) return null;
+    const g = l.seg, p = l.pick;
+    return (
+      <SheetPlan sheetW={num(g.sheetW)} sheetH={num(g.sheetH)} cutsX={p.cutsX} cutsY={p.cutsY} pieceW={p.pieceW} pieceH={p.pieceH}
+        cols={p.cols} rows={p.rows} prodW={num(g.prodW)} prodH={num(g.prodH)} rotated={p.rotated}
+        gripper={num(g.gripper)} margin={num(g.margin)} gap={num(g.gap)} machineW={num(g.machineW)} machineH={num(g.machineH)}
+        upsPerPiece={p.upsPerPiece} wastePct={p.wastePct} bn mode="wt" />
+    );
+  };
+  const layoutLine = (l: DLine) => {
+    const per = l.perSheet ?? l.pick?.upsPerSheet ?? 0;
+    return (
+      <div key={`${l.part}-${l.label}`} className="space-y-2 rounded-xl border-2 border-border p-3">
+        <p className="font-bold">
+          {l.part === "unique" ? `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা` : `ভেতরের একই ছাপার পাতা`}
+          {l.forma && <> — {l.forma.size} পৃষ্ঠার ফর্মা{l.forma.count > 1 ? <span className="text-primary"> × {l.forma.count} বার{l.part === "inner" ? ", একই প্লেট" : ""}</span> : ""}</>}
+        </p>
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(d, l, true)}</p>
+        <div className="max-w-3xl mx-auto overflow-hidden">{picture(l)}</div>
+        <p className="text-xs text-muted-foreground">
+          {l.forma
+            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। বাকি ফর্মাগুলো একই ছাপা, একই প্লেটে চলবে। ` : "") + "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"
+            : l.method === "leaflet"
+              ? `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
+              : `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
+        </p>
+      </div>
+    );
+  };
+  const allLines = chosen ? [...(chosen.unique?.lines ?? []), ...(chosen.inner?.lines ?? [])] : [];
+  const sumL = (g: (l: DLine) => number) => allLines.reduce((a, l) => a + g(l), 0);
 
   return (
     <div className="mb-6 space-y-4">
@@ -179,26 +218,42 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       )}
 
       {chosen && (
-        <StepBox n={4} title="খরচের হিসাব" hint={`বাছাই: ${chosen.label}`} tone="price">
+        <StepBox n={4} title="লে-আউট — কাগজ কীভাবে বসবে" hint={`বাছাই: ${chosen.label}`}>
+          <div className="space-y-4">
+            {allLines.map(layoutLine)}
+            {chosen.alt && chosen.unique && (
+              <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
+                className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
+                <p className="font-semibold">আলাদা পৃষ্ঠা অন্যভাবে: {methodL(chosen.alt.method)}</p>
+                <p>{money(chosen.alt.total)} — {Math.abs(chosen.alt.total - chosen.unique.total) < 0.5 ? <span>একই দাম</span> : chosen.alt.total > chosen.unique.total
+                  ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি</span>
+                  : <span className="text-primary">{money(chosen.unique.total - chosen.alt.total)} কম</span>}
+                  <span className="text-xs text-muted-foreground"> · চাপলে এটাই বাছাই হবে{d.uniMethod ? " (আবার চাপলে সস্তায় ফিরবে)" : ""}</span></p>
+                <div className="mt-2 max-w-sm">{chosen.alt.lines[0] && picture(chosen.alt.lines[0], true)}</div>
+              </button>
+            )}
+            <ProductionSummary
+              title="পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"
+              instruction={allLines.map((l) => diaryCutText(d, l, true)).join(" · ")}
+              stats={[
+                { label: "মেশিনে ছাপার শিট", value: int(sumL((l) => l.pressSheets)) },
+                { label: "মেশিনে মোট চলবে", value: int(sumL((l) => l.pressSheets * 2)), sub: "সামনে + পিছনে" },
+                { label: "প্রয়োজনীয় ফুল শিট", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
+                { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
+                { label: "কাগজ / প্লেট / ছাপা", value: `${money(sumL((l) => l.paper))} / ${money(sumL((l) => l.plateCost))} / ${money(sumL((l) => l.printCost))}` },
+                { label: "মোট", value: money(chosen.total) },
+              ]}
+              summary={`${int(sumL((l) => l.plates))} প্লেট · ${int(sumL((l) => l.fullSheets))} ফুল শিট · ${money(chosen.total)}`}
+            />
+          </div>
+        </StepBox>
+      )}
+
+      {chosen && (
+        <StepBox n={5} title="খরচের হিসাব" hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
             {partBlock(chosen.unique, `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
             {partBlock(chosen.inner, `ভেতরের একই ছাপার ${f.innerPages} পৃষ্ঠা`)}
-            {chosen.alt && chosen.unique && (
-              <div className="rounded-lg border-2 border-dashed border-border p-3 text-sm">
-                <p className="font-semibold">আলাদা পৃষ্ঠা অন্যভাবে করলে: {methodL(chosen.alt.method)}</p>
-                <p>{money(chosen.alt.total)} — {chosen.alt.total >= chosen.unique.total ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি, তাই উপরেরটা বাছা হয়েছে</span> : <span>{money(chosen.unique.total - chosen.alt.total)} কম</span>}</p>
-              </div>
-            )}
-            {[chosen.unique, chosen.inner].some((p) => p?.lines.some((l) => l.forma)) && (
-              <div className="flex flex-wrap gap-3">
-                {[chosen.unique, chosen.inner].flatMap((p) => p?.lines.filter((l) => l.forma) ?? []).map((l, i) => (
-                  <div key={i} className="rounded-lg border-2 border-border bg-background p-2">
-                    <p className="mb-1 text-xs font-semibold">{l.part === "inner" ? "ভেতরের" : "আলাদা"} — {l.forma!.size} পৃষ্ঠার ফর্মা × {l.forma!.count}</p>
-                    <FormaSheet size={l.forma!.size} block={l.forma!.block} piece={l.forma!.piece} small />
-                  </div>
-                ))}
-              </div>
-            )}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
               <span className="text-sm text-muted-foreground">প্রতি ডাইরি {money(chosen.total / Math.max(1, f.copies))}</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>

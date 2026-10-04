@@ -36,6 +36,8 @@ export type DLine = {
   plates: number; pressSheets: number; fullSheets: number;
   plateCost: number; printCost: number; paper: number; total: number;
   perSheet?: number; forma?: FormaLine;
+  /** layout data for pictures (screen + PDF) */
+  seg?: SegmentState; pick?: import("@/lib/press/engine").SplitOption; startPage?: number; realPages?: number;
 };
 export type PartResult = { lines: DLine[]; total: number; method: DLine["method"]; machine: Machine } | null;
 export type Card = { key: string; label: string; inner: PartResult; unique: PartResult; alt?: PartResult; total: number; ok: boolean; mixed?: boolean };
@@ -96,10 +98,12 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 /** Loose leaves, all same print: leaves × copies, work & turn (Job engine). */
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
-  const r = computeSegment(wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack)));
+  const seg = wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack));
+  const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost;
   return sumPart([{
+    seg, pick: r.picked,
     part: "inner", method: "loose", machine: m, label: `${f.innerLeaves} × ${f.copies}`,
     plates: r.effPlateCount, pressSheets: r.cutPieces, fullSheets: r.totalSheets,
     plateCost: c.plate, printCost: c.printing, paper: c.paper, total: r2(c.plate + c.printing + c.paper),
@@ -114,7 +118,9 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   const lines: DLine[] = [];
   const split = formaSplit(mi, f.innerPages);
   if (!split) return null;
+  let start = (f.uniquePages > 0 ? f.formaUniquePages : 0) + 1;
   for (const { p, l } of split) {
+    const startPage = start; start += p.size * p.count;
     const perPlate = l.pressSheets; // same plates run for every identical forma
     const plates = l.platesPer;
     const plateCost = plates * mi.plateRate;
@@ -122,7 +128,7 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     lines.push({
       part: "inner", method: "forma", machine: m, label: `${p.size}×${p.count}`,
       plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
-      plateCost, printCost, paper: l.paper, total: r2(plateCost + printCost + l.paper), forma: l,
+      plateCost, printCost, paper: l.paper, total: r2(plateCost + printCost + l.paper), forma: l, startPage,
     });
   }
   return sumPart(lines, "forma", m);
@@ -135,8 +141,11 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   const lines: DLine[] = [];
   const split = formaSplit(mi, f.uniquePages);
   if (!split) return null;
+  let start = 1;
   for (const { p, l } of split) {
+    const startPage = start; start += p.size * p.count;
     lines.push({
+      startPage, realPages: f.uniquePages,
       part: "unique", method: "forma", machine: m, label: `${p.size}×${p.count}`,
       plates: l.plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
       plateCost: l.plateCost, printCost: l.printCost, paper: l.paper, total: l.total, forma: l,
@@ -148,10 +157,12 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 /** Leaflet style: each unique leaf printed on its own (front + back on one plate, work & turn). */
 function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.uniqueLeaves <= 0) return null;
-  const r = computeSegment(wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack)));
+  const seg = wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack));
+  const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost, k = f.uniqueLeaves;
   return sumPart([{
+    seg, pick: r.picked,
     part: "unique", method: "leaflet", machine: m, label: `${k} × ${f.copies}`,
     plates: r.effPlateCount * k, pressSheets: r.cutPieces * k, fullSheets: r.totalSheets * k,
     plateCost: c.plate * k, printCost: c.printing * k, paper: c.paper * k, total: r2((c.plate + c.printing + c.paper) * k),
@@ -164,7 +175,7 @@ function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult;
   if (d.binding === "forma") return { best: fo, alt: null };
   const le = uniqueLeaflet(d, f, m);
   const opts = [fo, le].filter(Boolean) as NonNullable<PartResult>[];
-  const forced = undefined as NonNullable<PartResult> | undefined; // cheapest is always picked; other way shown as a card
+  const forced = d.uniMethod ? opts.find((o) => o.method === d.uniMethod) : undefined; // set by tapping the "other way" card
   const sorted = opts.sort((a, b) => a.total - b.total);
   const best = forced ?? sorted[0] ?? null;
   return { best, alt: sorted.find((o) => o !== best) ?? null };
@@ -234,4 +245,22 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
     grandTotal: grand, perPiece: copies > 0 ? Math.round((grand / copies) * 1000) / 1000 : 0, steps,
   };
   return { ...empty, cost, cutPieces: cost.cutPieces, totalSheets: cost.totalSheets, effPlateCount: lines.reduce((a, l) => a + l.plates, 0) };
+}
+
+/** Plain cutting/press instruction for one line (screen uses bn, PDF uses ascii English). */
+export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
+  const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
+  if (l.forma) {
+    const fl = l.forma, pc = fl.piece;
+    const cut = pc.parts > 1 ? (bn ? `${pc.parts} ভাগ (${pc.pieceW}${x}${pc.pieceH})` : `${pc.parts} parts (${pc.pieceW}${x}${pc.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+    return bn
+      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${fl.size} পৃষ্ঠার ফর্মা × ${fl.count}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${fl.size}-page forma x ${fl.count}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+  }
+  const p = l.pick; if (!p) return "";
+  const per = l.perSheet ?? p.upsPerSheet;
+  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+  return bn
+    ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${per} পাতা${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+    : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} leaves per sheet${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
 }
