@@ -112,7 +112,7 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
   type JobMode = "single" | "many" | "auto" | "blank" | "magazine";
   const modeFromUrl = (m: string | null): JobMode =>
     m === "many" || m === "auto" || m === "blank" || m === "magazine" ? m : "single";
-  const [mode, setMode] = useState<JobMode>(() =>
+  const [mode] = useState<JobMode>(() =>
     modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
   );
   const meta0 = useMemo(readMeta, []);
