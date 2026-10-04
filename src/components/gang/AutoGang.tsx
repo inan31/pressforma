@@ -19,6 +19,7 @@ import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
 import SimpleSegment from "@/components/press/SimpleSegment";
+import JobSegment from "@/components/press/JobSegment";
 import { computeSegment, duplicateSegment, newSegment, type SegmentKind } from "@/lib/press/segment";
 import { taka } from "@/lib/press/engine";
 import { saveGang } from "@/lib/gang/saves";
@@ -86,7 +87,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const extraResults = parts.map(computeSegment);
   const extraTotal = extraResults.reduce((sum, result) => sum + (result.cost?.grandTotal ?? 0), 0);
   const ownTotal = s.items.reduce((sum, it) => sum + extrasTotal(it.extras, orderNeed(it)), 0);
-  const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ");
+  const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "print" ? "ছাপার অংশ" : p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ");
   const addPart = (kind: SegmentKind) => {
     const part = newSegment("", undefined, kind);
     setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), part] }));
@@ -179,7 +180,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               ["material", "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব", "শিটে কত পিস কাটবে ও কাগজ/মালের দাম"],
               ["cost", "বাড়তি খরচ", "বাঁধাই, ডেলিভারি ইত্যাদি খরচ"],
             ] as ["print" | "material" | "cost", string, string][]).map(([kind, label, description]) => (
-              <Button key={kind} variant="outline" onClick={() => kind === "print" ? setActivePart("print") : addPart(kind)} className="h-auto min-h-20 w-full justify-start gap-3 whitespace-normal rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left hover:border-primary hover:bg-primary/5">
+              <Button key={kind} variant="outline" onClick={() => addPart(kind)} className="h-auto min-h-20 w-full justify-start gap-3 whitespace-normal rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left hover:border-primary hover:bg-primary/5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Plus className="h-6 w-6" /></span>
                 <span className="min-w-0"><span className="block font-bold text-foreground">{label}</span><span className="block text-xs text-muted-foreground">{description}</span></span>
               </Button>
@@ -187,9 +188,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           </div>
         </div>
       </section>
-      {activeExtra && <>
-        <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />
-      </>}
+      {activeExtra && (activeExtra.kind === "print"
+        ? <JobSegment key={activeExtra.id} s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />
+        : <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />)}
       {activePart === "print" && <>
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
       {/* 1. Paper & machines */}

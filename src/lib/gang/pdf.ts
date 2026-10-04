@@ -84,7 +84,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     return sum + (e.per === "piece" ? amount * orderNeed(it) : amount);
   }, 0);
   const ownTotal = s.items.reduce((sum, it) => sum + ownCost(it), 0);
-  const extraParts = (s.parts ?? []).filter((p) => p.kind === "material" || p.kind === "cost");
+  const extraParts = (s.parts ?? []).filter((p) => p.kind === "print" || p.kind === "material" || p.kind === "cost");
   const extraCosts = extraParts.map(computeSegment);
   const extraTotal = extraCosts.reduce((sum, r) => sum + (r.cost?.grandTotal ?? 0), 0);
 
@@ -194,7 +194,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     const cost = extraCosts[index]?.cost;
     if (!cost) continue;
     if (y + 48 > pageH - 50) { doc.addPage(); header(); y = 80; }
-    T(part.name || (part.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ"), m, y, { size: 10, bold: true, color: INK });
+    T(part.name || (part.kind === "print" ? "ছাপার অংশ" : part.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ"), m, y, { size: 10, bold: true, color: INK });
     T(money(cost.grandTotal), m + cw, y, { size: 10, bold: true, color: INK, align: "right" });
     y += 16;
     for (const step of cost.steps.filter((st) => st.key !== "total")) {
