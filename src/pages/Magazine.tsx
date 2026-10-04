@@ -122,7 +122,7 @@ function machineHint(s: Inner): string {
   return `এই বইয়ে ${int(w[0].c)} কপিতে ${w[0].n} সস্তা, ${parts.join(", ")} সস্তা।`;
 }
 
-export type FormaRow = { key: string; no: number; size: number; machine?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number; printRate: number; blocks: number };
+export type FormaRow = { key: string; no: number; size: number; machine?: string; machineId?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number; printRate: number; blocks: number };
 
 /** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
 function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
@@ -140,7 +140,7 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
       const back = o ? num(o.b) : colors(s.back);
       const plates = front + back;
       rows.push({
-        key, no, size: l.size, machine: l.machineName, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
+        key, no, size: l.size, machine: l.machineName, machineId: l.machineId, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
         plateCost: plates * l.plateRate, printCost: printCharge(plates, printBlocks(perForma), l.printRate),
         printRate: l.printRate, blocks: printBlocks(perForma),
       });
@@ -218,6 +218,31 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
   const hint = useMemo(() => machineHint(s), [s, ms]);
   const extras = s.extras ?? [];
   const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
+  const actualImpressions = fin.rows.reduce((a, r) => a + r.impr, 0);
+  const imprintRatio = actualImpressions > 0 ? fin.impr / actualImpressions : 0;
+  const machineCosts = plan ? plan.lines.reduce((groups, line) => {
+    const id = line.machineId ?? "manual";
+    let group = groups.find((g) => g.id === id);
+    if (!group) {
+      group = { id, name: line.machineName || calc.m?.name || "এই মেশিন", plates: 0, impressions: 0, billed: 0, plateCost: 0, printCost: 0, plateRate: line.plateRate, printRate: line.printRate };
+      groups.push(group);
+    }
+    return groups;
+  }, [] as { id: string; name: string; plates: number; impressions: number; billed: number; plateCost: number; printCost: number; plateRate: number; printRate: number }[]) : [];
+  fin.rows.forEach((row) => {
+    const group = machineCosts.find((g) => g.id === (row.machineId ?? "manual"));
+    if (!group) return;
+    const blocks = printBlocks(row.perForma * imprintRatio);
+    group.plates += row.plates;
+    group.impressions += row.impr * imprintRatio;
+    group.billed += s.imprOv?.trim() && row.perForma * imprintRatio <= 0 ? 0 : row.plates * blocks;
+    group.plateCost += row.plateCost;
+    group.printCost += s.imprOv?.trim() && row.perForma * imprintRatio <= 0 ? 0 : printCharge(row.plates, blocks, row.printRate);
+  });
+  const setMachineRate = (id: string, field: "plateRate" | "printRate", v: string) => {
+    if (id === "manual") upd({ [field]: v });
+    else setM(id, { [field]: v });
+  };
   const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   const main = plan?.lines[0];
   const formaStyle = s.formaStyle ?? "back-to-back";
@@ -481,14 +506,19 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             <div className="divide-y divide-border">
               <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })}
                 calc={`${int(plan.fullSheets)} শিট`} total={plan.paper} />
-              <PriceRow plates label="প্লেট" unit={`প্রতি প্লেট${calc.m && !calc.mixed ? ` (${calc.m.name})` : ""}`}
-                value={calc.m && !calc.mixed ? calc.m.plateRate : s.plateRate}
-                onChange={(v) => (calc.m && !calc.mixed ? setM(calc.m.id, { plateRate: v }) : upd({ plateRate: v }))}
-                calc={`${int(fin.plates)} প্লেট`} total={fin.plateCost} />
-              <PriceRow label="ছাপা" unit={`প্রতি রং প্রতি 1000${calc.m && !calc.mixed ? ` (${calc.m.name})` : ""}`}
-                value={calc.m && !calc.mixed ? calc.m.printRate : s.printRate}
-                onChange={(v) => (calc.m && !calc.mixed ? setM(calc.m.id, { printRate: v }) : upd({ printRate: v }))}
-                calc="প্লেট × হাজার × রেট (1000-এর কম হলেও পুরো 1000)" total={fin.printCost} />
+              <div className="space-y-1 py-2">
+                <div className="font-bold">প্লেট · মোট {int(fin.plates)}টি <span className="float-right tabular-nums">{taka(fin.plateCost)}</span></div>
+                {machineCosts.map((g) => <PriceRow key={`plate-${g.id}`} plates label={`${g.name} · ${int(g.plates)} প্লেট`} unit="প্রতি প্লেটের দাম"
+                  value={g.id === "manual" ? s.plateRate : ms.find((m) => m.id === g.id)?.plateRate || s.plateRate}
+                  onChange={(v) => setMachineRate(g.id, "plateRate", v)} calc={`${int(g.plates)} প্লেট × রেট`} total={g.plateCost} />)}
+              </div>
+              <div className="space-y-1 py-2">
+                <div className="font-bold">ছাপা · মোট {int(fin.impr)} ছাপ <span className="float-right tabular-nums">{taka(fin.printCost)}</span></div>
+                {machineCosts.map((g) => <PriceRow key={`print-${g.id}`} label={`${g.name} · ${int(g.impressions)} ছাপ`} unit="প্রতি প্লেট প্রতি 1000 ছাপার রেট"
+                  value={g.id === "manual" ? s.printRate : ms.find((m) => m.id === g.id)?.printRate || s.printRate}
+                  onChange={(v) => setMachineRate(g.id, "printRate", v)}
+                  calc={`${int(g.billed)} বিলযোগ্য প্লেট-হাজার × রেট (প্রতি প্লেটে অন্তত 1000)`} total={g.printCost} />)}
+              </div>
               {extras.map((e) => (
                 <div key={e.id} className="flex flex-wrap items-center gap-2 py-2">
                   <Input value={e.name} placeholder="খরচের নাম" onChange={(ev) => setEx(e.id, { name: ev.target.value })} className="h-9 w-48 text-sm" />
@@ -500,7 +530,6 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             </div>
             <button onClick={() => upd({ extras: [...extras, { id: newId(), name: "", amount: "" }] })}
               className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> খরচ যোগ (কাটিং, ভাঁজ, বাইন্ডিং...)</button>
-            {calc.mixed && <p className="text-xs text-muted-foreground">মিশ্র মেশিনে প্লেট/ছাপার রেট বদলাতে ধাপ 2-এর "মেশিন আর রেট" খুলুন।</p>}
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
               <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
               <div className="text-right"><div className="text-xs">প্রতি কপি</div><div className="text-lg font-bold tabular-nums">{taka(copies > 0 ? fin.total / copies : 0)}</div></div>
