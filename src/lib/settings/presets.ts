@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { A_SERIES } from "@/lib/cutting/aseries";
 
 export type SizePreset = { id: string; name: string; w: number; h: number };
-export type PaperPreset = { id: string; name: string; w: number; h: number; price: string; unit: "sheet" | "ream" };
+export type PaperPreset = { id: string; name: string; w: number; h: number; price: string; unit?: "sheet" | "ream"; /** pieces in the pack the price is for */ qty?: number };
+export type NotePreset = { id: string; name: string; value: string; note: string };
 export type PlatePreset = { id: string; name: string; price: string };
 
 const SIZE_KEY = "pf.presets.sizes.v1";
 const PAPER_KEY = "pf.presets.papers.v1";
 const PLATE_KEY = "pf.presets.plates.v1";
+const NOTE_KEY = "pf.presets.notes.v1";
 export const PRESETS_EVENT = "pf:settings-changed";
 
 export const DEFAULT_SIZES: SizePreset[] = [
@@ -17,8 +19,8 @@ export const DEFAULT_SIZES: SizePreset[] = [
   { id: "card", name: "ভিজিটিং কার্ড", w: 3.5, h: 2 },
 ];
 export const DEFAULT_PAPERS: PaperPreset[] = [
-  { id: "p1", name: "ফুল শিট 23×36", w: 23, h: 36, price: "", unit: "sheet" },
-  { id: "p2", name: "ফুল শিট 20×30", w: 20, h: 30, price: "", unit: "sheet" },
+  { id: "p1", name: "ফুল শিট 23×36", w: 23, h: 36, price: "", qty: 500 },
+  { id: "p2", name: "ফুল শিট 20×30", w: 20, h: 30, price: "", qty: 500 },
 ];
 
 export const DEFAULT_PLATES: PlatePreset[] = [
@@ -34,22 +36,26 @@ function read<T>(k: string, d: T[]): T[] {
 const emit = () => window.dispatchEvent(new CustomEvent(PRESETS_EVENT));
 export const loadSizes = () => read(SIZE_KEY, DEFAULT_SIZES);
 export const loadPapers = () => read(PAPER_KEY, DEFAULT_PAPERS);
+export const loadNotes = () => read<NotePreset>(NOTE_KEY, []);
+export const saveNotes = (l: NotePreset[]) => { localStorage.setItem(NOTE_KEY, JSON.stringify(l)); emit(); };
 export const loadPlates = () => read(PLATE_KEY, DEFAULT_PLATES);
 export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY, JSON.stringify(l)); emit(); };
 export const saveSizes = (l: SizePreset[]) => { localStorage.setItem(SIZE_KEY, JSON.stringify(l)); emit(); };
 export const savePapers = (l: PaperPreset[]) => { localStorage.setItem(PAPER_KEY, JSON.stringify(l)); emit(); };
-export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); localStorage.removeItem(PLATE_KEY); emit(); };
+export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); localStorage.removeItem(PLATE_KEY); localStorage.removeItem(NOTE_KEY); emit(); };
 
-/** Per-sheet paper price (ream = 500 sheets). */
+/** Pack size: explicit qty, else legacy unit (ream = 500, sheet = 1). */
+export const paperQty = (p: PaperPreset) => (p.qty && p.qty > 0 ? p.qty : p.unit === "ream" ? 500 : 1);
+/** Per-sheet price = pack price ÷ pack size. */
 export const paperSheetPrice = (p: PaperPreset) => {
   const n = parseFloat(p.price); if (!Number.isFinite(n)) return "";
-  return String(+(p.unit === "ream" ? n / 500 : n).toFixed(2));
+  return String(+(n / paperQty(p)).toFixed(2));
 };
 
 export function usePresetLists() {
-  const [v, setV] = useState(() => ({ sizes: loadSizes(), papers: loadPapers(), plates: loadPlates() }));
+  const [v, setV] = useState(() => ({ sizes: loadSizes(), papers: loadPapers(), plates: loadPlates(), notes: loadNotes() }));
   useEffect(() => {
-    const f = () => setV({ sizes: loadSizes(), papers: loadPapers(), plates: loadPlates() });
+    const f = () => setV({ sizes: loadSizes(), papers: loadPapers(), plates: loadPlates(), notes: loadNotes() });
     window.addEventListener(PRESETS_EVENT, f); window.addEventListener("storage", f);
     return () => { window.removeEventListener(PRESETS_EVENT, f); window.removeEventListener("storage", f); };
   }, []);
