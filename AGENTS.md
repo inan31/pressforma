@@ -19,3 +19,5 @@
 - "আগের সেভ খুলুন" on Job opens an inline saved-quote picker; opening one calls openSavedAsOrder which snapshots the saved segments/meta into a fresh order tab (mode single) — saved cloud records are never mutated by opening them.
 
 - Rough blank calculations use order-scoped separate local drafts via RoughParts in Job, Auto Gang, and Magazine, not priced segments; this keeps them out of quotation totals, saved quote data, and PDFs while leaving the standalone blank pad unchanged.
+
+- Diary mode (/job?mode=diary): DiarySetup builds ordinary print segments — repeated leaves (qty = leaves × copies, work-and-turn) + optional unique first pages (qty = copies × pages/2, back-to-back, FormaSheet picture is guide-only). Both engines untouched.
