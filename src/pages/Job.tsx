@@ -698,6 +698,11 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
             ? "প্রতিটা অংশের কাগজ ও দাম আলাদা সারিতে দেখানো হচ্ছে।"
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
+        {mode === "diary" && <>
+          <label className="mt-3 block text-sm">{bn ? "লাভ %" : "Profit %"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryProfit} onChange={(e) => setDiaryProfit(e.target.value)} /></label>
+          <label className="mt-3 block text-sm">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryExtra} onChange={(e) => setDiaryExtra(e.target.value)} /></label>
+          {(num(diaryProfit) !== 0 || num(diaryExtra) !== 0) && <div className="mt-3 flex justify-between border-t border-border pt-2 font-bold"><span>{bn ? "বিক্রি দাম" : "Selling price"}</span><span>{taka(sellingPrice(totals.grandTotal, diaryProfit, diaryExtra))}</span></div>}
+        </>}
 
         <div className="sticky bottom-2 z-10 mt-3 grid gap-2 rounded-xl border-2 border-border bg-card/95 p-2 backdrop-blur sm:grid-cols-2">
           <button onClick={() => handleSave("draft")}
@@ -731,6 +736,7 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
           <FileText className="h-3.5 w-3.5" />
           {bn ? "সেভ করা কোটেশনগুলো দেখুন" : "See saved quotations"}
         </Link>
+        <button type="button" onClick={onBack} className="mt-5 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
 
       </section>
