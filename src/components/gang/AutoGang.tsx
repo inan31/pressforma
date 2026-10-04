@@ -1,3 +1,4 @@
+import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
 import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
@@ -201,41 +202,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
       {/* 1. Paper & machines */}
       <StepBox n={1} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
-         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
-           <label className="flex flex-col gap-1 font-medium">কাগজ চওড়া (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetW} onChange={(e) => setS({ ...s, sheetW: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">কাগজ লম্বা (ইঞ্চি)<Input className="h-11 w-full" value={s.sheetH} onChange={(e) => setS({ ...s, sheetH: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">দাম / শিট<Input className="h-11 w-full" value={s.paperPrice} onChange={(e) => setS({ ...s, paperPrice: e.target.value })} /></label>
-
-        </div>
-         <div className="flex flex-wrap gap-4 border-t border-border pt-4 text-sm">
-           <label className="flex flex-col gap-1 font-medium">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-11 w-48 max-w-full" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
-           <label className="flex flex-col gap-1 font-medium">গ্রিপার<Input className="h-11 w-28" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
-         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {machines.map((m) => (
-              <div key={m.id} className={`rounded-md border-2 p-4 text-sm space-y-4 ${m.enabled && !hasRates(m) ? "border-destructive/65" : "border-foreground/25"}`}>
-              <div className="flex items-center gap-2 font-semibold">
-                <input type="checkbox" aria-label="মেশিন চালু" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />
-                <Input className="h-9 min-w-0 flex-1" placeholder="মেশিনের নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} />
-                {!m.builtin && <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" aria-label="মেশিন মুছুন" onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) saveMachines(machines.filter((x) => x.id !== m.id)); }}><Trash2 className="h-4 w-4" /></Button>}
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="flex flex-1 flex-col gap-1 font-medium">চওড়া<Input key={`w${m.id}${m.w}`} className="h-10" inputMode="decimal" placeholder="চওড়া" defaultValue={m.w ? String(m.w) : ""} onBlur={(e) => setM(m.id, { w: parseFloat(e.target.value) || 0 })} /></label>
-                <span className="pt-5">×</span>
-                <label className="flex flex-1 flex-col gap-1 font-medium">লম্বা<Input key={`h${m.id}${m.h}`} className="h-10" inputMode="decimal" placeholder="লম্বা" defaultValue={m.h ? String(m.h) : ""} onBlur={(e) => setM(m.id, { h: parseFloat(e.target.value) || 0 })} /></label>
-              </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                 <label className="flex flex-col gap-1 font-medium">প্লেটের দাম (৳)<PlatePick className="h-11 w-full" value={m.plateRate} onChange={(v) => setM(m.id, { plateRate: v })} /><Input className="h-11" placeholder="রেট দিন" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} /></label>
-                 <label className="flex flex-col gap-1 font-medium">ছাপা / 1000 (৳)<Input className="h-11" placeholder="রেট দিন" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} /></label>
-              </div>
-              {m.enabled && !hasRates(m) && <p className="text-xs text-destructive">রেট দিন, তাহলে অটো তুলনায় আসবে</p>}
-            </div>
-          ))}
-          <button type="button" onClick={() => saveMachines([...machines, { id: newId(), name: "", w: 0, h: 0, plateRate: "", printRate: "", enabled: true }])}
-            className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary/50 p-4 text-sm font-semibold text-primary hover:bg-primary/5">
-            <Plus className="h-6 w-6" /> নিজের মেশিন যোগ
-          </button>
-        </div>
+        <PaperMachineBox sheetW={s.sheetW} sheetH={s.sheetH} sheetPrice={s.paperPrice}
+          onSheet={(p) => setS({ ...s, ...(p.sheetW !== undefined ? { sheetW: p.sheetW } : {}), ...(p.sheetH !== undefined ? { sheetH: p.sheetH } : {}), ...(p.sheetPrice !== undefined ? { paperPrice: p.sheetPrice } : {}) })}
+          noRate={machines.filter((m) => m.enabled && !hasRates(m)).map((m) => m.id)}>
+          <div className="flex flex-wrap gap-4 pb-2 text-xs">
+            <label className="flex flex-col gap-1">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-8 w-40" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
+            <label className="flex flex-col gap-1">গ্রিপার<Input className="h-8 w-20" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
+          </div>
+        </PaperMachineBox>
       </StepBox>
 
       {/* 2. Jobs */}
