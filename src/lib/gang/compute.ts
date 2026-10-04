@@ -416,7 +416,7 @@ export function computeGang(s: GangState): GangResult {
   const own = r2(rows.reduce((a, r) => a + ownOf(r).sum, 0));
   const total = r2(shared + own);
   const markup = Math.max(0, num(s.markup));
-  const withM = (n: number) => r2(n * (1 + markup / 100));
+  const withM = (n: number) => r2(r2(n * (1 + markup / 100)) * (1 + Math.max(0, num(s.extraPct)) / 100));
   let alt: GangResult["alt"] = null;
   if (twoSided && colorsGiven) {
     const om: PrintMode = mode === "wt" ? "b2b" : "wt";

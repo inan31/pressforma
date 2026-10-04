@@ -25,6 +25,7 @@ import { PRESETS_EVENT } from "@/lib/settings/presets";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
+import { sellingPrice } from "@/lib/press/selling";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
@@ -526,7 +527,7 @@ const Stat = ({ t, v, sub }: { t: string; v: string; sub?: string }) => (
 );
 
 export default function Magazine({ jobName, onJobNameChange, embedded = false }: { jobName?: string; onJobNameChange?: (v: string) => void; embedded?: boolean } = {}) {
-  const [st, setSt] = useState<{ name: string; copies: string; segs: Seg[] }>(() => {
+  const [st, setSt] = useState<{ name: string; copies: string; segs: Seg[]; profitPct?: string; extraPct?: string }>(() => {
     try {
       const p = JSON.parse(localStorage.getItem(KEY) || "null");
       if (p?.segs?.length) return p;
@@ -539,7 +540,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
   const [saves, setSaves] = useState<MagSave[] | null>(null);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
   const copies = num(st.copies);
-  const bookName = embedded ? (jobName || st.name) : st.name;
+  const bookName = embedded ? (jobName ?? "") : st.name;
   const setCopies = (v: string) => setSt((p) => ({
     ...p, copies: v.replace(/[^\d.০-৯]/g, ""),
     segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: v } } : s),
@@ -709,6 +710,9 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
         ))}
         <div className="flex justify-between border-t-2 border-border pt-2 text-lg font-extrabold"><span>মোট</span><span className="tabular-nums text-primary">{taka(grand)}</span></div>
         {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
+        <PriceRow label="লাভ" unit="% (খরচের উপর)" value={st.profitPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, profitPct: v }))} />
+        <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={st.extraPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, extraPct: v }))} />
+        {(num(st.profitPct ?? "") !== 0 || num(st.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice(grand, st.profitPct, st.extraPct))}</span></div>}
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" /> ড্রাফট সেভ
