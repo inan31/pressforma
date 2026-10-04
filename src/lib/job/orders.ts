@@ -2,7 +2,7 @@
 // Each order owns a snapshot of the working-draft keys; switching tabs swaps the
 // snapshot into those keys and remounts the calculators, so engines stay untouched.
 
-export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1"] as const;
+export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1", "job-diary-setup-v1"] as const;
 const STORE = "job-orders-v1";
 
 export type Order = { id: string; data: Record<string, string | null> };
@@ -53,8 +53,8 @@ export function addOrder(s: OrderStore, copyActive = false): OrderStore {
   if (copyActive) {
     data = { ...base.data };
     try {
-      const m = JSON.parse(data["job-meta-v1"] || "{}");
-      data["job-meta-v1"] = JSON.stringify({ ...m, savedId: null, jobName: m.jobName ? `${m.jobName} (কপি)` : "" });
+      const m = JSON.parse(data["job-meta-v1", "job-diary-setup-v1"] || "{}");
+      data["job-meta-v1", "job-diary-setup-v1"] = JSON.stringify({ ...m, savedId: null, jobName: m.jobName ? `${m.jobName} (কপি)` : "" });
     } catch { /* ignore */ }
   } else {
     data["job-mode-v1"] = base.data["job-mode-v1"] ?? null;
@@ -83,7 +83,7 @@ export function removeOrder(s: OrderStore, id: string): OrderStore {
 
 export function orderLabel(o: Order, i: number): { title: string; sub: string } {
   let jobName = "", customer = "";
-  try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
+  try { const m = JSON.parse(o.data["job-meta-v1", "job-diary-setup-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
   const modes: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", diary: "ডাইরি / নোটবুক", blank: "ব্ল্যাংক" };
   return {
     title: [customer, jobName].filter(Boolean).join(" — ") || `অর্ডার ${i + 1}`,
