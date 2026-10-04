@@ -615,7 +615,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
         upsPerPiece: p?.upsPerPiece ?? 0, upsPerSheet: p?.upsPerSheet ?? 0, cost, kind: (g.kind ?? "print") as SegmentKind,
       };
     }).filter((x) => x.cost);
-    return buildJobPDF({ bn: true, jobName: bookName || "ম্যাগাজিন / বই", copies, segments: segs });
+    return buildJobPDF({ bn: true, jobName: bookName || "ম্যাগাজিন / বই", copies, segments: segs, profitPct: st.profitPct, extraPct: st.extraPct });
   }
 
   async function pdf() {

@@ -355,6 +355,7 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
       bn,
       jobName: name,
       copies: num(copies),
+      ...(mode === "diary" ? { profitPct: diaryProfit, extraPct: diaryExtra } : {}),
       segments: usable.flatMap(({ s, r }): JobPdfSegment[] => {
         if (!r.cost) return [];
         if (s.kind === "gang" && s.gang && r.gang) {
@@ -365,7 +366,7 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
             sheetW: num(g.sheetW), sheetH: num(g.sheetH), sheetPrice: num(g.paperPrice), machineW: 0, machineH: 0,
             pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
             draw: (doc: Parameters<typeof drawGangBody>[0], x: number, y: number, w: number) => drawGangBody(doc, x, y + 10, w, g, gr) + 10,
-            drawH: gangBodyHeight(gr),
+            drawH: gangBodyHeight(gr), profitPct: g.markup, extraPct: g.extraPct,
           }];
         }
         const front = num(s.colorsFront ?? "");
@@ -397,7 +398,7 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
         pieceW: r.picked?.pieceW ?? 0, pieceH: r.picked?.pieceH ?? 0, parts: r.picked?.parts ?? 0,
         cutsX: r.picked?.cutsX ?? 0, cutsY: r.picked?.cutsY ?? 0,
         upsPerPiece: r.effectiveUpsPerPiece, upsPerSheet: r.effectiveUpsPerPiece * (r.picked?.parts ?? 0),
-        cost: r.cost,
+        cost: r.cost, profitPct: s.profitPct, extraPct: s.extraPct,
         mode: s.printMode ?? "single",
         colorsFront: front,
         colorsBack: back,

@@ -5,6 +5,7 @@ import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { cutPlanSentence, type CostResult } from "./engine";
 import { modeLabel, type PrintMode, type SidesResult } from "./sides";
 import type { FoldKind, TriFoldStyle } from "./segment";
+import { sellingPrice } from "./selling";
 
 export type JobPdfSegment = {
   name: string;
@@ -24,6 +25,8 @@ export type JobPdfSegment = {
   upsPerPiece: number;
   upsPerSheet: number;
   cost: CostResult;
+  profitPct?: string;
+  extraPct?: string;
   mode?: PrintMode;
   colorsFront?: number;
   colorsBack?: number;
@@ -45,6 +48,8 @@ export type JobPdfInput = {
   jobName: string;
   copies?: number;
   segments: JobPdfSegment[];
+  profitPct?: string;
+  extraPct?: string;
 };
 
 const BRAND: [number, number, number] = [107, 36, 247];
@@ -339,6 +344,15 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     T(money(grand / i.copies), pageW - margin - 12, y, {
       size: 11, bold: true, color: INK, align: "right",
     });
+  }
+  const sold = i.profitPct !== undefined || i.extraPct !== undefined
+    ? sellingPrice(grand, i.profitPct, i.extraPct)
+    : i.segments.reduce((sum, sg) => sum + sellingPrice(sg.cost.grandTotal, sg.profitPct, sg.extraPct), 0);
+  if (Math.abs(sold - grand) > 0.001) {
+    y += 20;
+    ensure(30);
+    T(bn ? "বিক্রি দাম (লাভ ও বাড়তি % সহ)" : "Selling price (profit and extra %)", margin + 12, y, { size: 9, color: MUTED });
+    T(money(sold), pageW - margin - 12, y, { size: 11, bold: true, color: BRAND, align: "right" });
   }
 
   // Footer
