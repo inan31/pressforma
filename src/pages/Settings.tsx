@@ -3,14 +3,15 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox } from "@/components/press/StepUI";
-import { usePresetLists, saveSizes, savePapers, savePlates, resetPresetLists, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
+import { usePresetLists, saveSizes, savePapers, savePlates, saveNotes, paperQty, paperSheetPrice, resetPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { newId } from "@/lib/gang/compute";
 
 const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
 
 export default function SettingsPage() {
-  const { sizes, papers, plates } = usePresetLists();
+  const { sizes, papers, plates, notes } = usePresetLists();
+  const upN = (id: string, p: Partial<NotePreset>) => saveNotes(notes.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const upPl = (id: string, p: Partial<PlatePreset>) => savePlates(plates.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const [ms, setMs] = useState<Machine[]>(loadMachines);
   const upMs = (l: Machine[]) => { setMs(l); saveMachines(l); };
@@ -22,7 +23,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-3 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ, প্লেট</h1>
+        <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ ও ম্যাটেরিয়াল, প্লেট</h1>
         <Button variant="outline" onClick={() => { if (window.confirm("সব তালিকা শুরুর অবস্থায় ফেরত যাবে?")) { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); } }}>শুরুর তালিকায় ফেরত</Button>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। সব মাপ ইঞ্চিতে।</p>
@@ -59,23 +60,34 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <StepBox n={3} title="কাগজ" hint="নাম, ফুল শিটের মাপ, দাম (প্রতি শিট বা প্রতি রিম = 500 শিট)">
-        <div className="space-y-2">
-          {papers.map((p) => (
-            <div key={p.id} className="flex flex-wrap items-center gap-2">
-              <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-48" placeholder="যেমন 120 গ্রাম আর্ট পেপার" />
-              <Input inputMode="decimal" defaultValue={p.w} onBlur={(e) => upP(p.id, { w: n(e.target.value) })} className="h-10 w-20" />
-              <span>×</span>
-              <Input inputMode="decimal" defaultValue={p.h} onBlur={(e) => upP(p.id, { h: n(e.target.value) })} className="h-10 w-20" />
-              <Input inputMode="decimal" value={p.price} placeholder="দাম ৳" onChange={(e) => upP(p.id, { price: e.target.value })} className="h-10 w-24" />
-              <select value={p.unit} onChange={(e) => upP(p.id, { unit: e.target.value as PaperPreset["unit"] })} className="h-10 rounded-md border-2 border-border bg-background px-2 text-sm">
-                <option value="sheet">প্রতি শিট</option>
-                <option value="ream">প্রতি রিম</option>
-              </select>
-              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => savePapers(papers.filter((y) => y.id !== p.id)))}><Trash2 className="h-4 w-4" /></Button>
+      <StepBox n={3} title="কাগজ ও ম্যাটেরিয়াল" hint="কাগজ, বোর্ড, ফোম — কয়টায় বিক্রি হয় আর সেই কয়টার মোট দাম লিখুন, প্রতি শিটের দাম নিজে বের হবে">
+        <div className="space-y-3">
+          {papers.map((p) => {
+            const q = paperQty(p); const per = paperSheetPrice(p);
+            return (
+            <div key={p.id} className="space-y-2 rounded-lg border-2 border-border p-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-56" placeholder="যেমন অফসেট 80 গ্রাম / সুইডিশ বোর্ড / ফোম" />
+                <Input inputMode="decimal" defaultValue={p.w} onBlur={(e) => upP(p.id, { w: n(e.target.value) })} className="h-10 w-20" aria-label="চওড়া" />
+                <span>×</span>
+                <Input inputMode="decimal" defaultValue={p.h} onBlur={(e) => upP(p.id, { h: n(e.target.value) })} className="h-10 w-20" aria-label="লম্বা" />
+                <span className="text-xs text-muted-foreground">ইঞ্চি</span>
+                <Button size="icon" variant="ghost" className="ml-auto text-destructive" onClick={() => del(() => savePapers(papers.filter((y) => y.id !== p.id)))}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span>বিক্রি হয়</span>
+                <Input inputMode="numeric" value={String(q)} onChange={(e) => upP(p.id, { qty: Math.max(1, Math.round(n(e.target.value))) || 1, unit: undefined })} className="h-10 w-20" aria-label="কয়টায় বিক্রি" />
+                <span>টায়</span>
+                {[["রিম 500", 500], ["প্যাকেট 100", 100], ["1 পিস", 1]].map(([l, v]) => (
+                  <button key={l} type="button" onClick={() => upP(p.id, { qty: v as number, unit: undefined })} className={`rounded-md border-2 px-2 py-1 text-xs ${q === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>
+                ))}
+                <span>— মোট দাম ৳</span>
+                <Input inputMode="decimal" value={p.price} placeholder="যেমন 3200" onChange={(e) => upP(p.id, { price: e.target.value.replace(/[^\d.]/g, "") })} className="h-10 w-28" aria-label="মোট দাম" />
+                <span className="rounded-md bg-muted px-2 py-1 font-semibold">প্রতি শিট/পিস: {per ? `৳${per}` : "—"}</span>
+              </div>
             </div>
-          ))}
-          <Button variant="outline" onClick={() => savePapers([...papers, { id: newId(), name: "", w: 23, h: 36, price: "", unit: "sheet" }])}><Plus className="h-4 w-4" /> কাগজ যোগ</Button>
+          ); })}
+          <Button variant="outline" onClick={() => savePapers([...papers, { id: newId(), name: "", w: 23, h: 36, price: "", qty: 500 }])}><Plus className="h-4 w-4" /> কাগজ / ম্যাটেরিয়াল যোগ</Button>
         </div>
       </StepBox>
 
@@ -90,6 +102,20 @@ export default function SettingsPage() {
             </div>
           ))}
           <Button variant="outline" onClick={() => savePlates([...plates, { id: newId(), name: "নতুন প্লেট", price: "" }])}><Plus className="h-4 w-4" /> প্লেট যোগ</Button>
+        </div>
+      </StepBox>
+
+      <StepBox n={5} title="আমার নোট / নিজের হিসাব" hint="মনে রাখার জন্য যেকোনো রেট বা তথ্য — কোনো হিসাবে যায় না">
+        <div className="space-y-2">
+          {notes.map((x) => (
+            <div key={x.id} className="flex flex-wrap items-center gap-2">
+              <Input value={x.name} onChange={(e) => upN(x.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম (যেমন বাঁধাই)" />
+              <Input value={x.value} onChange={(e) => upN(x.id, { value: e.target.value })} className="h-10 w-28" placeholder="মান / দাম" />
+              <Input value={x.note} onChange={(e) => upN(x.id, { note: e.target.value })} className="h-10 min-w-0 flex-1" placeholder="নোট (যেমন প্রতি কপি)" />
+              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => saveNotes(notes.filter((y) => y.id !== x.id)))}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+          <Button variant="outline" onClick={() => saveNotes([...notes, { id: newId(), name: "", value: "", note: "" }])}><Plus className="h-4 w-4" /> ঘর যোগ</Button>
         </div>
       </StepBox>
     </div>
