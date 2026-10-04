@@ -1,6 +1,6 @@
 import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw } from "lucide-react";
+import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,9 @@ import {
 import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
+import SimpleSegment from "@/components/press/SimpleSegment";
+import { computeSegment, duplicateSegment, newSegment, type SegmentKind } from "@/lib/press/segment";
+import { taka } from "@/lib/press/engine";
 import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, newId, num, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
 
@@ -36,6 +39,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const [manual, setManual] = useState<ManualGroup[] | null>(null);
   const [saveId, setSaveId] = useState<string | undefined>();
   const [preview, setPreview] = useState<ArrayBuffer | null>(null);
+  const [activePart, setActivePart] = useState("print");
 
   // opened from the saved list
   useEffect(() => {
@@ -45,6 +49,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
     setManual(initial.manual ?? null);
     setSaveId(initial.id);
     setPick(0);
+    setActivePart("print");
   }, [initial]);
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
@@ -76,6 +81,17 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   };
   const setM = (id: string, p: Partial<Machine>) => saveMachines(machines.map((m) => (m.id === id ? { ...m, ...p } : m)));
   const rows: ItemRow[] = s.items.map((it) => ({ item: { ...newItem(), id: it.id, name: it.name }, w: 0, h: 0, need: 0, ups: 0, autoUps: true, get: 0, extra: 0, placed: 0 }));
+  const parts = s.parts ?? [];
+  const activeExtra = parts.find((p) => p.id === activePart);
+  const extraResults = parts.map(computeSegment);
+  const extraTotal = extraResults.reduce((sum, result) => sum + (result.cost?.grandTotal ?? 0), 0);
+  const ownTotal = s.items.reduce((sum, it) => sum + extrasTotal(it.extras, orderNeed(it)), 0);
+  const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ");
+  const addPart = (kind: SegmentKind) => {
+    const part = newSegment("", undefined, kind);
+    setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), part] }));
+    setActivePart(part.id);
+  };
   const idx = new Map(s.items.map((it, i) => [it.id, i]));
 
   // ---- hand edits ----
@@ -114,8 +130,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const doSave = async (status: "draft" | "final") => {
     if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
     try {
-      const own = s.items.reduce((a, it) => a + extrasTotal(it.extras, orderNeed(it)), 0);
-      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + own, status });
+      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + ownTotal + extraTotal, status });
       setSaveId(id);
       toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
       onSaved?.();
@@ -131,6 +146,30 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
   return (
     <div className="space-y-10">
+      <section className="overflow-hidden rounded-md border-2 border-foreground/35 bg-card">
+        <div className="border-b border-border bg-primary/10 px-4 py-3 font-bold">এই অর্ডারের অংশগুলো</div>
+        <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Button variant="outline" onClick={() => setActivePart("print")} className={`h-auto min-h-20 flex-col items-start whitespace-normal border-2 text-left ${activePart === "print" ? "border-primary bg-primary/10" : "border-border"}`}>
+            <span className="font-bold">ছাপার অংশ</span><span>{taka((plan?.total ?? 0) + ownTotal)}</span>
+          </Button>
+          {parts.map((p, index) => (
+            <div key={p.id} className="relative min-w-0">
+              <Button variant="outline" onClick={() => setActivePart(p.id)} className={`h-full min-h-20 w-full flex-col items-start whitespace-normal border-2 pr-10 text-left ${activePart === p.id ? "border-primary bg-primary/10" : "border-border"}`}>
+                <span className="w-full break-words font-bold">{partLabel(p)}</span><span>{taka(extraResults[index]?.cost?.grandTotal ?? 0)}</span>
+              </Button>
+              <Button size="icon" variant="ghost" aria-label={`${partLabel(p)} মুছুন`} className="absolute right-1 top-1 h-8 w-8 text-destructive" onClick={() => { setS((prev) => ({ ...prev, parts: (prev.parts ?? []).filter((item) => item.id !== p.id) })); if (activePart === p.id) setActivePart("print"); }}><X className="h-4 w-4" /></Button>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-border p-4">
+          <Button variant="outline" onClick={() => addPart("material")} className="h-auto min-h-10 whitespace-normal"><Plus className="h-4 w-4" /> প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব</Button>
+          <Button variant="outline" onClick={() => addPart("cost")} className="h-auto min-h-10 whitespace-normal"><Plus className="h-4 w-4" /> বাড়তি খরচ</Button>
+          {activeExtra && <Button variant="outline" onClick={() => { const copy = duplicateSegment(activeExtra, `${partLabel(activeExtra)} (কপি)`); setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), copy] })); setActivePart(copy.id); }}><Copy className="h-4 w-4" /> খোলা অংশটা কপি করুন</Button>}
+        </div>
+      </section>
+      {activeExtra && <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y-2 border-primary/30 py-3 font-bold"><span>সব অংশ মিলিয়ে মোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
+      {activePart === "print" && <>
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
       {/* 1. Paper & machines */}
       <StepBox n={1} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">
@@ -419,6 +458,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
         </div>
       </StepBox>
+      </>}
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
