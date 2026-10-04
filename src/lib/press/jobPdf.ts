@@ -30,7 +30,7 @@ export type JobPdfSegment = {
   sides?: SidesResult | null;
   effectivePlateCount?: number;
   effectiveImpressions?: number;
-  kind?: "print" | "material" | "cost" | "gang"; // gang parts draw via `draw`
+  kind?: "print" | "material" | "cost" | "gang" | "diary"; // gang parts draw via `draw`
   foldKind?: FoldKind;
   triFoldStyle?: TriFoldStyle;
   foldInset?: number;
