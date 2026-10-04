@@ -1,12 +1,12 @@
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CutPlan } from "@/lib/cutting/splitter";
-import { pieceFitsTier, type PressTier } from "@/lib/brain/pressTiers";
+import type { Machine } from "@/lib/magazine/machines";
 import CutDiagram from "./CutDiagram";
 
 type Props = {
   plan: CutPlan;
-  tiers: PressTier[];
+  machines: Machine[];
   lang: "bn" | "en";
 };
 
@@ -15,7 +15,7 @@ const fmt = (n: number) =>
 
 const MM_PER_IN = 25.4;
 
-export default function CutResultCard({ plan, tiers, lang }: Props) {
+export default function CutResultCard({ plan, machines, lang }: Props) {
   const bn = lang === "bn";
 
   // Title
@@ -26,15 +26,15 @@ export default function CutResultCard({ plan, tiers, lang }: Props) {
       ? bn ? "গ্রিড ভাগ" : "Grid"
       : bn ? "কাস্টম" : "Custom";
 
-  // Fit check against press tiers
-  const fits = tiers.map((t) => {
-    const r = pieceFitsTier(t, {
-      pieceWMm: plan.pieceW * MM_PER_IN,
-      pieceHMm: plan.pieceH * MM_PER_IN,
-      bleedMm: 3,
-      gripperMm: 10,
-    });
-    return { tier: t, ...r };
+  // Use the same 3 mm bleed and 10 mm gripper allowance as before.
+  const fits = machines.map((machine) => {
+    const width = plan.pieceW * MM_PER_IN + 6;
+    const height = plan.pieceH * MM_PER_IN + 6;
+    const availableW = machine.w * MM_PER_IN;
+    const availableH = machine.h * MM_PER_IN - 10;
+    const normal = width <= availableW && height <= availableH;
+    const rotated = !normal && height <= availableW && width <= availableH;
+    return { machine, fits: normal || rotated, rotated };
   });
 
   const smallestFit = fits.find((f) => f.fits);
@@ -72,9 +72,10 @@ export default function CutResultCard({ plan, tiers, lang }: Props) {
           {bn ? "মেশিনে ফিট" : "Press fit"}
         </div>
         <div className="flex flex-wrap gap-1.5">
+          {fits.length === 0 && <span className="text-xs text-muted-foreground">{bn ? "সেটিংয়ে কোনো চালু মেশিন নেই" : "No enabled machines in settings"}</span>}
           {fits.map((f) => (
             <span
-              key={f.tier.id}
+              key={f.machine.id}
               className={cn(
                 "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium border",
                 f.fits
@@ -86,7 +87,7 @@ export default function CutResultCard({ plan, tiers, lang }: Props) {
               title={f.rotated ? "Rotated" : undefined}
             >
               {f.fits ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-              {bn ? f.tier.name_bn : f.tier.name_en}
+              {f.machine.name}
             </span>
           ))}
         </div>
