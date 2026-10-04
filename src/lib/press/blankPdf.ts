@@ -97,7 +97,7 @@ export async function buildBlankPDF(opts: {
     y += 6;
     ensure(90);
     doc.setFillColor(...SOFT);
-    const detailsHeight = 34 + (t.markupAmount ? 16 : 0) + (t.extraAmount ? 16 : 0) + (t.perPiece !== null ? 16 : 0);
+    const detailsHeight = 42 + (t.markupAmount ? 16 : 0) + (t.extraAmount ? 16 : 0) + (t.perPiece !== null ? 16 : 0);
     doc.roundedRect(margin, y, contentW, detailsHeight, 8, 8, "F");
     T(bn ? "সাবটোটাল" : "Subtotal", margin + 16, y + 20, { size: 9, color: MUTED });
     T(money(t.subtotal), colAmt - 4, y + 20, { size: 10, bold: true, color: INK, align: "right" });

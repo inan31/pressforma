@@ -747,9 +747,9 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
                   <div className="flex items-center gap-2">
                     <b className="tabular-nums">{taka(sv.grandTotal)}</b>
                     <button className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted" onClick={() => {
-                      const d = sv.data as { name?: string; copies?: string; segs?: Seg[] } | null;
+                      const d = sv.data as { name?: string; copies?: string; segs?: Seg[]; profitPct?: string; extraPct?: string } | null;
                       if (!d?.segs?.length) return toast.error("এই সেভে হিসাব পাওয়া যায়নি");
-                      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs });
+                      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs, profitPct: d.profitPct, extraPct: d.extraPct });
                       if (embedded) onJobNameChange?.(d.name || "");
                       setSaveId(sv.id); setActive(d.segs[0].id); window.scrollTo({ top: 0 });
                     }}>খুলুন</button>
