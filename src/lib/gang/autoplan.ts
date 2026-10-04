@@ -7,6 +7,7 @@ import type { Machine } from "@/lib/magazine/machines";
 import { calcSides, type PrintMode } from "@/lib/press/sides";
 import { pack, pressPiece, num, newId, type Layout, type Piece } from "./compute";
 import { twoSidedLayouts } from "./pairgrid";
+import type { SegmentState } from "@/lib/press/segment";
 
 export type OrderItem = {
   id: string; name: string; size: string; w: string; h: string;
@@ -15,14 +16,14 @@ export type OrderItem = {
   extras?: { id: string; label: string; amount: string; per: "total" | "piece" }[]; // this product's own costs
 };
 
-export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string };
+export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; parts?: SegmentState[] };
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
 export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
 
 /** Convert old book × page orders into the single piece count used by gang layouts. */
 export function normalizeAutoState(state: AutoState): AutoState {
-  return { ...state, items: (Array.isArray(state.items) ? state.items : []).map((it) => {
+  return { ...state, parts: Array.isArray(state.parts) ? state.parts.filter((p) => p.kind === "material" || p.kind === "cost") : [], items: (Array.isArray(state.items) ? state.items : []).map((it) => {
     if (!it.books && !it.pages) return it;
     const qty = num(it.books) > 0 ? (num(it.pages) > 0 ? String(num(it.books) * num(it.pages)) : "") : it.qty;
     const { books, pages, ...rest } = it;

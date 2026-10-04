@@ -181,6 +181,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
   }, [mode, hasGang]);
   useEffect(() => {
     if (mode !== "many") return;
+    if (segments.some((s) => s.id === activeId && (s.kind === "material" || s.kind === "cost"))) return;
     const g = segments.find((s) => (s.kind ?? "print") === "gang");
     if (g && g.id !== activeId) setActiveId(g.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -519,10 +520,10 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
         </div>
 
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? (s.kind ?? "print") === "gang" : mode === "single" ? s.kind !== "gang" : true).map(({ s, i }) => {
+          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" : true).map(({ s, i }) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
-            const label = s.name || (s.kind === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : s.kind === "cost" ? (bn ? "খরচ" : "Cost") : s.kind === "gang" ? (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet") : (bn ? "অংশ" : "Part"));
+            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : (bn ? "ছাপার অংশ" : "Print part"));
             return (
               <div key={s.id} className="relative">
                 <button type="button" onClick={() => setActiveId(s.id)} aria-current={isActive ? "true" : undefined}
@@ -560,10 +561,10 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ["print", bn ? "ছাপার অংশ" : "Print part", bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper"],
-              ["material", bn ? "শুধু কাগজ/মাল" : "Material only", bn ? "ছাপা ছাড়া শুধু কাগজ বা মাল" : "Paper or goods, no printing"],
-              ["cost", bn ? "শুধু খরচ" : "Cost only", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
-              ["gang", bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", bn ? "অনেক কাজ একই শিটে সাজিয়ে ছাপা (গ্যাং)" : "Gang several jobs on one sheet"],
-            ] as [SegmentKind, string, string][]).filter(([k]) => mode === "many" ? k === "gang" : mode === "single" ? k !== "gang" : true).map(([k, l, d]) => (
+              ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
+              ["cost", bn ? "বাড়তি খরচ" : "Extra costs", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
+              ["gang", bn ? "ছাপার অংশ" : "Print part", bn ? "এক শিটে অনেক কাজ সাজিয়ে ছাপা" : "Print many jobs on one sheet"],
+            ] as [SegmentKind, string, string][]).filter(([k]) => mode === "many" ? k !== "print" : mode === "single" ? k !== "gang" : true).map(([k, l, d]) => (
               <button key={k} type="button" onClick={() => addSegment(k)}
                 className="flex items-center gap-3 rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -609,7 +610,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "ম্যাটেরিয়াল" : "Material") : k === "cost" ? (bn ? "খরচ" : "Cost") : k === "gang" ? (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet") : (bn ? "অংশ" : "Part"); })()}</td>
+                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : (bn ? "ছাপার অংশ" : "Print part"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
