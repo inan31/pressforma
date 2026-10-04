@@ -113,7 +113,7 @@ export default function Job() {
       </div>
     );
   }
-  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
+  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {
