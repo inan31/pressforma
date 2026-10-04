@@ -49,11 +49,12 @@ export default function Job() {
   };
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
-  const mine = store.orders.filter((o) => orderMode(o) === curMode);
+  const mine = store.orders;
+  const modeNames: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", blank: "ব্ল্যাংক" };
   const tabs = (
     <div className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold">{bn ? "এই ভাগের অর্ডারগুলো (প্রতি কাস্টমার আলাদা)" : "Orders in this section"}</h2>
+        <h2 className="text-base font-bold">{bn ? "চলমান অর্ডার (প্রতি কাস্টমার আলাদা ট্যাব)" : "Open orders"}</h2>
         <span className="text-xs text-muted-foreground">{bn ? "ট্যাবে চাপলে সেই কাস্টমারের হিসাব খুলবে" : "Tap a tab to open"}</span>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -64,11 +65,12 @@ export default function Job() {
             <div key={o.id} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
               <button type="button" onClick={() => !on && go((s) => switchTo(s, o.id))} className="min-w-32 max-w-56 px-3 py-2.5 pr-8 text-left">
                 <span className="block truncate text-sm font-bold">{title}</span>
+                <span className={`block truncate text-[11px] ${on ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{modeNames[orderMode(o)] ?? ""}</span>
               </button>
               <button type="button" aria-label={bn ? "অর্ডার মুছুন" : "Remove order"}
                 onClick={() => {
                   if (!window.confirm(bn ? `"${title}" অর্ডারটা মুছবেন?` : "Remove this order?")) return;
-                  go((s) => { const n = removeOrder(s, o.id); const a = n.orders.find((x) => x.id === n.activeId)!; return orderMode(a) === curMode ? n : openMode(n, curMode); });
+                  go((s) => removeOrder(s, o.id));
                 }}
                 className={`absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full ${on ? "hover:bg-primary-foreground/20" : "text-muted-foreground hover:text-destructive"}`}>
                 <X className="h-3.5 w-3.5" />
@@ -87,7 +89,7 @@ export default function Job() {
       </div>
     </div>
   );
-  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => openMode(s, m))} onMeta={() => setStore((s) => captureActive(s))} />;
+  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); })} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void }) {
@@ -393,14 +395,42 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
           </h1>
           <p className="text-xs text-muted-foreground">
             {bn
-              ? "কাজের প্রতিটা অংশ (কভার, ভেতরের পাতা…) আলাদা হিসাব, শেষে সব মিলিয়ে মোট"
+              ? "১) কাজের তথ্য লিখুন → ২) কাজের ধরন বাছুন → ৩) হিসাব করুন। নতুন কাস্টমার এলে উপরে \"নতুন অর্ডার\" চাপুন।"
               : "Several segments (cover, inside pages…) costed separately, then totalled"}
           </p>
         </div>
       </div>
 
+      {tabs}
+      <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
+          <Link to="/quotes" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</Link>
+        </div>
+        <div className={`grid gap-3 ${mode === "single" || mode === "many" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
+          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+            value={customer} placeholder={bn ? "যেমন: রহিম স্টোর" : "e.g. Rahim Store"} onChange={(e) => setCustomer(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold">{bn ? "কাজের নাম" : "Job name"}</span>
+          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+            value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
+        </label>
+        {(mode === "single" || mode === "many") && (
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold">{bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Copies (optional)"}</span>
+            <input type="text" inputMode="decimal" className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
+              value={copies} placeholder={bn ? "যেমন: 1000" : "e.g. 1000"} onChange={(e) => setCopies(e.target.value.replace(/[^\d.]/g, ""))} />
+          </label>
+        )}
+        </div>
+      </section>
+
       {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "কাজের ধরন বাছুন" : "Kind of work"}</h2>
+      <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {([
           { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
           { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
@@ -408,7 +438,11 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
           { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
           { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
         ]).map((t) => (
-          <button key={t.k} onClick={() => { if (t.k !== mode) onOpenMode(t.k); }}
+          <button key={t.k} onClick={() => {
+            if (t.k === mode) return;
+            if (!customer.trim() && !jobName.trim()) { setModeTo(t.k); return; }
+            if (window.confirm(bn ? "এই অর্ডারে আগে থেকে কাজ আছে। নতুন ধরনটা আলাদা নতুন অর্ডারে খুলবে — আগের হিসাব হারাবে না। ঠিক আছে?" : "Open this kind of work as a new order?")) onOpenMode(t.k);
+          }}
             className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               mode === t.k ? "border-primary bg-primary/5" : "border-foreground/30 bg-card hover:border-primary"
             }`}>
@@ -425,22 +459,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
         ))}
       </div>
 
-      {tabs}
-      {/* This order's customer — same place for every kind of work */}
-      <section className="mb-4 grid gap-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
-          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
-            value={customer} placeholder={bn ? "যেমন: রহিম স্টোর" : "e.g. Rahim Store"} onChange={(e) => setCustomer(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold">{bn ? "কাজের নাম" : "Job name"}</span>
-          <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
-            value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
-        </label>
-      </section>
-
-
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">3</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>
       {mode === "magazine" ? (
         <Magazine />
       ) : mode === "auto" ? (
@@ -502,26 +521,11 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
         <BlankCalc bn={bn} />
       ) : (
       <>
-      {/* Job level fields */}
-      <section className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-4 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)] grid gap-3 sm:grid-cols-3">
-        <label className="block">
-          <span className="block text-[11px] font-semibold text-muted-foreground mb-1">
-            {bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Number of copies (optional)"}
-          </span>
-          <input
-            type="text" inputMode="decimal"
-            className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
-            value={copies} onChange={(e) => setCopies(e.target.value.replace(/[^\d.]/g, ""))}
-          />
-        </label>
-      </section>
-
-
       {/* Segment picker */}
       <section className="mb-8 overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
         <div className="border-b-2 border-foreground/20 bg-primary/10 px-4 py-3">
-          <h2 className="text-lg font-bold text-foreground">{mode === "many" ? (bn ? "এক শিটে অনেক কাজ — কাজগুলো" : "Many jobs, one sheet") : (bn ? "এই কাজের অংশগুলো" : "Parts of this job")}</h2>
-          <p className="text-sm text-muted-foreground">{bn ? "যে অংশ খুলতে চান তাতে চাপুন" : "Tap a part to open it"}</p>
+          <h2 className="text-lg font-bold text-foreground">{mode === "many" ? (bn ? "এক শিটে অনেক কাজ — কাজগুলো" : "Many jobs, one sheet") : (bn ? "এই অর্ডারের হিসাবগুলো" : "Calculations in this order")}</h2>
+          <p className="text-sm text-muted-foreground">{bn ? "সাধারণত একটা ছাপার অংশই যথেষ্ট। কভার/ভেতরের পাতা আলাদা হলে, বা কাটিং/বাড়তি খরচ লাগলে নিচ থেকে যোগ করুন।" : "Usually one print part is enough."}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -558,7 +562,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
 
         <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-foreground">{bn ? "নতুন অংশ যোগ করুন" : "Add a part"}</h3>
+            <h3 className="text-base font-bold text-foreground">{bn ? "আর কিছু লাগবে? (ঐচ্ছিক)" : "Need more? (optional)"}</h3>
             <Button type="button" variant="outline" onClick={copySegment} className="h-auto min-h-10 whitespace-normal border-2 border-foreground/30">
               <Copy className="h-4 w-4" /> {bn ? "খোলা অংশটা কপি করুন" : "Duplicate open part"}
             </Button>
