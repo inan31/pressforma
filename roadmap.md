@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Magazine step 5: show plate counts, real impressions, billable plate-thousands, editable rates, and subtotals for each selected machine; verify mixed-machine/mobile display.
+
 - [x] Keep reset inside the current work type and active order; clarify the back-to-work-types button at the top and end.
 - [x] Add a freely editable percentage after profit to selling-price displays across work types, without changing printing costs.
 - [x] Remove Magazine's duplicate title/copy box, use the top job title, and place copies alongside page details in step 1.
