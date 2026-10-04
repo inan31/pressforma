@@ -263,7 +263,8 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
           </div>
         )}
 
-        {!rough && (<button onClick={downloadPdf)
+        {!rough && (
+          <button onClick={downloadPdf}
           className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
           <Download className="h-4 w-4" />
           {bn ? "PDF ডাউনলোড" : "Download PDF"}
