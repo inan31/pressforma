@@ -54,6 +54,7 @@ export type GangState = {
   front?: string;      // front colours
   back?: string;       // back colours
   markup?: string;     // profit % on cost
+  extraPct?: string;   // applied to selling price after profit
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);

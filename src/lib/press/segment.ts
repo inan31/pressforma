@@ -55,6 +55,8 @@ export type SegmentState = {
   pickedKey: string | null;
   /** Optional profit % shown as a selling price; cost totals stay unchanged. */
   profitPct?: string;
+  /** Extra percentage on the selling price after profit; never changes production cost. */
+  extraPct?: string;
   /** Finishing guide only; never changes paper/plate/printing cost. */
   foldKind?: FoldKind;
   triFoldStyle?: TriFoldStyle;

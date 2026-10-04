@@ -35,6 +35,18 @@ export function captureActive(s: OrderStore): OrderStore {
   return n;
 }
 
+/** Clear only the active order; preserve its mode and every other tab. */
+export function resetActive(s: OrderStore): OrderStore {
+  const current = s.orders.find((o) => o.id === s.activeId);
+  if (!current) return s;
+  const data: Record<string, string | null> = Object.fromEntries(ORDER_KEYS.map((k) => [k, null]));
+  data["job-mode-v1"] = orderMode(current);
+  apply(data);
+  const n = { ...s, orders: s.orders.map((o) => o.id === s.activeId ? { ...o, data } : o) };
+  persist(n);
+  return n;
+}
+
 export function switchTo(s: OrderStore, id: string): OrderStore {
   const c = captureActive(s);
   const t = c.orders.find((o) => o.id === id);

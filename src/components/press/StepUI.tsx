@@ -86,14 +86,15 @@ export function PriceRow({ label, unit, value, onChange, calc, total, placeholde
 }
 
 /** Clears a page's current working draft (only the given storage keys) after confirmation, then reloads fresh. */
-export function ResetButton({ keys }: { keys: string[] }) {
+export function ResetButton({ keys, onReset }: { keys?: string[]; onReset?: () => void }) {
   return (
     <button
       type="button"
       onClick={() => {
         if (!window.confirm("সব হিসাব মুছে নতুন করে শুরু করবেন?")) return;
-        keys.forEach((k) => localStorage.removeItem(k));
-        window.location.href = window.location.pathname;
+        if (onReset) { onReset(); return; }
+        keys?.forEach((k) => localStorage.removeItem(k));
+        window.location.href = window.location.pathname + window.location.search;
       }}
       className="inline-flex h-10 items-center gap-1.5 rounded-md border-2 border-destructive/70 bg-destructive/10 px-4 text-sm font-bold text-destructive hover:bg-destructive/20"
     >
