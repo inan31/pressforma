@@ -62,48 +62,48 @@
   }
 
   .dark {
-    /* ── DARK MODE — original premium tool aesthetic ── */
-    --background: 222 47% 6%;
-    --surface: 217 33% 10%;
-    --surface-2: 217 33% 13%;
-    --foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    /* ── DARK MODE — deep navy, calm and readable ── */
+    --background: 222 40% 7%;
+    --surface: 220 30% 11%;
+    --surface-2: 220 28% 14%;
+    --foreground: 210 40% 97%;
+    --muted: 220 26% 18%;
+    --muted-foreground: 215 18% 66%;
 
-    --primary: 189 94% 43%;
-    --primary-glow: 189 94% 60%;
-    --primary-foreground: 222 47% 6%;
+    --primary: 212 80% 55%;
+    --primary-glow: 206 90% 62%;
+    --primary-foreground: 222 47% 8%;
 
-    --accent: 38 92% 50%;
-    --accent-foreground: 222 47% 6%;
+    --accent: 28 95% 55%;
+    --accent-foreground: 222 47% 8%;
 
-    --piece: 199 89% 48%;
-    --combo: 38 92% 55%;
-    --waste: 0 72% 51%;
-    --gripper: 280 65% 55%;
+    --piece: 199 80% 50%;
+    --combo: 28 95% 55%;
+    --waste: 0 70% 55%;
+    --gripper: 152 55% 45%;
 
-    --success: 142 71% 45%;
-    --warning: 38 92% 50%;
-    --destructive: 0 72% 51%;
+    --success: 142 60% 45%;
+    --warning: 38 92% 52%;
+    --destructive: 0 70% 55%;
     --destructive-foreground: 210 40% 98%;
 
-    --card: 217 33% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 217 33% 13%;
-    --popover-foreground: 210 40% 98%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --border: 217 33% 20%;
-    --input: 217 33% 17%;
-    --ring: 189 94% 43%;
+    --card: 220 30% 11%;
+    --card-foreground: 210 40% 97%;
+    --popover: 220 28% 14%;
+    --popover-foreground: 210 40% 97%;
+    --secondary: 220 26% 18%;
+    --secondary-foreground: 210 40% 97%;
+    --border: 220 22% 22%;
+    --input: 220 26% 18%;
+    --ring: 212 80% 55%;
 
-    --gradient-hero: radial-gradient(ellipse at top, hsl(189 94% 43% / 0.18), transparent 60%),
-                     radial-gradient(ellipse at bottom right, hsl(280 65% 55% / 0.12), transparent 60%),
-                     hsl(222 47% 6%);
-    --gradient-primary: linear-gradient(135deg, hsl(189 94% 43%) 0%, hsl(199 89% 55%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(38 92% 50%) 0%, hsl(24 95% 53%) 100%);
+    --gradient-hero: radial-gradient(ellipse at top, hsl(212 80% 55% / 0.14), transparent 60%),
+                     radial-gradient(ellipse at bottom right, hsl(28 95% 55% / 0.08), transparent 60%),
+                     hsl(222 40% 7%);
+    --gradient-primary: linear-gradient(135deg, hsl(212 80% 55%) 0%, hsl(206 90% 62%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(28 95% 55%) 0%, hsl(38 92% 52%) 100%);
 
-    --shadow-glow: 0 0 60px hsl(189 94% 43% / 0.25);
+    --shadow-glow: 0 0 48px hsl(212 80% 55% / 0.22);
     --shadow-card: 0 1px 0 hsl(210 40% 98% / 0.04) inset,
                    0 8px 24px -8px hsl(222 47% 0% / 0.5);
   }
