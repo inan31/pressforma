@@ -242,7 +242,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
       <StepBox n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা, পৃষ্ঠার মাপ ও কপি দিন">
         <div className="flex flex-wrap items-end gap-3">
           {f("pages", "মোট পৃষ্ঠা")}
-          <F label="কপি" v={String(copies || "")} on={onCopies} w="w-28" />
+          <F label="কপি" v={copies ? String(copies) : ""} on={onCopies} w="w-28" />
           <PresetSelect label="পৃষ্ঠার মাপ — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={s.pageW} h={s.pageH} onPick={(o) => upd({ pageW: String(o.w), pageH: String(o.h) })}
             onW={(v) => upd({ pageW: v })} onH={(v) => upd({ pageH: v })} />
