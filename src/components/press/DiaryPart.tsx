@@ -222,7 +222,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
           <div className="space-y-4">
             {allLines.map(layoutLine)}
             {chosen.alt && chosen.unique && (
-              <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : chosen.alt!.method })}
+              <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
                 <p className="font-semibold">আলাদা পৃষ্ঠা অন্যভাবে: {methodL(chosen.alt.method)}</p>
                 <p>{money(chosen.alt.total)} — {chosen.alt.total >= chosen.unique.total

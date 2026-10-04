@@ -1,3 +1,5 @@
+import { compareDiary, diaryCutText, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
@@ -364,6 +366,23 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
         }
         const front = num(s.colorsFront ?? "");
         const back = num(s.colorsBack ?? "") || front;
+        if (s.kind === "diary") {
+          const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
+          const card = pickedCard(dd, compareDiary(dd, loadMachines()));
+          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${diaryCutText(dd, l, false)}`) : [];
+          return [{
+            kind: "diary" as const, name: s.name || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"),
+            qty: num(s.qty), prodW: num(dd.pageW), prodH: num(dd.pageH), sheetW: num(dd.sheetW), sheetH: num(dd.sheetH), sheetPrice: num(dd.sheetPrice),
+            machineW: 0, machineH: 0, pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
+            draw: (doc, x, y, w) => {
+              doc.setFontSize(9); doc.setTextColor(24, 24, 34);
+              let yy = y + 12;
+              texts.forEach((t) => { const ls = doc.splitTextToSize(t, w); doc.text(ls, x, yy); yy += ls.length * 12 + 4; });
+              return yy - y;
+            },
+            drawH: 20 + texts.length * 30,
+          }];
+        }
         return [{
         kind: s.kind ?? "print",
         name: s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : (bn ? "ছাপার অংশ" : "Print part")),
