@@ -23,7 +23,7 @@ export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [new
 
 /** Convert old book × page orders into the single piece count used by gang layouts. */
 export function normalizeAutoState(state: AutoState): AutoState {
-  return { ...state, parts: Array.isArray(state.parts) ? state.parts.filter((p) => p.kind === "material" || p.kind === "cost") : [], items: (Array.isArray(state.items) ? state.items : []).map((it) => {
+  return { ...state, parts: Array.isArray(state.parts) ? state.parts.filter((p) => p.kind === "print" || p.kind === "material" || p.kind === "cost") : [], items: (Array.isArray(state.items) ? state.items : []).map((it) => {
     if (!it.books && !it.pages) return it;
     const qty = num(it.books) > 0 ? (num(it.pages) > 0 ? String(num(it.books) * num(it.pages)) : "") : it.qty;
     const { books, pages, ...rest } = it;

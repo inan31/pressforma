@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Auto Gang: make the add-print-part button create an independent editable print part, retain it on reopen, and include its cost in total/save/PDF without changing the original gang plan.
+
 - [x] Put the print part first in the many-jobs add list and part tabs, including older orders.
 - [x] Make Auto Gang's print/material/cost part selector and add area match the Job sections, keeping its existing print plan as the primary part.
 
