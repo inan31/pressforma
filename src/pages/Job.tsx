@@ -32,7 +32,7 @@ import {
 } from "@/lib/press/segment";
 import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, type OrderStore } from "@/lib/job/orders";
 
-const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null } => {
+const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
 };
 
@@ -147,11 +147,13 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [jobName, setJobName] = useState(meta0.jobName ?? "");
   const [customer, setCustomer] = useState(meta0.customer ?? "");
+  const [diaryProfit, setDiaryProfit] = useState(meta0.diaryProfit ?? "");
+  const [diaryExtra, setDiaryExtra] = useState(meta0.diaryExtra ?? "");
   useEffect(() => {
-    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId }));
+    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId, diaryProfit, diaryExtra }));
     onMeta();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobName, customer, savedId]);
+  }, [jobName, customer, savedId, diaryProfit, diaryExtra]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
   const rough = useRoughParts(JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current", mode, bn);
   const [segments, setSegments] = useState<SegmentState[]>(
@@ -742,6 +744,7 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
       </section>
       </>
       )}
+      {(mode === "magazine" || mode === "auto" || mode === "blank") && <Button type="button" variant="outline" className="mt-6" onClick={onBack}><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</Button>}
 
       {previewData && (
         <PdfPreview
