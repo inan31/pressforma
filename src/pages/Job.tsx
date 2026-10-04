@@ -7,7 +7,7 @@ import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen, ArrowLeft } from "lucide-react";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
@@ -34,7 +34,7 @@ const readMeta = (): { jobName?: string; customer?: string; savedId?: string | n
 export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [store, setStore] = useState<OrderStore>(() => {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
@@ -87,20 +87,40 @@ export default function Job() {
       </div>
     </div>
   );
-  // Open a saved quotation as its own new order tab (never disturbs open orders).
-  const openSavedAsOrder = (rec: SavedJob) => go((s) => {
-    const n = addOrder(s);
-    saveSegments(rec.segments, rec.copies);
-    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName: rec.jobName, customer: rec.customer, savedId: rec.id }));
-    localStorage.setItem("job-mode-v1", "single");
-    return captureActive(n);
-  });
   // Switching kind opens that kind's own last-used order (or a fresh one) — kinds never mix.
   const newOrderInMode = (m: string) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); });
-  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => openMode(s, m))} onNewInMode={newOrderInMode} onLoadSaved={openSavedAsOrder} onMeta={() => setStore((s) => captureActive(s))} />;
+  if (!params.get("mode") && !params.get("load")) {
+    return (
+      <div className={`container py-8 ${bn ? "font-bn" : ""}`}>
+        <h1 className="mb-1 font-display text-2xl font-bold">{bn ? "জব ক্যালকুলেটর" : "Job Calculator"}</h1>
+        <p className="mb-6 text-sm text-muted-foreground">{bn ? "কোন ধরনের কাজ? একটা বাছুন — সেখান থেকেই কাজ শুরু হবে।" : "Pick a kind of work to start."}</p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {jobTypes(bn).map((t) => (
+            <button key={t.k} type="button" onClick={() => go((s) => openMode(s, t.k))}
+              className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><t.icon className="h-7 w-7" /></span>
+              <span className="block text-xl font-bold text-foreground">{t.l}</span>
+              <span className="block text-sm text-muted-foreground">{t.d}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return <JobInner key={store.activeId} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
-function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void; onNewInMode: (m: string) => void; onLoadSaved: (rec: SavedJob) => void }) {
+function jobTypes(bn: boolean) {
+  return [
+    { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
+    { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
+    { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
+    { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
+    { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
+  ];
+}
+
+function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onNewInMode: (m: string) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
@@ -196,11 +216,6 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
     try { setAutoSaves(await listGang()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved layouts"); }
   };
 
-  // "আগের সেভ খুলুন" — সেভ করা হিসাবের তালিকা; বাছাই করলে নতুন অর্ডার ট্যাবে খুলবে।
-  const [savedList, setSavedList] = useState<SavedJob[] | null>(null);
-  const openSavedList = async () => {
-    try { setSavedList(await listJobSaves()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved quotes"); }
-  };
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -272,8 +287,10 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
             ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
             : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
         );
+      return true;
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
+      return false;
     }
   }
 
@@ -386,24 +403,22 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
 
 
 
+  const curType = jobTypes(bn).find((t) => t.k === mode)!;
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
-      {mode !== "magazine" && (
-        <div className="mb-3 flex justify-end"><ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} /></div>
-      )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
+          <ArrowLeft className="h-4 w-4" />{bn ? "সব ধরন" : "All kinds"}
+        </button>
+        {mode !== "magazine" && <ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} />}
+      </div>
       <div className="flex items-center gap-2 mb-5">
-        <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
-          <Calculator className="h-4.5 w-4.5" />
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
+          <curType.icon className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-xl font-bold leading-tight">
-            {bn ? "জব ক্যালকুলেটর" : "Job Calculator"}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {bn
-              ? "১) কাজের তথ্য লিখুন → ২) কাজের ধরন বাছুন → ৩) হিসাব করুন। নতুন কাস্টমার এলে উপরে \"নতুন অর্ডার\" চাপুন।"
-              : "Several segments (cover, inside pages…) costed separately, then totalled"}
-          </p>
+          <h1 className="font-display text-xl font-bold leading-tight">{curType.l}</h1>
+          <p className="text-xs text-muted-foreground">{curType.d}</p>
         </div>
       </div>
 
@@ -411,7 +426,15 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
       <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
-          <button type="button" onClick={openSavedList} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>
+          <div className="flex flex-wrap gap-2">
+            {(mode === "single" || mode === "many") && (
+              <button type="button" onClick={async () => { if (await handleSave("draft")) navigate("/quotes"); }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
+                <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
+              </button>
+            )}
+            <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>
+          </div>
         </div>
         <div className={`grid gap-3 ${mode === "single" || mode === "many" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <label className="block">
@@ -434,72 +457,7 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
         </div>
       </section>
 
-      {savedList && (
-        <section className="mb-8 rounded-2xl border-[3px] border-foreground/35 bg-card p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-bold text-foreground">{bn ? "সেভ করা হিসাব — বাছাই করলে নতুন ট্যাবে খুলবে" : "Saved quotes — opens in a new tab"}</h2>
-            <button className="text-sm text-muted-foreground" onClick={() => setSavedList(null)}>{bn ? "বন্ধ" : "Close"}</button>
-          </div>
-          {savedList.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{bn ? "এখনো কিছু সেভ হয়নি" : "Nothing saved yet"}</p>
-          ) : (
-            <div className="divide-y divide-border">
-              {savedList.map((sv) => (
-                <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                  <div className="min-w-0">
-                    <b>{sv.jobName || (bn ? "নামহীন" : "Untitled")}</b>
-                    {sv.customer && <span className="text-muted-foreground"> — {sv.customer}</span>}
-                    <div className="text-xs text-muted-foreground">
-                      {new Date(sv.updatedAt).toLocaleString("en-GB")} ·{" "}
-                      <span className={sv.status === "final" ? "font-semibold text-primary" : ""}>
-                        {sv.status === "final" ? (bn ? "ফাইনাল" : "Final") : (bn ? "ড্রাফট" : "Draft")}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <b>{taka(sv.grandTotal)}</b>
-                    <Button size="sm" variant="outline" onClick={() => { setSavedList(null); onLoadSaved(sv); window.scrollTo({ top: 0 }); }}>
-                      {bn ? "খুলুন" : "Open"}
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <Link to="/quotes" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
-            <FileText className="h-3.5 w-3.5" />{bn ? "সব কোটেশনের পাতায় যান" : "Go to all quotations"}
-          </Link>
-        </section>
-      )}
-
-      {/* Classification — একক জব / এক শিটে অনেক কাজ / অটো গ্যাং */}
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "কাজের ধরন বাছুন" : "Kind of work"}</h2>
-      <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {([
-          { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
-          { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
-          { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
-          { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
-          { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
-        ]).map((t) => (
-          <button key={t.k} onClick={() => { if (t.k !== mode) onOpenMode(t.k); }}
-            className={`flex items-start gap-3 rounded-xl border-[3px] px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              mode === t.k ? "border-primary bg-primary/5" : "border-foreground/30 bg-card hover:border-primary"
-            }`}>
-            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-              mode === t.k ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
-            }`}>
-              <t.icon className="h-5 w-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-bold text-foreground">{t.l}</span>
-              <span className="block text-xs text-muted-foreground">{t.d}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">3</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>
       {mode === "magazine" ? (
         <Magazine />
       ) : mode === "auto" ? (
