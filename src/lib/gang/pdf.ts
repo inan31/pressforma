@@ -5,6 +5,7 @@ import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { num, fmt, type GangState, type GangResult } from "./compute";
 import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";
 import { computeSegment } from "@/lib/press/segment";
+import { orderNeed } from "./autoplan";
 
 const BRAND: [number, number, number] = [107, 36, 247];
 const INK: [number, number, number] = [24, 24, 34];
@@ -80,7 +81,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
   const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => {
     const amount = num(e.amount);
-    return sum + (e.per === "piece" ? amount * num(it.qty) : amount);
+    return sum + (e.per === "piece" ? amount * orderNeed(it) : amount);
   }, 0);
   const ownTotal = s.items.reduce((sum, it) => sum + ownCost(it), 0);
   const extraParts = (s.parts ?? []).filter((p) => p.kind === "material" || p.kind === "cost");

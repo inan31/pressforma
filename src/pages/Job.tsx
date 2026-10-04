@@ -220,7 +220,8 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
   function addSegment(kind: SegmentKind = "print") {
     const base = [...segments].reverse().find((x) => (x.kind ?? "print") === "print");
     const s = newSegment("", base, kind);
-    setSegments((ss) => [...ss, s]);
+    setSegments((ss) => mode === "many" && ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW
+      ? [s] : [...ss, s]);
     setActiveId(s.id);
   }
 
@@ -268,6 +269,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
 
 
   function copySegment() {
+    if (!active) return;
     const s = duplicateSegment(active, `${active.name} ${bn ? "(কপি)" : "(copy)"}`);
     setSegments((ss) => [...ss, s]);
     setActiveId(s.id);
