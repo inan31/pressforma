@@ -7,7 +7,7 @@ import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen, ArrowLeft } from "lucide-react";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
@@ -34,7 +34,7 @@ const readMeta = (): { jobName?: string; customer?: string; savedId?: string | n
 export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [store, setStore] = useState<OrderStore>(() => {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
@@ -87,20 +87,40 @@ export default function Job() {
       </div>
     </div>
   );
-  // Open a saved quotation as its own new order tab (never disturbs open orders).
-  const openSavedAsOrder = (rec: SavedJob) => go((s) => {
-    const n = addOrder(s);
-    saveSegments(rec.segments, rec.copies);
-    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName: rec.jobName, customer: rec.customer, savedId: rec.id }));
-    localStorage.setItem("job-mode-v1", "single");
-    return captureActive(n);
-  });
   // Switching kind opens that kind's own last-used order (or a fresh one) — kinds never mix.
   const newOrderInMode = (m: string) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); });
-  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => openMode(s, m))} onNewInMode={newOrderInMode} onLoadSaved={openSavedAsOrder} onMeta={() => setStore((s) => captureActive(s))} />;
+  if (!params.get("mode") && !params.get("load")) {
+    return (
+      <div className={`container py-8 ${bn ? "font-bn" : ""}`}>
+        <h1 className="mb-1 font-display text-2xl font-bold">{bn ? "জব ক্যালকুলেটর" : "Job Calculator"}</h1>
+        <p className="mb-6 text-sm text-muted-foreground">{bn ? "কোন ধরনের কাজ? একটা বাছুন — সেখান থেকেই কাজ শুরু হবে।" : "Pick a kind of work to start."}</p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {jobTypes(bn).map((t) => (
+            <button key={t.k} type="button" onClick={() => go((s) => openMode(s, t.k))}
+              className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><t.icon className="h-7 w-7" /></span>
+              <span className="block text-xl font-bold text-foreground">{t.l}</span>
+              <span className="block text-sm text-muted-foreground">{t.d}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return <JobInner key={store.activeId} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
-function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void; onNewInMode: (m: string) => void; onLoadSaved: (rec: SavedJob) => void }) {
+function jobTypes(bn: boolean) {
+  return [
+    { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
+    { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
+    { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
+    { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
+    { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
+  ];
+}
+
+function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onNewInMode: (m: string) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
@@ -196,11 +216,6 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
     try { setAutoSaves(await listGang()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved layouts"); }
   };
 
-  // "আগের সেভ খুলুন" — সেভ করা হিসাবের তালিকা; বাছাই করলে নতুন অর্ডার ট্যাবে খুলবে।
-  const [savedList, setSavedList] = useState<SavedJob[] | null>(null);
-  const openSavedList = async () => {
-    try { setSavedList(await listJobSaves()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved quotes"); }
-  };
 
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
@@ -272,8 +287,10 @@ function JobInner({ onMeta, tabs, onOpenMode, onNewInMode, onLoadSaved }: { onMe
             ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
             : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
         );
+      return true;
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
+      return false;
     }
   }
 
