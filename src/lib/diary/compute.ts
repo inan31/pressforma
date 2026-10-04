@@ -36,6 +36,8 @@ export type DLine = {
   plates: number; pressSheets: number; fullSheets: number;
   plateCost: number; printCost: number; paper: number; total: number;
   perSheet?: number; forma?: FormaLine;
+  /** layout data for pictures (screen + PDF) */
+  seg?: SegmentState; pick?: import("@/lib/press/engine").SplitOption; startPage?: number; realPages?: number;
 };
 export type PartResult = { lines: DLine[]; total: number; method: DLine["method"]; machine: Machine } | null;
 export type Card = { key: string; label: string; inner: PartResult; unique: PartResult; alt?: PartResult; total: number; ok: boolean; mixed?: boolean };
@@ -96,10 +98,12 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 /** Loose leaves, all same print: leaves × copies, work & turn (Job engine). */
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
-  const r = computeSegment(wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack)));
+  const seg = wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack));
+  const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost;
   return sumPart([{
+    seg, pick: r.picked,
     part: "inner", method: "loose", machine: m, label: `${f.innerLeaves} × ${f.copies}`,
     plates: r.effPlateCount, pressSheets: r.cutPieces, fullSheets: r.totalSheets,
     plateCost: c.plate, printCost: c.printing, paper: c.paper, total: r2(c.plate + c.printing + c.paper),
@@ -148,10 +152,12 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 /** Leaflet style: each unique leaf printed on its own (front + back on one plate, work & turn). */
 function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.uniqueLeaves <= 0) return null;
-  const r = computeSegment(wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack)));
+  const seg = wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack));
+  const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost, k = f.uniqueLeaves;
   return sumPart([{
+    seg, pick: r.picked,
     part: "unique", method: "leaflet", machine: m, label: `${k} × ${f.copies}`,
     plates: r.effPlateCount * k, pressSheets: r.cutPieces * k, fullSheets: r.totalSheets * k,
     plateCost: c.plate * k, printCost: c.printing * k, paper: c.paper * k, total: r2((c.plate + c.printing + c.paper) * k),
@@ -164,7 +170,7 @@ function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult;
   if (d.binding === "forma") return { best: fo, alt: null };
   const le = uniqueLeaflet(d, f, m);
   const opts = [fo, le].filter(Boolean) as NonNullable<PartResult>[];
-  const forced = undefined as NonNullable<PartResult> | undefined; // cheapest is always picked; other way shown as a card
+  const forced = d.uniMethod ? opts.find((o) => o.method === d.uniMethod) : undefined; // set by tapping the "other way" card
   const sorted = opts.sort((a, b) => a.total - b.total);
   const best = forced ?? sorted[0] ?? null;
   return { best, alt: sorted.find((o) => o !== best) ?? null };
