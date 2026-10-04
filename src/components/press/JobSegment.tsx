@@ -283,6 +283,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <PriceRow label={bn ? "ছাপা" : "Printing"} unit={bn ? "প্রতি রং, প্রতি 1000" : "per colour per 1000"} value={s.printRate} onChange={(v) => upd({ printRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"} × ${effBlocks} ${bn ? "হাজার" : "k"}`} total={num(s.printRate) * effImpressions} />
               <PriceRow label={bn ? "কাটিং" : "Cutting"} unit={bn ? "মোট টাকা" : "total"} value={s.cutting} onChange={(v) => upd({ cutting: v })} total={num(s.cutting)} />
 
+              <details className="py-2" open={s.charges.length > 0 || s.extras.length > 0}>
+                <summary className="cursor-pointer text-sm font-semibold">{bn ? "আরও অপশন — লেমিনেশন / ফয়েল / অন্য খরচ (ঐচ্ছিক)" : "More options — lamination / foil / other costs (optional)"}{(s.charges.length + s.extras.length) > 0 && <span className="ml-2 text-primary">· {s.charges.length + s.extras.length} {bn ? "টা যোগ আছে" : "added"}</span>}</summary>
               <div className="py-2 space-y-2">
                 <div className="flex items-center justify-between">
                   <div><div className="font-medium">{bn ? "লেমিনেশন / ফয়েল / স্পট" : "Lamination / foil / spot"}</div><div className="text-[11px] text-muted-foreground">{bn ? "দৈর্ঘ্য × প্রস্থ × সংখ্যা × রেট — ফাঁকা রাখলে টুকরার মাপ ও সংখ্যা নিজে বসে" : "L × W × qty × rate"}</div></div>
