@@ -189,14 +189,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
       </section>
       {activeExtra && <>
         <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />
-        <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-          <Button variant="outline" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
-          <Button variant="outline" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-          <Button variant="outline" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
-          <Button onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
-        </div>
       </>}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y-2 border-primary/30 py-3 font-bold"><span>সব অংশ মিলিয়ে মোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
       {activePart === "print" && <>
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
       {/* 1. Paper & machines */}
@@ -478,15 +471,25 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           );
         })()}
 
-        {/* actions */}
-        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-          <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
-          <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-          <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
-          <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
-        </div>
       </StepBox>
       </>}
+
+      <section className="overflow-hidden rounded-2xl border-2 border-primary/50 bg-card">
+        <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3 text-lg font-bold">সব অংশ মিলিয়ে মোট</div>
+        <div className="p-4">
+          <div className="space-y-2 text-sm">
+            <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span></div>
+            {parts.map((p, i) => <div key={p.id} className="flex items-center justify-between gap-3"><span>{partLabel(p)}</span><span className="font-semibold">{taka(extraResults[i]?.cost?.grandTotal ?? 0)}</span></div>)}
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
+            <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
+            <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+            <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+          </div>
+        </div>
+      </section>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
