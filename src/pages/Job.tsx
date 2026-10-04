@@ -11,12 +11,11 @@ import { sellingPrice } from "@/lib/press/selling";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen, BookMarked, ArrowLeft } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft } from "lucide-react";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
-import AutoGang, { type AutoInitial } from "@/components/gang/AutoGang";
-import { listGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/saves";
+import AutoGang from "@/components/gang/AutoGang";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
@@ -94,7 +93,6 @@ export default function Job() {
     </div>
   );
   // Switching kind opens that kind's own last-used order (or a fresh one) — kinds never mix.
-  const newOrderInMode = (m: string) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); });
   if (!params.get("mode") && !params.get("load")) {
     return (
       <div className={`container py-8 ${bn ? "font-bn" : ""}`}>
@@ -113,7 +111,7 @@ export default function Job() {
       </div>
     );
   }
-  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
+  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {
@@ -127,7 +125,7 @@ function jobTypes(bn: boolean) {
   ];
 }
 
-function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onReset: () => void; onNewInMode: (m: string) => void }) {
+function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onReset: () => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
@@ -233,13 +231,6 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
   }, [mode, hasDiary]);
 
   // অটো গ্যাং — পুরোনো /gang পাতা থেকে সরে এসেছে।
-  const [autoInit, setAutoInit] = useState<AutoInitial | null>(null);
-  const [autoSaves, setAutoSaves] = useState<GangSave[] | null>(null);
-  const openAutoList = async () => {
-    try { setAutoSaves(await listGang()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved layouts"); }
-  };
-
-
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
   }, [segments, activeId]);
@@ -502,60 +493,7 @@ function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () =
       {mode === "magazine" ? (
         <Magazine jobName={jobName} onJobNameChange={setJobName} embedded />
       ) : mode === "auto" ? (
-        <>
-          <section className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={openAutoList} className="border-2 border-foreground/30">
-              <FolderOpen className="h-4 w-4" /> {bn ? "সেভ করা লেআউট" : "Saved layouts"}
-            </Button>
-          </section>
-
-          {autoSaves && (
-            <section className="mb-6 rounded-2xl border-[3px] border-foreground/35 bg-card p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="font-bold text-foreground">{bn ? "সেভ করা লেআউট" : "Saved layouts"}</h2>
-                <button className="text-sm text-muted-foreground" onClick={() => setAutoSaves(null)}>{bn ? "বন্ধ" : "Close"}</button>
-              </div>
-              {autoSaves.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{bn ? "এখনো কিছু সেভ হয়নি" : "Nothing saved yet"}</p>
-              ) : (
-                <div className="divide-y divide-border">
-                  {autoSaves.map((sv) => (
-                    <div key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                      <div className="min-w-0">
-                        <b>{sv.name || "নামহীন"}</b>
-                        {sv.customer && <span className="text-muted-foreground"> — {sv.customer}</span>}
-                        <div className="text-xs text-muted-foreground">
-                          {new Date(sv.updatedAt).toLocaleString("en-GB")} · {sv.createdByEmail} ·{" "}
-                          <span className={sv.status === "final" ? "font-semibold text-primary" : ""}>
-                            {sv.status === "final" ? (bn ? "ফাইনাল" : "Final") : (bn ? "ড্রাফট" : "Draft")}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <b>{taka(sv.grandTotal)}</b>
-                        <Button size="sm" variant="outline" onClick={() => {
-                          if (isAutoSave(sv.data)) {
-                            setAutoInit({ state: sv.data.auto, fixed: sv.data.fixed ?? "", manual: sv.data.manual, id: sv.id, key: Date.now() });
-                          } else {
-                            sessionStorage.setItem("job-import-gang", JSON.stringify(sv.data));
-                            onNewInMode("many");
-                          }
-                          window.scrollTo({ top: 0 });
-                        }}>{bn ? "খুলুন" : "Open"}</Button>
-                        <Button size="icon" variant="ghost" className="text-destructive" onClick={async () => {
-                          if (!confirm(bn ? "মুছে ফেলবেন?" : "Delete?")) return;
-                          try { await deleteGang(sv.id); setAutoSaves(autoSaves.filter((x) => x.id !== sv.id)); } catch { toast.error(bn ? "মুছা যায়নি" : "Could not delete"); }
-                        }}><Trash2 className="h-4 w-4" /></Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          <AutoGang key={autoInit?.key ?? 0} initial={autoInit} onSaved={() => { listGang().then(setAutoSaves).catch(() => {}); }} />
-        </>
+        <AutoGang />
       ) : mode === "blank" ? (
         <BlankCalc bn={bn} />
       ) : (

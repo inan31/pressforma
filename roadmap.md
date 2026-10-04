@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Remove the redundant "Saved layouts" button and its inline picker from Auto Gang; leave the main saved-quotes access and calculation intact.
+
 - [x] Magazine step 5: show plate counts, real impressions, billable plate-thousands, editable rates, and subtotals for each selected machine; verify mixed-machine/mobile display.
 
 - [x] Keep reset inside the current work type and active order; clarify the back-to-work-types button at the top and end.
