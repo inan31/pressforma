@@ -8,7 +8,7 @@ import { ResetButton } from "@/components/press/StepUI";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen, ArrowLeft } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Trash2, Wand2, BookOpen, BookMarked, ArrowLeft } from "lucide-react";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
@@ -17,6 +17,7 @@ import { listGang, deleteGang, isAutoSave, type GangSave } from "@/lib/gang/save
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
+import DiarySetup from "@/components/press/DiarySetup";
 import BlankCalc from "@/components/press/BlankCalc";
 import PdfPreview from "@/components/press/PdfPreview";
 import { saveJob, loadJobSave, listJobSaves, type SavedJob } from "@/lib/press/jobSaves";
@@ -117,6 +118,7 @@ function jobTypes(bn: boolean) {
     { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
     { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
     { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
+    { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
   ];
 }
@@ -130,9 +132,9 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
-  type JobMode = "single" | "many" | "auto" | "blank" | "magazine";
+  type JobMode = "single" | "many" | "auto" | "blank" | "magazine" | "diary";
   const modeFromUrl = (m: string | null): JobMode =>
-    m === "many" || m === "auto" || m === "blank" || m === "magazine" ? m : "single";
+    m === "many" || m === "auto" || m === "blank" || m === "magazine" || m === "diary" ? m : "single";
   const [mode] = useState<JobMode>(() =>
     modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
   );
@@ -429,7 +431,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
           <div className="flex flex-wrap gap-2">
-            {(mode === "single" || mode === "many") && (
+            {(mode === "single" || mode === "many" || mode === "diary") && (
               <button type="button" onClick={async () => { if (await handleSave("draft")) navigate("/quotes"); }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
                 <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
@@ -438,7 +440,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
             <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>
           </div>
         </div>
-        <div className={`grid gap-3 ${mode === "single" || mode === "many" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className={`grid gap-3 ${mode === "single" || mode === "many" || mode === "diary" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -449,7 +451,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
             value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
         </label>
-        {(mode === "single" || mode === "many") && (
+        {(mode === "single" || mode === "many" || mode === "diary") && (
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">{bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Copies (optional)"}</span>
             <input type="text" inputMode="decimal" className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -521,6 +523,12 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
         <BlankCalc bn={bn} />
       ) : (
       <>
+      {mode === "diary" && (
+        <DiarySetup bn={bn} onBuild={(segs) => {
+          setSegments((ss) => [...segs, ...ss.filter((x) => x.kind === "material" || x.kind === "cost")]);
+          setActiveId(segs[0].id);
+        }} />
+      )}
       {/* Segment picker */}
       <section className="mb-8 overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
         <div className="border-b-2 border-foreground/20 bg-primary/10 px-4 py-3">

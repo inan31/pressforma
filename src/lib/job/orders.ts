@@ -84,7 +84,7 @@ export function removeOrder(s: OrderStore, id: string): OrderStore {
 export function orderLabel(o: Order, i: number): { title: string; sub: string } {
   let jobName = "", customer = "";
   try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
-  const modes: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", blank: "ব্ল্যাংক" };
+  const modes: Record<string, string> = { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", diary: "ডাইরি / নোটবুক", blank: "ব্ল্যাংক" };
   return {
     title: [customer, jobName].filter(Boolean).join(" — ") || `অর্ডার ${i + 1}`,
     sub: modes[o.data["job-mode-v1"] || "single"] || "একক জব",
