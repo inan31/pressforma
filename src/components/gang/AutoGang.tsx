@@ -1,3 +1,4 @@
+import { useRoughParts } from "@/components/press/RoughParts";
 import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw, Copy, X } from "lucide-react";
@@ -41,6 +42,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const [saveId, setSaveId] = useState<string | undefined>();
   const [preview, setPreview] = useState<ArrayBuffer | null>(null);
   const [activePart, setActivePart] = useState("print");
+  const rough = useRoughParts(localStorage.getItem("job-orders-v1") ? JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current" : "current", "auto");
 
   // opened from the saved list
   useEffect(() => {
@@ -153,14 +155,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <p className="text-sm text-muted-foreground">যে অংশ খুলতে চান তাতে চাপুন</p>
         </div>
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          <Button variant="outline" onClick={() => setActivePart("print")} aria-current={activePart === "print" ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+          <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
             <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
             <span className="w-full break-words text-base font-bold">ছাপার অংশ</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
             {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
             <div key={p.id} className="relative min-w-0">
-              <Button variant="outline" onClick={() => setActivePart(p.id)} aria-current={activePart === p.id ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${activePart === p.id ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+              <Button variant="outline" onClick={() => { rough.close(); setActivePart(p.id); }} aria-current={activePart === p.id && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${activePart === p.id ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                 <span className={`text-xs font-semibold ${activePart === p.id ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ {index + 2}</span>
                 <span className="w-full break-words text-base font-bold">{partLabel(p)}</span><span className="text-sm font-semibold">{taka(extraResults[index]?.cost?.grandTotal ?? 0)}</span>
                 {activePart === p.id && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
@@ -168,12 +170,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <Button size="icon" variant="outline" aria-label={`${partLabel(p)} মুছুন`} className="absolute right-2 top-2 h-7 w-7 rounded-full border-2 border-foreground/20 bg-card text-muted-foreground hover:border-destructive hover:text-destructive" onClick={() => { setS((prev) => ({ ...prev, parts: (prev.parts ?? []).filter((item) => item.id !== p.id) })); if (activePart === p.id) setActivePart("print"); }}><X className="h-4 w-4" /></Button>
             </div>
           ))}
+          {rough.tabs}
         </div>
         <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-bold text-foreground">নতুন অংশ যোগ করুন</h3>
             {activeExtra && <Button variant="outline" onClick={() => { const copy = duplicateSegment(activeExtra, `${partLabel(activeExtra)} (কপি)`); setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), copy] })); setActivePart(copy.id); }} className="h-auto min-h-10 whitespace-normal border-2 border-foreground/30"><Copy className="h-4 w-4" /> খোলা অংশটা কপি করুন</Button>}
           </div>
+          <p className="mb-3 text-xs text-muted-foreground">ব্ল্যাংক বাদে বাকি তিন ধরনের অংশের দাম শেষের মোট হিসাবে যোগ হবে।</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ["print", "ছাপার অংশ", "কাজগুলো সাজিয়ে ছাপা"],
@@ -185,13 +189,15 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <span className="min-w-0"><span className="block font-bold text-foreground">{label}</span><span className="block text-xs text-muted-foreground">{description}</span></span>
               </Button>
             ))}
+            {rough.addButton}
           </div>
         </div>
       </section>
-      {activeExtra && (activeExtra.kind === "print"
+      {rough.editor}
+      {!rough.activeId && activeExtra && (activeExtra.kind === "print"
         ? <JobSegment key={activeExtra.id} s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />
         : <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />)}
-      {activePart === "print" && <>
+      {!rough.activeId && activePart === "print" && <>
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
       {/* 1. Paper & machines */}
       <StepBox n={1} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ ও দাম; টিক দেওয়া মেশিনগুলোতে রেট দিন">

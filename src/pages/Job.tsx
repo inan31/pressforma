@@ -1,3 +1,4 @@
+import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
 // Job — multi-segment press calculator.
@@ -146,6 +147,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobName, customer, savedId]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
+  const rough = useRoughParts(JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current", mode, bn);
   const [segments, setSegments] = useState<SegmentState[]>(
     () => saved?.segments ?? [firstSegment("")]
   );
@@ -533,7 +535,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
             const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : (bn ? "ছাপার অংশ" : "Print part"));
             return (
               <div key={s.id} className="relative">
-                <button type="button" onClick={() => setActiveId(s.id)} aria-current={isActive ? "true" : undefined}
+                <button type="button" onClick={() => { rough.close(); setActiveId(s.id); }} aria-current={isActive ? "true" : undefined}
                   className={`flex h-full min-h-24 w-full flex-col items-start gap-1 rounded-xl border-[3px] px-3 py-3 pr-9 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? "border-primary bg-primary text-primary-foreground shadow-md" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                   <span className={`text-xs font-semibold uppercase tracking-wide ${isActive ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
                      {bn ? `অংশ ${displayIndex + 1}` : `Part ${displayIndex + 1}`}
@@ -556,11 +558,12 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
               </div>
             );
           })}
+          {rough.tabs}
         </div>
 
         <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-foreground">{bn ? "আর কিছু লাগবে? (ঐচ্ছিক)" : "Need more? (optional)"}</h3>
+            <div><h3 className="text-base font-bold text-foreground">{bn ? "আর কিছু লাগবে? (ঐচ্ছিক)" : "Need more? (optional)"}</h3><p className="text-xs text-muted-foreground">{bn ? "ব্ল্যাংক বাদে বাকি তিন ধরনের অংশের দাম শেষের মোট হিসাবে যোগ হবে।" : "All parts except blank are added to the final total."}</p></div>
             <Button type="button" variant="outline" onClick={copySegment} className="h-auto min-h-10 whitespace-normal border-2 border-foreground/30">
               <Copy className="h-4 w-4" /> {bn ? "খোলা অংশটা কপি করুন" : "Duplicate open part"}
             </Button>
@@ -582,12 +585,14 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
                 </span>
               </button>
             ))}
+            {rough.addButton}
           </div>
         </div>
       </section>
 
 
-      {active && activeResult && (
+      {rough.editor}
+      {!rough.activeId && active && activeResult && (
         <JobSegment s={active} r={activeResult} bn={bn} upd={upd} />
       )}
 

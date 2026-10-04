@@ -17,3 +17,5 @@
 - Auto Gang presents its existing print plan first alongside independently costed print, non-print material, and extra-cost parts in the Job-style selector; added parts live in AutoState.parts, priced by computeSegment and included in order total/save/PDF without altering the gang packer or per-product shared cost — separate work must not distort printing allocation.
 - Job page opens on a landing of large work-type cards (no ?mode); a picked kind shows order tabs → step 1 job info (Save → /quotes, Open saved → /quotes) → step 2 calculate, with "সব ধরন" back to the landing — one clear entry per kind, saved list lives only on /quotes.
 - "আগের সেভ খুলুন" on Job opens an inline saved-quote picker; opening one calls openSavedAsOrder which snapshots the saved segments/meta into a fresh order tab (mode single) — saved cloud records are never mutated by opening them.
+
+- Rough blank calculations use order-scoped separate local drafts via RoughParts in Job, Auto Gang, and Magazine, not priced segments; this keeps them out of quotation totals, saved quote data, and PDFs while leaving the standalone blank pad unchanged.
