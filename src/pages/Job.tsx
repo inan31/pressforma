@@ -419,7 +419,7 @@ function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => voi
       <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
-          <Link to="/quotes" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</Link>
+          <button type="button" onClick={openSavedList} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>
         </div>
         <div className={`grid gap-3 ${mode === "single" || mode === "many" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <label className="block">
