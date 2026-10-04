@@ -1,3 +1,4 @@
+import { useRoughParts } from "@/components/press/RoughParts";
 import { ResetButton } from "@/components/press/StepUI";
 // Magazine / book — segment based like Job.
 // Inner pages use shop forma rules (pages joined, front + back); cover & binding reuse Job segments.
@@ -345,7 +346,8 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
             </StepBox>
           )}
           <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <p className="mb-3 text-xs text-muted-foreground">ব্ল্যাংক বাদে বাকি অংশগুলোর দাম শেষের মোট হিসাবে যোগ হবে।</p>
+           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quick.map((q) => {
                 const on = q.p && q.p.key === plan.key && (!q.o || q.o.id === calc.pickId);
                 return (
@@ -569,6 +571,7 @@ export default function Magazine() {
     return { name: "", copies: "", segs: [{ ...newInner(), name: "ভিতরের পৃষ্ঠা" }] };
   });
   const [active, setActive] = useState(st.segs[0]?.id ?? "");
+  const rough = useRoughParts(localStorage.getItem("job-orders-v1") ? JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current" : "current", "magazine");
   const [saveId, setSaveId] = useState<string | undefined>();
   const [saves, setSaves] = useState<MagSave[] | null>(null);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
@@ -691,7 +694,7 @@ export default function Magazine() {
             const name = label(s);
             return (
               <div key={s.id} className="relative min-w-0">
-                <Button type="button" variant="ghost" onClick={() => setActive(s.id)} aria-current={on ? "true" : undefined}
+                <Button type="button" variant="ghost" onClick={() => { rough.close(); setActive(s.id); }} aria-current={on ? "true" : undefined}
                   className={`flex h-full min-h-24 w-full flex-col items-start justify-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${on ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                   <span className={`text-xs font-semibold ${on ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ {k + 1}</span>
                   <span className="w-full break-words text-base font-bold leading-snug">{name}</span>
@@ -705,6 +708,7 @@ export default function Magazine() {
               </div>
             );
           })}
+          {rough.tabs}
         </div>
         <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -724,11 +728,13 @@ export default function Magazine() {
                 <span className="min-w-0"><span className="block font-bold text-foreground">{name}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
               </Button>
             ))}
+            {rough.addButton}
           </div>
         </div>
       </section>
 
-      {cur.type === "inner" ? (
+      {rough.editor}
+      {!rough.activeId && (cur.type === "inner" ? (
         <InnerSegment s={cur} copies={copies} upd={(p) => updCur((s) => ({ ...(s as Inner), ...p }))} />
       ) : (cur.seg.kind ?? "print") === "print" ? (
         <JobSegment s={cur.seg} r={costs[idx].r!} bn upd={(p) => updCur((s) => ({ ...s, seg: { ...(s as { seg: SegmentState }).seg, ...p } }) as Seg)} />
