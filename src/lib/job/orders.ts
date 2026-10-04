@@ -2,7 +2,7 @@
 // Each order owns a snapshot of the working-draft keys; switching tabs swaps the
 // snapshot into those keys and remounts the calculators, so engines stay untouched.
 
-export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1"] as const;
+export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1", "job-diary-setup-v1"] as const;
 const STORE = "job-orders-v1";
 
 export type Order = { id: string; data: Record<string, string | null> };
