@@ -80,6 +80,16 @@ function magIn(d: DiaryState, m: Machine, pages: number, copies: number, front: 
   };
 }
 
+/** Forma sizes that fit this machine: try 16, then 8, then 4 as the biggest forma. */
+function formaSplit(mi: MagInput, pages: number) {
+  for (const main of [16, 8, 4]) {
+    const parts = splitPages(pages, main);
+    const lines = parts.map((p) => ({ p, l: costLine(mi, p.size, p.count) }));
+    if (lines.every((x) => x.l)) return lines as { p: { size: number; count: number }; l: FormaLine }[];
+  }
+  return null;
+}
+
 const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): PartResult =>
   lines.length ? { lines, method, machine, total: r2(lines.reduce((a, l) => a + l.total, 0)) } : null;
 
@@ -102,9 +112,9 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerPages <= 0) return null;
   const mi = magIn(d, m, f.innerPages, f.copies, n(d.innerFront), n(d.innerBack));
   const lines: DLine[] = [];
-  for (const p of splitPages(f.innerPages, 16)) {
-    const l = costLine(mi, p.size, p.count);
-    if (!l) return null;
+  const split = formaSplit(mi, f.innerPages);
+  if (!split) return null;
+  for (const { p, l } of split) {
     const perPlate = l.pressSheets; // same plates run for every identical forma
     const plates = l.platesPer;
     const plateCost = plates * mi.plateRate;
@@ -123,9 +133,9 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.uniquePages <= 0) return null;
   const mi = magIn(d, m, f.uniquePages, f.copies, n(d.uniFront), n(d.uniBack));
   const lines: DLine[] = [];
-  for (const p of splitPages(f.uniquePages, 16)) {
-    const l = costLine(mi, p.size, p.count);
-    if (!l) return null;
+  const split = formaSplit(mi, f.uniquePages);
+  if (!split) return null;
+  for (const { p, l } of split) {
     lines.push({
       part: "unique", method: "forma", machine: m, label: `${p.size}×${p.count}`,
       plates: l.plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
@@ -154,7 +164,7 @@ function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult;
   if (d.binding === "forma") return { best: fo, alt: null };
   const le = uniqueLeaflet(d, f, m);
   const opts = [fo, le].filter(Boolean) as NonNullable<PartResult>[];
-  const forced = d.uniMethod ? opts.find((o) => o.method === d.uniMethod) : undefined;
+  const forced = undefined as NonNullable<PartResult> | undefined; // cheapest is always picked; other way shown as a card
   const sorted = opts.sort((a, b) => a.total - b.total);
   const best = forced ?? sorted[0] ?? null;
   return { best, alt: sorted.find((o) => o !== best) ?? null };
