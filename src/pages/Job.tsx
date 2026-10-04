@@ -18,7 +18,7 @@ import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
 import BlankCalc from "@/components/press/BlankCalc";
 import PdfPreview from "@/components/press/PdfPreview";
-import { saveJob, loadJobSave } from "@/lib/press/jobSaves";
+import { saveJob, loadJobSave, listJobSaves, type SavedJob } from "@/lib/press/jobSaves";
 import { Button } from "@/components/ui/button";
 import {
   computeSegment, grandTotals, firstSegment, newSegment, duplicateSegment,
@@ -89,10 +89,18 @@ export default function Job() {
       </div>
     </div>
   );
-  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); })} onMeta={() => setStore((s) => captureActive(s))} />;
+  // Open a saved quotation as its own new order tab (never disturbs open orders).
+  const openSavedAsOrder = (rec: SavedJob) => go((s) => {
+    const n = addOrder(s);
+    saveSegments(rec.segments, rec.copies);
+    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName: rec.jobName, customer: rec.customer, savedId: rec.id }));
+    localStorage.setItem("job-mode-v1", "single");
+    return captureActive(n);
+  });
+  return <JobInner key={store.activeId} tabs={tabs} onOpenMode={(m) => go((s) => { const n = addOrder(s); localStorage.setItem("job-mode-v1", m); return captureActive(n); })} onLoadSaved={openSavedAsOrder} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
-function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void }) {
+function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => void; tabs: React.ReactNode; onOpenMode: (m: string) => void; onLoadSaved: (rec: SavedJob) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
