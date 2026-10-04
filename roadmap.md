@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Put the print part first in the many-jobs add list and part tabs, including older orders.
+- [x] Make Auto Gang's print/material/cost part selector and add area match the Job sections, keeping its existing print plan as the primary part.
+
 - [x] Rename Job parts and expose print, non-print material cutting, and extra-cost parts in the single, many, and auto sections; add non-print material cutting to Magazine with combined totals and PDF.
 
 - [x] Job: separate part selection from add/copy controls and increase spacing between work and paper-machine steps

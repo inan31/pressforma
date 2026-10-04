@@ -146,37 +146,50 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
   return (
     <div className="space-y-10">
-      <section className="overflow-hidden rounded-md border-2 border-foreground/35 bg-card">
-        <div className="border-b border-border bg-primary/10 px-4 py-3 font-bold">এই অর্ডারের অংশগুলো</div>
-        <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Button variant="outline" onClick={() => setActivePart("print")} className={`h-auto min-h-20 flex-col items-start whitespace-normal border-2 text-left ${activePart === "print" ? "border-primary bg-primary/10" : "border-border"}`}>
-            <span className="font-bold">ছাপার অংশ</span><span>{taka((plan?.total ?? 0) + ownTotal)}</span>
+      <section className="mb-8 overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card">
+        <div className="border-b-2 border-foreground/20 bg-primary/10 px-4 py-3">
+          <h2 className="text-lg font-bold text-foreground">এই কাজের অংশগুলো</h2>
+          <p className="text-sm text-muted-foreground">যে অংশ খুলতে চান তাতে চাপুন</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+          <Button variant="outline" onClick={() => setActivePart("print")} aria-current={activePart === "print" ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+            <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
+            <span className="w-full break-words text-base font-bold">ছাপার অংশ</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
+            {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
             <div key={p.id} className="relative min-w-0">
-              <Button variant="outline" onClick={() => setActivePart(p.id)} className={`h-full min-h-20 w-full flex-col items-start whitespace-normal border-2 pr-10 text-left ${activePart === p.id ? "border-primary bg-primary/10" : "border-border"}`}>
-                <span className="w-full break-words font-bold">{partLabel(p)}</span><span>{taka(extraResults[index]?.cost?.grandTotal ?? 0)}</span>
+              <Button variant="outline" onClick={() => setActivePart(p.id)} aria-current={activePart === p.id ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 pr-9 text-left ${activePart === p.id ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+                <span className={`text-xs font-semibold ${activePart === p.id ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ {index + 2}</span>
+                <span className="w-full break-words text-base font-bold">{partLabel(p)}</span><span className="text-sm font-semibold">{taka(extraResults[index]?.cost?.grandTotal ?? 0)}</span>
+                {activePart === p.id && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
               </Button>
-              <Button size="icon" variant="ghost" aria-label={`${partLabel(p)} মুছুন`} className="absolute right-1 top-1 h-8 w-8 text-destructive" onClick={() => { setS((prev) => ({ ...prev, parts: (prev.parts ?? []).filter((item) => item.id !== p.id) })); if (activePart === p.id) setActivePart("print"); }}><X className="h-4 w-4" /></Button>
+              <Button size="icon" variant="outline" aria-label={`${partLabel(p)} মুছুন`} className="absolute right-2 top-2 h-7 w-7 rounded-full border-2 border-foreground/20 bg-card text-muted-foreground hover:border-destructive hover:text-destructive" onClick={() => { setS((prev) => ({ ...prev, parts: (prev.parts ?? []).filter((item) => item.id !== p.id) })); if (activePart === p.id) setActivePart("print"); }}><X className="h-4 w-4" /></Button>
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2 border-t border-border p-4">
-          <Button variant="outline" onClick={() => addPart("material")} className="h-auto min-h-10 whitespace-normal"><Plus className="h-4 w-4" /> প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব</Button>
-          <Button variant="outline" onClick={() => addPart("cost")} className="h-auto min-h-10 whitespace-normal"><Plus className="h-4 w-4" /> বাড়তি খরচ</Button>
-          {activeExtra && <Button variant="outline" onClick={() => { const copy = duplicateSegment(activeExtra, `${partLabel(activeExtra)} (কপি)`); setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), copy] })); setActivePart(copy.id); }}><Copy className="h-4 w-4" /> খোলা অংশটা কপি করুন</Button>}
+        <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-foreground">নতুন অংশ যোগ করুন</h3>
+            {activeExtra && <Button variant="outline" onClick={() => { const copy = duplicateSegment(activeExtra, `${partLabel(activeExtra)} (কপি)`); setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), copy] })); setActivePart(copy.id); }} className="h-auto min-h-10 whitespace-normal border-2 border-foreground/30"><Copy className="h-4 w-4" /> খোলা অংশটা কপি করুন</Button>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {([
+              ["print", "ছাপার অংশ", "কাজগুলো সাজিয়ে ছাপা"],
+              ["material", "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব", "শিটে কত পিস কাটবে ও কাগজ/মালের দাম"],
+              ["cost", "বাড়তি খরচ", "বাঁধাই, ডেলিভারি ইত্যাদি খরচ"],
+            ] as ["print" | "material" | "cost", string, string][]).map(([kind, label, description]) => (
+              <Button key={kind} variant="outline" onClick={() => kind === "print" ? setActivePart("print") : addPart(kind)} className="h-auto min-h-20 w-full justify-start gap-3 whitespace-normal rounded-xl border-2 border-dashed border-foreground/40 bg-card px-3 py-3 text-left hover:border-primary hover:bg-primary/5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Plus className="h-6 w-6" /></span>
+                <span className="min-w-0"><span className="block font-bold text-foreground">{label}</span><span className="block text-xs text-muted-foreground">{description}</span></span>
+              </Button>
+            ))}
+          </div>
         </div>
       </section>
       {activeExtra && <>
         <SimpleSegment s={activeExtra} r={computeSegment(activeExtra)} bn upd={(patch) => setS((prev) => ({ ...prev, parts: (prev.parts ?? []).map((p) => p.id === activeExtra.id ? { ...p, ...patch } : p) }))} />
-        <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-          <Button variant="outline" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
-          <Button variant="outline" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-          <Button variant="outline" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
-          <Button onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
-        </div>
       </>}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y-2 border-primary/30 py-3 font-bold"><span>সব অংশ মিলিয়ে মোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
       {activePart === "print" && <>
       <StepGuide steps={["কাগজ ও মেশিন", "কাজগুলো লিখুন", "শিটের ছবি", "হিসাব ও দাম"]} />
       {/* 1. Paper & machines */}
@@ -458,15 +471,25 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           );
         })()}
 
-        {/* actions */}
-        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-          <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
-          <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-          <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
-          <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
-        </div>
       </StepBox>
       </>}
+
+      <section className="overflow-hidden rounded-2xl border-2 border-primary/50 bg-card">
+        <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3 text-lg font-bold">সব অংশ মিলিয়ে মোট</div>
+        <div className="p-4">
+          <div className="space-y-2 text-sm">
+            <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span></div>
+            {parts.map((p, i) => <div key={p.id} className="flex items-center justify-between gap-3"><span>{partLabel(p)}</span><span className="font-semibold">{taka(extraResults[i]?.cost?.grandTotal ?? 0)}</span></div>)}
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
+            <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
+            <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+            <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
+          </div>
+        </div>
+      </section>
 
       {preview && <PdfPreview data={preview} fileName={fileName} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); download(); }} />}
     </div>
