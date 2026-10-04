@@ -29,7 +29,7 @@ import {
   loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
-import { loadOrders, captureActive, switchTo, addOrder, removeOrder, orderLabel, openMode, orderMode, type OrderStore } from "@/lib/job/orders";
+import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, type OrderStore } from "@/lib/job/orders";
 
 const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
@@ -111,7 +111,7 @@ export default function Job() {
       </div>
     );
   }
-  return <JobInner key={store.activeId} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
+  return <JobInner key={`${store.activeId}:${store.orders.find((o) => o.id === store.activeId)?.data["job-meta-v1"] === null ? "fresh" : "active"}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); setStore(n); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {
@@ -125,7 +125,7 @@ function jobTypes(bn: boolean) {
   ];
 }
 
-function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onNewInMode: (m: string) => void }) {
+function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onReset: () => void; onNewInMode: (m: string) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
@@ -444,9 +444,9 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
-          <ArrowLeft className="h-4 w-4" />{bn ? "সব ধরন" : "All kinds"}
+          <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
         </button>
-        {mode !== "magazine" && <ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} />}
+        <ResetButton onReset={onReset} />
       </div>
       <div className="flex items-center gap-2 mb-5">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -495,7 +495,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
 
       <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>
       {mode === "magazine" ? (
-        <Magazine />
+        <Magazine jobName={jobName} onJobNameChange={setJobName} embedded />
       ) : mode === "auto" ? (
         <>
           <section className="flex flex-wrap gap-2">
