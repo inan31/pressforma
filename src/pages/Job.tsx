@@ -525,7 +525,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
         </div>
 
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : 0).map(({ s, i }) => {
+          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : 0).map(({ s, i }, displayIndex) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
             const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : (bn ? "ছাপার অংশ" : "Print part"));
@@ -534,7 +534,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
                 <button type="button" onClick={() => setActiveId(s.id)} aria-current={isActive ? "true" : undefined}
                   className={`flex h-full min-h-24 w-full flex-col items-start gap-1 rounded-xl border-[3px] px-3 py-3 pr-9 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? "border-primary bg-primary text-primary-foreground shadow-md" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                   <span className={`text-xs font-semibold uppercase tracking-wide ${isActive ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
-                    {bn ? `অংশ ${i + 1}` : `Part ${i + 1}`}
+                     {bn ? `অংশ ${displayIndex + 1}` : `Part ${displayIndex + 1}`}
                   </span>
                   <span className="text-base font-bold leading-snug break-words">{label}</span>
                   <span className={`text-sm font-semibold tabular-nums ${isActive ? "text-primary-foreground" : "text-muted-foreground"}`}>{taka(total)}</span>
