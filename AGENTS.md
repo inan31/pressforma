@@ -14,3 +14,4 @@
 - Job segments may be kind "gang" (many jobs on one sheet): the UI reuses src/components/gang/ManualGang.tsx and pricing comes unchanged from computeGang via computeGangSegment — one gang engine for Job and Gang.
 - Manual gang lives only inside Job as a "gang" segment; the Gang page is auto-only and opens old manual saves by handing them to Job via sessionStorage "job-import-gang" — one place for hand-arranged gangs.
 - Job page keeps customer orders per section (mode) as tabs under the section cards (src/lib/job/orders.ts): each order snapshots the working-draft localStorage keys and switching swaps them and remounts — calculators and engines stay untouched.
+- Auto Gang keeps order-level non-print material and extra-cost parts in AutoState.parts, priced by computeSegment and added only to the order total/save/PDF; they never alter packing or per-product shared cost — separate work must not distort printing allocation.

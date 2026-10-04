@@ -4,6 +4,8 @@ import { drawText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { num, fmt, type GangState, type GangResult } from "./compute";
 import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";
+import { computeSegment } from "@/lib/press/segment";
+import { orderNeed } from "./autoplan";
 
 const BRAND: [number, number, number] = [107, 36, 247];
 const INK: [number, number, number] = [24, 24, 34];
@@ -79,9 +81,12 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
   const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => {
     const amount = num(e.amount);
-    return sum + (e.per === "piece" ? amount * num(it.qty) : amount);
+    return sum + (e.per === "piece" ? amount * orderNeed(it) : amount);
   }, 0);
   const ownTotal = s.items.reduce((sum, it) => sum + ownCost(it), 0);
+  const extraParts = (s.parts ?? []).filter((p) => p.kind === "material" || p.kind === "cost");
+  const extraCosts = extraParts.map(computeSegment);
+  const extraTotal = extraCosts.reduce((sum, r) => sum + (r.cost?.grandTotal ?? 0), 0);
 
   const header = () => {
     doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
@@ -185,11 +190,26 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     y = Math.max(oy, ty + 14) + 20;
   });
 
+  for (const [index, part] of extraParts.entries()) {
+    const cost = extraCosts[index]?.cost;
+    if (!cost) continue;
+    if (y + 48 > pageH - 50) { doc.addPage(); header(); y = 80; }
+    T(part.name || (part.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ"), m, y, { size: 10, bold: true, color: INK });
+    T(money(cost.grandTotal), m + cw, y, { size: 10, bold: true, color: INK, align: "right" });
+    y += 16;
+    for (const step of cost.steps.filter((st) => st.key !== "total")) {
+      if (y + 25 > pageH - 50) { doc.addPage(); header(); y = 80; }
+      T(`${step.labelBn}${step.formula ? ` (${step.formula})` : ""}`, m + 10, y, { size: 8, color: MUTED });
+      T(step.isMoney ? money(step.value) : String(step.value), m + cw, y, { size: 8, color: INK, align: "right" });
+      y += 13;
+    }
+    y += 8;
+  }
   if (y + 40 > pageH - 40) { doc.addPage(); header(); y = 80; }
   doc.setFillColor(...BRAND); doc.rect(m, y - 6, cw, 24, "F");
   T("সব মিলিয়ে মোট", m + 10, y + 10, { size: 12, bold: true, color: [255, 255, 255] });
-  T(money(plan.total + ownTotal), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
-  if (ownTotal > 0) T(`ছাপা ${money(plan.total)} + প্রোডাক্টের নিজের খরচ ${money(ownTotal)}`, m + 10, y + 26, { size: 8, color: INK });
+  T(money(plan.total + ownTotal + extraTotal), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
+  if (ownTotal > 0 || extraTotal > 0) T(`ছাপা ${money(plan.total)} + প্রোডাক্টের নিজের খরচ ${money(ownTotal)} + আলাদা অংশ ${money(extraTotal)}`, m + 10, y + 26, { size: 8, color: INK });
   return doc;
 }
 

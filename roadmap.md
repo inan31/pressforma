@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Rename Job parts and expose print, non-print material cutting, and extra-cost parts in the single, many, and auto sections; add non-print material cutting to Magazine with combined totals and PDF.
+
 - [x] Job: separate part selection from add/copy controls and increase spacing between work and paper-machine steps
 
 - [x] Gang auto: show only total pieces, convert old book × page saves and pasted orders without losing counts
