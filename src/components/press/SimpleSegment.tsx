@@ -1,6 +1,7 @@
 // Material-only (board / foam) and cost-only segments.
 import { Plus, X } from "lucide-react";
 import { taka } from "@/lib/press/engine";
+import { sellingPrice } from "@/lib/press/selling";
 import { fitMaterial } from "@/lib/press/material";
 import { num, newId, extraAmount, type SegmentState, type SegmentResult, type ExtraRow } from "@/lib/press/segment";
 
@@ -142,6 +143,11 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
               <span className="text-sm font-bold">{bn ? "এই সেগমেন্টের মোট" : "Segment total"}</span>
               <span className="text-lg font-extrabold text-primary tabular-nums">{taka(cost.grandTotal)}</span>
             </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <F label={bn ? "লাভ %" : "Profit %"}><N value={s.profitPct ?? ""} onChange={(v) => upd({ profitPct: v })} /></F>
+              <F label={bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}><N value={s.extraPct ?? ""} onChange={(v) => upd({ extraPct: v })} /></F>
+            </div>
+            {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="mt-3 flex justify-between border-t border-border pt-2 font-bold"><span>{bn ? "বিক্রি দাম" : "Selling price"}</span><span>{taka(sellingPrice(cost.grandTotal, s.profitPct, s.extraPct))}</span></div>}
           </section>
         )}
       </div>

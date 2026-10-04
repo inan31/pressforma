@@ -2,6 +2,7 @@
 // Same calculator UI as before, now driven by props so several can live on one page.
 
 import { useState } from "react";
+import { sellingPrice } from "@/lib/press/selling";
 import { RotateCcw, Plus, X } from "lucide-react";
 import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { loadMachines } from "@/lib/magazine/machines";
@@ -331,8 +332,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             </div>
             <PriceRow label={bn ? "লাভ %" : "Profit %"} unit={bn ? "খরচের উপর" : "on cost"} value={s.profitPct ?? ""} onChange={(v) => upd({ profitPct: v })}
               total={Math.round(cost.grandTotal * num(s.profitPct ?? "")) / 100} />
-            {num(s.profitPct ?? "") > 0 && (() => {
-              const sell = Math.round(cost.grandTotal * (1 + num(s.profitPct ?? "") / 100) * 100) / 100;
+            <PriceRow label={bn ? "ভ্যাট / বাড়তি %" : "VAT / extra %"} unit={bn ? "লাভের পরের দামের উপর" : "after profit"} value={s.extraPct ?? ""} onChange={(v) => upd({ extraPct: v })}
+              total={Math.round(cost.grandTotal * (1 + num(s.profitPct ?? "") / 100) * num(s.extraPct ?? "")) / 100} />
+            {(num(s.profitPct ?? "") > 0 || num(s.extraPct ?? "") > 0) && (() => {
+              const sell = sellingPrice(cost.grandTotal, s.profitPct, s.extraPct);
               const q = num(s.qty);
               return (
                 <div className="grid grid-cols-2 gap-2">

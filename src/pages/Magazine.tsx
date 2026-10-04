@@ -25,6 +25,7 @@ import { PRESETS_EVENT } from "@/lib/settings/presets";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
+import { sellingPrice } from "@/lib/press/selling";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
@@ -194,7 +195,7 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
   );
 }
 
-function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: Partial<Inner>) => void }) {
+function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; onCopies: (v: string) => void; upd: (p: Partial<Inner>) => void }) {
   const ms = useMachines();
   const { sizes, papers } = usePresetLists();
   const setMs = (n: Machine[]) => saveMachines(n);
@@ -238,9 +239,10 @@ function InnerSegment({ s, copies, upd }: { s: Inner; copies: number; upd: (p: P
   const noRate = manual ? [] : ms.filter((m) => m.enabled && m.w > 0 && (!(num(m.plateRate) > 0 || num(s.plateRate) > 0) || !(num(m.printRate) > 0 || num(s.printRate) > 0))).map((m) => m.name || `${m.w}×${m.h}`);
   return (
     <div className="space-y-4">
-      <StepBox n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা আর পৃষ্ঠার মাপ দিন (কপি উপরে)">
+      <StepBox n={1} title="বই / ম্যাগাজিন" hint="মোট পৃষ্ঠা, পৃষ্ঠার মাপ ও কপি দিন">
         <div className="flex flex-wrap items-end gap-3">
           {f("pages", "মোট পৃষ্ঠা")}
+          <F label="কপি" v={copies ? String(copies) : ""} on={onCopies} w="w-28" />
           <PresetSelect label="পৃষ্ঠার মাপ — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={s.pageW} h={s.pageH} onPick={(o) => upd({ pageW: String(o.w), pageH: String(o.h) })}
             onW={(v) => upd({ pageW: v })} onH={(v) => upd({ pageH: v })} />
@@ -524,8 +526,8 @@ const Stat = ({ t, v, sub }: { t: string; v: string; sub?: string }) => (
   </div>
 );
 
-export default function Magazine() {
-  const [st, setSt] = useState<{ name: string; copies: string; segs: Seg[] }>(() => {
+export default function Magazine({ jobName, onJobNameChange, embedded = false }: { jobName?: string; onJobNameChange?: (v: string) => void; embedded?: boolean } = {}) {
+  const [st, setSt] = useState<{ name: string; copies: string; segs: Seg[]; profitPct?: string; extraPct?: string }>(() => {
     try {
       const p = JSON.parse(localStorage.getItem(KEY) || "null");
       if (p?.segs?.length) return p;
@@ -538,6 +540,11 @@ export default function Magazine() {
   const [saves, setSaves] = useState<MagSave[] | null>(null);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
   const copies = num(st.copies);
+  const bookName = embedded ? (jobName ?? "") : st.name;
+  const setCopies = (v: string) => setSt((p) => {
+    const clean = v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d]/g, "");
+    return { ...p, copies: clean, segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: clean } } : s) };
+  });
 
   const costs = useMemo(() => st.segs.map((s) =>
     s.type === "inner" ? { cost: innerCost(s, copies), r: null } : (() => { const r = computeSegment(s.seg); return { cost: r.cost, r }; })()
@@ -546,7 +553,7 @@ export default function Magazine() {
 
   const doSave = async (status: "draft" | "final") => {
     try {
-      const id = await saveMag({ id: saveId, name: st.name, data: st, grandTotal: grand, status });
+      const id = await saveMag({ id: saveId, name: bookName, data: { ...st, name: bookName }, grandTotal: grand, status });
       setSaveId(id);
       toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
       if (saves) setSaves(await listMag());
@@ -608,13 +615,13 @@ export default function Magazine() {
         upsPerPiece: p?.upsPerPiece ?? 0, upsPerSheet: p?.upsPerSheet ?? 0, cost, kind: (g.kind ?? "print") as SegmentKind,
       };
     }).filter((x) => x.cost);
-    return buildJobPDF({ bn: true, jobName: st.name || "ম্যাগাজিন / বই", copies, segments: segs });
+    return buildJobPDF({ bn: true, jobName: bookName || "ম্যাগাজিন / বই", copies, segments: segs, profitPct: st.profitPct, extraPct: st.extraPct });
   }
 
   async function pdf() {
     try {
       const doc = await buildDoc();
-      doc.save(`${(st.name || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`);
+      doc.save(`${(bookName || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`);
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
@@ -622,7 +629,7 @@ export default function Magazine() {
     try {
       const doc = await buildDoc();
       const w = window.open(String(doc.output("bloburl")), "_blank");
-      if (!w) { doc.save(`${(st.name || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`); toast.info("নতুন ট্যাব খুলেনি, তাই PDF নেমে গেছে"); }
+      if (!w) { doc.save(`${(bookName || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`); toast.info("নতুন ট্যাব খুলেনি, তাই PDF নেমে গেছে"); }
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
@@ -633,17 +640,8 @@ export default function Magazine() {
         <h1 className="text-2xl font-bold">ম্যাগাজিন / বই</h1>
         <p className="text-sm text-muted-foreground">পৃষ্ঠা দিন → মেশিন আর ফর্মা বাছুন → দাম পান</p>
         </div>
-        <ResetButton keys={[KEY]} />
+        {!embedded && <ResetButton keys={[KEY]} />}
       </div>
-      <section className="rounded-2xl border-2 border-border bg-card p-4 shadow-[0_1px_3px_hsl(var(--foreground)/0.05)]">
-        <div className="flex flex-wrap gap-3">
-          <F label="বইয়ের নাম" v={st.name} on={(v) => setSt((p) => ({ ...p, name: v }))} w="w-56" />
-          <F label="কপি" v={st.copies} on={(v) => setSt((p) => ({
-            ...p, copies: v,
-            segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: v } } : s),
-          }))} w="w-28" />
-        </div>
-      </section>
 
       <section className="overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
         <div className="border-b-2 border-foreground/20 bg-primary/10 px-4 py-3">
@@ -697,7 +695,7 @@ export default function Magazine() {
 
       {rough.editor}
       {!rough.activeId && (cur.type === "inner" ? (
-        <InnerSegment s={cur} copies={copies} upd={(p) => updCur((s) => ({ ...(s as Inner), ...p }))} />
+        <InnerSegment s={cur} copies={copies} onCopies={setCopies} upd={(p) => updCur((s) => ({ ...(s as Inner), ...p }))} />
       ) : (cur.seg.kind ?? "print") === "print" ? (
         <JobSegment s={cur.seg} r={costs[idx].r!} bn upd={(p) => updCur((s) => ({ ...s, seg: { ...(s as { seg: SegmentState }).seg, ...p } }) as Seg)} />
       ) : (
@@ -712,6 +710,9 @@ export default function Magazine() {
         ))}
         <div className="flex justify-between border-t-2 border-border pt-2 text-lg font-extrabold"><span>মোট</span><span className="tabular-nums text-primary">{taka(grand)}</span></div>
         {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
+        <PriceRow label="লাভ" unit="% (খরচের উপর)" value={st.profitPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, profitPct: v }))} />
+        <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={st.extraPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, extraPct: v }))} />
+        {(num(st.profitPct ?? "") !== 0 || num(st.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice(grand, st.profitPct, st.extraPct))}</span></div>}
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" /> ড্রাফট সেভ
@@ -746,9 +747,10 @@ export default function Magazine() {
                   <div className="flex items-center gap-2">
                     <b className="tabular-nums">{taka(sv.grandTotal)}</b>
                     <button className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted" onClick={() => {
-                      const d = sv.data as { name?: string; copies?: string; segs?: Seg[] } | null;
+                      const d = sv.data as { name?: string; copies?: string; segs?: Seg[]; profitPct?: string; extraPct?: string } | null;
                       if (!d?.segs?.length) return toast.error("এই সেভে হিসাব পাওয়া যায়নি");
-                      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs });
+                      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs, profitPct: d.profitPct, extraPct: d.extraPct });
+                      if (embedded) onJobNameChange?.(d.name || "");
                       setSaveId(sv.id); setActive(d.segs[0].id); window.scrollTo({ top: 0 });
                     }}>খুলুন</button>
                     <button className="text-muted-foreground hover:text-destructive" onClick={async () => {

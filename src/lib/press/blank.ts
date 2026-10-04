@@ -17,6 +17,7 @@ export type BlankSheet = {
   name: string;
   lines: BlankLine[];
   markupPct: string;
+  extraPct?: string;
   pieces: string;
 };
 
@@ -49,6 +50,7 @@ export const isLineEmpty = (l: BlankLine) =>
 export type SheetTotals = {
   subtotal: number;
   markupAmount: number;
+  extraAmount: number;
   total: number;
   perPiece: number | null;
 };
@@ -56,11 +58,13 @@ export type SheetTotals = {
 export function sheetTotals(s: BlankSheet): SheetTotals {
   const subtotal = s.lines.reduce((a, l) => a + lineAmount(l), 0);
   const markupAmount = (subtotal * num(s.markupPct)) / 100;
-  const total = subtotal + markupAmount;
+  const extraAmount = ((subtotal + markupAmount) * num(s.extraPct ?? "")) / 100;
+  const total = subtotal + markupAmount + extraAmount;
   const pieces = num(s.pieces);
   return {
     subtotal: Math.round(subtotal * 100) / 100,
     markupAmount: Math.round(markupAmount * 100) / 100,
+    extraAmount: Math.round(extraAmount * 100) / 100,
     total: Math.round(total * 100) / 100,
     perPiece: pieces > 0 ? Math.round((total / pieces) * 1000) / 1000 : null,
   };
@@ -71,7 +75,7 @@ export const blankLine = (label = ""): BlankLine => ({
 });
 
 export function newSheet(name: string): BlankSheet {
-  return { id: newId(), name, lines: [blankLine()], markupPct: "", pieces: "" };
+  return { id: newId(), name, lines: [blankLine()], markupPct: "", extraPct: "", pieces: "" };
 }
 
 /** One-tap line presets, in the order a press job usually runs. */

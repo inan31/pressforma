@@ -85,7 +85,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
 
   function clearSheet() {
     if (!window.confirm(bn ? "এই হিসাবের সব লাইন মুছে যাবে?" : "Clear all lines in this sheet?")) return;
-    upd({ lines: [blankLine()], markupPct: "", pieces: "" });
+    upd({ lines: [blankLine()], markupPct: "", extraPct: "", pieces: "" });
   }
 
   async function downloadPdf() {
@@ -235,6 +235,10 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
             <NumInput value={sheet.markupPct} onChange={(v) => upd({ markupPct: v })} placeholder="0" />
           </label>
           <label className="block">
+            <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}</span>
+            <NumInput value={sheet.extraPct ?? ""} onChange={(v) => upd({ extraPct: v })} placeholder="0" />
+          </label>
+          <label className="block">
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">
               {bn ? "পিস / কপি সংখ্যা (ঐচ্ছিক)" : "Pieces / copies (optional)"}
             </span>
@@ -247,6 +251,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
           {totals.markupAmount > 0 && (
             <Row l={`${bn ? "লাভ" : "Markup"} ${num(sheet.markupPct)}%`} v={taka(totals.markupAmount)} />
           )}
+          {totals.extraAmount !== 0 && <Row l={`${bn ? "ভ্যাট / বাড়তি" : "VAT / extra"} ${num(sheet.extraPct ?? "")}%`} v={taka(totals.extraAmount)} />}
           <div className="flex items-center justify-between border-t border-border pt-1.5">
             <span className="text-sm font-bold">{bn ? "এই হিসাবের মোট" : "Sheet total"}</span>
             <span className="text-lg font-extrabold text-primary tabular-nums">{taka(totals.total)}</span>

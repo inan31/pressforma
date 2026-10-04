@@ -95,9 +95,10 @@ export async function buildBlankPDF(opts: {
     });
 
     y += 6;
-    ensure(60);
+    ensure(90);
     doc.setFillColor(...SOFT);
-    doc.roundedRect(margin, y, contentW, t.perPiece !== null || t.markupAmount ? 58 : 34, 8, 8, "F");
+    const detailsHeight = 42 + (t.markupAmount ? 16 : 0) + (t.extraAmount ? 16 : 0) + (t.perPiece !== null ? 16 : 0);
+    doc.roundedRect(margin, y, contentW, detailsHeight, 8, 8, "F");
     T(bn ? "সাবটোটাল" : "Subtotal", margin + 16, y + 20, { size: 9, color: MUTED });
     T(money(t.subtotal), colAmt - 4, y + 20, { size: 10, bold: true, color: INK, align: "right" });
     let ly = y + 38;
@@ -106,11 +107,16 @@ export async function buildBlankPDF(opts: {
       T(money(t.markupAmount), colAmt - 4, ly, { size: 9, bold: true, color: INK, align: "right" });
       ly += 16;
     }
+    if (t.extraAmount) {
+      T(`${bn ? "ভ্যাট / বাড়তি" : "VAT / extra"} ${num(sh.extraPct ?? "")}%`, margin + 16, ly, { size: 9, color: MUTED });
+      T(money(t.extraAmount), colAmt - 4, ly, { size: 9, bold: true, color: INK, align: "right" });
+      ly += 16;
+    }
     if (t.perPiece !== null) {
       T(`${bn ? "প্রতি পিস" : "Per piece"} (${num(sh.pieces)})`, margin + 16, ly, { size: 9, color: MUTED });
       T(money(t.perPiece), colAmt - 4, ly, { size: 9, bold: true, color: INK, align: "right" });
     }
-    y += (t.perPiece !== null || t.markupAmount ? 58 : 34) + 8;
+    y += detailsHeight + 8;
 
     T(bn ? "মোট" : "Total", margin + 16, y + 12, { size: 9.5, bold: true, color: BRAND });
     T(money(t.total), colAmt - 4, y + 12, { size: 11, bold: true, color: BRAND, align: "right" });

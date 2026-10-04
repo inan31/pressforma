@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Keep reset inside the current work type and active order; clarify the back-to-work-types button at the top and end.
+- [x] Add a freely editable percentage after profit to selling-price displays across work types, without changing printing costs.
+- [x] Remove Magazine's duplicate title/copy box, use the top job title, and place copies alongside page details in step 1.
+
 - [x] Restore the deeper purple/pink palette, strengthen borders, and add distinctly colored per-order rough blank pads in every work type without including them in priced totals or quotations.
 
 - [x] Auto Gang: make the add-print-part button create an independent editable print part, retain it on reopen, and include its cost in total/save/PDF without changing the original gang plan.

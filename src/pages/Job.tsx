@@ -3,6 +3,7 @@ import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
+import { sellingPrice } from "@/lib/press/selling";
 // Job — multi-segment press calculator.
 // Each segment (cover / inside pages / insert …) has its own full costing,
 // and every segment rolls up into one grand total.
@@ -29,9 +30,9 @@ import {
   loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
-import { loadOrders, captureActive, switchTo, addOrder, removeOrder, orderLabel, openMode, orderMode, type OrderStore } from "@/lib/job/orders";
+import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, type OrderStore } from "@/lib/job/orders";
 
-const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null } => {
+const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
 };
 
@@ -45,6 +46,7 @@ export default function Job() {
     const cur = s.orders.find((o) => o.id === s.activeId)!;
     return urlMode && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
+  const [resetNonce, setResetNonce] = useState(0);
   const syncUrl = (s: OrderStore) => {
     const o = s.orders.find((x) => x.id === s.activeId);
     const p = new URLSearchParams();
@@ -111,7 +113,7 @@ export default function Job() {
       </div>
     );
   }
-  return <JobInner key={store.activeId} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
+  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {
@@ -125,7 +127,7 @@ function jobTypes(bn: boolean) {
   ];
 }
 
-function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onNewInMode: (m: string) => void }) {
+function JobInner({ onMeta, tabs, onBack, onReset, onNewInMode }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onReset: () => void; onNewInMode: (m: string) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
 
@@ -145,11 +147,13 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
   const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
   const [jobName, setJobName] = useState(meta0.jobName ?? "");
   const [customer, setCustomer] = useState(meta0.customer ?? "");
+  const [diaryProfit, setDiaryProfit] = useState(meta0.diaryProfit ?? "");
+  const [diaryExtra, setDiaryExtra] = useState(meta0.diaryExtra ?? "");
   useEffect(() => {
-    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId }));
+    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId, diaryProfit, diaryExtra }));
     onMeta();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobName, customer, savedId]);
+  }, [jobName, customer, savedId, diaryProfit, diaryExtra]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
   const rough = useRoughParts(JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current", mode, bn);
   const [segments, setSegments] = useState<SegmentState[]>(
@@ -351,6 +355,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
       bn,
       jobName: name,
       copies: num(copies),
+      ...(mode === "diary" ? { profitPct: diaryProfit, extraPct: diaryExtra } : {}),
       segments: usable.flatMap(({ s, r }): JobPdfSegment[] => {
         if (!r.cost) return [];
         if (s.kind === "gang" && s.gang && r.gang) {
@@ -361,7 +366,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
             sheetW: num(g.sheetW), sheetH: num(g.sheetH), sheetPrice: num(g.paperPrice), machineW: 0, machineH: 0,
             pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
             draw: (doc: Parameters<typeof drawGangBody>[0], x: number, y: number, w: number) => drawGangBody(doc, x, y + 10, w, g, gr) + 10,
-            drawH: gangBodyHeight(gr),
+            drawH: gangBodyHeight(gr), profitPct: g.markup, extraPct: g.extraPct,
           }];
         }
         const front = num(s.colorsFront ?? "");
@@ -393,7 +398,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
         pieceW: r.picked?.pieceW ?? 0, pieceH: r.picked?.pieceH ?? 0, parts: r.picked?.parts ?? 0,
         cutsX: r.picked?.cutsX ?? 0, cutsY: r.picked?.cutsY ?? 0,
         upsPerPiece: r.effectiveUpsPerPiece, upsPerSheet: r.effectiveUpsPerPiece * (r.picked?.parts ?? 0),
-        cost: r.cost,
+        cost: r.cost, profitPct: s.profitPct, extraPct: s.extraPct,
         mode: s.printMode ?? "single",
         colorsFront: front,
         colorsBack: back,
@@ -444,9 +449,9 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
-          <ArrowLeft className="h-4 w-4" />{bn ? "সব ধরন" : "All kinds"}
+          <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
         </button>
-        {mode !== "magazine" && <ResetButton keys={mode === "auto" ? ["gang-auto-v1"] : ["job-segments-v1"]} />}
+        <ResetButton onReset={onReset} />
       </div>
       <div className="flex items-center gap-2 mb-5">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -495,7 +500,7 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
 
       <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>
       {mode === "magazine" ? (
-        <Magazine />
+        <Magazine jobName={jobName} onJobNameChange={setJobName} embedded />
       ) : mode === "auto" ? (
         <>
           <section className="flex flex-wrap gap-2">
@@ -696,6 +701,11 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
             ? "প্রতিটা অংশের কাগজ ও দাম আলাদা সারিতে দেখানো হচ্ছে।"
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
+        {mode === "diary" && <>
+          <label className="mt-3 block text-sm">{bn ? "লাভ %" : "Profit %"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryProfit} onChange={(e) => setDiaryProfit(e.target.value)} /></label>
+          <label className="mt-3 block text-sm">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryExtra} onChange={(e) => setDiaryExtra(e.target.value)} /></label>
+          {(num(diaryProfit) !== 0 || num(diaryExtra) !== 0) && <div className="mt-3 flex justify-between border-t border-border pt-2 font-bold"><span>{bn ? "বিক্রি দাম" : "Selling price"}</span><span>{taka(sellingPrice(totals.grandTotal, diaryProfit, diaryExtra))}</span></div>}
+        </>}
 
         <div className="sticky bottom-2 z-10 mt-3 grid gap-2 rounded-xl border-2 border-border bg-card/95 p-2 backdrop-blur sm:grid-cols-2">
           <button onClick={() => handleSave("draft")}
@@ -729,11 +739,13 @@ function JobInner({ onMeta, tabs, onBack, onNewInMode }: { onMeta: () => void; t
           <FileText className="h-3.5 w-3.5" />
           {bn ? "সেভ করা কোটেশনগুলো দেখুন" : "See saved quotations"}
         </Link>
+        <button type="button" onClick={onBack} className="mt-5 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
 
       </section>
       </>
       )}
+      {(mode === "magazine" || mode === "auto" || mode === "blank") && <Button type="button" variant="outline" className="mt-6" onClick={onBack}><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</Button>}
 
       {previewData && (
         <PdfPreview

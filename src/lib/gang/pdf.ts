@@ -6,6 +6,7 @@ import { num, fmt, type GangState, type GangResult } from "./compute";
 import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";
 import { computeSegment } from "@/lib/press/segment";
 import { orderNeed } from "./autoplan";
+import { sellingPrice } from "@/lib/press/selling";
 
 const BRAND: [number, number, number] = [107, 36, 247];
 const INK: [number, number, number] = [24, 24, 34];
@@ -52,6 +53,11 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   doc.setFillColor(...BRAND); doc.rect(m + 250, y - 6, cw - 250, 22, "F");
   T("মোট", m + 260, y + 9, { size: 11, bold: true, color: [255, 255, 255] });
   T(money(r.cost.total), m + cw - 8, y + 9, { size: 11, bold: true, color: [255, 255, 255], align: "right" });
+  if (Math.abs(r.cost.sell - r.cost.total) > 0.001) {
+    y += 28;
+    T("বিক্রি দাম (লাভ ও বাড়তি % সহ)", m + 260, y + 9, { size: 9, color: MUTED });
+    T(money(r.cost.sell), m + cw - 8, y + 9, { size: 10, bold: true, color: INK, align: "right" });
+  }
   return doc;
 }
 
@@ -210,6 +216,14 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   T("সব মিলিয়ে মোট", m + 10, y + 10, { size: 12, bold: true, color: [255, 255, 255] });
   T(money(plan.total + ownTotal + extraTotal), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
   if (ownTotal > 0 || extraTotal > 0) T(`ছাপা ${money(plan.total)} + প্রোডাক্টের নিজের খরচ ${money(ownTotal)} + আলাদা অংশ ${money(extraTotal)}`, m + 10, y + 26, { size: 8, color: INK });
+  const total = plan.total + ownTotal + extraTotal;
+  const sold = sellingPrice(total, s.profitPct, s.extraPct);
+  if (Math.abs(sold - total) > 0.001) {
+    y += 48;
+    if (y + 20 > pageH - 40) { doc.addPage(); header(); y = 80; }
+    T("বিক্রি দাম (লাভ ও বাড়তি % সহ)", m + 10, y, { size: 9, color: MUTED });
+    T(money(sold), m + cw - 10, y, { size: 11, bold: true, color: BRAND, align: "right" });
+  }
   return doc;
 }
 
