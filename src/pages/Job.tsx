@@ -204,6 +204,12 @@ function JobInner({ onMeta, tabs, onOpenMode, onLoadSaved }: { onMeta: () => voi
     try { setAutoSaves(await listGang()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved layouts"); }
   };
 
+  // "আগের সেভ খুলুন" — সেভ করা হিসাবের তালিকা; বাছাই করলে নতুন অর্ডার ট্যাবে খুলবে।
+  const [savedList, setSavedList] = useState<SavedJob[] | null>(null);
+  const openSavedList = async () => {
+    try { setSavedList(await listJobSaves()); } catch { toast.error(bn ? "তালিকা আনা যায়নি" : "Could not list saved quotes"); }
+  };
+
   useEffect(() => {
     if (!segments.some((s) => s.id === activeId)) setActiveId(segments[0]?.id ?? "");
   }, [segments, activeId]);
