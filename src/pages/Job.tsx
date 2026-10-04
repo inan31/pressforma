@@ -230,8 +230,11 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
       if (sg.kind === "gang" && sg.gang) return quotationLinesFromGang(computeGang(sg.gang));
       const c = results[i]?.cost;
       const q = num(sg.qty);
-      if (!c || c.grandTotal <= 0 || q <= 0) return [];
-      return [{ id: crypto.randomUUID(), description: sg.name || jobName || (bn ? "ছাপার কাজ" : "Print job"), qty: q, unitPrice: Math.round((c.grandTotal / q) * 100) / 100 }];
+      if (!c || c.grandTotal <= 0 || (sg.kind !== "cost" && q <= 0)) return [];
+      const lineQty = sg.kind === "cost" ? 1 : q;
+      const label = sg.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)")
+        : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : jobName || (bn ? "ছাপার কাজ" : "Print job");
+      return [{ id: crypto.randomUUID(), description: sg.name || label, qty: lineQty, unitPrice: Math.round((c.grandTotal / lineQty) * 100) / 100 }];
     });
     if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
     stashJobBridge({ source: "job", jobName: jobName.trim(), paperLabel: "", variantLabel: "", lines, customer: customer ? { name: customer } : undefined });
@@ -321,7 +324,7 @@ function JobInner({ onMeta, tabs, onOpenMode }: { onMeta: () => void; tabs: Reac
         const back = num(s.colorsBack ?? "") || front;
         return [{
         kind: s.kind ?? "print",
-        name: s.name || (bn ? "অংশ" : "Part"),
+        name: s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : (bn ? "ছাপার অংশ" : "Print part")),
         qty: num(s.qty),
         prodW: num(s.prodW), prodH: num(s.prodH),
         sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
