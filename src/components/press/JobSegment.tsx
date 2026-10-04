@@ -323,6 +323,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                   </div>
                 ))}
               </div>
+              </details>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
