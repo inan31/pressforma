@@ -18,4 +18,5 @@
 - Diary mode (/job?mode=diary): a segment kind "diary" (first card in the order's parts) priced by src/lib/diary/compute.ts, which only calls computeSegment (loose leaves / leaflet-style unique leaves, work-and-turn) and magazine costLine (forma binding: identical formas reuse one plate set; unique pages in forma); every enabled machine compared, cheapest auto-picked. Engines untouched.
 - Magazine and Diary share src/components/press/PaperMachineBox.tsx for paper + machine/rate editing so both stay identical; diary formas fall back 16→8→4 when a machine cannot hold the bigger forma; DLine carries layout data (seg/pick/startPage) for SheetPlan/FormaSheet pictures and the PDF cut text; tapping the "other way" card sets uniMethod to override the cheapest unique-page method.
 
-- Paper/material presets store a pack size (qty) and the pack total price; the per-sheet price is always derived as price / qty, and legacy unit ream/sheet maps to 500/1.
+- Paper presets store pack qty and total price; sheet price = price/qty, with legacy ream/sheet = 500/1.
+- Cutting press-fit badges use enabled settings machines with 3 mm bleed and 10 mm gripper, avoiding obsolete defaults.

@@ -9,7 +9,7 @@ import {
   customGrid,
   type CutPlan,
 } from "@/lib/cutting/splitter";
-import { loadRates } from "@/lib/brain/rates";
+import { useMachines } from "@/lib/magazine/machines";
 import CutResultCard from "@/components/cutting/CutResultCard";
 import NumField from "@/components/ui/NumField";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -31,7 +31,7 @@ export default function PaperCutting() {
   const [customCols, setCustomCols] = useState(2);
   const [customRows, setCustomRows] = useState(2);
 
-  const tiers = useMemo(() => loadRates().customTiers, []);
+  const machines = useMachines().filter((m) => m.enabled);
   const { papers } = usePresetLists();
 
   const plans: CutPlan[] = useMemo(() => {
@@ -195,7 +195,7 @@ export default function PaperCutting() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {plans.map((p) => (
-              <CutResultCard key={p.key} plan={p} tiers={tiers} lang={lang} />
+              <CutResultCard key={p.key} plan={p} machines={machines} lang={lang} />
             ))}
           </div>
         )}
