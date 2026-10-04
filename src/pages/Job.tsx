@@ -3,6 +3,7 @@ import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
+import { sellingPrice } from "@/lib/press/selling";
 // Job — multi-segment press calculator.
 // Each segment (cover / inside pages / insert …) has its own full costing,
 // and every segment rolls up into one grand total.
@@ -45,6 +46,7 @@ export default function Job() {
     const cur = s.orders.find((o) => o.id === s.activeId)!;
     return urlMode && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
+  const [resetNonce, setResetNonce] = useState(0);
   const syncUrl = (s: OrderStore) => {
     const o = s.orders.find((x) => x.id === s.activeId);
     const p = new URLSearchParams();
@@ -111,7 +113,7 @@ export default function Job() {
       </div>
     );
   }
-  return <JobInner key={`${store.activeId}:${store.orders.find((o) => o.id === store.activeId)?.data["job-meta-v1"] === null ? "fresh" : "active"}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); setStore(n); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
+  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onNewInMode={newOrderInMode} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {

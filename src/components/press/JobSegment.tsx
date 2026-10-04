@@ -2,6 +2,7 @@
 // Same calculator UI as before, now driven by props so several can live on one page.
 
 import { useState } from "react";
+import { sellingPrice } from "@/lib/press/selling";
 import { RotateCcw, Plus, X } from "lucide-react";
 import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { loadMachines } from "@/lib/magazine/machines";
