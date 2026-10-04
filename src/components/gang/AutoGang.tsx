@@ -1,3 +1,4 @@
+import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
 import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
