@@ -22,4 +22,4 @@
 - Cutting fit badges: enabled settings machines, 3 mm bleed, 10 mm gripper.
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full-match swap).
 - QtyCompare: display-only engine reruns.
-- Job mode cards are Links (push); in-page URL syncs replace.
+- Job mode cards are Links; in-page URL syncs replace.
