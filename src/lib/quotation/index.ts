@@ -1,7 +1,6 @@
 // Quotation data model + PDF generator (jsPDF, no autotable dep).
 // v2 — Bangla-safe text, optional signature, editable terms, refreshed layout.
 import jsPDF from "jspdf";
-import signatureImg from "@/assets/signature.png?inline";
 import brandLogoImg from "@/assets/brand-logo.png?inline";
 import { formatBDT } from "@/lib/cost";
 import { drawText, splitText, ensureBnFont, textWidth } from "./pdfText";
@@ -14,7 +13,14 @@ export type QuotationLine = {
   description: string;
   qty: number;
   unitPrice: number; // Tk
+  /** Typed line total; when set it wins over qty × rate (exact, no rounding drift). */
+  total?: number;
+  /** PDF shows only the amount for this line. */
+  hideQtyRate?: boolean;
 };
+
+export const lineAmount = (l: QuotationLine) =>
+  typeof l.total === "number" && Number.isFinite(l.total) ? l.total : l.qty * l.unitPrice;
 
 export type QuotationData = {
   number: string;
@@ -116,7 +122,7 @@ export function defaultQuotationData(): QuotationData {
 }
 
 export function quotationTotals(q: QuotationData) {
-  const subtotal = q.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
+  const subtotal = q.lines.reduce((s, l) => s + lineAmount(l), 0);
   const vat = subtotal * (Math.max(0, q.vatPct) / 100);
   const grand = subtotal + vat;
   return { subtotal, vat, grand };
@@ -300,17 +306,19 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
       doc.setFillColor(249, 249, 253);
       doc.rect(margin, y, contentW, rowH, "F");
     }
-    const amt = line.qty * line.unitPrice;
+    const amt = lineAmount(line);
     T(`${idx + 1}`, colX.no, y + 16, { size: 8.5, color: MUTED });
     descLines.forEach((ln, i) =>
       T(ln, colX.desc, y + 16 + i * 12, { size: 9, color: INK }),
     );
-    T(`${line.qty}`, colX.qty, y + 16, { size: 9, color: INK, align: "right" });
-    T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 16, {
-      size: 9,
-      color: INK,
-      align: "right",
-    });
+    if (!line.hideQtyRate) {
+      T(`${line.qty}`, colX.qty, y + 16, { size: 9, color: INK, align: "right" });
+      T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 16, {
+        size: 9,
+        color: INK,
+        align: "right",
+      });
+    }
     T(stripTk(formatBDT(amt)), colX.amt, y + 16, {
       size: 9,
       bold: true,
@@ -443,8 +451,8 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     doc.addPage();
     y = pageH - 120;
   }
-  if (q.showSignature) {
-    const src = q.signatureDataUrl || signatureImg;
+  if (q.showSignature && q.signatureDataUrl) {
+    const src = q.signatureDataUrl;
     const sigW = 110;
     const sigH = sigW * (246 / 498);
     try {

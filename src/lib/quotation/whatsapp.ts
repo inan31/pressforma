@@ -20,10 +20,10 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
   }
   lines.push("--------------------");
   q.lines.forEach((l, i) => {
-    const amt = l.qty * l.unitPrice;
+    const amt = lineAmount(l);
     lines.push(`${i + 1}. ${l.description || "—"}`);
     lines.push(
-      `   Qty: ${l.qty}  Rate: ${formatBDT(l.unitPrice)}  = ${formatBDT(amt)}`,
+      l.hideQtyRate ? `   = ${formatBDT(amt)}` : `   Qty: ${l.qty}  Rate: ${formatBDT(l.unitPrice)}  = ${formatBDT(amt)}`,
     );
   });
   lines.push("--------------------");
