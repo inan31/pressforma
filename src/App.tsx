@@ -14,6 +14,7 @@ import Job from "@/pages/Job";
 import Gang from "@/pages/Gang";
 import Quotes from "@/pages/Quotes";
 import Notes from "@/pages/Notes";
+import Orders from "@/pages/Orders";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
@@ -63,6 +64,8 @@ const App = () => (
                 <Route path="/gang" element={<Gang />} />
                 <Route path="/magazine" element={<Navigate to="/job?mode=magazine" replace />} />
                 <Route path="/quotes" element={<Quotes />} />
+                <Route path="/orders" element={<Orders />} />
+                <Route path="/orders/:orderId" element={<Orders />} />
                 <Route path="/notes" element={<Notes />} />
                 <Route path="/notes/:folderId" element={<Notes />} />
                 <Route path="/settings" element={<SettingsPage />} />
