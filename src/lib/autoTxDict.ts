@@ -572,4 +572,13 @@ export const TX: Record<string, string> = {
   "ডাবল ডিমাই": "Double Demai",
   "জিটিও": "GTO",
   "অর্ডার": "Order",
+  "অর্ডারের মোট দাম বা কোটেশনে যোগ হবে না।": "Not added to the order total or quotation.",
+  "আলাদা পৃষ্ঠাসহ": "with separate pages",
+  "পুরো ডাইরির সব পৃষ্ঠা": "All pages of the whole diary",
+  "বাছাই করা মেশিনের মাপ আর রেট দিয়ে হিসাব হবে। রেট বদলালে সেটিংয়েও বদলাবে।": "Calculated with the chosen machine's size and rate. Changing the rate also changes it in Settings.",
+  "ব্ল্যাংক": "Blank",
+  "ভিজিটিং কার্ড": "Visiting card",
+  "রাফ হিসাব": "Rough calculation",
+  "শুধু রাফ হিসাব": "Rough calculation only",
+  "লেটারহেড": "Letterhead",
 };

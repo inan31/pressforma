@@ -1,12 +1,13 @@
 import * as React from "react";
 import { useI18n } from "@/lib/i18n";
-import { TX } from "@/lib/autoTxDict";
+import { TX as RAW } from "@/lib/autoTxDict";
 
 // When English is chosen, fixed Bangla labels on calculator pages are swapped
 // for English using TX. A run is only replaced when every word is known, so
 // names/notes the user typed in Bangla stay untouched.
 const RUN = /[\u0980-\u09FF](?:[\u0980-\u09FF\u200c\u200d]|[ \-/,।](?=[ \-/,।]*[\u0980-\u09FF]))*/g;
 const BN = /[\u0980-\u09FF]/;
+const TX: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => [k.normalize("NFC"), v]));
 const KEYS = Object.keys(TX);
 const MAXW = Math.max(...KEYS.map((k) => k.split(" ").length));
 
@@ -35,9 +36,10 @@ function trRun(run: string): string | null {
 export function txText(s: string): string {
   if (!s || !BN.test(s)) return s;
   return s.replace(RUN, (run, offset: number, all: string) => {
-    const r = trRun(run.replace(/।/g, "। ").replace(/\s+/g, " ").trim());
+    const nrun = run.normalize("NFC");
+    const r = trRun(nrun.replace(/।/g, "। ").replace(/\s+/g, " ").trim());
     if (r === null) return run;
-    const eatsHyphen = (run in TX && TX[run].startsWith("~")) || r === "";
+    const eatsHyphen = (nrun in TX && TX[nrun].startsWith("~")) || r === "";
     if (eatsHyphen && all[offset - 1] === "-") return "\u0000" + r.replace(/^~\s?/, "");
     return r.replace(/^~\s?/, "");
   }).replace(/-\u0000/g, "").replace(/\u0000/g, "");
