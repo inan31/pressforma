@@ -163,6 +163,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
@@ -325,7 +326,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       setSavedStage(stage);
       if (params.get("load") !== rec.id) {
         params.set("load", rec.id);
-        setParams(params, { replace: true });
+        setParams(params, { replace: true, state: location.state });
       }
       if (!silent)
         toast.success(

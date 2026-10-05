@@ -6,7 +6,7 @@
 - Job, Magazine and both Gang planners share one production-summary presentation and the numbered steps + editable price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Job leaflet folds are presentation-only finishing guides; they never alter paper, plate, or printing calculations.
-- Spine (src/lib/spine.ts) is size-only and never touches pricing.
+- Spine is size-only (/job?mode=spine), no orders/pricing.
 - Presets (job sizes, papers, plate prices) come from src/lib/settings/presets.ts and machines from src/lib/magazine/machines.ts, edited on /settings, picked via PresetSelect/PlatePick — picking only fills inputs, never changes settings or engines. Pickers never hide value boxes: W×H and plate-price inputs stay visible and editable; "নিজের মাপ/দাম" clears them.
 - Display all numbers (counts, dimensions, prices, step labels, PDF) with English digits; keep Bengali-digit parsing for user input and legacy data.
 - Job segments may be kind "gang": UI reuses src/components/gang/ManualGang.tsx, pricing unchanged from computeGang via computeGangSegment. Manual gang lives only inside Job; the Gang page is auto-only and opens old manual saves via sessionStorage "job-import-gang".
@@ -22,3 +22,4 @@
 - Cutting fit badges: enabled settings machines, 3 mm bleed, 10 mm gripper.
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full-match swap).
 - QtyCompare: display-only engine reruns.
+- Job mode cards are Links (push); in-page URL syncs replace.
