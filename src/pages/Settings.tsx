@@ -78,9 +78,6 @@ export default function SettingsPage() {
                 <span>বিক্রি হয়</span>
                 <Input inputMode="numeric" value={String(q)} onChange={(e) => upP(p.id, { qty: Math.max(1, Math.round(n(e.target.value))) || 1, unit: undefined })} className="h-10 w-20" aria-label="কয়টায় বিক্রি" />
                 <span>টায়</span>
-                {[["রিম 500", 500], ["প্যাকেট 100", 100], ["1 পিস", 1]].map(([l, v]) => (
-                  <button key={l} type="button" onClick={() => upP(p.id, { qty: v as number, unit: undefined })} className={`rounded-md border-2 px-2 py-1 text-xs ${q === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>
-                ))}
                 <span>— মোট দাম ৳</span>
                 <Input inputMode="decimal" value={p.price} placeholder="যেমন 3200" onChange={(e) => upP(p.id, { price: e.target.value.replace(/[^\d.]/g, "") })} className="h-10 w-28" aria-label="মোট দাম" />
                 <span className="rounded-md bg-muted px-2 py-1 font-semibold">প্রতি শিট/পিস: {per ? `৳${per}` : "—"}</span>
