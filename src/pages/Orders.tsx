@@ -1,7 +1,7 @@
 // Orders: list (running / due today / late / done) and one order's steps, bills, tasks + money ledger.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, Check, FileText, Camera, X, ImageIcon, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, Check, FileText, Camera, X, ImageIcon, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
@@ -104,9 +104,7 @@ function OrderList({ bn }: { bn: boolean }) {
   };
 
   const tabs = [
-    ["open", bn ? "সব চলমান" : "All open", counts.running + counts.today + counts.late],
-    ["today", bn ? "আজ ডেলিভারি" : "Due today", counts.today],
-    ["late", bn ? "দেরি হচ্ছে" : "Late", counts.late],
+    ["open", bn ? "চলমান" : "Open", counts.running + counts.today + counts.late],
     ["done", bn ? "শেষ" : "Done", counts.done],
   ] as const;
 
