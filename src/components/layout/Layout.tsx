@@ -85,6 +85,7 @@ function Header() {
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
     { to: "/orders", label: bn ? "অর্ডার" : "Orders" },
+    { to: "/parties", label: bn ? "লোক" : "People" },
     { to: "/notes", label: bn ? "নোট" : "Notes" },
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
@@ -139,6 +140,8 @@ function MoreDrawer() {
     { to: "/settings", label: bn ? "সেটিং" : "Settings", icon: BookOpen },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
     { to: "/orders", label: bn ? "অর্ডার ও টাকা" : "Orders & money", icon: Receipt },
+    { to: "/parties", label: bn ? "লোকের খাতা" : "People", icon: Receipt },
+    { to: "/today", label: bn ? "আজ ও দোকানের খরচ" : "Today & expenses", icon: Receipt },
     { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
     
     { to: "/about", label: t("nav.about"), icon: Info },
