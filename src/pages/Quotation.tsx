@@ -30,6 +30,8 @@ import AiLinesDialog from "@/components/quotation/AiLinesDialog";
 
 import NumField from "@/components/ui/NumField";
 import brandLogo from "@/assets/brand-logo.png";
+import { useAuth } from "@/hooks/useAuth";
+import { lineAmount } from "@/lib/quotation";
 
 
 const inputCls =
@@ -171,6 +173,31 @@ export default function Quotation() {
     searchParams.delete("id");
     setSearchParams(searchParams, { replace: true });
   };
+
+  const { user } = useAuth();
+  const sigKey = user ? `pf.quotation.signature:${user.id}` : null;
+  // Each account keeps its own signature on this device; new quotations pick it up.
+  useEffect(() => {
+    if (!sigKey || q.signatureDataUrl) return;
+    const s = localStorage.getItem(sigKey);
+    if (s) setQ((p) => ({ ...p, signatureDataUrl: s }));
+  }, [sigKey, q.signatureDataUrl]);
+  const onSigUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const d = reader.result as string;
+      try { if (sigKey) localStorage.setItem(sigKey, d); } catch { /* too large */ }
+      setQ((p) => ({ ...p, signatureDataUrl: d, showSignature: true }));
+    };
+    reader.readAsDataURL(f);
+  };
+  const removeSig = () => {
+    if (sigKey) localStorage.removeItem(sigKey);
+    setQ((p) => ({ ...p, signatureDataUrl: undefined }));
+  };
+  const r2 = (n: number) => Math.round(n * 100) / 100;
 
   const onLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -465,9 +492,9 @@ export default function Quotation() {
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-mono text-muted-foreground">
                         {idx + 1}
                       </span>
-                      <div className="flex-1 min-w-0 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_80px_100px]">
+                      <div className="flex-1 min-w-0 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_80px_100px_110px]">
                         <input
-                          className={cn(inputCls, "col-span-2 sm:col-span-1")}
+                          className={cn(inputCls, "col-span-3 sm:col-span-1")}
                           placeholder={bn ? "বিবরণ" : "Description"}
                           value={line.description}
                           onChange={(e) =>
@@ -478,7 +505,7 @@ export default function Quotation() {
                           placeholder="Qty"
                           value={line.qty}
                           onChange={(v) =>
-                            updateLine(line.id, { qty: v })
+                            updateLine(line.id, typeof line.total === "number" ? { qty: v, unitPrice: v > 0 ? r2(line.total / v) : 0 } : { qty: v })
                           }
                         />
                         <NumField  step="any"
@@ -486,7 +513,15 @@ export default function Quotation() {
                           placeholder="Rate"
                           value={line.unitPrice}
                           onChange={(v) =>
-                            updateLine(line.id, { unitPrice: v })
+                            updateLine(line.id, { unitPrice: v, total: undefined })
+                          }
+                        />
+                        <NumField step="any"
+                          className={inputCls}
+                          placeholder={bn ? "মোট ৳" : "Total ৳"}
+                          value={r2(lineAmount(line))}
+                          onChange={(v) =>
+                            updateLine(line.id, { total: v, unitPrice: line.qty > 0 ? r2(v / line.qty) : 0 })
                           }
                         />
                       </div>
@@ -497,9 +532,13 @@ export default function Quotation() {
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <p className="mt-2 text-right text-xs font-mono text-muted-foreground">
-                      = {formatBDT(Math.max(0, line.qty) * Math.max(0, line.unitPrice))}
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <label className="flex items-center gap-1.5 text-muted-foreground">
+                        <input type="checkbox" checked={!!line.hideQtyRate} onChange={(e) => updateLine(line.id, { hideQtyRate: e.target.checked })} className="h-4 w-4 accent-[hsl(var(--primary))]" />
+                        {bn ? "PDF-এ Qty আর Rate দেখাবে না, শুধু মোট" : "PDF: hide Qty & Rate, show total only"}
+                      </label>
+                      <span className="font-mono text-muted-foreground">{bn ? "প্রতি পিস" : "Per piece"} {formatBDT(line.qty > 0 ? r2(lineAmount(line) / line.qty) : 0)} · = {formatBDT(Math.max(0, lineAmount(line)))}</span>
+                    </div>
                   </div>
                 );
               })}
@@ -598,9 +637,23 @@ export default function Quotation() {
             </label>
             <p className="mt-1.5 text-[11px] text-muted-foreground">
               {bn
-                ? "চেক না করলে PDF-এ শুধু খালি সিগনেচার লাইন থাকবে।"
-                : "When off, the PDF shows only a blank signature line."}
+                ? "চেক না করলে বা সইয়ের ছবি না দিলে PDF-এ শুধু খালি সিগনেচার লাইন থাকবে।"
+                : "When off, or with no signature image, the PDF shows only a blank signature line."}
             </p>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <Field label={bn ? "সইয়ের ছবি দিন" : "Signature image"}>
+                <input type="file" accept="image/*" onChange={onSigUpload} className="text-xs" />
+              </Field>
+              {q.signatureDataUrl ? (
+                <div className="flex items-center gap-2">
+                  <img src={q.signatureDataUrl} alt="signature" className="h-12 w-28 rounded border border-border bg-white object-contain" />
+                  <button onClick={removeSig} className="text-xs text-muted-foreground hover:text-destructive">{bn ? "মুছুন" : "Remove"}</button>
+                </div>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">{bn ? "এখনো সই দেওয়া হয়নি" : "No signature yet"}</span>
+              )}
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">{bn ? "একবার দিলে আপনার অ্যাকাউন্টে এই ডিভাইসে মনে থাকবে।" : "Remembered for your account on this device."}</p>
           </Section>
 
         </div>

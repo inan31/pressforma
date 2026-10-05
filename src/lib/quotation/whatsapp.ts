@@ -1,5 +1,5 @@
 // Stage 5 — WhatsApp share helper for quotations.
-import { quotationTotals, BRAND_NAME, BRAND_PHONE, type QuotationData } from "./index";
+import { quotationTotals, lineAmount, BRAND_NAME, BRAND_PHONE, type QuotationData } from "./index";
 import { formatBDT } from "@/lib/cost";
 
 export function buildQuotationWhatsAppText(q: QuotationData): string {
