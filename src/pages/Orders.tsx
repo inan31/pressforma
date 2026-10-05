@@ -120,15 +120,9 @@ function OrderList({ bn }: { bn: boolean }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border-2 border-border p-3">
-          <div className="text-xs text-muted-foreground">{bn ? "কাস্টমারদের কাছে মোট বাকি" : "Customers owe"}</div>
-          <div className="text-xl font-bold text-destructive">{tk(totals.due)}</div>
-        </div>
-        <div className="rounded-xl border-2 border-border p-3">
-          <div className="text-xs text-muted-foreground">{bn ? "চলমান কাজে হাতে আছে" : "In hand on orders"}</div>
-          <div className={cn("text-xl font-bold", totals.hand < 0 ? "text-destructive" : "text-primary")}>{tk(totals.hand)}</div>
-        </div>
+      <div className="rounded-xl border-2 border-border p-3">
+        <div className="text-xs text-muted-foreground">{bn ? "কাস্টমারদের কাছে মোট বাকি" : "Customers owe"}</div>
+        <div className="text-xl font-bold text-destructive">{tk(totals.due)}</div>
       </div>
 
       {adding && (
@@ -166,22 +160,16 @@ function OrderList({ bn }: { bn: boolean }) {
           {shown.map((o) => {
             const b = balance(o, pays.filter((p) => p.order_id === o.id));
             const done = o.steps.filter((s) => s.done).length;
-            const bk = bucket(o);
             return (
               <Link key={o.id} to={`/orders/${o.id}`} className="block rounded-xl border-2 border-border p-3 hover:border-primary/50 bg-card">
-                <div className="flex justify-between gap-2 flex-wrap">
+                <div className="flex justify-between gap-2 items-center">
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">{o.customer || "—"} · {o.title}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {bn ? "ধাপ" : "Steps"} {done}/{o.steps.length}
-                      {o.due_date && <> · {bn ? "ডেলিভারি" : "Due"} {o.due_date}</>}
-                      {bk === "late" && <span className="text-destructive font-semibold"> · {bn ? "দেরি" : "Late"}</span>}
-                      {bk === "today" && <span className="text-accent font-semibold"> · {bn ? "আজ" : "Today"}</span>}
-                    </div>
+                    <div className="font-semibold truncate">{o.customer || "—"}</div>
+                    <div className="text-sm text-muted-foreground truncate">{o.title || "—"} · {bn ? "ধাপ" : "Steps"} {done}/{o.steps.length}</div>
                   </div>
-                  <div className="text-right text-sm">
-                    <div>{bn ? "বাকি" : "Due"} <b className="text-destructive">{tk(b.customerDue)}</b></div>
-                    <div className={cn("text-xs", b.inHand < 0 && "text-destructive font-semibold")}>{bn ? "হাতে" : "In hand"} {tk(b.inHand)}</div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs text-muted-foreground">{bn ? "বাকি" : "Due"}</div>
+                    <b className={b.customerDue > 0 ? "text-destructive" : "text-primary"}>{tk(b.customerDue)}</b>
                   </div>
                 </div>
               </Link>
