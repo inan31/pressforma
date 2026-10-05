@@ -1,8 +1,6 @@
 - Job page (/job) is the one calculator with modes (?mode=single|many|auto|blank|magazine|diary); /gang redirects to /job?mode=auto, and gang engines (src/lib/gang/*) keep their own guillotine packer so gang changes never break Job's print costing.
-- Magazine forma (src/lib/magazine/forma.ts): fixed 4=2×1, 8=2×2, 16=4×2 per-side grids; 32 pages split into 16×2; screen/PDF share the page-pair map; Job engine not reused.
+- Magazine rules live in src/lib/magazine/AGENTS.md.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
-- Magazine machines live in src/lib/magazine/machines.ts (localStorage, 3 built-ins never deleted); empty machine box = auto-compare all enabled machines. mixedPlans in forma.ts gives each forma part its cheapest machine, shown only when cheaper than best single machine.
-- Magazine's step-5 plate/printing rows group the final per-forma colour rows by selected machine, using the same machine rates as step 2; this keeps mixed-machine totals and edits aligned with the forma plan.
 - Job, Magazine and both Gang planners share one production-summary presentation and the numbered steps + editable price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Job leaflet folds are presentation-only finishing guides; they never alter paper, plate, or printing calculations.
@@ -23,5 +21,4 @@
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
 - QtyCompare: display-only.
 - Job mode cards: Links; in-page URL replace.
-- Orders: balances computed from payments; quotes prefill.
-- Orders are task-only: each order holds products (`shop_orders.items`) with note, photos and shop-defined steps (localStorage step list); money ledger tables stay in the DB but are not shown. Staff/others use dated `party_notes` with photos and a printable history.
+- Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
