@@ -24,3 +24,4 @@
 - QtyCompare: display-only.
 - Job mode cards: Links; in-page URL replace.
 - Orders: balances computed from payments; quotes prefill.
+- Orders are task-only: each order holds products (`shop_orders.items`) with note, photos and shop-defined steps (localStorage step list); money ledger tables stay in the DB but are not shown. Staff/others use dated `party_notes` with photos and a printable history.
