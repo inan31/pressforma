@@ -27,7 +27,8 @@ async function uid() {
   if (!data.user) throw new Error("not signed in");
   return data.user.id;
 }
-const chk = <T,>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data; };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const chk = ({ data, error }: { data: any; error: unknown }): any => { if (error) throw error; return data; };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const norm = (o: any): ShopOrder => ({ ...o, price: Number(o.price) || 0, steps: Array.isArray(o.steps) ? o.steps : [] });
