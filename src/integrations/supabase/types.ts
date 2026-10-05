@@ -250,6 +250,104 @@ export type Database = {
           },
         ]
       }
+      order_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          direction: string
+          id: string
+          method: string
+          order_id: string
+          paid_on: string
+          party: string
+          purpose: string
+          ref: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          direction?: string
+          id?: string
+          method?: string
+          order_id: string
+          paid_on?: string
+          party?: string
+          purpose?: string
+          ref?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          direction?: string
+          id?: string
+          method?: string
+          order_id?: string
+          paid_on?: string
+          party?: string
+          purpose?: string
+          ref?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_orders: {
+        Row: {
+          created_at: string
+          customer: string
+          due_date: string | null
+          id: string
+          note: string
+          phone: string
+          price: number
+          source: string
+          status: string
+          steps: Json
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer?: string
+          due_date?: string | null
+          id?: string
+          note?: string
+          phone?: string
+          price?: number
+          source?: string
+          status?: string
+          steps?: Json
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          customer?: string
+          due_date?: string | null
+          id?: string
+          note?: string
+          phone?: string
+          price?: number
+          source?: string
+          status?: string
+          steps?: Json
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
