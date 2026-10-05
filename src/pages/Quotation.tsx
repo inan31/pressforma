@@ -238,8 +238,10 @@ export default function Quotation() {
     if (!id) return;
     try {
       const oid = await openOrderForQuotation({
-        id, customer: q.client.company || q.client.name || "", phone: q.client.phone || "",
+        id, customer: q.client.name || q.client.company || "", phone: q.client.phone || "",
         title: q.lines[0]?.description || "", price: Math.round(totals.grand),
+        products: q.lines.map((l) => l.description).filter(Boolean),
+        due: q.deliveryDate || null,
       });
       goNav(`/orders/${oid}`);
     } catch { toast.error(bn ? "খাতা খোলা গেল না" : "Could not open ledger"); }
@@ -345,6 +347,21 @@ export default function Quotation() {
                     setQ((p) => ({ ...p, validityDays: v }))
                   }
                 />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <Field label={bn ? "ডেলিভারি সময় (দিন)" : "Delivery time (days)"}>
+                <NumField className={inputCls}
+                  value={q.deliveryDays ?? 0}
+                  onChange={(v) => setQ((p) => {
+                    const d = new Date(p.date); d.setDate(d.getDate() + (v || 0));
+                    return { ...p, deliveryDays: v, deliveryDate: v ? d.toISOString().slice(0, 10) : "" };
+                  })}
+                />
+              </Field>
+              <Field label={bn ? "ডেলিভারির তারিখ" : "Delivery date"}>
+                <input type="date" className={inputCls} value={q.deliveryDate ?? ""}
+                  onChange={(e) => setQ((p) => ({ ...p, deliveryDate: e.target.value }))} />
               </Field>
             </div>
           </Section>
