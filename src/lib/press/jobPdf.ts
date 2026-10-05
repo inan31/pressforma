@@ -1,4 +1,5 @@
 // Job cost sheet → A4 PDF (Bangla-safe). Supports multiple segments + grand total.
+import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
@@ -71,7 +72,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
   const margin = 40;
   const contentW = pageW - margin * 2;
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) =>
-    drawText(doc, t, x, y, o);
+    drawText(doc, txPdf(t), x, y, o);
 
   // Header
   doc.setFillColor(...BRAND);

@@ -1,4 +1,5 @@
 // Blank cost pad → A4 PDF (Bangla-safe), same brand styling as the job cost sheet.
+import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
@@ -27,7 +28,7 @@ export async function buildBlankPDF(opts: {
   const margin = 40;
   const contentW = pageW - margin * 2;
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) =>
-    drawText(doc, t, x, y, o);
+    drawText(doc, txPdf(t), x, y, o);
 
   doc.setFillColor(...BRAND);
   doc.rect(0, 0, pageW, 6, "F");

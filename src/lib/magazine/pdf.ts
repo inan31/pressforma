@@ -1,4 +1,5 @@
 // Draws the magazine forma (front + back, pages joined) into a jsPDF page.
+import { txPdf } from "@/lib/autoTx";
 import type jsPDF from "jspdf";
 import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
@@ -10,7 +11,7 @@ const BRAND: [number, number, number] = [107, 36, 247];
 
 /** Returns height used. */
 export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: number, y: number, w: number, style: FormaStyle = "back-to-back"): number {
-  const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, tx, ty, o);
+  const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), tx, ty, o);
   let cy = y;
   const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${l.machineW}x${l.machineH}` : `${l.machineW}x${l.machineH}`))];
   T(`বেছে নেওয়া ফর্মা ভাগ: ${plan.label}   ·   মেশিন: ${machines.join(" + ")}`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
