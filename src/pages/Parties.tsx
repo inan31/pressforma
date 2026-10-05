@@ -158,7 +158,7 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
         <button className="text-xs text-muted-foreground underline" onClick={async () => {
           if (!window.confirm(bn ? "এই লোক আর তার সব লেখা মুছে যাবে। নিশ্চিত?" : "Delete this person and all entries?")) return;
           notes.forEach((n) => n.images.forEach(removeOrderImage));
-          await deleteParty(p.id); navigate("/parties", { replace: true });
+          try { await deleteParty(p.id); navigate("/parties", { replace: true }); } catch { toast.error(bn ? "মোছা গেল না (পুরোনো টাকার লেখা আছে)" : "Could not delete"); }
         }}>{bn ? "মুছে ফেলুন" : "Delete person"}</button>
       </div>
       <Zoom url={zoom} onClose={() => setZoom(null)} />
