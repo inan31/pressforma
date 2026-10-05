@@ -26,6 +26,7 @@ import { drawFormaPdf } from "@/lib/magazine/pdf";
 import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 import { sellingPrice } from "@/lib/press/selling";
+import QtyCompare from "@/components/press/QtyCompare";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
@@ -742,6 +743,9 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
         <PriceRow label="লাভ" unit="% (খরচের উপর)" value={st.profitPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, profitPct: v }))} />
         <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={st.extraPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, extraPct: v }))} />
         {(num(st.profitPct ?? "") !== 0 || num(st.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice(grand, st.profitPct, st.extraPct))}</span></div>}
+        <QtyCompare baseQty={copies} profit={st.profitPct} extra={st.extraPct} costAt={(q) => st.segs.reduce((a, s) => a + ((s.type === "inner"
+          ? innerCost(s, q).grandTotal
+          : computeSegment(s.seg.qty === st.copies || !copies ? { ...s.seg, qty: String(q) } : { ...s.seg, qty: String(Math.round(num(s.seg.qty) * q / copies)) }).cost?.grandTotal) ?? 0), 0)} />
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => doSave("draft")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" /> ড্রাফট সেভ
