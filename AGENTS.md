@@ -24,4 +24,4 @@
 - QtyCompare is display-only.
 - Job mode cards: Links; in-page URL replace.
 
-- Shop orders (src/pages/Orders.tsx, src/lib/orders/store.ts): cloud tables shop_orders + order_payments per user; balances computed from append-only payments, never stored; quotations only prefill a new order via URL params and are never mutated.
+- Orders: per-user cloud tables; balances computed from payments; quotes only prefill.
