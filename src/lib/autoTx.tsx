@@ -7,7 +7,7 @@ import { TX as RAW } from "@/lib/autoTxDict";
 // names/notes the user typed in Bangla stay untouched.
 const RUN = /[\u0980-\u09FF](?:[\u0980-\u09FF\u200c\u200d]|[ \-/,।](?=[ \-/,।]*[\u0980-\u09FF]))*/g;
 const BN = /[\u0980-\u09FF]/;
-const TX: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => [k.normalize("NFC"), v]));
+const TX: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => k.endsWith("।") ? [k.slice(0, -1).normalize("NFC"), v.replace(/\.$/, "")] : [k.normalize("NFC"), v]));
 const KEYS = Object.keys(TX);
 const MAXW = Math.max(...KEYS.map((k) => k.split(" ").length));
 
