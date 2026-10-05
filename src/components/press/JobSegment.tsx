@@ -315,12 +315,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}</button>
                 </div>
                 {s.extras.map((x) => (
-                  <div key={x.id} className="flex items-center gap-1.5">
-                    <input className="w-48 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.label}
+                  <div key={x.id} className="grid grid-cols-[1fr_auto] items-center gap-1.5 sm:flex">
+                    <input className="col-span-2 w-full sm:w-48 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.label}
                       onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, label: e.target.value } : r2)) })} placeholder={bn ? "নাম" : "Name"} />
-                    <div className="w-28"><NumInput value={x.amount} placeholder={bn ? "টাকা" : "amount"} onChange={(v) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, amount: v } : r2)) })} className={smallInput} /></div>
+                    <div className="w-full sm:w-28"><NumInput value={x.amount} placeholder={bn ? "টাকা" : "amount"} onChange={(v) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, amount: v } : r2)) })} className={smallInput} /></div>
                     <button onClick={() => upd({ extras: s.extras.filter((r2) => r2.id !== x.id) })} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
-                    <span className="ml-auto font-semibold tabular-nums">{taka(num(x.amount))}</span>
+                    <span className="col-span-2 text-right sm:ml-auto font-semibold tabular-nums">{taka(num(x.amount))}</span>
                   </div>
                 ))}
               </div>

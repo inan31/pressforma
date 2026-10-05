@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 export type ProductionStat = {
   label: string;
@@ -15,11 +16,14 @@ type Props = {
 };
 
 /** Shared shop-floor summary used by Job, Magazine and Gang. */
-export default function ProductionSummary({ title = "শিট, কাটিং ও ছাপার সারাংশ", instruction, stats, summary, className }: Props) {
+export default function ProductionSummary({ title, instruction, stats, summary, className }: Props) {
+  const bn = useI18n().lang === "bn";
+  const hasBn = (t?: string) => !!t && /[\u0980-\u09FF]/.test(t);
+  const shown = title && (bn || !hasBn(title)) ? title : bn ? "শিট, কাটিং ও ছাপার সারাংশ" : "Sheet, cutting & print summary";
   return (
     <section className={cn("rounded-lg border-2 border-border bg-card p-3 space-y-3", className)}>
       <div>
-        <h3 className="text-sm font-bold">{title}</h3>
+        <h3 className="text-sm font-bold">{shown}</h3>
         {instruction && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{instruction}</p>}
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
