@@ -10,9 +10,10 @@ import QtyCompare from "@/components/press/QtyCompare";
 // and every segment rolls up into one grand total.
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link, useNavigate } from "react-router-dom";
+import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler } from "lucide-react";
+import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
@@ -40,21 +41,34 @@ export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [store, setStore] = useState<OrderStore>(() => {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
     const cur = s.orders.find((o) => o.id === s.activeId)!;
-    return urlMode && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    return urlMode && urlMode !== "spine" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
   const [resetNonce, setResetNonce] = useState(0);
+  // Same-page URL tweaks (tab switch, reset) replace the entry and keep the "came from landing" mark.
   const syncUrl = (s: OrderStore) => {
     const o = s.orders.find((x) => x.id === s.activeId);
     const p = new URLSearchParams();
     p.set("mode", o?.data["job-mode-v1"] || "single");
-    setParams(p, { replace: true });
+    setParams(p, { replace: true, state: location.state });
   };
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
+  const urlMode = params.get("mode");
+  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== curMode;
+  // Mode cards are real links, so the URL can change under us (link, Back/Forward, new tab).
+  useEffect(() => {
+    if (modePending) setStore((s) => openMode(s, urlMode!));
+  }, [modePending, urlMode]);
+  const onBack = () => {
+    if ((location.state as { fromLanding?: boolean } | null)?.fromLanding) navigate(-1);
+    else navigate("/job", { replace: true });
+  };
   const mine = store.orders.filter((o) => orderMode(o) === curMode);
   const tabs = (
     <div className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
@@ -101,18 +115,34 @@ export default function Job() {
         <p className="mb-6 text-sm text-muted-foreground">{bn ? "কোন ধরনের কাজ? একটা বাছুন — সেখান থেকেই কাজ শুরু হবে।" : "Pick a kind of work to start."}</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {jobTypes(bn).map((t) => (
-            <button key={t.k} type="button" onClick={() => go((s) => openMode(s, t.k))}
+            <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
               className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><t.icon className="h-7 w-7" /></span>
               <span className="block text-xl font-bold text-foreground">{t.l}</span>
               <span className="block text-sm text-muted-foreground">{t.d}</span>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
     );
   }
-  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onMeta={() => setStore((s) => captureActive(s))} />;
+  if (urlMode === "spine") {
+    return (
+      <div className={bn ? "font-bn" : ""}>
+        <div className="mx-auto max-w-3xl px-4 pt-4">
+          <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
+            <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
+          </button>
+        </div>
+        <Spine />
+        <div className="mx-auto max-w-3xl px-4">
+          <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
+        </div>
+      </div>
+    );
+  }
+  if (modePending) return null;
+  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={onBack} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true, state: location.state }); }} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {
@@ -123,6 +153,7 @@ function jobTypes(bn: boolean) {
     { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
     { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
+    { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
   ];
 }
 
@@ -132,6 +163,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
@@ -294,7 +326,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       setSavedStage(stage);
       if (params.get("load") !== rec.id) {
         params.set("load", rec.id);
-        setParams(params, { replace: true });
+        setParams(params, { replace: true, state: location.state });
       }
       if (!silent)
         toast.success(

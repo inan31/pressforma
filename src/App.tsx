@@ -17,7 +17,6 @@ import Notes from "@/pages/Notes";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
 import PaperCutting from "@/pages/PaperCutting";
-import Spine from "@/pages/Spine";
 import SettingsPage from "@/pages/Settings";
 import AuthPage from "@/pages/Auth";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -58,7 +57,7 @@ const App = () => (
               <Route element={<Layout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/cutting" element={<PaperCutting />} />
-                <Route path="/spine" element={<Spine />} />
+                <Route path="/spine" element={<Navigate to="/job?mode=spine" replace />} />
                 <Route path="/quotation" element={<Quotation />} />
                 <Route path="/job" element={<Job />} />
                 <Route path="/gang" element={<Gang />} />

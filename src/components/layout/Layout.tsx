@@ -82,7 +82,6 @@ function Header() {
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
-    { to: "/spine", label: bn ? "স্পাইন" : "Spine" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
     { to: "/notes", label: bn ? "নোট" : "Notes" },
@@ -136,7 +135,6 @@ function MoreDrawer() {
   const [open, setOpen] = useState(false);
   const items = [
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
-    { to: "/spine", label: bn ? "স্পাইন" : "Spine", icon: BookOpen },
     { to: "/settings", label: bn ? "সেটিং" : "Settings", icon: BookOpen },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
     { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
