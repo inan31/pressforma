@@ -1,6 +1,6 @@
 // Stage 5 — branded Quotation page with /job bridge + WhatsApp + save.
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { FileText, RefreshCw, Plus, Trash2, Upload, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
@@ -226,6 +226,18 @@ export default function Quotation() {
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
+  };
+
+  const goNav = useNavigate();
+  const makeOrder = () => {
+    const sp = new URLSearchParams({
+      new: "1", from: "quotation",
+      customer: q.client.company || q.client.name || "",
+      phone: q.client.phone || "",
+      title: q.lines[0]?.description || "",
+      price: String(Math.round(totals.grand)),
+    });
+    goNav(`/orders?${sp.toString()}`);
   };
 
   const handleWhatsApp = () => {
@@ -716,6 +728,13 @@ export default function Quotation() {
             bn={bn}
             disabled={q.lines.length === 0}
           />
+          <button
+            type="button"
+            onClick={makeOrder}
+            className="mt-2 w-full rounded-lg border-2 border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+          >
+            {bn ? "কাস্টমার রাজি — এটা থেকে অর্ডার বানান" : "Customer agreed — make an order"}
+          </button>
         </div>
       </div>
 
