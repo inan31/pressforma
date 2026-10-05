@@ -406,6 +406,47 @@ export type Database = {
           },
         ]
       }
+      party_notes: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          images: string[]
+          on_date: string
+          party_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string
+          id?: string
+          images?: string[]
+          on_date?: string
+          party_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          images?: string[]
+          on_date?: string
+          party_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_notes_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_orders: {
         Row: {
           created_at: string
@@ -413,6 +454,7 @@ export type Database = {
           customer_id: string | null
           due_date: string | null
           id: string
+          items: Json
           note: string
           phone: string
           price: number
@@ -430,6 +472,7 @@ export type Database = {
           customer_id?: string | null
           due_date?: string | null
           id?: string
+          items?: Json
           note?: string
           phone?: string
           price?: number
@@ -447,6 +490,7 @@ export type Database = {
           customer_id?: string | null
           due_date?: string | null
           id?: string
+          items?: Json
           note?: string
           phone?: string
           price?: number
