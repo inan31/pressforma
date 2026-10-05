@@ -138,9 +138,8 @@ function MoreDrawer() {
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/settings", label: bn ? "সেটিং" : "Settings", icon: BookOpen },
     { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
-    { to: "/orders", label: bn ? "অর্ডার ও টাকা" : "Orders & money", icon: Receipt },
-    { to: "/parties", label: bn ? "লোকের খাতা" : "People", icon: Receipt },
-    { to: "/today", label: bn ? "আজ ও দোকানের খরচ" : "Today & expenses", icon: Receipt },
+    { to: "/orders", label: bn ? "অর্ডার" : "Orders", icon: Receipt },
+    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য" : "Staff & others", icon: Receipt },
     { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
     
     { to: "/about", label: t("nav.about"), icon: Info },
