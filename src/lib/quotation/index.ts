@@ -158,7 +158,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const headTop = 34;
   const cardW = 196;
   const cardX = pageW - margin - cardW;
-  const cardH = 76;
+  const cardH = q.deliveryDate ? 88 : 76;
 
   let brandX = margin;
   {

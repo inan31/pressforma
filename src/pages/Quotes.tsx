@@ -347,13 +347,15 @@ function CustomQuotationsTab({ bn, navigate }: { bn: boolean; navigate: ReturnTy
                           const oid = await openOrderForQuotation({
                             id: q.id, customer: who === "—" ? "" : who, phone: q.data.client.phone || "",
                             title: q.data.lines[0]?.description || "", price: Math.round(q.grandTotal),
+                            products: (q.data.lines ?? []).map((l) => l.description).filter(Boolean),
+                            due: q.data.deliveryDate || null,
                           });
                           navigate(`/orders/${oid}`);
                         } catch { toast.error(bn ? "খাতা খোলা গেল না" : "Could not open ledger"); }
                       }}
                       className="mt-1.5 rounded-md border-2 border-primary px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
                     >
-                      {bn ? "টাকার হিসাব" : "Money"}
+                      {bn ? "অর্ডারে পাঠান" : "To orders"}
                     </button>
                   </div>
                 </div>
