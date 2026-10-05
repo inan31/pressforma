@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Layers, Ruler, FileText, Scissors, ReceiptText, Inbox } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import TodayPanel from "@/components/orders/TodayPanel";
 
 export default function Home() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   return (
     <div className={bn ? "font-bn" : ""}>
+      <TodayPanel bn={bn} />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-grid opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />

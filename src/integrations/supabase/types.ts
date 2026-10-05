@@ -253,39 +253,45 @@ export type Database = {
       order_payments: {
         Row: {
           amount: number
+          category: string
           created_at: string
           direction: string
           id: string
           method: string
-          order_id: string
+          order_id: string | null
           paid_on: string
           party: string
+          party_id: string | null
           purpose: string
           ref: string
           user_id: string
         }
         Insert: {
           amount?: number
+          category?: string
           created_at?: string
           direction?: string
           id?: string
           method?: string
-          order_id: string
+          order_id?: string | null
           paid_on?: string
           party?: string
+          party_id?: string | null
           purpose?: string
           ref?: string
           user_id: string
         }
         Update: {
           amount?: number
+          category?: string
           created_at?: string
           direction?: string
           id?: string
           method?: string
-          order_id?: string
+          order_id?: string | null
           paid_on?: string
           party?: string
+          party_id?: string | null
           purpose?: string
           ref?: string
           user_id?: string
@@ -298,12 +304,107 @@ export type Database = {
             referencedRelation: "shop_orders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "order_payments_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parties: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          note: string
+          phone: string
+          role: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          note?: string
+          phone?: string
+          role?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          note?: string
+          phone?: string
+          role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      party_bills: {
+        Row: {
+          amount: number
+          billed_on: string
+          created_at: string
+          id: string
+          note: string
+          order_id: string | null
+          party_id: string | null
+          step: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          billed_on?: string
+          created_at?: string
+          id?: string
+          note?: string
+          order_id?: string | null
+          party_id?: string | null
+          step?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          billed_on?: string
+          created_at?: string
+          id?: string
+          note?: string
+          order_id?: string | null
+          party_id?: string | null
+          step?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_bills_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_bills_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
         ]
       }
       shop_orders: {
         Row: {
           created_at: string
           customer: string
+          customer_id: string | null
           due_date: string | null
           id: string
           note: string
@@ -319,6 +420,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer?: string
+          customer_id?: string | null
           due_date?: string | null
           id?: string
           note?: string
@@ -334,6 +436,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer?: string
+          customer_id?: string | null
           due_date?: string | null
           id?: string
           note?: string
@@ -346,7 +449,63 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "shop_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_tasks: {
+        Row: {
+          created_at: string
+          done: boolean
+          due_date: string | null
+          id: string
+          order_id: string | null
+          party_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          done?: boolean
+          due_date?: string | null
+          id?: string
+          order_id?: string | null
+          party_id?: string | null
+          title?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          due_date?: string | null
+          id?: string
+          order_id?: string | null
+          party_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_tasks_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_tasks_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
