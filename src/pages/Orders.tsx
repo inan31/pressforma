@@ -1,7 +1,8 @@
 // Orders: list (running / due today / late / done) and one order's steps, bills, tasks + money ledger.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, Check, MessageCircle, Phone, ChevronDown } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, AlertTriangle, Check, FileText, Camera, X, ImageIcon, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -10,9 +11,9 @@ import { cn } from "@/lib/utils";
 import {
   listOrders, getOrder, createOrder, updateOrder, deleteOrder,
   listPayments, addPayment, deletePayment, listParties, ensureParty,
-  listBills, addBill, deleteBill, listTasks, addTask, updateTask, deleteTask,
-  balance, todayStr, tk, parseNum, waLink,
-  type ShopOrder, type Payment, type Party, type Bill, type Task,
+  listBills, deleteBill, updatePayment, uploadOrderImage, orderImageUrl, removeOrderImage,
+  balance, todayStr, tk, parseNum,
+  type ShopOrder, type Payment, type Party, type Bill,
 } from "@/lib/orders/store";
 
 function bucket(o: ShopOrder) {
@@ -194,317 +195,269 @@ function OrderList({ bn }: { bn: boolean }) {
 
 /* ============================ detail ============================ */
 
+function OrderImg({ path, onOpen }: { path: string; onOpen: (u: string) => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => { let a = true; orderImageUrl(path).then((u) => a && setUrl(u)); return () => { a = false; }; }, [path]);
+  return url
+    ? <img src={url} alt="" onClick={() => onOpen(url)} className="h-16 w-16 rounded-md object-cover border-2 border-border cursor-zoom-in" />
+    : <div className="h-16 w-16 rounded-md bg-muted grid place-items-center"><ImageIcon className="h-4 w-4 opacity-50" /></div>;
+}
+
+type Form = { id?: string; direction: "in" | "out"; amount: string; party: string; purpose: string; details: string; method: string; paid_on: string; images: string[] };
+const blankForm = (direction: "in" | "out"): Form => ({ direction, amount: "", party: "", purpose: "", details: "", method: "", paid_on: todayStr(), images: [] });
+
 function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
   const [order, setOrder] = useState<ShopOrder | null>(null);
   const [pays, setPays] = useState<Payment[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [parties, setParties] = useState<Party[]>([]);
   const [loading, setLoading] = useState(true);
   const [newStep, setNewStep] = useState("");
-  const [openStep, setOpenStep] = useState<number | null>(null);
-  const [pf, setPf] = useState({ direction: "in" as "in" | "out", amount: "", party: "", purpose: "", method: "bkash", ref: "", paid_on: todayStr() });
-  const [bf, setBf] = useState({ party: "", step: "", amount: "" });
-  const [tf, setTf] = useState({ title: "", due: "" });
+  const [form, setForm] = useState<Form | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState<string | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
   const navigate = useNavigate();
 
   const refresh = useCallback(() => {
-    Promise.all([getOrder(id), listPayments(id), listBills({ orderId: id }), listTasks(id), listParties()])
-      .then(([o, p, bl, t, pt]) => { setOrder(o); setPays(p); setBills(bl); setTasks(t); setParties(pt); })
+    Promise.all([getOrder(id), listPayments(id), listBills({ orderId: id }), listParties()])
+      .then(([o, p, bl, pt]) => { setOrder(o); setPays(p); setBills(bl); setParties(pt); })
       .catch(() => toast.error(bn ? "আনা গেল না" : "Could not load"))
       .finally(() => setLoading(false));
   }, [id, bn]);
   useEffect(refresh, [refresh]);
 
+  // Paste a screenshot (Ctrl+V) while the form is open.
+  useEffect(() => {
+    if (!form) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.items ?? []).filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean) as File[];
+      if (files.length) { e.preventDefault(); addFiles(files); }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form?.direction, form?.id, !!form]);
+
   if (loading) return <Loader2 className="h-6 w-6 animate-spin mx-auto my-10" />;
-  if (!order) return <p className="text-center py-10">{bn ? "অর্ডার পাওয়া যায়নি" : "Order not found"}</p>;
+  if (!order) return <p className="text-center py-10">{bn ? "পাওয়া যায়নি" : "Not found"}</p>;
 
   const b = balance(order, pays, bills);
-  const pName = (pid: string | null) => parties.find((p) => p.id === pid)?.name ?? "";
+  const pName = (p: Payment) => parties.find((x) => x.id === p.party_id)?.name || p.party;
   const patch = async (p: Partial<ShopOrder>) => {
     setOrder({ ...order, ...p });
     try { await updateOrder(order.id, p); } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
   };
-  const setStep = (i: number, s: Partial<ShopOrder["steps"][number]>) =>
-    patch({ steps: order.steps.map((x, j) => (j === i ? { ...x, ...s } : x)) });
 
-  const saveStepParty = async (i: number, name: string) => {
+  async function addFiles(files: File[]) {
+    setBusy(true);
     try {
-      const p = await ensureParty(name, "supplier", parties);
-      setParties([...parties]);
-      setStep(i, { party: name.trim(), party_id: p?.id ?? null });
-    } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
-  };
+      const paths = await Promise.all(files.map((f) => uploadOrderImage(id, f)));
+      setForm((f) => f && { ...f, images: [...f.images, ...paths] });
+    } catch { toast.error(bn ? "ছবি দেওয়া গেল না" : "Could not add photo"); }
+    setBusy(false);
+  }
 
-  const saveCustomer = async (name: string) => {
-    try {
-      const p = await ensureParty(name, "customer", parties, order.phone);
-      patch({ customer: name.trim(), customer_id: p?.id ?? null });
-    } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
-  };
-
-  const savePay = async () => {
-    const amount = parseNum(pf.amount);
+  const saveForm = async () => {
+    if (!form) return;
+    const amount = parseNum(form.amount);
     if (amount <= 0) { toast.error(bn ? "টাকার পরিমাণ দিন" : "Enter amount"); return; }
-    if (pf.direction === "out" && b.paid + amount > b.got) {
-      if (!window.confirm(bn ? "এই টাকা দিলে এই অর্ডারে কাস্টমার থেকে যা পেয়েছেন তার চেয়ে বেশি দেওয়া হবে। তবুও দেবেন?" : "This pays out more than you received on this order. Continue?")) return;
-    }
+    setBusy(true);
     try {
-      let party = pf.party.trim(), party_id: string | null = null;
-      if (pf.direction === "in") { party = order.customer; party_id = order.customer_id; }
-      else if (party) { party_id = (await ensureParty(party, "supplier", parties))?.id ?? null; }
-      await addPayment({ order_id: order.id, direction: pf.direction, amount, party, party_id, purpose: pf.purpose.trim(), method: pf.method, ref: pf.ref.trim(), paid_on: pf.paid_on });
-      setPf({ ...pf, amount: "", party: "", purpose: "", ref: "" });
+      let party = form.party.trim(), party_id: string | null = null;
+      if (form.direction === "in") { party = order.customer; party_id = order.customer_id; }
+      else if (party) party_id = (await ensureParty(party, "supplier", parties))?.id ?? null;
+      const row = { direction: form.direction, amount, party, party_id, purpose: form.purpose, details: form.details, method: form.method, paid_on: form.paid_on, images: form.images };
+      if (form.id) await updatePayment(form.id, row);
+      else await addPayment({ ...row, order_id: order.id, ref: "" });
+      setForm(null);
       refresh();
     } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
-  };
-
-  const saveBill = async () => {
-    const amount = parseNum(bf.amount);
-    if (amount <= 0 || !bf.party.trim()) { toast.error(bn ? "কার বিল আর কত টাকা দিন" : "Enter who and amount"); return; }
-    try {
-      const p = await ensureParty(bf.party, "supplier", parties);
-      await addBill({ order_id: order.id, party_id: p?.id ?? null, step: bf.step, amount, billed_on: todayStr() });
-      setBf({ party: "", step: "", amount: "" });
-      refresh();
-    } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
-  };
-
-  const saveTask = async () => {
-    if (!tf.title.trim()) return;
-    try { await addTask({ title: tf.title.trim(), order_id: order.id, due_date: tf.due || null }); setTf({ title: "", due: "" }); refresh(); }
-    catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
+    setBusy(false);
   };
 
   const methods = [["bkash", bn ? "বিকাশ" : "bKash"], ["nagad", bn ? "নগদ" : "Nagad"], ["cash", bn ? "ক্যাশ" : "Cash"], ["bank", bn ? "ব্যাংক" : "Bank"]];
-  const mLabel = (m: string) => methods.find((x) => x[0] === m)?.[1] ?? m;
-  const custPhone = order.phone || parties.find((p) => p.id === order.customer_id)?.phone || "";
-  const job = order.title || (bn ? "আপনার কাজ" : "your job");
-  const dueMsg = bn
-    ? `আসসালামু আলাইকুম। "${job}" কাজের মোট দাম ${tk(order.price)}, পেয়েছি ${tk(b.got)}, বাকি ${tk(b.customerDue)}। ধন্যবাদ।`
-    : `Hello. "${job}": total ${tk(order.price)}, received ${tk(b.got)}, due ${tk(b.customerDue)}. Thank you.`;
-  const readyMsg = bn
-    ? `আসসালামু আলাইকুম। আপনার "${job}" কাজ রেডি। বাকি ${tk(b.customerDue)}। কবে নেবেন জানাবেন।`
-    : `Hello. Your "${job}" is ready. Due ${tk(b.customerDue)}. Please let us know when to deliver.`;
+  const mLabel = (m: string) => methods.find((x) => x[0] === m)?.[1] ?? "";
+  const chip = (on: boolean) => cn("rounded-full border-2 px-3 py-1.5 text-sm font-medium", on ? "border-primary bg-primary text-primary-foreground" : "border-border");
 
   return (
-    <div className="container max-w-4xl py-6 space-y-5">
-      <Button variant="outline" onClick={() => navigate("/orders")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সব অর্ডারে ফিরুন" : "Back to orders"}</Button>
-
-      <div className="rounded-xl border-2 border-border p-4 bg-card grid sm:grid-cols-2 gap-3">
-        <label className="text-sm space-y-1"><span>{bn ? "কাস্টমার" : "Customer"}</span>
-          <Input list="od-cust" defaultValue={order.customer} onBlur={(e) => e.target.value !== order.customer && saveCustomer(e.target.value)} />
-          <datalist id="od-cust">{parties.filter((p) => p.kind === "customer").map((p) => <option key={p.id} value={p.name} />)}</datalist></label>
-        <label className="text-sm space-y-1"><span>{bn ? "ফোন" : "Phone"}</span>
-          <Input defaultValue={order.phone} onBlur={(e) => patch({ phone: e.target.value })} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "কাজের নাম" : "Job"}</span>
-          <Input defaultValue={order.title} onBlur={(e) => patch({ title: e.target.value })} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "ঠিক হওয়া দাম ৳" : "Agreed price ৳"}</span>
-          <Input inputMode="decimal" defaultValue={String(order.price)} onBlur={(e) => patch({ price: parseNum(e.target.value) })} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "ডেলিভারির তারিখ" : "Delivery date"}</span>
-          <Input type="date" defaultValue={order.due_date ?? ""} onBlur={(e) => patch({ due_date: e.target.value || null })} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "নোট" : "Note"}</span>
-          <Input defaultValue={order.note} onBlur={(e) => patch({ note: e.target.value })} /></label>
-        {order.customer_id && (
-          <Link to={`/parties/${order.customer_id}`} className="text-sm text-primary underline sm:col-span-2">
-            {bn ? "এই কাস্টমারের সব অর্ডার ও বাকি দেখুন" : "See all orders and dues of this customer"}
-          </Link>
+    <div className="container max-w-3xl py-6 space-y-5">
+      <div className="flex gap-2 flex-wrap">
+        <Button variant="outline" onClick={() => navigate("/orders")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সব খাতা" : "All ledgers"}</Button>
+        {order.quotation_id && (
+          <Button variant="outline" asChild><Link to={`/quotation?id=${order.quotation_id}`}><FileText className="h-4 w-4 mr-1" />{bn ? "কোটেশন দেখুন" : "View quotation"}</Link></Button>
         )}
       </div>
 
-      {custPhone && (
-        <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" asChild><a href={waLink(custPhone, dueMsg)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />{bn ? "বাকি টাকার বার্তা" : "Due reminder"}</a></Button>
-          <Button variant="outline" asChild><a href={waLink(custPhone, readyMsg)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />{bn ? "কাজ রেডি বার্তা" : "Ready message"}</a></Button>
-          <Button variant="outline" asChild><a href={`tel:${custPhone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "কল" : "Call"}</a></Button>
-        </div>
-      )}
-
-      {/* money summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {[
-          [bn ? "কাস্টমার থেকে পেলাম" : "Received", b.got, "text-primary"],
-          [bn ? "বাইরে দিলাম" : "Paid out", b.paid, ""],
-          [bn ? "হাতে আছে" : "In hand", b.inHand, b.inHand < 0 ? "text-destructive" : "text-primary"],
-          [bn ? "কাস্টমারের বাকি" : "Customer owes", b.customerDue, "text-destructive"],
-          [bn ? "সাপ্লায়ারকে দিতে বাকি" : "Owed to suppliers", b.supplierDue, b.supplierDue > 0 ? "text-destructive" : ""],
-          [bn ? "আসল লাভ" : "Real profit", b.profit, b.profit < 0 ? "text-destructive" : "text-primary"],
-        ].map(([l, v, c]) => (
-          <div key={l as string} className="rounded-xl border-2 border-border p-3">
-            <div className="text-xs text-muted-foreground">{l}</div>
-            <div className={cn("text-lg font-bold", c as string)}>{tk(v as number)}</div>
+      {/* top */}
+      <div className="rounded-xl border-2 border-border p-4 bg-card space-y-3">
+        <button className="w-full text-left" onClick={() => setShowInfo((v) => !v)}>
+          <div className="text-lg font-bold">{order.customer || "—"}</div>
+          <div className="text-sm text-muted-foreground">{order.title || "—"} · {bn ? "দাম" : "Price"} <b className="text-foreground">{tk(order.price)}</b>
+            <span className="ml-2 text-primary underline">{showInfo ? (bn ? "বন্ধ" : "close") : (bn ? "বদলান" : "edit")}</span></div>
+        </button>
+        {showInfo && (
+          <div className="grid sm:grid-cols-2 gap-2">
+            <Input defaultValue={order.customer} placeholder={bn ? "কাস্টমার" : "Customer"} onBlur={(e) => patch({ customer: e.target.value })} />
+            <Input defaultValue={order.phone} placeholder={bn ? "ফোন" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
+            <Input defaultValue={order.title} placeholder={bn ? "কাজ" : "Job"} onBlur={(e) => patch({ title: e.target.value })} />
+            <Input inputMode="decimal" defaultValue={String(order.price)} placeholder={bn ? "দাম ৳" : "Price ৳"} onBlur={(e) => patch({ price: parseNum(e.target.value) })} />
+            <Input type="date" defaultValue={order.due_date ?? ""} onBlur={(e) => patch({ due_date: e.target.value || null })} />
           </div>
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {bn ? `আসল খরচ ${tk(b.realCost)} — সব বিল ধরা হয়েছে, দেওয়া হোক বা না হোক।` : `Real cost ${tk(b.realCost)} — all bills counted, paid or not.`}
-      </p>
-      {b.inHand < 0 && (
-        <div className="rounded-xl border-2 border-destructive bg-destructive/10 p-3 text-sm flex gap-2">
-          <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
-          {bn ? `এই অর্ডারে পাওয়ার চেয়ে ${tk(-b.inHand)} বেশি দিয়ে ফেলেছেন। কাস্টমার থেকে টাকা নিন।` : `You paid ${tk(-b.inHand)} more than received on this order.`}
+        )}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {[
+            [bn ? "পেলাম" : "Received", b.got, "text-primary"],
+            [bn ? "খরচ করলাম" : "Spent", b.paid, ""],
+            [bn ? "হাতে" : "In hand", b.inHand, b.inHand < 0 ? "text-destructive" : "text-primary"],
+            [bn ? "কাস্টমারের বাকি" : "Customer owes", b.customerDue, "text-destructive"],
+            [bn ? "লাভ" : "Profit", b.profit, b.profit < 0 ? "text-destructive" : "text-primary"],
+          ].map(([l, v, c]) => (
+            <div key={l as string} className="rounded-lg border-2 border-border p-2">
+              <div className="text-[11px] text-muted-foreground">{l}</div>
+              <div className={cn("font-bold", c as string)}>{tk(v as number)}</div>
+            </div>
+          ))}
         </div>
-      )}
+        {b.inHand < 0 && (
+          <div className="rounded-lg border-2 border-destructive bg-destructive/10 p-2 text-sm flex gap-2">
+            <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+            {bn ? `এই কাজে পাওয়ার চেয়ে ${tk(-b.inHand)} বেশি খরচ করে ফেলেছেন।` : `Spent ${tk(-b.inHand)} more than received.`}
+          </div>
+        )}
+      </div>
 
       {/* steps */}
       <div className="rounded-xl border-2 border-border p-4 bg-card space-y-3">
-        <h2 className="font-semibold">{bn ? "কাজের ধাপ — কে করছে, কবে" : "Work steps — who, when"}</h2>
-        <div className="space-y-2">
-          {order.steps.map((s, i) => {
-            const sp = parties.find((p) => p.id === s.party_id);
-            return (
-              <div key={i} className={cn("rounded-lg border-2", s.done ? "border-primary/60 bg-primary/5" : "border-border")}>
-                <div className="flex items-center gap-2 p-2">
-                  <button onClick={() => setStep(i, { done: !s.done })}
-                    className={cn("h-6 w-6 shrink-0 rounded-md border-2 grid place-items-center", s.done ? "bg-primary border-primary text-primary-foreground" : "border-border")}
-                    aria-label="done">{s.done && <Check className="h-4 w-4" />}</button>
-                  <button className="flex-1 min-w-0 text-left" onClick={() => setOpenStep(openStep === i ? null : i)}>
-                    <div className={cn("font-medium", s.done && "line-through opacity-70")}>{s.name}</div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {s.party || (bn ? "কে করছে লেখা নেই" : "No one set")}
-                      {s.due_date && <span className={dateTone(s.done ? null : s.due_date)}> · {bn ? "হবে" : "due"} {s.due_date}</span>}
-                      {s.call_on && !s.done && <span className={dateTone(s.call_on)}> · {bn ? "ফোন" : "call"} {s.call_on}</span>}
-                    </div>
-                  </button>
-                  {sp?.phone && (
-                    <a className="p-1" aria-label="whatsapp" target="_blank" rel="noreferrer"
-                      href={waLink(sp.phone, bn ? `ভাই, "${job}" কাজের ${s.name} কতদূর?` : `Hi, how is the ${s.name} for "${job}"?`)}>
-                      <MessageCircle className="h-4 w-4 text-primary" />
-                    </a>
-                  )}
-                  <ChevronDown className={cn("h-4 w-4 transition", openStep === i && "rotate-180")} onClick={() => setOpenStep(openStep === i ? null : i)} />
-                </div>
-                {openStep === i && (
-                  <div className="grid sm:grid-cols-3 gap-2 p-2 pt-0">
-                    <label className="text-xs space-y-1"><span>{bn ? "কে করছে" : "Who"}</span>
-                      <Input list="step-party" defaultValue={s.party ?? ""} onBlur={(e) => e.target.value !== (s.party ?? "") && saveStepParty(i, e.target.value)} />
-                    </label>
-                    <label className="text-xs space-y-1"><span>{bn ? "কবে হবে" : "Due"}</span>
-                      <Input type="date" defaultValue={s.due_date ?? ""} onBlur={(e) => setStep(i, { due_date: e.target.value || null })} /></label>
-                    <label className="text-xs space-y-1"><span>{bn ? "কবে ফোন দিব" : "Call on"}</span>
-                      <Input type="date" defaultValue={s.call_on ?? ""} onBlur={(e) => setStep(i, { call_on: e.target.value || null })} /></label>
-                    <button className="text-xs text-destructive text-left" onClick={() => patch({ steps: order.steps.filter((_, j) => j !== i) })}>
-                      {bn ? "এই ধাপ বাদ দিন" : "Remove step"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          <datalist id="step-party">{parties.filter((p) => p.kind !== "customer").map((p) => <option key={p.id} value={p.name}>{p.role}</option>)}</datalist>
+        <h2 className="font-semibold">{bn ? "কাজের ধাপ — হলে টিক দিন" : "Work steps — tick when done"}</h2>
+        <div className="flex flex-wrap gap-2">
+          {order.steps.map((s, i) => (
+            <span key={i} className={cn("inline-flex items-center rounded-full border-2 text-sm", s.done ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
+              <button className="px-3 py-1.5 inline-flex items-center gap-1" onClick={() => patch({ steps: order.steps.map((x, j) => (j === i ? { ...x, done: !x.done } : x)) })}>
+                {s.done && <Check className="h-3.5 w-3.5" />}{s.name}
+              </button>
+              <button className="pr-2 opacity-60" aria-label="remove" onClick={() => patch({ steps: order.steps.filter((_, j) => j !== i) })}>×</button>
+            </span>
+          ))}
         </div>
         <div className="flex gap-2">
           <Input placeholder={bn ? "নতুন ধাপ (যেমন ফয়েল)" : "New step"} value={newStep} onChange={(e) => setNewStep(e.target.value)} />
-          <Button variant="outline" onClick={() => { if (newStep.trim()) { patch({ steps: [...order.steps, { name: newStep.trim(), done: false }] }); setNewStep(""); } }}>
-            <Plus className="h-4 w-4" />
-          </Button>
+          <Button variant="outline" onClick={() => { if (newStep.trim()) { patch({ steps: [...order.steps, { name: newStep.trim(), done: false }] }); setNewStep(""); } }}><Plus className="h-4 w-4" /></Button>
         </div>
-        <Button variant={order.status === "done" ? "outline" : "default"} onClick={() => patch({ status: order.status === "done" ? "running" : "done" })}>
-          {order.status === "done" ? (bn ? "আবার চালু করুন" : "Reopen") : (bn ? "অর্ডার শেষ হিসেবে রাখুন" : "Mark order done")}
+        <Button size="sm" variant={order.status === "done" ? "outline" : "secondary"} onClick={() => patch({ status: order.status === "done" ? "running" : "done" })}>
+          {order.status === "done" ? (bn ? "আবার চালু করুন" : "Reopen") : (bn ? "পুরো কাজ শেষ" : "Mark job done")}
         </Button>
       </div>
 
-      {/* tasks */}
-      <div className="rounded-xl border-2 border-border p-4 bg-card space-y-3">
-        <h2 className="font-semibold">{bn ? "মনে রাখার কাজ" : "To-do"}</h2>
-        {tasks.map((t) => (
-          <div key={t.id} className="flex items-center gap-2">
-            <button onClick={async () => { await updateTask(t.id, { done: !t.done }); refresh(); }}
-              className={cn("h-6 w-6 shrink-0 rounded-md border-2 grid place-items-center", t.done ? "bg-primary border-primary text-primary-foreground" : "border-border")}>
-              {t.done && <Check className="h-4 w-4" />}</button>
-            <span className={cn("flex-1 text-sm", t.done && "line-through opacity-60")}>{t.title}
-              {t.due_date && <span className={cn("ml-1 text-xs", !t.done && dateTone(t.due_date))}>· {t.due_date}</span>}</span>
-            <button onClick={async () => { await deleteTask(t.id); refresh(); }} aria-label="delete"><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
-          </div>
-        ))}
-        <div className="grid sm:grid-cols-[1fr_auto_auto] gap-2">
-          <Input placeholder={bn ? "যেমন: রহিমকে ডিজাইন পাঠাতে হবে" : "e.g. send design to printer"} value={tf.title} onChange={(e) => setTf({ ...tf, title: e.target.value })} />
-          <Input type="date" value={tf.due} onChange={(e) => setTf({ ...tf, due: e.target.value })} />
-          <Button variant="outline" onClick={saveTask}><Plus className="h-4 w-4" /></Button>
-        </div>
+      {/* money */}
+      <div className="grid grid-cols-2 gap-2">
+        <Button size="lg" className="h-14 text-sm sm:text-base whitespace-normal leading-tight" variant={form?.direction === "out" && !form.id ? "default" : "outline"} onClick={() => setForm(blankForm("out"))}>
+          <ArrowUpRight className="h-5 w-5 mr-1" />{bn ? "টাকা দিলাম" : "I paid"}
+        </Button>
+        <Button size="lg" className="h-14 text-sm sm:text-base whitespace-normal leading-tight" variant={form?.direction === "in" && !form.id ? "default" : "outline"} onClick={() => setForm(blankForm("in"))}>
+          <ArrowDownLeft className="h-5 w-5 mr-1" />{bn ? "কাস্টমার থেকে পেলাম" : "Customer paid"}
+        </Button>
       </div>
 
-      {/* bills */}
-      <div className="rounded-xl border-2 border-border p-4 bg-card space-y-3">
-        <h2 className="font-semibold">{bn ? "সাপ্লায়ারের বিল (বাকিতে কাজ করলেও লিখুন)" : "Supplier bills"}</h2>
-        {bills.map((bl) => (
-          <div key={bl.id} className="flex justify-between items-center text-sm gap-2">
-            <span className="min-w-0">{pName(bl.party_id) || "—"}{bl.step && <span className="text-muted-foreground"> · {bl.step}</span>} <span className="text-xs text-muted-foreground">· {bl.billed_on}</span></span>
-            <span className="flex items-center gap-2"><b>{tk(bl.amount)}</b>
-              <button aria-label="delete" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { await deleteBill(bl.id); refresh(); } }}><Trash2 className="h-4 w-4 text-muted-foreground" /></button></span>
-          </div>
-        ))}
-        <div className="grid sm:grid-cols-4 gap-2">
-          <PartyInput id="bill-party" value={bf.party} onChange={(v) => setBf({ ...bf, party: v })} parties={parties} kinds={["supplier", "staff"]} placeholder={bn ? "কার বিল" : "Who"} />
-          <select className="h-10 rounded-md border border-input bg-background px-2" value={bf.step} onChange={(e) => setBf({ ...bf, step: e.target.value })}>
-            <option value="">{bn ? "কোন কাজ" : "Step"}</option>
-            {order.steps.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
-          </select>
-          <Input inputMode="decimal" placeholder={bn ? "বিল ৳" : "Bill ৳"} value={bf.amount} onChange={(e) => setBf({ ...bf, amount: e.target.value })} />
-          <Button variant="outline" onClick={saveBill}>{bn ? "বিল লিখুন" : "Add bill"}</Button>
-        </div>
-      </div>
-
-      {/* add payment */}
-      <div className="rounded-xl border-2 border-border p-4 bg-card space-y-3">
-        <h2 className="font-semibold">{bn ? "টাকা লিখুন" : "Record money"}</h2>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant={pf.direction === "in" ? "default" : "outline"} onClick={() => setPf({ ...pf, direction: "in" })}>{bn ? "কাস্টমার থেকে পেলাম" : "Received from customer"}</Button>
-          <Button variant={pf.direction === "out" ? "default" : "outline"} onClick={() => setPf({ ...pf, direction: "out" })}>{bn ? "কাউকে দিলাম" : "Paid someone"}</Button>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="text-sm space-y-1"><span>{bn ? "টাকা ৳" : "Amount ৳"}</span>
-            <Input inputMode="decimal" value={pf.amount} onChange={(e) => setPf({ ...pf, amount: e.target.value })} /></label>
-          {pf.direction === "out" && (
+      {form && (
+        <div className="rounded-xl border-2 border-primary p-4 bg-card space-y-3">
+          <h3 className="font-semibold">{form.id ? (bn ? "লেখা ঠিক করুন" : "Edit entry") : form.direction === "out" ? (bn ? "টাকা দিলাম" : "I paid") : (bn ? "কাস্টমার থেকে পেলাম" : "Customer paid")}</h3>
+          <Input autoFocus inputMode="decimal" className="h-14 text-2xl font-bold" placeholder="৳ 0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          {form.direction === "out" && (
             <>
-              <label className="text-sm space-y-1"><span>{bn ? "কাকে (যেমন প্লেট-ওয়ালা, ডিজাইনার)" : "To whom"}</span>
-                <PartyInput id="pay-party" value={pf.party} onChange={(v) => setPf({ ...pf, party: v })} parties={parties} kinds={["supplier", "staff"]} /></label>
-              <label className="text-sm space-y-1"><span>{bn ? "কোন কাজে" : "For"}</span>
-                <select className="w-full h-10 rounded-md border border-input bg-background px-2" value={pf.purpose} onChange={(e) => setPf({ ...pf, purpose: e.target.value })}>
-                  <option value="">—</option>
-                  {order.steps.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
-                  <option value={bn ? "অন্যান্য" : "Other"}>{bn ? "অন্যান্য" : "Other"}</option>
-                </select></label>
+              <div className="space-y-1">
+                <div className="text-sm text-muted-foreground">{bn ? "কোন কাজে" : "For"}</div>
+                <div className="flex flex-wrap gap-2">
+                  {[...order.steps.map((s) => s.name), bn ? "অন্যান্য" : "Other"].map((n) => (
+                    <button key={n} type="button" className={chip(form.purpose === n)} onClick={() => setForm({ ...form, purpose: form.purpose === n ? "" : n })}>{n}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-sm text-muted-foreground">{bn ? "কাকে (না লিখলেও চলে)" : "To whom (optional)"}</div>
+                <PartyInput id="pay-party" value={form.party} onChange={(v) => setForm({ ...form, party: v })} parties={parties} kinds={["supplier", "staff"]} />
+              </div>
             </>
           )}
-          <label className="text-sm space-y-1"><span>{bn ? "কীভাবে" : "Method"}</span>
-            <select className="w-full h-10 rounded-md border border-input bg-background px-2" value={pf.method} onChange={(e) => setPf({ ...pf, method: e.target.value })}>
-              {methods.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select></label>
-          <label className="text-sm space-y-1"><span>{bn ? "রেফারেন্স / TrxID" : "Reference"}</span>
-            <Input value={pf.ref} onChange={(e) => setPf({ ...pf, ref: e.target.value })} /></label>
-          <label className="text-sm space-y-1"><span>{bn ? "তারিখ" : "Date"}</span>
-            <Input type="date" value={pf.paid_on} onChange={(e) => setPf({ ...pf, paid_on: e.target.value })} /></label>
-        </div>
-        <Button onClick={savePay}>{bn ? "লিখে রাখুন" : "Save"}</Button>
-      </div>
-
-      {/* ledger */}
-      <div className="rounded-xl border-2 border-border bg-card divide-y-2 divide-border">
-        {pays.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{bn ? "এখনো কোনো টাকা লেখা হয়নি" : "No money recorded yet"}</p> :
-          pays.map((p) => (
-            <div key={p.id} className="p-3 flex justify-between gap-2 items-center">
-              <div className="min-w-0 text-sm">
-                <div className="font-medium">
-                  {p.direction === "in" ? (bn ? "পেলাম" : "Received") : `${bn ? "দিলাম" : "Paid"}${(pName(p.party_id) || p.party) ? " — " + (pName(p.party_id) || p.party) : ""}`}
-                  {p.purpose && <span className="text-muted-foreground"> · {p.purpose}</span>}
+          <div className="space-y-1">
+            <div className="text-sm text-muted-foreground">{bn ? "বিস্তারিত — যা খুশি লিখুন" : "Details — write anything"}</div>
+            <Textarea rows={5} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })}
+              placeholder={bn ? "যেমন: ৩টা প্লেট, ১টা আবার করতে হয়েছে, ২০০ টাকা বাকি রাখলাম" : "e.g. 3 plates, one redone, kept 200 due"} />
+          </div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+              {form.images.map((p) => (
+                <div key={p} className="relative">
+                  <OrderImg path={p} onOpen={setZoom} />
+                  <button className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground grid place-items-center" aria-label="remove"
+                    onClick={() => { removeOrderImage(p); setForm({ ...form, images: form.images.filter((x) => x !== p) }); }}><X className="h-3.5 w-3.5" /></button>
                 </div>
-                <div className="text-xs text-muted-foreground">{p.paid_on} · {mLabel(p.method)}{p.ref && ` · ${p.ref}`}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <b className={p.direction === "in" ? "text-primary" : "text-destructive"}>{p.direction === "in" ? "+" : "−"}{tk(p.amount)}</b>
-                <button aria-label="delete" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { await deletePayment(p.id); refresh(); } }}>
-                  <Trash2 className="h-4 w-4 text-muted-foreground" />
-                </button>
-              </div>
+              ))}
             </div>
-          ))}
+            <label className={cn("inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-primary px-3 py-2 text-sm font-medium text-primary cursor-pointer", busy && "opacity-50")}>
+              <Camera className="h-4 w-4" />{bn ? "ছবি / স্ক্রিনশট যোগ করুন" : "Add photo / screenshot"}
+              <input type="file" accept="image/*" multiple className="hidden" disabled={busy}
+                onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) addFiles(f); }} />
+            </label>
+            <p className="text-xs text-muted-foreground hidden md:block">{bn ? "কম্পিউটারে স্ক্রিনশট কপি করে এখানে Ctrl+V দিলেও বসবে।" : "On computer, paste a copied screenshot with Ctrl+V."}</p>
+          </div>
+          <div className="flex flex-wrap gap-2 items-center">
+            {methods.map(([v, l]) => <button key={v} type="button" className={chip(form.method === v)} onClick={() => setForm({ ...form, method: form.method === v ? "" : v })}>{l}</button>)}
+            <Input type="date" className="w-auto" value={form.paid_on} onChange={(e) => setForm({ ...form, paid_on: e.target.value })} />
+          </div>
+          <div className="flex gap-2">
+            <Button size="lg" onClick={saveForm} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : (bn ? "লিখে রাখুন" : "Save")}</Button>
+            <Button size="lg" variant="ghost" onClick={() => setForm(null)}>{bn ? "বাতিল" : "Cancel"}</Button>
+          </div>
+        </div>
+      )}
+
+      {/* entries */}
+      <div className="space-y-2">
+        {pays.length === 0 && bills.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing recorded yet"}</p>}
+        {pays.map((p) => (
+          <div key={p.id} className="rounded-xl border-2 border-border bg-card p-3 space-y-2">
+            <div className="flex justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-semibold">
+                  {p.direction === "in" ? (bn ? "পেলাম" : "Received") : (bn ? "দিলাম" : "Paid")}
+                  {p.direction === "out" && pName(p) && <> — {pName(p)}</>}
+                  {p.purpose && <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">{p.purpose}</span>}
+                </div>
+                <div className="text-xs text-muted-foreground">{p.paid_on}{mLabel(p.method) && ` · ${mLabel(p.method)}`}{p.ref && ` · ${p.ref}`}</div>
+              </div>
+              <b className={cn("text-lg whitespace-nowrap", p.direction === "in" ? "text-primary" : "text-destructive")}>{p.direction === "in" ? "+" : "−"}{tk(p.amount)}</b>
+            </div>
+            {p.details && <p className="text-sm whitespace-pre-line">{p.details}</p>}
+            {p.images.length > 0 && <div className="flex flex-wrap gap-2">{p.images.map((x) => <OrderImg key={x} path={x} onOpen={setZoom} />)}</div>}
+            <div className="flex gap-3 text-xs">
+              <button className="text-primary underline" onClick={() => { setForm({ id: p.id, direction: p.direction, amount: String(p.amount), party: pName(p), purpose: p.purpose, details: p.details, method: p.method, paid_on: p.paid_on, images: p.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন / ছবি দিন" : "Edit / add photo"}</button>
+              <button className="text-destructive underline" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { await deletePayment(p.id); p.images.forEach(removeOrderImage); refresh(); } }}>{bn ? "মুছুন" : "Delete"}</button>
+            </div>
+          </div>
+        ))}
+        {bills.length > 0 && (
+          <div className="rounded-xl border-2 border-dashed border-border p-3 text-sm space-y-1">
+            <div className="text-xs text-muted-foreground">{bn ? "আগের বিল (লাভের হিসাবে ধরা আছে)" : "Older bills (counted in profit)"}</div>
+            {bills.map((x) => (
+              <div key={x.id} className="flex justify-between"><span>{x.step || "—"} · {x.billed_on}</span>
+                <span className="flex gap-2"><b>{tk(x.amount)}</b><button aria-label="delete" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { await deleteBill(x.id); refresh(); } }}><Trash2 className="h-4 w-4 text-muted-foreground" /></button></span></div>
+            ))}
+          </div>
+        )}
       </div>
 
       <Button variant="ghost" className="text-destructive" onClick={async () => {
-        if (!window.confirm(bn ? "পুরো অর্ডার আর এর সব টাকার হিসাব মুছে যাবে। নিশ্চিত?" : "Delete this order and its money records?")) return;
+        if (!window.confirm(bn ? "এই খাতা আর এর সব টাকার লেখা মুছে যাবে। কোটেশন থাকবে। নিশ্চিত?" : "Delete this ledger and its entries? The quotation stays.")) return;
+        pays.forEach((p) => p.images.forEach(removeOrderImage));
         await deleteOrder(order.id); navigate("/orders", { replace: true });
-      }}><Trash2 className="h-4 w-4 mr-1" />{bn ? "অর্ডার মুছুন" : "Delete order"}</Button>
+      }}><Trash2 className="h-4 w-4 mr-1" />{bn ? "খাতা মুছুন" : "Delete ledger"}</Button>
+
+      {zoom && (
+        <div className="fixed inset-0 z-50 bg-background/95 grid place-items-center p-4" onClick={() => setZoom(null)}>
+          <img src={zoom} alt="" className="max-h-full max-w-full rounded-lg" />
+        </div>
+      )}
     </div>
   );
 }

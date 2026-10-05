@@ -8,11 +8,12 @@ export type OrderStep = { name: string; done: boolean; party?: string; party_id?
 export type ShopOrder = {
   id: string; customer: string; customer_id: string | null; phone: string; title: string; price: number;
   due_date: string | null; status: string; steps: OrderStep[]; note: string; source: string;
-  created_at: string;
+  quotation_id?: string | null; created_at: string;
 };
 export type Payment = {
   id: string; order_id: string | null; direction: "in" | "out"; amount: number; party: string; party_id: string | null;
   purpose: string; method: string; ref: string; paid_on: string; category: string;
+  details: string; images: string[];
 };
 export type PartyKind = "customer" | "supplier" | "staff";
 export type Party = { id: string; kind: PartyKind; name: string; phone: string; role: string; note: string };
@@ -51,7 +52,7 @@ export async function deleteOrder(id: string) { chk(await db.from("shop_orders")
 
 /* ---------- payments ---------- */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const normPay = (p: any): Payment => ({ ...p, amount: Number(p.amount) || 0 });
+const normPay = (p: any): Payment => ({ ...p, amount: Number(p.amount) || 0, details: p.details ?? "", images: p.images ?? [] });
 export async function listPayments(orderId?: string): Promise<Payment[]> {
   let q = db.from("order_payments").select("*").order("paid_on", { ascending: false }).order("created_at", { ascending: false });
   if (orderId) q = q.eq("order_id", orderId);
@@ -167,3 +168,39 @@ export const KIND_LABEL: Record<PartyKind, [string, string]> = {
   supplier: ["কারখানা / সাপ্লায়ার", "Supplier"],
   staff: ["কর্মচারী / ডিজাইনার", "Staff"],
 };
+
+/* ---------- quotation link ---------- */
+/** Open the order linked to a saved quotation, creating it on first use. The quotation is never changed. */
+export async function openOrderForQuotation(q: { id: string; customer: string; phone: string; title: string; price: number }): Promise<string> {
+  const found = chk(await db.from("shop_orders").select("id").eq("quotation_id", q.id).maybeSingle());
+  if (found) return found.id;
+  const parties = await listParties();
+  const cust = await ensureParty(q.customer, "customer", parties, q.phone);
+  const o = await createOrder({ customer: q.customer, customer_id: cust?.id ?? null, phone: q.phone, title: q.title, price: q.price, quotation_id: q.id, source: "quotation" });
+  return o.id;
+}
+
+/* ---------- images ---------- */
+const FILES = "order-files";
+async function shrink(file: Blob): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise<Blob>((r) => c.toBlob((b) => r(b ?? file), "image/jpeg", 0.85));
+  } catch { return file; }
+}
+export async function uploadOrderImage(orderId: string, file: Blob): Promise<string> {
+  const user_id = await uid();
+  const path = `${user_id}/${orderId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(FILES).upload(path, await shrink(file), { contentType: "image/jpeg" });
+  if (error) throw error;
+  return path;
+}
+export async function orderImageUrl(path: string): Promise<string | null> {
+  const { data } = await supabase.storage.from(FILES).createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
+export async function removeOrderImage(path: string) { await supabase.storage.from(FILES).remove([path]); }

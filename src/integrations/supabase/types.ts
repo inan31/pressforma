@@ -255,8 +255,10 @@ export type Database = {
           amount: number
           category: string
           created_at: string
+          details: string
           direction: string
           id: string
+          images: string[]
           method: string
           order_id: string | null
           paid_on: string
@@ -270,8 +272,10 @@ export type Database = {
           amount?: number
           category?: string
           created_at?: string
+          details?: string
           direction?: string
           id?: string
+          images?: string[]
           method?: string
           order_id?: string | null
           paid_on?: string
@@ -285,8 +289,10 @@ export type Database = {
           amount?: number
           category?: string
           created_at?: string
+          details?: string
           direction?: string
           id?: string
+          images?: string[]
           method?: string
           order_id?: string | null
           paid_on?: string
@@ -410,6 +416,7 @@ export type Database = {
           note: string
           phone: string
           price: number
+          quotation_id: string | null
           source: string
           status: string
           steps: Json
@@ -426,6 +433,7 @@ export type Database = {
           note?: string
           phone?: string
           price?: number
+          quotation_id?: string | null
           source?: string
           status?: string
           steps?: Json
@@ -442,6 +450,7 @@ export type Database = {
           note?: string
           phone?: string
           price?: number
+          quotation_id?: string | null
           source?: string
           status?: string
           steps?: Json
