@@ -42,7 +42,7 @@ export function txText(s: string): string {
     const eatsHyphen = (nrun in TX && TX[nrun].startsWith("~")) || r === "";
     if (eatsHyphen && all[offset - 1] === "-") return "\u0000" + r.replace(/^~\s?/, "");
     return r.replace(/^~\s?/, "");
-  }).replace(/-\u0000/g, "").replace(/\u0000/g, "");
+  }).replace(/-\u0000/g, "").replace(/\u0000/g, "").replace(/([^\u0980-\u09FF\s])\s?।/g, "$1.").replace(/PDF See\b/g, "View PDF");
 }
 
 function currentLang(): string {
