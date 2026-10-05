@@ -26,6 +26,9 @@ export type QuotationData = {
   number: string;
   date: string; // ISO
   validityDays: number;
+  /** Promised delivery: days from quote date and the resulting (editable) date YYYY-MM-DD. */
+  deliveryDays?: number;
+  deliveryDate?: string;
   client: {
     name: string;
     company: string;
