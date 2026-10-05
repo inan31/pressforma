@@ -12,6 +12,7 @@ import {
   type SavedQuotation,
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/job/cost";
+import { openOrderForQuotation } from "@/lib/orders/store";
 
 type TabId = "job" | "custom";
 type StageFilter = "all" | "draft" | "final";
@@ -256,7 +257,7 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
 // ─────────────────────────────────────────────────────────────────────────────
 // Custom Quotations Tab (Stage 5)
 // ─────────────────────────────────────────────────────────────────────────────
-function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
+function CustomQuotationsTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
   const [items, setItems] = useState<SavedQuotation[]>([]);
@@ -339,6 +340,21 @@ function CustomQuotationsTab({ bn, navigate: _navigate }: { bn: boolean; navigat
                     <div className="text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5">
                       {bn ? "মোট" : "Total"}
                     </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const oid = await openOrderForQuotation({
+                            id: q.id, customer: who === "—" ? "" : who, phone: q.data.client.phone || "",
+                            title: q.data.lines[0]?.description || "", price: Math.round(q.grandTotal),
+                          });
+                          navigate(`/orders/${oid}`);
+                        } catch { toast.error(bn ? "খাতা খোলা গেল না" : "Could not open ledger"); }
+                      }}
+                      className="mt-1.5 rounded-md border-2 border-primary px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                    >
+                      {bn ? "টাকার হিসাব" : "Money"}
+                    </button>
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-dashed border-border/60">
