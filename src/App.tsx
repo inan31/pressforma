@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n";
+import { AutoTranslate } from "@/lib/autoTx";
 import { ThemeProvider } from "@/lib/theme";
 import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
@@ -44,6 +45,7 @@ const App = () => (
     <I18nProvider>
       <UnitProvider>
       <TooltipProvider delayDuration={200}>
+        <AutoTranslate />
         <Toaster />
         <Sonner />
         <BrowserRouter>

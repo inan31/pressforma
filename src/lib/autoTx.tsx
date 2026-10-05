@@ -107,7 +107,7 @@ export function AutoTranslate() {
       }
     });
     ob.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-    return () => ob.disconnect();
+    return () => { ob.disconnect(); window.confirm = oc; window.alert = oa; };
   }, [lang]);
   return null;
 }
