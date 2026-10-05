@@ -8,8 +8,11 @@ export type OrderStep = { name: string; done: boolean; party?: string; party_id?
 export type ShopOrder = {
   id: string; customer: string; customer_id: string | null; phone: string; title: string; price: number;
   due_date: string | null; status: string; steps: OrderStep[]; note: string; source: string;
-  quotation_id?: string | null; created_at: string;
+  quotation_id?: string | null; created_at: string; items: OrderItem[];
 };
+export type ItemStep = { name: string; done: boolean };
+export type OrderItem = { id: string; name: string; note: string; images: string[]; steps: ItemStep[] };
+export const newItem = (name = ""): OrderItem => ({ id: crypto.randomUUID(), name, note: "", images: [], steps: [] });
 export type Payment = {
   id: string; order_id: string | null; direction: "in" | "out"; amount: number; party: string; party_id: string | null;
   purpose: string; method: string; ref: string; paid_on: string; category: string;
@@ -32,7 +35,13 @@ async function uid() {
 const chk = ({ data, error }: { data: any; error: unknown }): any => { if (error) throw error; return data; };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const norm = (o: any): ShopOrder => ({ ...o, price: Number(o.price) || 0, steps: Array.isArray(o.steps) ? o.steps : [] });
+const norm = (o: any): ShopOrder => {
+  const steps = Array.isArray(o.steps) ? o.steps : [];
+  let items: OrderItem[] = Array.isArray(o.items) ? o.items : [];
+  // Old orders: one product from the title, carrying over its ticked steps.
+  if (!items.length) items = [{ ...newItem(o.title || "কাজ"), id: "legacy", note: o.note || "", steps: steps.map((x: ItemStep) => ({ name: x.name, done: !!x.done })) }];
+  return { ...o, price: Number(o.price) || 0, steps, items };
+};
 
 /* ---------- orders ---------- */
 export async function listOrders(): Promise<ShopOrder[]> {
@@ -171,12 +180,13 @@ export const KIND_LABEL: Record<PartyKind, [string, string]> = {
 
 /* ---------- quotation link ---------- */
 /** Open the order linked to a saved quotation, creating it on first use. The quotation is never changed. */
-export async function openOrderForQuotation(q: { id: string; customer: string; phone: string; title: string; price: number }): Promise<string> {
+export async function openOrderForQuotation(q: { id: string; customer: string; phone: string; title: string; price: number; products?: string[]; due?: string | null }): Promise<string> {
   const found = chk(await db.from("shop_orders").select("id").eq("quotation_id", q.id).maybeSingle());
   if (found) return found.id;
   const parties = await listParties();
   const cust = await ensureParty(q.customer, "customer", parties, q.phone);
-  const o = await createOrder({ customer: q.customer, customer_id: cust?.id ?? null, phone: q.phone, title: q.title, price: q.price, quotation_id: q.id, source: "quotation" });
+  const o = await createOrder({ customer: q.customer, customer_id: cust?.id ?? null, phone: q.phone, title: q.title, price: q.price, quotation_id: q.id, source: "quotation",
+    due_date: q.due || null, steps: [], items: (q.products?.length ? q.products : [q.title]).map((n) => newItem(n)) });
   return o.id;
 }
 
@@ -204,3 +214,23 @@ export async function orderImageUrl(path: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 export async function removeOrderImage(path: string) { await supabase.storage.from(FILES).remove([path]); }
+
+/* ---------- step presets (shop's own list) ---------- */
+const STEP_KEY = "sp_step_presets";
+export const DEFAULT_STEP_PRESETS = ["ডিজাইন", "প্রুফ", "প্লেট", "ছাপা", "লেমিনেশন", "ফয়েল", "এমবস", "স্পট UV", "ডাই কাটিং", "বাইন্ডিং", "সেলাই", "কাটিং", "প্যাকিং", "ডেলিভারি"];
+export function loadStepPresets(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(STEP_KEY) || "null"); if (Array.isArray(v)) return v; } catch { /* ignore */ }
+  return [...DEFAULT_STEP_PRESETS];
+}
+export function saveStepPresets(list: string[]) { localStorage.setItem(STEP_KEY, JSON.stringify(list)); }
+
+/* ---------- people notes ---------- */
+export type PartyNote = { id: string; party_id: string; on_date: string; details: string; images: string[]; created_at: string };
+export async function listPartyNotes(partyId: string): Promise<PartyNote[]> {
+  return (chk(await db.from("party_notes").select("*").eq("party_id", partyId).order("on_date", { ascending: false }).order("created_at", { ascending: false })) ?? [])
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((n: any) => ({ ...n, images: n.images ?? [] }));
+}
+export async function addPartyNote(n: Omit<PartyNote, "id" | "created_at">) { const user_id = await uid(); chk(await db.from("party_notes").insert({ ...n, user_id })); }
+export async function updatePartyNote(id: string, patch: Partial<PartyNote>) { chk(await db.from("party_notes").update(patch).eq("id", id)); }
+export async function deletePartyNote(id: string) { chk(await db.from("party_notes").delete().eq("id", id)); }
