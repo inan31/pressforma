@@ -10,9 +10,10 @@ import QtyCompare from "@/components/press/QtyCompare";
 // and every segment rolls up into one grand total.
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link, useNavigate } from "react-router-dom";
+import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler } from "lucide-react";
+import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
 import { emptyGang, computeGang } from "@/lib/gang/compute";
@@ -40,21 +41,34 @@ export default function Job() {
   const { lang } = useI18n();
   const bn = lang !== "en";
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [store, setStore] = useState<OrderStore>(() => {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
     const cur = s.orders.find((o) => o.id === s.activeId)!;
-    return urlMode && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    return urlMode && urlMode !== "spine" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
   const [resetNonce, setResetNonce] = useState(0);
+  // Same-page URL tweaks (tab switch, reset) replace the entry and keep the "came from landing" mark.
   const syncUrl = (s: OrderStore) => {
     const o = s.orders.find((x) => x.id === s.activeId);
     const p = new URLSearchParams();
     p.set("mode", o?.data["job-mode-v1"] || "single");
-    setParams(p, { replace: true });
+    setParams(p, { replace: true, state: location.state });
   };
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
+  const urlMode = params.get("mode");
+  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== curMode;
+  // Mode cards are real links, so the URL can change under us (link, Back/Forward, new tab).
+  useEffect(() => {
+    if (modePending) setStore((s) => openMode(s, urlMode!));
+  }, [modePending, urlMode]);
+  const onBack = () => {
+    if ((location.state as { fromLanding?: boolean } | null)?.fromLanding) navigate(-1);
+    else navigate("/job", { replace: true });
+  };
   const mine = store.orders.filter((o) => orderMode(o) === curMode);
   const tabs = (
     <div className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
