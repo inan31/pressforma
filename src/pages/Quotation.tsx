@@ -16,6 +16,7 @@ import {
   type QuotationLine,
 } from "@/lib/quotation";
 import { buildWhatsAppShareUrl } from "@/lib/quotation/whatsapp";
+import { openOrderForQuotation } from "@/lib/orders/store";
 import { consumeJobBridge } from "@/lib/quotation/fromJob";
 import {
   saveQuotation,
@@ -208,10 +209,12 @@ export default function Quotation() {
     reader.readAsDataURL(f);
   };
 
-  const handleSave = async (stage: "draft" | "final", silent = false) => {
+  const handleSave = async (stage: "draft" | "final", silent = false): Promise<string | null> => {
+    let savedRef: string | null = null;
     try {
       const saved = await saveQuotation(q, savedId ?? undefined, stage);
       setSavedId(saved.id);
+      savedRef = saved.id;
       setSavedStage(stage);
       if (searchParams.get("id") !== saved.id) {
         searchParams.set("id", saved.id);
@@ -226,18 +229,20 @@ export default function Quotation() {
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
+    return savedRef;
   };
 
   const goNav = useNavigate();
-  const makeOrder = () => {
-    const sp = new URLSearchParams({
-      new: "1", from: "quotation",
-      customer: q.client.company || q.client.name || "",
-      phone: q.client.phone || "",
-      title: q.lines[0]?.description || "",
-      price: String(Math.round(totals.grand)),
-    });
-    goNav(`/orders?${sp.toString()}`);
+  const makeOrder = async () => {
+    const id = await handleSave(savedStage === "final" ? "final" : "draft", true);
+    if (!id) return;
+    try {
+      const oid = await openOrderForQuotation({
+        id, customer: q.client.company || q.client.name || "", phone: q.client.phone || "",
+        title: q.lines[0]?.description || "", price: Math.round(totals.grand),
+      });
+      goNav(`/orders/${oid}`);
+    } catch { toast.error(bn ? "খাতা খোলা গেল না" : "Could not open ledger"); }
   };
 
   const handleWhatsApp = () => {
@@ -733,7 +738,7 @@ export default function Quotation() {
             onClick={makeOrder}
             className="mt-2 w-full rounded-lg border-2 border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
           >
-            {bn ? "কাস্টমার রাজি — এটা থেকে অর্ডার বানান" : "Customer agreed — make an order"}
+            {bn ? "টাকার হিসাব — এই কাজে কত দিলাম/পেলাম" : "Money ledger for this job"}
           </button>
         </div>
       </div>
