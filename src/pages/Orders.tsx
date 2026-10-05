@@ -199,7 +199,7 @@ function OrderImg({ path, onOpen }: { path: string; onOpen: (u: string) => void 
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => { let a = true; orderImageUrl(path).then((u) => a && setUrl(u)); return () => { a = false; }; }, [path]);
   return url
-    ? <img src={url} alt="" loading="lazy" onClick={() => onOpen(url)} className="h-16 w-16 rounded-md object-cover border-2 border-border cursor-zoom-in" />
+    ? <img src={url} alt="" onClick={() => onOpen(url)} className="h-16 w-16 rounded-md object-cover border-2 border-border cursor-zoom-in" />
     : <div className="h-16 w-16 rounded-md bg-muted grid place-items-center"><ImageIcon className="h-4 w-4 opacity-50" /></div>;
 }
 
@@ -351,10 +351,10 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
 
       {/* money */}
       <div className="grid grid-cols-2 gap-2">
-        <Button size="lg" className="h-14 text-base" variant={form?.direction === "out" && !form.id ? "default" : "outline"} onClick={() => setForm(blankForm("out"))}>
+        <Button size="lg" className="h-14 text-sm sm:text-base whitespace-normal leading-tight" variant={form?.direction === "out" && !form.id ? "default" : "outline"} onClick={() => setForm(blankForm("out"))}>
           <ArrowUpRight className="h-5 w-5 mr-1" />{bn ? "টাকা দিলাম" : "I paid"}
         </Button>
-        <Button size="lg" className="h-14 text-base" variant={form?.direction === "in" && !form.id ? "default" : "outline"} onClick={() => setForm(blankForm("in"))}>
+        <Button size="lg" className="h-14 text-sm sm:text-base whitespace-normal leading-tight" variant={form?.direction === "in" && !form.id ? "default" : "outline"} onClick={() => setForm(blankForm("in"))}>
           <ArrowDownLeft className="h-5 w-5 mr-1" />{bn ? "কাস্টমার থেকে পেলাম" : "Customer paid"}
         </Button>
       </div>
