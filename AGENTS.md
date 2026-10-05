@@ -24,4 +24,4 @@
 - QtyCompare is display-only.
 - Job mode cards: Links; in-page URL replace.
 
-- Orders: per-user cloud tables; balances computed from payments; quotes only prefill.
+- Orders: balances computed from payments; quotes only prefill.
