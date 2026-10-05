@@ -1,132 +1,51 @@
-// People ledger: customers, suppliers, staff. Each person's page shows dues across all orders.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, Loader2, MessageCircle, Phone, Link2 } from "lucide-react";
+import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
+import { PhotoBox, Thumb, Zoom } from "@/components/orders/Photos";
 import {
-  listParties, createParty, updateParty, deleteParty, listOrders, listPayments, listBills,
-  addPayment, addBill, updatePayment, updateOrder, deletePayment, deleteBill,
-  tk, parseNum, todayStr, waLink, normName, KIND_LABEL,
-  type Party, type PartyKind, type ShopOrder, type Payment, type Bill,
+  listParties, createParty, updateParty, deleteParty, listPartyNotes, addPartyNote, updatePartyNote, deletePartyNote,
+  orderImageUrl, removeOrderImage, todayStr, type Party, type PartyNote,
 } from "@/lib/orders/store";
 
-type Data = { parties: Party[]; orders: ShopOrder[]; pays: Payment[]; bills: Bill[] };
+const fmtDate = (d: string) => new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
-function useLedger(bn: boolean) {
-  const [d, setD] = useState<Data>({ parties: [], orders: [], pays: [], bills: [] });
+function PeopleList({ bn }: { bn: boolean }) {
+  const [list, setList] = useState<Party[]>([]);
   const [loading, setLoading] = useState(true);
-  const refresh = useCallback(() => {
-    Promise.all([listParties(), listOrders(), listPayments(), listBills()])
-      .then(([parties, orders, pays, bills]) => setD({ parties, orders, pays, bills }))
-      .catch(() => toast.error(bn ? "আনা গেল না" : "Could not load"))
-      .finally(() => setLoading(false));
-  }, [bn]);
-  useEffect(refresh, [refresh]);
-  return { ...d, loading, refresh };
-}
-
-/** Totals for one person. customer: owes us. supplier: we owe. staff: money still with them. */
-export function personSums(p: Party, d: Data) {
-  const myPays = d.pays.filter((x) => x.party_id === p.id);
-  const myBills = d.bills.filter((b) => b.party_id === p.id);
-  const billed = myBills.reduce((s, b) => s + b.amount, 0);
-  if (p.kind === "customer") {
-    const myOrders = d.orders.filter((o) => o.customer_id === p.id);
-    const price = myOrders.reduce((s, o) => s + o.price, 0);
-    const got = d.pays.filter((x) => x.direction === "in" && myOrders.some((o) => o.id === x.order_id)).reduce((s, x) => s + x.amount, 0);
-    return { orders: myOrders, price, got, billed: 0, out: 0, salary: 0, due: Math.max(0, price - got) };
-  }
-  const salary = myPays.filter((x) => x.direction === "out" && x.category === "salary").reduce((s, x) => s + x.amount, 0);
-  const out = myPays.filter((x) => x.direction === "out" && x.category !== "salary").reduce((s, x) => s + x.amount, 0)
-    - myPays.filter((x) => x.direction === "in").reduce((s, x) => s + x.amount, 0);
-  const due = p.kind === "supplier" ? billed - out : out - billed;
-  return { orders: [] as ShopOrder[], price: 0, got: 0, billed, out, salary, due };
-}
-
-const KINDS: PartyKind[] = ["customer", "supplier", "staff"];
-
-/* ============================ list ============================ */
-
-function PartyList({ bn }: { bn: boolean }) {
-  const d = useLedger(bn);
-  const [kind, setKind] = useState<PartyKind>("customer");
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ name: "", phone: "", role: "" });
-
-  const rows = useMemo(() => d.parties
-    .filter((p) => p.kind === kind && (!q || normName(p.name + " " + p.role + " " + p.phone).includes(normName(q))))
-    .map((p) => ({ p, s: personSums(p, d) }))
-    .sort((a, b) => b.s.due - a.s.due), [d, kind, q]);
-
-  const total = rows.reduce((s, r) => s + Math.max(0, r.s.due), 0);
-
-  const save = async () => {
-    if (!f.name.trim()) return;
-    if (d.parties.some((p) => normName(p.name) === normName(f.name))) { toast.error(bn ? "এই নাম আগেই আছে" : "Name already exists"); return; }
-    try { await createParty({ ...f, name: f.name.trim(), kind }); setF({ name: "", phone: "", role: "" }); setAdding(false); d.refresh(); }
-    catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
+  const navigate = useNavigate();
+  useEffect(() => { listParties().then((p) => setList(p.filter((x) => x.kind !== "customer"))).finally(() => setLoading(false)); }, []);
+  const add = async () => {
+    try { const p = await createParty({ kind: "staff", name: "" }); navigate(`/parties/${p.id}`); }
+    catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
-
-  const totalLabel = kind === "customer" ? (bn ? "কাস্টমারদের কাছে মোট বাকি" : "Customers owe")
-    : kind === "supplier" ? (bn ? "সাপ্লায়ারদের দিতে মোট বাকি" : "We owe suppliers")
-    : (bn ? "কর্মচারীদের হাতে কাজের টাকা" : "Work money with staff");
-
+  const s = q.trim().toLowerCase();
+  const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s));
   return (
-    <div className="container max-w-4xl py-6 space-y-5">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="font-display text-2xl font-bold">{bn ? "লোকের খাতা" : "People"}</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" asChild><Link to="/orders">{bn ? "অর্ডার" : "Orders"}</Link></Button>
-          <Button onClick={() => setAdding((v) => !v)}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "Add person"}</Button>
-        </div>
+    <div className="container max-w-3xl py-6 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য" : "Staff & others"}</h1>
+        <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
       </div>
-
-      <div className="flex gap-2 flex-wrap">
-        {KINDS.map((k) => (
-          <button key={k} onClick={() => setKind(k)}
-            className={cn("rounded-full border-2 px-3 py-1 text-sm font-medium", kind === k ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
-            {KIND_LABEL[k][bn ? 0 : 1]} <span className="opacity-80">{d.parties.filter((p) => p.kind === k).length}</span>
-          </button>
-        ))}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={bn ? "নাম বা ফোন দিয়ে খুঁজুন" : "Search name or phone"} />
       </div>
-
-      <div className="rounded-xl border-2 border-border p-3">
-        <div className="text-xs text-muted-foreground">{totalLabel}</div>
-        <div className="text-xl font-bold text-destructive">{tk(total)}</div>
-      </div>
-
-      {adding && (
-        <div className="rounded-xl border-2 border-primary/40 p-4 bg-card grid sm:grid-cols-4 gap-2">
-          <Input placeholder={bn ? "নাম" : "Name"} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <Input placeholder={bn ? "ফোন" : "Phone"} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-          <Input placeholder={bn ? "কী কাজ (যেমন প্লেট, লেমিনেশন)" : "Work (e.g. plates)"} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} />
-          <Button onClick={save}>{bn ? `${KIND_LABEL[kind][0]} যোগ করুন` : "Add"}</Button>
-        </div>
-      )}
-
-      <Input placeholder={bn ? "নাম বা ফোন দিয়ে খুঁজুন" : "Search"} value={q} onChange={(e) => setQ(e.target.value)} />
-
-      {d.loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : rows.length === 0 ? (
-        <p className="text-center text-muted-foreground py-10">{bn ? "এখনো কেউ নেই। অর্ডারে নাম লিখলেও এখানে নিজে থেকে চলে আসবে।" : "No one yet. Names typed in orders appear here automatically."}</p>
+      {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
+        <p className="text-center text-muted-foreground py-10">{bn ? "কেউ নেই" : "No one yet"}</p>
       ) : (
         <div className="space-y-2">
-          {rows.map(({ p, s }) => (
-            <Link key={p.id} to={`/parties/${p.id}`} className="flex justify-between gap-2 rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
-              <div className="min-w-0">
-                <div className="font-semibold truncate">{p.name}</div>
-                <div className="text-xs text-muted-foreground">{[p.role, p.phone].filter(Boolean).join(" · ") || "—"}</div>
-              </div>
-              <div className="text-right text-sm">
-                <div className="text-xs text-muted-foreground">
-                  {p.kind === "customer" ? (bn ? "বাকি" : "Owes") : p.kind === "supplier" ? (bn ? "দিতে বাকি" : "We owe") : (bn ? "হাতে আছে" : "With them")}
-                </div>
-                <b className={s.due > 0 ? "text-destructive" : ""}>{tk(s.due)}</b>
-              </div>
+          {shown.map((p) => (
+            <Link key={p.id} to={`/parties/${p.id}`} className="block rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
+              <div className="font-semibold">{p.name || (bn ? "নাম নেই" : "No name")}</div>
+              <div className="text-sm text-muted-foreground truncate">{[p.phone, p.note].filter(Boolean).join(" · ")}</div>
             </Link>
           ))}
         </div>
@@ -135,172 +54,114 @@ function PartyList({ bn }: { bn: boolean }) {
   );
 }
 
-/* ============================ detail ============================ */
+type Form = { id?: string; on_date: string; details: string; images: string[] };
 
-function PartyDetail({ id, bn }: { id: string; bn: boolean }) {
-  const d = useLedger(bn);
+function Person({ id, bn }: { id: string; bn: boolean }) {
+  const [p, setP] = useState<Party | null>(null);
+  const [notes, setNotes] = useState<PartyNote[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState<Form | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState<string | null>(null);
   const navigate = useNavigate();
-  const [mf, setMf] = useState({ type: "pay", amount: "", note: "", method: "cash", date: todayStr() });
-  const p = d.parties.find((x) => x.id === id);
-  if (d.loading) return <Loader2 className="h-6 w-6 animate-spin mx-auto my-10" />;
+
+  const refresh = useCallback(() => {
+    Promise.all([listParties(), listPartyNotes(id)])
+      .then(([all, n]) => { setP(all.find((x) => x.id === id) ?? null); setNotes(n); })
+      .catch(() => toast.error(bn ? "আনা গেল না" : "Could not load"))
+      .finally(() => setLoading(false));
+  }, [id, bn]);
+  useEffect(refresh, [refresh]);
+
+  if (loading) return <Loader2 className="h-6 w-6 animate-spin mx-auto my-10" />;
   if (!p) return <p className="text-center py-10">{bn ? "পাওয়া যায়নি" : "Not found"}</p>;
+  const patch = (x: Partial<Party>) => { setP({ ...p, ...x }); updateParty(p.id, x).catch(() => toast.error(bn ? "সেভ হলো না" : "Could not save")); };
 
-  const s = personSums(p, d);
-  const orderName = (oid: string | null) => { const o = d.orders.find((x) => x.id === oid); return o ? `${o.customer} · ${o.title}` : ""; };
-
-  // Unlinked records whose typed name matches this person (for one-tap merge).
-  const n = normName(p.name);
-  const loosePays = d.pays.filter((x) => !x.party_id && x.party && normName(x.party) === n);
-  const looseOrders = p.kind === "customer" ? d.orders.filter((o) => !o.customer_id && normName(o.customer) === n) : [];
-  const merge = async () => {
+  const save = async () => {
+    if (!form) return;
+    if (!form.details.trim() && !form.images.length) { toast.error(bn ? "কিছু লিখুন বা ছবি দিন" : "Write something or add a photo"); return; }
+    setBusy(true);
     try {
-      await Promise.all([
-        ...loosePays.map((x) => updatePayment(x.id, { party_id: p.id })),
-        ...looseOrders.map((o) => updateOrder(o.id, { customer_id: p.id })),
-      ]);
-      toast.success(bn ? "মিলিয়ে দেওয়া হলো" : "Linked");
-      d.refresh();
-    } catch { toast.error(bn ? "হলো না" : "Failed"); }
-  };
-
-  const saveMoney = async () => {
-    const amount = parseNum(mf.amount);
-    if (amount <= 0) { toast.error(bn ? "টাকার পরিমাণ দিন" : "Enter amount"); return; }
-    try {
-      if (mf.type === "bill" || mf.type === "spent") {
-        await addBill({ party_id: p.id, amount, note: mf.note, step: mf.note, billed_on: mf.date });
-      } else {
-        await addPayment({
-          order_id: null, party_id: p.id, party: p.name, amount, method: mf.method, paid_on: mf.date, purpose: mf.note,
-          direction: mf.type === "back" ? "in" : "out", category: mf.type === "salary" ? "salary" : mf.type === "advance" ? "advance" : "",
-        });
-      }
-      setMf({ ...mf, amount: "", note: "" });
-      d.refresh();
+      const row = { on_date: form.on_date, details: form.details, images: form.images };
+      if (form.id) await updatePartyNote(form.id, row); else await addPartyNote({ ...row, party_id: p.id });
+      setForm(null); refresh();
     } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
+    setBusy(false);
   };
 
-  const types: [string, string][] = p.kind === "supplier"
-    ? [["pay", bn ? "টাকা দিলাম" : "Paid"], ["bill", bn ? "বিল এলো" : "Bill"]]
-    : p.kind === "staff"
-    ? [["advance", bn ? "কাজের/অগ্রিম টাকা দিলাম" : "Gave work money"], ["spent", bn ? "সে খরচ করল" : "They spent"], ["back", bn ? "ফেরত দিল" : "Returned"], ["salary", bn ? "বেতন দিলাম" : "Salary"]]
-    : [];
-
-  const history = [
-    ...d.pays.filter((x) => x.party_id === p.id).map((x) => ({ id: x.id, date: x.paid_on, kind: "pay" as const, x })),
-    ...d.bills.filter((b) => b.party_id === p.id).map((b) => ({ id: b.id, date: b.billed_on, kind: "bill" as const, b })),
-  ].sort((a, b) => (a.date < b.date ? 1 : -1));
-
-  const custMsg = bn ? `আসসালামু আলাইকুম। আপনার মোট বাকি ${tk(s.due)}। ধন্যবাদ।` : `Hello. Your total due is ${tk(s.due)}. Thank you.`;
+  const pdf = async () => {
+    const w = window.open("", "_blank");
+    if (!w) { toast.error(bn ? "পপ-আপ খুলতে দিন" : "Allow pop-ups"); return; }
+    w.document.write("<p style='font-family:sans-serif'>Loading…</p>");
+    const urls: Record<string, string> = {};
+    await Promise.all(notes.flatMap((n) => n.images).map(async (x) => { const u = await orderImageUrl(x); if (u) urls[x] = u; }));
+    const rows = notes.map((n) => `<div class="n"><div class="d">${fmtDate(n.on_date)}</div><div class="t">${esc(n.details)}</div>${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>`).join("");
+    w.document.open();
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.name || "History")}</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>body{font-family:'Hind Siliguri',sans-serif;padding:24px;color:#111}h1{margin:0}.m{color:#555;margin:4px 0 16px;white-space:pre-line}
+.n{border-top:1px solid #ccc;padding:10px 0;page-break-inside:avoid}.d{font-weight:600}.t{white-space:pre-line;margin:4px 0}img{max-width:45%;max-height:260px;margin:4px 6px 0 0;border:1px solid #ddd}</style></head>
+<body><h1>${esc(p.name || "—")}</h1><div class="m">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div>${rows || "<p>—</p>"}
+<script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`);
+    w.document.close();
+  };
 
   return (
-    <div className="container max-w-4xl py-6 space-y-5">
-      <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "লোকের খাতায় ফিরুন" : "Back to people"}</Button>
-
-      <div className="rounded-xl border-2 border-border p-4 bg-card grid sm:grid-cols-2 gap-3">
-        <label className="text-sm space-y-1"><span>{bn ? "নাম" : "Name"}</span>
-          <Input defaultValue={p.name} onBlur={async (e) => { if (e.target.value.trim() && e.target.value !== p.name) { await updateParty(p.id, { name: e.target.value.trim() }); d.refresh(); } }} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "ফোন" : "Phone"}</span>
-          <Input defaultValue={p.phone} onBlur={async (e) => { await updateParty(p.id, { phone: e.target.value }); d.refresh(); }} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "কী কাজ করে" : "Work"}</span>
-          <Input defaultValue={p.role} onBlur={(e) => updateParty(p.id, { role: e.target.value })} /></label>
-        <label className="text-sm space-y-1"><span>{bn ? "ধরন" : "Type"}</span>
-          <select className="w-full h-10 rounded-md border border-input bg-background px-2" value={p.kind}
-            onChange={async (e) => { await updateParty(p.id, { kind: e.target.value as PartyKind }); d.refresh(); }}>
-            {KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k][bn ? 0 : 1]}</option>)}
-          </select></label>
-        <label className="text-sm space-y-1 sm:col-span-2"><span>{bn ? "নোট" : "Note"}</span>
-          <Input defaultValue={p.note} onBlur={(e) => updateParty(p.id, { note: e.target.value })} /></label>
+    <div className="container max-w-3xl py-6 space-y-4">
+      <div className="flex gap-2 flex-wrap">
+        <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
+        <Button variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
+        {p.phone && <Button variant="outline" asChild><a href={`tel:${p.phone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "ফোন" : "Call"}</a></Button>}
       </div>
 
-      {p.phone && (
-        <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" asChild><a href={`tel:${p.phone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "কল" : "Call"}</a></Button>
-          <Button variant="outline" asChild><a href={waLink(p.phone, p.kind === "customer" ? custMsg : "")} target="_blank" rel="noreferrer">
-            <MessageCircle className="h-4 w-4 mr-1" />{p.kind === "customer" ? (bn ? "বাকির বার্তা" : "Due reminder") : "WhatsApp"}</a></Button>
+      <div className="rounded-xl border-2 border-border p-4 bg-card space-y-2">
+        <div className="grid sm:grid-cols-2 gap-2">
+          <Input className="text-lg font-bold" defaultValue={p.name} placeholder={bn ? "নাম" : "Name"} onBlur={(e) => patch({ name: e.target.value })} />
+          <Input inputMode="tel" defaultValue={p.phone} placeholder={bn ? "ফোন নম্বর" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
+        </div>
+        <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
+      </div>
+
+      {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}
+
+      {form && (
+        <div className="rounded-xl border-2 border-primary p-4 bg-card space-y-3">
+          <label className="flex items-center gap-2 text-sm"><span>{bn ? "তারিখ:" : "Date:"}</span>
+            <Input type="date" className="w-auto" value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value || todayStr() })} /></label>
+          <Textarea autoFocus rows={6} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder={bn ? "বিস্তারিত — যা খুশি লিখুন" : "Details — write anything"} />
+          <PhotoBox images={form.images} folder={`people/${p.id}`} bn={bn} pasteActive onChange={(images) => setForm({ ...form, images })} />
+          <div className="flex gap-2">
+            <Button size="lg" className="flex-1" onClick={save} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : (bn ? "লিখে রাখুন" : "Save")}</Button>
+            <Button size="lg" variant="ghost" onClick={() => setForm(null)}>{bn ? "বাতিল" : "Cancel"}</Button>
+          </div>
         </div>
       )}
 
-      {(loosePays.length > 0 || looseOrders.length > 0) && (
-        <div className="rounded-xl border-2 border-accent bg-accent/10 p-3 text-sm space-y-2">
-          <p>{bn ? `হাতে লেখা "${p.name}" নামে ${loosePays.length + looseOrders.length}টা পুরোনো লেখা পাওয়া গেছে, যেগুলো এই খাতায় জোড়া নেই।` : `${loosePays.length + looseOrders.length} older entries typed as "${p.name}" are not linked.`}</p>
-          <Button size="sm" onClick={merge}><Link2 className="h-4 w-4 mr-1" />{bn ? "মিলিয়ে দিন" : "Link them"}</Button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {(p.kind === "customer"
-          ? [[bn ? "মোট অর্ডার" : "Orders", s.orders.length, true], [bn ? "মোট দাম" : "Total", s.price], [bn ? "পেলাম" : "Received", s.got], [bn ? "মোট বাকি" : "Owes", s.due]]
-          : p.kind === "supplier"
-          ? [[bn ? "মোট বিল" : "Billed", s.billed], [bn ? "দিলাম" : "Paid", s.out], [bn ? "দিতে বাকি" : "We owe", s.due]]
-          : [[bn ? "কাজের টাকা দিলাম" : "Work money given", s.out], [bn ? "খরচ করল" : "Spent", s.billed], [bn ? "তার হাতে আছে" : "With them", s.due], [bn ? "মোট বেতন" : "Salary paid", s.salary]]
-        ).map(([l, v, plain]) => (
-          <div key={l as string} className="rounded-xl border-2 border-border p-3">
-            <div className="text-xs text-muted-foreground">{l}</div>
-            <div className="text-lg font-bold">{plain ? String(v) : tk(v as number)}</div>
+      <div className="space-y-2">
+        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
+        {notes.map((n) => (
+          <div key={n.id} className="rounded-xl border-2 border-border bg-card p-3 space-y-2">
+            <div className="flex justify-between gap-2">
+              <b>{fmtDate(n.on_date)}</b>
+              <span className="flex gap-3 text-xs">
+                <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>
+                <button className="text-destructive underline" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { n.images.forEach(removeOrderImage); await deletePartyNote(n.id); refresh(); } }}>{bn ? "মুছুন" : "Delete"}</button>
+              </span>
+            </div>
+            {n.details && <p className="text-sm whitespace-pre-line">{n.details}</p>}
+            {n.images.length > 0 && <div className="flex flex-wrap gap-2">{n.images.map((x) => <Thumb key={x} path={x} onOpen={setZoom} />)}</div>}
           </div>
         ))}
       </div>
-      {p.kind === "staff" && s.due < 0 && (
-        <p className="text-sm text-destructive">{bn ? `সে নিজের পকেট থেকে ${tk(-s.due)} বেশি খরচ করেছে — তাকে দিতে হবে।` : `They spent ${tk(-s.due)} of their own — you owe them.`}</p>
-      )}
 
-      {p.kind === "customer" && (
-        <div className="space-y-2">
-          <h2 className="font-semibold">{bn ? "এই কাস্টমারের অর্ডার" : "Orders"}</h2>
-          {s.orders.map((o) => {
-            const got = d.pays.filter((x) => x.order_id === o.id && x.direction === "in").reduce((a, x) => a + x.amount, 0);
-            return (
-              <Link key={o.id} to={`/orders/${o.id}`} className="flex justify-between rounded-xl border-2 border-border p-3 bg-card text-sm">
-                <span>{o.title || "—"} <span className="text-xs text-muted-foreground">· {o.created_at.slice(0, 10)}</span></span>
-                <span>{tk(o.price)} · {bn ? "বাকি" : "due"} <b className="text-destructive">{tk(Math.max(0, o.price - got))}</b></span>
-              </Link>
-            );
-          })}
-          <p className="text-xs text-muted-foreground">{bn ? "কাস্টমারের টাকা অর্ডারের পাতায় লিখুন।" : "Record customer payments on the order page."}</p>
-        </div>
-      )}
-
-      {types.length > 0 && (
-        <div className="rounded-xl border-2 border-border p-4 bg-card space-y-3">
-          <h2 className="font-semibold">{bn ? "লিখুন" : "Record"}</h2>
-          <div className="flex gap-2 flex-wrap">
-            {types.map(([k, l]) => <Button key={k} size="sm" variant={mf.type === k ? "default" : "outline"} onClick={() => setMf({ ...mf, type: k })}>{l}</Button>)}
-          </div>
-          <div className="grid sm:grid-cols-4 gap-2">
-            <Input inputMode="decimal" placeholder={bn ? "টাকা ৳" : "Amount ৳"} value={mf.amount} onChange={(e) => setMf({ ...mf, amount: e.target.value })} />
-            <Input placeholder={bn ? "কী জন্য" : "For what"} value={mf.note} onChange={(e) => setMf({ ...mf, note: e.target.value })} />
-            <Input type="date" value={mf.date} onChange={(e) => setMf({ ...mf, date: e.target.value })} />
-            <Button onClick={saveMoney}>{bn ? "লিখে রাখুন" : "Save"}</Button>
-          </div>
-          <p className="text-xs text-muted-foreground">{bn ? "কোনো অর্ডারের কাজের বিল হলে অর্ডারের পাতা থেকে লিখলে অর্ডারের লাভেও ধরা পড়বে।" : "Bills for a specific order are best added on that order's page."}</p>
-        </div>
-      )}
-
-      {p.kind !== "customer" && (
-        <div className="rounded-xl border-2 border-border bg-card divide-y-2 divide-border">
-          {history.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{bn ? "এখনো কিছু লেখা নেই" : "Nothing yet"}</p> : history.map((h) => (
-            <div key={h.id} className="p-3 flex justify-between gap-2 items-center text-sm">
-              <div className="min-w-0">
-                {h.kind === "bill"
-                  ? <div className="font-medium">{p.kind === "staff" ? (bn ? "খরচ করল" : "Spent") : (bn ? "বিল" : "Bill")}{h.b.step && <span className="text-muted-foreground"> · {h.b.step}</span>}</div>
-                  : <div className="font-medium">{h.x.direction === "in" ? (bn ? "ফেরত দিল" : "Returned") : h.x.category === "salary" ? (bn ? "বেতন" : "Salary") : (bn ? "দিলাম" : "Paid")}{h.x.purpose && <span className="text-muted-foreground"> · {h.x.purpose}</span>}</div>}
-                <div className="text-xs text-muted-foreground">{h.date}{(h.kind === "bill" ? h.b.order_id : h.x.order_id) && ` · ${orderName(h.kind === "bill" ? h.b.order_id : h.x.order_id)}`}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <b>{tk(h.kind === "bill" ? h.b.amount : h.x.amount)}</b>
-                <button aria-label="delete" onClick={async () => { if (!window.confirm(bn ? "মুছবেন?" : "Delete?")) return; if (h.kind === "bill") await deleteBill(h.id); else await deletePayment(h.id); d.refresh(); }}>
-                  <Trash2 className="h-4 w-4 text-muted-foreground" /></button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <Button variant="ghost" className="text-destructive" onClick={async () => {
-        if (!window.confirm(bn ? "এই লোককে তালিকা থেকে মুছবেন? তার টাকার লেখা থাকবে, শুধু নাম জোড়া খুলে যাবে।" : "Remove this person? Money records stay.")) return;
-        await deleteParty(p.id); navigate("/parties", { replace: true });
-      }}><Trash2 className="h-4 w-4 mr-1" />{bn ? "লোক মুছুন" : "Delete person"}</Button>
+      <div className="pt-4 text-center">
+        <button className="text-xs text-muted-foreground underline" onClick={async () => {
+          if (!window.confirm(bn ? "এই লোক আর তার সব লেখা মুছে যাবে। নিশ্চিত?" : "Delete this person and all entries?")) return;
+          notes.forEach((n) => n.images.forEach(removeOrderImage));
+          await deleteParty(p.id); navigate("/parties", { replace: true });
+        }}>{bn ? "মুছে ফেলুন" : "Delete person"}</button>
+      </div>
+      <Zoom url={zoom} onClose={() => setZoom(null)} />
     </div>
   );
 }
@@ -309,5 +170,5 @@ export default function Parties() {
   const { lang } = useI18n();
   const bn = lang === "bn";
   const { partyId } = useParams();
-  return partyId ? <PartyDetail id={partyId} bn={bn} /> : <PartyList bn={bn} />;
+  return partyId ? <Person id={partyId} bn={bn} /> : <PeopleList bn={bn} />;
 }
