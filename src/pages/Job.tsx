@@ -4,6 +4,7 @@ import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
 import { sellingPrice } from "@/lib/press/selling";
+import QtyCompare from "@/components/press/QtyCompare";
 // Job — multi-segment press calculator.
 // Each segment (cover / inside pages / insert …) has its own full costing,
 // and every segment rolls up into one grand total.
@@ -644,6 +645,20 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <label className="mt-3 block text-sm">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryExtra} onChange={(e) => setDiaryExtra(e.target.value)} /></label>
           {(num(diaryProfit) !== 0 || num(diaryExtra) !== 0) && <div className="mt-3 flex justify-between border-t border-border pt-2 font-bold"><span>{bn ? "বিক্রি দাম" : "Selling price"}</span><span>{taka(sellingPrice(totals.grandTotal, diaryProfit, diaryExtra))}</span></div>}
         </>}
+        {(mode === "single" || mode === "diary") && (() => {
+          const dSeg = segments.find((x) => x.kind === "diary");
+          const firstPrint = segments.find((x) => (x.kind ?? "print") === "print");
+          const base = mode === "diary" ? num(dSeg?.diary?.copies ?? "") : num(firstPrint?.qty ?? "");
+          const costAt = (q: number) => segments.reduce((a, sg) => {
+            const k = sg.kind ?? "print";
+            let c = sg;
+            if (k === "diary" && sg.diary) c = { ...sg, diary: { ...sg.diary, copies: String(q) } };
+            else if (k !== "cost" && base > 0) c = { ...sg, qty: String(Math.round(num(sg.qty) * q / base)) };
+            return a + (computeSegment(c).cost?.grandTotal ?? 0);
+          }, 0);
+          return <QtyCompare baseQty={base} costAt={costAt}
+            profit={mode === "diary" ? diaryProfit : firstPrint?.profitPct} extra={mode === "diary" ? diaryExtra : firstPrint?.extraPct} />;
+        })()}
 
         <div className="sticky bottom-2 z-10 mt-3 grid gap-2 rounded-xl border-2 border-border bg-card/95 p-2 backdrop-blur sm:grid-cols-2">
           <button onClick={() => handleSave("draft")}

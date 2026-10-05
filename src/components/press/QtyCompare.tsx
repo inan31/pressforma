@@ -1,0 +1,80 @@
+// Comparison only: re-runs the same engine at other quantities. Never saved, never totalled.
+import { useMemo, useState } from "react";
+import { sellingPrice } from "@/lib/press/selling";
+import { taka } from "@/lib/press/engine";
+import { useI18n } from "@/lib/i18n";
+
+const NICE = [100, 200, 250, 300, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 25000, 30000, 50000, 100000];
+function nice(n: number) {
+  if (n <= 0) return 0;
+  return NICE.reduce((b, x) => (Math.abs(x - n) < Math.abs(b - n) ? x : b), NICE[0]);
+}
+export function suggestQtys(base: number): number[] {
+  const out: number[] = [];
+  for (const f of [0.5, 2, 3]) {
+    const q = nice(base * f);
+    if (q > 0 && q !== base && !out.includes(q)) out.push(q);
+  }
+  return out;
+}
+const toNum = (v: string) => {
+  const n = parseFloat(v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))));
+  return Number.isFinite(n) ? Math.floor(n) : 0;
+};
+
+export default function QtyCompare({ baseQty, costAt, profit, extra }: {
+  baseQty: number; costAt: (q: number) => number; profit?: string; extra?: string;
+}) {
+  const { lang } = useI18n();
+  const bn = lang !== "en";
+  const [custom, setCustom] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const qtys = custom ?? suggestQtys(baseQty).map(String);
+  const rows = useMemo(() => {
+    if (!open || baseQty <= 0) return [];
+    const list = [...new Set([baseQty, ...qtys.map(toNum).filter((q) => q > 0)])].sort((a, b) => a - b);
+    return list.map((q) => {
+      const total = sellingPrice(costAt(q), profit, extra);
+      return { q, total, per: q > 0 ? total / q : 0 };
+    });
+  }, [open, baseQty, qtys.join(","), costAt, profit, extra]);
+  if (baseQty <= 0) return null;
+  const basePer = rows.find((r) => r.q === baseQty)?.per ?? 0;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+
+  return (
+    <details className="mt-4 rounded-xl border-2 border-dashed border-foreground/30 bg-muted/40 p-3" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer text-sm font-bold">
+        {bn ? "শুধু তুলনার জন্য — অন্য পরিমাণে দাম কেমন হতো" : "For comparison only — price at other quantities"}
+        <span className="block text-xs font-normal text-muted-foreground">{bn ? "এটা আপনার হিসাব, মোট, সেভ বা PDF-এ যোগ হয় না" : "Not added to your total, save or PDF"}</span>
+      </summary>
+      {open && <div className="mt-3 space-y-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted-foreground">{bn ? "তুলনার পরিমাণ:" : "Compare quantities:"}</span>
+          {qtys.map((v, i) => (
+            <input key={i} inputMode="numeric" value={v} className="w-20 rounded-md border-2 border-border bg-background px-2 py-1.5 text-sm tabular-nums"
+              onChange={(e) => { const n = [...qtys]; n[i] = e.target.value; setCustom(n); }} />
+          ))}
+          {custom && <button type="button" className="underline" onClick={() => setCustom(null)}>{bn ? "আগের মতো" : "Default"}</button>}
+        </div>
+        <div className="grid gap-2">
+          {rows.map((r) => {
+            const mine = r.q === baseQty;
+            const diff = r2(r.per - basePer);
+            return (
+              <div key={r.q} className={`grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border-2 p-2 text-sm sm:grid-cols-4 ${mine ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
+                <div className="font-bold tabular-nums">{r.q} {bn ? "কপি" : "copies"}{mine && <span className="ml-1 rounded bg-primary px-1.5 text-[10px] text-primary-foreground">{bn ? "আপনার অর্ডার" : "Your order"}</span>}</div>
+                <div className="text-right sm:text-left"><span className="text-xs text-muted-foreground">{bn ? "মোট " : "Total "}</span><b className="tabular-nums">{taka(r2(r.total))}</b></div>
+                <div><span className="text-xs text-muted-foreground">{bn ? "প্রতি কপি " : "Per copy "}</span><b className="tabular-nums">{taka(r2(r.per))}</b></div>
+                <div className="text-right text-xs sm:text-left">{mine ? "—" : diff === 0 ? (bn ? "একই" : "Same") : diff > 0
+                  ? <span className="text-destructive">{bn ? `প্রতি কপি ${taka(diff)} বেশি` : `${taka(diff)} more per copy`}</span>
+                  : <span className="text-primary">{bn ? `প্রতি কপি ${taka(-diff)} কম` : `${taka(-diff)} less per copy`}</span>}</div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-muted-foreground">{bn ? "কাগজ, প্লেট, ছাপা একই নিয়মে হিসাব; 1000-এর কম ছাপাও 1000 ধরা। লাভ ও ভ্যাট % থাকলে তা সহ দাম।" : "Same paper, plate and print rules; under 1000 counts as 1000. Includes profit/VAT % if set."}</p>
+      </div>}
+    </details>
+  );
+}
