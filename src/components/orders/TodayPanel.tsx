@@ -1,14 +1,14 @@
 // "Today" summary: deliveries, late orders, calls/tasks due, today's cash, dues; plus shop expenses (full view only).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Truck, AlertTriangle, PhoneCall, Wallet, Check, Trash2 } from "lucide-react";
+import { Loader2, Truck, AlertTriangle, Wallet, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  listOrders, listPayments, listBills, listTasks, listParties, addPayment, deletePayment, updateTask,
+  listOrders, listPayments, listBills, listTasks, listParties, addPayment, deletePayment,
   balance, todayStr, tk, parseNum,
   type ShopOrder, type Payment, type Bill, type Task, type Party,
 } from "@/lib/orders/store";
@@ -56,7 +56,7 @@ export default function TodayPanel({ bn, full = false }: { bn: boolean; full?: b
 
   if (!user) return null;
   if (!v) return <div className="container py-6"><Loader2 className="h-5 w-5 animate-spin" /></div>;
-  const empty = !d!.orders.length && !d!.tasks.length && !full;
+  const empty = !d!.orders.length && !full;
   if (empty) return null;
 
   const cats = bn ? ["দোকান ভাড়া", "বিদ্যুৎ", "বেতন", "চা-নাস্তা", "যাতায়াত", "অন্যান্য"] : ["Rent", "Electricity", "Salary", "Tea/snacks", "Transport", "Other"];
@@ -91,19 +91,6 @@ export default function TodayPanel({ bn, full = false }: { bn: boolean; full?: b
       <div className="grid sm:grid-cols-2 gap-3">
         <Box icon={Truck} label={`${bn ? "আজ ডেলিভারি" : "Due today"} (${v.today.length})`} tone={v.today.length ? "border-accent" : undefined}><OrderLinks list={v.today} /></Box>
         <Box icon={AlertTriangle} label={`${bn ? "দেরি হচ্ছে" : "Late"} (${v.late.length})`} tone={v.late.length ? "border-destructive" : undefined}><OrderLinks list={v.late} /></Box>
-        <Box icon={PhoneCall} label={`${bn ? "আজ যাকে ফোন / যা করতে হবে" : "Calls & to-dos"} (${v.calls.length + v.tasks.length})`}>
-          {v.calls.length + v.tasks.length === 0 ? <p className="text-xs text-muted-foreground">{bn ? "নেই" : "None"}</p> : (
-            <ul className="text-sm space-y-1">
-              {v.calls.slice(0, 6).map((c) => <li key={c.key}><Link className={cn("underline", c.date < t && "text-destructive")} to={c.to}>{c.label}</Link></li>)}
-              {v.tasks.slice(0, 6).map((x) => (
-                <li key={x.id} className="flex items-center gap-2">
-                  <button aria-label="done" className="h-5 w-5 rounded border-2 border-border grid place-items-center" onClick={async () => { await updateTask(x.id, { done: true }); refresh(); }}><Check className="h-3 w-3 opacity-40" /></button>
-                  {x.order_id ? <Link className={cn("underline", x.due_date! < t && "text-destructive")} to={`/orders/${x.order_id}`}>{x.title}</Link> : <span>{x.title}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Box>
         <Box icon={Wallet} label={bn ? "টাকা" : "Money"}>
           <div className="text-sm grid grid-cols-2 gap-x-3 gap-y-1">
             <span>{bn ? "আজ এলো" : "In today"}</span><b className="text-primary">{tk(v.inToday)}</b>

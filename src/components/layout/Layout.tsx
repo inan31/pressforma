@@ -84,8 +84,7 @@ function Header() {
     { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
-    { to: "/orders", label: bn ? "অর্ডার" : "Orders" },
-    { to: "/parties", label: bn ? "লোক" : "People" },
+    { to: "/orders", label: bn ? "টাকার খাতা" : "Ledgers" },
     { to: "/notes", label: bn ? "নোট" : "Notes" },
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
