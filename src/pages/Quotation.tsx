@@ -465,9 +465,9 @@ export default function Quotation() {
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-mono text-muted-foreground">
                         {idx + 1}
                       </span>
-                      <div className="flex-1 grid grid-cols-[1fr_80px_100px] gap-2">
+                      <div className="flex-1 min-w-0 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_80px_100px]">
                         <input
-                          className={inputCls}
+                          className={cn(inputCls, "col-span-2 sm:col-span-1")}
                           placeholder={bn ? "বিবরণ" : "Description"}
                           value={line.description}
                           onChange={(e) =>
