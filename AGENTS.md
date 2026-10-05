@@ -19,4 +19,5 @@
 - Magazine and Diary share src/components/press/PaperMachineBox.tsx for paper + machine/rate editing so both stay identical; diary formas fall back 16→8→4 when a machine cannot hold the bigger forma; DLine carries layout data (seg/pick/startPage) for SheetPlan/FormaSheet pictures and the PDF cut text; tapping the "other way" card sets uniMethod to override the cheapest unique-page method.
 
 - Paper presets store pack qty and total price; sheet price = price/qty, with legacy ream/sheet = 500/1.
-- Cutting press-fit badges use enabled settings machines with 3 mm bleed and 10 mm gripper, avoiding obsolete defaults.
+- Cutting fit badges: enabled settings machines, 3 mm bleed, 10 mm gripper.
+- Bangla-only labels get English via src/lib/autoTxDict.ts (full-match swap).

@@ -1,4 +1,5 @@
 // Gang layout → A4 PDF: sheet drawing, job list, cost, per-job share.
+import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";
 import { drawText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
@@ -24,7 +25,7 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   const pageW = doc.internal.pageSize.getWidth();
   const m = 40;
   const cw = pageW - m * 2;
-  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, x, y, o);
+  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
 
   doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
   T(BRAND_NAME, m, 40, { size: 15, bold: true, color: BRAND });
@@ -83,7 +84,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const pageH = doc.internal.pageSize.getHeight();
   const m = 40;
   const cw = pageW - m * 2;
-  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, x, y, o);
+  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
   const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
   const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => {
     const amount = num(e.amount);
@@ -229,7 +230,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
 
 /** Sheet line, sheet drawing and job table for one manual gang; returns height used. Shared by the Gang PDF and the Job PDF. */
 export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: GangState, r: GangResult): number {
-  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, t, x, y, o);
+  const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
   let y = y0;
   T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
   y += 14;
