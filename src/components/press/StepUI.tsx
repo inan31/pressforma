@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 // Shared shop-friendly building blocks: numbered step header, boxed step card + editable price row.
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -59,14 +60,15 @@ export function StepGuide({ steps }: { steps: string[] }) {
 /** Small "প্লেট বাছাই" picker from settings: picking fills the price box (still editable); "নিজের দাম" clears it. */
 export function PlatePick({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
   const { plates } = usePresetLists();
+  const bn = useI18n().lang === "bn";
   const list = plates.filter((p) => p.name);
   const match = value ? list.find((p) => p.price !== "" && parseFloat(p.price) === parseFloat(value)) : undefined;
   return (
-    <select aria-label="প্লেট বাছাই" value={match ? match.id : "__own"}
+    <select aria-label="Plate" value={match ? match.id : "__own"}
       onChange={(e) => { if (e.target.value === "__own") { onChange(""); return; } const p = list.find((x) => x.id === e.target.value); if (p) onChange(p.price); }}
       className={cn("h-10 rounded-md border-2 border-border bg-background px-2 text-sm", className)}>
-      <option value="__own">নিজের দাম</option>
-      {list.map((p) => <option key={p.id} value={p.id}>{p.name}{p.price ? ` (৳${p.price})` : " (দাম নেই)"}</option>)}
+      <option value="__own">{bn ? "নিজের দাম" : "Custom price"}</option>
+      {list.map((p) => <option key={p.id} value={p.id}>{p.name}{p.price ? ` (৳${p.price})` : (bn ? " (দাম নেই)" : " (no price)")}</option>)}
     </select>
   );
 }
@@ -87,18 +89,19 @@ export function PriceRow({ label, unit, value, onChange, calc, total, placeholde
 
 /** Clears a page's current working draft (only the given storage keys) after confirmation, then reloads fresh. */
 export function ResetButton({ keys, onReset }: { keys?: string[]; onReset?: () => void }) {
+  const bn = useI18n().lang === "bn";
   return (
     <button
       type="button"
       onClick={() => {
-        if (!window.confirm("সব হিসাব মুছে নতুন করে শুরু করবেন?")) return;
+        if (!window.confirm(bn ? "সব হিসাব মুছে নতুন করে শুরু করবেন?" : "Clear everything and start fresh?")) return;
         if (onReset) { onReset(); return; }
         keys?.forEach((k) => localStorage.removeItem(k));
         window.location.href = window.location.pathname + window.location.search;
       }}
       className="inline-flex h-10 items-center gap-1.5 rounded-md border-2 border-destructive/70 bg-destructive/10 px-4 text-sm font-bold text-destructive hover:bg-destructive/20"
     >
-      ↺ রিসেট
+      ↺ {bn ? "রিসেট" : "Reset"}
     </button>
   );
 }

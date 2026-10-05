@@ -15,7 +15,7 @@ type Props = {
 };
 
 /** Shared shop-floor summary used by Job, Magazine and Gang. */
-export default function ProductionSummary({ title = "শিট, কাটিং ও ছাপার সারাংশ", instruction, stats, summary, className }: Props) {
+export default function ProductionSummary({ title, instruction, stats, summary, className }: Props) {
   return (
     <section className={cn("rounded-lg border-2 border-border bg-card p-3 space-y-3", className)}>
       <div>
