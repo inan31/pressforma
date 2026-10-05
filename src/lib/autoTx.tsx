@@ -96,6 +96,9 @@ export function AutoTranslate() {
   React.useEffect(() => {
     if (lang === "bn") return;
     fixNode(document.body);
+    const oc = window.confirm, oa = window.alert;
+    window.confirm = (m?: string) => oc.call(window, txText(String(m ?? "")));
+    window.alert = (m?: unknown) => oa.call(window, txText(String(m ?? "")));
     const ob = new MutationObserver((list) => {
       for (const m of list) {
         if (m.type === "characterData") fixNode(m.target);
