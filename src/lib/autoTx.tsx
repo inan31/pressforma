@@ -37,7 +37,7 @@ export function txText(s: string): string {
   if (!s || !BN.test(s)) return s;
   return s.replace(RUN, (run, offset: number, all: string) => {
     const nrun = run.normalize("NFC");
-    const r = trRun(nrun.replace(/।/g, "। ").replace(/\s+/g, " ").trim());
+    const r = nrun in TX ? TX[nrun] : nrun.replace(/।$/, "") in TX ? TX[nrun.replace(/।$/, "")] + "." : trRun(nrun.replace(/।/g, "। ").replace(/\s+/g, " ").trim());
     if (r === null) return run;
     const eatsHyphen = (nrun in TX && TX[nrun].startsWith("~")) || r === "";
     if (eatsHyphen && all[offset - 1] === "-") return "\u0000" + r.replace(/^~\s?/, "");
