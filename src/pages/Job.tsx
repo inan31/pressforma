@@ -115,18 +115,34 @@ export default function Job() {
         <p className="mb-6 text-sm text-muted-foreground">{bn ? "কোন ধরনের কাজ? একটা বাছুন — সেখান থেকেই কাজ শুরু হবে।" : "Pick a kind of work to start."}</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {jobTypes(bn).map((t) => (
-            <button key={t.k} type="button" onClick={() => go((s) => openMode(s, t.k))}
+            <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
               className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><t.icon className="h-7 w-7" /></span>
               <span className="block text-xl font-bold text-foreground">{t.l}</span>
               <span className="block text-sm text-muted-foreground">{t.d}</span>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
     );
   }
-  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={() => setParams(new URLSearchParams(), { replace: false })} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true }); }} onMeta={() => setStore((s) => captureActive(s))} />;
+  if (urlMode === "spine") {
+    return (
+      <div className={bn ? "font-bn" : ""}>
+        <div className="mx-auto max-w-3xl px-4 pt-4">
+          <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
+            <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
+          </button>
+        </div>
+        <Spine />
+        <div className="mx-auto max-w-3xl px-4">
+          <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
+        </div>
+      </div>
+    );
+  }
+  if (modePending) return null;
+  return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={onBack} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true, state: location.state }); }} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
 function jobTypes(bn: boolean) {
@@ -137,6 +153,7 @@ function jobTypes(bn: boolean) {
     { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
     { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
+    { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
   ];
 }
 
