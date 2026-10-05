@@ -20,4 +20,4 @@
 
 - Paper presets store pack qty and total price; sheet price = price/qty, with legacy ream/sheet = 500/1.
 - Cutting press-fit badges use enabled settings machines with 3 mm bleed and 10 mm gripper, avoiding obsolete defaults.
-- English UI for Bangla-only labels comes from src/lib/autoTx.tsx (DOM/PDF phrase swap via autoTxDict.ts, full-match only so user text is untouched); add new Bangla labels to the dict instead of per-file ternaries — keeps hundreds of labels translatable in one place.
+- Bangla-only labels get English via src/lib/autoTx.tsx + autoTxDict.ts (full-match swap); add new labels to the dict — one place.
