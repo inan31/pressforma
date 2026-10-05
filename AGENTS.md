@@ -21,6 +21,6 @@
 - Paper presets: sheet price = price/qty; legacy ream/sheet = 500/1.
 - Cutting fit: enabled machines, 3mm bleed, 10mm gripper.
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
-- QtyCompare is display-only.
+- QtyCompare: display-only.
 - Job mode cards: Links; in-page URL replace.
 - Orders: balances computed from payments; quotes only prefill.
