@@ -23,4 +23,4 @@
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
 - QtyCompare: display-only.
 - Job mode cards: Links; in-page URL replace.
-- Orders: balances computed from payments; quotes only prefill.
+- Orders: balances computed from payments; quotes prefill.
