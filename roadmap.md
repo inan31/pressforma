@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Upgrade private Notes with cloud-backed custom groups, voice recording/upload, rich note actions, and a gesture-capable image viewer with share/download.
+- [x] Upgrade private Notes with cloud-backed custom groups, voice recording/upload, rich note actions, and a gesture-capable image viewer with share/download.
 
 - [x] Remove the redundant "Saved layouts" button and its inline picker from Auto Gang; leave the main saved-quotes access and calculation intact.
 

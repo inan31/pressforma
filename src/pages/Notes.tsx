@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import VoiceNotes from "@/components/notes/VoiceNotes";
 import {
-  listFolders, createFolder, updateFolder, deleteFolder, listGroups, createGroup, renameGroup, deleteGroup,
+  listFolders, getFolder, createFolder, updateFolder, deleteFolder, listGroups, createGroup, renameGroup, deleteGroup,
   listNotes, createTextNote, updateNote, deleteNote, uploadImage, signedUrl,
   type NoteFolder, type Note, type NoteGroup,
 } from "@/lib/notes/store";
@@ -55,7 +55,7 @@ function FolderList({ bn }: { bn: boolean }) {
 function FolderDetail({ bn, folderId }: { bn: boolean; folderId: string }) {
   const [folder, setFolder] = useState<NoteFolder | null>(null); const [groups, setGroups] = useState<NoteGroup[]>([]); const [notes, setNotes] = useState<Note[]>([]); const [urls, setUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [draft, setDraft] = useState(""); const [writing, setWriting] = useState(false); const [editId, setEditId] = useState<string | null>(null); const [editBody, setEditBody] = useState(""); const [lightbox, setLightbox] = useState<number | null>(null);
-  const refresh = useCallback(async () => { try { const [f, n, g] = await Promise.all([import("@/lib/notes/store").then((m) => m.getFolder(folderId)), listNotes(folderId), listGroups()]); setFolder(f); setNotes(n); setGroups(g); const imageNotes = n.filter((x) => x.kind === "image" && x.imagePath); const pairs = await Promise.all(imageNotes.map(async (x) => [x.id, await signedUrl(x.imagePath ?? "")] as const)); setUrls(Object.fromEntries(pairs.filter((x): x is readonly [string, string] => Boolean(x[1])))); } catch { toast.error(bn ? "নোট আনা গেল না" : "Could not load notes"); } finally { setLoading(false); } }, [folderId, bn]);
+  const refresh = useCallback(async () => { try { const [f, n, g] = await Promise.all([getFolder(folderId), listNotes(folderId), listGroups()]); setFolder(f); setNotes(n); setGroups(g); const imageNotes = n.filter((x) => x.kind === "image" && x.imagePath); const pairs = await Promise.all(imageNotes.map(async (x) => [x.id, await signedUrl(x.imagePath ?? "")] as const)); setUrls(Object.fromEntries(pairs.filter((x): x is readonly [string, string] => Boolean(x[1])))); } catch { toast.error(bn ? "নোট আনা গেল না" : "Could not load notes"); } finally { setLoading(false); } }, [folderId, bn]);
   useEffect(() => { void refresh(); }, [refresh]);
   const addFiles = useCallback(async (files: File[]) => { const images = files.filter((f) => f.type.startsWith("image/")); if (!images.length) return; setBusy(true); try { for (const file of images) await uploadImage(folderId, file); await refresh(); toast.success(bn ? "ছবি যোগ হয়েছে" : "Image added"); } catch { toast.error(bn ? "ছবি যোগ করা গেল না" : "Could not add image"); } finally { setBusy(false); } }, [folderId, bn, refresh]);
   useEffect(() => { const onPaste = (e: ClipboardEvent) => { const files = Array.from(e.clipboardData?.files ?? []); if (files.some((f) => f.type.startsWith("image/"))) { e.preventDefault(); void addFiles(files); } }; window.addEventListener("paste", onPaste); return () => window.removeEventListener("paste", onPaste); }, [addFiles]);
