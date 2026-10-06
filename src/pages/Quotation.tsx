@@ -86,6 +86,7 @@ export default function Quotation() {
   const [aiLinesOpen, setAiLinesOpen] = useState(false);
 
   const [q, setQ] = useState<QuotationData>(() => loadDraft());
+  const qName = usePdfName(joinName("Quotation", q.number, q.client.company || q.client.name, todayTag()), bn);
 
   // ── Bridge from /job ─────────────────────────────────────────────────────
   useEffect(() => {

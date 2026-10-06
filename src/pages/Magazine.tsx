@@ -572,6 +572,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
   const copies = num(st.copies);
   const bookName = embedded ? (jobName ?? "") : st.name;
+  const magName = usePdfName(joinName(bookName || "Magazine", st.copies ? `${st.copies} copy` : "", todayTag()));
   const setCopies = (v: string) => setSt((p) => {
     const clean = v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d]/g, "");
     return { ...p, copies: clean, segs: p.segs.map((s) => s.type === "job" && (s.seg.qty === "" || s.seg.qty === p.copies) ? { ...s, seg: { ...s.seg, qty: clean } } : s) };

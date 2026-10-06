@@ -46,6 +46,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
 
   const idx = Math.max(0, sheets.findIndex((s) => s.id === activeId));
   const sheet = sheets[idx];
+  const blankName = usePdfName(joinName("Hisab", sheets.length > 1 ? "" : sheet?.name, todayTag()), bn);
 
   const totals = useMemo(() => sheetTotals(sheet), [sheet]);
   const grand = useMemo(
