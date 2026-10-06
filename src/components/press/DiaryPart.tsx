@@ -130,7 +130,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             </label>
             {field("copies", "কপি (কত ডাইরি)", "250")}
           </div>
-          <p className="text-xs text-muted-foreground">{d.unit === "pages" ? "পৃষ্ঠা = পুরো ডাইরির সব পৃষ্ঠা (আলাদা পৃষ্ঠাসহ)। 1 পাতা = 2 পৃষ্ঠা।" : "পাতা = শুধু একই ছাপার পাতা (1 পাতা = সামনে + পিছনে 2 পৃষ্ঠা)। আলাদা পৃষ্ঠা নিচে আলাদা দিন।"}</p>
+          <p className="text-xs text-muted-foreground">{d.unit === "pages" ? "শুধু ভেতরের একই ছাপার পৃষ্ঠা লিখুন — শুরুর আলাদা পৃষ্ঠা নিচে আলাদা দিন। 1 পাতা = 2 পৃষ্ঠা।" : "পাতা = শুধু একই ছাপার পাতা (1 পাতা = সামনে + পিছনে 2 পৃষ্ঠা)। আলাদা পৃষ্ঠা নিচে আলাদা দিন।"}</p>
 
           <div>
             <p className="mb-1 text-sm font-semibold">বাঁধাই কেমন?</p>
