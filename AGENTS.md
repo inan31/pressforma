@@ -22,3 +22,4 @@
 - QtyCompare: display-only.
 - Job mode cards: Links; in-page URL replace.
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
+- Parties group tabs: tab list kept in localStorage "parties-groups-v1" merged with people group_label; group_label stays the real link so no DB change is needed.
