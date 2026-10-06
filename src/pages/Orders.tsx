@@ -156,7 +156,9 @@ function StepPicker({ bn, have, onAdd, onClose }: { bn: boolean; have: string[];
   );
 }
 
-function ItemCard({ item, bn, folder, onChange, onRemove }: { item: OrderItem; bn: boolean; folder: string; onChange: (i: OrderItem) => void; onRemove: () => void }) {
+const CARD_TONES = ["border-primary", "border-rough", "border-foreground/80"];
+const NUM_TONES = ["bg-primary text-primary-foreground", "bg-rough text-rough-foreground", "bg-foreground text-background"];
+function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: OrderItem; idx?: number; bn: boolean; folder: string; onChange: (i: OrderItem) => void; onRemove: () => void }) {
   const [pick, setPick] = useState(false);
   const [note, setNote] = useState(item.note);
   const [focus, setFocus] = useState(false);
@@ -167,7 +169,8 @@ function ItemCard({ item, bn, folder, onChange, onRemove }: { item: OrderItem; b
     t.current = window.setTimeout(() => onChange({ ...item, note: v }), 700);
   };
   return (
-    <div className="rounded-xl border-2 border-border bg-card p-4 space-y-3" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
+    <div className={`relative mt-6 rounded-xl border-[3px] border-l-[10px] bg-card p-4 pt-5 space-y-3 shadow-md ${CARD_TONES[idx % 3]}`} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
+      <span className={`absolute -top-3.5 left-3 rounded-full px-3 py-0.5 text-sm font-bold ${NUM_TONES[idx % 3]}`}>{bn ? "প্রোডাক্ট" : "Product"} {idx + 1}</span>
       <div className="flex gap-2 items-center">
         <Input className="font-semibold text-base border-0 border-b-2 rounded-none px-0 focus-visible:ring-0" defaultValue={item.name}
           placeholder={bn ? "প্রোডাক্টের নাম" : "Product name"} onBlur={(e) => e.target.value !== item.name && onChange({ ...item, name: e.target.value })} />
@@ -309,8 +312,8 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
         </label>
       </div>
 
-      {order.items.map((it) => (
-        <ItemCard key={it.id} item={it} bn={bn} folder={order.id} onChange={setItem}
+      {order.items.map((it, i) => (
+        <ItemCard key={it.id} idx={i} item={it} bn={bn} folder={order.id} onChange={setItem}
           onRemove={() => { if (window.confirm(bn ? "এই প্রোডাক্ট মুছবেন?" : "Remove this product?")) { it.images.forEach(removeOrderImage); patch({ items: order.items.filter((x) => x.id !== it.id) }); } }} />
       ))}
       <Button variant="outline" className="w-full border-dashed border-2" onClick={() => patch({ items: [...order.items, newItem("")] })}>
