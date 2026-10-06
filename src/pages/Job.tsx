@@ -1,4 +1,5 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
+import BoxPart from "@/components/press/BoxPart";
 import { compareDiary, diaryCutText, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
@@ -13,7 +14,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Package } from "lucide-react";
 import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
@@ -153,6 +154,7 @@ function jobTypes(bn: boolean) {
     { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
     { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
     { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
+    { k: "box" as const, icon: Package, l: bn ? "বক্স / পেস্টিং" : "Box / pasting", d: bn ? "মিষ্টির বক্স, কার্টন (3/5/7 প্লাই) — স্তর আলাদা হিসাব, পেস্টিং, মেকিং" : "Sweet box, carton (3/5/7 ply) — per-layer cost, pasting, making" },
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
     { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
   ];
@@ -168,9 +170,9 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   const loadId = params.get("load");
 
   const saved = useMemo(() => loadSegments(), []);
-  type JobMode = "single" | "many" | "auto" | "blank" | "magazine" | "diary";
+  type JobMode = "single" | "many" | "auto" | "blank" | "magazine" | "diary" | "box";
   const modeFromUrl = (m: string | null): JobMode =>
-    m === "many" || m === "auto" || m === "blank" || m === "magazine" || m === "diary" ? m : "single";
+    m === "many" || m === "auto" || m === "blank" || m === "magazine" || m === "diary" || m === "box" ? m : "single";
   const [mode] = useState<JobMode>(() =>
     modeFromUrl(new URLSearchParams(window.location.search).get("mode") ?? localStorage.getItem("job-mode-v1"))
   );
@@ -252,6 +254,17 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   }, [mode, hasGang]);
 
   // ডাইরি মোডে প্রথম অংশ সবসময় ডাইরির অংশ (না থাকলে নতুন হবে)।
+  const hasBox = segments.some((s) => s.kind === "box");
+  useEffect(() => {
+    if (mode !== "box" || hasBox) return;
+    const d = newSegment(bn ? "বক্স / পেস্টিং" : "Box / pasting", undefined, "box");
+    setSegments((ss) => {
+      const blank = ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW;
+      return blank ? [d] : [d, ...ss];
+    });
+    setActiveId(d.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hasBox]);
   const hasDiary = segments.some((s) => s.kind === "diary");
   useEffect(() => {
     if (mode !== "diary" || hasDiary) return;
@@ -304,7 +317,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       if (!c || c.grandTotal <= 0 || (sg.kind !== "cost" && q <= 0)) return [];
       const lineQty = sg.kind === "cost" ? 1 : q;
       const label = sg.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)")
-        : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : sg.kind === "diary" ? jobName || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : jobName || (bn ? "ছাপার কাজ" : "Print job");
+        : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : sg.kind === "diary" ? jobName || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : sg.kind === "box" ? jobName || (bn ? "বক্স" : "Box") : jobName || (bn ? "ছাপার কাজ" : "Print job");
       return [{ id: crypto.randomUUID(), description: sg.name || label, qty: lineQty, unitPrice: Math.round((c.grandTotal / lineQty) * 100) / 100 }];
     });
     if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
@@ -359,7 +372,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
-  const pdfName = usePdfName(joinName(mode === "diary" ? "Diary" : "Job", jobName, customer, todayTag()), bn);
+  const pdfName = usePdfName(joinName(mode === "diary" ? "Diary" : mode === "box" ? "Box" : "Job", jobName, customer, todayTag()), bn);
   const pdfFileName = () => pdfName.fileName;
 
   async function buildDoc() {
@@ -377,7 +390,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       bn,
       jobName: name,
       copies: num(copies),
-      ...(mode === "diary" ? { profitPct: diaryProfit, extraPct: diaryExtra } : {}),
+      ...(mode === "diary" || mode === "box" ? { profitPct: diaryProfit, extraPct: diaryExtra } : {}),
       segments: usable.flatMap(({ s, r }): JobPdfSegment[] => {
         if (!r.cost) return [];
         if (s.kind === "gang" && s.gang && r.gang) {
@@ -393,6 +406,22 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         }
         const front = num(s.colorsFront ?? "");
         const back = num(s.colorsBack ?? "") || front;
+        if (s.kind === "box" && s.box) {
+          const bx = s.box;
+          const texts = bx.layers.map((l, li) => `${li + 1}. ${l.name || "Layer"}${l.printed ? " (printed)" : ""}: sheet ${l.seg.sheetW || "?"} x ${l.seg.sheetH || "?"}`);
+          return [{
+            kind: "box" as const, name: s.name || (bn ? "বক্স / পেস্টিং" : "Box / pasting"),
+            qty: num(bx.qty), prodW: num(bx.w), prodH: num(bx.h), sheetW: 0, sheetH: 0, sheetPrice: 0,
+            machineW: 0, machineH: 0, pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
+            draw: (doc, x, y, w) => {
+              doc.setFontSize(9); doc.setTextColor(24, 24, 34);
+              let yy = y + 12;
+              texts.forEach((t) => { const ls = doc.splitTextToSize(t, w); doc.text(ls, x, yy); yy += ls.length * 12 + 4; });
+              return yy - y;
+            },
+            drawH: 20 + texts.length * 16,
+          }];
+        }
         if (s.kind === "diary") {
           const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
           const card = pickedCard(dd, compareDiary(dd, loadMachines()));
@@ -490,7 +519,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
           <div className="flex flex-wrap gap-2">
-            {(mode === "single" || mode === "many" || mode === "diary") && (
+            {(mode === "single" || mode === "many" || mode === "diary" || mode === "box") && (
               <button type="button" onClick={async () => { if (await handleSave("draft")) navigate("/quotes"); }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
                 <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
@@ -499,7 +528,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>
           </div>
         </div>
-        <div className={`grid gap-3 ${mode === "single" || mode === "many" || mode === "diary" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className={`grid gap-3 ${mode === "single" || mode === "many" || mode === "diary" || mode === "box" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -510,7 +539,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
             value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
         </label>
-        {(mode === "single" || mode === "many" || mode === "diary") && (
+        {(mode === "single" || mode === "many" || mode === "diary" || mode === "box") && (
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">{bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Copies (optional)"}</span>
             <input type="text" inputMode="decimal" className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -537,10 +566,10 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         </div>
 
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" && s.kind !== "diary" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : mode === "diary" ? Number(b.s.kind === "diary") - Number(a.s.kind === "diary") : 0).map(({ s, i }, displayIndex) => {
+          {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" && s.kind !== "diary" && s.kind !== "box" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : mode === "diary" ? Number(b.s.kind === "diary") - Number(a.s.kind === "diary") : mode === "box" ? Number(b.s.kind === "box") - Number(a.s.kind === "box") : 0).map(({ s, i }, displayIndex) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
-            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : (bn ? "ছাপার অংশ" : "Print part"));
+            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : s.kind === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"));
             return (
               <div key={s.id} className="relative">
                 <button type="button" onClick={() => { rough.close(); setActiveId(s.id); }} aria-current={isActive ? "true" : undefined}
@@ -600,7 +629,9 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
 
       {rough.editor}
-      {!rough.activeId && active && activeResult && (active.kind === "diary"
+      {!rough.activeId && active && activeResult && (active.kind === "box"
+        ? <BoxPart s={active} bn={bn} upd={upd} onCopies={setCopies} />
+        : active.kind === "diary"
         ? <DiaryPart s={active} bn={bn} upd={upd} onCopies={setCopies} />
         : <JobSegment s={active} r={activeResult} bn={bn} upd={upd} />
       )}
@@ -630,7 +661,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : k === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : (bn ? "ছাপার অংশ" : "Print part"); })()}</td>
+                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : k === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : k === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
@@ -670,24 +701,26 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             ? "প্রতিটা অংশের কাগজ ও দাম আলাদা সারিতে দেখানো হচ্ছে।"
             : "Sheet size and price can differ per segment — each row shows its own figures."}
         </p>
-        {mode === "diary" && <>
+        {(mode === "diary" || mode === "box") && <>
           <label className="mt-3 block text-sm">{bn ? "লাভ %" : "Profit %"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryProfit} onChange={(e) => setDiaryProfit(e.target.value)} /></label>
           <label className="mt-3 block text-sm">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryExtra} onChange={(e) => setDiaryExtra(e.target.value)} /></label>
           {(num(diaryProfit) !== 0 || num(diaryExtra) !== 0) && <div className="mt-3 flex justify-between border-t border-border pt-2 font-bold"><span>{bn ? "বিক্রি দাম" : "Selling price"}</span><span>{taka(sellingPrice(totals.grandTotal, diaryProfit, diaryExtra))}</span></div>}
         </>}
-        {(mode === "single" || mode === "diary") && (() => {
+        {(mode === "single" || mode === "diary" || mode === "box") && (() => {
           const dSeg = segments.find((x) => x.kind === "diary");
           const firstPrint = segments.find((x) => (x.kind ?? "print") === "print");
-          const base = mode === "diary" ? num(dSeg?.diary?.copies ?? "") : num(firstPrint?.qty ?? "");
+          const bSeg = segments.find((x) => x.kind === "box");
+          const base = mode === "box" ? num(bSeg?.box?.qty ?? "") : mode === "diary" ? num(dSeg?.diary?.copies ?? "") : num(firstPrint?.qty ?? "");
           const costAt = (q: number) => segments.reduce((a, sg) => {
             const k = sg.kind ?? "print";
             let c = sg;
-            if (k === "diary" && sg.diary) c = { ...sg, diary: { ...sg.diary, copies: String(q) } };
+            if (k === "box" && sg.box) c = { ...sg, box: { ...sg.box, qty: String(q) } };
+            else if (k === "diary" && sg.diary) c = { ...sg, diary: { ...sg.diary, copies: String(q) } };
             else if (k !== "cost" && base > 0) c = { ...sg, qty: String(Math.round(num(sg.qty) * q / base)) };
             return a + (computeSegment(c).cost?.grandTotal ?? 0);
           }, 0);
           return <QtyCompare baseQty={base} costAt={costAt}
-            profit={mode === "diary" ? diaryProfit : firstPrint?.profitPct} extra={mode === "diary" ? diaryExtra : firstPrint?.extraPct} />;
+            profit={mode === "diary" || mode === "box" ? diaryProfit : firstPrint?.profitPct} extra={mode === "diary" || mode === "box" ? diaryExtra : firstPrint?.extraPct} />;
         })()}
 
         <div className="sticky bottom-2 z-10 mt-3 grid gap-2 rounded-xl border-2 border-border bg-card/95 p-2 backdrop-blur sm:grid-cols-2">
