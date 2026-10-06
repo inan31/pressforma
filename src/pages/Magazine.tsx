@@ -1,3 +1,4 @@
+import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import { useRoughParts } from "@/components/press/RoughParts";
 import { ResetButton } from "@/components/press/StepUI";
 // Magazine / book — segment based like Job.
@@ -651,7 +652,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
   async function pdf() {
     try {
       const doc = await buildDoc();
-      doc.save(`${(bookName || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`);
+      doc.save(magName.fileName);
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
@@ -659,7 +660,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
     try {
       const doc = await buildDoc();
       const w = window.open(String(doc.output("bloburl")), "_blank");
-      if (!w) { doc.save(`${(bookName || "magazine").replace(/[^\p{L}\p{N}_-]+/gu, "-")}.pdf`); toast.info("নতুন ট্যাব খুলেনি, তাই PDF নেমে গেছে"); }
+      if (!w) { doc.save(magName.fileName); toast.info("নতুন ট্যাব খুলেনি, তাই PDF নেমে গেছে"); }
     } catch { toast.error("PDF বানানো গেল না"); }
   }
 
@@ -756,6 +757,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
           <button onClick={openList} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <FolderOpen className="h-4 w-4" /> সেভ করা হিসাব
           </button>
+          {magName.field}
           <button onClick={pdfPreview} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Eye className="h-4 w-4" /> PDF দেখুন
           </button>

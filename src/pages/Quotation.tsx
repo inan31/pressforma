@@ -1,3 +1,4 @@
+import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Stage 5 — branded Quotation page with /job bridge + WhatsApp + save.
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -269,7 +270,7 @@ export default function Quotation() {
   const handleDownload = async () => {
     try {
       const doc = await buildQuotationPDF(q);
-      doc.save(`quotation-${q.number}.pdf`);
+      doc.save(qName.fileName);
       // Downloading the PDF confirms the quotation → save it as Final.
       await handleSave("final", true);
       toast.success(
@@ -720,6 +721,7 @@ export default function Quotation() {
             <Upload className="h-3 w-3" />{" "}
             {bn ? "অটো-সেভড লোকালি" : "Auto-saved locally"}
           </p>
+          <div className="mb-2 flex">{qName.field}</div>
           <QuotationActions
             onSaveDraft={() => handleSave("draft")}
             onSaveFinal={() => handleSave("final")}
