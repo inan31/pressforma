@@ -179,6 +179,7 @@ export type Database = {
       note_folders: {
         Row: {
           created_at: string
+          group_label: string
           id: string
           sort_order: number
           subtitle: string
@@ -188,6 +189,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          group_label?: string
           id?: string
           sort_order?: number
           subtitle?: string
@@ -197,6 +199,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          group_label?: string
           id?: string
           sort_order?: number
           subtitle?: string
@@ -206,36 +209,72 @@ export type Database = {
         }
         Relationships: []
       }
-      notes: {
+      note_groups: {
         Row: {
-          body: string
           created_at: string
-          folder_id: string
           id: string
-          image_path: string | null
-          kind: string
+          name: string
           sort_order: number
           updated_at: string
           user_id: string
         }
         Insert: {
-          body?: string
           created_at?: string
-          folder_id: string
           id?: string
-          image_path?: string | null
-          kind?: string
+          name: string
           sort_order?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notes: {
+        Row: {
+          audio_path: string | null
+          body: string
+          created_at: string
+          duration_seconds: number
+          folder_id: string
+          id: string
+          image_path: string | null
+          kind: string
+          media_type: string
+          sort_order: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          audio_path?: string | null
           body?: string
           created_at?: string
+          duration_seconds?: number
+          folder_id: string
+          id?: string
+          image_path?: string | null
+          kind?: string
+          media_type?: string
+          sort_order?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          audio_path?: string | null
+          body?: string
+          created_at?: string
+          duration_seconds?: number
           folder_id?: string
           id?: string
           image_path?: string | null
           kind?: string
+          media_type?: string
           sort_order?: number
           updated_at?: string
           user_id?: string
