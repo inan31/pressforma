@@ -8,7 +8,7 @@ export type OrderStep = { name: string; done: boolean; party?: string; party_id?
 export type ShopOrder = {
   id: string; customer: string; customer_id: string | null; phone: string; title: string; price: number;
   due_date: string | null; status: string; steps: OrderStep[]; note: string; source: string;
-  quotation_id?: string | null; created_at: string; items: OrderItem[];
+  quotation_id?: string | null; created_at: string; items: OrderItem[]; favorite?: boolean;
 };
 export type ItemStep = { name: string; done: boolean };
 export type OrderItem = { id: string; name: string; note: string; images: string[]; steps: ItemStep[] };
@@ -19,7 +19,7 @@ export type Payment = {
   details: string; images: string[];
 };
 export type PartyKind = "customer" | "supplier" | "staff";
-export type Party = { id: string; kind: PartyKind; name: string; phone: string; role: string; note: string };
+export type Party = { id: string; kind: PartyKind; name: string; phone: string; role: string; note: string; group_label?: string; sort_order?: number; favorite?: boolean };
 export type Bill = { id: string; party_id: string | null; order_id: string | null; step: string; amount: number; note: string; billed_on: string };
 export type Task = { id: string; title: string; order_id: string | null; party_id: string | null; due_date: string | null; done: boolean };
 
@@ -45,7 +45,7 @@ const norm = (o: any): ShopOrder => {
 
 /* ---------- orders ---------- */
 export async function listOrders(): Promise<ShopOrder[]> {
-  return (chk(await db.from("shop_orders").select("*").order("created_at", { ascending: false })) ?? []).map(norm);
+  return (chk(await db.from("shop_orders").select("*").order("favorite", { ascending: false }).order("created_at", { ascending: false })) ?? []).map(norm);
 }
 export async function getOrder(id: string): Promise<ShopOrder | null> {
   const d = chk(await db.from("shop_orders").select("*").eq("id", id).maybeSingle());
@@ -76,7 +76,7 @@ export async function deletePayment(id: string) { chk(await db.from("order_payme
 
 /* ---------- parties ---------- */
 export async function listParties(): Promise<Party[]> {
-  return chk(await db.from("parties").select("*").order("name")) ?? [];
+  return chk(await db.from("parties").select("*").order("favorite", { ascending: false }).order("sort_order").order("name")) ?? [];
 }
 export async function createParty(p: Partial<Party>): Promise<Party> {
   const user_id = await uid();
@@ -235,7 +235,7 @@ export function loadStepPresets(): string[] {
 export function saveStepPresets(list: string[]) { localStorage.setItem(STEP_KEY, JSON.stringify(list)); }
 
 /* ---------- people notes ---------- */
-export type PartyNote = { id: string; party_id: string; on_date: string; details: string; images: string[]; created_at: string };
+export type PartyNote = { id: string; party_id: string; on_date: string; at_time?: string; details: string; images: string[]; created_at: string };
 export async function listPartyNotes(partyId: string): Promise<PartyNote[]> {
   return (chk(await db.from("party_notes").select("*").eq("party_id", partyId).order("on_date", { ascending: false }).order("created_at", { ascending: false })) ?? [])
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
