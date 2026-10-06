@@ -71,20 +71,44 @@ function OrderList({ bn }: { bn: boolean }) {
           {shown.map((o) => {
             const steps = o.items.flatMap((i) => i.steps);
             const done = steps.filter((s) => s.done).length;
+            const overdue = o.status !== "done" && o.due_date && o.due_date < todayStr();
             return (
-              <Link key={o.id} to={`/orders/${o.id}`} className="block rounded-xl border-2 border-border p-3 hover:border-primary/50 bg-card">
-                <div className="flex justify-between gap-2 items-center">
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">{o.customer || (bn ? "নাম নেই" : "No name")}{o.phone && <span className="font-normal text-muted-foreground"> · {o.phone}</span>}</div>
-                    <div className="text-sm text-muted-foreground truncate">{o.items.map((i) => i.name || "—").join(", ")}</div>
+              <div key={o.id} className={cn("rounded-xl border-2 p-3 bg-card", overdue ? "border-red-500 bg-red-50 dark:bg-red-950/30" : "border-border")}>
+                <Link to={`/orders/${o.id}`} className="block">
+                  <div className="flex justify-between gap-2 items-center">
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">{o.favorite && <span className="text-amber-500 mr-1">★</span>}{o.customer || (bn ? "নাম নেই" : "No name")}{o.phone && <span className="font-normal text-muted-foreground"> · {o.phone}</span>}</div>
+                      <div className="text-sm text-muted-foreground truncate">{o.items.map((i) => i.name || "—").join(", ")}</div>
+                    </div>
+                    <div className="text-right shrink-0 text-sm">
+                      <div>{o.items.length} {bn ? "প্রোডাক্ট" : "items"}</div>
+                      {o.due_date && <div className={cn("text-xs", overdue ? "text-red-600 font-semibold" : "text-muted-foreground")}>{fmtDate(o.due_date)}{overdue ? (bn ? " !" : "") : ""}</div>}
+                      {steps.length > 0 && <div className="text-xs text-primary">{done}/{steps.length} ✓</div>}
+                    </div>
                   </div>
-                  <div className="text-right shrink-0 text-sm">
-                    <div>{o.items.length} {bn ? "প্রোডাক্ট" : "items"}</div>
-                    {o.due_date && <div className="text-xs text-muted-foreground">{fmtDate(o.due_date)}</div>}
-                    {steps.length > 0 && <div className="text-xs text-primary">{done}/{steps.length} ✓</div>}
-                  </div>
+                </Link>
+                <div className="mt-2 flex gap-4 border-t border-border/60 pt-2 text-xs">
+                  <button className={o.favorite ? "text-amber-500 font-semibold" : "text-muted-foreground"} onClick={async () => { await updateOrder(o.id, { favorite: !o.favorite } as never); refresh(); }}>
+                    {o.favorite ? "★" : "☆"} {bn ? "ফেভারিট" : "Favorite"}
+                  </button>
+                  {o.status !== "done" ? (
+                    <button className="text-emerald-700 dark:text-emerald-400" onClick={async () => { if (window.confirm(bn ? "শেষ ভাগে পাঠাবেন?" : "Move to Done?")) { await updateOrder(o.id, { status: "done" }); refresh(); } }}>
+                      ✓ {bn ? "শেষে পাঠান" : "Mark done"}
+                    </button>
+                  ) : (
+                    <button className="text-primary" onClick={async () => { await updateOrder(o.id, { status: "running" }); refresh(); }}>
+                      ↩ {bn ? "আবার চালু" : "Reopen"}
+                    </button>
+                  )}
+                  <button className="text-destructive" onClick={async () => {
+                    if (!window.confirm(bn ? "এই অর্ডার মুছে যাবে। নিশ্চিত?" : "Delete this order?")) return;
+                    (o.items || []).forEach((it) => it.images.forEach(removeOrderImage));
+                    await deleteOrder(o.id); refresh();
+                  }}>
+                    ✕ {bn ? "মুছুন" : "Delete"}
+                  </button>
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>
