@@ -200,9 +200,9 @@ ${rows || "<p style='color:#888'>—</p>"}
         {notes.map((n) => (
           <div key={n.id} className="rounded-xl border-2 border-border bg-card p-3 space-y-2">
             <div className="flex justify-between gap-2">
-              <b>{fmtDate(n.on_date)}</b>
+              <b>{fmtDate(n.on_date)}{n.at_time ? <span className="font-normal text-muted-foreground"> · {n.at_time}</span> : null}</b>
               <span className="flex gap-3 text-xs">
-                <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>
+                <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, at_time: n.at_time ?? "", details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>
                 <button className="text-destructive underline" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { n.images.forEach(removeOrderImage); await deletePartyNote(n.id); refresh(); } }}>{bn ? "মুছুন" : "Delete"}</button>
               </span>
             </div>
