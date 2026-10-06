@@ -160,7 +160,7 @@ ${rows || "<p style='color:#888'>—</p>"}
   };
 
   return (
-    <div className="container max-w-3xl py-6 space-y-4">
+    <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
         <Button variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
@@ -172,15 +172,20 @@ ${rows || "<p style='color:#888'>—</p>"}
           <Input className="text-lg font-bold" defaultValue={p.name} placeholder={bn ? "নাম" : "Name"} onBlur={(e) => patch({ name: e.target.value })} />
           <Input inputMode="tel" defaultValue={p.phone} placeholder={bn ? "ফোন নম্বর" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
         </div>
+        <Input defaultValue={p.group_label ?? ""} placeholder={bn ? "ভাগ (যেমন: কর্মচারী, ভেন্ডর, ডিজাইনার)" : "Group (e.g. Staff, Vendor, Designer)"} onBlur={(e) => patch({ group_label: e.target.value })} />
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
       </div>
 
-      {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}
+      {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), at_time: "", details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}
 
       {form && (
         <div className="rounded-xl border-2 border-primary p-4 bg-card space-y-3">
-          <label className="flex items-center gap-2 text-sm"><span>{bn ? "তারিখ:" : "Date:"}</span>
-            <Input type="date" className="w-auto" value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value || todayStr() })} /></label>
+          <div className="flex items-center gap-4 flex-wrap text-sm">
+            <label className="flex items-center gap-2"><span>{bn ? "তারিখ:" : "Date:"}</span>
+              <Input type="date" className="w-auto" value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value || todayStr() })} /></label>
+            <label className="flex items-center gap-2"><span>{bn ? "সময়:" : "Time:"}</span>
+              <Input type="time" className="w-auto" value={form.at_time} onChange={(e) => setForm({ ...form, at_time: e.target.value })} /></label>
+          </div>
           <Textarea autoFocus rows={6} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder={bn ? "বিস্তারিত — যা খুশি লিখুন" : "Details — write anything"} />
           <PhotoBox images={form.images} folder={`people/${p.id}`} bn={bn} pasteActive onChange={(images) => setForm({ ...form, images })} />
           <div className="flex gap-2">
