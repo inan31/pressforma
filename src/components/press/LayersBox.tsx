@@ -120,7 +120,7 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
                     <button type="button" className={btn(l.printed)} onClick={() => up(l.id, { printed: true })}>হ্যাঁ</button>
                   </div>
                   {papers.length > 0 && (
-                    <select className={inp} value="" onChange={(e) => { const pp = papers.find((x) => x.id === e.target.value); if (pp) up(l.id, { name: pp.name, sheetW: String(pp.w ?? ""), sheetH: String(pp.h ?? ""), sheetPrice: String(round2(paperSheetPrice(pp))), packPrice: "", packQty: "" }); }}>
+                    <select className={inp} value="" onChange={(e) => { const pp = papers.find((x) => x.id === e.target.value); if (pp) up(l.id, { name: pp.name, sheetW: String(pp.w ?? ""), sheetH: String(pp.h ?? ""), sheetPrice: paperSheetPrice(pp), packPrice: "", packQty: "" }); }}>
                       <option value="">সেটিং থেকে কাগজ বাছুন…</option>
                       {papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name}</option>)}
                     </select>
