@@ -66,6 +66,18 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [layoutKey, machines, fixed]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const machineCompare = useMemo(() => {
+    const rows = machines.filter((m) => m.enabled).map((m) => {
+      const ok = hasRates(m);
+      const p = ok ? autoPlans(s, machines, m.id)[0] : undefined;
+      return { id: m.id, name: m.name, ok, p };
+    });
+    const mixed = autoPlans(s, machines)[0];
+    const mixedIds = mixed ? new Set(mixed.groups.map((g) => g.machine.id)) : new Set<string>();
+    return { rows, mixed: mixed && mixedIds.size > 1 ? mixed : undefined };
+  }, [layoutKey, machines]);
+  const cheapestTotal = Math.min(...[...machineCompare.rows.map((r) => r.p?.total ?? Infinity), machineCompare.mixed?.total ?? Infinity]);
   const autoPlan = plans[pick];
   const manualPlan = useMemo(() => (manual ? buildManualPlan(s, machines, manual) : null), [manual, s, machines]);
   const plan = manual ? manualPlan : autoPlan;
@@ -161,7 +173,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
             <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
-            <span className="w-full break-words text-base font-bold">ছাপার অংশ</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
+            <span className="w-full break-words text-base font-bold">অটো গ্যাং — সব কাজ এক শিটে</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
             {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
@@ -184,7 +196,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <p className="mb-3 text-xs text-muted-foreground">ব্ল্যাংক বাদে বাকি তিন ধরনের অংশের দাম শেষের মোট হিসাবে যোগ হবে।</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
-              ["print", "ছাপার অংশ", "কাজগুলো সাজিয়ে ছাপা"],
               ["material", "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব", "শিটে কত পিস কাটবে ও কাগজ/মালের দাম"],
               ["cost", "বাড়তি খরচ", "বাঁধাই, ডেলিভারি ইত্যাদি খরচ"],
             ] as ["print" | "material" | "cost", string, string][]).map(([kind, label, description]) => (
@@ -289,6 +300,32 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         ) : (
           autoPlan && <Button variant="outline" size="sm" onClick={startEdit}>হাতে বদল করুন</Button>
         )}>
+        {machineCompare.rows.length > 0 && (machineCompare.rows.some((r) => r.p) || machineCompare.mixed) && (
+          <div className="overflow-x-auto rounded-md border-2 border-primary/40">
+            <div className="bg-primary/10 px-3 py-2 text-sm font-bold">মেশিন অনুযায়ী তুলনা — চাপ দিলে সেই মেশিনের ছবি ও দাম</div>
+            <table className="w-full text-sm tabular-nums">
+              <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="p-2">মেশিন</th><th className="p-2">দল</th><th className="p-2">প্লেট</th><th className="p-2">ফুল শিট</th><th className="p-2 text-right">মোট দাম</th></tr></thead>
+              <tbody>
+                {[...machineCompare.rows.map((r) => ({ key: r.id, name: r.name, ok: r.ok, p: r.p })), ...(machineCompare.mixed ? [{ key: "", name: "মিশিয়ে (" + [...new Set(machineCompare.mixed.groups.map((g) => g.machine.name))].join(" + ") + ")", ok: true, p: machineCompare.mixed }] : [])].map((r) => {
+                  const active = r.key === fixed;
+                  const best = r.p && r.p.total === cheapestTotal;
+                  return (
+                    <tr key={r.key || "mixed"} onClick={() => r.p && (setFixed(r.key), setManual(null))}
+                      className={`border-b border-border ${r.p ? "cursor-pointer hover:bg-primary/5" : "opacity-70"} ${active ? "bg-primary/15 font-bold" : ""}`}>
+                      <td className="p-2">{r.name}{best && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">সবচেয়ে সস্তা</span>}</td>
+                      {r.p ? <>
+                        <td className="p-2">{r.p.groups.length}</td>
+                        <td className="p-2">{r.p.groups.reduce((a, g) => a + g.plates, 0)}</td>
+                        <td className="p-2">{r.p.groups.reduce((a, g) => a + g.fullSheets, 0).toLocaleString("en-US")}</td>
+                        <td className="p-2 text-right font-bold">{tk(r.p.total)}</td>
+                      </> : <td colSpan={4} className="p-2 text-destructive">{r.ok ? "এই মেশিনে কাজগুলো ধরছে না" : "রেট খালি — সেটিং-এ রেট দিন"}</td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
         {!manual && plans.length > 0 && (
            <div className="grid gap-4 sm:grid-cols-3">
