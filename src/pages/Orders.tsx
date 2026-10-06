@@ -1,7 +1,9 @@
 // Orders: running / done lists with name-phone search, and one order's products (note, photos, own work steps).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, Loader2, Check, FileText, Search, X } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Loader2, Check, FileText, Search, X, Pencil } from "lucide-react";
+import { loadQuotation, type SavedQuotation } from "@/lib/quotation/storage";
+import { quotationTotals, lineAmount } from "@/lib/quotation";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
@@ -174,6 +176,72 @@ function ItemCard({ item, bn, folder, onChange, onRemove }: { item: OrderItem; b
   );
 }
 
+const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
+
+function QuoteSummary({ qid, orderId, bn }: { qid: string; orderId: string; bn: boolean }) {
+  const [sq, setSq] = useState<SavedQuotation | null | undefined>(undefined);
+  useEffect(() => { loadQuotation(qid).then(setSq).catch(() => setSq(null)); }, [qid]);
+  const edit = (
+    <Button asChild className="w-full sm:w-auto"><Link to={`/quotation?id=${qid}&back=/orders/${orderId}`}><Pencil className="h-4 w-4 mr-1" />{bn ? "কোটেশন বদলান" : "Edit quotation"}</Link></Button>
+  );
+  if (sq === undefined) return <Loader2 className="h-5 w-5 animate-spin mx-auto" />;
+  if (!sq) return <div className="rounded-xl border-2 p-4 text-sm text-muted-foreground">{bn ? "কোটেশন পাওয়া যায়নি" : "Quotation not found"}</div>;
+  const q = sq.data;
+  const t = quotationTotals(q);
+  const paid = Math.max(0, Number(q.paidAmount) || 0);
+  const due = t.grand - paid;
+  const c = q.client ?? { name: "", company: "", phone: "", email: "", address: "" };
+  const row = (label: string, v?: string) => v ? (
+    <div className="flex gap-2 text-sm"><span className="w-20 shrink-0 text-muted-foreground">{label}</span><span className="font-medium break-words min-w-0">{v}</span></div>
+  ) : null;
+  return (
+    <div className="rounded-xl border-2 border-primary/40 bg-card p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-xs text-muted-foreground">{bn ? "কাস্টমার ও কোটেশন" : "Customer & quotation"}</div>
+          <div className="font-bold">{bn ? "কোটেশন নং" : "Quotation No"} {q.number}</div>
+          <div className="text-xs text-muted-foreground">
+            {q.date && `${bn ? "তারিখ" : "Date"}: ${fmtDate(q.date.slice(0, 10))}`}
+            {q.deliveryDate && ` · ${bn ? "ডেলিভারি" : "Delivery"}: ${fmtDate(q.deliveryDate)}`}
+          </div>
+        </div>
+        {edit}
+      </div>
+      <div className="space-y-1">
+        {row(bn ? "নাম" : "Name", c.name)}
+        {row(bn ? "কোম্পানি" : "Company", c.company)}
+        {row(bn ? "ফোন" : "Phone", c.phone)}
+        {row(bn ? "ইমেইল" : "Email", c.email)}
+        {row(bn ? "ঠিকানা" : "Address", c.address)}
+      </div>
+      <div className="rounded-lg border overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/60 text-xs text-muted-foreground">
+            <tr><th className="text-left p-2">{bn ? "প্রোডাক্ট" : "Product"}</th><th className="text-right p-2">{bn ? "পরিমাণ" : "Qty"}</th><th className="text-right p-2">{bn ? "রেট" : "Rate"}</th><th className="text-right p-2">{bn ? "মোট" : "Total"}</th></tr>
+          </thead>
+          <tbody>
+            {q.lines.map((l) => (
+              <tr key={l.id} className="border-t">
+                <td className="p-2 whitespace-pre-line">{l.description}</td>
+                <td className="p-2 text-right">{Number(l.qty || 0).toLocaleString("en-US")}</td>
+                <td className="p-2 text-right">{tk(l.unitPrice || 0)}</td>
+                <td className="p-2 text-right font-semibold">{tk(lineAmount(l))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="ml-auto max-w-xs space-y-1 text-sm">
+        <div className="flex justify-between"><span>{bn ? "সাবটোটাল" : "Subtotal"}</span><span>{tk(t.subtotal)}</span></div>
+        {t.vat > 0 && <div className="flex justify-between"><span>{bn ? "ভ্যাট" : "VAT"} ({q.vatPct}%)</span><span>{tk(t.vat)}</span></div>}
+        <div className="flex justify-between font-bold text-base border-t pt-1"><span>{bn ? "মোট দাম" : "Grand total"}</span><span>{tk(t.grand)}</span></div>
+        <div className="flex justify-between rounded-md bg-primary/10 px-2 py-1 font-semibold text-primary"><span>{bn ? "অগ্রিম পেয়েছি" : "Paid (advance)"}</span><span>{tk(paid)}</span></div>
+        <div className={cn("flex justify-between rounded-md px-2 py-1.5 font-bold text-base", due > 0 ? "bg-destructive/10 text-destructive" : "bg-muted")}><span>{bn ? "বাকি" : "Due"}</span><span>{tk(due)}</span></div>
+      </div>
+    </div>
+  );
+}
+
 function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
   const [order, setOrder] = useState<ShopOrder | null>(null);
   const [loading, setLoading] = useState(true);
@@ -200,10 +268,8 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
     <div className="container max-w-3xl py-6 space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" onClick={() => navigate("/orders")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সব অর্ডার" : "All orders"}</Button>
-        {order.quotation_id && (
-          <Button variant="outline" asChild><Link to={`/quotation?id=${order.quotation_id}`}><FileText className="h-4 w-4 mr-1" />{bn ? "কোটেশন দেখুন" : "View quotation"}</Link></Button>
-        )}
       </div>
+      {order.quotation_id && <QuoteSummary qid={order.quotation_id} orderId={order.id} bn={bn} />}
 
       <div className={cn("rounded-xl border-2 p-4 bg-card space-y-2", done ? "border-primary" : "border-border")}>
         <div className="text-xs text-muted-foreground">{done ? (bn ? "শেষ হওয়া অর্ডার" : "Completed order") : (bn ? "অর্ডার" : "Order")}</div>
