@@ -4,6 +4,7 @@ import { taka } from "@/lib/press/engine";
 import { sellingPrice } from "@/lib/press/selling";
 import { fitMaterial } from "@/lib/press/material";
 import PresetSelect from "./PresetSelect";
+import { LayersBox } from "./LayersBox";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, newId, extraAmount, type SegmentState, type SegmentResult, type ExtraRow } from "@/lib/press/segment";
 
@@ -70,6 +71,8 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
             </div>
           </section>
         )}
+
+        {isMat && <LayersBox layers={s.layers ?? []} pasteRate={s.pasteRate ?? ""} onLayers={(layers) => upd({ layers })} onPaste={(pasteRate) => upd({ pasteRate })} />}
 
         <section className={card}>
           <h2 className={h2}>{isMat ? (bn ? "অন্যান্য খরচ" : "Other costs") : (bn ? "খরচের লাইন" : "Cost lines")}</h2>

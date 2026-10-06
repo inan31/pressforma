@@ -9,6 +9,7 @@ import {
   type CostResult,
 } from "./engine";
 import { fitMaterial } from "./material";
+import { layersPerSheet, backingRows, round2, type Layer, type Backing } from "./pasting";
 import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/gang/compute";
 import { computeDiarySegment, emptyDiary, type DiaryState } from "@/lib/diary/compute";
 import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
@@ -66,6 +67,11 @@ export type SegmentState = {
   gang?: GangState;
   /** kind "diary": diary / notebook part, priced by src/lib/diary/compute.ts. */
   diary?: DiaryState;
+  /** Material: layers pasted into one sheet (board ply / carton). */
+  layers?: Layer[];
+  pasteRate?: string;
+  /** Print: board pasted under the printed sheet. */
+  backing?: Backing;
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -201,15 +207,18 @@ export function computeSegment(s: SegmentState): SegmentResult {
     const fit = fitMaterial(num(s.sheetW), num(s.sheetH), num(s.prodW), num(s.prodH), num(s.gap));
     const q = num(s.qty);
     const sheets = fit && fit.perSheet > 0 ? Math.ceil(q / fit.perSheet) : 0;
-    const price = num(s.sheetPrice);
+    const layered = (s.layers?.length ?? 0) > 0;
+    const price = layered ? round2(layersPerSheet(s.layers!)) : num(s.sheetPrice);
+    const pr = layered ? num(s.pasteRate ?? "") : 0;
     const steps = fit
       ? ([
           { key: "fit", labelBn: "1 শিটে পিস", labelEn: "Pieces per sheet", formula: `${fit.across} × ${fit.down}`, value: fit.perSheet, isMoney: false },
           { key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed", formula: `${q} ÷ ${fit.perSheet}`, value: sheets, isMoney: false },
-          { key: "mat", labelBn: "ম্যাটেরিয়ালের দাম", labelEn: "Material cost", formula: `${sheets} × ${price}`, value: sheets * price, isMoney: true },
+          { key: "mat", labelBn: layered ? `স্তরের কাগজ/বোর্ড (${s.layers!.map((l) => l.name || "স্তর").join(" + ")})` : "ম্যাটেরিয়ালের দাম", labelEn: layered ? "Layer boards" : "Material cost", formula: `${sheets} × ${price}`, value: round2(sheets * price), isMoney: true },
+          ...(pr > 0 ? [{ key: "paste", labelBn: "পেস্টিং", labelEn: "Pasting", formula: `${sheets} × ${pr}`, value: round2(sheets * pr), isMoney: true }] : []),
         ] as CostResult["steps"])
       : [];
-    return emptyResult(simpleCost(s, { totalSheets: sheets, paper: sheets * price, steps }));
+    return emptyResult(simpleCost(s, { totalSheets: sheets, paper: round2(sheets * (price + pr)), steps }));
   }
   return computePrint(s);
 }
@@ -306,7 +315,7 @@ function computePrint(s: SegmentState): SegmentResult {
         printRate: num(s.printRate), impressions: effImpressions,
         charges: resolved,
         cutting: num(s.cutting),
-        extras: s.extras.map((e) => ({ id: e.id, label: e.label, amount: extraAmount(e) })),
+        extras: [...s.extras.map((e) => ({ id: e.id, label: e.label, amount: extraAmount(e) })), ...backingRows(s.backing, totalSheets)],
       })
     : null;
 
