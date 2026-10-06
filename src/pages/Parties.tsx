@@ -195,8 +195,8 @@ ${rows || "<p style='color:#888'>—</p>"}
         </div>
       )}
 
-      <div className="space-y-2">
-        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
+      <div className="grid gap-2 lg:grid-cols-2">
+        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6 lg:col-span-2">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
         {notes.map((n) => (
           <div key={n.id} className="rounded-xl border-2 border-border bg-card p-3 space-y-2">
             <div className="flex justify-between gap-2">
