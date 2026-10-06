@@ -3,6 +3,23 @@
 // A value starting with "~" also removes a hyphen right before the phrase
 // (Bangla suffixes like "Demai-এ").
 export const TX: Record<string, string> = {
+  "বক্সের ধরন বাছুন": "Pick box type",
+  "মিষ্টির বক্স": "Sweet box",
+  "ছাপা বোর্ড + নিচে পেস্টিং বোর্ড": "Printed board + pasting board below",
+  "5-প্লাই কার্টন": "5-ply carton",
+  "7-প্লাই কার্টন": "7-ply carton",
+  "কত পিস আর খোলা মাপ (সব স্তরে একই)": "Pieces and open size (same for all layers)",
+  "কত পিস বক্স": "Boxes needed",
+  "স্তরগুলো — উপর থেকে নিচে": "Layers — top to bottom",
+  "উপরে একটা ধরন বাছুন বা স্তর যোগ করুন।": "Pick a type above or add a layer.",
+  "✓ ছাপা হবে": "✓ Printed",
+  "ছাপা নেই": "Not printed",
+  "কাগজ ও দাম দিন": "Enter paper & price",
+  "বন্ধ করুন": "Close",
+  "পেস্টিং ও মেকিং": "Pasting & making",
+  "মোট হিসাব": "Total",
+  "লাভ % আর ভ্যাট % নিচের \"সব অংশ মিলিয়ে মোট\" বাক্সে দিন।": "Enter profit % and VAT % in the total box below.",
+  "বক্স / পেস্টিং": "Box / pasting",
   "যেমন 8 আউন্স × 3 = 24 আউন্স বোর্ড, বা কার্টন: লাইনার + মিডিয়া + লাইনার। স্তর দিলে উপরের \"প্রতি শিটের দাম\"-এর বদলে এটা ধরা হবে।": "e.g. 8 oz × 3 = 24 oz board, or carton: liner + medium + liner. Layers replace the \"price per sheet\" above.",
   "ছাপা শিটের নিচে আরেকটা বোর্ড জোড়া — যেমন 300gsm ছাপা + নিচে 300gsm সুইডিশ। ছাপা/প্লেটের হিসাব বদলায় না, দামে আলাদা লাইন যোগ হয়।": "Another board pasted under the printed sheet — e.g. 300gsm print + 300gsm Swedish below. Print/plate cost stays the same; separate price lines are added.",
   "স্তর জোড়া / পেস্টিং": "Layers / pasting",
