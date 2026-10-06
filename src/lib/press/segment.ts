@@ -440,7 +440,18 @@ export function computeGangSegment(s: SegmentState): SegmentResult {
 
 /** Fill missing gang fields on old/partial saves so a gang part always reopens intact. */
 export function normalizeSegment(s: SegmentState): SegmentState {
-  if (s.kind === "diary") return { ...s, diary: { ...emptyDiary(), ...(s.diary ?? {}) } };
+  if (s.kind === "diary") {
+    const d = { ...emptyDiary(), innerOnly: false, ...(s.diary ?? {}) };
+    // Old saves: "pages" meant the whole book (unique included) — convert once to inner pages.
+    if (!d.innerOnly) {
+      if (d.unit === "pages" && d.total.trim() !== "") {
+        const u = Math.ceil(Math.max(0, Math.floor(parseFloat(d.unique) || 0)) / 2) * 2;
+        d.total = String(Math.max(0, Math.floor(parseFloat(d.total) || 0) - u));
+      }
+      d.innerOnly = true;
+    }
+    return { ...s, diary: d };
+  }
   if (s.kind === "box") return { ...s, box: { ...emptyBox(), ...(s.box ?? {}) } };
   if (s.kind !== "gang") return s;
   return { ...s, gang: { ...emptyGang(), ...(s.gang ?? {}) } as GangState };

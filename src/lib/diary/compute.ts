@@ -18,12 +18,14 @@ export type DiaryState = {
   picked: string;
   /** unique-page method override ("" = cheapest) */
   uniMethod: "" | "forma" | "leaflet";
+  /** true: in "pages" unit, `total` = inner pages only (unique pages are added). Old saves lack it. */
+  innerOnly?: boolean;
 };
 
 export const emptyDiary = (): DiaryState => ({
   pageW: "", pageH: "", unit: "pages", total: "", copies: "", binding: "loose", unique: "0",
   innerFront: "1", innerBack: "1", uniFront: "4", uniBack: "4",
-  sheetW: "23", sheetH: "36", sheetPrice: "", picked: "", uniMethod: "",
+  sheetW: "23", sheetH: "36", sheetPrice: "", picked: "", uniMethod: "", innerOnly: true,
 });
 
 const n = (s: string | undefined) => { const v = parseFloat(String(s ?? "").replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))); return Number.isFinite(v) ? v : 0; };
@@ -51,7 +53,9 @@ export function diaryFacts(d: DiaryState): DiaryFacts {
   const copies = Math.floor(n(d.copies));
   const uniquePages = Math.max(0, Math.floor(n(d.unique)));
   const uniqueLeaves = Math.ceil(uniquePages / 2);
-  const raw = Math.floor(n(d.total));
+  const raw0 = Math.floor(n(d.total));
+  // New diaries: "pages" box holds inner pages only → convert to the old whole-book count.
+  const raw = d.unit === "pages" && d.innerOnly ? raw0 + uniqueLeaves * 2 : raw0;
   if (d.binding === "forma") {
     const totalPages = roundPages(d.unit === "pages" ? raw : raw * 2 + uniqueLeaves * 2);
     const formaUniquePages = roundPages(uniquePages);
@@ -144,12 +148,26 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   let start = 1;
   for (const { p, l } of split) {
     const startPage = start; start += p.size * p.count;
-    lines.push({
+    const base: DLine = {
       startPage, realPages: f.uniquePages,
       part: "unique", method: "forma", machine: m, label: `${p.size}×${p.count}`,
       plates: l.plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
       plateCost: l.plateCost, printCost: l.printCost, paper: l.paper, total: l.total, forma: l,
-    });
+    };
+    // Small forma: both sides on one plate (work & turn) on a double-size block, if cheaper.
+    let wt: DLine | null = null;
+    if (p.size <= 8) {
+      const big = costLine({ ...mi, copies: Math.ceil(mi.copies / 2) }, p.size * 2, p.count);
+      if (big) {
+        const platesPer = Math.max(mi.front, mi.back);
+        const plates = platesPer * p.count;
+        const plateCost = plates * mi.plateRate;
+        const printCost = printCharge(platesPer, printBlocks((big.pressSheets / p.count) * 2, 1000), mi.printRate) * p.count;
+        const total = r2(plateCost + printCost + big.paper);
+        wt = { ...base, label: `${p.size}×${p.count} (কাগজ ঘুরিয়ে পিছনে)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
+      }
+    }
+    lines.push(wt && wt.total < base.total ? wt : base);
   }
   return sumPart(lines, "forma", m);
 }
