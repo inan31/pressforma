@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, Share2, Download } from "lucide-react";
 import { Dialog, DialogContent } from "./dialog";
 
 interface ImageLightboxProps {
@@ -8,9 +8,10 @@ interface ImageLightboxProps {
   isOpen: boolean;
   onClose: () => void;
   onIndexChange?: (index: number) => void;
+  showFileActions?: boolean;
 }
 
-const ImageLightbox = ({ images, currentIndex, isOpen, onClose, onIndexChange }: ImageLightboxProps) => {
+const ImageLightbox = ({ images, currentIndex, isOpen, onClose, onIndexChange, showFileActions = false }: ImageLightboxProps) => {
   const [index, setIndex] = useState(currentIndex);
   const historyPushedRef = useRef(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -220,6 +221,21 @@ const ImageLightbox = ({ images, currentIndex, isOpen, onClose, onIndexChange }:
     });
   };
 
+  const imageFile = async () => {
+    const response = await fetch(images[index]);
+    const blob = await response.blob();
+    return new File([blob], `note-photo-${index + 1}.${blob.type.includes("png") ? "png" : "jpg"}`, { type: blob.type || "image/jpeg" });
+  };
+  const downloadImage = async () => {
+    const file = await imageFile();
+    const href = URL.createObjectURL(file); const anchor = document.createElement("a"); anchor.href = href; anchor.download = file.name; anchor.click(); URL.revokeObjectURL(href);
+  };
+  const shareImage = async () => {
+    const file = await imageFile();
+    if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: file.name });
+    else await downloadImage();
+  };
+
   if (images.length === 0) return null;
 
   return (
@@ -261,6 +277,13 @@ const ImageLightbox = ({ images, currentIndex, isOpen, onClose, onIndexChange }:
             </button>
           )}
         </div>
+
+        {showFileActions && (
+          <div className="absolute bottom-5 right-4 z-50 flex gap-2">
+            <button onClick={() => void shareImage()} aria-label="Share image" className="w-11 h-11 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white/30 transition-colors"><Share2 className="w-5 h-5 text-white" /></button>
+            <button onClick={() => void downloadImage()} aria-label="Download image" className="w-11 h-11 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white/30 transition-colors"><Download className="w-5 h-5 text-white" /></button>
+          </div>
+        )}
 
         {/* Image with touch/zoom support */}
         <div

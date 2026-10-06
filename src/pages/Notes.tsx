@@ -1,492 +1,76 @@
-// Private notes: folders of rate lists, screenshots and reference info.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
-import {
-  NotebookPen, Plus, Trash2, Pencil, ChevronRight, ArrowLeft, Search,
-  Upload, ClipboardPaste, Copy, X, Loader2, Check,
-} from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, ClipboardPaste, Copy, ImageIcon, Loader2, NotebookPen, Pencil, Plus, Search, Share2, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
-import NoteImage from "@/components/notes/NoteImage";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import ImageLightbox from "@/components/ui/image-lightbox";
+import VoiceNotes from "@/components/notes/VoiceNotes";
 import {
-  listFolders, createFolder, updateFolder, deleteFolder,
-  listNotes, createTextNote, updateNote, deleteNote, uploadImage,
-  type NoteFolder, type Note,
+  listFolders, createFolder, updateFolder, deleteFolder, listGroups, createGroup, renameGroup, deleteGroup,
+  listNotes, createTextNote, updateNote, deleteNote, uploadImage, signedUrl,
+  type NoteFolder, type Note, type NoteGroup,
 } from "@/lib/notes/store";
 
-/* ============================ folder list ============================ */
+const OTHERS = "__others";
+const chip = (active: boolean) => `h-10 rounded-lg border-2 px-3 text-sm font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"}`;
 
 function FolderList({ bn }: { bn: boolean }) {
   const [folders, setFolders] = useState<NoteFolder[]>([]);
+  const [groups, setGroups] = useState<NoteGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") || "";
   const navigate = useNavigate();
-
-  const refresh = useCallback(() => {
-    setLoading(true);
-    listFolders()
-      .then(setFolders)
-      .catch(() => toast.error(bn ? "নোট আনা গেল না" : "Could not load notes"))
-      .finally(() => setLoading(false));
-  }, [bn]);
-
-  useEffect(refresh, [refresh]);
-
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return folders;
-    return folders.filter(
-      (f) => f.title.toLowerCase().includes(q) || f.subtitle.toLowerCase().includes(q)
-    );
-  }, [folders, query]);
-
-  async function add() {
-    const t = newTitle.trim();
-    if (!t) return;
-    try {
-      const f = await createFolder(t);
-      setFolders((old) => [...old, f]);
-      setNewTitle("");
-      setAdding(false);
-      navigate(`/notes/${f.id}`);
-    } catch {
-      toast.error(bn ? "যোগ করা গেল না" : "Could not add");
-    }
-  }
-
-  async function rename(id: string) {
-    const t = editTitle.trim();
-    if (!t) return;
-    try {
-      await updateFolder(id, { title: t });
-      setFolders((old) => old.map((f) => (f.id === id ? { ...f, title: t } : f)));
-      setEditId(null);
-    } catch {
-      toast.error(bn ? "বদলানো গেল না" : "Could not rename");
-    }
-  }
-
-  async function remove(f: NoteFolder) {
-    if (!confirm(bn ? `"${f.title}" মুছে ফেলবেন?` : `Delete "${f.title}"?`)) return;
-    try {
-      await deleteFolder(f.id);
-      setFolders((old) => old.filter((x) => x.id !== f.id));
-      toast.success(bn ? "মুছে ফেলা হয়েছে" : "Deleted");
-    } catch {
-      toast.error(bn ? "মোছা গেল না" : "Could not delete");
-    }
-  }
-
-  return (
-    <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
-      <div className="mb-5 flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
-          <NotebookPen className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="font-display text-xl font-bold leading-tight">
-            {bn ? "নোট" : "Notes"}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {bn
-              ? "রেট, দাম, মেশিনের তথ্য — শুধু আপনি দেখতে পাবেন"
-              : "Rates, prices, machine info — visible only to you"}
-          </p>
-        </div>
-      </div>
-
-      <div className="relative mb-3">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={bn ? "ফোল্ডার খুঁজুন..." : "Search folders..."}
-          className="w-full rounded-xl border border-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none focus:border-primary"
-        />
-      </div>
-
-      {adding ? (
-        <div className="mb-3 flex gap-2">
-          <input
-            autoFocus
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && add()}
-            placeholder={bn ? "ফোল্ডারের নাম" : "Folder name"}
-            className="flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-          />
-          <button onClick={add} className="rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
-            <Check className="h-4 w-4" />
-          </button>
-          <button onClick={() => setAdding(false)} className="rounded-xl border border-border px-4">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : (
-        <button
-          onClick={() => setAdding(true)}
-          className="mb-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
-        >
-          <Plus className="h-4 w-4" />
-          {bn ? "নতুন ফোল্ডার" : "New folder"}
-        </button>
-      )}
-
-      {loading ? (
-        <div className="grid place-items-center py-16 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      ) : shown.length === 0 ? (
-        <p className="py-14 text-center text-sm text-muted-foreground">
-          {bn ? "এখনো কোনো নোট নেই।" : "No notes yet."}
-        </p>
-      ) : (
-        <div className="space-y-2">
-          {shown.map((f) => (
-            <div key={f.id} className="flex items-center gap-2 rounded-xl border border-border bg-card p-3">
-              {editId === f.id ? (
-                <>
-                  <input
-                    autoFocus
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && rename(f.id)}
-                    className="flex-1 rounded-lg border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary"
-                  />
-                  <button onClick={() => rename(f.id)} className="rounded-lg border border-border p-2">
-                    <Check className="h-4 w-4" />
-                  </button>
-                  <button onClick={() => setEditId(null)} className="rounded-lg border border-border p-2">
-                    <X className="h-4 w-4" />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to={`/notes/${f.id}`} className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{f.title}</p>
-                    {f.subtitle && (
-                      <p className="truncate text-xs text-muted-foreground">{f.subtitle}</p>
-                    )}
-                  </Link>
-                  <button
-                    onClick={() => { setEditId(f.id); setEditTitle(f.title); }}
-                    className="rounded-lg border border-primary/40 p-2 text-primary"
-                    aria-label="Rename"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => remove(f)}
-                    className="rounded-lg border border-destructive/40 p-2 text-destructive"
-                    aria-label="Delete"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                  <Link to={`/notes/${f.id}`} className="rounded-lg border border-border p-2 text-muted-foreground">
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  const refresh = useCallback(() => Promise.all([listFolders(), listGroups()]).then(([f, g]) => { setFolders(f); setGroups(g); }).catch(() => toast.error(bn ? "নোট আনা গেল না" : "Could not load notes")).finally(() => setLoading(false)), [bn]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  const allGroups = useMemo(() => {
+    const known = new Set(groups.map((g) => g.name));
+    const extras = folders.map((f) => f.groupLabel).filter((name) => name && !known.has(name)).map((name, i) => ({ id: `legacy-${i}`, name, sortOrder: 0 }));
+    return [...groups, ...extras];
+  }, [groups, folders]);
+  const shown = useMemo(() => { const q = query.trim().toLowerCase(); return folders.filter((f) => (!q || f.title.toLowerCase().includes(q) || f.subtitle.toLowerCase().includes(q)) && (!tab || (tab === OTHERS ? !f.groupLabel : f.groupLabel === tab))); }, [folders, query, tab]);
+  const setTab = (value: string) => setParams(value ? { tab: value } : {}, { replace: true });
+  const add = async () => { const title = newTitle.trim(); if (!title) return; try { const f = await createFolder(title, "", tab && tab !== OTHERS ? tab : ""); navigate(`/notes/${f.id}`); } catch { toast.error(bn ? "যোগ করা গেল না" : "Could not add"); } };
+  const addGroup = async () => { const name = prompt(bn ? "নতুন ভাগের নাম" : "New group name")?.trim(); if (!name) return; try { await createGroup(name); await refresh(); setTab(name); } catch { toast.error(bn ? "ভাগ যোগ করা গেল না" : "Could not add group"); } };
+  const changeGroupName = async () => { const group = groups.find((g) => g.name === tab); if (!group) return; const name = prompt(bn ? "ভাগের নতুন নাম" : "New group name", group.name)?.trim(); if (!name || name === group.name) return; try { await renameGroup(group.id, group.name, name); await refresh(); setTab(name); } catch { toast.error(bn ? "নাম বদলানো গেল না" : "Could not rename"); } };
+  const removeGroup = async () => { const group = groups.find((g) => g.name === tab); if (!group || !confirm(bn ? `“${group.name}” ভাগ মুছবেন? ফোল্ডারগুলো অন্যান্য-তে যাবে।` : `Delete “${group.name}”? Folders move to Others.`)) return; try { await deleteGroup(group.id, group.name); setTab(OTHERS); await refresh(); } catch { toast.error(bn ? "ভাগ মোছা গেল না" : "Could not delete group"); } };
+  return <div className={`container max-w-5xl py-6 ${bn ? "font-bn" : ""}`}>
+    <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-primary text-primary-foreground"><NotebookPen className="h-5 w-5" /></div><div><h1 className="font-display text-xl font-bold">{bn ? "নোট" : "Notes"}</h1><p className="text-xs text-muted-foreground">{bn ? "ছবি, ভয়েস, রেট ও দরকারি তথ্য" : "Photos, voice, rates and references"}</p></div></div><Button onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />{bn ? "নতুন ফোল্ডার" : "New folder"}</Button></div>
+    <div className="mb-3 flex flex-wrap gap-2"><button className={chip(!tab)} onClick={() => setTab("")}>{bn ? "সব" : "All"} ({folders.length})</button>{allGroups.map((g) => <button key={g.id} className={chip(tab === g.name)} onClick={() => setTab(g.name)}>{g.name} ({folders.filter((f) => f.groupLabel === g.name).length})</button>)}<button className={chip(tab === OTHERS)} onClick={() => setTab(OTHERS)}>{bn ? "অন্যান্য" : "Others"} ({folders.filter((f) => !f.groupLabel).length})</button><Button variant="outline" className="h-10 border-2 border-dashed border-primary" onClick={addGroup}><Plus className="mr-1 h-4 w-4" />{bn ? "নতুন ভাগ" : "New group"}</Button></div>
+    {groups.some((g) => g.name === tab) && <div className="mb-3 flex gap-2"><Button size="sm" variant="ghost" onClick={changeGroupName}><Pencil className="mr-1 h-4 w-4" />{bn ? "ভাগের নাম বদলান" : "Rename group"}</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={removeGroup}><Trash2 className="mr-1 h-4 w-4" />{bn ? "ভাগ মুছুন" : "Delete group"}</Button></div>}
+    <div className="relative mb-3"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "ফোল্ডার খুঁজুন..." : "Search folders..."} className="pl-9" /></div>
+    {adding && <div className="mb-4 flex gap-2 rounded-lg border-2 border-primary bg-card p-3"><Input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} placeholder={bn ? "ফোল্ডারের নাম" : "Folder name"} /><Button size="icon" onClick={() => void add()} aria-label="Save"><Check className="h-4 w-4" /></Button><Button size="icon" variant="outline" onClick={() => setAdding(false)} aria-label="Cancel"><X className="h-4 w-4" /></Button></div>}
+    {loading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : shown.length === 0 ? <p className="py-14 text-center text-sm text-muted-foreground">{bn ? "এই ভাগে কোনো ফোল্ডার নেই" : "No folders in this group"}</p> : <div className="space-y-2">{shown.map((f) => <div key={f.id} className="flex items-center gap-2 rounded-lg border-2 border-border bg-card p-3">{editId === f.id ? <><Input autoFocus value={editTitle} onChange={(e) => setEditTitle(e.target.value)} /><Button size="icon" onClick={async () => { await updateFolder(f.id, { title: editTitle.trim() }); setEditId(null); await refresh(); }}><Check className="h-4 w-4" /></Button></> : <><Link to={`/notes/${f.id}`} className="min-w-0 flex-1"><p className="truncate font-semibold">{f.title}</p><p className="truncate text-xs text-muted-foreground">{f.groupLabel || (bn ? "অন্যান্য" : "Others")}</p></Link><Button size="icon" variant="outline" onClick={() => { setEditId(f.id); setEditTitle(f.title); }} aria-label="Rename"><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="destructive" onClick={async () => { if (!confirm(bn ? `“${f.title}” মুছবেন?` : `Delete “${f.title}”?`)) return; await deleteFolder(f.id); await refresh(); }} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button><Button size="icon" variant="outline" asChild><Link to={`/notes/${f.id}`} aria-label="Open"><ChevronRight className="h-4 w-4" /></Link></Button></>}</div>)}</div>}
+  </div>;
 }
-
-/* ============================ folder detail ============================ */
 
 function FolderDetail({ bn, folderId }: { bn: boolean; folderId: string }) {
-  const [folder, setFolder] = useState<NoteFolder | null>(null);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [writing, setWriting] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editBody, setEditBody] = useState("");
-  const [lightbox, setLightbox] = useState<string | null>(null);
-
-  const refresh = useCallback(() => {
-    setLoading(true);
-    Promise.all([
-      import("@/lib/notes/store").then((m) => m.getFolder(folderId)),
-      listNotes(folderId),
-    ])
-      .then(([f, n]) => { setFolder(f); setNotes(n); })
-      .catch(() => toast.error(bn ? "নোট আনা গেল না" : "Could not load notes"))
-      .finally(() => setLoading(false));
-  }, [folderId, bn]);
-
-  useEffect(refresh, [refresh]);
-
-  const addFiles = useCallback(
-    async (files: File[]) => {
-      const images = files.filter((f) => f.type.startsWith("image/"));
-      if (!images.length) return;
-      setBusy(true);
-      try {
-        for (const file of images) {
-          const n = await uploadImage(folderId, file);
-          setNotes((old) => [n, ...old]);
-        }
-        toast.success(bn ? "ছবি যোগ হয়েছে" : "Image added");
-      } catch {
-        toast.error(bn ? "ছবি যোগ করা গেল না" : "Could not add image");
-      } finally {
-        setBusy(false);
-      }
-    },
-    [folderId, bn]
-  );
-
-  // Paste a screenshot straight into the folder.
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const files = Array.from(e.clipboardData?.files ?? []);
-      if (files.length) { e.preventDefault(); void addFiles(files); }
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, [addFiles]);
-
-  async function saveDraft() {
-    const b = draft.trim();
-    if (!b) return;
-    try {
-      const n = await createTextNote(folderId, b);
-      setNotes((old) => [n, ...old]);
-      setDraft("");
-      setWriting(false);
-    } catch {
-      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
-    }
-  }
-
-  async function saveEdit(id: string) {
-    try {
-      await updateNote(id, editBody);
-      setNotes((old) => old.map((n) => (n.id === id ? { ...n, body: editBody } : n)));
-      setEditId(null);
-    } catch {
-      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
-    }
-  }
-
-  async function remove(note: Note) {
-    if (!confirm(bn ? "মুছে ফেলবেন?" : "Delete this?")) return;
-    try {
-      await deleteNote(note);
-      setNotes((old) => old.filter((n) => n.id !== note.id));
-    } catch {
-      toast.error(bn ? "মোছা গেল না" : "Could not delete");
-    }
-  }
-
-  const images = notes.filter((n) => n.kind === "image");
-  const texts = notes.filter((n) => n.kind === "text");
-
-  return (
-    <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
-      <Link to="/notes" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-        <ArrowLeft className="h-4 w-4" />
-        {bn ? "ফিরে যান" : "Back"}
-      </Link>
-
-      <h1 className="mb-1 font-display text-lg font-bold leading-tight">
-        {folder?.title || (bn ? "নোট" : "Notes")}
-      </h1>
-      <p className="mb-5 text-xs text-muted-foreground">
-        {bn ? "শুধু আপনি দেখতে পাবেন" : "Private to your account"}
-      </p>
-
-      {/* photos */}
-      <section className="mb-6 rounded-2xl border border-border bg-card p-3">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h2 className="mr-auto text-sm font-bold">
-            {bn ? "ছবি" : "Photos"}{" "}
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{images.length}</span>
-          </h2>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary">
-            <Upload className="h-3.5 w-3.5" />
-            {bn ? "আপলোড" : "Upload"}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }}
-            />
-          </label>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
-            <ClipboardPaste className="h-3.5 w-3.5" />
-            {bn ? "স্ক্রিনশট পেস্ট করুন" : "Paste screenshot"}
-          </span>
-          {busy && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
-        </div>
-
-        {images.length === 0 ? (
-          <p className="py-6 text-center text-xs text-muted-foreground">
-            {bn ? "কোনো ছবি নেই" : "No photos yet"}
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {images.map((n) => (
-              <div key={n.id} className="overflow-hidden rounded-xl border border-border">
-                <NoteImage
-                  path={n.imagePath!}
-                  alt={n.body || "note image"}
-                  className="h-32 w-full cursor-zoom-in object-cover"
-                  onClick={(u) => setLightbox(u)}
-                />
-                <div className="flex items-center gap-1 p-1.5">
-                  <input
-                    defaultValue={n.body}
-                    placeholder={bn ? "ক্যাপশন" : "Caption"}
-                    onBlur={(e) => {
-                      if (e.target.value !== n.body) void updateNote(n.id, e.target.value);
-                    }}
-                    className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-xs outline-none focus:bg-muted"
-                  />
-                  <button onClick={() => remove(n)} className="p-1 text-destructive" aria-label="Delete photo">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* text notes */}
-      <section className="rounded-2xl border border-border bg-card p-3">
-        <div className="mb-3 flex items-center gap-2">
-          <h2 className="mr-auto text-sm font-bold">
-            {bn ? "নোট" : "Notes"}{" "}
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{texts.length}</span>
-          </h2>
-          {!writing && (
-            <button
-              onClick={() => setWriting(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {bn ? "নতুন নোট" : "New note"}
-            </button>
-          )}
-        </div>
-
-        {writing && (
-          <div className="mb-3">
-            <textarea
-              autoFocus
-              rows={6}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={bn ? "এখানে লিখুন..." : "Write here..."}
-              className="w-full rounded-xl border border-border bg-background p-3 text-sm outline-none focus:border-primary"
-            />
-            <div className="mt-2 flex gap-2">
-              <button onClick={saveDraft} className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
-                {bn ? "সেভ" : "Save"}
-              </button>
-              <button onClick={() => { setWriting(false); setDraft(""); }} className="rounded-lg border border-border px-4 py-2 text-xs font-semibold">
-                {bn ? "বাতিল" : "Cancel"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="grid place-items-center py-10 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-          </div>
-        ) : texts.length === 0 && !writing ? (
-          <p className="py-6 text-center text-xs text-muted-foreground">
-            {bn ? "কোনো নোট নেই" : "No notes yet"}
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {texts.map((n) => (
-              <div key={n.id} className="rounded-xl border border-border bg-background p-3">
-                {editId === n.id ? (
-                  <>
-                    <textarea
-                      autoFocus
-                      rows={6}
-                      value={editBody}
-                      onChange={(e) => setEditBody(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-background p-2.5 text-sm outline-none focus:border-primary"
-                    />
-                    <div className="mt-2 flex gap-2">
-                      <button onClick={() => saveEdit(n.id)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-                        {bn ? "সেভ" : "Save"}
-                      </button>
-                      <button onClick={() => setEditId(null)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">
-                        {bn ? "বাতিল" : "Cancel"}
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="whitespace-pre-line text-sm leading-relaxed">{n.body}</p>
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="mr-auto text-[11px] text-muted-foreground">
-                        {new Date(n.updatedAt).toLocaleString()}
-                      </span>
-                      <button
-                        onClick={() => { void navigator.clipboard.writeText(n.body); toast.success(bn ? "কপি হয়েছে" : "Copied"); }}
-                        className="p-1.5 text-muted-foreground hover:text-foreground"
-                        aria-label="Copy"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => { setEditId(n.id); setEditBody(n.body); }}
-                        className="p-1.5 text-primary"
-                        aria-label="Edit"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button onClick={() => remove(n)} className="p-1.5 text-destructive" aria-label="Delete">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-3"
-          onClick={() => setLightbox(null)}
-        >
-          <div className="flex justify-end">
-            <button className="rounded-lg bg-white/10 p-2 text-white" aria-label="Close">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-          <img src={lightbox} alt="note" className="mx-auto my-auto max-h-full max-w-full object-contain" />
-        </div>
-      )}
-    </div>
-  );
+  const [folder, setFolder] = useState<NoteFolder | null>(null); const [groups, setGroups] = useState<NoteGroup[]>([]); const [notes, setNotes] = useState<Note[]>([]); const [urls, setUrls] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [draft, setDraft] = useState(""); const [writing, setWriting] = useState(false); const [editId, setEditId] = useState<string | null>(null); const [editBody, setEditBody] = useState(""); const [lightbox, setLightbox] = useState<number | null>(null);
+  const refresh = useCallback(async () => { try { const [f, n, g] = await Promise.all([import("@/lib/notes/store").then((m) => m.getFolder(folderId)), listNotes(folderId), listGroups()]); setFolder(f); setNotes(n); setGroups(g); const imageNotes = n.filter((x) => x.kind === "image" && x.imagePath); const pairs = await Promise.all(imageNotes.map(async (x) => [x.id, await signedUrl(x.imagePath ?? "")] as const)); setUrls(Object.fromEntries(pairs.filter((x): x is readonly [string, string] => Boolean(x[1])))); } catch { toast.error(bn ? "নোট আনা গেল না" : "Could not load notes"); } finally { setLoading(false); } }, [folderId, bn]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  const addFiles = useCallback(async (files: File[]) => { const images = files.filter((f) => f.type.startsWith("image/")); if (!images.length) return; setBusy(true); try { for (const file of images) await uploadImage(folderId, file); await refresh(); toast.success(bn ? "ছবি যোগ হয়েছে" : "Image added"); } catch { toast.error(bn ? "ছবি যোগ করা গেল না" : "Could not add image"); } finally { setBusy(false); } }, [folderId, bn, refresh]);
+  useEffect(() => { const onPaste = (e: ClipboardEvent) => { const files = Array.from(e.clipboardData?.files ?? []); if (files.some((f) => f.type.startsWith("image/"))) { e.preventDefault(); void addFiles(files); } }; window.addEventListener("paste", onPaste); return () => window.removeEventListener("paste", onPaste); }, [addFiles]);
+  const images = notes.filter((n) => n.kind === "image"); const imageUrls = images.map((n) => urls[n.id]).filter(Boolean); const voices = notes.filter((n) => n.kind === "audio"); const texts = notes.filter((n) => n.kind === "text");
+  const remove = async (note: Note) => { if (!confirm(bn ? "মুছে ফেলবেন?" : "Delete this?")) return; await deleteNote(note); await refresh(); };
+  const move = async (note: Note, direction: 1 | -1) => { const index = texts.findIndex((x) => x.id === note.id); const other = texts[index + direction]; if (!other) return; const a = note.sortOrder || Date.now(), b = other.sortOrder || Date.now() - direction; await Promise.all([updateNote(note.id, note.body, b), updateNote(other.id, other.body, a)]); await refresh(); };
+  const shareText = async (text: string) => { if (navigator.share) { try { await navigator.share({ text }); return; } catch { return; } } await navigator.clipboard.writeText(text); toast.success(bn ? "কপি হয়েছে" : "Copied"); };
+  if (loading) return <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" />;
+  return <div className={`container max-w-5xl py-6 space-y-5 ${bn ? "font-bn" : ""}`}>
+    <div className="flex flex-wrap items-center gap-2"><Button variant="outline" asChild><Link to="/notes"><ArrowLeft className="mr-1 h-4 w-4" />{bn ? "ফিরে যান" : "Back"}</Link></Button><div className="min-w-0 flex-1"><h1 className="truncate font-display text-xl font-bold">{folder?.title || (bn ? "নোট" : "Notes")}</h1><p className="text-xs text-muted-foreground">{bn ? "শুধু আপনি দেখতে পাবেন" : "Private to your account"}</p></div><select className="h-10 rounded-md border-2 border-input bg-background px-3 text-sm" value={folder?.groupLabel ?? ""} onChange={async (e) => { if (!folder) return; await updateFolder(folder.id, { groupLabel: e.target.value }); setFolder({ ...folder, groupLabel: e.target.value }); }}><option value="">{bn ? "অন্যান্য" : "Others"}</option>{groups.map((g) => <option key={g.id} value={g.name}>{g.name}</option>)}</select></div>
+    <section className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3"><div className="mb-3 flex flex-wrap items-center gap-2"><h2 className="mr-auto flex items-center gap-2 text-sm font-bold"><ImageIcon className="h-4 w-4" />{bn ? "ছবি" : "Photos"} <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{images.length}</span></h2><Button size="sm" variant="outline" asChild><label className="cursor-pointer"><Upload className="mr-1 h-4 w-4" />{bn ? "আপলোড" : "Upload"}<input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} /></label></Button><span className="inline-flex h-9 items-center gap-1 rounded-md border-2 border-border px-3 text-xs text-muted-foreground"><ClipboardPaste className="h-4 w-4" />{bn ? "স্ক্রিনশট পেস্ট" : "Paste screenshot"}</span>{busy && <Loader2 className="h-4 w-4 animate-spin" />}</div>{images.length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{images.map((n, index) => <div key={n.id} className="overflow-hidden rounded-lg border-2 border-border bg-card"><button className="block w-full" onClick={() => setLightbox(index)}>{urls[n.id] ? <img src={urls[n.id]} alt={n.body || "note"} className="aspect-square w-full object-cover" /> : <div className="grid aspect-square place-items-center bg-muted"><Loader2 className="h-5 w-5 animate-spin" /></div>}</button><div className="flex items-center gap-1 p-2"><Input defaultValue={n.body} placeholder={bn ? "ক্যাপশন" : "Caption"} className="h-9 min-w-0 flex-1" onBlur={(e) => { if (e.target.value !== n.body) void updateNote(n.id, e.target.value); }} /><Button size="icon" variant="ghost" className="text-destructive" onClick={() => void remove(n)} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button></div></div>)}</div> : <p className="py-8 text-center text-sm text-muted-foreground">{bn ? "কোনো ছবি নেই" : "No photos"}</p>}</section>
+    <VoiceNotes folderId={folderId} notes={voices} bn={bn} onChange={() => void refresh()} />
+    <section className="rounded-lg border-2 border-accent/50 bg-accent/5 p-3"><div className="mb-3 flex items-center gap-2"><h2 className="mr-auto text-sm font-bold">{bn ? "লিখিত নোট" : "Written notes"} <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{texts.length}</span></h2>{!writing && <Button size="sm" onClick={() => setWriting(true)}><Plus className="mr-1 h-4 w-4" />{bn ? "নতুন নোট" : "New note"}</Button>}</div>{writing && <div className="mb-3 space-y-2"><Textarea autoFocus rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={bn ? "এখানে লিখুন..." : "Write here..."} /><div className="flex gap-2"><Button size="sm" onClick={async () => { if (!draft.trim()) return; await createTextNote(folderId, draft.trim()); setDraft(""); setWriting(false); await refresh(); }}>{bn ? "সেভ" : "Save"}</Button><Button size="sm" variant="outline" onClick={() => { setWriting(false); setDraft(""); }}>{bn ? "বাতিল" : "Cancel"}</Button></div></div>}{texts.length ? <div className="space-y-2">{texts.map((n) => <div key={n.id} className="rounded-lg border-2 border-border bg-card p-3">{editId === n.id ? <div className="space-y-2"><Textarea rows={7} value={editBody} onChange={(e) => setEditBody(e.target.value)} /><Button size="sm" onClick={async () => { await updateNote(n.id, editBody); setEditId(null); await refresh(); }}>{bn ? "সেভ" : "Save"}</Button></div> : <><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{n.body}</p><div className="mt-3 flex items-center justify-end gap-1 border-t border-border pt-2"><Button size="icon" variant="ghost" onClick={() => void shareText(n.body)} aria-label="Share"><Share2 className="h-4 w-4" /></Button><Button size="icon" variant="ghost" onClick={() => { void navigator.clipboard.writeText(n.body); toast.success(bn ? "কপি হয়েছে" : "Copied"); }} aria-label="Copy"><Copy className="h-4 w-4" /></Button><Button size="icon" variant="ghost" onClick={() => void move(n, -1)} aria-label="Up"><ArrowUp className="h-4 w-4" /></Button><Button size="icon" variant="ghost" onClick={() => void move(n, 1)} aria-label="Down"><ArrowDown className="h-4 w-4" /></Button><Button size="icon" variant="ghost" onClick={() => { setEditId(n.id); setEditBody(n.body); }} aria-label="Edit"><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="ghost" className="text-destructive" onClick={() => void remove(n)} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button></div></>}</div>)}</div> : <p className="py-8 text-center text-sm text-muted-foreground">{bn ? "কোনো লিখিত নোট নেই" : "No written notes"}</p>}</section>
+    <ImageLightbox images={imageUrls} currentIndex={lightbox ?? 0} isOpen={lightbox !== null} onClose={() => setLightbox(null)} onIndexChange={setLightbox} showFileActions />
+  </div>;
 }
 
-/* ============================ route entry ============================ */
-
-export default function Notes() {
-  const { lang } = useI18n();
-  const bn = lang !== "en";
-  const { folderId } = useParams();
-  return folderId ? <FolderDetail bn={bn} folderId={folderId} /> : <FolderList bn={bn} />;
-}
+export default function Notes() { const { lang } = useI18n(); const { folderId } = useParams(); const bn = lang !== "en"; return folderId ? <FolderDetail bn={bn} folderId={folderId} /> : <FolderList bn={bn} />; }

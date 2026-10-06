@@ -76,7 +76,7 @@ export default function VoiceNotes({ folderId, notes, bn, onChange }: { folderId
     } catch { toast.error(bn ? "মাইক্রোফোন অনুমতি পাওয়া যায়নি—আপলোড ব্যবহার করুন" : "Microphone permission denied—use upload"); }
   };
   const stop = () => { recorderRef.current?.stop(); setRecording(false); };
-  return <section className="rounded-lg border-2 border-info/50 bg-info/5 p-3 space-y-3">
+  return <section className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3 space-y-3">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="mr-auto flex items-center gap-2 text-sm font-bold"><Mic className="h-4 w-4" />{bn ? "ভয়েস নোট" : "Voice notes"} <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{notes.length}</span></h2>
       {!recording ? <Button type="button" size="sm" onClick={start}><Mic className="h-4 w-4 mr-1" />{bn ? "রেকর্ড" : "Record"}</Button> : <Button type="button" size="sm" variant="destructive" onClick={stop}><Square className="h-4 w-4 mr-1" />{bn ? `থামান ${fmt(elapsed)}` : `Stop ${fmt(elapsed)}`}</Button>}

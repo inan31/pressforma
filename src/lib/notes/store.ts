@@ -19,6 +19,7 @@ export type Note = {
   audioPath: string | null;
   mediaType: string;
   durationSeconds: number;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -55,6 +56,7 @@ const toNote = (r: NoteRow): Note => ({
   audioPath: r.audio_path,
   mediaType: r.media_type ?? "",
   durationSeconds: r.duration_seconds ?? 0,
+  sortOrder: r.sort_order ?? 0,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
