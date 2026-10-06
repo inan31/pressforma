@@ -117,7 +117,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               w={d.pageW} h={d.pageH} onPick={(o) => set({ pageW: String(o.w), pageH: String(o.h) })}
               onW={(v) => set({ pageW: clean(v) })} onH={(v) => set({ pageH: clean(v) })} />
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              <span>মোট{" "}
+              <span>{d.unit === "pages" && d.innerOnly !== false ? "ভেতরের" : "মোট"}{" "}
                 <span className="inline-flex overflow-hidden rounded border-2 border-border align-middle">
                   {(["pages", "leaves"] as const).map((u) => (
                     <button key={u} type="button" onClick={() => set({ unit: u })} className={`px-2 ${d.unit === u ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
@@ -174,7 +174,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             <p className="rounded-lg border-2 border-primary/30 bg-primary/5 px-3 py-2 text-sm">
               <b>{f.innerPages} পৃষ্ঠা একই ছাপা ({f.innerLeaves} পাতা)</b>
               {f.uniquePages > 0 && <> + <b>{f.uniquePages} পৃষ্ঠা আলাদা</b></>}
-              {d.binding === "forma" && <> · বইয়ে মোট {f.totalPages} পৃষ্ঠা</>}
+              {d.binding === "forma" ? <> · বইয়ে মোট {f.totalPages} পৃষ্ঠা</> : <> · মোট {f.innerPages + f.uniquePages} পৃষ্ঠা</>}
               {f.blankPages > 0 && <span className="text-destructive"> · {f.blankPages} পৃষ্ঠা খালি থাকবে</span>}
             </p>
           )}
