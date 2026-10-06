@@ -1,7 +1,7 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
@@ -17,19 +17,53 @@ import {
 const fmtDate = (d: string) => new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
+// User-made group tabs (kept so empty groups stay visible); people's group_label is the real link.
+const GKEY = "parties-groups-v1";
+const loadGroups = (): string[] => { try { const v = JSON.parse(localStorage.getItem(GKEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()) : []; } catch { return []; } };
+const saveGroups = (g: string[]) => localStorage.setItem(GKEY, JSON.stringify([...new Set(g.map((x) => x.trim()).filter(Boolean))]));
+
 function PeopleList({ bn }: { bn: boolean }) {
   const [list, setList] = useState<Party[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [saved, setSaved] = useState<string[]>(loadGroups);
+  const [sp, setSp] = useSearchParams();
+  const tab = sp.get("tab") || "";
+  const setTab = (t: string) => setSp(t ? { tab: t } : {}, { replace: true });
   const navigate = useNavigate();
   const reload = useCallback(() => listParties().then((p) => setList(p.filter((x) => x.kind !== "customer"))), []);
   useEffect(() => { reload().finally(() => setLoading(false)); }, [reload]);
+  const OTHERS = "__others";
+  const tabs = [...new Set([...saved, ...list.map((p) => (p.group_label || "").trim()).filter(Boolean)])];
+  const setSavedAll = (g: string[]) => { saveGroups(g); setSaved(loadGroups()); };
+  const addGroup = () => {
+    const name = (window.prompt(bn ? "নতুন ভাগের নাম (যেমন: কর্মচারী, ভেন্ডর)" : "New group name") || "").trim();
+    if (!name) return;
+    setSavedAll([...saved, name]); setTab(name);
+  };
+  const renameGroup = async (g: string) => {
+    const name = (window.prompt(bn ? "ভাগের নতুন নাম" : "New name", g) || "").trim();
+    if (!name || name === g) return;
+    await Promise.all(list.filter((p) => (p.group_label || "").trim() === g).map((p) => updateParty(p.id, { group_label: name })));
+    setSavedAll(saved.map((x) => (x === g ? name : x)).concat(saved.includes(g) ? [] : [name]));
+    setTab(name); reload();
+  };
+  const removeGroup = async (g: string) => {
+    if (!window.confirm(bn ? `"${g}" ভাগ মুছবেন? ভেতরের লোক মুছবে না, "অন্যান্য"-তে যাবে।` : `Delete group "${g}"? People move to Others.`)) return;
+    await Promise.all(list.filter((p) => (p.group_label || "").trim() === g).map((p) => updateParty(p.id, { group_label: "" })));
+    setSavedAll(saved.filter((x) => x !== g)); setTab(""); reload();
+  };
   const add = async () => {
-    try { const p = await createParty({ kind: "staff", name: "" }); navigate(`/parties/${p.id}`); }
+    try {
+      const p = await createParty({ kind: "staff", name: "" });
+      if (tab && tab !== OTHERS) await updateParty(p.id, { group_label: tab });
+      navigate(`/parties/${p.id}`);
+    }
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
   const s = q.trim().toLowerCase();
-  const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s));
+  const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s))
+    .filter((p) => { const g = (p.group_label || "").trim(); return !tab || (tab === OTHERS ? !g : g === tab); });
   // Group by group_label (favorites first inside each group, store already sorts).
   const groups: [string, Party[]][] = [];
   shown.forEach((p) => {
@@ -47,18 +81,33 @@ function PeopleList({ bn }: { bn: boolean }) {
     await updateParty(other.id, { sort_order: a });
     reload();
   };
+  const chip = (active: boolean) => `rounded-lg border-2 px-3 py-1.5 text-sm font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"}`;
   return (
     <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য" : "Staff & others"}</h1>
         <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
       </div>
+      <div className="flex flex-wrap gap-2">
+        <button className={chip(!tab)} onClick={() => setTab("")}>{bn ? "সব" : "All"} ({list.length})</button>
+        {tabs.map((g) => (
+          <button key={g} className={chip(tab === g)} onClick={() => setTab(g)}>{g} ({list.filter((p) => (p.group_label || "").trim() === g).length})</button>
+        ))}
+        {list.some((p) => !(p.group_label || "").trim()) && <button className={chip(tab === OTHERS)} onClick={() => setTab(OTHERS)}>{bn ? "অন্যান্য" : "Others"}</button>}
+        <button className="rounded-lg border-2 border-dashed border-primary px-3 py-1.5 text-sm font-semibold text-primary" onClick={addGroup}>+ {bn ? "নতুন ভাগ" : "New group"}</button>
+      </div>
+      {tab && tab !== OTHERS && (
+        <div className="flex gap-4 text-xs">
+          <button className="text-primary underline" onClick={() => renameGroup(tab)}>{bn ? "ভাগের নাম বদলান" : "Rename group"}</button>
+          <button className="text-destructive underline" onClick={() => removeGroup(tab)}>{bn ? "ভাগ মুছুন" : "Delete group"}</button>
+        </div>
+      )}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={bn ? "নাম বা ফোন দিয়ে খুঁজুন" : "Search name or phone"} />
       </div>
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
-        <p className="text-center text-muted-foreground py-10">{bn ? "কেউ নেই" : "No one yet"}</p>
+        <p className="text-center text-muted-foreground py-10">{bn ? "এই ভাগে কেউ নেই — উপরে \"নতুন লোক\" চাপুন" : "No one here yet"}</p>
       ) : (
         groups.map(([g, people]) => (
           <div key={g} className="space-y-2">
@@ -175,7 +224,17 @@ ${rows || "<p style='color:#888'>—</p>"}
           <Input className="text-lg font-bold" defaultValue={p.name} placeholder={bn ? "নাম" : "Name"} onBlur={(e) => patch({ name: e.target.value })} />
           <Input inputMode="tel" defaultValue={p.phone} placeholder={bn ? "ফোন নম্বর" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
         </div>
-        <Input defaultValue={p.group_label ?? ""} placeholder={bn ? "ভাগ (যেমন: কর্মচারী, ভেন্ডর, ডিজাইনার)" : "Group (e.g. Staff, Vendor, Designer)"} onBlur={(e) => patch({ group_label: e.target.value })} />
+        <label className="flex items-center gap-2 text-sm"><span className="shrink-0 font-semibold">{bn ? "ভাগ:" : "Group:"}</span>
+          <select className="h-10 flex-1 rounded-md border-2 border-input bg-background px-2" value={p.group_label ?? ""} onChange={(e) => {
+            let v = e.target.value;
+            if (v === "__new") { v = (window.prompt(bn ? "নতুন ভাগের নাম" : "New group name") || "").trim(); if (!v) return; saveGroups([...loadGroups(), v]); }
+            patch({ group_label: v });
+          }}>
+            <option value="">{bn ? "অন্যান্য" : "Others"}</option>
+            {[...new Set([...loadGroups(), ...(p.group_label ? [p.group_label] : [])])].map((g) => <option key={g} value={g}>{g}</option>)}
+            <option value="__new">{bn ? "+ নতুন ভাগ" : "+ New group"}</option>
+          </select>
+        </label>
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
       </div>
 
