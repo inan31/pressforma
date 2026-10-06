@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox } from "@/components/press/StepUI";
-import { usePresetLists, saveSizes, savePapers, savePlates, saveNotes, paperQty, paperSheetPrice, resetPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
+import { usePresetLists, saveSizes, savePapers, savePlates, saveNoteGroups, loadNoteGroups, type NoteGroup, paperQty, paperSheetPrice, resetPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { newId } from "@/lib/gang/compute";
 
@@ -11,7 +11,11 @@ const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? 
 
 export default function SettingsPage() {
   const { sizes, papers, plates, notes } = usePresetLists();
-  const upN = (id: string, p: Partial<NotePreset>) => saveNotes(notes.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  const [groups, setGroups] = useState<NoteGroup[]>(loadNoteGroups);
+  const upG = (l: NoteGroup[]) => { setGroups(l); saveNoteGroups(l); };
+  const patchG = (gid: string, p: Partial<NoteGroup>) => upG(groups.map((g) => (g.id === gid ? { ...g, ...p } : g)));
+  const upRow = (g: NoteGroup, rid: string, p: Partial<NotePreset>) => patchG(g.id, { rows: g.rows.map((r) => (r.id === rid ? { ...r, ...p } : r)) });
+  const moveG = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= groups.length) return; const l = [...groups]; [l[i], l[j]] = [l[j], l[i]]; upG(l); };
   const upPl = (id: string, p: Partial<PlatePreset>) => savePlates(plates.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const [ms, setMs] = useState<Machine[]>(loadMachines);
   const upMs = (l: Machine[]) => { setMs(l); saveMachines(l); };
@@ -102,19 +106,30 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <StepBox n={5} title="আমার নোট / নিজের হিসাব" hint="মনে রাখার জন্য যেকোনো রেট বা তথ্য — কোনো হিসাবে যায় না">
-        <div className="space-y-2">
-          {notes.map((x) => (
-            <div key={x.id} className="flex flex-wrap items-center gap-2">
-              <Input value={x.name} onChange={(e) => upN(x.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম (যেমন বাঁধাই)" />
-              <Input value={x.value} onChange={(e) => upN(x.id, { value: e.target.value })} className="h-10 w-28" placeholder="মান / দাম" />
-              <Input value={x.note} onChange={(e) => upN(x.id, { note: e.target.value })} className="h-10 min-w-0 flex-1" placeholder="নোট (যেমন প্রতি কপি)" />
-              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => saveNotes(notes.filter((y) => y.id !== x.id)))}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          ))}
-          <Button variant="outline" onClick={() => saveNotes([...notes, { id: newId(), name: "", value: "", note: "" }])}><Plus className="h-4 w-4" /> ঘর যোগ</Button>
-        </div>
-      </StepBox>
+      {groups.map((g, gi) => (
+        <StepBox key={g.id} n={5 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
+          right={<div className="flex gap-1">
+            <Button size="icon" variant="outline" disabled={gi === 0} onClick={() => moveG(gi, -1)} aria-label="উপরে"><ArrowUp className="h-4 w-4" /></Button>
+            <Button size="icon" variant="outline" disabled={gi === groups.length - 1} onClick={() => moveG(gi, 1)} aria-label="নিচে"><ArrowDown className="h-4 w-4" /></Button>
+            <Button size="icon" variant="outline" className="text-destructive" onClick={() => del(() => upG(groups.filter((x) => x.id !== g.id)))} aria-label="ভাগ মুছুন"><Trash2 className="h-4 w-4" /></Button>
+          </div>}>
+          <div className="space-y-2">
+            <Input value={g.title} onChange={(e) => patchG(g.id, { title: e.target.value })} className="h-11 text-base font-bold" placeholder="ভাগের নাম (যেমন লেমিনেশন)" />
+            {g.rows.map((x) => (
+              <div key={x.id} className="flex flex-wrap items-center gap-2">
+                <Input value={x.name} onChange={(e) => upRow(g, x.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম (যেমন ম্যাট)" />
+                <Input value={x.value} onChange={(e) => upRow(g, x.id, { value: e.target.value })} className="h-10 w-28" placeholder="মান / দাম" />
+                <Input value={x.note} onChange={(e) => upRow(g, x.id, { note: e.target.value })} className="h-10 min-w-0 flex-1" placeholder="নোট (যেমন প্রতি বর্গইঞ্চি)" />
+                <Button size="icon" variant="ghost" className="text-destructive" onClick={() => patchG(g.id, { rows: g.rows.filter((y) => y.id !== x.id) })}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            ))}
+            <Button variant="outline" onClick={() => patchG(g.id, { rows: [...g.rows, { id: newId(), name: "", value: "", note: "" }] })}><Plus className="h-4 w-4" /> লাইন যোগ</Button>
+          </div>
+        </StepBox>
+      ))}
+      <Button variant="outline" className="h-14 w-full border-2 border-dashed text-base font-bold" onClick={() => upG([...groups, { id: newId(), title: "", rows: [{ id: newId(), name: "", value: "", note: "" }] }])}>
+        <Plus className="h-5 w-5" /> নতুন ভাগ (যেমন লেমিনেশন, বাঁধাই)
+      </Button>
     </div>
   );
 }

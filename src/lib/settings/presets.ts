@@ -37,6 +37,17 @@ const emit = () => window.dispatchEvent(new CustomEvent(PRESETS_EVENT));
 export const loadSizes = () => read(SIZE_KEY, DEFAULT_SIZES);
 export const loadPapers = () => read(PAPER_KEY, DEFAULT_PAPERS);
 export const loadNotes = () => read<NotePreset>(NOTE_KEY, []);
+export type NoteGroup = { id: string; title: string; rows: NotePreset[] };
+const GROUP_KEY = "pf.presets.noteGroups.v1";
+export function loadNoteGroups(): NoteGroup[] {
+  try {
+    const raw = localStorage.getItem(GROUP_KEY);
+    if (raw) { const v = JSON.parse(raw); if (Array.isArray(v)) return v; }
+  } catch { /* ignore */ }
+  const old = loadNotes().filter((x) => x.name || x.value || x.note);
+  return old.length ? [{ id: "legacy-notes", title: "আমার নোট", rows: old }] : [];
+}
+export const saveNoteGroups = (l: NoteGroup[]) => { localStorage.setItem(GROUP_KEY, JSON.stringify(l)); emit(); };
 export const saveNotes = (l: NotePreset[]) => { localStorage.setItem(NOTE_KEY, JSON.stringify(l)); emit(); };
 export const loadPlates = () => read(PLATE_KEY, DEFAULT_PLATES);
 export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY, JSON.stringify(l)); emit(); };
