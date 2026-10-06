@@ -24,3 +24,4 @@
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
 - Group tabs: Parties uses localStorage + group_label; private Notes uses cloud note_groups + note_folders.group_label and private note-images/note-audio media.
 - Box mode (/job?mode=box): segment kind "box" holds layers that are ordinary print/material segments sharing qty/open size; src/lib/box/compute.ts sums computeSegment per layer + pasting (pieces × joints × rate) + making, so press engines stay untouched.
+- Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
