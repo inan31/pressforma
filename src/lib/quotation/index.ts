@@ -250,6 +250,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   if (q.client.name && q.client.company) billRows.push(["Name", q.client.name]);
   if (q.client.address) billRows.push(["Address", q.client.address]);
   if (q.client.phone) billRows.push(["Phone", q.client.phone]);
+  if (q.client.phone2) billRows.push(["Phone 2", q.client.phone2]);
   if (q.client.email) billRows.push(["Email", q.client.email]);
 
   const billWrapped = billRows.map(([k, v]) => ({
