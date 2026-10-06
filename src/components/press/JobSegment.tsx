@@ -1,5 +1,5 @@
-import { BackingBox } from "./LayersBox";
-import { backingRows } from "@/lib/press/pasting";
+import { PasteBox } from "./LayersBox";
+import { pasteFromBacking } from "@/lib/press/pasting";
 // One segment of a job (cover / inside pages / insert …).
 // Same calculator UI as before, now driven by props so several can live on one page.
 
@@ -285,8 +285,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <PriceRow plates label={bn ? "প্লেট" : "Plate"} unit={bn ? "প্রতি প্লেট" : "per plate"} value={s.plateRate} onChange={(v) => upd({ plateRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"}`} total={num(s.plateRate) * effPlateCount} />
               <PriceRow label={bn ? "ছাপা" : "Printing"} unit={bn ? "প্রতি রং, প্রতি 1000" : "per colour per 1000"} value={s.printRate} onChange={(v) => upd({ printRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"} × ${effBlocks} ${bn ? "হাজার" : "k"}`} total={num(s.printRate) * effImpressions} />
               <PriceRow label={bn ? "কাটিং" : "Cutting"} unit={bn ? "মোট টাকা" : "total"} value={s.cutting} onChange={(v) => upd({ cutting: v })} total={num(s.cutting)} />
-              <div className="py-2"><BackingBox b={s.backing} onChange={(backing) => upd({ backing })} />
-                {s.backing?.on && backingRows(s.backing, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
+              <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
+                {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
 
               <details className="py-2" open={s.charges.length > 0 || s.extras.length > 0}>
