@@ -617,4 +617,6 @@ export const TX: Record<string, string> = {
   "রাফ হিসাব": "Rough calculation",
   "শুধু রাফ হিসাব": "Rough calculation only",
   "লেটারহেড": "Letterhead",
+  "ভেতরের": "Inner",
+  "শুধু ভেতরের একই ছাপার পৃষ্ঠা লিখুন — শুরুর আলাদা পৃষ্ঠা নিচে আলাদা দিন। 1 পাতা = 2 পৃষ্ঠা।": "Enter inner same-print pages only — add the unique first pages below. 1 leaf = 2 pages.",
 };
