@@ -11,6 +11,8 @@ export type { QuotationTerm } from "./terms";
 export type QuotationLine = {
   id: string;
   description: string;
+  /** Optional free-text weight (e.g. 80gsm, 2 kg). */
+  weight?: string;
   qty: number;
   unitPrice: number; // Tk
   /** Typed line total; when set it wins over qty × rate (exact, no rounding drift). */
@@ -304,7 +306,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   drawTableHead();
 
   q.lines.forEach((line, idx) => {
-    const descLines = splitText(doc, line.description || "—", descW, { size: 9 });
+    const descLines = splitText(doc, (line.description || "—") + (line.weight?.trim() ? `\nWeight: ${line.weight.trim()}` : ""), descW, { size: 9 });
     const rowH = Math.max(26, descLines.length * 12 + 14);
     if (y + rowH > pageH - 150) {
       doc.addPage();

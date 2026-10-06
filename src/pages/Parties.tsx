@@ -101,6 +101,7 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
   const navigate = useNavigate();
+  const ptName = usePdfName(joinName(p?.name || "History", bn ? "খাতা" : "Khata", todayTag()), bn);
 
   const refresh = useCallback(() => {
     Promise.all([listParties(), listPartyNotes(id)])

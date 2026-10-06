@@ -248,7 +248,7 @@ function QuoteSummary({ qid, orderId, bn }: { qid: string; orderId: string; bn: 
           <tbody>
             {q.lines.map((l) => (
               <tr key={l.id} className="border-t">
-                <td className="p-2 whitespace-pre-line">{l.description}</td>
+                <td className="p-2 whitespace-pre-line">{l.description}{l.weight?.trim() ? <span className="block text-xs text-muted-foreground">ওজন: {l.weight}</span> : null}</td>
                 <td className="p-2 text-right">{Number(l.qty || 0).toLocaleString("en-US")}</td>
                 <td className="p-2 text-right">{tk(l.unitPrice || 0)}</td>
                 <td className="p-2 text-right font-semibold">{tk(lineAmount(l))}</td>

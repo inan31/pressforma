@@ -547,6 +547,12 @@ export default function Quotation() {
                       </span>
                       <div className="flex-1 min-w-0 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_80px_100px_110px]">
                         <input
+                          className={cn(inputCls, "col-span-3 sm:col-span-4")}
+                          placeholder={bn ? "ওজন (ঐচ্ছিক) — যেমন 80gsm, 2 kg" : "Weight (optional) — e.g. 80gsm, 2 kg"}
+                          value={line.weight ?? ""}
+                          onChange={(e) => updateLine(line.id, { weight: e.target.value })}
+                        />
+                        <input
                           className={cn(inputCls, "col-span-3 sm:col-span-1")}
                           placeholder={bn ? "বিবরণ" : "Description"}
                           value={line.description}
