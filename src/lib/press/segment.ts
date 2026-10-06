@@ -12,13 +12,14 @@ import { fitMaterial } from "./material";
 import { layersPerSheet, backingRows, round2, type Layer, type Backing } from "./pasting";
 import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/gang/compute";
 import { computeDiarySegment, emptyDiary, type DiaryState } from "@/lib/diary/compute";
+import { computeBox, emptyBox, type BoxState } from "@/lib/box/compute";
 import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 /** amount wins; when blank, qty × rate is used. */
 export type ExtraRow = { id: string; label: string; amount: string; qty?: string; rate?: string };
 
-export type SegmentKind = "print" | "material" | "cost" | "gang" | "diary";
+export type SegmentKind = "print" | "material" | "cost" | "gang" | "diary" | "box";
 export type FoldKind = "flat" | "bifold" | "trifold";
 export type TriFoldStyle = "roll" | "z";
 
@@ -67,6 +68,8 @@ export type SegmentState = {
   gang?: GangState;
   /** kind "diary": diary / notebook part, priced by src/lib/diary/compute.ts. */
   diary?: DiaryState;
+  /** kind "box": layered box / pasting, priced by src/lib/box/compute.ts. */
+  box?: BoxState;
   /** Material: layers pasted into one sheet (board ply / carton). */
   layers?: Layer[];
   pasteRate?: string;
@@ -115,6 +118,7 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     foldInset: base?.foldInset ?? "0.12",
     ...(kind === "gang" ? { gang: emptyGang() } : {}),
     ...(kind === "diary" ? { diary: emptyDiary() } : {}),
+    ...(kind === "box" ? { box: emptyBox() } : {}),
   };
 }
 
@@ -132,6 +136,7 @@ export function duplicateSegment(s: SegmentState, name: string): SegmentState {
     extras: s.extras.map((e) => ({ ...e, id: newId() })),
     ...(s.gang ? { gang: JSON.parse(JSON.stringify(s.gang)) as GangState } : {}),
     ...(s.diary ? { diary: { ...s.diary } } : {}),
+    ...(s.box ? { box: JSON.parse(JSON.stringify(s.box)) as BoxState } : {}),
   };
 }
 
@@ -202,6 +207,7 @@ export function computeSegment(s: SegmentState): SegmentResult {
   const kind = s.kind ?? "print";
   if (kind === "gang") return computeGangSegment(s);
   if (kind === "diary") return computeDiarySegment(s);
+  if (kind === "box") return computeBox({ ...emptyBox(), ...(s.box ?? {}) }, computeSegment).result;
   if (kind === "cost") return emptyResult(simpleCost(s, { totalSheets: 0, paper: 0, steps: [] }));
   if (kind === "material") {
     const fit = fitMaterial(num(s.sheetW), num(s.sheetH), num(s.prodW), num(s.prodH), num(s.gap));
@@ -433,6 +439,7 @@ export function computeGangSegment(s: SegmentState): SegmentResult {
 /** Fill missing gang fields on old/partial saves so a gang part always reopens intact. */
 export function normalizeSegment(s: SegmentState): SegmentState {
   if (s.kind === "diary") return { ...s, diary: { ...emptyDiary(), ...(s.diary ?? {}) } };
+  if (s.kind === "box") return { ...s, box: { ...emptyBox(), ...(s.box ?? {}) } };
   if (s.kind !== "gang") return s;
   return { ...s, gang: { ...emptyGang(), ...(s.gang ?? {}) } as GangState };
 }
