@@ -21,15 +21,33 @@ function PeopleList({ bn }: { bn: boolean }) {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const navigate = useNavigate();
-  useEffect(() => { listParties().then((p) => setList(p.filter((x) => x.kind !== "customer"))).finally(() => setLoading(false)); }, []);
+  const reload = useCallback(() => listParties().then((p) => setList(p.filter((x) => x.kind !== "customer"))), []);
+  useEffect(() => { reload().finally(() => setLoading(false)); }, [reload]);
   const add = async () => {
     try { const p = await createParty({ kind: "staff", name: "" }); navigate(`/parties/${p.id}`); }
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
   const s = q.trim().toLowerCase();
   const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s));
+  // Group by group_label (favorites first inside each group, store already sorts).
+  const groups: [string, Party[]][] = [];
+  shown.forEach((p) => {
+    const g = (p.group_label || "").trim() || (bn ? "অন্যান্য" : "Others");
+    const found = groups.find(([k]) => k === g);
+    if (found) found[1].push(p); else groups.push([g, [p]]);
+  });
+  const move = async (p: Party, dir: -1 | 1) => {
+    const same = list.filter((x) => (x.group_label || "") === (p.group_label || ""));
+    const i = same.findIndex((x) => x.id === p.id);
+    const other = same[i + dir];
+    if (!other) return;
+    const a = p.sort_order ?? i, b = other.sort_order ?? i + dir;
+    await updateParty(p.id, { sort_order: b });
+    await updateParty(other.id, { sort_order: a });
+    reload();
+  };
   return (
-    <div className="container max-w-3xl py-6 space-y-4">
+    <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য" : "Staff & others"}</h1>
         <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
@@ -41,20 +59,38 @@ function PeopleList({ bn }: { bn: boolean }) {
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
         <p className="text-center text-muted-foreground py-10">{bn ? "কেউ নেই" : "No one yet"}</p>
       ) : (
-        <div className="space-y-2">
-          {shown.map((p) => (
-            <Link key={p.id} to={`/parties/${p.id}`} className="block rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
-              <div className="font-semibold">{p.name || (bn ? "নাম নেই" : "No name")}</div>
-              <div className="text-sm text-muted-foreground truncate">{[p.phone, p.note].filter(Boolean).join(" · ")}</div>
-            </Link>
-          ))}
-        </div>
+        groups.map(([g, people]) => (
+          <div key={g} className="space-y-2">
+            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide pt-2">{g}</h2>
+            <div className="grid gap-2 lg:grid-cols-2">
+              {people.map((p) => (
+                <div key={p.id} className="rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
+                  <Link to={`/parties/${p.id}`} className="block">
+                    <div className="font-semibold">{p.favorite && <span className="text-amber-500 mr-1">★</span>}{p.name || (bn ? "নাম নেই" : "No name")}</div>
+                    <div className="text-sm text-muted-foreground truncate">{[p.phone, p.note].filter(Boolean).join(" · ")}</div>
+                  </Link>
+                  <div className="mt-2 flex gap-4 border-t border-border/60 pt-2 text-xs">
+                    <button className={p.favorite ? "text-amber-500 font-semibold" : "text-muted-foreground"} onClick={async () => { await updateParty(p.id, { favorite: !p.favorite }); reload(); }}>
+                      {p.favorite ? "★" : "☆"} {bn ? "ফেভারিট" : "Favorite"}
+                    </button>
+                    <button className="text-muted-foreground" onClick={() => move(p, -1)}>↑ {bn ? "উপরে" : "Up"}</button>
+                    <button className="text-muted-foreground" onClick={() => move(p, 1)}>↓ {bn ? "নিচে" : "Down"}</button>
+                    <button className="text-destructive" onClick={async () => {
+                      if (!window.confirm(bn ? "এই লোক মুছে যাবে। নিশ্চিত?" : "Delete this person?")) return;
+                      try { await deleteParty(p.id); reload(); } catch { toast.error(bn ? "মোছা গেল না" : "Could not delete"); }
+                    }}>✕ {bn ? "মুছুন" : "Delete"}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))
       )}
     </div>
   );
 }
 
-type Form = { id?: string; on_date: string; details: string; images: string[] };
+type Form = { id?: string; on_date: string; at_time: string; details: string; images: string[] };
 
 function Person({ id, bn }: { id: string; bn: boolean }) {
   const [p, setP] = useState<Party | null>(null);
@@ -82,7 +118,7 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
     if (!form.details.trim() && !form.images.length) { toast.error(bn ? "কিছু লিখুন বা ছবি দিন" : "Write something or add a photo"); return; }
     setBusy(true);
     try {
-      const row = { on_date: form.on_date, details: form.details, images: form.images };
+      const row = { on_date: form.on_date, at_time: form.at_time, details: form.details, images: form.images };
       if (form.id) await updatePartyNote(form.id, row); else await addPartyNote({ ...row, party_id: p.id });
       setForm(null); refresh();
     } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
@@ -95,19 +131,36 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
     w.document.write("<p style='font-family:sans-serif'>Loading…</p>");
     const urls: Record<string, string> = {};
     await Promise.all(notes.flatMap((n) => n.images).map(async (x) => { const u = await orderImageUrl(x); if (u) urls[x] = u; }));
-    const rows = notes.map((n) => `<div class="n"><div class="d">${fmtDate(n.on_date)}</div><div class="t">${esc(n.details)}</div>${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>`).join("");
+    const rows = notes.map((n, i) => `<div class="n"><div class="d"><span class="num">${i + 1}</span> ${fmtDate(n.on_date)}${n.at_time ? ` · ${esc(n.at_time)}` : ""}</div><div class="t">${esc(n.details)}</div>${n.images.length ? `<div class="imgs">${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>` : ""}</div>`).join("");
     w.document.open();
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.name || "History")}</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
-<style>body{font-family:'Hind Siliguri',sans-serif;padding:24px;color:#111}h1{margin:0}.m{color:#555;margin:4px 0 16px;white-space:pre-line}
-.n{border-top:1px solid #ccc;padding:10px 0;page-break-inside:avoid}.d{font-weight:600}.t{white-space:pre-line;margin:4px 0}img{max-width:45%;max-height:260px;margin:4px 6px 0 0;border:1px solid #ddd}</style></head>
-<body><h1>${esc(p.name || "—")}</h1><div class="m">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div>${rows || "<p>—</p>"}
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Hind Siliguri',sans-serif;margin:0;padding:0;color:#1a1a2e;background:#fff}
+.page{max-width:720px;margin:0 auto;padding:32px 28px}
+.head{border-bottom:3px solid #2b2d6e;padding-bottom:14px;margin-bottom:6px}
+h1{margin:0;font-size:26px;color:#2b2d6e}
+.sub{color:#555;margin:6px 0 0;white-space:pre-line;font-size:14px}
+.meta{font-size:12px;color:#888;margin-top:8px}
+.n{border:1.5px solid #d8d8e8;border-radius:10px;padding:12px 14px;margin-top:12px;page-break-inside:avoid}
+.d{font-weight:700;color:#2b2d6e;font-size:14px}
+.num{display:inline-block;background:#2b2d6e;color:#fff;border-radius:999px;min-width:20px;text-align:center;font-size:12px;padding:1px 6px;margin-right:4px}
+.t{white-space:pre-line;margin:8px 0 0;font-size:14px;line-height:1.7}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+img{max-width:46%;max-height:240px;border:1px solid #ddd;border-radius:6px}
+.foot{margin-top:24px;text-align:center;font-size:11px;color:#999;border-top:1px solid #e5e5ef;padding-top:10px}
+</style></head>
+<body><div class="page">
+<div class="head"><h1>${esc(p.name || "—")}</h1><div class="sub">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div><div class="meta">${bn ? "মোট লেখা" : "Total entries"}: ${notes.length} · ${bn ? "ছাপা" : "Printed"}: ${fmtDate(todayStr())}</div></div>
+${rows || "<p style='color:#888'>—</p>"}
+<div class="foot">Sun Printing &amp; Packaging</div>
+</div>
 <script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`);
     w.document.close();
   };
 
   return (
-    <div className="container max-w-3xl py-6 space-y-4">
+    <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
         <Button variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
@@ -119,15 +172,20 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
           <Input className="text-lg font-bold" defaultValue={p.name} placeholder={bn ? "নাম" : "Name"} onBlur={(e) => patch({ name: e.target.value })} />
           <Input inputMode="tel" defaultValue={p.phone} placeholder={bn ? "ফোন নম্বর" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
         </div>
+        <Input defaultValue={p.group_label ?? ""} placeholder={bn ? "ভাগ (যেমন: কর্মচারী, ভেন্ডর, ডিজাইনার)" : "Group (e.g. Staff, Vendor, Designer)"} onBlur={(e) => patch({ group_label: e.target.value })} />
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
       </div>
 
-      {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}
+      {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), at_time: "", details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}
 
       {form && (
         <div className="rounded-xl border-2 border-primary p-4 bg-card space-y-3">
-          <label className="flex items-center gap-2 text-sm"><span>{bn ? "তারিখ:" : "Date:"}</span>
-            <Input type="date" className="w-auto" value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value || todayStr() })} /></label>
+          <div className="flex items-center gap-4 flex-wrap text-sm">
+            <label className="flex items-center gap-2"><span>{bn ? "তারিখ:" : "Date:"}</span>
+              <Input type="date" className="w-auto" value={form.on_date} onChange={(e) => setForm({ ...form, on_date: e.target.value || todayStr() })} /></label>
+            <label className="flex items-center gap-2"><span>{bn ? "সময়:" : "Time:"}</span>
+              <Input type="time" className="w-auto" value={form.at_time} onChange={(e) => setForm({ ...form, at_time: e.target.value })} /></label>
+          </div>
           <Textarea autoFocus rows={6} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder={bn ? "বিস্তারিত — যা খুশি লিখুন" : "Details — write anything"} />
           <PhotoBox images={form.images} folder={`people/${p.id}`} bn={bn} pasteActive onChange={(images) => setForm({ ...form, images })} />
           <div className="flex gap-2">
@@ -137,14 +195,14 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
         </div>
       )}
 
-      <div className="space-y-2">
-        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
+      <div className="grid gap-2 lg:grid-cols-2">
+        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6 lg:col-span-2">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
         {notes.map((n) => (
           <div key={n.id} className="rounded-xl border-2 border-border bg-card p-3 space-y-2">
             <div className="flex justify-between gap-2">
-              <b>{fmtDate(n.on_date)}</b>
+              <b>{fmtDate(n.on_date)}{n.at_time ? <span className="font-normal text-muted-foreground"> · {n.at_time}</span> : null}</b>
               <span className="flex gap-3 text-xs">
-                <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>
+                <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, at_time: n.at_time ?? "", details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>
                 <button className="text-destructive underline" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { n.images.forEach(removeOrderImage); await deletePartyNote(n.id); refresh(); } }}>{bn ? "মুছুন" : "Delete"}</button>
               </span>
             </div>

@@ -322,34 +322,43 @@ export type Database = {
       parties: {
         Row: {
           created_at: string
+          favorite: boolean
+          group_label: string
           id: string
           kind: string
           name: string
           note: string
           phone: string
           role: string
+          sort_order: number
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
+          favorite?: boolean
+          group_label?: string
           id?: string
           kind?: string
           name?: string
           note?: string
           phone?: string
           role?: string
+          sort_order?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          favorite?: boolean
+          group_label?: string
           id?: string
           kind?: string
           name?: string
           note?: string
           phone?: string
           role?: string
+          sort_order?: number
           updated_at?: string
           user_id?: string
         }
@@ -408,6 +417,7 @@ export type Database = {
       }
       party_notes: {
         Row: {
+          at_time: string
           created_at: string
           details: string
           id: string
@@ -418,6 +428,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          at_time?: string
           created_at?: string
           details?: string
           id?: string
@@ -428,6 +439,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          at_time?: string
           created_at?: string
           details?: string
           id?: string
@@ -453,6 +465,7 @@ export type Database = {
           customer: string
           customer_id: string | null
           due_date: string | null
+          favorite: boolean
           id: string
           items: Json
           note: string
@@ -471,6 +484,7 @@ export type Database = {
           customer?: string
           customer_id?: string | null
           due_date?: string | null
+          favorite?: boolean
           id?: string
           items?: Json
           note?: string
@@ -489,6 +503,7 @@ export type Database = {
           customer?: string
           customer_id?: string | null
           due_date?: string | null
+          favorite?: boolean
           id?: string
           items?: Json
           note?: string
