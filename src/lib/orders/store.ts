@@ -190,6 +190,16 @@ export async function openOrderForQuotation(q: { id: string; customer: string; p
   return o.id;
 }
 
+/** After a quotation is re-saved, keep its order in step: name/phone/date/price, and add cards for new product lines (never removes cards). */
+export async function syncOrderFromQuotation(q: { id: string; customer: string; phone: string; title: string; price: number; products: string[]; due?: string | null }) {
+  const found = chk(await db.from("shop_orders").select("*").eq("quotation_id", q.id).maybeSingle());
+  if (!found) return;
+  const o = norm(found);
+  const have = new Set(o.items.map((i) => i.name.trim().toLowerCase()));
+  const extra = q.products.filter((n) => n.trim() && !have.has(n.trim().toLowerCase())).map((n) => newItem(n));
+  await updateOrder(o.id, { customer: q.customer, phone: q.phone, title: q.title, price: q.price, due_date: q.due || null, ...(extra.length ? { items: [...o.items, ...extra] } : {}) });
+}
+
 /* ---------- images ---------- */
 const FILES = "order-files";
 async function shrink(file: Blob): Promise<Blob> {
