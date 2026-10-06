@@ -131,13 +131,30 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
     w.document.write("<p style='font-family:sans-serif'>Loading…</p>");
     const urls: Record<string, string> = {};
     await Promise.all(notes.flatMap((n) => n.images).map(async (x) => { const u = await orderImageUrl(x); if (u) urls[x] = u; }));
-    const rows = notes.map((n) => `<div class="n"><div class="d">${fmtDate(n.on_date)}</div><div class="t">${esc(n.details)}</div>${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>`).join("");
+    const rows = notes.map((n, i) => `<div class="n"><div class="d"><span class="num">${i + 1}</span> ${fmtDate(n.on_date)}${n.at_time ? ` · ${esc(n.at_time)}` : ""}</div><div class="t">${esc(n.details)}</div>${n.images.length ? `<div class="imgs">${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>` : ""}</div>`).join("");
     w.document.open();
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.name || "History")}</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
-<style>body{font-family:'Hind Siliguri',sans-serif;padding:24px;color:#111}h1{margin:0}.m{color:#555;margin:4px 0 16px;white-space:pre-line}
-.n{border-top:1px solid #ccc;padding:10px 0;page-break-inside:avoid}.d{font-weight:600}.t{white-space:pre-line;margin:4px 0}img{max-width:45%;max-height:260px;margin:4px 6px 0 0;border:1px solid #ddd}</style></head>
-<body><h1>${esc(p.name || "—")}</h1><div class="m">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div>${rows || "<p>—</p>"}
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Hind Siliguri',sans-serif;margin:0;padding:0;color:#1a1a2e;background:#fff}
+.page{max-width:720px;margin:0 auto;padding:32px 28px}
+.head{border-bottom:3px solid #2b2d6e;padding-bottom:14px;margin-bottom:6px}
+h1{margin:0;font-size:26px;color:#2b2d6e}
+.sub{color:#555;margin:6px 0 0;white-space:pre-line;font-size:14px}
+.meta{font-size:12px;color:#888;margin-top:8px}
+.n{border:1.5px solid #d8d8e8;border-radius:10px;padding:12px 14px;margin-top:12px;page-break-inside:avoid}
+.d{font-weight:700;color:#2b2d6e;font-size:14px}
+.num{display:inline-block;background:#2b2d6e;color:#fff;border-radius:999px;min-width:20px;text-align:center;font-size:12px;padding:1px 6px;margin-right:4px}
+.t{white-space:pre-line;margin:8px 0 0;font-size:14px;line-height:1.7}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+img{max-width:46%;max-height:240px;border:1px solid #ddd;border-radius:6px}
+.foot{margin-top:24px;text-align:center;font-size:11px;color:#999;border-top:1px solid #e5e5ef;padding-top:10px}
+</style></head>
+<body><div class="page">
+<div class="head"><h1>${esc(p.name || "—")}</h1><div class="sub">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div><div class="meta">${bn ? "মোট লেখা" : "Total entries"}: ${notes.length} · ${bn ? "ছাপা" : "Printed"}: ${fmtDate(todayStr())}</div></div>
+${rows || "<p style='color:#888'>—</p>"}
+<div class="foot">Sun Printing &amp; Packaging</div>
+</div>
 <script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`);
     w.document.close();
   };
