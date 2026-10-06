@@ -349,9 +349,10 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const totX = pageW - margin - totW;
   const rows: [string, string][] = [["Subtotal", formatBDT(subtotal)]];
   if (q.vatPct > 0) rows.push([`VAT (${q.vatPct}%)`, formatBDT(vat)]);
-  const paid = q.paidEnabled ? Math.max(0, q.paidAmount || 0) : 0;
+  const paid = Math.max(0, q.paidAmount || 0);
   const due = Math.max(0, grand - paid);
-  const payRows = (q.paidEnabled ? 1 : 0) + (q.dueEnabled ? 1 : 0);
+  // Paid shows whenever an amount is typed; Due always shows.
+  const payRows = (paid > 0 ? 1 : 0) + 1;
   const PAD = 16;
   const ROW_H = 18;
   const GRAND_H = 36;
@@ -390,7 +391,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
 
   if (payRows) {
     ty += 8;
-    if (q.paidEnabled) {
+    if (paid > 0) {
       doc.setFillColor(232, 246, 237);
       doc.roundedRect(totX + 6, ty, totW - 12, PAY_H - 4, 5, 5, "F");
       T("Paid (Advance)", totX + PAD, ty + 12, {
