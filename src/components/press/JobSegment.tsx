@@ -19,6 +19,7 @@ import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
   num, newId,
   type SegmentState, type SegmentResult, type ChargeRow, type FoldKind, type TriFoldStyle,
+  pasteRows,
 } from "@/lib/press/segment";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {

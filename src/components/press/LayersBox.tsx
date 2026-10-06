@@ -1,6 +1,6 @@
 import { Plus, X } from "lucide-react";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { layerSheetPrice, layersPerSheet, layerCount, round2, type Layer, type Backing } from "@/lib/press/pasting";
+import { layerSheetPrice, layersPerSheet, layerCount, round2, type Layer, type Backing, newPasteLayer, pasteLayerPrice, type Paste, type PasteLayer } from "@/lib/press/pasting";
 import { taka } from "@/lib/press/engine";
 
 const inp = "w-full min-w-0 rounded-md border-2 border-border bg-background px-2 py-2 text-sm outline-none focus:border-primary";
@@ -78,6 +78,79 @@ export function BackingBox({ b, onChange }: { b: Backing | undefined; onChange: 
             <L t="প্রতি শিট ৳"><input className={inp} inputMode="decimal" value={v.sheetPrice} onChange={(e) => set({ sheetPrice: clean(e.target.value) })} /></L>
             <L t="কয়টা স্তর"><input className={inp} inputMode="decimal" value={v.count} onChange={(e) => set({ count: clean(e.target.value) })} /></L>
             <L t="পেস্টিং প্রতি শিট ৳"><input className={inp} inputMode="decimal" value={v.pasteRate} onChange={(e) => set({ pasteRate: clean(e.target.value) })} /></L>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Print part: "পেস্টিং আছে?" — simple shop questions, one layer at a time. */
+export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined; printedSheets: number; onChange: (p: Paste) => void }) {
+  const { papers } = usePresetLists();
+  const v: Paste = p ?? { on: false, layers: [], rate: "", extras: [] };
+  const set = (x: Partial<Paste>) => onChange({ ...v, ...x });
+  const up = (id: string, x: Partial<PasteLayer>) => set({ layers: v.layers.map((l) => (l.id === id ? { ...l, ...x } : l)) });
+  const btn = (on: boolean) => `rounded-md border-2 px-3 py-1.5 text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`;
+  return (
+    <section className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <b className="text-sm">পেস্টিং আছে?</b>
+        <button type="button" className={btn(!v.on)} onClick={() => set({ on: false })}>না</button>
+        <button type="button" className={btn(v.on)} onClick={() => set({ on: true, layers: v.layers.length ? v.layers : [newPasteLayer()] })}>হ্যাঁ</button>
+      </div>
+      {v.on && (
+        <>
+          <p className="text-xs text-muted-foreground">ছাপা শিট: {printedSheets} টা। প্রতিটা বাড়তি স্তর নিচে লিখুন — একই কাগজ হলে শিট ডাবল হবে।</p>
+          {v.layers.map((l, i) => (
+            <div key={l.id} className="rounded-lg border-2 border-border bg-background p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-sm">বাড়তি স্তর {i + 1}</b>
+                <button type="button" aria-label="মুছুন" className="rounded p-1 text-destructive" onClick={() => set({ layers: v.layers.filter((x) => x.id !== l.id) })}><X className="h-4 w-4" /></button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={btn(l.same)} onClick={() => up(l.id, { same: true })}>একই কাগজ</button>
+                <button type="button" className={btn(!l.same)} onClick={() => up(l.id, { same: false })}>অন্য কাগজ/বোর্ড</button>
+              </div>
+              {!l.same && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm">ছাপা আছে?</span>
+                    <button type="button" className={btn(!l.printed)} onClick={() => up(l.id, { printed: false })}>না</button>
+                    <button type="button" className={btn(l.printed)} onClick={() => up(l.id, { printed: true })}>হ্যাঁ</button>
+                  </div>
+                  {papers.length > 0 && (
+                    <select className={inp} value="" onChange={(e) => { const pp = papers.find((x) => x.id === e.target.value); if (pp) up(l.id, { name: pp.name, sheetW: String(pp.w ?? ""), sheetH: String(pp.h ?? ""), sheetPrice: String(round2(paperSheetPrice(pp))), packPrice: "", packQty: "" }); }}>
+                      <option value="">সেটিং থেকে কাগজ বাছুন…</option>
+                      {papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name}</option>)}
+                    </select>
+                  )}
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <L t="নাম"><input className={inp} value={l.name} onChange={(e) => up(l.id, { name: e.target.value })} placeholder="৮ আউন্স বোর্ড" /></L>
+                    <L t="ফুল শিট চওড়া (খালি = একই)"><input className={inp} inputMode="decimal" value={l.sheetW} onChange={(e) => up(l.id, { sheetW: clean(e.target.value) })} /></L>
+                    <L t="ফুল শিট লম্বা (খালি = একই)"><input className={inp} inputMode="decimal" value={l.sheetH} onChange={(e) => up(l.id, { sheetH: clean(e.target.value) })} /></L>
+                    <L t="প্রতি শিট ৳"><input className={inp} inputMode="decimal" value={l.sheetPrice} onChange={(e) => up(l.id, { sheetPrice: clean(e.target.value) })} /></L>
+                    <L t="বা গাট্টির দাম ৳"><input className={inp} inputMode="decimal" value={l.packPrice} onChange={(e) => up(l.id, { packPrice: clean(e.target.value), sheetPrice: "" })} placeholder="1250" /></L>
+                    <L t="গাট্টিতে কয়টা"><input className={inp} inputMode="decimal" value={l.packQty} onChange={(e) => up(l.id, { packQty: clean(e.target.value), sheetPrice: "" })} placeholder="45" /></L>
+                    {l.printed && <L t="ছাপার রং"><input className={inp} inputMode="decimal" value={l.colors} onChange={(e) => up(l.id, { colors: clean(e.target.value) })} placeholder="4" /></L>}
+                  </div>
+                  <p className="text-xs text-muted-foreground">প্রতি শিট: {taka(round2(pasteLayerPrice(l)))}{l.printed ? " — প্লেট ও ছাপার রেট উপরের ছাপার মতোই ধরা হবে" : ""}</p>
+                </>
+              )}
+            </div>
+          ))}
+          <button type="button" className="inline-flex items-center gap-1 rounded-md border-2 border-dashed border-primary px-3 py-1.5 text-sm font-semibold text-primary" onClick={() => set({ layers: [...v.layers, newPasteLayer()] })}><Plus className="h-4 w-4" /> আরেকটা স্তর</button>
+          <L t="পেস্টিং রেট — প্রতি জোড়া প্রতি শিট ৳"><input className={inp} inputMode="decimal" value={v.rate} onChange={(e) => set({ rate: clean(e.target.value) })} placeholder="6" /></L>
+          <div className="space-y-2">
+            <b className="text-sm">বাড়তি খরচ আছে?</b>
+            {v.extras.map((e) => (
+              <div key={e.id} className="flex gap-2">
+                <input className={inp} value={e.label} placeholder="নাম" onChange={(x) => set({ extras: v.extras.map((y) => (y.id === e.id ? { ...y, label: x.target.value } : y)) })} />
+                <input className={inp + " max-w-[110px]"} inputMode="decimal" value={e.amount} placeholder="৳" onChange={(x) => set({ extras: v.extras.map((y) => (y.id === e.id ? { ...y, amount: clean(x.target.value) } : y)) })} />
+                <button type="button" aria-label="মুছুন" className="text-destructive" onClick={() => set({ extras: v.extras.filter((y) => y.id !== e.id) })}><X className="h-4 w-4" /></button>
+              </div>
+            ))}
+            <button type="button" className="inline-flex items-center gap-1 rounded-md border-2 border-dashed border-border px-3 py-1.5 text-sm" onClick={() => set({ extras: [...v.extras, { id: Math.random().toString(36).slice(2, 9), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> বাড়তি খরচ</button>
           </div>
         </>
       )}
