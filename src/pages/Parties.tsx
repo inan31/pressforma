@@ -21,15 +21,33 @@ function PeopleList({ bn }: { bn: boolean }) {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const navigate = useNavigate();
-  useEffect(() => { listParties().then((p) => setList(p.filter((x) => x.kind !== "customer"))).finally(() => setLoading(false)); }, []);
+  const reload = useCallback(() => listParties().then((p) => setList(p.filter((x) => x.kind !== "customer"))), []);
+  useEffect(() => { reload().finally(() => setLoading(false)); }, [reload]);
   const add = async () => {
     try { const p = await createParty({ kind: "staff", name: "" }); navigate(`/parties/${p.id}`); }
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
   const s = q.trim().toLowerCase();
   const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s));
+  // Group by group_label (favorites first inside each group, store already sorts).
+  const groups: [string, Party[]][] = [];
+  shown.forEach((p) => {
+    const g = (p.group_label || "").trim() || (bn ? "অন্যান্য" : "Others");
+    const found = groups.find(([k]) => k === g);
+    if (found) found[1].push(p); else groups.push([g, [p]]);
+  });
+  const move = async (p: Party, dir: -1 | 1) => {
+    const same = list.filter((x) => (x.group_label || "") === (p.group_label || ""));
+    const i = same.findIndex((x) => x.id === p.id);
+    const other = same[i + dir];
+    if (!other) return;
+    const a = p.sort_order ?? i, b = other.sort_order ?? i + dir;
+    await updateParty(p.id, { sort_order: b });
+    await updateParty(other.id, { sort_order: a });
+    reload();
+  };
   return (
-    <div className="container max-w-3xl py-6 space-y-4">
+    <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য" : "Staff & others"}</h1>
         <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
@@ -41,14 +59,32 @@ function PeopleList({ bn }: { bn: boolean }) {
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
         <p className="text-center text-muted-foreground py-10">{bn ? "কেউ নেই" : "No one yet"}</p>
       ) : (
-        <div className="space-y-2">
-          {shown.map((p) => (
-            <Link key={p.id} to={`/parties/${p.id}`} className="block rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
-              <div className="font-semibold">{p.name || (bn ? "নাম নেই" : "No name")}</div>
-              <div className="text-sm text-muted-foreground truncate">{[p.phone, p.note].filter(Boolean).join(" · ")}</div>
-            </Link>
-          ))}
-        </div>
+        groups.map(([g, people]) => (
+          <div key={g} className="space-y-2">
+            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide pt-2">{g}</h2>
+            <div className="grid gap-2 lg:grid-cols-2">
+              {people.map((p) => (
+                <div key={p.id} className="rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
+                  <Link to={`/parties/${p.id}`} className="block">
+                    <div className="font-semibold">{p.favorite && <span className="text-amber-500 mr-1">★</span>}{p.name || (bn ? "নাম নেই" : "No name")}</div>
+                    <div className="text-sm text-muted-foreground truncate">{[p.phone, p.note].filter(Boolean).join(" · ")}</div>
+                  </Link>
+                  <div className="mt-2 flex gap-4 border-t border-border/60 pt-2 text-xs">
+                    <button className={p.favorite ? "text-amber-500 font-semibold" : "text-muted-foreground"} onClick={async () => { await updateParty(p.id, { favorite: !p.favorite }); reload(); }}>
+                      {p.favorite ? "★" : "☆"} {bn ? "ফেভারিট" : "Favorite"}
+                    </button>
+                    <button className="text-muted-foreground" onClick={() => move(p, -1)}>↑ {bn ? "উপরে" : "Up"}</button>
+                    <button className="text-muted-foreground" onClick={() => move(p, 1)}>↓ {bn ? "নিচে" : "Down"}</button>
+                    <button className="text-destructive" onClick={async () => {
+                      if (!window.confirm(bn ? "এই লোক মুছে যাবে। নিশ্চিত?" : "Delete this person?")) return;
+                      try { await deleteParty(p.id); reload(); } catch { toast.error(bn ? "মোছা গেল না" : "Could not delete"); }
+                    }}>✕ {bn ? "মুছুন" : "Delete"}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))
       )}
     </div>
   );
