@@ -90,7 +90,7 @@ function PeopleList({ bn }: { bn: boolean }) {
   );
 }
 
-type Form = { id?: string; on_date: string; details: string; images: string[] };
+type Form = { id?: string; on_date: string; at_time: string; details: string; images: string[] };
 
 function Person({ id, bn }: { id: string; bn: boolean }) {
   const [p, setP] = useState<Party | null>(null);
@@ -118,7 +118,7 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
     if (!form.details.trim() && !form.images.length) { toast.error(bn ? "কিছু লিখুন বা ছবি দিন" : "Write something or add a photo"); return; }
     setBusy(true);
     try {
-      const row = { on_date: form.on_date, details: form.details, images: form.images };
+      const row = { on_date: form.on_date, at_time: form.at_time, details: form.details, images: form.images };
       if (form.id) await updatePartyNote(form.id, row); else await addPartyNote({ ...row, party_id: p.id });
       setForm(null); refresh();
     } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
