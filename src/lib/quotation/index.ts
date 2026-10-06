@@ -407,7 +407,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
       });
       ty += PAY_H;
     }
-    if (q.dueEnabled) {
+    {
       doc.setFillColor(253, 236, 236);
       doc.roundedRect(totX + 6, ty, totW - 12, PAY_H - 4, 5, 5, "F");
       T("Due", totX + PAD, ty + 12, { size: 8.8, bold: true, color: [178, 38, 38] });
