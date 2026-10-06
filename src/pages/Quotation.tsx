@@ -16,7 +16,7 @@ import {
   type QuotationLine,
 } from "@/lib/quotation";
 import { buildWhatsAppShareUrl } from "@/lib/quotation/whatsapp";
-import { openOrderForQuotation } from "@/lib/orders/store";
+import { openOrderForQuotation, syncOrderFromQuotation } from "@/lib/orders/store";
 import { consumeJobBridge } from "@/lib/quotation/fromJob";
 import {
   saveQuotation,
@@ -216,6 +216,14 @@ export default function Quotation() {
       setSavedId(saved.id);
       savedRef = saved.id;
       setSavedStage(stage);
+      try {
+        const t = quotationTotals(q);
+        await syncOrderFromQuotation({
+          id: saved.id, customer: q.client.name || q.client.company || "", phone: q.client.phone || "",
+          title: q.lines[0]?.description || "", price: Math.round(t.grand),
+          products: q.lines.map((l) => l.description).filter(Boolean), due: q.deliveryDate || null,
+        });
+      } catch { /* order sync is best-effort */ }
       if (searchParams.get("id") !== saved.id) {
         searchParams.set("id", saved.id);
         setSearchParams(searchParams, { replace: true });
@@ -226,6 +234,8 @@ export default function Quotation() {
             ? bn ? "ফাইনাল কোটেশন সেভ হয়েছে" : "Final quotation saved"
             : bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved",
         );
+      const back = searchParams.get("back");
+      if (!silent && back && back.startsWith("/orders/")) goNav(back);
     } catch {
       toast.error(bn ? "সেভ করা গেল না" : "Could not save");
     }
