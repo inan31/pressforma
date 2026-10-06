@@ -18,6 +18,7 @@ import {
 } from "@/lib/orders/store";
 
 const fmtDate = (d?: string | null) => (d ? new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "");
+const todayStr = () => new Date().toISOString().slice(0, 10);
 
 /* ============================ list ============================ */
 
@@ -28,6 +29,7 @@ function OrderList({ bn }: { bn: boolean }) {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
 
+  const refresh = useCallback(() => listOrders().then(setOrders).catch(() => {}), []);
   useEffect(() => {
     listOrders().then(setOrders).catch(() => toast.error(bn ? "অর্ডার আনা গেল না" : "Could not load orders")).finally(() => setLoading(false));
   }, [bn]);
