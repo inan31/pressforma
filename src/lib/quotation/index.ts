@@ -33,6 +33,8 @@ export type QuotationData = {
     name: string;
     company: string;
     phone: string;
+    /** Extra phone numbers (optional). */
+    phone2?: string;
     email: string;
     address: string;
   };
@@ -218,14 +220,17 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     align: "right",
   });
   const issued = new Date(q.date);
-  const expiry = new Date(issued.getTime());
-  expiry.setDate(expiry.getDate() + Math.max(0, q.validityDays || 0));
   const fmt = (d: Date) =>
     isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-GB");
+  const delivery = q.deliveryDate
+    ? `${fmt(new Date(q.deliveryDate + "T00:00"))}${q.deliveryDays ? ` (${q.deliveryDays}d)` : ""}`
+    : q.deliveryDays
+      ? `${q.deliveryDays} days`
+      : "—";
   const metaRows: [string, string][] = [
     ["Quotation No", q.number],
     ["Date", fmt(issued)],
-    ["Valid Until", `${fmt(expiry)} (${q.validityDays}d)`],
+    ["Delivery", delivery],
   ];
   metaRows.forEach(([k, v], i) => {
     const yy = headTop + 32 + i * 12.5;
