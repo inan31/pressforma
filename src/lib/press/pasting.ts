@@ -23,3 +23,29 @@ export function backingRows(b: Backing | undefined, sheets: number) {
   if (paste > 0) rows.push({ id: "paste", label: `পেস্টিং — ${sheets} শিট × ৳${n(b.pasteRate)}`, amount: paste });
   return rows;
 }
+
+// ── Single-job "পেস্টিং আছে?" — extra layers pasted to the printed sheet ──
+export type PasteLayer = {
+  id: string; same: boolean; printed: boolean; name: string;
+  sheetW: string; sheetH: string; sheetPrice: string; packPrice: string; packQty: string; colors: string;
+};
+export type PasteExtra = { id: string; label: string; amount: string };
+export type Paste = { on: boolean; layers: PasteLayer[]; rate: string; extras: PasteExtra[] };
+
+export const newPasteLayer = (): PasteLayer => ({
+  id: Math.random().toString(36).slice(2, 9), same: true, printed: false, name: "",
+  sheetW: "", sheetH: "", sheetPrice: "", packPrice: "", packQty: "", colors: "",
+});
+/** Direct sheet price wins, else pack price ÷ pack qty. */
+export const pasteLayerPrice = (l: PasteLayer) =>
+  (l.sheetPrice ?? "").trim() !== "" ? n(l.sheetPrice) : n(l.packQty) > 0 ? n(l.packPrice) / n(l.packQty) : 0;
+
+/** Old "নিচে বোর্ড" tick → one different, unprinted layer (sheet count stays the printed one). */
+export function pasteFromBacking(b: Backing | undefined): Paste | undefined {
+  if (!b?.on) return undefined;
+  const cnt = (b.count ?? "").trim() === "" ? 1 : Math.max(1, Math.round(n(b.count)));
+  return {
+    on: true, rate: b.pasteRate ?? "", extras: [],
+    layers: Array.from({ length: cnt }, () => ({ ...newPasteLayer(), same: false, name: b.name, sheetPrice: b.sheetPrice })),
+  };
+}
