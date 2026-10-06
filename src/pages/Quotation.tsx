@@ -1,3 +1,4 @@
+import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Stage 5 — branded Quotation page with /job bridge + WhatsApp + save.
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -85,6 +86,7 @@ export default function Quotation() {
   const [aiLinesOpen, setAiLinesOpen] = useState(false);
 
   const [q, setQ] = useState<QuotationData>(() => loadDraft());
+  const qName = usePdfName(joinName("Quotation", q.number, q.client.company || q.client.name, todayTag()), bn);
 
   // ── Bridge from /job ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -269,7 +271,7 @@ export default function Quotation() {
   const handleDownload = async () => {
     try {
       const doc = await buildQuotationPDF(q);
-      doc.save(`quotation-${q.number}.pdf`);
+      doc.save(qName.fileName);
       // Downloading the PDF confirms the quotation → save it as Final.
       await handleSave("final", true);
       toast.success(
@@ -545,6 +547,12 @@ export default function Quotation() {
                       </span>
                       <div className="flex-1 min-w-0 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_80px_100px_110px]">
                         <input
+                          className={cn(inputCls, "col-span-3 sm:col-span-4")}
+                          placeholder={bn ? "ওজন (ঐচ্ছিক) — যেমন 80gsm, 2 kg" : "Weight (optional) — e.g. 80gsm, 2 kg"}
+                          value={line.weight ?? ""}
+                          onChange={(e) => updateLine(line.id, { weight: e.target.value })}
+                        />
+                        <input
                           className={cn(inputCls, "col-span-3 sm:col-span-1")}
                           placeholder={bn ? "বিবরণ" : "Description"}
                           value={line.description}
@@ -720,6 +728,7 @@ export default function Quotation() {
             <Upload className="h-3 w-3" />{" "}
             {bn ? "অটো-সেভড লোকালি" : "Auto-saved locally"}
           </p>
+          <div className="mb-2 flex">{qName.field}</div>
           <QuotationActions
             onSaveDraft={() => handleSave("draft")}
             onSaveFinal={() => handleSave("final")}

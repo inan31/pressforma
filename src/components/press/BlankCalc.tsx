@@ -1,3 +1,4 @@
+import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Blank cost pad — free-form lines (qty × rate), preset buttons, totals, PDF.
 
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +46,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
 
   const idx = Math.max(0, sheets.findIndex((s) => s.id === activeId));
   const sheet = sheets[idx];
+  const blankName = usePdfName(joinName("Hisab", sheets.length > 1 ? "" : sheet?.name, todayTag()), bn);
 
   const totals = useMemo(() => sheetTotals(sheet), [sheet]);
   const grand = useMemo(
@@ -96,7 +98,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
         title: sheets.length > 1 ? (bn ? "হিসাব" : "Cost pad") : (sheet.name || (bn ? "হিসাব" : "Cost pad")),
         sheets,
       });
-      doc.save("cost-pad.pdf");
+      doc.save(blankName.fileName);
       toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
     } catch {
       toast.error(bn ? "PDF তৈরি করা গেল না" : "Could not build the PDF");
@@ -268,8 +270,9 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
           </div>
         )}
 
-        {!rough && (
-          <button onClick={downloadPdf}
+        <div className="mt-2 flex">{blankName.field}</div>
+        {(
+          <button type="button" onClick={downloadPdf}
           className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
           <Download className="h-4 w-4" />
           {bn ? "PDF ডাউনলোড" : "Download PDF"}

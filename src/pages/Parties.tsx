@@ -1,3 +1,4 @@
+import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -100,6 +101,7 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
   const navigate = useNavigate();
+  const ptName = usePdfName(joinName(p?.name || "History", bn ? "খাতা" : "Khata", todayTag()), bn);
 
   const refresh = useCallback(() => {
     Promise.all([listParties(), listPartyNotes(id)])
@@ -133,7 +135,7 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
     await Promise.all(notes.flatMap((n) => n.images).map(async (x) => { const u = await orderImageUrl(x); if (u) urls[x] = u; }));
     const rows = notes.map((n, i) => `<div class="n"><div class="d"><span class="num">${i + 1}</span> ${fmtDate(n.on_date)}${n.at_time ? ` · ${esc(n.at_time)}` : ""}</div><div class="t">${esc(n.details)}</div>${n.images.length ? `<div class="imgs">${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>` : ""}</div>`).join("");
     w.document.open();
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.name || "History")}</title>
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(ptName.title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 body{font-family:'Hind Siliguri',sans-serif;margin:0;padding:0;color:#1a1a2e;background:#fff}
@@ -163,6 +165,7 @@ ${rows || "<p style='color:#888'>—</p>"}
     <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
+        {ptName.field}
         <Button variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
         {p.phone && <Button variant="outline" asChild><a href={`tel:${p.phone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "ফোন" : "Call"}</a></Button>}
       </div>

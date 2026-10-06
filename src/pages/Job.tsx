@@ -1,3 +1,4 @@
+import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import { compareDiary, diaryCutText, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
@@ -358,11 +359,8 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
-  const pdfFileName = () => {
-    const name = jobName.trim() || (bn ? "প্রিন্টিং জব" : "Printing job");
-    const safe = name.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 40) || "job";
-    return `${safe}-cost-sheet.pdf`;
-  };
+  const pdfName = usePdfName(joinName(mode === "diary" ? "Diary" : "Job", jobName, customer, todayTag()), bn);
+  const pdfFileName = () => pdfName.fileName;
 
   async function buildDoc() {
     const usable = segments
@@ -703,6 +701,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             <Save className="h-4 w-4" />
             {bn ? "সেভ কোটেশন (ফাইনাল)" : "Save Quotation (Final)"}
           </button>
+          <div className="sm:col-span-2 flex">{pdfName.field}</div>
           <button onClick={openPreview}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10">
             <Eye className="h-4 w-4" />
