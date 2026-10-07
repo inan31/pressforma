@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { compareDiary, diaryCutText, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { applyBook, bookOrderText, computeInserts, insertState, compareDiary, diaryCutText, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -426,6 +426,11 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
           const card = pickedCard(dd, compareDiary(dd, loadMachines()));
           const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${diaryCutText(dd, l, false)}`) : [];
+          const asc = (t: string, i: number) => (/^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
+          const ddA = { ...dd, inserts: (dd.inserts ?? []).map((x, i) => ({ ...x, name: asc(x.name, i) })) };
+          computeInserts(dd, loadMachines()).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
+          const order = bookOrderText(ddA, false);
+          if (order) texts.push(`Binding order: ${order}`);
           return [{
             kind: "diary" as const, name: s.name || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"),
             qty: num(s.qty), prodW: num(dd.pageW), prodH: num(dd.pageH), sheetW: num(dd.sheetW), sheetH: num(dd.sheetH), sheetPrice: num(dd.sheetPrice),
