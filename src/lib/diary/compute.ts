@@ -20,6 +20,8 @@ export type DiaryState = {
   uniMethod: "" | "forma" | "leaflet";
   /** true: in "pages" unit, `total` = inner pages only (unique pages are added). Old saves lack it. */
   innerOnly?: boolean;
+  /** other-paper leaves inside the book */
+  inserts?: DiaryInsert[];
 };
 
 export const emptyDiary = (): DiaryState => ({
@@ -243,7 +245,8 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
     effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
   if (!card) return empty;
-  const lines = [...(card.inner?.lines ?? []), ...(card.unique?.lines ?? [])];
+  const extra = computeInserts(d, machines);
+  const lines = [...(card.inner?.lines ?? []), ...(card.unique?.lines ?? []), ...extra.flatMap((e) => e.lines.map((l) => ({ ...l, label: `${e.ins.name} ${l.label}`, paperPrice: e.ins.sheetPrice })))];
   const sum = (g: (l: DLine) => number) => r2(lines.reduce((a, l) => a + g(l), 0));
   const paper = sum((l) => l.paper), plate = sum((l) => l.plateCost), printing = sum((l) => l.printCost);
   const copies = diaryFacts(d).copies;
@@ -253,7 +256,7 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
     return [
       { key: `p${i}`, labelBn: `${who}: প্লেট`, labelEn: `${whoEn}: plates`, formula: `${l.plates} × ${l.machine.plateRate || 0}`, value: r2(l.plateCost), isMoney: true },
       { key: `r${i}`, labelBn: `${who}: ছাপা`, labelEn: `${whoEn}: printing`, formula: `${l.plates} প্লেট`, value: r2(l.printCost), isMoney: true },
-      { key: `k${i}`, labelBn: `${who}: কাগজ ${l.fullSheets} শিট`, labelEn: `${whoEn}: paper ${l.fullSheets} sheets`, formula: `${l.fullSheets} × ${d.sheetPrice || 0}`, value: r2(l.paper), isMoney: true },
+      { key: `k${i}`, labelBn: `${who}: কাগজ ${l.fullSheets} শিট`, labelEn: `${whoEn}: paper ${l.fullSheets} sheets`, formula: `${l.fullSheets} × ${(l as DLine & { paperPrice?: string }).paperPrice ?? (d.sheetPrice || 0)}`, value: r2(l.paper), isMoney: true },
     ];
   }) as CostResult["steps"];
   const grand = r2(paper + plate + printing);
@@ -281,4 +284,30 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
   return bn
     ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${per} পাতা${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
     : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} leaves per sheet${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+}
+
+/** Extra paper inside the book (e.g. art paper leaves between offset pages). Priced on its own paper; main diary untouched. */
+export type DiaryInsert = {
+  name: string; pages: string; at: string; sheetW: string; sheetH: string; sheetPrice: string;
+  front: string; back: string; distinct: boolean;
+};
+export const emptyInsert = (d: DiaryState): DiaryInsert => ({ name: "আর্ট পেপার", pages: "4", at: "", sheetW: d.sheetW, sheetH: d.sheetH, sheetPrice: "", front: "4", back: "4", distinct: true });
+
+export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
+  const p = String(Math.max(0, Math.floor(n(ins.pages))));
+  return {
+    ...d, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
+    sheetW: ins.sheetW, sheetH: ins.sheetH, sheetPrice: ins.sheetPrice,
+    unique: ins.distinct ? p : "0", total: ins.distinct ? "0" : p,
+    uniFront: ins.front, uniBack: ins.back, innerFront: ins.front, innerBack: ins.back,
+  };
+}
+
+export type InsertResult = { ins: DiaryInsert; card?: Card; lines: DLine[]; total: number };
+export function computeInserts(d: DiaryState, machines: Machine[]): InsertResult[] {
+  return (d.inserts ?? []).map((ins) => {
+    const card = pickedCard(insertState(d, ins), compareDiary(insertState(d, ins), machines));
+    const lines = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])] : [];
+    return { ins, card, lines, total: card?.total ?? 0 };
+  });
 }
