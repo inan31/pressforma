@@ -22,6 +22,8 @@ export type DiaryState = {
   innerOnly?: boolean;
   /** other-paper leaves inside the book */
   inserts?: DiaryInsert[];
+  /** reading order of main + insert papers */
+  book?: BookPart[];
 };
 
 export const emptyDiary = (): DiaryState => ({
@@ -51,7 +53,8 @@ export type DiaryFacts = {
   innerPages: number; innerLeaves: number; blankPages: number; formaUniquePages: number;
 };
 
-export function diaryFacts(d: DiaryState): DiaryFacts {
+export function diaryFacts(d0: DiaryState): DiaryFacts {
+  const d = applyBook(d0);
   const copies = Math.floor(n(d.copies));
   const uniquePages = Math.max(0, Math.floor(n(d.unique)));
   const uniqueLeaves = Math.ceil(uniquePages / 2);
@@ -206,7 +209,8 @@ export function diaryReady(d: DiaryState) {
   return n(d.pageW) > 0 && n(d.pageH) > 0 && f.copies > 0 && (f.innerPages > 0 || f.uniquePages > 0) && n(d.sheetW) > 0 && n(d.sheetH) > 0;
 }
 
-export function compareDiary(d: DiaryState, machines: Machine[]): Card[] {
+export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
+  const d = applyBook(d0);
   if (!diaryReady(d)) return [];
   const f = diaryFacts(d);
   const needI = f.innerPages > 0, needU = f.uniquePages > 0;
@@ -296,7 +300,7 @@ export const emptyInsert = (d: DiaryState): DiaryInsert => ({ name: "আর্�
 export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
   const p = String(Math.max(0, Math.floor(n(ins.pages))));
   return {
-    ...d, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
+    ...d, book: undefined, inserts: undefined, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
     sheetW: ins.sheetW, sheetH: ins.sheetH, sheetPrice: ins.sheetPrice,
     unique: ins.distinct ? p : "0", total: ins.distinct ? "0" : p,
     uniFront: ins.front, uniBack: ins.back, innerFront: ins.front, innerBack: ins.back,
@@ -304,10 +308,48 @@ export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
 }
 
 export type InsertResult = { ins: DiaryInsert; card?: Card; lines: DLine[]; total: number };
-export function computeInserts(d: DiaryState, machines: Machine[]): InsertResult[] {
+export function computeInserts(d0: DiaryState, machines: Machine[]): InsertResult[] {
+  const d = applyBook(d0);
   return (d.inserts ?? []).map((ins) => {
     const card = pickedCard(insertState(d, ins), compareDiary(insertState(d, ins), machines));
     const lines = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])] : [];
     return { ins, card, lines, total: card?.total ?? 0 };
   });
+}
+
+/** Book order: main paper (paper = -1) and insert papers (paper = insert index), page counts in reading order. */
+export type BookPart = { pages: string; paper: number };
+
+/** When a book order exists, main inner pages and each insert's pages come from it (sum of its parts). */
+export function applyBook(d: DiaryState): DiaryState {
+  const b = d.book;
+  if (!b?.length) return d;
+  const sumOf = (p: number) => b.filter((x) => x.paper === p).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);
+  const ranges = bookRanges(d);
+  return {
+    ...d, unit: "pages", innerOnly: true, total: String(sumOf(-1)),
+    inserts: (d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i).map((r) => `${r.from}–${r.to}`).join(", ") })),
+  };
+}
+
+export type BookRange = { paper: number; name: string; from: number; to: number };
+export function bookRanges(d: DiaryState): BookRange[] {
+  const out: BookRange[] = [];
+  const u = Math.max(0, Math.floor(n(d.unique)));
+  let p = 1;
+  if (u > 0) { out.push({ paper: -2, name: "শুরুর আলাদা", from: 1, to: u }); p = u + 1; }
+  for (const x of d.book ?? []) {
+    const k = Math.max(0, Math.floor(n(x.pages)));
+    if (!k) continue;
+    out.push({ paper: x.paper, name: x.paper < 0 ? "মূল কাগজ" : d.inserts?.[x.paper]?.name || "অন্য কাগজ", from: p, to: p + k - 1 });
+    p += k;
+  }
+  return out;
+}
+
+/** Binder instruction (ascii-friendly English for PDF, Bangla for screen). */
+export function bookOrderText(d: DiaryState, bn: boolean): string {
+  const r = bookRanges(d);
+  if (!r.length) return "";
+  return r.map((x) => bn ? `${x.name} ${x.from}–${x.to}` : `${x.paper === -2 ? "Unique" : x.paper < 0 ? "Main paper" : (d.inserts?.[x.paper]?.name || "Other paper")} p.${x.from}-${x.to}`).join(bn ? " | " : " | ");
 }
