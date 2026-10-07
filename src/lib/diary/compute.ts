@@ -300,7 +300,7 @@ export const emptyInsert = (d: DiaryState): DiaryInsert => ({ name: "আর্�
 export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
   const p = String(Math.max(0, Math.floor(n(ins.pages))));
   return {
-    ...d, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
+    ...d, book: undefined, inserts: undefined, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
     sheetW: ins.sheetW, sheetH: ins.sheetH, sheetPrice: ins.sheetPrice,
     unique: ins.distinct ? p : "0", total: ins.distinct ? "0" : p,
     uniFront: ins.front, uniBack: ins.back, innerFront: ins.front, innerBack: ins.back,
