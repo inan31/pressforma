@@ -11,7 +11,7 @@ import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
-import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -35,6 +35,11 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const ready = diaryReady(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cards = useMemo(() => compareDiary(d, machines), [JSON.stringify(d), machines]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const extras = useMemo(() => computeInserts(d, machines), [JSON.stringify(d), machines]);
+  const extraTotal = extras.reduce((a, e) => a + e.total, 0);
+  const inserts = d.inserts ?? [];
+  const setIns = (i: number, p: Partial<DiaryInsert>) => set({ inserts: inserts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
   const chosen = pickedCard(d, cards);
@@ -258,7 +263,60 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               <span className="text-sm text-muted-foreground">প্রতি ডাইরি {money(chosen.total / Math.max(1, f.copies))}</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
             </div>
+            {extras.filter((e) => e.card).map((e, i) => (
+              <div key={i} className="flex justify-between text-sm"><span>+ {e.ins.name} ({e.ins.pages} পৃষ্ঠা, {e.card!.label})</span><b>{money(e.total)}</b></div>
+            ))}
+            {extraTotal > 0 && (
+              <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
+                <span className="text-sm font-semibold">অন্য কাগজ সহ পুরো ডাইরি · প্রতি ডাইরি {money((chosen.total + extraTotal) / Math.max(1, f.copies))}</span>
+                <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal)}</span>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ", স্পাইরাল/বাঁধাই লাগলে "বাড়তি খরচ" যোগ করুন — সব মোটে যোগ হবে।</p>
+          </div>
+        </StepBox>
+      )}
+      {ready && (
+        <StepBox n={6} title="বইয়ের মাঝে অন্য কাগজের পাতা" hint="যেমন অফসেটের মাঝে আর্ট পেপারের পাতা — প্রতিটা কাগজ আলাদা হিসাব, সস্তা মেশিনে">
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">উপরের "ভেতরের পৃষ্ঠা"-তে শুধু মূল কাগজের পৃষ্ঠা লিখুন (যেমন অফসেট 40 + 30 = 70)। একই অন্য কাগজ কয়েক জায়গায় থাকলে একটা লাইনেই মোট পৃষ্ঠা দিন (যেমন আর্ট 4 + 4 = 8), আর "কোথায় বসবে"-তে লিখুন "40, 74 পৃষ্ঠার পরে"।</p>
+            {inserts.map((ins, i) => {
+              const e = extras[i];
+              const sw = (k: keyof DiaryInsert, label: string, w = "w-20", mode: "decimal" | "text" = "decimal") => (
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
+                  <input className={`${inp} ${w} text-foreground`} inputMode={mode} value={ins[k] as string}
+                    onChange={(ev) => setIns(i, { [k]: mode === "text" ? ev.target.value : clean(ev.target.value) } as Partial<DiaryInsert>)} />
+                </label>
+              );
+              return (
+                <div key={i} className="space-y-2 rounded-xl border-2 border-accent/60 p-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    {sw("name", "কাগজের নাম", "w-36", "text")}
+                    {sw("pages", "মোট পৃষ্ঠা")}
+                    {sw("at", "কোথায় বসবে", "w-40", "text")}
+                    {sw("sheetW", "শিট চওড়া")}
+                    {sw("sheetH", "শিট লম্বা")}
+                    {sw("sheetPrice", "প্রতি শিট ৳")}
+                    {sw("front", "সামনে রং", "w-16")}
+                    {sw("back", "পিছনে রং", "w-16")}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <button type="button" className={chip(ins.distinct)} onClick={() => setIns(i, { distinct: true })}>প্রতিটা পাতা আলাদা ছবি</button>
+                    <button type="button" className={chip(!ins.distinct)} onClick={() => setIns(i, { distinct: false })}>সব পাতা একই ছাপা (এক প্লেট)</button>
+                    <button type="button" className="ml-auto rounded border-2 border-destructive/50 px-2 py-1 text-xs text-destructive" onClick={() => set({ inserts: inserts.filter((_, j) => j !== i) })}>মুছুন</button>
+                  </div>
+                  {e?.card ? (
+                    <div className="space-y-2">
+                      <p className="text-sm">সবচেয়ে সস্তা: <b>{e.card.label}</b> — {e.lines.map((l) => `${l.plates} প্লেট, ${int(l.fullSheets)} ফুল শিট`).join(" + ")} = <b>{money(e.total)}</b></p>
+                      {e.lines.map((l, k) => <p key={k} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold break-words">{diaryCutText(insertState(d, ins), l, true)}</p>)}
+                      {e.lines[0] && <div className="max-w-sm">{picture(e.lines[0], true)}</div>}
+                      {ins.at && <p className="text-xs text-muted-foreground">বাঁধাইয়ের সময়: {ins.name}-এর পাতা বসবে {ins.at}</p>}
+                    </div>
+                  ) : <p className="text-sm text-muted-foreground">পৃষ্ঠা, শিটের মাপ দিলে হিসাব আসবে।</p>}
+                </div>
+              );
+            })}
+            <button type="button" className="rounded-xl border-2 border-dashed border-primary px-4 py-2 text-sm font-semibold text-primary" onClick={() => set({ inserts: [...inserts, emptyInsert(d)] })}>+ অন্য কাগজের পাতা যোগ করুন</button>
           </div>
         </StepBox>
       )}
