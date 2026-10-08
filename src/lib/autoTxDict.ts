@@ -5,7 +5,8 @@
 export const TX: Record<string, string> = {
   "বক্সের ধরন বাছুন": "Pick box type",
   "মিষ্টির বক্স": "Sweet box",
-  "ছাপা বোর্ড + নিচে পেস্টিং বোর্ড": "Printed board + pasting board below",
+"ছাপা বোর্ড + নিচে পেস্টিং বোর্ড": "Printed board + pasting board below",
+  "তীর পৃষ্ঠার মাথার দিক": "arrows point to the page head",
   "5-প্লাই কার্টন": "5-ply carton",
   "7-প্লাই কার্টন": "7-ply carton",
   "কত পিস আর খোলা মাপ (সব স্তরে একই)": "Pieces and open size (same for all layers)",
