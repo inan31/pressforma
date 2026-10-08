@@ -112,7 +112,7 @@ export type GangResult = {
   rows: ItemRow[];
   runs: number;
   area: Rect;          // printable area on the sheet
-  press: { w: number; h: number; parts: number; cutsX: number; cutsY: number; cut: boolean; fits: boolean };
+  press: { w: number; h: number; parts: number; cutsX: number; cutsY: number; cut: boolean; fits: boolean; trimmed?: boolean; rawW?: number; rawH?: number };
   layouts: Layout[];
   labels: string[];      // name of each layout choice
   layout: Layout | null;
@@ -206,15 +206,23 @@ export function fitCount(r: { w: number; h: number }, w: number, h: number, gap 
 
 /** Piece of the full sheet that goes into the machine (equal division, fewest parts). */
 export function pressPiece(SW: number, SH: number, MW: number, MH: number) {
-  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: true };
+  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: true, trimmed: false, rawW: SW, rawH: SH };
   const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
   let best: { w: number; h: number; parts: number; cutsX: number; cutsY: number } | null = null;
   for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
     const w = SW / a, h = SH / b;
     if (ok(w, h) && (!best || a * b < best.parts)) best = { w, h, parts: a * b, cutsX: a, cutsY: b };
   }
-  if (!best) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: false };
-  return { ...best, cut: best.parts > 1, fits: true };
+  if (best) return { ...best, cut: best.parts > 1, fits: true, trimmed: false, rawW: best.w, rawH: best.h };
+  // No equal cut fits: trim the edge off (polar cutter) down to the machine, fewest parts first.
+  for (let n = 1; n <= 36; n++) for (let a = 1; a <= 6; a++) {
+    if (n % a || n / a > 6) continue;
+    const b = n / a, rw = SW / a, rh = SH / b;
+    const t = [[Math.min(rw, MW), Math.min(rh, MH)], [Math.min(rw, MH), Math.min(rh, MW)]].sort((x, y) => y[0] * y[1] - x[0] * x[1])[0];
+    // only a small edge trim (≤ 25%), otherwise the cut is pointless
+    if (t[0] * t[1] >= rw * rh * 0.75) return { w: t[0], h: t[1], parts: n, cutsX: a, cutsY: b, cut: n > 1, fits: true, trimmed: true, rawW: rw, rawH: rh };
+  }
+  return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: false, trimmed: false, rawW: SW, rawH: SH };
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────

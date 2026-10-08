@@ -11,3 +11,4 @@
 - Manual gang finds the fewest runs for all orders; optional surplus fills only truly packable cells at those runs, never changes ordered counts or old saves — empty space alone cannot reduce press sheets.
 - Job PDF draws gang parts with drawGangBody (src/lib/gang/pdf.ts), the same drawing the Gang PDF uses, and gang price rows come from computeGangSegment steps — one drawing, one price source.
 - Auto gang tries the gripper on both sheet sides (ctxFor turn flag) and keeps the cheaper plan, so it matches Job costing — a fixed long-side gripper wrongly lost a row on 23×36.
+- Trim-to-machine: Job splitOptions offers machine-size strips and its cut sentence notes polar edge waste; gang pressPiece trims only when no equal cut fits — existing exact layouts never change. Matrix test: src/lib/press/__tests__/trimmatrix.test.ts.
