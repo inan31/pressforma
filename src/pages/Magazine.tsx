@@ -199,6 +199,8 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
 }
 
 function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; onCopies: (v: string) => void; upd: (p: Partial<Inner>) => void }) {
+  const { lang } = useI18n();
+  const bn = lang !== "en";
   const ms = useMachines();
   const { sizes, papers } = usePresetLists();
   const setMs = (n: Machine[]) => saveMachines(n);
