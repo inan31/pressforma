@@ -1,8 +1,9 @@
+import { useI18n } from "@/lib/i18n";
 // Forma picture: real front/back page pairs shared with the PDF.
 import type { Block, Piece } from "@/lib/magazine/forma";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
-type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number };
+type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean };
 
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
@@ -51,16 +52,18 @@ function Side({ title, block, piece, small, pages, jury, lastPage }: { title: st
   );
 }
 
-export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage }: Props) {
+export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt }: Props) {
+  const { lang } = useI18n(); const bn = lang === "bn";
   const imposed = formaImposition(size, startPage, style);
   const endPage = startPage + size - 1;
   const jury = size === 16 && style === "jury-8-8";
   return (
     <div className={small ? "space-y-1" : "space-y-2"}>
       {!small && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{size === 16 ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
-      <div className={`flex gap-3 items-start ${small ? "" : "mx-auto max-w-2xl"}`}>
-        <Side title="সামনে" block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} />
-        <Side title="পিছনে" block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} />
+      {wt && !small && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
+      <div className={`flex items-start ${wt ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
+        <Side title={wt ? (bn ? "বাম অর্ধেক · সামনে" : "Left half · Front") : "সামনে"} block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} />
+        <Side title={wt ? (bn ? "ডান অর্ধেক · পিছনে" : "Right half · Back") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} />
       </div>
     </div>
   );

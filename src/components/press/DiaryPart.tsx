@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
 import { useMemo } from "react";
@@ -31,6 +32,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   };
   const machines = useMachines();
   const { sizes, papers } = usePresetLists();
+  const { lang } = useI18n();
   const f = diaryFacts(d);
   const ready = diaryReady(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,12 +92,12 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const picture = (l: DLine, small = false) => {
     if (l.forma) {
       const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
-      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} />;
+      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} wt={!!l.wtForma} />;
       if (!l.wtForma) return sheet;
       const wp = l.wtForma.piece;
       return (
         <div className="space-y-2">
-          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">কাগজ ঘুরিয়ে (এক প্লেট): মেশিনের টুকরা {wp.pieceW}×{wp.pieceH} — নিচের সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।</p>}
+          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{lang === "bn" ? `কাগজ ঘুরিয়ে (এক প্লেট): মেশিনের টুকরা ${wp.pieceW}×${wp.pieceH} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।` : `Work and turn (one plate): machine piece ${wp.pieceW}x${wp.pieceH} — front and back pages sit side by side on the same plate. Print, turn the paper, print again with the same plate, then cut down the middle and fold.`}</p>}
           {sheet}
         </div>
       );
@@ -117,11 +119,11 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
           {l.part === "unique" ? `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা` : `ভেতরের একই ছাপার পাতা`}
           {l.forma && <> — {l.forma.size} পৃষ্ঠার ফর্মা{l.forma.count > 1 ? <span className="text-primary"> × {l.forma.count} বার{l.part === "inner" ? ", একই প্লেট" : ""}</span> : ""}</>}
         </p>
-        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(d, l, true)}</p>
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(d, l, lang === "bn")}</p>
         <div className="max-w-3xl mx-auto overflow-hidden">{picture(l)}</div>
         <p className="text-xs text-muted-foreground">
           {l.forma
-            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। বাকি ফর্মাগুলো একই ছাপা, একই প্লেটে চলবে। ` : "") + "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"
+            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। বাকি ফর্মাগুলো একই ছাপা, একই প্লেটে চলবে। ` : "") + (l.wtForma ? "একই প্লেটে ছাপুন, কাগজ উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।" : "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।")
             : l.method === "leaflet"
               ? `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
               : `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
@@ -258,7 +260,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             )}
             <ProductionSummary
               title="পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"
-              instruction={allLines.map((l) => diaryCutText(d, l, true)).join(" · ")}
+              instruction={allLines.map((l) => diaryCutText(d, l, lang === "bn")).join(" · ")}
               stats={[
                 { label: "মেশিনে ছাপার শিট", value: int(sumL((l) => l.pressSheets)) },
                 { label: "মেশিনে মোট চলবে", value: int(sumL((l) => l.pressSheets * 2)), sub: "সামনে + পিছনে" },
@@ -334,7 +336,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                   {e?.card ? (
                     <div className="space-y-2">
                       <p className="text-sm">সবচেয়ে সস্তা: <b>{e.card.label}</b> — {e.lines.map((l) => `${l.plates} প্লেট, ${int(l.fullSheets)} ফুল শিট`).join(" + ")} = <b>{money(e.total)}</b></p>
-                      {e.lines.map((l, k) => <p key={k} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold break-words">{diaryCutText(insertState(applyBook(d), e.ins), l, true)}</p>)}
+                      {e.lines.map((l, k) => <p key={k} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold break-words">{diaryCutText(insertState(applyBook(d), e.ins), l, lang === "bn")}</p>)}
                       {e.lines[0] && <div className="max-w-sm">{picture(e.lines[0], true)}</div>}
                       {e.ins.at && <p className="text-xs text-muted-foreground">বাঁধাইয়ের সময়: {ins.name}-এর পাতা বসবে {e.ins.at}</p>}
                     </div>
