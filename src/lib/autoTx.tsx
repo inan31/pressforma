@@ -49,6 +49,9 @@ function currentLang(): string {
   try { return localStorage.getItem("pf.lang") || "en"; } catch { return "en"; }
 }
 
+/** True when the shop chose Bangla — for PDFs that build their own wording. */
+export function pdfBn(): boolean { return currentLang() === "bn"; }
+
 /** For PDF text: translate only when English is chosen. */
 export function txPdf(s: string): string {
   return currentLang() === "bn" ? s : txText(s);
