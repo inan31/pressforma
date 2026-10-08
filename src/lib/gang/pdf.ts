@@ -1,7 +1,8 @@
 // Gang layout → A4 PDF: sheet drawing, job list, cost, per-job share.
-import { txPdf } from "@/lib/autoTx";
+import { txPdf, pdfBn } from "@/lib/autoTx";
 import jsPDF from "jspdf";
 import { drawText, ensureBnFont } from "@/lib/quotation/pdfText";
+import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { num, fmt, type GangState, type GangResult } from "./compute";
 import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";

@@ -9,6 +9,8 @@ import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
 import { StepBox, StepGuide, PriceRow, PlatePick, ResetButton } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
+import { useI18n } from "@/lib/i18n";
+import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
@@ -32,6 +34,7 @@ type Props = { s: GangState; setS: React.Dispatch<React.SetStateAction<GangState
 
 /** Manual gang steps (machine → jobs → sheet → price). Shared by the Gang page and Job's "many jobs on one sheet" part. */
 export default function ManualGang({ s, setS }: Props) {
+  const bn = useI18n().lang === "bn";
    const r = useMemo(() => computeGang(s), [s]);
   const { sizes, papers } = usePresetLists();
   const machines = useMachines();

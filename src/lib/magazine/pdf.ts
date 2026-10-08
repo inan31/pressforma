@@ -1,8 +1,9 @@
 // Draws the magazine forma (front + back, pages joined) into a jsPDF page.
-import { txPdf } from "@/lib/autoTx";
+import { txPdf, pdfBn } from "@/lib/autoTx";
 import type jsPDF from "jspdf";
 import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
+import { trimOffText, trimPaperNote } from "./forma";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "./imposition";
 
 const INK: [number, number, number] = [24, 24, 34];
