@@ -12,6 +12,7 @@ import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
+import { trimPaperNote } from "@/lib/magazine/forma";
 import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
@@ -261,6 +262,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             <ProductionSummary
               title="পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"
               instruction={allLines.map((l) => diaryCutText(d, l, lang === "bn")).join(" · ")}
+              note={allLines.some((l) => (l.wtForma?.piece ?? l.forma?.piece)?.trimmed) ? trimPaperNote(lang === "bn") : undefined}
               stats={[
                 { label: "মেশিনে ছাপার শিট", value: int(sumL((l) => l.pressSheets)) },
                 { label: "মেশিনে মোট চলবে", value: int(sumL((l) => l.pressSheets * 2)), sub: "সামনে + পিছনে" },
