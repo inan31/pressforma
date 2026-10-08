@@ -1,5 +1,7 @@
-import { test, expect } from "bun:test";
+// Run with: bun run src/lib/diary/__tests__/wtlabel.test.ts
 import { compareDiary, emptyDiary, diaryCutText } from "../compute";
+const expect = (v: unknown) => ({ toBe: (w: unknown) => { if (v !== w) throw new Error(`expected ${w}, got ${v}`); } });
+const test = (_n: string, f: () => void) => { f(); console.log("pass"); };
 const ms = [
   { id: "gto", name: "GTO", w: 13, h: 19, plateRate: "120", printRate: "250", enabled: true },
   { id: "demai", name: "Demai", w: 18, h: 23, plateRate: "220", printRate: "300", enabled: true },
