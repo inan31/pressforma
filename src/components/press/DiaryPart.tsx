@@ -90,7 +90,15 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const picture = (l: DLine, small = false) => {
     if (l.forma) {
       const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
-      return <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} />;
+      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} />;
+      if (!l.wtForma) return sheet;
+      const wp = l.wtForma.piece;
+      return (
+        <div className="space-y-2">
+          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">কাগজ ঘুরিয়ে (এক প্লেট): মেশিনের টুকরা {wp.pieceW}×{wp.pieceH} — নিচের সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।</p>}
+          {sheet}
+        </div>
+      );
     }
     if (!l.seg || !l.pick) return null;
     const g = l.seg, p = l.pick;
