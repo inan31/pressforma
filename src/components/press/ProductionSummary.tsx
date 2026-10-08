@@ -10,13 +10,15 @@ export type ProductionStat = {
 type Props = {
   title?: string;
   instruction?: string;
+  /** Plain line shown under the instruction, e.g. the paper-cut waste note. */
+  note?: string;
   stats: ProductionStat[];
   summary?: string;
   className?: string;
 };
 
 /** Shared shop-floor summary used by Job, Magazine and Gang. */
-export default function ProductionSummary({ title, instruction, stats, summary, className }: Props) {
+export default function ProductionSummary({ title, instruction, note, stats, summary, className }: Props) {
   const bn = useI18n().lang === "bn";
   const hasBn = (t?: string) => !!t && /[\u0980-\u09FF]/.test(t);
   const shown = title && (bn || !hasBn(title)) ? title : bn ? "শিট, কাটিং ও ছাপার সারাংশ" : "Sheet, cutting & print summary";
@@ -25,6 +27,7 @@ export default function ProductionSummary({ title, instruction, stats, summary, 
       <div>
         <h3 className="text-sm font-bold">{shown}</h3>
         {instruction && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{instruction}</p>}
+        {note && <p className="mt-1 text-xs leading-relaxed font-medium text-muted-foreground">{note}</p>}
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map((stat) => (
