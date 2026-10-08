@@ -65,4 +65,5 @@
 - [x] Job page simplified layout: order tabs on top, step 1 job info (customer/name/copies in one box), step 2 work-type cards, step 3 calculate
 - [x] Job order tabs are per-mode: each work type (single/many/auto/magazine/blank) shows only its own orders; switching a type opens that type's last-used order via openMode — types never mix
 - [x] Job: optional lamination/foil/extra-cost boxes folded under "আরও অপশন" in the print part; "আগের সেভ খুলুন" opens a picker that loads the saved quote as a new order tab; verified in browser on desktop and mobile (no sideways scroll)
-- [ ] Trim-to-machine ("ছেঁটে নেওয়া") for Single Job, Many-on-one-sheet and Auto Gang (Magazine/Diary done)
+- [ ] Trim-to-machine ("ছেঁটে নেওয়া") for Auto Gang (Single Job, Many-on-one-sheet, Magazine, Diary done)
+- [x] Simpler trim wording: polar-cutter line plus a paper-cost note, on screen and in PDFs; verified in browser in Bangla and English
