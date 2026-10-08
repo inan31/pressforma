@@ -7,4 +7,8 @@ const dd = magazinePlans({ ...base, machineW: 23, machineH: 36, plateRate: 300, 
 console.log("MO", mo.label, mo.total, pieceCutText(mo.lines[0].piece), "| DD", dd.label, dd.total);
 if (mo.size !== 8 || mo.total !== 3080) throw new Error("MO should be 8-page forma at 3080");
 if (!(mo.total < dd.total) || dd.total !== 3800) throw new Error("DD should stay 3800 and MO cheaper");
+const txt = pieceCutText(mo.lines[0].piece), txtEn = pieceCutText(mo.lines[0].piece, false);
+console.log("bn", txt, "\nen", txtEn);
+if (!txt.includes('পোলারে 3" ও 2.5" কেটে')) throw new Error("bangla trim should name the cut amounts");
+if (!txtEn.includes('trim 3" and 2.5" off')) throw new Error("english trim should name the cut amounts");
 console.log("pass");
