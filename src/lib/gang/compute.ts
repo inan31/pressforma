@@ -112,7 +112,7 @@ export type GangResult = {
   rows: ItemRow[];
   runs: number;
   area: Rect;          // printable area on the sheet
-  press: { w: number; h: number; parts: number; cutsX: number; cutsY: number; cut: boolean; fits: boolean };
+  press: { w: number; h: number; parts: number; cutsX: number; cutsY: number; cut: boolean; fits: boolean; trimmed?: boolean; rawW?: number; rawH?: number };
   layouts: Layout[];
   labels: string[];      // name of each layout choice
   layout: Layout | null;
