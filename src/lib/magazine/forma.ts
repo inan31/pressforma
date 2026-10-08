@@ -239,9 +239,11 @@ export function pieceCutText(p: Piece, bn = true): string {
   const x = bn ? "×" : " x ";
   const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.rawW ?? p.pieceW}${x}${p.rawH ?? p.pieceH})` : `${p.parts} parts (${p.rawW ?? p.pieceW}${x}${p.rawH ?? p.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
   if (!p.trimmed) return p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : cut;
+  const whole = bn ? "পুরো শিট" : "whole sheet";
+  const cutT = p.parts > 1 ? cut : whole;
   const dw = r2((p.rawW ?? 0) - p.pieceW), dh = r2((p.rawH ?? 0) - p.pieceH);
   const off = [dw > 0 ? `${dw}"` : "", dh > 0 ? `${dh}"` : ""].filter(Boolean).join(bn ? " + " : " + ");
   return bn
-    ? `${cut} → পোলারে ছেঁটে ${p.pieceW}${x}${p.pieceH} (কিনারা ${off} বাদ)`
-    : `${cut} -> trim to ${p.pieceW}${x}${p.pieceH} (${off} edge waste)`;
+    ? `${cutT} → পোলারে ছেঁটে ${p.pieceW}${x}${p.pieceH} (কিনারা ${off} বাদ)`
+    : `${cutT} -> trim to ${p.pieceW}${x}${p.pieceH} (${off} edge waste)`;
 }

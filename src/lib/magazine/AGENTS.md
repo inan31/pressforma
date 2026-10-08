@@ -1,3 +1,4 @@
 - Magazine forma (src/lib/magazine/forma.ts): fixed 4=2×1, 8=2×2, 16=4×2 per-side grids; 32 pages split into 16×2; screen/PDF share the page-pair map; Job engine not reused.
 - Magazine machines live in src/lib/magazine/machines.ts (localStorage, 3 built-ins never deleted); empty machine box = auto-compare all enabled machines. mixedPlans in forma.ts gives each forma part its cheapest machine, shown only when cheaper than best single machine.
 - Magazine's step-5 plate/printing rows group the final per-forma colour rows by selected machine, using the same machine rates as step 2; this keeps mixed-machine totals and edits aligned with the forma plan.
+- Magazine pieces(): a cut piece bigger than the machine gets a trimmed variant (polar-cut edges, Piece.trimmed/rawW/rawH); exact pieces win ties so old fits never change. Cut wording comes from pieceCutText for Magazine and Diary.
