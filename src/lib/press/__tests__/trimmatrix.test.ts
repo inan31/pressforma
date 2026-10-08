@@ -36,4 +36,4 @@ if (mo.trimmed || mo.parts !== 2) fail(`MO gang ${JSON.stringify(mo)}`);
 const jo = splitOptions({ sheetW: 22, sheetH: 28, machineW: 19, machineH: 25.5, prodW: 9, prodH: 12, gripper: 0.4, margin: 0.1, gap: 0 });
 if (!jo.some((x) => x.parts === 1 && x.pieceW === 19 && x.pieceH === 25.5)) fail("job MO press-size piece missing");
 console.log(bad ? `${bad} failures` : "pass");
-if (bad) process.exit(1);
+if (bad) throw new Error("trim matrix failed");

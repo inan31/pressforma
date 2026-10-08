@@ -206,7 +206,7 @@ export function fitCount(r: { w: number; h: number }, w: number, h: number, gap 
 
 /** Piece of the full sheet that goes into the machine (equal division, fewest parts). */
 export function pressPiece(SW: number, SH: number, MW: number, MH: number) {
-  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: true };
+  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: true, trimmed: false, rawW: SW, rawH: SH };
   const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
   let best: { w: number; h: number; parts: number; cutsX: number; cutsY: number } | null = null;
   for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
