@@ -1,4 +1,5 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
+import { useI18n } from "@/lib/i18n";
 import { useRoughParts } from "@/components/press/RoughParts";
 import { ResetButton } from "@/components/press/StepUI";
 // Magazine / book — segment based like Job.
