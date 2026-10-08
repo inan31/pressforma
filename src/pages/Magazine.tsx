@@ -451,7 +451,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             </div>
             <ProductionSummary
               title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
-              instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${pieceCutText(l.piece)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
+              instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${pieceCutText(l.piece, bn)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
               stats={[
                 { label: "মোট ফর্মা", value: int(plan.formas) },
                 { label: "মেশিনে ছাপার শিট", value: int(plan.pressSheets) },
