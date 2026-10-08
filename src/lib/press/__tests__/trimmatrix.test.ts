@@ -32,8 +32,8 @@ for (const M of machines) for (const S of sheets) {
 // Real case: 22×28 on MO 19×25.5 — gang used to cut 2 parts (22×14); still exact, not trimmed
 const mo = pressPiece(22, 28, 19, 25.5);
 if (mo.trimmed || mo.parts !== 2) fail(`MO gang ${JSON.stringify(mo)}`);
-// 25×38 on Double Demai 23×36: no equal cut fits → trim 1 part to 23×36
-const dd = pressPiece(25, 38, 23, 36);
-if (!dd.trimmed || dd.parts !== 1 || dd.w * dd.h !== 23 * 36) fail(`DD gang trim ${JSON.stringify(dd)}`);
+// Job: 22×28 on MO offers the full 19×25.5 press-size piece with a trim note
+const jo = splitOptions({ sheetW: 22, sheetH: 28, machineW: 19, machineH: 25.5, prodW: 9, prodH: 12, gripper: 0.4, margin: 0.1, gap: 0 });
+if (!jo.some((x) => x.parts === 1 && x.pieceW === 19 && x.pieceH === 25.5)) fail("job MO press-size piece missing");
 console.log(bad ? `${bad} failures` : "pass");
 if (bad) process.exit(1);
