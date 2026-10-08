@@ -17,7 +17,7 @@ import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { pieceCutText, magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { pieceCutText, trimPaperNote, magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import PresetSelect from "@/components/press/PresetSelect";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
@@ -452,6 +452,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             <ProductionSummary
               title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
               instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${pieceCutText(l.piece, bn)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
+              note={plan.lines.some((l) => l.piece.trimmed) ? trimPaperNote(bn) : undefined}
               stats={[
                 { label: "মোট ফর্মা", value: int(plan.formas) },
                 { label: "মেশিনে ছাপার শিট", value: int(plan.pressSheets) },

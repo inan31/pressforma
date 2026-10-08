@@ -9,6 +9,8 @@ import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
 import { StepBox, StepGuide, PriceRow, PlatePick, ResetButton } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
+import { useI18n } from "@/lib/i18n";
+import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
@@ -32,6 +34,7 @@ type Props = { s: GangState; setS: React.Dispatch<React.SetStateAction<GangState
 
 /** Manual gang steps (machine → jobs → sheet → price). Shared by the Gang page and Job's "many jobs on one sheet" part. */
 export default function ManualGang({ s, setS }: Props) {
+  const bn = useI18n().lang === "bn";
    const r = useMemo(() => computeGang(s), [s]);
   const { sizes, papers } = usePresetLists();
   const machines = useMachines();
@@ -307,7 +310,8 @@ export default function ManualGang({ s, setS }: Props) {
       {!blocked && r.runs > 0 && (
       <StepBox n={4} tone="price" title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম">
         <ProductionSummary
-          instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` (${fmt(r.press.rawW ?? 0)}×${fmt(r.press.rawH ?? 0)}" → পোলারে ছেঁটে)` : ""} → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
+          instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn)}` : ""} → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
+          note={r.press.trimmed ? trimPaperNote(bn) : undefined}
           stats={[
             { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${r.press.parts} টুকরা` },
             { label: "মেশিনে ছাপার শিট", value: r.runs.toLocaleString("en-US") },

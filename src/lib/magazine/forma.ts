@@ -234,6 +234,19 @@ export function mixedPlans(i: MagInput, ms: MachineIn[]): MagPlan[] {
   return [...out.values()].sort((a, b) => a.total - b.total).slice(0, 12);
 }
 
+/** Plain "how much to cut off" wording: `3" ও 1" কেটে` / `trim 3" and 1" off`. */
+export function trimOffText(rawW: number, rawH: number, w: number, h: number, bn = true): string {
+  const dw = r2(rawW - w), dh = r2(rawH - h);
+  const off = [dw > 0.05 ? `${dw}"` : "", dh > 0.05 ? `${dh}"` : ""].filter(Boolean);
+  if (!off.length) return "";
+  return bn ? `${off.join(" ও ")} কেটে` : `trim ${off.join(" and ")} off`;
+}
+
+/** One plain line: the cut-off strip is already paid for in the paper cost. */
+export const trimPaperNote = (bn = true): string => bn
+  ? "যা কেটে ফেলা হবে, ওই কাগজের দামও কাগজের হিসাবের ধরা আছে।"
+  : "the trimmed-off strip is already paid for in the paper cost";
+
 /** Shop wording for how the full sheet becomes the machine piece (screen bn, PDF ascii). */
 export function pieceCutText(p: Piece, bn = true): string {
   const x = bn ? "×" : " x ";
@@ -241,9 +254,8 @@ export function pieceCutText(p: Piece, bn = true): string {
   if (!p.trimmed) return p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : cut;
   const whole = bn ? "পুরো শিট" : "whole sheet";
   const cutT = p.parts > 1 ? cut : whole;
-  const dw = r2((p.rawW ?? 0) - p.pieceW), dh = r2((p.rawH ?? 0) - p.pieceH);
-  const off = [dw > 0 ? `${dw}"` : "", dh > 0 ? `${dh}"` : ""].filter(Boolean).join(bn ? " + " : " + ");
+  const off = trimOffText(p.rawW ?? 0, p.rawH ?? 0, p.pieceW, p.pieceH, bn);
   return bn
-    ? `${cutT} → পোলারে ছেঁটে ${p.pieceW}${x}${p.pieceH} (কিনারা ${off} বাদ)`
-    : `${cutT} -> trim to ${p.pieceW}${x}${p.pieceH} (${off} edge waste)`;
+    ? `${cutT} → পোলারে ${off} ${p.pieceW}${x}${p.pieceH}`
+    : `${cutT} -> ${off} on the polar cutter, final ${p.pieceW}${x}${p.pieceH}`;
 }

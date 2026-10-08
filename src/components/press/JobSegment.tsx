@@ -10,6 +10,7 @@ import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { loadMachines } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
+import { trimPaperNote } from "@/lib/magazine/forma";
 import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 import SimpleSegment from "@/components/press/SimpleSegment";
@@ -269,6 +270,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       {picked && cost && (
         <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
           <ProductionSummary
+            note={num(s.sheetW) - picked.cutsX * picked.pieceW > 0.05 || num(s.sheetH) - picked.cutsY * picked.pieceH > 0.05 ? trimPaperNote(bn) : undefined}
             stats={[
               { label: bn ? "প্রতি প্রেস শিটে পিস" : "Pieces per press sheet", value: effectiveUpsPerPiece },
               { label: bn ? "মেশিনে ছাপার শিট" : "Press sheets", value: cutPieces.toLocaleString("en-US") },

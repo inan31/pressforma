@@ -1,8 +1,9 @@
 // Draws the magazine forma (front + back, pages joined) into a jsPDF page.
-import { txPdf } from "@/lib/autoTx";
+import { txPdf, pdfBn } from "@/lib/autoTx";
 import type jsPDF from "jspdf";
 import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
+import { trimOffText, trimPaperNote } from "./forma";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "./imposition";
 
 const INK: [number, number, number] = [24, 24, 34];
@@ -18,13 +19,14 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   cy += 20;
   T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপ ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
   cy += 18;
+  if (plan.lines.some((l) => l.piece.trimmed)) { T(trimPaperNote(pdfBn()), x, cy + 8, { size: 8, color: MUTED }); cy += 12; }
   let pageStart = 1;
   for (const l of plan.lines) {
     const b = l.block;
     const boxW = (w - 30) / 2;
     const s = Math.min(boxW / b.w, 64 / b.h);
     const bw = b.w * s, bh = b.h * s;
-    T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  মেশিন ${l.machineName ?? ""} ${l.machineW}x${l.machineH}  —  ফুল শিট ${l.piece.cutsX}x${l.piece.cutsY} = ${l.piece.parts} ভাগ, মেশিনের টুকরা ${l.piece.pieceW} x ${l.piece.pieceH}`, x, cy + 8, { size: 8.5, color: INK });
+    T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  মেশিন ${l.machineName ?? ""} ${l.machineW}x${l.machineH}  —  ফুল শিট ${l.piece.cutsX}x${l.piece.cutsY} = ${l.piece.parts} ভাগ${l.piece.trimmed ? `, পোলারে ${trimOffText(l.piece.rawW ?? 0, l.piece.rawH ?? 0, l.piece.pieceW, l.piece.pieceH, pdfBn())}` : ""}, মেশিনের টুকরো ${l.piece.pieceW} x ${l.piece.pieceH}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 16;
     for (let formaNo = 0; formaNo < l.count; formaNo++) {
       const startPage = pageStart + formaNo * l.size;
