@@ -16,7 +16,7 @@ import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
-import { magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { pieceCutText, magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import PresetSelect from "@/components/press/PresetSelect";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
@@ -428,7 +428,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {l.piece.parts > 1 ? `${l.piece.parts} ভাগ করে ${l.piece.pieceW}×${l.piece.pieceH}` : "না কেটে পুরোটা"} মেশিনে যাবে
+                  ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {pieceCutText(l.piece)} মেশিনে যাবে
                 </p>
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
@@ -448,7 +448,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             </div>
             <ProductionSummary
               title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
-              instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${l.piece.cutsX}×${l.piece.cutsY} = ${l.piece.parts} ভাগ → ${l.piece.pieceW}×${l.piece.pieceH}\" ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
+              instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${pieceCutText(l.piece)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
               stats={[
                 { label: "মোট ফর্মা", value: int(plan.formas) },
                 { label: "মেশিনে ছাপার শিট", value: int(plan.pressSheets) },

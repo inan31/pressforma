@@ -1,6 +1,7 @@
 // Shared "কাগজ ও মেশিন" box — Magazine, Diary, Many-on-one-sheet and Auto Gang all use exactly this.
 // Machine list + rates come from settings (useMachines); editing here saves back to the same list.
 // `single`: pick exactly one machine (manual gang) instead of tick-to-compare.
+import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -66,9 +67,9 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
                     : <Input placeholder="নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} className="h-7 min-w-0 text-xs" />}
                 </label>
                 <span className="flex items-center gap-1">
-                  <Input placeholder="চওড়া" inputMode="decimal" value={String(m.w || "")} onChange={(e) => setM(m.id, { w: num(e.target.value) })} className="h-7 w-14 text-xs" />
+                  <DecimalCell placeholder="চওড়া" value={m.w} onValue={(v) => setM(m.id, { w: v })} />
                   ×
-                  <Input placeholder="লম্বা" inputMode="decimal" value={String(m.h || "")} onChange={(e) => setM(m.id, { h: num(e.target.value) })} className="h-7 w-14 text-xs" />
+                  <DecimalCell placeholder="লম্বা" value={m.h} onValue={(v) => setM(m.id, { h: v })} />
                 </span>
                 <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className={`h-7 text-xs ${m.enabled && !(num(m.plateRate) > 0) ? "border-destructive" : ""}`} />
                 <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className={`h-7 text-xs ${m.enabled && !(num(m.printRate) > 0) ? "border-destructive" : ""}`} />
@@ -82,5 +83,15 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
         <p className="text-[11px] text-muted-foreground">{single ? "বাছাই করা মেশিনের মাপ আর রেট দিয়ে হিসাব হবে। রেট বদলালে সেটিংয়েও বদলাবে।" : "টিক দেওয়া সব মেশিনে হিসাব করে সফটওয়্যার সস্তাটা বাছবে। দোকানে যে মেশিন নেই, তার টিক তুলে দিন।"}</p>
       </details>
     </div>
+  );
+}
+
+/** Size box that lets you type "25." / "২৫.৫" freely; the number is saved as you type. */
+function DecimalCell({ value, onValue, placeholder }: { value: number; onValue: (v: number) => void; placeholder: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Input placeholder={placeholder} inputMode="decimal" value={draft ?? String(value || "")}
+      onFocus={() => setDraft(String(value || ""))} onBlur={() => setDraft(null)}
+      onChange={(e) => { setDraft(e.target.value); onValue(num(e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))))); }} className="h-7 w-14 text-xs" />
   );
 }
