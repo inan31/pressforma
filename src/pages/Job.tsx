@@ -154,7 +154,6 @@ function jobTypes(bn: boolean) {
     { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
     { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
     { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
-    { k: "box" as const, icon: Package, l: bn ? "বক্স / পেস্টিং" : "Box / pasting", d: bn ? "মিষ্টির বক্স, কার্টন (3/5/7 প্লাই) — স্তর আলাদা হিসাব, পেস্টিং, মেকিং" : "Sweet box, carton (3/5/7 ply) — per-layer cost, pasting, making" },
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
     { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
   ];
