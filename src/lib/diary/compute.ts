@@ -42,6 +42,8 @@ export type DLine = {
   plates: number; pressSheets: number; fullSheets: number;
   plateCost: number; printCost: number; paper: number; total: number;
   perSheet?: number; forma?: FormaLine;
+  /** work & turn: the double-size forma actually priced (both sides on one plate) */
+  wtForma?: FormaLine;
   /** layout data for pictures (screen + PDF) */
   seg?: SegmentState; pick?: import("@/lib/press/engine").SplitOption; startPage?: number; realPages?: number;
 };
@@ -169,7 +171,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
         const plateCost = plates * mi.plateRate;
         const printCost = printCharge(platesPer, printBlocks((big.pressSheets / p.count) * 2, 1000), mi.printRate) * p.count;
         const total = r2(plateCost + printCost + big.paper);
-        wt = { ...base, label: `${p.size}×${p.count} (কাগজ ঘুরিয়ে পিছনে)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
+        wt = { ...base, wtForma: big, label: `${p.size}×${p.count} (কাগজ ঘুরিয়ে পিছনে)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
       }
     }
     lines.push(wt && wt.total < base.total ? wt : base);
@@ -276,11 +278,11 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
 export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
   const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
   if (l.forma) {
-    const fl = l.forma, pc = fl.piece;
+    const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const cut = pc.parts > 1 ? (bn ? `${pc.parts} ভাগ (${pc.pieceW}${x}${pc.pieceH})` : `${pc.parts} parts (${pc.pieceW}${x}${pc.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
     return bn
-      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${fl.size} পৃষ্ঠার ফর্মা × ${fl.count}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${fl.size}-page forma x ${fl.count}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
