@@ -237,7 +237,6 @@ export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: G
   T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn)}` : ""} → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
   y += 14;
   if (r.press.trimmed) { T(trimPaperNote(bn), m, y, { size: 8, color: MUTED }); y += 10; }
-  y += 14;
   T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
   y += 16;
   if (s.fill) { T(`খালি জায়গা ভরানো: একই ${r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়`, m, y, { size: 9, bold: true, color: INK }); y += 15; }
