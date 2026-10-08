@@ -18,7 +18,9 @@ export type MagInput = {
   forma?: number;
 };
 
-export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number; ups?: number };
+export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number; ups?: number;
+  /** piece was bigger than the machine: edges trimmed off (polar cutter) down to pieceW×pieceH; rawW×rawH is the cut piece before trimming */
+  trimmed?: boolean; rawW?: number; rawH?: number };
 export type Block = { cols: number; rows: number; cellW: number; cellH: number; w: number; h: number };
 
 import { printBlocks, printCharge } from "@/lib/press/sides";
@@ -35,9 +37,14 @@ export function pieces(i: MagInput): Piece[] {
   for (let cx = 1; cx <= 6; cx++) for (let cy = 1; cy <= 6; cy++) {
     const pw = r2(i.sheetW / cx), ph = r2(i.sheetH / cy);
     const inM = (pw <= i.machineW + 0.01 && ph <= i.machineH + 0.01) || (ph <= i.machineW + 0.01 && pw <= i.machineH + 0.01);
-    if (inM) out.push({ cutsX: cx, cutsY: cy, parts: cx * cy, pieceW: pw, pieceH: ph });
+    if (inM) { out.push({ cutsX: cx, cutsY: cy, parts: cx * cy, pieceW: pw, pieceH: ph }); continue; }
+    // Too big for the machine: trim the extra edge off (both orientations), keep the bigger usable piece.
+    const tr = [[Math.min(pw, i.machineW), Math.min(ph, i.machineH)], [Math.min(pw, i.machineH), Math.min(ph, i.machineW)]]
+      .sort((a, b) => b[0] * b[1] - a[0] * a[1])[0];
+    out.push({ cutsX: cx, cutsY: cy, parts: cx * cy, pieceW: r2(tr[0]), pieceH: r2(tr[1]), trimmed: true, rawW: pw, rawH: ph });
   }
-  return out.sort((a, b) => b.parts - a.parts);
+  // exact pieces win ties, so jobs that already fitted keep their old layout
+  return out.sort((a, b) => b.parts - a.parts || Number(!!a.trimmed) - Number(!!b.trimmed));
 }
 
 /** Forma block: pages joined together, grid always as shop draws it. Tries upright and sideways pages. */

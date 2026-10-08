@@ -92,6 +92,6 @@ function DecimalCell({ value, onValue, placeholder }: { value: number; onValue: 
   return (
     <Input placeholder={placeholder} inputMode="decimal" value={draft ?? String(value || "")}
       onFocus={() => setDraft(String(value || ""))} onBlur={() => setDraft(null)}
-      onChange={(e) => { setDraft(e.target.value); onValue(num(e.target.value)); }} className="h-7 w-14 text-xs" />
+      onChange={(e) => { setDraft(e.target.value); onValue(num(e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))))); }} className="h-7 w-14 text-xs" />
   );
 }
