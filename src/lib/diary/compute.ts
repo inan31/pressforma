@@ -5,7 +5,7 @@
 // Every enabled machine is compared; cheapest is picked unless the shop picks another.
 import { computeSegment, newSegment, type SegmentState, type SegmentResult } from "@/lib/press/segment";
 import type { CostResult } from "@/lib/press/engine";
-import { costLine, roundPages, splitPages, type FormaLine, type MagInput } from "@/lib/magazine/forma";
+import { pieceCutText, costLine, roundPages, splitPages, type FormaLine, type MagInput } from "@/lib/magazine/forma";
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import { loadMachines, type Machine } from "@/lib/magazine/machines";
 
@@ -279,7 +279,7 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
   const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
-    const cut = pc.parts > 1 ? (bn ? `${pc.parts} ভাগ (${pc.pieceW}${x}${pc.pieceH})` : `${pc.parts} parts (${pc.pieceW}${x}${pc.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+    const cut = pieceCutText(pc, bn);
     return bn
       ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
       : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
