@@ -307,7 +307,7 @@ export default function ManualGang({ s, setS }: Props) {
       {!blocked && r.runs > 0 && (
       <StepBox n={4} tone="price" title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম">
         <ProductionSummary
-          instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
+          instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` (${fmt(r.press.rawW)}×${fmt(r.press.rawH)}" → পোলারে ছেঁটে)` : ""} → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
           stats={[
             { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${r.press.parts} টুকরা` },
             { label: "মেশিনে ছাপার শিট", value: r.runs.toLocaleString("en-US") },

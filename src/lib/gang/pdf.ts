@@ -232,7 +232,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
 export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: GangState, r: GangResult): number {
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
   let y = y0;
-  T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
+  T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? " → পোলারে ছেঁটে" : ""} → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
   y += 14;
   T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });
   y += 16;

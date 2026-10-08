@@ -182,13 +182,13 @@ export function cutPlanSentence(
   return bn
     ? [
         `${sheetW}${x}${sheetH}${q} শিট`,
-        cut,
+        cutT,
         `প্রতি টুকরায় ${o.upsPerPiece} পিস`,
         `প্রতি শিটে ${o.upsPerSheet} পিস`,
       ].join(a)
     : [
         `${sheetW}${x}${sheetH}${q} sheet`,
-        cut,
+        cutT,
         `${o.upsPerPiece} pc per part`,
         `${o.upsPerSheet} pcs per sheet`,
       ].join(a);
