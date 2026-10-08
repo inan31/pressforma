@@ -58,11 +58,13 @@ export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate)
 
 type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
 
-function ctxFor(jobs: Job[], m: Machine, s: AutoState): Ctx | null {
+/** turn=false: gripper on the long side (W = short); turn=true: gripper on the short side (W = long). */
+function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn = false): Ctx | null {
   const pp = pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h);
   if (!pp.fits) return null;
   const grip = num(s.gripper);
-  const W = Math.min(pp.w, pp.h), H = Math.max(pp.w, pp.h) - grip;
+  const lo = Math.min(pp.w, pp.h), hi = Math.max(pp.w, pp.h);
+  const W = turn ? hi : lo, H = (turn ? lo : hi) - grip;
   if (W <= 0 || H <= 0) return null;
   for (const j of jobs) if (!((j.w <= W && j.h <= H) || (j.h <= W && j.w <= H))) return null;
   return {
@@ -120,7 +122,12 @@ function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, 
 }
 
 function groupCostMode(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode): GroupPlan | null {
-  const c = ctxFor(jobs, m, s);
+  const a = groupCostModeOn(jobs, m, s, mode, false), b = groupCostModeOn(jobs, m, s, mode, true);
+  return !a ? b : !b ? a : b.total < a.total - 0.01 ? b : a;
+}
+
+function groupCostModeOn(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean): GroupPlan | null {
+  const c = ctxFor(jobs, m, s, turn);
   if (!c) return null;
   const area = mode === "wt" ? (c.W / 2) * c.H : c.W * c.H;
   const cand = new Set<number>();
@@ -256,7 +263,12 @@ export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string):
 
 /** Cost one group with fixed ups per job (used for manual edits). Work-and-turn rounds odd cells up. */
 export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn?: PrintMode): GroupPlan | null {
-  const c = ctxFor(jobs, m, s);
+  const a = costGroupFixedOn(jobs, m, s, upsIn, modeIn, false), b = costGroupFixedOn(jobs, m, s, upsIn, modeIn, true);
+  return !a ? b : !b ? a : b.total < a.total - 0.01 ? b : a;
+}
+
+function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn: PrintMode | undefined, turn: boolean): GroupPlan | null {
+  const c = ctxFor(jobs, m, s, turn);
   if (!c) return null;
   const mode: PrintMode = c.sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
   const ups: Record<string, number> = {};
