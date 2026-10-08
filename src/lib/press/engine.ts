@@ -170,6 +170,14 @@ export function cutPlanSentence(
           ? `${o.cutsX}${x}${o.cutsY} = ${o.parts} টুকরা (${o.pieceW}${x}${o.pieceH}${q})`
           : `${o.cutsX}${x}${o.cutsY} = ${o.parts} parts (${o.pieceW}${x}${o.pieceH}${q})`)
       : (bn ? `কাটা লাগবে না (${o.pieceW}${x}${o.pieceH}${q})` : `no cutting (${o.pieceW}${x}${o.pieceH}${q})`);
+  // Piece smaller than an equal cut: extra edge is trimmed off on the polar cutter.
+  const wasteW = round(sheetW - o.cutsX * o.pieceW), wasteH = round(sheetH - o.cutsY * o.pieceH);
+  const trimNote = wasteW > 0.05 || wasteH > 0.05
+    ? (bn ? ` · পোলারে কিনারা ছাঁটা (${[wasteW > 0.05 ? `${wasteW}${q}` : "", wasteH > 0.05 ? `${wasteH}${q}` : ""].filter(Boolean).join(" + ")} বাদ)`
+          : ` · trim edge (${[wasteW > 0.05 ? `${wasteW}${q}` : "", wasteH > 0.05 ? `${wasteH}${q}` : ""].filter(Boolean).join(" + ")} waste)`)
+    : "";
+  const cutT = cut + trimNote;
+
 
   return bn
     ? [
