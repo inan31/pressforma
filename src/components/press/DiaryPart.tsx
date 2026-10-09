@@ -198,28 +198,28 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
           </div>
 
           <div className="space-y-2 rounded-xl border-2 border-border p-3">
-            <p className="text-sm font-bold">ভেতরের পাতার ডিজাইন কেমন?</p>
+            <p className="text-sm font-bold">{lang === "bn" ? "ভেতরের পাতার ডিজাইন কেমন?" : "What is the inner-page design pattern?"}</p>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {([
-                ["same", "সব পৃষ্ঠায় একই ডিজাইন", "সাধারণ লাইন/গ্রাফ; সামনে-পিছনে একই ছাপা"],
-                ["pair", "বাম–ডান দুই ডিজাইন", "A বাম পাতা, B ডান পাতা; লোগো/মার্জিন/ডেবিট-ক্রেডিট"],
-                ["cycle", "2/3/4 ডিজাইন ঘুরে-ঘুরে", "ক্যাশবুক, হাজিরা, অর্ডারবুক বা প্ল্যানার"],
-                ["sections", "আলাদা ভাগে আলাদা ডিজাইন", "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা"],
-                ["unique", "প্রতিটি পৃষ্ঠা আলাদা", "তারিখ, ক্যালেন্ডার বা প্রতিটি পাতায় আলাদা তথ্য"],
+                ["same", lang === "bn" ? "সব পৃষ্ঠায় একই ডিজাইন" : "Same design on every page", lang === "bn" ? "সাধারণ লাইন/গ্রাফ; সামনে-পিছনে একই ছাপা" : "Standard rules/grid; identical artwork front and back"],
+                ["pair", lang === "bn" ? "বাম–ডান দুই ডিজাইন" : "Two facing-page designs", lang === "bn" ? "A বাম পাতা, B ডান পাতা; লোগো/মার্জিন/ডেবিট-ক্রেডিট" : "A on left pages, B on right pages; logo/margin/debit-credit"],
+                ["cycle", lang === "bn" ? "2/3/4 ডিজাইন ঘুরে-ঘুরে" : "2/3/4 repeating designs", lang === "bn" ? "ক্যাশবুক, হাজিরা, অর্ডারবুক বা প্ল্যানার" : "Cashbook, attendance, order book or planner"],
+                ["sections", lang === "bn" ? "আলাদা ভাগে আলাদা ডিজাইন" : "Different designs by book section", lang === "bn" ? "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা" : "Different artwork in beginning, middle and ending sections"],
+                ["unique", lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page is different", lang === "bn" ? "তারিখ, ক্যালেন্ডার বা প্রতিটি পাতায় আলাদা তথ্য" : "Dates, calendars or different information on every page"],
               ] as const).map(([mode, title, hint]) => (
                 <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode)} onClick={() => set({ designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
                   <span className="block font-semibold">{title}</span><span className="block text-xs font-normal text-muted-foreground">{hint}</span>
                 </button>
               ))}
             </div>
-            {diaryDesignMode(d) === "cycle" && <div className="flex items-center gap-2 text-sm"><span>ডিজাইন কয়টি?</span>{([2, 3, 4] as const).map((x) => <button key={x} type="button" className={chip((d.cycleCount ?? 2) === x)} onClick={() => set({ cycleCount: x })}>{x}</button>)}</div>}
-            {diaryDesignMode(d) === "sections" && <p className="text-xs text-muted-foreground">নিচের “বইয়ের ক্রম” থেকে ভাগ সাজান। আলাদা ডিজাইনের ভাগ আলাদা প্লেট হিসেবে ধরা হবে।</p>}
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> প্রতিটি পাতায় ক্রমিক পৃষ্ঠা নম্বর আছে</label>
-            {d.pageNumbers && <p className="text-xs font-semibold text-destructive">পৃষ্ঠা নম্বর বদলায়, তাই প্রতিটি পৃষ্ঠা আলাদা ডিজাইন হিসেবে হিসাব হবে।</p>}
-            <label className="block text-xs text-muted-foreground">বিশেষ নির্দেশ — লোগো, মার্জিন, A/B-এর অবস্থান, নম্বর শুরু বা অন্য চাহিদা
-              <textarea className="mt-1 min-h-20 w-full rounded-md border-2 border-border bg-background p-2 text-sm text-foreground outline-none focus:border-primary" value={d.specialInstruction ?? ""} onChange={(e) => set({ specialInstruction: e.target.value })} placeholder="যেমন: A বাম পাতায় লোগো উপরে বামে; B ডান পাতায় লোগো উপরে ডানে" />
+            {diaryDesignMode(d) === "cycle" && <div className="flex items-center gap-2 text-sm"><span>{lang === "bn" ? "ডিজাইন কয়টি?" : "How many designs?"}</span>{([2, 3, 4] as const).map((x) => <button key={x} type="button" className={chip((d.cycleCount ?? 2) === x)} onClick={() => set({ cycleCount: x })}>{x}</button>)}</div>}
+            {diaryDesignMode(d) === "sections" && <p className="text-xs text-muted-foreground">{lang === "bn" ? "নিচের ‘বইয়ের ক্রম’ থেকে ভাগ সাজান। আলাদা ডিজাইনের ভাগ আলাদা প্লেট হিসেবে ধরা হবে।" : "Arrange sections under Book order below. Sections with different artwork use separate plates."}</p>}
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> {lang === "bn" ? "প্রতিটি পাতায় ক্রমিক পৃষ্ঠা নম্বর আছে" : "Every page has a serial page number"}</label>
+            {d.pageNumbers && <p className="text-xs font-semibold text-destructive">{lang === "bn" ? "পৃষ্ঠা নম্বর বদলায়, তাই প্রতিটি পৃষ্ঠা আলাদা ডিজাইন হিসেবে হিসাব হবে।" : "Page numbers change, so every page is priced as different artwork."}</p>}
+            <label className="block text-xs text-muted-foreground">{lang === "bn" ? "বিশেষ নির্দেশ — লোগো, মার্জিন, A/B-এর অবস্থান, নম্বর শুরু বা অন্য চাহিদা" : "Special instruction — logo, margin, A/B position, starting number or other requirements"}
+              <textarea className="mt-1 min-h-20 w-full rounded-md border-2 border-border bg-background p-2 text-sm text-foreground outline-none focus:border-primary" value={d.specialInstruction ?? ""} onChange={(e) => set({ specialInstruction: e.target.value })} placeholder={lang === "bn" ? "যেমন: A বাম পাতায় লোগো উপরে বামে; B ডান পাতায় লোগো উপরে ডানে" : "Example: A has the logo at top-left; B has it at top-right"} />
             </label>
-            <p className="rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold">{diaryDesignSpec(d, true)}</p>
+            <p className="rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold">{diaryDesignSpec(d, lang === "bn")}</p>
           </div>
 
           {(f.innerPages > 0 || f.uniquePages > 0) && (
