@@ -63,6 +63,9 @@ eq(wallLine.seg?.printMode, "single", "front-only wall layout is single-side");
 const wallCut = calendarCutText(wall, wallLine, true);
 eq(wallCut.includes("কাগজ ঘোরাবেন না"), true, "front-only cut text says not to turn the sheet");
 eq(wallCut.includes("ব্যাক টু ব্যাক"), false, "front-only cut text never says back-to-back");
+const twoSidedWall = { ...wall, calendar: { ...wall.calendar, sides: "both", printMethod: "back-to-back" } } as any;
+const twoSidedWallLine = compareDiary(twoSidedWall, ms as any)[0].unique!.lines[0];
+eq(calendarCutText(twoSidedWall, twoSidedWallLine, true).includes("ব্যাক টু ব্যাক"), true, "two-sided wall cut text keeps its selected method");
 
 // top sheet on other paper: empty back colour = front only = 1 plate for 1 colour
 import { computeInserts, emptyInsert } from "../compute";
