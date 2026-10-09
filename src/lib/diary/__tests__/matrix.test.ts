@@ -42,6 +42,7 @@ ok(bookOrderText(book, false).includes("p.87-90"), "PDF binding order includes f
 const inserts = computeInserts(book, machines as any);
 eq(inserts.length, 2, "both insert papers are priced");
 ok(inserts.every((x) => x.card && x.total > 0 && x.lines.length > 0), "each insert has its own valid layout and cost");
-eq(diaryFacts(applied).innerPages, 70, "main inner-page count remains correct");
+eq(diaryFacts(applied).innerPages, 72, "forma binding rounds 70 main pages to 72");
+eq(diaryFacts(applied).blankPages, 2, "forma binding reports the 2 blank pages");
 
 console.log("Diary binding, design, paper-order and layout matrix passed");
