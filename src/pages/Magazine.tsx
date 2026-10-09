@@ -79,13 +79,22 @@ function innerCalc(s: Inner, copies: number) {
     return { i: base, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "" };
   }
   const on = MS.filter((m) => m.enabled && m.w > 0 && m.h > 0);
-  const all = on.map((m) => { const i = { ...onMachine(base, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
+  // A machine without both rates cannot take part in a price comparison: zero-rate
+  // cards otherwise look cheapest and can silently win. The shared manual rates are
+  // still a valid fallback for old saves that used them for every machine.
+  const priced = on.filter((m) =>
+    (num(m.plateRate) > 0 || base.plateRate > 0) &&
+    (num(m.printRate) > 0 || base.printRate > 0));
+  // If the shop has not entered any rates yet, keep the old paper-only preview so
+  // the rate warning and editable machine boxes remain reachable.
+  const comparable = priced.length ? priced : on;
+  const all = comparable.map((m) => { const i = { ...onMachine(base, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
   const options: MOpt[] = all.filter((o) => o.r.plans.length).map((o) => {
     const plans = o.r.plans.map((p) => tag(p, o.m));
     return { id: o.m.id, name: `${o.m.name} ${o.m.w}×${o.m.h}`, m: o.m, plans, plan: plans[0] };
   });
   const bestSingle = Math.min(...options.map((o) => o.plan.total));
-  const mix = mixedPlans(base, on.map(mi)).filter((p) => p.total < bestSingle);
+  const mix = mixedPlans(base, comparable.map(mi)).filter((p) => p.total < bestSingle);
   if (mix.length) {
     options.push({ id: "mix", name: "মিশ্র", mixed: true, plans: mix, plan: mix[0],
       why: `এক মেশিনে সব করলে ${taka(bestSingle - mix[0].total)} বেশি লাগত` });
@@ -109,8 +118,8 @@ function innerCalc(s: Inner, copies: number) {
     });
     if (changed) plan = { ...combineLines(lines), key: plan.key };
   }
-  const fits = FORMA_SIZES.filter((sz) => on.some((m) => pieceFor(onMachine(base, mi(m)), sz))) as number[];
-  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on, mi, base };
+  const fits = FORMA_SIZES.filter((sz) => comparable.some((m) => pieceFor(onMachine(base, mi(m)), sz))) as number[];
+  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on: comparable, mi, base };
 }
 
 /** Where the cheapest machine changes as copies grow. */
