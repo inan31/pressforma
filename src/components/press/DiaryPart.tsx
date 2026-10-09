@@ -26,6 +26,26 @@ const methodL = (m: DLine["method"], cal = false) =>
   : m === "loose" ? "পাতা কেটে আলাদা — এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা"
   : m === "forma" ? "ফর্মা করে (সামনে ছেপে কাগজ ঘুরিয়ে পিছনে)" : "প্রতিটা পাতা আলাদা প্লেটে";
 
+function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { sheetW: number; sheetH: number; cutsX: number; cutsY: number; pieceW: number; pieceH: number }) {
+  const scale = 220 / Math.max(sheetW, sheetH, 1);
+  const sw = sheetW * scale, sh = sheetH * scale, pw = pieceW * scale, ph = pieceH * scale;
+  return (
+    <figure className="rounded-lg border-2 border-border bg-background p-3">
+      <p className="mb-2 text-sm font-bold">1. ফুল শিট কত ভাগে কাটবেন</p>
+      <svg viewBox={`-18 -18 ${sw + 28} ${sh + 28}`} className="mx-auto w-full max-w-lg">
+        <rect width={sw} height={sh} className="fill-muted/40 stroke-foreground" strokeWidth="1" />
+        {Array.from({ length: Math.min(cutsX * cutsY, 36) }, (_, i) => {
+          const c = i % cutsX, r = Math.floor(i / cutsX);
+          return <rect key={i} x={c * pw} y={r * ph} width={pw} height={ph} className="fill-primary/10 stroke-primary" strokeWidth="0.8" />;
+        })}
+        <text x={sw / 2} y={-6} textAnchor="middle" fontSize="7" className="fill-foreground">{sheetW}″</text>
+        <text x={-7} y={sh / 2} textAnchor="middle" fontSize="7" className="fill-foreground" transform={`rotate(-90 -7 ${sh / 2})`}>{sheetH}″</text>
+      </svg>
+      <figcaption className="mt-2 text-center text-xs font-semibold">ফুল শিট {sheetW}×{sheetH}″ → {cutsX * cutsY} টুকরা → প্রতি টুকরা {pieceW}×{pieceH}″</figcaption>
+    </figure>
+  );
+}
+
 export default function DiaryPart({ s, upd, onCopies }: Props) {
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
@@ -177,12 +197,20 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       const totalBatches = calendarLines.reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const copies = int(f.copies);
       const months = (pages: number[]) => pages.length ? pages.map((p) => `মাস ${p}`).join(", ") : "পিছন খালি";
+      const formaPiece = l.wtForma?.piece ?? l.forma?.piece;
+      const fullSheet = formaPiece
+        ? <CalendarFullSheet sheetW={num(d.sheetW)} sheetH={num(d.sheetH)} cutsX={formaPiece.cutsX} cutsY={formaPiece.cutsY} pieceW={formaPiece.rawW ?? formaPiece.pieceW} pieceH={formaPiece.rawH ?? formaPiece.pieceH} />
+        : picture(l);
       return (
         <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
           {firstBatch === 0 && <p className="text-lg font-extrabold">{leaves} পাতা, {sides} মাস → {totalBatches} রকম শিট</p>}
           <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-bold">
             প্রতিটি রকম শিট {copies} কপি করে বানাবেন। নিচে মেশিনে কত শিট চালাবেন দেওয়া আছে।
           </p>
+          <div className="space-y-2">
+            {fullSheet}
+            <p className="text-center text-sm font-bold">2. প্রতিটি টুকরায় মাস যেভাবে বসবে</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {batches.map((batch, k) => (
               <div key={batch.number} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
@@ -191,12 +219,14 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                   <b className="text-primary">মেশিনে {int(batch.pressSheets)} শিট</b>
                 </div>
                 <div className="space-y-1 px-3 py-2 text-sm">
+                  <p className="font-semibold">এই শিট {copies} ক্যালেন্ডারের জন্য মেশিনে {int(batch.pressSheets)} বার চলবে</p>
                   <p><b>সামনে:</b> {months(batch.front)}</p>
                   <p><b>পিছনে:</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
-                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar />
+                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} />
                 </div>}
+                {!l.forma && <div className="border-t-2 border-border p-2">{picture(l)}</div>}
               </div>
             ))}
           </div>
