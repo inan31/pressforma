@@ -78,3 +78,14 @@ eq(calendarCutText({ ...withTop, calendar: undefined }, t.lines[0], true).includ
 withTop.inserts[0].back = "1";
 const t2 = computeInserts(withTop, ms as any)[0];
 eq(t2.lines.reduce((a, l) => a + l.plates, 0) >= 1, true, "two-sided top sheet still priced");
+
+// Any desk sheet count works; 13/7 are only month-labelled presets.
+const ten = { ...base, pageW: "6", pageH: "9.5", copies: "1000", calendar: { kind: "desk", leaves: "6", deskSheets: "10", sides: "both", top: "none" } } as any;
+eq(diaryFacts(ten).uniqueLeaves, 10, "10-sheet desk calendar = 10 physical sheets");
+eq(deskCalendarSides(ten.calendar).length, 20, "10-sheet desk calendar = 20 printed sides");
+eq(deskCalendarFormat(ten.calendar), "custom", "10 sheets uses plain sheet labels");
+eq(deskCalendarSides(ten.calendar)[5].en, "Sheet 3 — back", "custom labels name sheet and side");
+const tenCard = compareDiary(ten, ms as any)[0];
+if (!tenCard || !(tenCard.total > 0)) throw new Error("10-sheet desk calendar must be priced");
+console.log("pass 10-sheet desk calendar priced", Math.round(tenCard.total));
+eq(deskCalendarFormat({ kind: "desk", leaves: "6", deskSheets: "13", sides: "both", top: "none" } as any), "single-month-13", "13 typed sheets keep month layout");
