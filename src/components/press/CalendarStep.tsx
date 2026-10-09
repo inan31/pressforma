@@ -3,7 +3,7 @@
 import PresetSelect from "@/components/press/PresetSelect";
 import { StepBox } from "@/components/press/StepUI";
 import { usePresetLists } from "@/lib/settings/presets";
-import { calendarApply, calendarPrintMethod, deskCalendarFormat, deskCalendarSides, deskCalendarTitle, deskSheetCount, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
+import { DESK_MONTH_CHOICES, calendarApply, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, deskSheetCount, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
 
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
 
@@ -24,8 +24,11 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
   const leaves = Math.max(0, Math.floor(Number(c.leaves) || 0));
   const months = c.sides === "both" ? leaves * 2 : leaves;
   const desk = c.kind === "desk";
-  const deskFormat = deskCalendarFormat(c);
+  const deskM = deskMonthsPerSide(c);
   const deskSheets = deskSheetCount(c);
+  const deskSidesList = desk ? deskCalendarSides(c) : [];
+  /** Sheet count for a months-per-side choice with the current cover/year ticks. */
+  const sheetsFor = (m: number) => Math.ceil(((c.deskCover !== false ? 1 : 0) + Math.ceil(12 / m) * 2 + (c.deskYear !== false ? 1 : 0)) / 2);
 
   return (
     <StepBox n={1} title={bn ? "ক্যালেন্ডারের তথ্য" : "Calendar details"} hint={bn ? "ধরন, মাপ, কপি, কয় পাতা, সামনে-পিছনে আর টপ শিট দিন" : "Type, size, copies, leaves, sides and top sheet"}>
@@ -34,28 +37,41 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           <p className="mb-1 text-sm font-semibold">{bn ? "কোন ক্যালেন্ডার?" : "Which calendar?"}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" className={chip(c.kind === "wall")} onClick={() => setC({ kind: "wall" })}>{bn ? "ওয়াল ক্যালেন্ডার (দেয়ালে ঝোলানো)" : "Wall calendar"}</button>
-            <button type="button" className={chip(c.kind === "desk")} onClick={() => setC({ kind: "desk", deskSheets: c.deskSheets ?? String(deskSheetCount({ ...c, kind: "desk" })), sides: "both", top: "none" })}>{bn ? "ডেস্ক ক্যালেন্ডার (টেবিলে দাঁড়ানো)" : "Desk calendar"}</button>
+            <button type="button" className={chip(c.kind === "desk")} onClick={() => { const m = deskMonthsPerSide({ ...c, kind: "desk" }); setC({ kind: "desk", deskMonths: c.deskMonths ?? (m === 0 ? "custom" : String(m)), sides: "both", top: "none", printMethod: undefined }); set({ picked: "" }); }}>{bn ? "ডেস্ক ক্যালেন্ডার (টেবিলে দাঁড়ানো)" : "Desk calendar"}</button>
           </div>
         </div>
 
-        {desk && <div className="space-y-2">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয়টা শিট (রিংয়ে মোট শিট)?" : "How many sheets (on the ring)?"}
-              <input className={inp} inputMode="numeric" value={c.deskSheets ?? String(deskSheets)} placeholder="13" onChange={(e) => setC({ deskSheets: clean(e.target.value).replace(/\..*/, "") })} />
-            </label>
-            <div className="flex flex-wrap gap-1 pb-1">
-              {[7, 13].map((p) => (
-                <button key={p} type="button" onClick={() => setC({ deskSheets: String(p) })}
-                  className={`rounded border-2 px-3 py-1 text-sm font-semibold ${deskSheets === p ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{p}</button>
+        {desk && <div className="space-y-3">
+          <div>
+            <p className="mb-1 text-sm font-semibold">{bn ? "এক পাশে কয়টা মাস থাকবে?" : "How many months on one side?"}</p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {DESK_MONTH_CHOICES.map((m) => (
+                <button key={m} type="button" className={chip(deskM === m)} onClick={() => setC({ deskMonths: String(m) })}>
+                  <span className="block">{bn ? `${m} মাস` : `${m} month${m > 1 ? "s" : ""}`}</span>
+                  <span className="block text-xs font-normal text-muted-foreground">{bn ? `${sheetsFor(m)} শিট` : `${sheetsFor(m)} sheets`}</span>
+                </button>
               ))}
+              <button type="button" className={chip(deskM === 0)} onClick={() => setC({ deskMonths: "custom", deskSheets: c.deskSheets ?? String(deskSheets) })}>
+                <span className="block">{bn ? "নিজে দিন" : "Custom"}</span>
+                <span className="block text-xs font-normal text-muted-foreground">{bn ? "শিট সংখ্যা" : "sheet count"}</span>
+              </button>
             </div>
           </div>
+          {deskM === 0 ? (
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয়টা শিট (রিংয়ে মোট শিট)?" : "How many sheets (on the ring)?"}
+              <input className={inp} inputMode="numeric" value={c.deskSheets ?? ""} placeholder="10" onChange={(e) => setC({ deskSheets: clean(e.target.value).replace(/\..*/, "") })} />
+            </label>
+          ) : (
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={c.deskCover !== false} onChange={(e) => setC({ deskCover: e.target.checked })} />{bn ? "শুরুতে কভার পাতা আছে" : "Cover side at the start"}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={c.deskYear !== false} onChange={(e) => setC({ deskYear: e.target.checked })} />{bn ? "শেষে বছরের পাতা আছে" : "Year page at the end"}</label>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">
-            {deskFormat === "single-month-13"
-              ? (bn ? "১৩ শিট: কভার, প্রতিটি মাস দুই দিকে দুবার, শেষে বছরের পাতা।" : "13 sheets: cover, each month twice (both viewers), year page at the end.")
-              : deskFormat === "two-month-7"
-                ? (bn ? "৭ শিট: কভার, প্রতি পাশে ২ মাস (জানু–ফেব্রু...) দুবার, শেষে বছরের পাতা।" : "7 sheets: cover, each two-month pair twice, year page at the end.")
-                : (bn ? `প্রতিটি শিটের সামনে-পিছনে আলাদা নকশা ধরা হবে — মোট ${deskSheets * 2}টি ছাপার দিক।` : `Each sheet's front and back are separate designs — ${deskSheets * 2} printed sides in all.`)}
+            {deskM === 0
+              ? (bn ? `প্রতিটি শিটের সামনে-পিছনে আলাদা নকশা ধরা হবে — মোট ${deskSheets * 2}টি ছাপার দিক।` : `Each sheet's front and back are separate designs — ${deskSheets * 2} printed sides in all.`)
+              : (bn ? `প্রতিটি মাসের নকশা দুবার থাকবে, যাতে টেবিলের দুই দিকের লোকই দেখতে পায়। ক্রম: ${deskSidesList.map((x) => x.bn).join(" → ")}` : `Each month design appears twice so both sides of the desk can see it. Order: ${deskSidesList.map((x) => x.en).join(" -> ")}`)}
+            {deskM > 0 && deskSidesList.length % 2 === 1 && (bn ? " · শেষ শিটের পিছন খালি থাকবে।" : " · The last sheet's back stays blank.")}
           </p>
         </div>}
 
@@ -104,19 +120,9 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           {!desk && c.sides === "one" && <p className="self-end pb-2 text-xs text-muted-foreground">{bn ? "শুধু সামনে ছাপা, তাই পিছনের রং লাগবে না।" : "Front only, so no back colours."}</p>}
         </div>
 
-        {(desk || c.sides === "both") && <div>
-          <p className="mb-1 text-sm font-semibold">{bn ? "সামনে–পিছনে কোন পদ্ধতিতে ছাপবেন?" : "How will front and back be printed?"}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" className={chip(calendarPrintMethod(c) === "back-to-back")} onClick={() => setC({ printMethod: "back-to-back" })}>
-              <span className="block">{bn ? "ব্যাক টু ব্যাক — একই প্লেট" : "Back-to-back — same plates"}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{bn ? "সামনে–পিছনের নকশা পাশাপাশি; কাগজ ঘুরিয়ে একই প্লেটে আবার ছাপা" : "Front and back share the plate; turn the sheet and print again"}</span>
-            </button>
-            <button type="button" className={chip(calendarPrintMethod(c) === "juri")} onClick={() => setC({ printMethod: "juri" })}>
-              <span className="block">{bn ? "জুরি — আলাদা প্লেট" : "Juri — separate plates"}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{bn ? "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা" : "Separate plate sets for front and back"}</span>
-            </button>
-          </div>
-        </div>}
+        {(desk || c.sides === "both") && <p className="rounded-lg border-2 border-border bg-muted/40 px-3 py-2 text-xs">
+          {bn ? "সামনে-পিছনে কীভাবে ছাপবেন (ব্যাক টু ব্যাক না জুরি) — আপনাকে বাছতে হবে না। নিচে প্রতিটি মেশিনে দুইভাবেই হিসাব করে সবচেয়ে সস্তাটা বাছা থাকবে; অন্যটা চাইলে সেই কার্ডে চাপুন।" : "No need to choose back-to-back or Juri — every machine is priced both ways below and the cheapest is picked; tap another card to change."}
+        </p>}
 
         {!desk && <div>
           <p className="mb-1 text-sm font-semibold">{bn ? "উপরে টপ শিট আছে?" : "Top sheet?"}</p>
@@ -135,15 +141,11 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
 
         <p className="rounded-lg border-2 border-primary/30 bg-primary/5 px-3 py-2 text-sm">
           <b>{desk
-            ? (deskFormat === "custom" ? deskCalendarTitle(c, bn) : (bn ? `${deskSheets} শিট · ${deskCalendarSides(c).length} ছাপার দিক · ১২ মাস দুই দিকেই দেখা যাবে` : `${deskSheets} sheets · ${deskCalendarSides(c).length} printed sides · 12 months visible from both sides`))
+            ? deskCalendarTitle(c, bn)
             : (bn ? `${leaves} পাতা · ${months} মাস/ডিজাইন` : `${leaves} leaves · ${months} designs`)}</b>
           {c.top === "same" && <> · {bn ? "+ টপ শিট = মোট" : "+ top sheet = total"} <b>{f.uniqueLeaves}</b> {bn ? "পাতা" : "leaves"}</>}
           {c.top === "other" && <> · {bn ? "+ অন্য কাগজে টপ শিট" : "+ top sheet on other paper"}</>}
-          {" · "}{!desk && a.uniBack === "0"
-            ? (bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet")
-            : calendarPrintMethod(c) === "juri"
-              ? (bn ? "সামনে–পিছনে আলাদা প্লেট" : "separate front/back plates")
-              : (bn ? "সামনে–পিছনের নকশা একই প্লেটে, কাগজ ঘুরিয়ে দুইবার ছাপা" : "front/back artwork shares the plates; the sheet runs twice")}
+          {!desk && a.uniBack === "0" && <>{" · "}{bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet"}</>}
         </p>
         <p className="text-xs text-muted-foreground">
           {c.kind === "desk"
