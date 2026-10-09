@@ -3,11 +3,11 @@ import { useI18n } from "@/lib/i18n";
 import type { Block, Piece } from "@/lib/magazine/forma";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
-type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean };
+type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean; calendarMethod?: "back-to-back" | "juri" };
 
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
-function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel, subLabel }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string }) {
+function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel, subLabel, pressMarks }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string; pressMarks?: boolean }) {
   // orient the piece like the block (landscape block → landscape piece)
   const land = block.w >= block.h;
   const pw = land ? Math.max(piece.pieceW, piece.pieceH) : Math.min(piece.pieceW, piece.pieceH);
@@ -47,12 +47,17 @@ function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel, su
           strokeWidth={W * 0.004} strokeDasharray={`${W * 0.015} ${W * 0.01}`} />
         {cells}
         <rect x={ox} y={oy} width={block.w} height={block.h} className="fill-none stroke-foreground" strokeWidth={W * 0.012} />
+        {pressMarks && <>
+          <path d={`M ${ox - pad * 0.65} ${oy + block.h / 2} h ${pad * 0.5} M ${ox - pad * 0.4} ${oy + block.h / 2 - pad * 0.25} v ${pad * 0.5}`} className="stroke-primary" strokeWidth={W * 0.008} />
+          <path d={`M ${ox + block.w + pad * 0.15} ${oy + block.h / 2} h ${pad * 0.5} M ${ox + block.w + pad * 0.4} ${oy + block.h / 2 - pad * 0.25} v ${pad * 0.5}`} className="stroke-primary" strokeWidth={W * 0.008} />
+          <rect x={ox} y={oy + block.h + pad * 0.12} width={block.w} height={Math.max(0.6, pad * 0.16)} className="fill-destructive/40" />
+        </>}
       </svg>
     </div>
   );
 }
 
-export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt, cellLabel, subLabel, calendar, hideBack }: Props) {
+export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt, cellLabel, subLabel, calendar, hideBack, calendarMethod }: Props) {
   const { lang } = useI18n(); const bn = lang === "bn";
   const imposed = formaImposition(size, startPage, style);
   const endPage = startPage + size - 1;
@@ -60,14 +65,20 @@ export default function FormaSheet({ size, block, piece, small, startPage = 1, s
   return (
     <div className={small ? "space-y-1" : "space-y-2"}>
       {!small && calendar && <div className="text-center text-xs font-semibold text-muted-foreground">{bn ? "বড় লেখা = মাস, ছোট লেখা = কোন পাতা" : "Big = month, small = leaf"}</div>}
+      {!small && calendar && !hideBack && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">
+        {calendarMethod === "juri"
+          ? (bn ? "জুরি · সামনে ও পিছনের আলাদা প্লেট · নীল + চিহ্নে রেজিস্ট্রেশন মিলবে" : "Juri · separate front/back plates · align the blue registration marks")
+          : (bn ? "ব্যাক টু ব্যাক · একই প্লেট · মাথায়-মাথায় · একই গ্রিপার রেখে পাশ থেকে ঘোরান" : "Back-to-back · same plates · head-to-head · turn side-to-side on the same gripper edge")}
+      </div>}
       {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{size === 16 ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
       {wt && !small && !calendar && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
       <div className={`flex items-start ${wt ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
-        <Side title={wt ? (bn ? "বাম অর্ধেক · সামনে" : "Left half · Front") : "সামনে"} block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />
+        <Side title={calendarMethod === "juri" ? (bn ? "সামনের প্লেট" : "Front plates") : wt ? (bn ? "প্রথম ছাপ · সামনে" : "First pass · Front") : "সামনে"} block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} />
         {hideBack
           ? <div className="flex min-h-24 flex-1 items-center justify-center border-2 border-dashed border-border bg-muted/40 text-sm font-bold text-muted-foreground">{bn ? "পিছন খালি" : "Back blank"}</div>
-          : <Side title={wt ? (bn ? "ডান অর্ধেক · পিছনে" : "Right half · Back") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />}
+          : <Side title={calendarMethod === "juri" ? (bn ? "পিছনের আলাদা প্লেট" : "Separate back plates") : wt ? (bn ? "কাগজ ঘুরিয়ে · একই প্লেট" : "Sheet turned · Same plates") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} />}
       </div>
+      {!small && calendar && <div className="text-center text-[11px] font-semibold text-muted-foreground">{bn ? "নীল + = রেজিস্ট্রেশন মার্ক · লাল দাগ = গ্রিপার দিক" : "Blue + = registration marks · red strip = gripper edge"}</div>}
     </div>
   );
 }

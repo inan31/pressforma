@@ -14,7 +14,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarSideLabel, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarPrintMethod, calendarPressGuide, calendarSideLabel, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -185,7 +185,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
         <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
           <p className="text-sm font-bold">শিট {k + 1}</p>
           {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
-          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar />
+          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={calendarPrintMethod(d.calendar) === "back-to-back"} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarPrintMethod(d.calendar)} />
         </div>
       ));
     } else {
@@ -242,13 +242,14 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                   <p><b>পিছনের নকশা:</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
-                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} />
+                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!calOne && calendarPrintMethod(d.calendar) === "back-to-back"} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} calendarMethod={calendarPrintMethod(d.calendar)} />
                 </div>}
                 {!l.forma && <div className="border-t-2 border-border p-2">{picture(l)}</div>}
               </div>
             ))}
           </div>
           <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
+          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true)}</p>}
           <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
         </div>
       );
@@ -259,6 +260,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
         <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold">{head}</p>
         {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
         <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
+        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true)}</p>}
         <p className="text-xs text-muted-foreground">ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।</p>
         <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
         <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>

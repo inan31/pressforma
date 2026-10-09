@@ -43,8 +43,28 @@ export type CalendarOpts = {
   top: "none" | "same" | "other";
   /** Bangladesh desk calendar: 13 physical sheets (one month/side) or 7 (two months/side). */
   deskFormat?: "single-month-13" | "two-month-7";
+  /** Shop method: same plate set with the sheet turned, or separate front/back plate sets. */
+  printMethod?: "back-to-back" | "juri";
 };
-export const emptyCalendar = (): CalendarOpts => ({ kind: "wall", leaves: "6", sides: "both", top: "none" });
+export const emptyCalendar = (): CalendarOpts => ({ kind: "wall", leaves: "6", sides: "both", top: "none", printMethod: "back-to-back" });
+
+export const calendarPrintMethod = (c: CalendarOpts | undefined): NonNullable<CalendarOpts["printMethod"]> =>
+  c?.printMethod ?? "back-to-back";
+
+export const calendarMethodLabel = (c: CalendarOpts | undefined, bn = true) =>
+  calendarPrintMethod(c) === "juri"
+    ? (bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates")
+    : (bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned");
+
+export const calendarPressGuide = (c: CalendarOpts | undefined, bn = true) => {
+  const juri = calendarPrintMethod(c) === "juri";
+  if (bn) return juri
+    ? "জুরি: সামনের প্লেটে ছাপুন → একই গ্রিপার দিক রেখে কাগজ উল্টান → পিছনের আলাদা প্লেটে ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।"
+    : "ব্যাক টু ব্যাক: একই প্লেটে সামনে-পিছনের নকশা মাথায়-মাথায় বসান → ছাপুন → একই গ্রিপার দিক রেখে কাগজ পাশ থেকে ঘোরান → একই প্লেটে আবার ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।";
+  return juri
+    ? "Juri: print the front plates -> turn the sheet while keeping the same gripper edge -> print the separate back plates -> align registration marks and cut."
+    : "Back-to-back: impose front and back head-to-head on one plate -> print -> turn side-to-side while keeping the same gripper edge -> print again with the same plates -> align registration marks and cut.";
+};
 
 export type DeskCalendarSide = { key: string; bn: string; en: string; kind: "cover" | "month" | "year" };
 const MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
@@ -115,16 +135,19 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
     const cut = pieceCutText(pc, bn);
     const kinds = fl.count;
+    const method = calendarMethodLabel(d0.calendar, bn);
     return bn
       ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${perSheet}টা পাতা${a}${kinds} রকম শিট${a}${buy}`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${perSheet} leaves per sheet${a}${kinds} sheet kinds${a}${buy}`;
+        + `${a}${method}`
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${perSheet} leaves per sheet${a}${kinds} sheet kinds${a}${buy}${a}${method}`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
   const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগে কেটে (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : (bn ? "না কেটে পুরোটা মেশিনে" : "whole sheet on press");
+  const method = calendarMethodLabel(d0.calendar, bn);
   return bn
-    ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে একই পাতার ${per} কপি${a}${buy}`
-    : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} copies of one leaf per sheet${a}${buy}`;
+    ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে একই পাতার ${per} কপি${a}${buy}${a}${method}`
+    : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} copies of one leaf per sheet${a}${buy}${a}${method}`;
 }
 const oneSided = (back: string | undefined) => String(back ?? "").trim() === "0";
 
@@ -352,9 +375,21 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       plates: l.plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
       plateCost: l.plateCost, printCost: l.printCost, paper: l.paper, total: l.total, forma: l,
     };
-    // Small forma: both sides on one plate (work & turn) on a double-size block, if cheaper.
+    // Calendar back-to-back uses one shared plate set and two passes. The month sides
+    // are already all required designs, so paper/press sheets stay identical to Juri.
+    const calendarMethod = d.calendar ? calendarPrintMethod(d.calendar) : undefined;
+    let calWt: DLine | null = null;
+    if (calendarMethod === "back-to-back") {
+      const platesPer = Math.max(mi.front, mi.back);
+      const plates = platesPer * p.count;
+      const plateCost = plates * mi.plateRate;
+      const perKindSheets = l.pressSheets / Math.max(1, p.count);
+      const printCost = printCharge(platesPer, printBlocks(perKindSheets * 2, 1000), mi.printRate) * p.count;
+      calWt = { ...base, wtForma: l, label: `${p.size}×${p.count} (ব্যাক টু ব্যাক)`, plates, plateCost, printCost, total: r2(plateCost + printCost + l.paper) };
+    }
+    // Small diary forma: both sides on one plate on a double-size block, if cheaper.
     let wt: DLine | null = null;
-    if (p.size <= 8) {
+    if (!d.calendar && p.size <= 8) {
       const big = costLine({ ...mi, copies: Math.ceil(mi.copies / 2) }, p.size * 2, p.count);
       if (big) {
         const platesPer = Math.max(mi.front, mi.back);
@@ -365,7 +400,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
         wt = { ...base, wtForma: big, label: `${p.size}×${p.count} (কাগজ ঘুরিয়ে পিছনে)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
       }
     }
-    lines.push(wt && wt.total < base.total ? wt : base);
+    lines.push(calendarMethod === "juri" ? base : calWt ?? (wt && wt.total < base.total ? wt : base));
   }
   return sumPart(lines, "forma", m);
 }
@@ -374,6 +409,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.uniqueLeaves <= 0) return null;
   const seg = wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack), oneSided(d.uniBack));
+  if (d.calendar && !oneSided(d.uniBack)) seg.printMode = calendarPrintMethod(d.calendar) === "juri" ? "b2b" : "wt";
   const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost, k = f.uniqueLeaves;

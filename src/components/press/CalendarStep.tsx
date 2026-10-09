@@ -3,7 +3,7 @@
 import PresetSelect from "@/components/press/PresetSelect";
 import { StepBox } from "@/components/press/StepUI";
 import { usePresetLists } from "@/lib/settings/presets";
-import { calendarApply, deskCalendarFormat, deskCalendarSides, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
+import { calendarApply, calendarPrintMethod, deskCalendarFormat, deskCalendarSides, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
 
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
 
@@ -97,6 +97,20 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           {!desk && c.sides === "one" && <p className="self-end pb-2 text-xs text-muted-foreground">{bn ? "শুধু সামনে ছাপা, তাই পিছনের রং লাগবে না।" : "Front only, so no back colours."}</p>}
         </div>
 
+        {(desk || c.sides === "both") && <div>
+          <p className="mb-1 text-sm font-semibold">{bn ? "সামনে–পিছনে কোন পদ্ধতিতে ছাপবেন?" : "How will front and back be printed?"}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" className={chip(calendarPrintMethod(c) === "back-to-back")} onClick={() => setC({ printMethod: "back-to-back" })}>
+              <span className="block">{bn ? "ব্যাক টু ব্যাক — একই প্লেট" : "Back-to-back — same plates"}</span>
+              <span className="block text-xs font-normal text-muted-foreground">{bn ? "সামনে–পিছনের নকশা পাশাপাশি; কাগজ ঘুরিয়ে একই প্লেটে আবার ছাপা" : "Front and back share the plate; turn the sheet and print again"}</span>
+            </button>
+            <button type="button" className={chip(calendarPrintMethod(c) === "juri")} onClick={() => setC({ printMethod: "juri" })}>
+              <span className="block">{bn ? "জুরি — আলাদা প্লেট" : "Juri — separate plates"}</span>
+              <span className="block text-xs font-normal text-muted-foreground">{bn ? "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা" : "Separate plate sets for front and back"}</span>
+            </button>
+          </div>
+        </div>}
+
         {!desk && <div>
           <p className="mb-1 text-sm font-semibold">{bn ? "উপরে টপ শিট আছে?" : "Top sheet?"}</p>
           <div className="grid gap-2 sm:grid-cols-3">
@@ -118,7 +132,9 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
             : (bn ? `${leaves} পাতা · ${months} মাস/ডিজাইন` : `${leaves} leaves · ${months} designs`)}</b>
           {c.top === "same" && <> · {bn ? "+ টপ শিট = মোট" : "+ top sheet = total"} <b>{f.uniqueLeaves}</b> {bn ? "পাতা" : "leaves"}</>}
           {c.top === "other" && <> · {bn ? "+ অন্য কাগজে টপ শিট" : "+ top sheet on other paper"}</>}
-          {" · "}{bn ? "প্রতিটি পাতার ডিজাইন আলাদা, তাই প্রতিটি দিকের প্লেট আলাদা" : "every side is a different design, so plates are separate"}
+          {" · "}{calendarPrintMethod(c) === "juri"
+            ? (bn ? "সামনে–পিছনে আলাদা প্লেট" : "separate front/back plates")
+            : (bn ? "সামনে–পিছনের নকশা একই প্লেটে, কাগজ ঘুরিয়ে দুইবার ছাপা" : "front/back artwork shares the plates; the sheet runs twice")}
           {!desk && a.uniBack === "0" && <> · {bn ? "পিছন খালি" : "back blank"}</>}
         </p>
         <p className="text-xs text-muted-foreground">
