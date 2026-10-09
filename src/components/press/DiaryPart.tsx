@@ -14,15 +14,16 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
 const money = (v: number) => `৳${(Math.round(v * 100) / 100).toLocaleString("en-US")}`;
 const int = (v: number) => Math.round(v).toLocaleString("en-US");
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
-const methodL = (m: DLine["method"]) =>
-  m === "loose" ? "পাতা কেটে আলাদা — এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা"
+const methodL = (m: DLine["method"], cal = false) =>
+  cal ? (m === "forma" ? "এক শিটে কয়েকটা আলাদা পাতা একসাথে, তারপর কেটে আলাদা" : "প্রতিটা পাতা আলাদা ছাপা (এক শিটে একই পাতার কয়েক কপি)")
+  : m === "loose" ? "পাতা কেটে আলাদা — এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা"
   : m === "forma" ? "ফর্মা করে (সামনে ছেপে কাগজ ঘুরিয়ে পিছনে)" : "প্রতিটা পাতা আলাদা প্লেটে";
 
 export default function DiaryPart({ s, upd, onCopies }: Props) {
@@ -36,6 +37,9 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const { sizes, papers } = usePresetLists();
   const { lang } = useI18n();
   const f = diaryFacts(d);
+  const cal = !!d.calendar;
+  const calOne = cal && calendarApply(d).uniBack === "0";
+  const calMonths = cal ? Math.max(0, Math.floor(Number(d.calendar?.leaves) || 0)) * (calOne ? 1 : 2) : 0;
   const ready = diaryReady(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cards = useMemo(() => compareDiary(d, machines), [JSON.stringify(d), machines]);
@@ -86,7 +90,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   };
   const partBlock = (p: PartResult, title: string) => p && (
     <div className="space-y-2">
-      <p className="font-bold">{title} <span className="text-xs font-normal text-muted-foreground">— {methodL(p.method)}</span></p>
+      <p className="font-bold">{title} <span className="text-xs font-normal text-muted-foreground">— {methodL(p.method, cal)}</span></p>
       {p.lines.map(lineBox)}
     </div>
   );
@@ -114,6 +118,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     );
   };
   const layoutLine = (l: DLine) => {
+    if (cal && l.part === "unique") return calLayout(l);
     const per = l.perSheet ?? l.pick?.upsPerSheet ?? 0;
     return (
       <div key={`${l.part}-${l.label}`} className="space-y-2 rounded-xl border-2 border-border p-3">
@@ -130,6 +135,47 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               ? `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
               : `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
         </p>
+      </div>
+    );
+  };
+  const calLayout = (l: DLine) => {
+    const leaves = f.uniqueLeaves, sides = calOne ? leaves : leaves * 2;
+    const steps = calOne
+      ? "সামনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই। পিছন খালি থাকবে।"
+      : "সামনে ছাপুন → কাগজ উল্টে পিছনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই।";
+    const calLabel = (p: number) => (p > calMonths ? "টপ শিট" : `মাস ${p}`);
+    const leafLabel = (p: number) => `পাতা ${Math.ceil(p / 2)}`;
+    let head = "", list: string[] = [], pics: React.ReactNode = null;
+    if (l.forma) {
+      const fl = l.forma, size = fl.size, per = size / 2, start = l.startPage ?? 1;
+      const real = l.realPages ?? f.uniquePages;
+      head = `এক শিটে ${per}টা পাতা বসবে → ${fl.count} রকম শিট, প্রতি রকমে আলাদা প্লেট।`;
+      list = Array.from({ length: fl.count }, (_, k) => {
+        const a = start + k * size, b = Math.min(real, a + size - 1);
+        const la = Math.ceil(a / 2), lb = Math.ceil(b / 2);
+        return `শিট ${k + 1}: পাতা ${la}–${lb} (মাস ${a}–${Math.min(b, calMonths)}${b > calMonths ? " + টপ শিট" : ""})`;
+      });
+      pics = Array.from({ length: fl.count }, (_, k) => (
+        <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
+          <p className="text-sm font-bold">শিট {k + 1}</p>
+          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">একটাই প্লেট: বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস — ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
+          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar />
+        </div>
+      ));
+    } else {
+      const per = l.perSheet ?? l.pick?.upsPerSheet ?? 0;
+      head = `প্রতিটা পাতা আলাদা ছাপা: এক শিটে একই পাতার ${per} কপি → এভাবে ${leaves}টা পাতা ${leaves} বার আলাদা ছাপা।`;
+      pics = picture(l);
+    }
+    return (
+      <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
+        <p className="font-bold">ক্যালেন্ডারের {leaves} পাতা, {calOne ? "শুধু সামনে" : "সামনে-পিছনে"} = {sides} ডিজাইন</p>
+        <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold">{head}</p>
+        {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
+        <p className="text-xs text-muted-foreground">ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।</p>
+        <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
+        <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
       </div>
     );
   };
@@ -279,7 +325,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             {chosen.alt && chosen.unique && (
               <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
-                <p className="font-semibold">আলাদা পৃষ্ঠা অন্যভাবে: {methodL(chosen.alt.method)}</p>
+                <p className="font-semibold">{cal ? `অন্য উপায়: ${methodL(chosen.alt.method, true)}` : `আলাদা পৃষ্ঠা অন্যভাবে: ${methodL(chosen.alt.method)}`}</p>
                 <p>{money(chosen.alt.total)} — {Math.abs(chosen.alt.total - chosen.unique.total) < 0.5 ? <span>একই দাম</span> : chosen.alt.total > chosen.unique.total
                   ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি</span>
                   : <span className="text-primary">{money(chosen.unique.total - chosen.alt.total)} কম</span>}
@@ -288,12 +334,12 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               </button>
             )}
             <ProductionSummary
-              title="পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"
-              instruction={allLines.map((l) => diaryCutText(d, l, lang === "bn")).join(" · ")}
+              title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
+              instruction={allLines.map((l) => cal && l.part === "unique" ? calendarCutText(d, l, true) : diaryCutText(d, l, lang === "bn")).join(" · ")}
               note={allLines.some((l) => (l.wtForma?.piece ?? l.forma?.piece)?.trimmed) ? trimPaperNote(lang === "bn") : undefined}
               stats={[
                 { label: "মেশিনে ছাপার শিট", value: int(sumL((l) => l.pressSheets)) },
-                { label: "মেশিনে মোট চলবে", value: int(sumL((l) => l.pressSheets * 2)), sub: "সামনে + পিছনে" },
+                { label: "মেশিনে মোট চলবে", value: int(sumL((l) => l.pressSheets * (calOne ? 1 : 2))), sub: calOne ? "শুধু সামনে" : "সামনে + পিছনে" },
                 { label: "প্রয়োজনীয় ফুল শিট", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
                 { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
                 { label: "কাগজ / প্লেট / ছাপা", value: `${money(sumL((l) => l.paper))} / ${money(sumL((l) => l.plateCost))} / ${money(sumL((l) => l.printCost))}` },
@@ -308,10 +354,10 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       {chosen && (
         <StepBox n={5} title="খরচের হিসাব" hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
-            {partBlock(chosen.unique, `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
+            {partBlock(chosen.unique, cal ? `ক্যালেন্ডারের ${f.uniqueLeaves} পাতা` : `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
             {partBlock(chosen.inner, `ভেতরের ${f.innerPages} পৃষ্ঠা · ${diaryDesignLabel(d, true)}`)}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
-              <span className="text-sm text-muted-foreground">প্রতি ডাইরি {money(chosen.total / Math.max(1, f.copies))}</span>
+              <span className="text-sm text-muted-foreground">{cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(chosen.total / Math.max(1, f.copies))}</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
             </div>
             {extras.filter((e) => e.card).map((e, i) => (
@@ -319,15 +365,57 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             ))}
             {extraTotal > 0 && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
-                <span className="text-sm font-semibold">অন্য কাগজ সহ পুরো ডাইরি · প্রতি ডাইরি {money((chosen.total + extraTotal) / Math.max(1, f.copies))}</span>
+                <span className="text-sm font-semibold">{cal ? "টপ শিট সহ পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "অন্য কাগজ সহ পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal) / Math.max(1, f.copies))}</span>
                 <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal)}</span>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ", স্পাইরাল/বাঁধাই লাগলে "বাড়তি খরচ" যোগ করুন — সব মোটে যোগ হবে।</p>
+            {!cal && <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ", স্পাইরাল/বাঁধাই লাগলে "বাড়তি খরচ" যোগ করুন — সব মোটে যোগ হবে।</p>}
           </div>
         </StepBox>
       )}
-      {ready && (
+      {ready && cal && d.calendar?.top === "other" && inserts[0] && (() => {
+        const ins = inserts[0], e = extras[0];
+        const backOn = !(String(ins.back ?? "").trim() === "" || Number(ins.back) <= 0);
+        const tf = (k: keyof DiaryInsert, label: string, w = "w-20", mode: "decimal" | "text" = "decimal") => (
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
+            <input className={`${inp} ${w} text-foreground`} inputMode={mode} value={ins[k] as string}
+              onChange={(ev) => setIns(0, { [k]: mode === "text" ? ev.target.value : clean(ev.target.value) } as Partial<DiaryInsert>)} />
+          </label>
+        );
+        return (
+          <StepBox n={6} title="টপ শিট" hint="ক্যালেন্ডারের সবার উপরের 1টা পাতা — নিজের কাগজ ও দামে আলাদা হিসাব">
+            <div className="space-y-3 rounded-xl border-2 border-accent/60 p-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রচলিত কাগজ
+                  <select className={`${inp} w-36 text-foreground`} value="" onChange={(ev) => { const pp = papers.find((x) => x.id === ev.target.value); if (pp) setIns(0, { name: pp.name || ins.name, sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: String(paperSheetPrice(pp) || "") }); }}>
+                    <option value="">বাছুন…</option>
+                    {papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name}</option>)}
+                  </select>
+                </label>
+                {tf("name", "কাগজের নাম", "w-36", "text")}
+                {tf("sheetW", "শিট চওড়া")}
+                {tf("sheetH", "শিট লম্বা")}
+                {tf("sheetPrice", "প্রতি শিট ৳")}
+                {tf("front", "সামনে কয় রং", "w-16")}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold">পিছনেও ছাপা আছে?</span>
+                <button type="button" className={chip(!backOn)} onClick={() => setIns(0, { back: "0" })}>না</button>
+                <button type="button" className={chip(backOn)} onClick={() => setIns(0, { back: ins.front || "1" })}>হ্যাঁ</button>
+                {backOn && tf("back", "পিছনে কয় রং", "w-16")}
+              </div>
+              {e?.card ? (
+                <div className="space-y-2">
+                  <p className="text-sm">টপ শিট: <b>{e.card.label}</b> মেশিনে, {e.lines.reduce((a, l) => a + l.plates, 0)} প্লেট, {int(e.lines.reduce((a, l) => a + l.fullSheets, 0))} ফুল শিট = <b>{money(e.total)}</b> {!backOn && <span className="text-xs text-muted-foreground">(শুধু সামনে ছাপা)</span>}</p>
+                  {e.lines.map((l, k) => <p key={k} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold break-words">{calendarCutText({ ...d, calendar: undefined, sheetW: ins.sheetW, sheetH: ins.sheetH }, l, true)}</p>)}
+                  {e.lines[0] && <div className="max-w-sm">{picture(e.lines[0], true)}</div>}
+                </div>
+              ) : <p className="text-sm text-muted-foreground">শিটের মাপ আর দাম দিলে হিসাব আসবে।</p>}
+            </div>
+          </StepBox>
+        );
+      })()}
+      {ready && !cal && (
         <StepBox n={6} title="বইয়ের মাঝে অন্য কাগজের পাতা" hint="যেমন অফসেটের মাঝে আর্ট পেপারের পাতা — প্রতিটা কাগজ আলাদা হিসাব, সস্তা মেশিনে">
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">উপরের "ভেতরের পৃষ্ঠা"-তে শুধু মূল কাগজের পৃষ্ঠা লিখুন (যেমন অফসেট 40 + 30 = 70)। একই অন্য কাগজ কয়েক জায়গায় থাকলে একটা লাইনেই মোট পৃষ্ঠা দিন (যেমন আর্ট 4 + 4 = 8), আর "কোথায় বসবে"-তে লিখুন "40, 74 পৃষ্ঠার পরে"।</p>
