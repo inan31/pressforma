@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { emptyCalendar, applyBook, bookOrderText, calendarPrintBatches, calendarSideLabel, deskCalendarFormat, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarPressGuide, calendarSideLabel, deskCalendarFormat, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -431,7 +431,8 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         if (s.kind === "diary") {
           const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
           const card = pickedCard(dd, compareDiary(dd, loadMachines()));
-          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${diaryCutText(dd, l, false)}`) : [];
+          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, false) : diaryCutText(dd, l, false)}`) : [];
+          if (dd.calendar && dd.calendar.sides !== "one") texts.unshift(calendarPressGuide(dd.calendar, false));
           if (dd.calendar?.kind === "desk" && card?.unique) {
             const format = deskCalendarFormat(dd.calendar);
             texts.unshift(format === "single-month-13" ? "Desk calendar: 13 sheets, one month per side" : "Desk calendar: 7 sheets, two months per side");
@@ -449,6 +450,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const order = bookOrderText(ddA, false);
           if (order) texts.push(`Binding order: ${order}`);
           if (!dd.calendar) texts.unshift(diaryDesignSpec(dd, false));
+          if (dd.calendar && dd.specialInstruction?.trim()) texts.push(`Special instruction: ${dd.specialInstruction.trim()}`);
           return [{
             kind: "diary" as const, name: s.name || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"),
             qty: num(s.qty), prodW: num(dd.pageW), prodH: num(dd.pageH), sheetW: num(dd.sheetW), sheetH: num(dd.sheetH), sheetPrice: num(dd.sheetPrice),

@@ -1,5 +1,5 @@
 // Run with: bun run src/lib/diary/__tests__/calendar.test.ts
-import { calendarApply, calendarPrintBatches, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, emptyDiary } from "../compute";
+import { calendarApply, calendarMethodLabel, calendarPrintBatches, calendarPressGuide, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, emptyDiary } from "../compute";
 const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
 const base = { ...emptyDiary(), pageW: "6", pageH: "9.5", copies: "1000", sheetW: "23", sheetH: "36", sheetPrice: "8", uniFront: "4", uniBack: "4" };
@@ -24,6 +24,15 @@ eq(deskCalendarSides(thirteen.calendar).filter((x) => x.key === "month-1").lengt
 eq(deskCalendarSides(thirteen.calendar)[0].key, "cover", "first side is cover");
 eq(deskCalendarSides(thirteen.calendar)[25].key, "year", "last side is year overview");
 eq(deskCalendarFormat({ kind: "desk", leaves: "6", sides: "both", top: "none" }), "two-month-7", "old 6-leaf desk save becomes 7-sheet format");
+
+const backToBack = { ...thirteen, calendar: { ...thirteen.calendar, printMethod: "back-to-back" } } as any;
+const juri = { ...thirteen, calendar: { ...thirteen.calendar, printMethod: "juri" } } as any;
+const backToBackCard = compareDiary(backToBack, ms as any)[0];
+const juriCard = compareDiary(juri, ms as any)[0];
+eq(backToBackCard.unique!.lines.every((line) => line.plates === 4 * (line.forma?.count ?? 1)), true, "4+4 back-to-back uses one 4-plate set per sheet kind");
+eq(juriCard.unique!.lines.every((line) => line.plates === 8 * (line.forma?.count ?? 1)), true, "4+4 Juri uses 8 separate front/back plates per sheet kind");
+eq(calendarMethodLabel(juri.calendar, false), "Juri — separate front/back plates", "Juri method is explicit in PDF wording");
+eq(calendarPressGuide(backToBack.calendar, false).includes("same gripper edge"), true, "back-to-back guide keeps the same gripper edge");
 
 // top sheet on the same paper adds one leaf (12-page + top = 13)
 const top = { ...base, calendar: { kind: "wall", leaves: "12", sides: "one", top: "same" } } as any;
