@@ -1,19 +1,29 @@
 // Run with: bun run src/lib/diary/__tests__/calendar.test.ts
-import { calendarApply, calendarPrintBatches, compareDiary, diaryFacts, emptyDiary } from "../compute";
+import { calendarApply, calendarPrintBatches, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, emptyDiary } from "../compute";
 const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
 const base = { ...emptyDiary(), pageW: "6", pageH: "9.5", copies: "1000", sheetW: "23", sheetH: "36", sheetPrice: "8", uniFront: "4", uniBack: "4" };
 
-// 12 months, 6 leaves printed front and back
-const both = { ...base, calendar: { kind: "desk", leaves: "6", sides: "both", top: "none" } } as any;
-eq(diaryFacts(both).uniqueLeaves, 6, "6-leaf two-sided calendar = 6 leaves");
-eq(diaryFacts(both).uniquePages, 12, "6-leaf two-sided calendar = 12 printed sides");
+// Bangladesh 7-sheet desk calendar: each two-month design appears on both viewing sides.
+const both = { ...base, calendar: { kind: "desk", leaves: "7", sides: "both", top: "none", deskFormat: "two-month-7" } } as any;
+eq(diaryFacts(both).uniqueLeaves, 7, "7-sheet desk calendar = 7 physical sheets");
+eq(diaryFacts(both).uniquePages, 14, "7-sheet desk calendar = 14 printed sides");
+eq(deskCalendarSides(both.calendar).length, 14, "7-sheet desk order has 14 sides");
+eq(deskCalendarSides(both.calendar).filter((x) => x.key === "pair-1").length, 2, "January-February design appears twice");
 const deskCard = compareDiary(both, ms as any)[0];
 const deskLines = deskCard.unique?.lines ?? [];
 if (!deskLines.length) throw new Error("desk calendar needs a priced layout line");
 const deskBatches = deskLines.flatMap((line) => calendarPrintBatches(both, line));
 eq(deskBatches.length, deskLines.reduce((sum, line) => sum + (line.forma?.count ?? 6), 0), "desk list has one batch per priced sheet kind");
-eq(deskBatches.reduce((sum, batch) => sum + batch.front.length + batch.back.length, 0), 12, "desk batches list all 12 months once");
+eq(deskBatches.reduce((sum, batch) => sum + batch.front.length + batch.back.length, 0), 14, "desk batches list all 14 printed sides once");
+
+const thirteen = { ...base, calendar: { kind: "desk", leaves: "13", sides: "both", top: "none", deskFormat: "single-month-13" } } as any;
+eq(diaryFacts(thirteen).uniqueLeaves, 13, "13-sheet desk calendar = 13 physical sheets");
+eq(diaryFacts(thirteen).uniquePages, 26, "13-sheet desk calendar = 26 printed sides");
+eq(deskCalendarSides(thirteen.calendar).filter((x) => x.key === "month-1").length, 2, "January appears twice");
+eq(deskCalendarSides(thirteen.calendar)[0].key, "cover", "first side is cover");
+eq(deskCalendarSides(thirteen.calendar)[25].key, "year", "last side is year overview");
+eq(deskCalendarFormat({ kind: "desk", leaves: "6", sides: "both", top: "none" }), "two-month-7", "old 6-leaf desk save becomes 7-sheet format");
 
 // top sheet on the same paper adds one leaf (12-page + top = 13)
 const top = { ...base, calendar: { kind: "wall", leaves: "12", sides: "one", top: "same" } } as any;

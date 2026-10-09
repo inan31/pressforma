@@ -41,13 +41,56 @@ export type CalendarOpts = {
   sides: "one" | "both";
   /** top sheet: none, on the same paper (one more leaf), or other paper (insert "টপ শিট") */
   top: "none" | "same" | "other";
+  /** Bangladesh desk calendar: 13 physical sheets (one month/side) or 7 (two months/side). */
+  deskFormat?: "single-month-13" | "two-month-7";
 };
 export const emptyCalendar = (): CalendarOpts => ({ kind: "wall", leaves: "6", sides: "both", top: "none" });
+
+export type DeskCalendarSide = { key: string; bn: string; en: string; kind: "cover" | "month" | "year" };
+const MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Old desk saves used 6 leaves for twelve months; map those to the real 7-sheet format. */
+export function deskCalendarFormat(c: CalendarOpts): NonNullable<CalendarOpts["deskFormat"]> {
+  if (c.deskFormat) return c.deskFormat;
+  return Math.max(0, Math.floor(n(c.leaves))) <= 7 ? "two-month-7" : "single-month-13";
+}
+
+/** Reading order around the ring: cover, each month design twice, then the year overview. */
+export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
+  const pair = deskCalendarFormat(c) === "two-month-7";
+  const designs: DeskCalendarSide[] = pair
+    ? Array.from({ length: 6 }, (_, i) => ({
+        key: `pair-${i + 1}`, bn: `${MONTHS_BN[i * 2]}–${MONTHS_BN[i * 2 + 1]}`,
+        en: `${MONTHS_EN[i * 2]}–${MONTHS_EN[i * 2 + 1]}`, kind: "month" as const,
+      }))
+    : MONTHS_BN.map((bn, i) => ({ key: `month-${i + 1}`, bn, en: MONTHS_EN[i], kind: "month" as const }));
+  const out: DeskCalendarSide[] = [{ key: "cover", bn: "টপ / কভার", en: "Top / cover", kind: "cover" }];
+  for (const design of designs) out.push(design, design);
+  out.push({ key: "year", bn: "শেষ / পরের বছরের ক্যালেন্ডার", en: "Back / next-year calendar", kind: "year" });
+  return out;
+}
+
+export function calendarSideLabel(d: DiaryState, page: number, bn = true): string {
+  const c = d.calendar;
+  if (c?.kind === "desk") {
+    const side = deskCalendarSides(c)[page - 1];
+    return side ? (bn ? side.bn : side.en) : (bn ? "খালি" : "Blank");
+  }
+  return bn ? `মাস ${page}` : `Month ${page}`;
+}
 
 /** Calendar → ordinary diary state: every printed side is its own design, loose leaves, no binding forma. */
 export function calendarApply(d: DiaryState): DiaryState {
   const c = d.calendar;
   if (!c) return d;
+  if (c.kind === "desk") {
+    return {
+      ...d, binding: "loose", unit: "pages", innerOnly: true, total: "0", designMode: "unique", pageNumbers: false, book: undefined,
+      unique: String(deskCalendarSides(c).length), uniBack: String(d.uniBack).trim() === "0" ? d.uniFront : d.uniBack,
+      inserts: [],
+    };
+  }
   const leaves = Math.max(0, Math.floor(n(c.leaves))) + (c.top === "same" ? 1 : 0);
   const one = c.sides === "one";
   return {
@@ -140,7 +183,9 @@ export type CalendarPrintBatch = { number: number; front: number[]; back: number
 export function calendarPrintBatches(d0: DiaryState, line: DLine): CalendarPrintBatch[] {
   const d = calendarApply(d0);
   const facts = diaryFacts(d0);
-  const monthCount = Math.max(0, Math.floor(n(d0.calendar?.leaves))) * (oneSided(d.uniBack) ? 1 : 2);
+  const monthCount = d0.calendar?.kind === "desk"
+    ? deskCalendarSides(d0.calendar).length
+    : Math.max(0, Math.floor(n(d0.calendar?.leaves))) * (oneSided(d.uniBack) ? 1 : 2);
   if (line.forma) {
     const count = Math.max(1, line.forma.count);
     const size = line.forma.size;
