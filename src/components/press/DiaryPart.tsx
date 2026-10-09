@@ -215,8 +215,8 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                 return <div key={sheet} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
                   <p className="bg-primary/10 px-3 py-2 text-sm font-extrabold">আসল শিট {sheet + 1}</p>
                   <div className="grid grid-cols-2 gap-2 p-2 text-center text-xs font-bold">
-                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>সামনে<br />{front?.bn}</span></div>
-                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">পিছনে<br />{back?.bn}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>সামনে{deskFormat !== "custom" && <><br />{front?.bn}</>}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">পিছনে{deskFormat !== "custom" && <><br />{back?.bn}</>}</span></div>
                   </div>
                   <p className="px-2 pb-2 text-center text-[11px] text-muted-foreground">পেছনের নকশা ১৮০° উল্টো বসবে; রিং করার পর সোজা দেখা যাবে</p>
                 </div>;
@@ -396,7 +396,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                   {c.ok ? <>
                     {c.mixed && <div>ভেতরের পাতা {c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা {c.unique?.machine.name}-তে</div>}
                     <div>প্লেট {[c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.plates, 0) ?? 0), 0)} · ফুল শিট {int([c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.fullSheets, 0) ?? 0), 0))}</div>
-                    <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· প্রতি ডাইরি {money(c.total / Math.max(1, f.copies))}</span></div>
+                    <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
                     {best && c !== best && <div className="text-[11px] text-destructive">{money(c.total - best.total)} বেশি</div>}
                   </> : <div className="text-muted-foreground">এই মাপের পাতা এই মেশিনে হয় না</div>}
                 </button>
