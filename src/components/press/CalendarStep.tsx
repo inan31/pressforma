@@ -34,25 +34,32 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           <p className="mb-1 text-sm font-semibold">{bn ? "কোন ক্যালেন্ডার?" : "Which calendar?"}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" className={chip(c.kind === "wall")} onClick={() => setC({ kind: "wall" })}>{bn ? "ওয়াল ক্যালেন্ডার (দেয়ালে ঝোলানো)" : "Wall calendar"}</button>
-            <button type="button" className={chip(c.kind === "desk")} onClick={() => setC({ kind: "desk", deskFormat: deskCalendarFormat(c), leaves: deskCalendarFormat(c) === "single-month-13" ? "13" : "7", sides: "both", top: "none" })}>{bn ? "ডেস্ক ক্যালেন্ডার (টেবিলে দাঁড়ানো)" : "Desk calendar"}</button>
+            <button type="button" className={chip(c.kind === "desk")} onClick={() => setC({ kind: "desk", deskSheets: c.deskSheets ?? String(deskSheetCount({ ...c, kind: "desk" })), sides: "both", top: "none" })}>{bn ? "ডেস্ক ক্যালেন্ডার (টেবিলে দাঁড়ানো)" : "Desk calendar"}</button>
           </div>
         </div>
 
-        {desk && <div>
-          <p className="mb-1 text-sm font-semibold">{bn ? "কোন ধরনের ডেস্ক ক্যালেন্ডার?" : "Which desk-calendar format?"}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" className={chip(deskFormat === "single-month-13")} onClick={() => setC({ deskFormat: "single-month-13", leaves: "13", sides: "both", top: "none" })}>
-              <span className="block">{bn ? "১৩ শিট — প্রতি পাশে ১ মাস" : "13 sheets — one month per side"}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{bn ? "প্রতিটি মাস সামনে ও পেছনের মানুষের জন্য দুবার" : "Each month appears twice for both viewers"}</span>
-            </button>
-            <button type="button" className={chip(deskFormat === "two-month-7")} onClick={() => setC({ deskFormat: "two-month-7", leaves: "7", sides: "both", top: "none" })}>
-              <span className="block">{bn ? "৭ শিট — প্রতি পাশে ২ মাস" : "7 sheets — two months per side"}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{bn ? "জানুয়ারি–ফেব্রুয়ারির মতো প্রতিটি জোড়া দুবার" : "Each month pair appears twice"}</span>
-            </button>
+        {desk && <div className="space-y-2">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয়টা শিট (রিংয়ে মোট শিট)?" : "How many sheets (on the ring)?"}
+              <input className={inp} inputMode="numeric" value={c.deskSheets ?? String(deskSheets)} placeholder="13" onChange={(e) => setC({ deskSheets: clean(e.target.value).replace(/\..*/, "") })} />
+            </label>
+            <div className="flex flex-wrap gap-1 pb-1">
+              {[7, 13].map((p) => (
+                <button key={p} type="button" onClick={() => setC({ deskSheets: String(p) })}
+                  className={`rounded border-2 px-3 py-1 text-sm font-semibold ${deskSheets === p ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{p}</button>
+              ))}
+            </div>
           </div>
+          <p className="text-xs text-muted-foreground">
+            {deskFormat === "single-month-13"
+              ? (bn ? "১৩ শিট: কভার, প্রতিটি মাস দুই দিকে দুবার, শেষে বছরের পাতা।" : "13 sheets: cover, each month twice (both viewers), year page at the end.")
+              : deskFormat === "two-month-7"
+                ? (bn ? "৭ শিট: কভার, প্রতি পাশে ২ মাস (জানু–ফেব্রু...) দুবার, শেষে বছরের পাতা।" : "7 sheets: cover, each two-month pair twice, year page at the end.")
+                : (bn ? `প্রতিটি শিটের সামনে-পিছনে আলাদা নকশা ধরা হবে — মোট ${deskSheets * 2}টি ছাপার দিক।` : `Each sheet's front and back are separate designs — ${deskSheets * 2} printed sides in all.`)}
+          </p>
         </div>}
 
-        {!desk && <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <PresetSelect label={bn ? "পাতার মাপ — প্রচলিত মাপ" : "Page size — common sizes"} options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={d.pageW} h={d.pageH} onPick={(o) => set({ pageW: String(o.w), pageH: String(o.h) })}
             onW={(v) => set({ pageW: clean(v) })} onH={(v) => set({ pageH: clean(v) })} />
