@@ -396,7 +396,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
       const big = costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size * 2, p.count);
       if (big) make(big, p.count, "ব্যাক টু ব্যাক");
-      const same = costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size, p.count);
+      const same = costLine({ ...mi, copies: Math.ceil(mi.copies / 2) }, p.size, p.count);
       if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "ব্যাক টু ব্যাক");
       return opts.sort((a, b) => a.total - b.total)[0] ?? null;
     };
@@ -420,7 +420,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
         wt = { ...base, wtForma: big, label: `${p.size}×${p.count} (কাগজ ঘুরিয়ে পিছনে)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
       }
     }
-    lines.push(calendarMethod === "juri" ? base : calWt ?? (wt && wt.total < base.total ? wt : base));
+    lines.push(calendarMethod === "juri" ? (calWt ?? base) : calWt ?? (wt && wt.total < base.total ? wt : base));
   }
   return sumPart(lines, "forma", m);
 }
