@@ -70,9 +70,11 @@ console.log("Gang orientation and paired-layout cases passed");
     assert.equal(sd.impressions * 250, expected, `${sheets} sheets ${colors} colour`);
     assert.equal(printCharge(colors, printBlocks(sheets), 250), expected, `helper ${sheets}×${colors}`);
   }
-  // back-to-back 500 sheets 4+4: 8 plates × 1 thousand; work-and-turn: 4 plates × 1 thousand
+  // Shop names: Juri 500 sheets 4+4 = 8 plates; Back-to-back (same plates, turned) = 4 plates.
   assert.equal(calcSides({ mode: "b2b", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).impressions, 8);
   assert.equal(calcSides({ mode: "wt", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).impressions, 4);
+  assert.equal(calcSides({ mode: "b2b", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).plates, 8);
+  assert.equal(calcSides({ mode: "wt", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).plates, 4);
 
   // Manual gang: only plate count typed (no colours) must still bill per 1000.
   const g = emptyGang();

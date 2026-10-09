@@ -123,7 +123,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       const wp = l.wtForma.piece;
       return (
         <div className="space-y-2">
-          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{lang === "bn" ? `কাগজ ঘুরিয়ে (এক প্লেট): মেশিনের টুকরা ${wp.pieceW}×${wp.pieceH} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।` : `Work and turn (one plate): machine piece ${wp.pieceW}x${wp.pieceH} — front and back pages sit side by side on the same plate. Print, turn the paper, print again with the same plate, then cut down the middle and fold.`}</p>}
+          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{lang === "bn" ? `ব্যাক টু ব্যাক (একই প্লেট): মেশিনের টুকরা ${wp.pieceW}×${wp.pieceH} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।` : `Back-to-back (same plates): machine piece ${wp.pieceW}x${wp.pieceH} — front and back pages sit side by side on the same plate. Print, turn the paper, print again with the same plate, then cut down the middle and fold.`}</p>}
           {sheet}
         </div>
       );
