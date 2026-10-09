@@ -87,7 +87,6 @@ export function deskMonthsPerSide(c: CalendarOpts): number {
   return Math.max(0, Math.floor(n(c.leaves))) <= 7 ? 2 : 1;
 }
 
-const short = (m: string) => m;
 /** Reading order around the ring: cover, each month group twice (one for each viewer), then the year overview. */
 export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
   const m = deskMonthsPerSide(c);
@@ -105,7 +104,7 @@ export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
     const key = m === 1 ? `month-${g + 1}` : m === 2 ? `pair-${g + 1}` : `group-${g + 1}`;
     return a === b
       ? { key, bn: MONTHS_BN[a], en: MONTHS_EN[a], kind: "month" as const }
-      : { key, bn: `${short(MONTHS_BN[a])}–${short(MONTHS_BN[b])}`, en: `${MONTHS_EN[a]}–${MONTHS_EN[b]}`, kind: "month" as const };
+      : { key, bn: `${MONTHS_BN[a]}–${MONTHS_BN[b]}`, en: `${MONTHS_EN[a]}–${MONTHS_EN[b]}`, kind: "month" as const };
   });
   const out: DeskCalendarSide[] = [];
   if (c.deskCover !== false) out.push({ key: "cover", bn: "টপ / কভার", en: "Top / cover", kind: "cover" });
