@@ -139,6 +139,28 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 /** Loose leaves, all same print: leaves × copies, work & turn (Job engine). */
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
+  const mode = diaryDesignMode(d);
+  if (mode !== "same") {
+    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.min(f.innerLeaves, Math.max(1, (d.book ?? []).filter((x) => x.paper === -1).length || 1));
+    const lines: DLine[] = [];
+    for (let i = 0; i < sets; i++) {
+      const leaves = Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
+      if (!leaves) continue;
+      const seg = wtSeg(d, m, leaves * f.copies, n(d.innerFront), n(d.innerBack));
+      seg.printMode = "b2b";
+      const r = computeSegment(seg);
+      if (!r.picked || !r.cost) return null;
+      const c = r.cost;
+      lines.push({
+        seg, pick: r.picked, part: "inner", method: "loose", machine: m,
+        label: mode === "unique" ? `পৃষ্ঠা সেট ${i + 1}` : `ডিজাইন ${String.fromCharCode(65 + i)}`,
+        plates: r.effPlateCount, pressSheets: r.cutPieces, fullSheets: r.totalSheets,
+        plateCost: c.plate, printCost: c.printing, paper: c.paper, total: r2(c.plate + c.printing + c.paper),
+        perSheet: r.effectiveUpsPerPiece * r.picked.parts,
+      });
+    }
+    return sumPart(lines, "loose", m);
+  }
   const seg = wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack));
   const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
