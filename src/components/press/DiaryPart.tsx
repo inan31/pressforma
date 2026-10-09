@@ -184,7 +184,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       pics = Array.from({ length: fl.count }, (_, k) => (
         <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
           <p className="text-sm font-bold">শিট {k + 1}</p>
-          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">একটাই প্লেট: বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস — ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
+          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
           <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar />
         </div>
       ));
@@ -238,8 +238,8 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                 </div>
                 <div className="space-y-1 px-3 py-2 text-sm">
                   <p className="font-semibold">এই শিট {copies} ক্যালেন্ডারের জন্য মেশিনে {int(batch.pressSheets)} বার চলবে</p>
-                  <p><b>প্লেটের সামনে:</b> {months(batch.front)}</p>
-                  <p><b>প্লেটের পিছনে:</b> {months(batch.back)}</p>
+                  <p><b>সামনের নকশা:</b> {months(batch.front)}</p>
+                  <p><b>পিছনের নকশা:</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
                   <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} />
