@@ -66,7 +66,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কপি (কত ক্যালেন্ডার)" : "Copies"}
             <input className={inp} inputMode="decimal" value={d.copies} placeholder="1000" onChange={(e) => set({ copies: clean(e.target.value) })} />
           </label>
-        </div>}
+        </div>
 
         {!desk && <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয় পাতা (টপ শিট ছাড়া)?" : "How many leaves (without top sheet)?"}
