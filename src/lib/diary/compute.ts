@@ -70,7 +70,7 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
     const cut = pieceCutText(pc, bn);
-    const kinds = l.wtForma ? fl.count : fl.count;
+    const kinds = fl.count;
     return bn
       ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${perSheet}টা পাতা${a}${kinds} রকম শিট${a}${buy}`
       : `Sheet ${sw}${x}${sh}${a}${cut}${a}${perSheet} leaves per sheet${a}${kinds} sheet kinds${a}${buy}`;
