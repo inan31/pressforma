@@ -14,7 +14,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Package } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Package, CalendarDays } from "lucide-react";
 import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
@@ -374,7 +374,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
-  const pdfName = usePdfName(joinName((mode === "diary" || mode === "calendar") ? "Diary" : mode === "box" ? "Box" : "Job", jobName, customer, todayTag()), bn);
+  const pdfName = usePdfName(joinName(mode === "calendar" ? "Calendar" : mode === "diary" ? "Diary" : mode === "box" ? "Box" : "Job", jobName, customer, todayTag()), bn);
   const pdfFileName = () => pdfName.fileName;
 
   async function buildDoc() {
