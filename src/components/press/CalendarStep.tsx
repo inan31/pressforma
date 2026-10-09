@@ -37,7 +37,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           <p className="mb-1 text-sm font-semibold">{bn ? "কোন ক্যালেন্ডার?" : "Which calendar?"}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" className={chip(c.kind === "wall")} onClick={() => setC({ kind: "wall" })}>{bn ? "ওয়াল ক্যালেন্ডার (দেয়ালে ঝোলানো)" : "Wall calendar"}</button>
-            <button type="button" className={chip(c.kind === "desk")} onClick={() => { const m = deskMonthsPerSide({ ...c, kind: "desk" }); setC({ kind: "desk", deskMonths: c.deskMonths ?? (m === 0 ? "custom" : String(m)), sides: "both", top: "none", printMethod: undefined }); set({ picked: "" }); }}>{bn ? "ডেস্ক ক্যালেন্ডার (টেবিলে দাঁড়ানো)" : "Desk calendar"}</button>
+            <button type="button" className={chip(c.kind === "desk")} onClick={() => { const m = deskMonthsPerSide({ ...c, kind: "desk" }); set({ picked: "", inserts: [], calendar: { ...c, kind: "desk", deskMonths: c.deskMonths ?? (m === 0 ? "custom" : String(m)), sides: "both", top: "none", printMethod: undefined } }); }}>{bn ? "ডেস্ক ক্যালেন্ডার (টেবিলে দাঁড়ানো)" : "Desk calendar"}</button>
           </div>
         </div>
 

@@ -250,7 +250,9 @@ export type DLine = {
 export type PartResult = { lines: DLine[]; total: number; method: DLine["method"]; machine: Machine } | null;
 export type Card = { key: string; label: string; inner: PartResult; unique: PartResult; alt?: PartResult; total: number; ok: boolean; mixed?: boolean;
   /** calendar print method this card was priced with; `methodNote` = short shop reason */
-  method?: "back-to-back" | "juri"; machineLabel?: string; methodNote?: string };
+  method?: "back-to-back" | "juri"; machineLabel?: string; methodNote?: string;
+  /** Juri card only: plates more (+) or fewer (-) than back-to-back on the same machine */
+  plateDiff?: number };
 
 export type CalendarPrintBatch = { number: number; front: number[]; back: number[]; pressSheets: number };
 
@@ -533,7 +535,7 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
       methodNote: mixed ? "ভরা শিট আলাদা প্লেটে; আধা-খালি শেষ শিট একই প্লেটে ঘুরিয়ে" : "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা" });
     const pb = plates(b2b), pj = plates(juri);
     const last = out[out.length - 1];
-    if (last.method === "juri" && b2b.ok && juri.ok && pj !== pb) last.methodNote += ` · ব্যাক টু ব্যাকের চেয়ে প্লেট ${Math.abs(pj - pb)}টা ${pj > pb ? "বেশি" : "কম"}`;
+    if (last.method === "juri" && b2b.ok && juri.ok && pj !== pb) last.plateDiff = pj - pb;
   }
   return out.sort((a, b) => Number(b.ok) - Number(a.ok) || a.total - b.total);
 }
