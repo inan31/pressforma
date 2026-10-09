@@ -29,7 +29,14 @@ const backToBack = { ...thirteen, calendar: { ...thirteen.calendar, printMethod:
 const juri = { ...thirteen, calendar: { ...thirteen.calendar, printMethod: "juri" } } as any;
 const backToBackCard = compareDiary(backToBack, ms as any)[0];
 const juriCard = compareDiary(juri, ms as any)[0];
-eq(backToBackCard.unique!.lines.every((line) => line.plates === 4 * (line.forma?.count ?? 1)), true, "4+4 back-to-back uses one 4-plate set per sheet kind");
+eq(backToBackCard.unique!.lines.every((line) => line.plates % 4 === 0 && !!line.wtForma), true, "4+4 back-to-back uses 4-plate sets with front+back on one plate");
+// Designer case: 6x9.5, 13 sheets, 1000 copies, GTO 4+4 -> 28 plates, every plate billed 1 thousand.
+const gtoM = [{ id: "gto", name: "GTO", w: 13, h: 19, plateRate: "250", printRate: "300", enabled: true }];
+for (const pm of ["juri", "back-to-back"]) {
+  const g = compareDiary({ ...thirteen, calendar: { ...thirteen.calendar, printMethod: pm } } as any, gtoM as any)[0].unique!;
+  eq(g.lines.reduce((a, l) => a + l.plates, 0), 28, `GTO 13-sheet ${pm} = 28 plates`);
+  eq(g.lines.reduce((a, l) => a + l.printCost, 0), 28 * 300, `GTO 13-sheet ${pm} = 28 plate-thousands`);
+}
 eq(juriCard.unique!.lines.every((line) => line.plates === 8 * (line.forma?.count ?? 1)), true, "4+4 Juri uses 8 separate front/back plates per sheet kind");
 eq(calendarMethodLabel(juri.calendar, false), "Juri — separate front/back plates", "Juri method is explicit in PDF wording");
 eq(calendarPressGuide(backToBack.calendar, false).includes("same gripper edge"), true, "back-to-back guide keeps the same gripper edge");
