@@ -14,8 +14,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import CalendarCompare from "@/components/press/CalendarCompare";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarPrintMethod, calendarPressGuide, calendarSideLabel, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -164,7 +163,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     const leaves = f.uniqueLeaves, sides = calOne ? leaves : leaves * 2;
     const desk = d.calendar?.kind === "desk";
     const deskSides = desk && d.calendar ? deskCalendarSides(d.calendar) : [];
-    const deskFormat = desk && d.calendar ? deskCalendarFormat(d.calendar) : "two-month-7" as const;
+    const deskCustom = desk && d.calendar ? deskMonthsPerSide(d.calendar) === 0 : false;
     const steps = calOne
       ? `সামনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`
       : desk
@@ -186,7 +185,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
         <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
           <p className="text-sm font-bold">শিট {k + 1}</p>
           {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
-          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={calendarPrintMethod(d.calendar) === "back-to-back"} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarPrintMethod(d.calendar)} />
+          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarLineMethod(l)} />
         </div>
       ));
     } else {
@@ -207,7 +206,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       return (
         <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
           {firstBatch === 0 && <>
-            <p className="text-lg font-extrabold">{deskFormat === "custom" ? `${leaves} শিটের ডেস্ক ক্যালেন্ডার → প্রতিটি শিটের সামনে-পিছনে ছাপা` : `${deskFormat === "single-month-13" ? "১৩ শিটের ডেস্ক ক্যালেন্ডার" : "৭ শিটের ডেস্ক ক্যালেন্ডার"} → ১২ মাস দুই দিকেই দেখা যাবে`} → মোট {leaves}টি আসল শিট</p>
+            <p className="text-lg font-extrabold">{deskCustom ? `${leaves} শিটের ডেস্ক ক্যালেন্ডার → প্রতিটি শিটের সামনে-পিছনে ছাপা` : `ডেস্ক ক্যালেন্ডার: ${d.calendar ? deskCalendarTitle(d.calendar, true) : ""} → ১২ মাস দুই দিকেই দেখা যাবে`} → মোট {leaves}টি আসল শিট</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {Array.from({ length: leaves }, (_, sheet) => {
                 const front = deskSides[sheet * 2];
@@ -215,8 +214,8 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                 return <div key={sheet} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
                   <p className="bg-primary/10 px-3 py-2 text-sm font-extrabold">আসল শিট {sheet + 1}</p>
                   <div className="grid grid-cols-2 gap-2 p-2 text-center text-xs font-bold">
-                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>সামনে{deskFormat !== "custom" && <><br />{front?.bn}</>}</span></div>
-                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">পিছনে{deskFormat !== "custom" && <><br />{back?.bn}</>}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>সামনে{!deskCustom && <><br />{front?.bn ?? "খালি"}</>}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">পিছনে{!deskCustom && <><br />{back?.bn ?? "খালি"}</>}</span></div>
                   </div>
                   <p className="px-2 pb-2 text-center text-[11px] text-muted-foreground">পেছনের নকশা ১৮০° উল্টো বসবে; রিং করার পর সোজা দেখা যাবে</p>
                 </div>;
@@ -243,14 +242,14 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                   <p><b>পিছনের নকশা:</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
-                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!calOne && calendarPrintMethod(d.calendar) === "back-to-back"} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} calendarMethod={calendarPrintMethod(d.calendar)} />
+                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!calOne && !!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} calendarMethod={calendarLineMethod(l)} />
                 </div>}
                 {!l.forma && <div className="border-t-2 border-border p-2">{picture(l)}</div>}
               </div>
             ))}
           </div>
           <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
-          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true)}</p>}
+          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true, calendarLineMethod(l))}</p>}
           <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
         </div>
       );
@@ -261,7 +260,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
         <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold">{head}</p>
         {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
         <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
-        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true)}</p>}
+        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true, calendarLineMethod(l))}</p>}
         <p className="text-xs text-muted-foreground">{calOne ? "ছবিতে প্রতিটি ঘর একই পাতার সামনের নকশা; পিছন খালি থাকবে।" : "ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।"}</p>
         <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
         <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
@@ -384,7 +383,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             {cards.map((c) => {
               const on = chosen?.key === c.key;
               return (
-                <button key={c.key} type="button" disabled={!c.ok} onClick={() => set({ picked: c.key })}
+                <button key={c.key} type="button" disabled={!c.ok} onClick={() => set(c.method && d.calendar ? { picked: c.key, calendar: { ...d.calendar, printMethod: c.method } } : { picked: c.key })}
                   className={`rounded-xl border-2 p-3 text-left text-xs space-y-0.5 ${!c.ok ? "border-dashed border-border opacity-60" : on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
                   <div className="flex items-center justify-between gap-1">
                     <b className="text-sm">{c.mixed ? "মিশ্র: " : ""}{c.label}</b>
@@ -394,6 +393,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                     </span>
                   </div>
                   {c.ok ? <>
+                    {c.methodNote && <div className="text-muted-foreground">{c.methodNote}</div>}
                     {c.mixed && <div>ভেতরের পাতা {c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা {c.unique?.machine.name}-তে</div>}
                     <div>প্লেট {[c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.plates, 0) ?? 0), 0)} · ফুল শিট {int([c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.fullSheets, 0) ?? 0), 0))}</div>
                     <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
@@ -403,11 +403,11 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               );
             })}
           </div>
+          {d.picked && best && chosen !== best && <button type="button" onClick={() => set({ picked: "" })} className="mt-3 rounded-lg border-2 border-primary px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10">সবচেয়ে সস্তায় ফিরুন ({best.label}, {money(best.total)})</button>}
           {!okCards.length && <p className="mt-2 text-sm text-destructive">কোনো মেশিনে বসছে না — কাগজ বা পাতার মাপ দেখুন।</p>}
         </StepBox>
       )}
 
-      {ready && d.calendar?.kind === "desk" && <CalendarCompare d={d} machines={machines} bn={lang === "bn"} />}
 
       {chosen && (
         <StepBox n={4} title={d.calendar?.kind === "desk" ? "কোন শিট কতটি ছাপাবেন" : "লে-আউট — কাগজ কীভাবে বসবে"} hint={`বাছাই: ${chosen.label}`}>
