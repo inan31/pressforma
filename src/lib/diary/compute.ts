@@ -214,8 +214,8 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 export const diaryDesignMode = (d: DiaryState) => d.pageNumbers ? "unique" : (d.designMode ?? "same");
 export const diaryDesignLabel = (d: DiaryState, bn = true) => {
   const mode = diaryDesignMode(d);
-  if (bn) return mode === "same" ? "সব পৃষ্ঠায় একই ডিজাইন" : mode === "pair" ? "বাম–ডান দুই ডিজাইন" : mode === "cycle" ? `${d.cycleCount ?? 2} ডিজাইন ঘুরে-ঘুরে` : mode === "sections" ? "বইয়ের আলাদা ভাগে আলাদা ডিজাইন" : "প্রতিটি পৃষ্ঠা আলাদা";
-  return mode === "same" ? "same design on every page" : mode === "pair" ? "two facing-page designs" : mode === "cycle" ? `${d.cycleCount ?? 2} repeating designs` : mode === "sections" ? "different designs by book section" : "every page is different";
+  if (bn) return mode === "same" ? "সব পৃষ্ঠায় একই ডিজাইন" : mode === "pair" ? "২টা ডিজাইন পালা করে (বাম A, ডান B)" : mode === "cycle" ? `${d.cycleCount ?? 2}টা ডিজাইন পালা করে` : mode === "sections" ? "বইয়ের আলাদা ভাগে আলাদা ডিজাইন" : "প্রতিটি পৃষ্ঠা আলাদা";
+  return mode === "same" ? "same design on every page" : mode === "pair" ? "2 designs taking turns (left A, right B)" : mode === "cycle" ? `${d.cycleCount ?? 2} designs taking turns` : mode === "sections" ? "different designs by book section" : "every page is different";
 };
 export const diaryDesignSpec = (d: DiaryState, bn = true) => {
   const parts = [bn ? `ভেতরের ডিজাইন: ${diaryDesignLabel(d, true)}` : `Inner design: ${diaryDesignLabel(d, false)}`];

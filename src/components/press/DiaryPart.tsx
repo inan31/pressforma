@@ -338,17 +338,46 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {([
                 ["same", lang === "bn" ? "সব পৃষ্ঠায় একই ডিজাইন" : "Same design on every page", lang === "bn" ? "সাধারণ লাইন/গ্রাফ; সামনে-পিছনে একই ছাপা" : "Standard rules/grid; identical artwork front and back"],
-                ["pair", lang === "bn" ? "বাম–ডান দুই ডিজাইন" : "Two facing-page designs", lang === "bn" ? "A বাম পাতা, B ডান পাতা; লোগো/মার্জিন/ডেবিট-ক্রেডিট" : "A on left pages, B on right pages; logo/margin/debit-credit"],
-                ["cycle", lang === "bn" ? "2/3/4 ডিজাইন ঘুরে-ঘুরে" : "2/3/4 repeating designs", lang === "bn" ? "ক্যাশবুক, হাজিরা, অর্ডারবুক বা প্ল্যানার" : "Cashbook, attendance, order book or planner"],
+                ["cycle", lang === "bn" ? "কয়েকটা ডিজাইন পালা করে আসে" : "A few designs take turns", lang === "bn" ? "ক্যাশবুক (বাম জমা, ডান খরচ), হাজিরা, প্ল্যানার" : "Cashbook (left in, right out), attendance, planner"],
                 ["sections", lang === "bn" ? "আলাদা ভাগে আলাদা ডিজাইন" : "Different designs by book section", lang === "bn" ? "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা" : "Different artwork in beginning, middle and ending sections"],
                 ["unique", lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page is different", lang === "bn" ? "তারিখ, ক্যালেন্ডার বা প্রতিটি পাতায় আলাদা তথ্য" : "Dates, calendars or different information on every page"],
               ] as const).map(([mode, title, hint]) => (
-                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode)} onClick={() => set({ designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
+                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode || (mode === "cycle" && diaryDesignMode(d) === "pair"))} onClick={() => set(mode === "cycle" ? { designMode: (d.cycleCount ?? 2) === 2 ? "pair" : "cycle", pageNumbers: false } : { designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
                   <span className="block font-semibold">{title}</span><span className="block text-xs font-normal text-muted-foreground">{hint}</span>
                 </button>
               ))}
             </div>
-            {diaryDesignMode(d) === "cycle" && <div className="flex items-center gap-2 text-sm"><span>{lang === "bn" ? "ডিজাইন কয়টি?" : "How many designs?"}</span>{([2, 3, 4] as const).map((x) => <button key={x} type="button" className={chip((d.cycleCount ?? 2) === x)} onClick={() => set({ cycleCount: x })}>{x}</button>)}</div>}
+            {(diaryDesignMode(d) === "cycle" || diaryDesignMode(d) === "pair") && (() => {
+              const bnL = lang === "bn";
+              const count = diaryDesignMode(d) === "pair" ? 2 : (d.cycleCount ?? 2);
+              const strip = (x: 2 | 3 | 4) => {
+                const mock = { ...d, designMode: x === 2 ? "pair" as const : "cycle" as const, cycleCount: x, pageNumbers: false };
+                return Array.from({ length: x === 2 ? 4 : x * 2 }, (_, i) => ({ p: i + 1, l: diaryPageDesign(mock, i + 1, false).split(" ")[0] }));
+              };
+              return (
+                <div className="space-y-2 rounded-lg border-2 border-primary/30 bg-primary/5 p-3">
+                  <p className="text-sm font-bold">{bnL ? "কয়টা আলাদা ডিজাইন?" : "How many different designs?"}</p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {([2, 3, 4] as const).map((x) => (
+                      <button key={x} type="button" className={chip(count === x)}
+                        onClick={() => set(x === 2 ? { designMode: "pair", cycleCount: 2 } : { designMode: "cycle", cycleCount: x })}>
+                        <span className="block font-semibold">{bnL ? `${x}টা ডিজাইন` : `${x} designs`}</span>
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {strip(x).map(({ p, l }) => (
+                            <span key={p} className="flex w-8 flex-col items-center rounded border-2 border-border bg-background py-0.5 text-[10px] font-normal leading-tight">
+                              <span className="text-muted-foreground">{bnL ? "পাতা" : "pg"} {p}</span><b className="text-sm text-primary">{l}</b>
+                            </span>
+                          ))}
+                          <span className="self-center text-xs text-muted-foreground">…</span>
+                        </span>
+                        {x === 2 && <span className="mt-1 block text-[11px] font-normal text-muted-foreground">{bnL ? "বাম পাতায় A, ডান পাতায় B" : "A on left pages, B on right pages"}</span>}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{bnL ? "প্রতিটি ডিজাইনের প্লেট একবারই বানাতে হয়, তারপর সব পাতায় সেই প্লেটই চলে — তাই 'প্রতিটি পাতা আলাদা'-র চেয়ে অনেক সস্তা।" : "Each design's plates are made once and reused on every page — much cheaper than 'every page is different'."}</p>
+                </div>
+              );
+            })()}
             {diaryDesignMode(d) === "sections" && <p className="text-xs text-muted-foreground">{lang === "bn" ? "নিচের ‘বইয়ের ক্রম’ থেকে ভাগ সাজান। আলাদা ডিজাইনের ভাগ আলাদা প্লেট হিসেবে ধরা হবে।" : "Arrange sections under Book order below. Sections with different artwork use separate plates."}</p>}
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> {lang === "bn" ? "প্রতিটি পাতায় ক্রমিক পৃষ্ঠা নম্বর আছে" : "Every page has a serial page number"}</label>
             {d.pageNumbers && <p className="text-xs font-semibold text-destructive">{lang === "bn" ? "পৃষ্ঠা নম্বর বদলায়, তাই প্রতিটি পৃষ্ঠা আলাদা ডিজাইন হিসেবে হিসাব হবে।" : "Page numbers change, so every page is priced as different artwork."}</p>}
