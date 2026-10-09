@@ -14,6 +14,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
+import CalendarCompare from "@/components/press/CalendarCompare";
 import { calendarApply, calendarCutText, calendarPrintBatches, calendarPrintMethod, calendarPressGuide, calendarSideLabel, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
@@ -405,6 +406,8 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
           {!okCards.length && <p className="mt-2 text-sm text-destructive">কোনো মেশিনে বসছে না — কাগজ বা পাতার মাপ দেখুন।</p>}
         </StepBox>
       )}
+
+      {ready && d.calendar?.kind === "desk" && <CalendarCompare d={d} machines={machines} bn={lang === "bn"} />}
 
       {chosen && (
         <StepBox n={4} title={d.calendar?.kind === "desk" ? "কোন শিট কতটি ছাপাবেন" : "লে-আউট — কাগজ কীভাবে বসবে"} hint={`বাছাই: ${chosen.label}`}>
