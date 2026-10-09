@@ -132,8 +132,9 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   let start = (f.uniquePages > 0 ? f.formaUniquePages : 0) + 1;
   for (const { p, l } of split) {
     const startPage = start; start += p.size * p.count;
-    const perPlate = l.pressSheets; // same plates run for every identical forma
-    const plates = l.platesPer;
+    // every inner page is the same print, so front and back share one plate set (sheet flipped)
+    const plates = Math.max(mi.front, mi.back);
+    const perPlate = mi.back > 0 ? l.pressSheets * 2 : l.pressSheets;
     const plateCost = plates * mi.plateRate;
     const printCost = printCharge(plates, printBlocks(perPlate, 1000), mi.printRate);
     lines.push({
@@ -281,8 +282,8 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const cut = pieceCutText(pc, bn);
     return bn
-      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন একই প্লেট, শিট উল্টে)` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (same plate front and back, sheet flipped)` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
