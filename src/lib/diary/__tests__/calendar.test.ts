@@ -19,3 +19,13 @@ const one = { ...base, calendar: { kind: "wall", leaves: "3", sides: "one", top:
 const c = compareDiary(one, ms as any)[0];
 eq(c.unique!.method, "leaflet", "one-sided calendar priced leaf by leaf");
 eq(c.unique!.lines[0].plates, 12, "3 one-sided 4-colour leaves = 12 plates");
+
+// top sheet on other paper: empty back colour = front only = 1 plate for 1 colour
+import { computeInserts, emptyInsert } from "../compute";
+const withTop = { ...base, calendar: { kind: "wall", leaves: "6", sides: "both", top: "other" } } as any;
+withTop.inserts = [{ ...emptyInsert(withTop), name: "Top", pages: "1", front: "1", back: "", sheetPrice: "7.4", distinct: false }];
+const t = computeInserts(withTop, ms as any)[0];
+eq(t.lines.reduce((a, l) => a + l.plates, 0), 1, "front-only 1-colour top sheet = 1 plate");
+withTop.inserts[0].back = "1";
+const t2 = computeInserts(withTop, ms as any)[0];
+eq(t2.lines.reduce((a, l) => a + l.plates, 0) >= 1, true, "two-sided top sheet still priced");

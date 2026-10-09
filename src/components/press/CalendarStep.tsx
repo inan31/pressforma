@@ -77,6 +77,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           {c.sides === "both" && <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "পিছনে রং" : "Back colours"}
             <input className={`${inp} w-20`} inputMode="numeric" value={d.uniBack === "0" ? "" : d.uniBack} placeholder="4" onChange={(e) => set({ uniBack: clean(e.target.value) })} />
           </label>}
+          {c.sides === "one" && <p className="self-end pb-2 text-xs text-muted-foreground">{bn ? "শুধু সামনে ছাপা, তাই পিছনের রং লাগবে না।" : "Front only, so no back colours."}</p>}
         </div>
 
         <div>
