@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -432,7 +432,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
           const card = pickedCard(dd, compareDiary(dd, loadMachines()));
           const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, false) : diaryCutText(dd, l, false)}`) : [];
-          if (dd.calendar && dd.calendar.sides !== "one") texts.unshift(calendarPressGuide(dd.calendar, false));
+          if (dd.calendar && (dd.calendar.kind === "desk" || dd.calendar.sides !== "one") && card?.unique?.lines[0]) texts.unshift(...Array.from(new Set(card.unique.lines.map((l) => calendarPressGuide(dd.calendar, false, calendarLineMethod(l))))));
           if (dd.calendar?.kind === "desk" && card?.unique) {
             texts.unshift(`Desk calendar: ${deskCalendarTitle(dd.calendar, false).replace(" · ", ", ")}`);
             let sheetNo = 0;
