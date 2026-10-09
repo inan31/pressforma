@@ -361,7 +361,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
             </div>
             {extras.filter((e) => e.card).map((e, i) => (
-              <div key={i} className="flex justify-between text-sm"><span>+ {e.ins.name} ({e.ins.pages} পৃষ্ঠা, {e.card!.label})</span><b>{money(e.total)}</b></div>
+              <div key={i} className="flex justify-between text-sm"><span>+ {cal ? `টপ শিট (${e.ins.name}, ${e.card!.label})` : `${e.ins.name} (${e.ins.pages} পৃষ্ঠা, ${e.card!.label})`}</span><b>{money(e.total)}</b></div>
             ))}
             {extraTotal > 0 && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
@@ -387,7 +387,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             <div className="space-y-3 rounded-xl border-2 border-accent/60 p-3">
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রচলিত কাগজ
-                  <select className={`${inp} w-36 text-foreground`} value="" onChange={(ev) => { const pp = papers.find((x) => x.id === ev.target.value); if (pp) setIns(0, { name: pp.name || ins.name, sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: String(paperSheetPrice(pp) || "") }); }}>
+                  <select className={`${inp} w-36 text-foreground`} value="" onChange={(ev) => { const pp = papers.find((x) => x.id === ev.target.value); if (pp) setIns(0, { name: pp.name || ins.name, sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: paperSheetPrice(pp) || ins.sheetPrice }); }}>
                     <option value="">বাছুন…</option>
                     {papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name}</option>)}
                   </select>

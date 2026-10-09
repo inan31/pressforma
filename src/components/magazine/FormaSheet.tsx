@@ -3,11 +3,11 @@ import { useI18n } from "@/lib/i18n";
 import type { Block, Piece } from "@/lib/magazine/forma";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
-type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string };
+type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean };
 
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
-function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; cellLabel?: (page: number) => string }) {
+function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel, subLabel }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string }) {
   // orient the piece like the block (landscape block → landscape piece)
   const land = block.w >= block.h;
   const pw = land ? Math.max(piece.pieceW, piece.pieceH) : Math.min(piece.pieceW, piece.pieceH);
@@ -33,7 +33,7 @@ function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel }: 
         {!small && !blank && (
           <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + 0.68) * block.cellH} textAnchor="middle" dominantBaseline="middle"
             className="fill-primary font-bold" fontSize={Math.min(block.cellW, block.cellH) * 0.2}>
-            {arrow[cell.head]}
+            {subLabel ? subLabel(cell.page) : arrow[cell.head]}
           </text>
         )}
       </g>,
@@ -52,18 +52,19 @@ function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel }: 
   );
 }
 
-export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt, cellLabel }: Props) {
+export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt, cellLabel, subLabel, calendar }: Props) {
   const { lang } = useI18n(); const bn = lang === "bn";
   const imposed = formaImposition(size, startPage, style);
   const endPage = startPage + size - 1;
   const jury = size === 16 && style === "jury-8-8";
   return (
     <div className={small ? "space-y-1" : "space-y-2"}>
-      {!small && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{size === 16 ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
-      {wt && !small && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
+      {!small && calendar && <div className="text-center text-xs font-semibold text-muted-foreground">{bn ? "বড় লেখা = মাস, ছোট লেখা = কোন পাতা" : "Big = month, small = leaf"}</div>}
+      {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{size === 16 ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
+      {wt && !small && !calendar && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
       <div className={`flex items-start ${wt ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
-        <Side title={wt ? (bn ? "বাম অর্ধেক · সামনে" : "Left half · Front") : "সামনে"} block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} cellLabel={cellLabel} />
-        <Side title={wt ? (bn ? "ডান অর্ধেক · পিছনে" : "Right half · Back") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} cellLabel={cellLabel} />
+        <Side title={wt ? (bn ? "বাম অর্ধেক · সামনে" : "Left half · Front") : "সামনে"} block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />
+        <Side title={wt ? (bn ? "ডান অর্ধেক · পিছনে" : "Right half · Back") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />
       </div>
     </div>
   );
