@@ -53,8 +53,34 @@ export function calendarApply(d: DiaryState): DiaryState {
     ...d, binding: "loose", unit: "pages", innerOnly: true, total: "0", designMode: "unique", pageNumbers: false, book: undefined,
     unique: String(leaves * 2), uniBack: one ? "0" : (String(d.uniBack).trim() === "0" ? d.uniFront : d.uniBack),
     uniMethod: one ? "" : d.uniMethod,
-    inserts: c.top === "other" ? d.inserts : [],
+    // Top sheet is always one leaf on top; an empty back colour means the back is not printed.
+    inserts: c.top === "other" ? (d.inserts ?? []).slice(0, 1).map((ins) => {
+      const back = String(ins.back ?? "").trim() === "" || n(ins.back) <= 0 ? "0" : ins.back;
+      return { ...ins, distinct: true, at: "", back, pages: back === "0" ? "1" : "2" };
+    }) : [],
   };
+}
+
+/** Calendar layout text for one priced line (shop words: sheet → leaves per sheet → cut, never fold). */
+export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
+  const d = calendarApply(d0);
+  const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
+  const buy = bn ? `মোট ${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})` : `buy ${l.fullSheets} full sheets (${l.machine.name})`;
+  if (l.forma) {
+    const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
+    const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
+    const cut = pieceCutText(pc, bn);
+    const kinds = fl.count;
+    return bn
+      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${perSheet}টা পাতা${a}${kinds} রকম শিট${a}${buy}`
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${perSheet} leaves per sheet${a}${kinds} sheet kinds${a}${buy}`;
+  }
+  const p = l.pick; if (!p) return "";
+  const per = l.perSheet ?? p.upsPerSheet;
+  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগে কেটে (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : (bn ? "না কেটে পুরোটা মেশিনে" : "whole sheet on press");
+  return bn
+    ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে একই পাতার ${per} কপি${a}${buy}`
+    : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} copies of one leaf per sheet${a}${buy}`;
 }
 const oneSided = (back: string | undefined) => String(back ?? "").trim() === "0";
 
