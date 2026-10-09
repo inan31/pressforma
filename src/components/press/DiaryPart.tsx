@@ -164,7 +164,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     const leaves = f.uniqueLeaves, sides = calOne ? leaves : leaves * 2;
     const desk = d.calendar?.kind === "desk";
     const deskSides = desk && d.calendar ? deskCalendarSides(d.calendar) : [];
-    const deskFormat = desk && d.calendar ? deskCalendarFormat(d.calendar) : "two-month-7";
+    const deskFormat = desk && d.calendar ? deskCalendarFormat(d.calendar) : "two-month-7" as const;
     const steps = calOne
       ? `সামনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`
       : desk
@@ -207,7 +207,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       return (
         <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
           {firstBatch === 0 && <>
-            <p className="text-lg font-extrabold">{deskFormat === "single-month-13" ? "১৩ শিটের ডেস্ক ক্যালেন্ডার" : "৭ শিটের ডেস্ক ক্যালেন্ডার"} → ১২ মাস দুই দিকেই দেখা যাবে → মোট {leaves}টি আসল শিট</p>
+            <p className="text-lg font-extrabold">{deskFormat === "custom" ? `${leaves} শিটের ডেস্ক ক্যালেন্ডার → প্রতিটি শিটের সামনে-পিছনে ছাপা` : `${deskFormat === "single-month-13" ? "১৩ শিটের ডেস্ক ক্যালেন্ডার" : "৭ শিটের ডেস্ক ক্যালেন্ডার"} → ১২ মাস দুই দিকেই দেখা যাবে`} → মোট {leaves}টি আসল শিট</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {Array.from({ length: leaves }, (_, sheet) => {
                 const front = deskSides[sheet * 2];
