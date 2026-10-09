@@ -3,7 +3,7 @@
 import PresetSelect from "@/components/press/PresetSelect";
 import { StepBox } from "@/components/press/StepUI";
 import { usePresetLists } from "@/lib/settings/presets";
-import { calendarApply, calendarPrintMethod, deskCalendarFormat, deskCalendarSides, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
+import { calendarApply, calendarPrintMethod, deskCalendarFormat, deskCalendarSides, deskCalendarTitle, deskSheetCount, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
 
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
 
@@ -25,7 +25,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
   const months = c.sides === "both" ? leaves * 2 : leaves;
   const desk = c.kind === "desk";
   const deskFormat = deskCalendarFormat(c);
-  const deskSheets = deskFormat === "single-month-13" ? 13 : 7;
+  const deskSheets = deskSheetCount(c);
 
   return (
     <StepBox n={1} title={bn ? "ক্যালেন্ডারের তথ্য" : "Calendar details"} hint={bn ? "ধরন, মাপ, কপি, কয় পাতা, সামনে-পিছনে আর টপ শিট দিন" : "Type, size, copies, leaves, sides and top sheet"}>
@@ -135,7 +135,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
 
         <p className="rounded-lg border-2 border-primary/30 bg-primary/5 px-3 py-2 text-sm">
           <b>{desk
-            ? (bn ? `${deskSheets} শিট · ${deskCalendarSides(c).length} ছাপার দিক · ১২ মাস দুই দিকেই দেখা যাবে` : `${deskSheets} sheets · ${deskCalendarSides(c).length} printed sides · 12 months visible from both sides`)
+            ? (deskFormat === "custom" ? deskCalendarTitle(c, bn) : (bn ? `${deskSheets} শিট · ${deskCalendarSides(c).length} ছাপার দিক · ১২ মাস দুই দিকেই দেখা যাবে` : `${deskSheets} sheets · ${deskCalendarSides(c).length} printed sides · 12 months visible from both sides`))
             : (bn ? `${leaves} পাতা · ${months} মাস/ডিজাইন` : `${leaves} leaves · ${months} designs`)}</b>
           {c.top === "same" && <> · {bn ? "+ টপ শিট = মোট" : "+ top sheet = total"} <b>{f.uniqueLeaves}</b> {bn ? "পাতা" : "leaves"}</>}
           {c.top === "other" && <> · {bn ? "+ অন্য কাগজে টপ শিট" : "+ top sheet on other paper"}</>}

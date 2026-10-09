@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarPressGuide, calendarSideLabel, deskCalendarFormat, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -321,7 +321,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : sg.kind === "diary" ? jobName || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : sg.kind === "box" ? jobName || (bn ? "বক্স" : "Box") : jobName || (bn ? "ছাপার কাজ" : "Print job");
       const diary = sg.kind === "diary" && sg.diary ? ({ ...emptyDiary(), ...sg.diary } as DiaryState) : undefined;
       const calendarDescription = diary?.calendar?.kind === "desk"
-        ? (deskCalendarFormat(diary.calendar) === "single-month-13" ? (bn ? "১৩ শিট · প্রতি পাশে ১ মাস" : "13 sheets · one month per side") : (bn ? "৭ শিট · প্রতি পাশে ২ মাস" : "7 sheets · two months per side"))
+        ? deskCalendarTitle(diary.calendar, bn)
         : "";
       const description = diary ? `${sg.name || label} — ${calendarDescription || diaryDesignSpec(diary, bn)}` : sg.name || label;
       return [{ id: crypto.randomUUID(), description, qty: lineQty, unitPrice: Math.round((c.grandTotal / lineQty) * 100) / 100 }];
@@ -434,8 +434,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, false) : diaryCutText(dd, l, false)}`) : [];
           if (dd.calendar && dd.calendar.sides !== "one") texts.unshift(calendarPressGuide(dd.calendar, false));
           if (dd.calendar?.kind === "desk" && card?.unique) {
-            const format = deskCalendarFormat(dd.calendar);
-            texts.unshift(format === "single-month-13" ? "Desk calendar: 13 sheets, one month per side" : "Desk calendar: 7 sheets, two months per side");
+            texts.unshift(`Desk calendar: ${deskCalendarTitle(dd.calendar, false).replace(" · ", ", ")}`);
             let sheetNo = 0;
             card.unique.lines.forEach((line) => calendarPrintBatches(dd, line).forEach((batch) => {
               sheetNo += 1;
