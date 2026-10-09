@@ -43,6 +43,26 @@ export function StepBox({ n, title, hint, right, children, className, tone = "pl
   );
 }
 
+/** A clearly separated job block whose color matches the sheet layout. */
+export function ProductLegendCard({ index, name, color, children, className }: {
+  index: number; name?: string; color: string; children: React.ReactNode; className?: string;
+}) {
+  return (
+    <section
+      className={cn("relative mt-7 rounded-lg border-[3px] border-l-[10px] bg-card p-4 pt-6 shadow-md sm:p-5 sm:pt-7", className)}
+      style={{ borderColor: color }}
+    >
+      <div
+        className="absolute -top-4 left-3 max-w-[calc(100%-1.5rem)] rounded-full px-3 py-1 text-sm font-bold text-primary-foreground shadow-sm"
+        style={{ backgroundColor: color }}
+      >
+        <span className="block truncate">কাজ {index + 1}{name?.trim() ? ` · ${name.trim()}` : ""}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function StepGuide({ steps }: { steps: string[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 px-3 py-2 text-sm">
