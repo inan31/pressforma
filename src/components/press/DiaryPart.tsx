@@ -393,7 +393,8 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                     </span>
                   </div>
                   {c.ok ? <>
-                    {c.methodNote && <div className="text-muted-foreground">{c.methodNote}</div>}
+                    {c.method && <div className="text-muted-foreground">{lang === "bn" ? c.methodNote : c.method === "back-to-back" ? "Front and back on the same plates; the sheet is turned and printed again" : c.label.includes("+") ? "Full sheets on separate plates; the half-empty last sheet turned on the same plates" : "Separate front plates and back plates"}</div>}
+                    {!!c.plateDiff && <div className="text-muted-foreground">{lang === "bn" ? `ব্যাক টু ব্যাকের চেয়ে ${Math.abs(c.plateDiff)}টা প্লেট ${c.plateDiff > 0 ? "বেশি" : "কম"}` : `${Math.abs(c.plateDiff)} plates ${c.plateDiff > 0 ? "more" : "fewer"} than back-to-back`}</div>}
                     {c.mixed && <div>ভেতরের পাতা {c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা {c.unique?.machine.name}-তে</div>}
                     <div>প্লেট {[c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.plates, 0) ?? 0), 0)} · ফুল শিট {int([c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.fullSheets, 0) ?? 0), 0))}</div>
                     <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
@@ -403,7 +404,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
               );
             })}
           </div>
-          {d.picked && best && chosen !== best && <button type="button" onClick={() => set({ picked: "" })} className="mt-3 rounded-lg border-2 border-primary px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10">সবচেয়ে সস্তায় ফিরুন ({best.label}, {money(best.total)})</button>}
+          {d.picked && best && chosen !== best && <button type="button" onClick={() => set({ picked: "" })} className="mt-3 rounded-lg border-2 border-primary px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10">{lang === "bn" ? "সবচেয়ে সস্তায় ফিরুন" : "Back to cheapest"} ({best.label}, {money(best.total)})</button>}
           {!okCards.length && <p className="mt-2 text-sm text-destructive">কোনো মেশিনে বসছে না — কাগজ বা পাতার মাপ দেখুন।</p>}
         </StepBox>
       )}
