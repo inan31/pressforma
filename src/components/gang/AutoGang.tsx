@@ -409,13 +409,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   {manual ? (
                     <div className="flex gap-1">
                       {(["b2b", "wt"] as const).map((md) => (
-                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{md === "b2b" ? "ব্যাক টু ব্যাক" : "ওয়ার্ক অ্যান্ড টার্ন"}</Button>
+                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{md === "b2b" ? "জুরি" : "ব্যাক টু ব্যাক"}</Button>
                       ))}
                     </div>
-                  ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"}</b></div>}
-                  {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
-                  {g.wtNote && <div className="text-xs text-destructive">ওয়ার্ক অ্যান্ড টার্ন হয় না — {g.wtNote}</div>}
-                  {manual && g.mode === "wt" && <div className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
+                  ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"}</b></div>}
+                  {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
+                  {g.wtNote && <div className="text-xs text-destructive">ব্যাক টু ব্যাক হয় না — {g.wtNote}</div>}
+                  {manual && g.mode === "wt" && <div className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
                 </div>
               )}
 

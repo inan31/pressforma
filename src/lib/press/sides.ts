@@ -1,7 +1,7 @@
-// Double-sided printing methods: single side, back-to-back (sheetwise), work-and-turn.
-// Back-to-back: separate plate set for front and back → plates = front + back colors,
+// Internal IDs stay stable for old saves: b2b = shop "Juri"; wt = shop "Back-to-back".
+// Juri: separate plate set for front and back → plates = front + back colors,
 //   each plate prints `sheets` times.
-// Work-and-turn: front + back laid side by side on ONE plate set → plates = max(front, back);
+// Back-to-back: front + back laid side by side on ONE plate set → plates = max(front, back);
 //   the sheet is turned and run again through the same plates, so each plate prints `sheets × 2` times.
 // Printing charge multiplier = plates × per-plate 1000-blocks (minimum `minImp`, default 1000).
 //   e.g. 500 sheets, 4+4 colours: B2B 8 plates × 1 = 8; WT 4 plates × ceil(1000/1000) = 4.
@@ -83,5 +83,5 @@ export const modeLabel = (m: PrintMode, bn: boolean) =>
   m === "single"
     ? bn ? "1 পাশ" : "Single side"
     : m === "b2b"
-      ? bn ? "ব্যাক টু ব্যাক" : "Back-to-back"
-      : bn ? "ওয়ার্ক অ্যান্ড টার্ন" : "Work & turn";
+      ? bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates"
+      : bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned";

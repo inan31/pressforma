@@ -431,7 +431,7 @@ export function pickedCard(d: DiaryState, cards: Card[]): Card | undefined {
   return ok.find((c) => c.key === d.picked) ?? ok[0];
 }
 
-const methodBn = { loose: "খোলা পাতা (work-and-turn)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
+const methodBn = { loose: "খোলা পাতা (ব্যাক টু ব্যাক)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
 
 /** Segment result for a diary part, shaped like every other part (totals, save, PDF, quotation). */
 export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadMachines()): SegmentResult {
@@ -478,7 +478,7 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
         : (bn ? `${diaryDesignLabel(d, true)}, সামনে-পিছন আলাদা প্লেট` : `${diaryDesignLabel(d, false)}, separate front/back plates`);
     return bn
       ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (back-to-back)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (Juri: separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;

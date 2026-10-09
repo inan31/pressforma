@@ -116,7 +116,7 @@ export default function ManualGang({ s, setS }: Props) {
              <div className="flex flex-wrap gap-2">
               {(["single", "b2b", "wt"] as const).map((m) => (
                  <Button key={m} size="sm" className="h-10 max-w-full whitespace-normal" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
-                  {m === "single" ? "1 পাশ" : m === "b2b" ? "2 পাশ (ব্যাক টু ব্যাক)" : "2 পাশ (ওয়ার্ক অ্যান্ড টার্ন)"}
+                  {m === "single" ? "1 পাশ" : m === "b2b" ? "2 পাশ (জুরি)" : "2 পাশ (ব্যাক টু ব্যাক)"}
                 </Button>
               ))}
             </div>
@@ -124,7 +124,7 @@ export default function ManualGang({ s, setS }: Props) {
           <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} placeholder="4" />
           {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
         </div>
-        {(s.mode ?? "single") !== "single" && r.sides?.evened && <p className="text-xs text-muted-foreground">ওয়ার্ক অ্যান্ড টার্নে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
+        {(s.mode ?? "single") !== "single" && r.sides?.evened && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
         <details className="rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে রান/প্লেট) — দরকার না হলে খুলবেন না</summary>
           <div className="flex flex-wrap gap-3 mt-3">
@@ -252,7 +252,7 @@ export default function ManualGang({ s, setS }: Props) {
         ) : blocked ? (
           <div className="rounded-md bg-destructive/10 text-destructive text-sm px-3 py-6 font-medium text-center">
             {r.mode === "wt"
-              ? `ওয়ার্ক অ্যান্ড টার্নে সব ঘর এই টুকরায় ধরছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, বড় মেশিন নিন, বা ব্যাক টু ব্যাক বেছে নিন।`
+              ? `ব্যাক টু ব্যাকে সব ঘর এই টুকরায় ধরছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, বড় মেশিন নিন, বা জুরি বেছে নিন।`
               : `জায়গা নেই — ${layout.missing}টা ঘর বসেনি, তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, দিক বদলান বা বড় শিট নিন।`}
           </div>
          ) : (
@@ -272,8 +272,8 @@ export default function ManualGang({ s, setS }: Props) {
             {r.runs > 0 && <div className="mt-3 rounded-md border-2 border-primary bg-primary/5 p-3 text-center text-lg font-bold text-primary">মোট {r.runs.toLocaleString("en-US")} শিট ছাপুন</div>}
               {s.fill && <div className="mt-3 text-sm text-muted-foreground">{r.baseUps ? r.rows.filter((row) => row.ups > (r.baseUps?.[row.item.id] ?? row.ups)).map((row) => `${row.item.name || "কাজ"}: চাই ${row.need}, ছাপা হবে ${row.get} (+${row.extra} বাড়তি)`).join(" · ") : "এই শিটে আর বাড়তি ঘর বসানো যায়নি"}</div>}
              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              {r.mode === "wt" && <span>{r.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
-              {r.mode === "b2b" && <span>{r.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেটে আবার ছাপুন।</span>}
+              {r.mode === "wt" && <span>ব্যাক টু ব্যাক: {r.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
+              {r.mode === "b2b" && <span>জুরি: {r.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের আলাদা প্লেটে আবার ছাপুন।</span>}
               <Button size="sm" variant="outline" className="h-7" onClick={resetOrient}><RotateCcw className="h-3.5 w-3.5" /> আগের মতো করে দিন</Button>
             </div>
             {layout.free.filter((f) => f.w * f.h >= 4).length > 0 && (
@@ -334,7 +334,7 @@ export default function ManualGang({ s, setS }: Props) {
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
             <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম</div><div className="text-xl font-bold">{money(r.cost.sell)}</div></div>
-            {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : "ব্যাক টু ব্যাক"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
+            {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
           </div>
         </div>
       </StepBox>

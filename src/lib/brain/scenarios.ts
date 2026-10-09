@@ -271,7 +271,7 @@ export function generateScenarios(job: BrainJob, rates: Rates = DEFAULT_RATES): 
     const ups = Math.floor(a.ups / 2);
     out.push({
       id: "H", rank: "H",
-      title: "Work-and-turn (1 plate set, both sides)",
+      title: "Back-to-back (same plate set, sheet turned)",
       strategy: "Print front+back on same plate, turn sheet. Plates ÷ 2.",
       sheet: fullSheet, ups, rotated: a.rotated, workAndTurn: true,
       sheetsToRun: ups > 0 ? Math.ceil(job.qty / ups) : 0,
