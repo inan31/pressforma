@@ -13,7 +13,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -93,7 +93,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const picture = (l: DLine, small = false) => {
     if (l.forma) {
       const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
-      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} wt={!!l.wtForma} />;
+      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} wt={!!l.wtForma} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(d, p, lang === "bn") : undefined} />;
       if (!l.wtForma) return sheet;
       const wp = l.wtForma.piece;
       return (
@@ -117,14 +117,14 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     return (
       <div key={`${l.part}-${l.label}`} className="space-y-2 rounded-xl border-2 border-border p-3">
         <p className="font-bold">
-          {l.part === "unique" ? `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা` : `ভেতরের একই ছাপার পাতা`}
+          {l.part === "unique" ? `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা` : diaryDesignLabel(d, lang === "bn")}
           {l.forma && <> — {l.forma.size} পৃষ্ঠার ফর্মা{l.forma.count > 1 ? <span className="text-primary"> × {l.forma.count} বার{l.part === "inner" ? ", একই প্লেট" : ""}</span> : ""}</>}
         </p>
         <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(d, l, lang === "bn")}</p>
         <div className="max-w-3xl mx-auto overflow-hidden">{picture(l)}</div>
         <p className="text-xs text-muted-foreground">
           {l.forma
-            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। বাকি ফর্মাগুলো একই ছাপা, একই প্লেটে চলবে। ` : "") + (l.wtForma ? "একই প্লেটে ছাপুন, কাগজ উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।" : (l.part === "inner" ? "সব পাতা একই ছাপা, তাই একটা প্লেটেই হবে: সামনে ছেপে শিট উল্টে ওই প্লেটেই পিছনে ছাপুন, তারপর ভাঁজ করুন।" : "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"))
+            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। ` : "") + (l.wtForma ? "একই প্লেটে ছাপুন, কাগজ উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।" : (l.part === "inner" && diaryDesignMode(d) === "same" ? "সব পাতা একই ছাপা, তাই একটা প্লেটেই হবে: সামনে ছেপে শিট উল্টে ওই প্লেটেই পিছনে ছাপুন, তারপর ভাঁজ করুন।" : l.part === "inner" ? "A/B/C/D চিহ্ন অনুযায়ী ডিজাইন বসান; সামনে ও পিছনের আলাদা প্লেট দিয়ে ছেপে তারপর ভাঁজ করুন।" : "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"))
             : l.method === "leaflet"
               ? `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
               : `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
@@ -197,9 +197,34 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             </>}
           </div>
 
+          <div className="space-y-2 rounded-xl border-2 border-border p-3">
+            <p className="text-sm font-bold">ভেতরের পাতার ডিজাইন কেমন?</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {([
+                ["same", "সব পৃষ্ঠায় একই ডিজাইন", "সাধারণ লাইন/গ্রাফ; সামনে-পিছনে একই ছাপা"],
+                ["pair", "বাম–ডান দুই ডিজাইন", "A বাম পাতা, B ডান পাতা; লোগো/মার্জিন/ডেবিট-ক্রেডিট"],
+                ["cycle", "2/3/4 ডিজাইন ঘুরে-ঘুরে", "ক্যাশবুক, হাজিরা, অর্ডারবুক বা প্ল্যানার"],
+                ["sections", "আলাদা ভাগে আলাদা ডিজাইন", "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা"],
+                ["unique", "প্রতিটি পৃষ্ঠা আলাদা", "তারিখ, ক্যালেন্ডার বা প্রতিটি পাতায় আলাদা তথ্য"],
+              ] as const).map(([mode, title, hint]) => (
+                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode)} onClick={() => set({ designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
+                  <span className="block font-semibold">{title}</span><span className="block text-xs font-normal text-muted-foreground">{hint}</span>
+                </button>
+              ))}
+            </div>
+            {diaryDesignMode(d) === "cycle" && <div className="flex items-center gap-2 text-sm"><span>ডিজাইন কয়টি?</span>{([2, 3, 4] as const).map((x) => <button key={x} type="button" className={chip((d.cycleCount ?? 2) === x)} onClick={() => set({ cycleCount: x })}>{x}</button>)}</div>}
+            {diaryDesignMode(d) === "sections" && <p className="text-xs text-muted-foreground">নিচের “বইয়ের ক্রম” থেকে ভাগ সাজান। আলাদা ডিজাইনের ভাগ আলাদা প্লেট হিসেবে ধরা হবে।</p>}
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> প্রতিটি পাতায় ক্রমিক পৃষ্ঠা নম্বর আছে</label>
+            {d.pageNumbers && <p className="text-xs font-semibold text-destructive">পৃষ্ঠা নম্বর বদলায়, তাই প্রতিটি পৃষ্ঠা আলাদা ডিজাইন হিসেবে হিসাব হবে।</p>}
+            <label className="block text-xs text-muted-foreground">বিশেষ নির্দেশ — লোগো, মার্জিন, A/B-এর অবস্থান, নম্বর শুরু বা অন্য চাহিদা
+              <textarea className="mt-1 min-h-20 w-full rounded-md border-2 border-border bg-background p-2 text-sm text-foreground outline-none focus:border-primary" value={d.specialInstruction ?? ""} onChange={(e) => set({ specialInstruction: e.target.value })} placeholder="যেমন: A বাম পাতায় লোগো উপরে বামে; B ডান পাতায় লোগো উপরে ডানে" />
+            </label>
+            <p className="rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold">{diaryDesignSpec(d, true)}</p>
+          </div>
+
           {(f.innerPages > 0 || f.uniquePages > 0) && (
             <p className="rounded-lg border-2 border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-              <b>{f.innerPages} পৃষ্ঠা একই ছাপা ({f.innerLeaves} পাতা)</b>
+              <b>{f.innerPages} পৃষ্ঠা · {diaryDesignLabel(d, true)} ({f.innerLeaves} পাতা)</b>
               {f.uniquePages > 0 && <> + <b>{f.uniquePages} পৃষ্ঠা আলাদা</b></>}
               {d.binding === "forma" ? <> · বইয়ে মোট {f.totalPages} পৃষ্ঠা</> : <> · মোট {f.innerPages + f.uniquePages} পৃষ্ঠা</>}
               {f.blankPages > 0 && <span className="text-destructive"> · {f.blankPages} পৃষ্ঠা খালি থাকবে</span>}
@@ -281,7 +306,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
         <StepBox n={5} title="খরচের হিসাব" hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
             {partBlock(chosen.unique, `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
-            {partBlock(chosen.inner, `ভেতরের একই ছাপার ${f.innerPages} পৃষ্ঠা`)}
+            {partBlock(chosen.inner, `ভেতরের ${f.innerPages} পৃষ্ঠা · ${diaryDesignLabel(d, true)}`)}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
               <span className="text-sm text-muted-foreground">প্রতি ডাইরি {money(chosen.total / Math.max(1, f.copies))}</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>

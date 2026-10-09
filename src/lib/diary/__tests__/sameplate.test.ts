@@ -10,3 +10,11 @@ eq(l.plates, 1, "sewn identical inner 1+1 = 1 plate");
 eq(l.plateCost, 300, "plate cost");
 eq(l.printCost, 1600, "printing 1 plate x 4 thousand x 400");
 eq(c.total, 13420, "total");
+
+const modes = ["pair", "cycle", "sections", "unique"] as const;
+for (const designMode of modes) {
+  const x = compareDiary({ ...d, designMode, cycleCount: 4 }, ms as any)[0].inner!.lines[0];
+  eq(x.plates, designMode === "unique" ? 18 : 2, `${designMode} plate rule`);
+}
+const numbered = compareDiary({ ...d, designMode: "same", pageNumbers: true }, ms as any)[0].inner!.lines[0];
+eq(numbered.plates, 18, "page numbers force unique forma plates");

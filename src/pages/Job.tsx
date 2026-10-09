@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { applyBook, bookOrderText, computeInserts, insertState, compareDiary, diaryCutText, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { applyBook, bookOrderText, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -317,7 +317,8 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       const lineQty = sg.kind === "cost" ? 1 : q;
       const label = sg.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)")
         : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : sg.kind === "diary" ? jobName || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : sg.kind === "box" ? jobName || (bn ? "বক্স" : "Box") : jobName || (bn ? "ছাপার কাজ" : "Print job");
-      return [{ id: crypto.randomUUID(), description: sg.name || label, qty: lineQty, unitPrice: Math.round((c.grandTotal / lineQty) * 100) / 100 }];
+      const description = sg.kind === "diary" && sg.diary ? `${sg.name || label} — ${diaryDesignSpec({ ...emptyDiary(), ...sg.diary } as DiaryState, bn)}` : sg.name || label;
+      return [{ id: crypto.randomUUID(), description, qty: lineQty, unitPrice: Math.round((c.grandTotal / lineQty) * 100) / 100 }];
     });
     if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
     stashJobBridge({ source: "job", jobName: jobName.trim(), paperLabel: "", variantLabel: "", lines, customer: customer ? { name: customer } : undefined });
@@ -430,6 +431,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           computeInserts(dd, loadMachines()).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
           const order = bookOrderText(ddA, false);
           if (order) texts.push(`Binding order: ${order}`);
+          texts.unshift(diaryDesignSpec(dd, false));
           return [{
             kind: "diary" as const, name: s.name || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"),
             qty: num(s.qty), prodW: num(dd.pageW), prodH: num(dd.pageH), sheetW: num(dd.sheetW), sheetH: num(dd.sheetH), sheetPrice: num(dd.sheetPrice),
