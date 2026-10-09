@@ -3,7 +3,7 @@ import { useI18n } from "@/lib/i18n";
 import type { Block, Piece } from "@/lib/magazine/forma";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
-type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean };
+type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean };
 
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
@@ -52,7 +52,7 @@ function Side({ title, block, piece, small, pages, jury, lastPage, cellLabel, su
   );
 }
 
-export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt, cellLabel, subLabel, calendar }: Props) {
+export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, wt, cellLabel, subLabel, calendar, hideBack }: Props) {
   const { lang } = useI18n(); const bn = lang === "bn";
   const imposed = formaImposition(size, startPage, style);
   const endPage = startPage + size - 1;
@@ -64,7 +64,9 @@ export default function FormaSheet({ size, block, piece, small, startPage = 1, s
       {wt && !small && !calendar && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
       <div className={`flex items-start ${wt ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
         <Side title={wt ? (bn ? "বাম অর্ধেক · সামনে" : "Left half · Front") : "সামনে"} block={block} piece={piece} small={small} pages={imposed.front} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />
-        <Side title={wt ? (bn ? "ডান অর্ধেক · পিছনে" : "Right half · Back") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />
+        {hideBack
+          ? <div className="flex min-h-24 flex-1 items-center justify-center border-2 border-dashed border-border bg-muted/40 text-sm font-bold text-muted-foreground">{bn ? "পিছন খালি" : "Back blank"}</div>
+          : <Side title={wt ? (bn ? "ডান অর্ধেক · পিছনে" : "Right half · Back") : "পিছনে"} block={block} piece={piece} small={small} pages={imposed.back} jury={jury} lastPage={lastPage} cellLabel={cellLabel} subLabel={subLabel} />}
       </div>
     </div>
   );
