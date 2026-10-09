@@ -114,7 +114,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
     T(`দল ${gi + 1} — ${g.machine.name} (${fmt(g.pieceW)}×${fmt(g.pieceH)}")`, m + 6, y + 2, { size: 11, bold: true, color: INK });
-    const modeTxt = g.mode === "wt" ? "ওয়ার্ক অ্যান্ড টার্ন" : g.mode === "b2b" ? "ব্যাক টু ব্যাক" : "1 পাশ";
+    const modeTxt = g.mode === "wt" ? "ব্যাক টু ব্যাক — একই প্লেট" : g.mode === "b2b" ? "জুরি — আলাদা প্লেট" : "1 পাশ";
     T(`${modeTxt} · ${g.sides === 2 ? `সামনে ${g.colors} + পিছনে ${g.back} রং` : `${g.colors} রং`} · প্লেট ${g.plates} · প্রেস শিট ${g.runs.toLocaleString("en-US")} · মেশিনে ${g.passes.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
     y += 16;
     T(`ফুল শিট ${s.sheetW}×${s.sheetH}" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}" · দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = মোট ${g.fullSheets} ফুল শিট`, m, y + 8, { size: 8, color: INK });

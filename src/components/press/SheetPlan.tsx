@@ -41,12 +41,12 @@ export default function SheetPlan(p: Props) {
       {p.foldKind && p.foldKind !== "flat" && <FoldGuide {...p} />}
       {p.mode === "b2b" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
-          {bnOr(p.bn, "ব্যাক টু ব্যাক: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। একই কাগজ মেশিনে 2 বার যায়।", "Back-to-back: print all pieces with front plates → turn over, print with separate back plates. Each sheet runs twice.")}
+          {bnOr(p.bn, "জুরি: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। 4+4 রঙে মোট 8 প্লেট।", "Juri: print with front plates, turn over, then print with separate back plates. 4+4 colours use 8 plates.")}
         </p>
       )}
       {p.mode === "wt" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
-          {bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন: একই প্লেটে A (সামনে) আর B (পিছনে) পাশাপাশি। ছাপার পর কাগজ উল্টে একই প্লেটে আবার ছাপা, পরে মাঝ বরাবর কাটা। কাগজ মেশিনে 2 বার যায়, প্লেট অর্ধেক।", "Work & turn: A (front) and B (back) side by side on one plate. Print, turn the sheet, print again with the same plates, then cut in the middle. Each sheet runs twice, half the plates.")}
+          {bnOr(p.bn, "ব্যাক টু ব্যাক: একই প্লেটে A (সামনে) আর B (পিছনে) পাশাপাশি। ছাপার পর কাগজ পাশ থেকে ঘুরিয়ে একই প্লেটে আবার ছাপা, পরে মাঝ বরাবর কাটা। 4+4 রঙে মোট 4 প্লেট।", "Back-to-back: A (front) and B (back) share one plate. Turn the sheet side-to-side, print again with the same plates, then cut in the middle. 4+4 colours use 4 plates.")}
         </p>
       )}
     </div>
@@ -178,8 +178,8 @@ function TwoSideLayout(p: Props) {
     <figure className="rounded-lg border border-border bg-background p-3">
       <div className="mb-1 text-[11px] font-bold text-foreground">
         {p.mode === "b2b"
-          ? bnOr(p.bn, "ব্যাক টু ব্যাক — 2টি আলাদা প্লেট", "Back-to-back — two separate plates")
-          : bnOr(p.bn, "ওয়ার্ক অ্যান্ড টার্ন — একই প্লেট 2 বার", "Work & turn — same plate twice")}
+          ? bnOr(p.bn, "জুরি — সামনে-পিছনে আলাদা প্লেট", "Juri — separate front/back plates")
+          : bnOr(p.bn, "ব্যাক টু ব্যাক — একই প্লেট 2 বার", "Back-to-back — same plate twice")}
       </div>
       <svg viewBox={`-5 0 ${panelW * 2 + gapX + 10} 92`} className="w-full max-h-52">
         <text x={panelW / 2} y={10} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
