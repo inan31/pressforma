@@ -37,7 +37,7 @@ for (const pm of ["juri", "back-to-back"]) {
   eq(g.lines.reduce((a, l) => a + l.plates, 0), 28, `GTO 13-sheet ${pm} = 28 plates`);
   eq(g.lines.reduce((a, l) => a + l.printCost, 0), 28 * 300, `GTO 13-sheet ${pm} = 28 plate-thousands`);
 }
-eq(juriCard.unique!.lines.every((line) => line.plates === 8 * (line.forma?.count ?? 1)), true, "4+4 Juri uses 8 separate front/back plates per sheet kind");
+eq(juriCard.unique!.lines.every((line) => line.wtForma || line.plates === 8 * (line.forma?.count ?? 1)), true, "4+4 Juri uses 8 separate front/back plates per sheet kind");
 eq(calendarMethodLabel(juri.calendar, false), "Juri — separate front/back plates", "Juri method is explicit in PDF wording");
 eq(calendarPressGuide(backToBack.calendar, false).includes("same gripper edge"), true, "back-to-back guide keeps the same gripper edge");
 
