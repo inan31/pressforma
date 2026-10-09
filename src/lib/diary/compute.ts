@@ -43,12 +43,17 @@ export type CalendarOpts = {
   top: "none" | "same" | "other";
   /** Legacy desk format (old saves): 13 physical sheets (one month/side) or 7 (two months/side). */
   deskFormat?: "single-month-13" | "two-month-7";
-  /** Desk calendar physical sheet count (any number; 13 and 7 get month labels). */
+  /** Desk calendar physical sheet count — used only when deskMonths is "custom". */
   deskSheets?: string;
-  /** Shop method: same plate set with the sheet turned, or separate front/back plate sets. */
+  /** Desk calendar months on one side: "1" | "2" | "3" | "4" | "6", or "custom" (type the sheet count). */
+  deskMonths?: string;
+  /** Desk calendar cover side / year-overview side (default: both present). */
+  deskCover?: boolean;
+  deskYear?: boolean;
+  /** Method of the card the shop tapped (stored with `picked`); with no pick the cheapest card wins. */
   printMethod?: "back-to-back" | "juri";
 };
-export const emptyCalendar = (): CalendarOpts => ({ kind: "wall", leaves: "6", sides: "both", top: "none", printMethod: "back-to-back" });
+export const emptyCalendar = (): CalendarOpts => ({ kind: "wall", leaves: "6", sides: "both", top: "none" });
 
 export const calendarPrintMethod = (c: CalendarOpts | undefined): NonNullable<CalendarOpts["printMethod"]> =>
   c?.printMethod ?? "back-to-back";
@@ -58,8 +63,8 @@ export const calendarMethodLabel = (c: CalendarOpts | undefined, bn = true) =>
     ? (bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates")
     : (bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned");
 
-export const calendarPressGuide = (c: CalendarOpts | undefined, bn = true) => {
-  const juri = calendarPrintMethod(c) === "juri";
+export const calendarPressGuide = (c: CalendarOpts | undefined, bn = true, method?: CalendarOpts["printMethod"]) => {
+  const juri = (method ?? calendarPrintMethod(c)) === "juri";
   if (bn) return juri
     ? "জুরি: সামনের প্লেটে ছাপুন → একই গ্রিপার দিক রেখে কাগজ উল্টান → পিছনের আলাদা প্লেটে ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।"
     : "ব্যাক টু ব্যাক: একই প্লেটে সামনে-পিছনের নকশা মাথায়-মাথায় বসান → ছাপুন → একই গ্রিপার দিক রেখে কাগজ পাশ থেকে ঘোরান → একই প্লেটে আবার ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।";
@@ -72,49 +77,58 @@ export type DeskCalendarSide = { key: string; bn: string; en: string; kind: "cov
 const MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** Desk sheet count: new saves store any count in deskSheets; old saves only knew 13 or 7 (old 6-leaf saves → 7). */
-export function deskSheetCount(c: CalendarOpts): number {
-  if (c.deskSheets !== undefined) return Math.max(0, Math.floor(n(c.deskSheets)));
-  if (c.deskFormat) return c.deskFormat === "single-month-13" ? 13 : 7;
-  return Math.max(0, Math.floor(n(c.leaves))) <= 7 ? 7 : 13;
+export const DESK_MONTH_CHOICES = [1, 2, 3, 4, 6] as const;
+
+/** Months printed on one side (0 = custom typed sheet count). Old saves: 13 sheets → 1, 7 → 2, other typed counts → custom. */
+export function deskMonthsPerSide(c: CalendarOpts): number {
+  if (c.deskMonths !== undefined) return c.deskMonths === "custom" ? 0 : Math.max(1, Math.min(12, Math.floor(n(c.deskMonths)) || 1));
+  if (c.deskSheets !== undefined) { const s = Math.floor(n(c.deskSheets)); return s === 13 ? 1 : s === 7 ? 2 : 0; }
+  if (c.deskFormat) return c.deskFormat === "single-month-13" ? 1 : 2;
+  return Math.max(0, Math.floor(n(c.leaves))) <= 7 ? 2 : 1;
 }
 
-/** 13 → one month per side, 7 → two months per side; any other count uses plain sheet labels. */
-export function deskCalendarFormat(c: CalendarOpts): "single-month-13" | "two-month-7" | "custom" {
-  const s = deskSheetCount(c);
-  return s === 13 ? "single-month-13" : s === 7 ? "two-month-7" : "custom";
-}
-
-export const deskCalendarTitle = (c: CalendarOpts, bn = true) => {
-  const s = deskSheetCount(c), f = deskCalendarFormat(c);
-  if (f === "single-month-13") return bn ? "১৩ শিট · প্রতি পাশে ১ মাস" : "13 sheets · one month per side";
-  if (f === "two-month-7") return bn ? "৭ শিট · প্রতি পাশে ২ মাস" : "7 sheets · two months per side";
-  return bn ? `${s} শিট · ${s * 2} ছাপার দিক` : `${s} sheets · ${s * 2} printed sides`;
-};
-
-/** Reading order around the ring: cover, each month design twice, then the year overview. */
+const short = (m: string) => m;
+/** Reading order around the ring: cover, each month group twice (one for each viewer), then the year overview. */
 export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
-  const format = deskCalendarFormat(c);
-  if (format === "custom") {
+  const m = deskMonthsPerSide(c);
+  if (m === 0) {
     const out: DeskCalendarSide[] = [];
-    for (let i = 1; i <= deskSheetCount(c); i++) {
+    for (let i = 1; i <= Math.max(0, Math.floor(n(c.deskSheets))); i++) {
       out.push({ key: `s${i}-front`, bn: `শিট ${i} — সামনে`, en: `Sheet ${i} — front`, kind: "month" });
       out.push({ key: `s${i}-back`, bn: `শিট ${i} — পিছনে`, en: `Sheet ${i} — back`, kind: "month" });
     }
     return out;
   }
-  const pair = format === "two-month-7";
-  const designs: DeskCalendarSide[] = pair
-    ? Array.from({ length: 6 }, (_, i) => ({
-        key: `pair-${i + 1}`, bn: `${MONTHS_BN[i * 2]}–${MONTHS_BN[i * 2 + 1]}`,
-        en: `${MONTHS_EN[i * 2]}–${MONTHS_EN[i * 2 + 1]}`, kind: "month" as const,
-      }))
-    : MONTHS_BN.map((bn, i) => ({ key: `month-${i + 1}`, bn, en: MONTHS_EN[i], kind: "month" as const }));
-  const out: DeskCalendarSide[] = [{ key: "cover", bn: "টপ / কভার", en: "Top / cover", kind: "cover" }];
+  const groups = Math.ceil(12 / m);
+  const designs: DeskCalendarSide[] = Array.from({ length: groups }, (_, g) => {
+    const a = g * m, b = Math.min(12, a + m) - 1;
+    const key = m === 1 ? `month-${g + 1}` : m === 2 ? `pair-${g + 1}` : `group-${g + 1}`;
+    return a === b
+      ? { key, bn: MONTHS_BN[a], en: MONTHS_EN[a], kind: "month" as const }
+      : { key, bn: `${short(MONTHS_BN[a])}–${short(MONTHS_BN[b])}`, en: `${MONTHS_EN[a]}–${MONTHS_EN[b]}`, kind: "month" as const };
+  });
+  const out: DeskCalendarSide[] = [];
+  if (c.deskCover !== false) out.push({ key: "cover", bn: "টপ / কভার", en: "Top / cover", kind: "cover" });
   for (const design of designs) out.push(design, design);
-  out.push({ key: "year", bn: "শেষ / পরের বছরের ক্যালেন্ডার", en: "Back / next-year calendar", kind: "year" });
+  if (c.deskYear !== false) out.push({ key: "year", bn: "শেষ / পরের বছরের ক্যালেন্ডার", en: "Back / next-year calendar", kind: "year" });
   return out;
 }
+
+/** Physical sheets on the ring = printed sides ÷ 2 (an odd last side leaves one back blank). */
+export function deskSheetCount(c: CalendarOpts): number {
+  return deskMonthsPerSide(c) === 0 ? Math.max(0, Math.floor(n(c.deskSheets))) : Math.ceil(deskCalendarSides(c).length / 2);
+}
+
+/** "months" = month labels from months-per-side; "custom" = plain sheet front/back labels. */
+export function deskCalendarFormat(c: CalendarOpts): "months" | "custom" {
+  return deskMonthsPerSide(c) === 0 ? "custom" : "months";
+}
+
+export const deskCalendarTitle = (c: CalendarOpts, bn = true) => {
+  const s = deskSheetCount(c), m = deskMonthsPerSide(c), sides = deskCalendarSides(c).length;
+  if (m > 0) return bn ? `${s} শিট · প্রতি পাশে ${m} মাস · ${sides} ছাপার দিক` : `${s} sheets · ${m} month${m > 1 ? "s" : ""} per side · ${sides} printed sides`;
+  return bn ? `${s} শিট · ${s * 2} ছাপার দিক` : `${s} sheets · ${s * 2} printed sides`;
+};
 
 export function calendarSideLabel(d: DiaryState, page: number, bn = true): string {
   const c = d.calendar;
@@ -159,7 +173,7 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
   const method = frontOnly
     ? (bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet")
     : d0.calendar
-      ? calendarMethodLabel(d0.calendar, bn)
+      ? calendarMethodLabel({ ...d0.calendar, printMethod: calendarLineMethod(l) }, bn)
       : l.seg?.printMode === "b2b"
         ? (bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates")
         : (bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned");
@@ -181,6 +195,12 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} copies of one leaf per sheet${a}${buy}${a}${method}`;
 }
 const oneSided = (back: string | undefined) => String(back ?? "").trim() === "0";
+
+/** The method a priced calendar line actually uses: a work-and-turn forma = back-to-back; else separate plates. */
+export function calendarLineMethod(l: DLine): NonNullable<CalendarOpts["printMethod"]> {
+  if (l.forma) return l.wtForma ? "back-to-back" : "juri";
+  return l.seg?.printMode === "b2b" ? "juri" : "back-to-back";
+}
 
 export const emptyDiary = (): DiaryState => ({
   pageW: "", pageH: "", unit: "pages", total: "", copies: "", binding: "loose", unique: "0",
@@ -229,7 +249,9 @@ export type DLine = {
   seg?: SegmentState; pick?: import("@/lib/press/engine").SplitOption; startPage?: number; realPages?: number;
 };
 export type PartResult = { lines: DLine[]; total: number; method: DLine["method"]; machine: Machine } | null;
-export type Card = { key: string; label: string; inner: PartResult; unique: PartResult; alt?: PartResult; total: number; ok: boolean; mixed?: boolean };
+export type Card = { key: string; label: string; inner: PartResult; unique: PartResult; alt?: PartResult; total: number; ok: boolean; mixed?: boolean;
+  /** calendar print method this card was priced with; `methodNote` = short shop reason */
+  method?: "back-to-back" | "juri"; machineLabel?: string; methodNote?: string };
 
 export type CalendarPrintBatch = { number: number; front: number[]; back: number[]; pressSheets: number };
 
@@ -435,7 +457,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     };
     let calWt: DLine | null = null;
     if (calendarMethod === "back-to-back") calWt = wtCalendar();
-    // Juri: a half-empty last forma is cheaper back-to-back (designer's "last sheet" trick).
+    // Juri: a half-empty last forma is cheaper back-to-back (repeat its designs in the empty cells).
     if (calendarMethod === "juri" && p.count === 1 && realSides > 0 && realSides <= p.size / 2) {
       const w = wtCalendar();
       if (w && w.total < base.total) calWt = w;
@@ -491,7 +513,34 @@ export function diaryReady(d: DiaryState) {
   return n(d.pageW) > 0 && n(d.pageH) > 0 && f.copies > 0 && (f.innerPages > 0 || f.uniquePages > 0) && n(d.sheetW) > 0 && n(d.sheetH) > 0;
 }
 
+/** Two-sided calendars: every machine is priced both ways (back-to-back and Juri); cheapest first. */
 export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
+  const c = d0.calendar;
+  if (!c || calendarApply(d0).uniBack === "0") return compareDiaryRaw(d0, machines);
+  const out: Card[] = [];
+  for (const m of machines) {
+    const one = [m];
+    const b2b = compareDiaryRaw({ ...d0, calendar: { ...c, printMethod: "back-to-back" } }, one)[0];
+    const juri = compareDiaryRaw({ ...d0, calendar: { ...c, printMethod: "juri" } }, one)[0];
+    if (!b2b || !juri) continue;
+    const plates = (x: Card) => x.unique?.lines.reduce((a, l) => a + l.plates, 0) ?? 0;
+    const mixed = !!juri.unique?.lines.some((l) => l.wtForma);
+    const allWt = !!juri.unique?.lines.length && juri.unique.lines.every((l) => l.wtForma);
+    out.push({ ...b2b, key: `${m.id}|back-to-back`, method: "back-to-back", machineLabel: m.name,
+      label: `${m.name} — ব্যাক টু ব্যাক`, methodNote: "একই প্লেটে সামনে-পিছন; কাগজ ঘুরিয়ে আবার ছাপা" });
+    // Juri that ends up all back-to-back is the same job — show it once.
+    if (!allWt || !b2b.ok) out.push({ ...juri, key: `${m.id}|juri`, method: "juri", machineLabel: m.name,
+      label: mixed ? `${m.name} — জুরি + শেষ শিট ব্যাক টু ব্যাক` : `${m.name} — জুরি`,
+      methodNote: mixed ? "ভরা শিট আলাদা প্লেটে; আধা-খালি শেষ শিট একই প্লেটে ঘুরিয়ে" : "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা" });
+    const pb = plates(b2b), pj = plates(juri);
+    const last = out[out.length - 1];
+    if (last.method === "juri" && b2b.ok && juri.ok && pj !== pb) last.methodNote += ` · ব্যাক টু ব্যাকের চেয়ে প্লেট ${Math.abs(pj - pb)}টা ${pj > pb ? "বেশি" : "কম"}`;
+  }
+  return out.sort((a, b) => Number(b.ok) - Number(a.ok) || a.total - b.total);
+}
+
+/** Price every machine with the calendar's stored method (or ordinary diary rules). */
+export function compareDiaryRaw(d0: DiaryState, machines: Machine[]): Card[] {
   const d = applyBook(d0);
   if (!diaryReady(d)) return [];
   const f = diaryFacts(d);
@@ -517,7 +566,11 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
 
 export function pickedCard(d: DiaryState, cards: Card[]): Card | undefined {
   const ok = cards.filter((c) => c.ok);
-  return ok.find((c) => c.key === d.picked) ?? ok[0];
+  if (!d.picked) return ok[0];
+  // Old calendar saves stored the machine id and the method separately.
+  return ok.find((c) => c.key === d.picked)
+    ?? (d.calendar ? ok.find((c) => c.key === `${d.picked}|${calendarPrintMethod(d.calendar)}`) : undefined)
+    ?? ok[0];
 }
 
 const methodBn = { loose: "খোলা পাতা (ব্যাক টু ব্যাক)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
