@@ -41,8 +41,10 @@ export type CalendarOpts = {
   sides: "one" | "both";
   /** top sheet: none, on the same paper (one more leaf), or other paper (insert "টপ শিট") */
   top: "none" | "same" | "other";
-  /** Bangladesh desk calendar: 13 physical sheets (one month/side) or 7 (two months/side). */
+  /** Legacy desk format (old saves): 13 physical sheets (one month/side) or 7 (two months/side). */
   deskFormat?: "single-month-13" | "two-month-7";
+  /** Desk calendar physical sheet count (any number; 13 and 7 get month labels). */
+  deskSheets?: string;
   /** Shop method: same plate set with the sheet turned, or separate front/back plate sets. */
   printMethod?: "back-to-back" | "juri";
 };
@@ -70,15 +72,38 @@ export type DeskCalendarSide = { key: string; bn: string; en: string; kind: "cov
 const MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** Old desk saves used 6 leaves for twelve months; map those to the real 7-sheet format. */
-export function deskCalendarFormat(c: CalendarOpts): NonNullable<CalendarOpts["deskFormat"]> {
-  if (c.deskFormat) return c.deskFormat;
-  return Math.max(0, Math.floor(n(c.leaves))) <= 7 ? "two-month-7" : "single-month-13";
+/** Desk sheet count: new saves store any count in deskSheets; old saves only knew 13 or 7 (old 6-leaf saves → 7). */
+export function deskSheetCount(c: CalendarOpts): number {
+  if (c.deskSheets !== undefined) return Math.max(0, Math.floor(n(c.deskSheets)));
+  if (c.deskFormat) return c.deskFormat === "single-month-13" ? 13 : 7;
+  return Math.max(0, Math.floor(n(c.leaves))) <= 7 ? 7 : 13;
 }
+
+/** 13 → one month per side, 7 → two months per side; any other count uses plain sheet labels. */
+export function deskCalendarFormat(c: CalendarOpts): "single-month-13" | "two-month-7" | "custom" {
+  const s = deskSheetCount(c);
+  return s === 13 ? "single-month-13" : s === 7 ? "two-month-7" : "custom";
+}
+
+export const deskCalendarTitle = (c: CalendarOpts, bn = true) => {
+  const s = deskSheetCount(c), f = deskCalendarFormat(c);
+  if (f === "single-month-13") return bn ? "১৩ শিট · প্রতি পাশে ১ মাস" : "13 sheets · one month per side";
+  if (f === "two-month-7") return bn ? "৭ শিট · প্রতি পাশে ২ মাস" : "7 sheets · two months per side";
+  return bn ? `${s} শিট · ${s * 2} ছাপার দিক` : `${s} sheets · ${s * 2} printed sides`;
+};
 
 /** Reading order around the ring: cover, each month design twice, then the year overview. */
 export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
-  const pair = deskCalendarFormat(c) === "two-month-7";
+  const format = deskCalendarFormat(c);
+  if (format === "custom") {
+    const out: DeskCalendarSide[] = [];
+    for (let i = 1; i <= deskSheetCount(c); i++) {
+      out.push({ key: `s${i}-front`, bn: `শিট ${i} — সামনে`, en: `Sheet ${i} — front`, kind: "month" });
+      out.push({ key: `s${i}-back`, bn: `শিট ${i} — পিছনে`, en: `Sheet ${i} — back`, kind: "month" });
+    }
+    return out;
+  }
+  const pair = format === "two-month-7";
   const designs: DeskCalendarSide[] = pair
     ? Array.from({ length: 6 }, (_, i) => ({
         key: `pair-${i + 1}`, bn: `${MONTHS_BN[i * 2]}–${MONTHS_BN[i * 2 + 1]}`,
