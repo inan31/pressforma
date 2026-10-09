@@ -5,3 +5,4 @@
 - Book order (DiaryState.book): reading-order parts (paper -1 = main, n = insert index); applyBook derives main inner pages and insert pages/ranges from it before any pricing, so same paper anywhere in the book is priced together.
 - A diary line's layout text/picture must describe the layout actually priced; work-and-turn unique formas carry wtForma (the double-size forma) for cut text and picture note.
 - Diary inner design identity is separate from colour count: same artwork shares one plate set (max colours, sheets × 2); pair/cycle/section artwork uses reusable separate front/back sets per forma size; unique or page-numbered artwork uses unique forma plates. Old saves default to same.
+- Calendar mode (/job?mode=calendar) is a diary segment with DiaryState.calendar; calendarApply (run inside applyBook) maps leaves/sides/top sheet to loose unique diary pages so the diary engine prices it; uniBack "0" means front-only (single-side leaflet, no forma).

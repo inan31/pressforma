@@ -29,7 +29,34 @@ export type DiaryState = {
   cycleCount?: 2 | 3 | 4;
   pageNumbers?: boolean;
   specialInstruction?: string;
+  /** Calendar mode: months/leaves are mapped onto unique diary pages by calendarApply. */
+  calendar?: CalendarOpts;
 };
+
+export type CalendarOpts = {
+  kind: "wall" | "desk";
+  /** printed leaves (pages of the calendar, e.g. 1/3/6/12) */
+  leaves: string;
+  sides: "one" | "both";
+  /** top sheet: none, on the same paper (one more leaf), or other paper (insert "টপ শিট") */
+  top: "none" | "same" | "other";
+};
+export const emptyCalendar = (): CalendarOpts => ({ kind: "wall", leaves: "6", sides: "both", top: "none" });
+
+/** Calendar → ordinary diary state: every printed side is its own design, loose leaves, no binding forma. */
+export function calendarApply(d: DiaryState): DiaryState {
+  const c = d.calendar;
+  if (!c) return d;
+  const leaves = Math.max(0, Math.floor(n(c.leaves))) + (c.top === "same" ? 1 : 0);
+  const one = c.sides === "one";
+  return {
+    ...d, binding: "loose", unit: "pages", innerOnly: true, total: "0", designMode: "unique", pageNumbers: false, book: undefined,
+    unique: String(leaves * 2), uniBack: one ? "0" : (String(d.uniBack).trim() === "0" ? d.uniFront : d.uniBack),
+    uniMethod: one ? "" : d.uniMethod,
+    inserts: c.top === "other" ? d.inserts : [],
+  };
+}
+const oneSided = (back: string | undefined) => String(back ?? "").trim() === "0";
 
 export const emptyDiary = (): DiaryState => ({
   pageW: "", pageH: "", unit: "pages", total: "", copies: "", binding: "loose", unique: "0",
@@ -105,10 +132,10 @@ export function diaryFacts(d0: DiaryState): DiaryFacts {
   return { copies, totalPages, uniquePages, uniqueLeaves, innerPages: innerLeaves * 2, innerLeaves, blankPages: uniquePages % 2, formaUniquePages: roundPages(uniquePages) };
 }
 
-function wtSeg(d: DiaryState, m: Machine, qty: number, front: number, back: number): SegmentState {
+function wtSeg(d: DiaryState, m: Machine, qty: number, front: number, back: number, frontOnly = false): SegmentState {
   const s = newSegment("");
-  s.prodW = d.pageW; s.prodH = d.pageH; s.qty = String(qty); s.printMode = "wt";
-  s.colorsFront = String(front || 1); s.colorsBack = String(back || front || 1);
+  s.prodW = d.pageW; s.prodH = d.pageH; s.qty = String(qty); s.printMode = frontOnly ? "single" : "wt";
+  s.colorsFront = String(front || 1); s.colorsBack = frontOnly ? "" : String(back || front || 1);
   s.sheetW = d.sheetW; s.sheetH = d.sheetH; s.sheetPrice = d.sheetPrice;
   s.machineW = String(m.w); s.machineH = String(m.h); s.plateRate = m.plateRate; s.printRate = m.printRate;
   return s;
@@ -206,7 +233,7 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 
 /** Unique pages in formas (16/8/4), blank sides when not a multiple of 4. */
 function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
-  if (f.uniquePages <= 0) return null;
+  if (f.uniquePages <= 0 || oneSided(d.uniBack)) return null;
   const mi = magIn(d, m, f.uniquePages, f.copies, n(d.uniFront), n(d.uniBack));
   const lines: DLine[] = [];
   const split = formaSplit(mi, f.uniquePages);
@@ -241,7 +268,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 /** Leaflet style: each unique leaf printed on its own (front + back on one plate, work & turn). */
 function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.uniqueLeaves <= 0) return null;
-  const seg = wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack));
+  const seg = wtSeg(d, m, f.copies, n(d.uniFront), n(d.uniBack), oneSided(d.uniBack));
   const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost, k = f.uniqueLeaves;
@@ -366,7 +393,7 @@ export const emptyInsert = (d: DiaryState): DiaryInsert => ({ name: "আর্�
 export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
   const p = String(Math.max(0, Math.floor(n(ins.pages))));
   return {
-    ...d, book: undefined, inserts: undefined, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
+    ...d, calendar: undefined, book: undefined, inserts: undefined, binding: "loose", unit: "pages", innerOnly: true, picked: "", uniMethod: "",
     sheetW: ins.sheetW, sheetH: ins.sheetH, sheetPrice: ins.sheetPrice,
     unique: ins.distinct ? p : "0", total: ins.distinct ? "0" : p,
     uniFront: ins.front, uniBack: ins.back, innerFront: ins.front, innerBack: ins.back,
@@ -387,7 +414,8 @@ export function computeInserts(d0: DiaryState, machines: Machine[]): InsertResul
 export type BookPart = { pages: string; paper: number };
 
 /** When a book order exists, main inner pages and each insert's pages come from it (sum of its parts). */
-export function applyBook(d: DiaryState): DiaryState {
+export function applyBook(d0: DiaryState): DiaryState {
+  const d = calendarApply(d0);
   const b = d.book;
   if (!b?.length) return d;
   const sumOf = (p: number) => b.filter((x) => x.paper === p).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);

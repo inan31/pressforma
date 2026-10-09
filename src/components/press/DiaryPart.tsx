@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { Check } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
+import CalendarStep from "@/components/press/CalendarStep";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { StepBox } from "@/components/press/StepUI";
 import SheetPlan from "@/components/press/SheetPlan";
@@ -117,7 +118,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     return (
       <div key={`${l.part}-${l.label}`} className="space-y-2 rounded-xl border-2 border-border p-3">
         <p className="font-bold">
-          {l.part === "unique" ? `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা` : diaryDesignLabel(d, lang === "bn")}
+          {l.part === "unique" ? (d.calendar ? `ক্যালেন্ডারের ${f.uniqueLeaves} পাতা` : `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`) : diaryDesignLabel(d, lang === "bn")}
           {l.forma && <> — {l.forma.size} পৃষ্ঠার ফর্মা{l.forma.count > 1 ? <span className="text-primary"> × {l.forma.count} বার{l.part === "inner" ? ", একই প্লেট" : ""}</span> : ""}</>}
         </p>
         <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(d, l, lang === "bn")}</p>
@@ -137,6 +138,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
 
   return (
     <div className="mb-6 space-y-4">
+      {d.calendar ? <CalendarStep d={d} set={set} bn={lang === "bn"} /> : (
       <StepBox n={1} title="ডাইরির তথ্য" hint="পাতার মাপ, মোট পৃষ্ঠা, কপি আর বাঁধাই দিন">
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
@@ -232,6 +234,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
           )}
         </div>
       </StepBox>
+      )}
 
       <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
         <PaperMachineBox sheetW={d.sheetW} sheetH={d.sheetH} sheetPrice={d.sheetPrice} noRate={noRate}
