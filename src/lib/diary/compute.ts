@@ -394,7 +394,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       };
       // repeat factor when the forma is only partly filled (e.g. 1 real leaf in a 4-page forma)
       const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
-      const big = costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size * 2, p.count);
+      const big = p.size <= 8 ? costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size * 2, p.count) : null;
       if (big) make(big, p.count, "ব্যাক টু ব্যাক");
       const same = costLine({ ...mi, copies: Math.ceil(mi.copies / 2) }, p.size, p.count);
       if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "ব্যাক টু ব্যাক");
