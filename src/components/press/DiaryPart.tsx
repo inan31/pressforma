@@ -14,7 +14,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarSideLabel, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -59,7 +59,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const f = diaryFacts(d);
   const cal = !!d.calendar;
   const calOne = cal && calendarApply(d).uniBack === "0";
-  const calMonths = cal ? Math.max(0, Math.floor(Number(d.calendar?.leaves) || 0)) * (calOne ? 1 : 2) : 0;
+  const calMonths = cal ? (d.calendar?.kind === "desk" ? deskCalendarSides(d.calendar).length : Math.max(0, Math.floor(Number(d.calendar?.leaves) || 0)) * (calOne ? 1 : 2)) : 0;
   const ready = diaryReady(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cards = useMemo(() => compareDiary(d, machines), [JSON.stringify(d), machines]);
@@ -162,12 +162,14 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   const calLayout = (l: DLine) => {
     const leaves = f.uniqueLeaves, sides = calOne ? leaves : leaves * 2;
     const desk = d.calendar?.kind === "desk";
+    const deskSides = desk && d.calendar ? deskCalendarSides(d.calendar) : [];
+    const deskFormat = desk && d.calendar ? deskCalendarFormat(d.calendar) : "two-month-7";
     const steps = calOne
       ? `সামনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`
       : desk
-        ? "শিট 1 ছাপুন → উল্টে পিছনের মাস ছাপুন → বাকি শিট একইভাবে ছাপুন → কেটে রিং করুন।"
+        ? "সামনে ছাপুন → কাগজ উল্টে উল্টো দিকের নকশা ছাপুন → কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।"
         : "সামনে ছাপুন → কাগজ উল্টে পিছনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই।";
-    const calLabel = (p: number) => (p > calMonths ? "টপ শিট" : `মাস ${p}`);
+    const calLabel = (p: number) => calendarSideLabel(d, p, true);
     const leafLabel = (p: number) => `পাতা ${Math.ceil(p / 2)}`;
     let head = "", list: string[] = [], pics: React.ReactNode = null;
     if (l.forma) {
@@ -196,14 +198,30 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       const firstBatch = calendarLines.slice(0, Math.max(0, calendarLines.indexOf(l))).reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const totalBatches = calendarLines.reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const copies = int(f.copies);
-      const months = (pages: number[]) => pages.length ? pages.map((p) => `মাস ${p}`).join(", ") : "পিছন খালি";
+      const months = (pages: number[]) => pages.length ? pages.map((p) => calendarSideLabel(d, p, true)).join(", ") : "পিছন খালি";
       const formaPiece = l.wtForma?.piece ?? l.forma?.piece;
       const fullSheet = formaPiece
         ? <CalendarFullSheet sheetW={num(d.sheetW)} sheetH={num(d.sheetH)} cutsX={formaPiece.cutsX} cutsY={formaPiece.cutsY} pieceW={formaPiece.rawW ?? formaPiece.pieceW} pieceH={formaPiece.rawH ?? formaPiece.pieceH} />
         : picture(l);
       return (
         <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
-          {firstBatch === 0 && <p className="text-lg font-extrabold">{leaves} পাতা, {sides} মাস → {totalBatches} রকম শিট</p>}
+          {firstBatch === 0 && <>
+            <p className="text-lg font-extrabold">{deskFormat === "single-month-13" ? "১৩ শিটের ডেস্ক ক্যালেন্ডার" : "৭ শিটের ডেস্ক ক্যালেন্ডার"} → ১২ মাস দুই দিকেই দেখা যাবে → মোট {leaves}টি আসল শিট</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {Array.from({ length: leaves }, (_, sheet) => {
+                const front = deskSides[sheet * 2];
+                const back = deskSides[sheet * 2 + 1];
+                return <div key={sheet} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
+                  <p className="bg-primary/10 px-3 py-2 text-sm font-extrabold">আসল শিট {sheet + 1}</p>
+                  <div className="grid grid-cols-2 gap-2 p-2 text-center text-xs font-bold">
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>সামনে<br />{front?.bn}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">পিছনে<br />{back?.bn}</span></div>
+                  </div>
+                  <p className="px-2 pb-2 text-center text-[11px] text-muted-foreground">পেছনের নকশা ১৮০° উল্টো বসবে; রিং করার পর সোজা দেখা যাবে</p>
+                </div>;
+              })}
+            </div>
+          </>}
           <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-bold">
             প্রতিটি রকম শিট {copies} কপি করে বানাবেন। নিচে মেশিনে কত শিট চালাবেন দেওয়া আছে।
           </p>
@@ -220,8 +238,8 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
                 </div>
                 <div className="space-y-1 px-3 py-2 text-sm">
                   <p className="font-semibold">এই শিট {copies} ক্যালেন্ডারের জন্য মেশিনে {int(batch.pressSheets)} বার চলবে</p>
-                  <p><b>সামনে:</b> {months(batch.front)}</p>
-                  <p><b>পিছনে:</b> {months(batch.back)}</p>
+                  <p><b>প্লেটের সামনে:</b> {months(batch.front)}</p>
+                  <p><b>প্লেটের পিছনে:</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
                   <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} />

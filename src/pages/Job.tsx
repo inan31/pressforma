@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { emptyCalendar, applyBook, bookOrderText, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { emptyCalendar, applyBook, bookOrderText, calendarPrintBatches, calendarSideLabel, deskCalendarFormat, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -319,7 +319,11 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       const lineQty = sg.kind === "cost" ? 1 : q;
       const label = sg.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)")
         : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : sg.kind === "diary" ? jobName || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : sg.kind === "box" ? jobName || (bn ? "বক্স" : "Box") : jobName || (bn ? "ছাপার কাজ" : "Print job");
-      const description = sg.kind === "diary" && sg.diary ? `${sg.name || label} — ${diaryDesignSpec({ ...emptyDiary(), ...sg.diary } as DiaryState, bn)}` : sg.name || label;
+      const diary = sg.kind === "diary" && sg.diary ? ({ ...emptyDiary(), ...sg.diary } as DiaryState) : undefined;
+      const calendarDescription = diary?.calendar?.kind === "desk"
+        ? (deskCalendarFormat(diary.calendar) === "single-month-13" ? (bn ? "১৩ শিট · প্রতি পাশে ১ মাস" : "13 sheets · one month per side") : (bn ? "৭ শিট · প্রতি পাশে ২ মাস" : "7 sheets · two months per side"))
+        : "";
+      const description = diary ? `${sg.name || label} — ${calendarDescription || diaryDesignSpec(diary, bn)}` : sg.name || label;
       return [{ id: crypto.randomUUID(), description, qty: lineQty, unitPrice: Math.round((c.grandTotal / lineQty) * 100) / 100 }];
     });
     if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
@@ -428,12 +432,23 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
           const card = pickedCard(dd, compareDiary(dd, loadMachines()));
           const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${diaryCutText(dd, l, false)}`) : [];
+          if (dd.calendar?.kind === "desk" && card?.unique) {
+            const format = deskCalendarFormat(dd.calendar);
+            texts.unshift(format === "single-month-13" ? "Desk calendar: 13 sheets, one month per side" : "Desk calendar: 7 sheets, two months per side");
+            let sheetNo = 0;
+            card.unique.lines.forEach((line) => calendarPrintBatches(dd, line).forEach((batch) => {
+              sheetNo += 1;
+              const frontLabels = batch.front.map((p) => calendarSideLabel(dd, p, false)).join(", ") || "blank";
+              const backLabels = batch.back.map((p) => calendarSideLabel(dd, p, false)).join(", ") || "blank";
+              texts.push(`Press batch ${sheetNo}: front ${frontLabels} | back ${backLabels} | ${batch.pressSheets} press sheets`);
+            }));
+          }
           const asc = (t: string, i: number) => (/^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
           const ddA = { ...dd, inserts: (dd.inserts ?? []).map((x, i) => ({ ...x, name: asc(x.name, i) })) };
           computeInserts(dd, loadMachines()).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
           const order = bookOrderText(ddA, false);
           if (order) texts.push(`Binding order: ${order}`);
-          texts.unshift(diaryDesignSpec(dd, false));
+          if (!dd.calendar) texts.unshift(diaryDesignSpec(dd, false));
           return [{
             kind: "diary" as const, name: s.name || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"),
             qty: num(s.qty), prodW: num(dd.pageW), prodH: num(dd.pageH), sheetW: num(dd.sheetW), sheetH: num(dd.sheetH), sheetPrice: num(dd.sheetPrice),
