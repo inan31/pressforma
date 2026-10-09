@@ -69,3 +69,4 @@
 - [x] Simpler trim wording: polar-cutter line plus a paper-cost note, on screen and in PDFs; verified in browser in Bangla and English
 - [x] Diary inner artwork: distinguish same, facing pair, 2/3/4 repeat, book sections, and unique/page-numbered designs in costing, layouts, saves, PDFs, and quotations.
 - [x] Give Manual and Auto Gang clearly separated numbered, color-matched job cards and matching mobile-friendly per-job price cards without changing calculations.
+- [x] Make Desk Calendar layout a simple month-by-month press-batch list with exact machine-sheet runs and mobile-friendly cards.

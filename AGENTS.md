@@ -1,4 +1,4 @@
-- Job page (/job) is the one calculator with modes (?mode=single|many|auto|blank|magazine|diary); /gang redirects to /job?mode=auto, and gang engines (src/lib/gang/*) keep their own guillotine packer so gang changes never break Job's print costing.
+- Job page (/job) is the one calculator with modes (?mode=single|many|auto|blank|magazine|diary|calendar); /gang redirects to /job?mode=auto, and gang engines (src/lib/gang/*) keep their own guillotine packer so gang changes never break Job's print costing.
 - Magazine rules live in src/lib/magazine/AGENTS.md.
 - Diary rules live in src/lib/diary/AGENTS.md.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.

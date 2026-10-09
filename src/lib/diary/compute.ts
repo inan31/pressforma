@@ -8,6 +8,7 @@ import type { CostResult } from "@/lib/press/engine";
 import { pieceCutText, costLine, roundPages, splitPages, type FormaLine, type MagInput } from "@/lib/magazine/forma";
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import { loadMachines, type Machine } from "@/lib/magazine/machines";
+import { formaImposition } from "@/lib/magazine/imposition";
 
 export type DiaryState = {
   pageW: string; pageH: string; unit: "pages" | "leaves"; total: string; copies: string;
@@ -132,6 +133,39 @@ export type DLine = {
 };
 export type PartResult = { lines: DLine[]; total: number; method: DLine["method"]; machine: Machine } | null;
 export type Card = { key: string; label: string; inner: PartResult; unique: PartResult; alt?: PartResult; total: number; ok: boolean; mixed?: boolean };
+
+export type CalendarPrintBatch = { number: number; front: number[]; back: number[]; pressSheets: number };
+
+/** Desk-calendar press list taken from the already-priced line; it never recalculates cost or layout. */
+export function calendarPrintBatches(d0: DiaryState, line: DLine): CalendarPrintBatch[] {
+  const d = calendarApply(d0);
+  const facts = diaryFacts(d0);
+  const monthCount = Math.max(0, Math.floor(n(d0.calendar?.leaves))) * (oneSided(d.uniBack) ? 1 : 2);
+  if (line.forma) {
+    const count = Math.max(1, line.forma.count);
+    const size = line.forma.size;
+    const start = line.startPage ?? 1;
+    const last = line.realPages ?? facts.uniquePages;
+    const valid = (page: number) => page <= last && page <= monthCount;
+    return Array.from({ length: count }, (_, k) => {
+      const imposed = formaImposition(size, start + k * size);
+      const pages = (side: typeof imposed.front) => side.flat().map((cell) => cell.page).filter(valid);
+      return {
+        number: k + 1,
+        front: pages(imposed.front),
+        back: oneSided(d.uniBack) ? [] : pages(imposed.back),
+        pressSheets: Math.ceil(line.pressSheets / count),
+      };
+    });
+  }
+  const leaves = Math.max(1, facts.uniqueLeaves);
+  return Array.from({ length: leaves }, (_, k) => ({
+    number: k + 1,
+    front: [oneSided(d.uniBack) ? k + 1 : k * 2 + 1].filter((page) => page <= monthCount),
+    back: oneSided(d.uniBack) || k * 2 + 2 > monthCount ? [] : [k * 2 + 2],
+    pressSheets: Math.ceil(line.pressSheets / leaves),
+  }));
+}
 
 export type DiaryFacts = {
   copies: number; totalPages: number; uniquePages: number; uniqueLeaves: number;
