@@ -24,16 +24,46 @@ export type DiaryState = {
   inserts?: DiaryInsert[];
   /** reading order of main + insert papers */
   book?: BookPart[];
+  /** What the inner artwork does through the book. Colour count is deliberately separate. */
+  designMode?: "same" | "pair" | "cycle" | "sections" | "unique";
+  cycleCount?: 2 | 3 | 4;
+  pageNumbers?: boolean;
+  specialInstruction?: string;
 };
 
 export const emptyDiary = (): DiaryState => ({
   pageW: "", pageH: "", unit: "pages", total: "", copies: "", binding: "loose", unique: "0",
   innerFront: "1", innerBack: "1", uniFront: "4", uniBack: "4",
   sheetW: "23", sheetH: "36", sheetPrice: "", picked: "", uniMethod: "", innerOnly: true,
+  designMode: "same", cycleCount: 2, pageNumbers: false, specialInstruction: "",
 });
 
 const n = (s: string | undefined) => { const v = parseFloat(String(s ?? "").replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))); return Number.isFinite(v) ? v : 0; };
 const r2 = (v: number) => Math.round(v * 100) / 100;
+
+export const diaryDesignMode = (d: DiaryState) => d.pageNumbers ? "unique" : (d.designMode ?? "same");
+export const diaryDesignLabel = (d: DiaryState, bn = true) => {
+  const mode = diaryDesignMode(d);
+  if (bn) return mode === "same" ? "সব পৃষ্ঠায় একই ডিজাইন" : mode === "pair" ? "বাম–ডান দুই ডিজাইন" : mode === "cycle" ? `${d.cycleCount ?? 2} ডিজাইন ঘুরে-ঘুরে` : mode === "sections" ? "বইয়ের আলাদা ভাগে আলাদা ডিজাইন" : "প্রতিটি পৃষ্ঠা আলাদা";
+  return mode === "same" ? "same design on every page" : mode === "pair" ? "two facing-page designs" : mode === "cycle" ? `${d.cycleCount ?? 2} repeating designs` : mode === "sections" ? "different designs by book section" : "every page is different";
+};
+export const diaryDesignSpec = (d: DiaryState, bn = true) => {
+  const parts = [bn ? `ভেতরের ডিজাইন: ${diaryDesignLabel(d, true)}` : `Inner design: ${diaryDesignLabel(d, false)}`];
+  parts.push(bn ? `রং: ${d.innerFront || 0}+${d.innerBack || 0}` : `Colours: ${d.innerFront || 0}+${d.innerBack || 0}`);
+  parts.push(bn ? `পৃষ্ঠা নম্বর: ${d.pageNumbers ? "আছে (প্রতিটি পৃষ্ঠা আলাদা)" : "নেই"}` : `Page numbers: ${d.pageNumbers ? "yes (every page differs)" : "no"}`);
+  if (d.specialInstruction?.trim()) parts.push(bn ? `বিশেষ নির্দেশ: ${d.specialInstruction.trim()}` : `Special instruction: ${d.specialInstruction.trim()}`);
+  return parts.join(bn ? " · " : " | ");
+};
+
+/** A/B/C/D label used by the screen layout; odd pages are right, even pages are left. */
+export function diaryPageDesign(d: DiaryState, page: number, bn = true): string {
+  const mode = diaryDesignMode(d);
+  if (mode === "unique") return String(page);
+  if (mode === "same") return bn ? "একই" : "Same";
+  if (mode === "pair") return page % 2 === 0 ? (bn ? "A · বাম" : "A · left") : (bn ? "B · ডান" : "B · right");
+  if (mode === "cycle") return String.fromCharCode(65 + ((Math.max(1, page) - 1) % (d.cycleCount ?? 2)));
+  return bn ? "ভাগ" : "Section";
+}
 
 /** Line = one printed piece of work inside the diary (for screen, PDF and totals). */
 export type DLine = {
@@ -109,6 +139,28 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 /** Loose leaves, all same print: leaves × copies, work & turn (Job engine). */
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
+  const mode = diaryDesignMode(d);
+  if (mode !== "same") {
+    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.min(f.innerLeaves, Math.max(1, (d.book ?? []).filter((x) => x.paper === -1).length || 1));
+    const lines: DLine[] = [];
+    for (let i = 0; i < sets; i++) {
+      const leaves = Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
+      if (!leaves) continue;
+      const seg = wtSeg(d, m, leaves * f.copies, n(d.innerFront), n(d.innerBack));
+      seg.printMode = "b2b";
+      const r = computeSegment(seg);
+      if (!r.picked || !r.cost) return null;
+      const c = r.cost;
+      lines.push({
+        seg, pick: r.picked, part: "inner", method: "loose", machine: m,
+        label: mode === "unique" ? `পৃষ্ঠা সেট ${i + 1}` : `ডিজাইন ${String.fromCharCode(65 + i)}`,
+        plates: r.effPlateCount, pressSheets: r.cutPieces, fullSheets: r.totalSheets,
+        plateCost: c.plate, printCost: c.printing, paper: c.paper, total: r2(c.plate + c.printing + c.paper),
+        perSheet: r.effectiveUpsPerPiece * r.picked.parts,
+      });
+    }
+    return sumPart(lines, "loose", m);
+  }
   const seg = wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack));
   const r = computeSegment(seg);
   if (!r.picked || !r.cost || r.wtImpossible) return null;
@@ -132,9 +184,15 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   let start = (f.uniquePages > 0 ? f.formaUniquePages : 0) + 1;
   for (const { p, l } of split) {
     const startPage = start; start += p.size * p.count;
-    // every inner page is the same print, so front and back share one plate set (sheet flipped)
-    const plates = Math.max(mi.front, mi.back);
-    const perPlate = mi.back > 0 ? l.pressSheets * 2 : l.pressSheets;
+    const mode = diaryDesignMode(d);
+    // Same artwork reuses one plate on both sides. Repeating designs reuse one front/back
+    // set across all identical formas of this size. Numbered/unique pages need every forma's plates.
+    const plates = mode === "same" ? Math.max(mi.front, mi.back)
+      : mode === "unique" ? (mi.front + mi.back) * p.count
+      : mi.front + mi.back;
+    const perPlate = mode === "same" && mi.back > 0 ? l.pressSheets * 2
+      : mode === "unique" ? l.pressSheets / Math.max(1, p.count)
+      : l.pressSheets;
     const plateCost = plates * mi.plateRate;
     const printCost = printCharge(plates, printBlocks(perPlate, 1000), mi.printRate);
     lines.push({
@@ -281,9 +339,14 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const cut = pieceCutText(pc, bn);
+    const innerMethod = diaryDesignMode(d) === "same"
+      ? (bn ? "সামনে-পিছন একই প্লেট, শিট উল্টে" : "same plate front and back, sheet flipped")
+      : diaryDesignMode(d) === "unique"
+        ? (bn ? "প্রতিটি পৃষ্ঠা আলাদা প্লেট-লে-আউট" : "unique plate layout for every page")
+        : (bn ? `${diaryDesignLabel(d, true)}, সামনে-পিছন আলাদা প্লেট` : `${diaryDesignLabel(d, false)}, separate front/back plates`);
     return bn
-      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন একই প্লেট, শিট উল্টে)` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (same plate front and back, sheet flipped)` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (work and turn)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;

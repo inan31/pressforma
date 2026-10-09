@@ -67,3 +67,4 @@
 - [x] Job: optional lamination/foil/extra-cost boxes folded under "আরও অপশন" in the print part; "আগের সেভ খুলুন" opens a picker that loads the saved quote as a new order tab; verified in browser on desktop and mobile (no sideways scroll)
 - [ ] Trim-to-machine ("ছেঁটে নেওয়া") for Auto Gang (Single Job, Many-on-one-sheet, Magazine, Diary done)
 - [x] Simpler trim wording: polar-cutter line plus a paper-cost note, on screen and in PDFs; verified in browser in Bangla and English
+- [x] Diary inner artwork: distinguish same, facing pair, 2/3/4 repeat, book sections, and unique/page-numbered designs in costing, layouts, saves, PDFs, and quotations.

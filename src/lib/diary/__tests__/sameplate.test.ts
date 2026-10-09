@@ -10,3 +10,16 @@ eq(l.plates, 1, "sewn identical inner 1+1 = 1 plate");
 eq(l.plateCost, 300, "plate cost");
 eq(l.printCost, 1600, "printing 1 plate x 4 thousand x 400");
 eq(c.total, 13420, "total");
+
+const modes = ["pair", "cycle", "sections", "unique"] as const;
+for (const designMode of modes) {
+  const x = compareDiary({ ...d, designMode, cycleCount: 4 }, ms as any)[0].inner!.lines[0];
+  eq(x.plates, designMode === "unique" ? 18 : 2, `${designMode} plate rule`);
+}
+const numbered = compareDiary({ ...d, designMode: "same", pageNumbers: true }, ms as any)[0].inner!.lines[0];
+eq(numbered.plates, 18, "page numbers force unique forma plates");
+
+const loosePair = compareDiary({ ...d, binding: "loose", designMode: "pair" }, ms as any)[0].inner!;
+eq(loosePair.lines.reduce((a, x) => a + x.plates, 0), 4, "loose facing pair uses two reusable front/back sets");
+const looseUnique = compareDiary({ ...d, binding: "loose", designMode: "unique" }, ms as any)[0].inner!;
+eq(looseUnique.lines.reduce((a, x) => a + x.plates, 0), 144, "loose numbered leaves use unique front/back sets");
