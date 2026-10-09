@@ -12,7 +12,7 @@ import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
 import ProductionSummary from "@/components/press/ProductionSummary";
-import { StepBox, StepGuide, PlatePick, PriceRow } from "@/components/press/StepUI";
+import { StepBox, StepGuide, PlatePick, PriceRow, ProductLegendCard } from "@/components/press/StepUI";
 import { sellingPrice } from "@/lib/press/selling";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import {
@@ -246,10 +246,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           {s.items.map((it, i) => {
             const dimensions = dimensionValues(it);
             const preset = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
-             return <div key={it.id} className="rounded-md border-2 border-foreground/25 p-4 sm:p-5">
-               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                 <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
-                 <div className="flex items-center gap-3"><span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span><Button size="icon" variant="outline" className="h-10 w-10" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button></div>
+              return <ProductLegendCard key={it.id} index={i} name={it.name} color={GANG_COLORS[i % GANG_COLORS.length]}>
+                <div className="mb-4 flex flex-wrap items-center justify-end gap-3 border-b-2 border-border pb-3">
+                  <span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span><Button size="icon" variant="outline" className="h-10 w-10" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
                </div>
                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
                <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কাজের নাম<Input className="h-11 w-full" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} /></label>
@@ -286,8 +285,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 </label>
               )}
                </div>
-               <details className="mt-4 border-t border-border pt-4" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
-             </div>;
+                <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
+              </ProductLegendCard>;
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>

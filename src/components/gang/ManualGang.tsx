@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
-import { StepBox, StepGuide, PriceRow, PlatePick, ResetButton } from "@/components/press/StepUI";
+import { StepBox, StepGuide, PriceRow, PlatePick, ProductLegendCard, ResetButton } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { useI18n } from "@/lib/i18n";
 import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
@@ -174,9 +174,8 @@ export default function ManualGang({ s, setS }: Props) {
              const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
              const sizeH = String(aw?.h ?? oldSize?.[2] ?? it.h);
             return (
-               <div key={it.id} className="rounded-md border-2 border-foreground/25 bg-card p-4 sm:p-5">
-                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                   <div className="flex items-center gap-2 font-semibold"><span className="h-4 w-4 rounded-sm" style={{ background: GANG_COLORS[i % GANG_COLORS.length] }} />কাজ {i + 1}{it.name ? ` · ${it.name}` : ""}</div>
+               <ProductLegendCard key={it.id} index={i} name={it.name} color={GANG_COLORS[i % GANG_COLORS.length]}>
+                  <div className="flex flex-wrap items-center justify-end gap-3 border-b-2 border-border pb-3">
                   {row && row.get > 0 && (
                      <div className="text-sm">
                        {s.fill ? <>চাই <b>{row.need}</b> · ছাপা হবে <b>{row.get}</b>{" "}</> : <>পাবেন <b>{row.get}</b>{" "}</>}
@@ -235,8 +234,8 @@ export default function ManualGang({ s, setS }: Props) {
                 </details>
                   {row?.autoUps && <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={it.allowExtra !== false} onCheckedChange={(checked) => setItem(it.id, { allowExtra: checked === true })} />এই কাজে বাড়তি পিস চলবে</label>}
                   {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
-                 <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
-              </div>
+                  <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3"><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
+               </ProductLegendCard>
             );
           })}
         </div>
