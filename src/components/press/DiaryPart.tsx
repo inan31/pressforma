@@ -80,7 +80,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     const price = parseFloat(d.sheetPrice) || 0;
     return (
       <div key={`${l.part}-${l.label}`} className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
-        <p className="font-semibold">{l.forma ? `${l.forma.size} পৃষ্ঠার ফর্মা × ${l.forma.count}` : l.method === "leaflet" ? `${l.label.split(" × ")[0]} পাতা, প্রতিটা ${int(f.copies)} কপি` : `${l.label.split(" × ")[0]} পাতা × ${int(f.copies)} কপি = ${int(f.innerLeaves * f.copies)} পাতা`} <span className="text-xs font-normal text-muted-foreground">· {l.machine.name} মেশিন</span></p>
+        <p className="font-semibold">{cal && l.part === "unique" && l.forma ? `এক শিটে ${(l.wtForma ?? l.forma).size / 2} পাতা × ${l.forma.count} রকম শিট` : l.forma ? `${l.forma.size} পৃষ্ঠার ফর্মা × ${l.forma.count}` : l.method === "leaflet" ? `${l.label.split(" × ")[0]} পাতা, প্রতিটা ${int(f.copies)} কপি` : `${l.label.split(" × ")[0]} পাতা × ${int(f.copies)} কপি = ${int(f.innerLeaves * f.copies)} পাতা`} <span className="text-xs font-normal text-muted-foreground">· {l.machine.name} মেশিন</span></p>
         <p>• কাগজ: {int(l.fullSheets)} ফুল শিট × {money(price)} = <b>{money(l.paper)}</b> <span className="text-xs text-muted-foreground">(মেশিনে {int(l.pressSheets)} শিট)</span></p>
         <p>• প্লেট: {l.plates}টা × {money(parseFloat(l.machine.plateRate) || 0)} = <b>{money(l.plateCost)}</b></p>
         <p>• ছাপা: {l.plates} প্লেট × {blocks} হাজার × {money(rate)} = <b>{money(l.printCost)}</b></p>
