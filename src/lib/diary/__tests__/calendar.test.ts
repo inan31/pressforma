@@ -118,3 +118,28 @@ eq(pickedCard({ ...thirteen, picked: "" }, auto)?.key, okAuto[0].key, "no pick =
 const legacyPick = pickedCard({ ...thirteen, picked: "gto", calendar: { ...thirteen.calendar, printMethod: "juri" } }, auto);
 eq(legacyPick?.machineLabel, "GTO", "old machine-id pick still opens on its machine");
 eq(auto.some((c) => /designer|ডিজাইনার/i.test(c.label + (c.methodNote ?? ""))), false, "no designer wording on cards");
+
+// Wall calendar matrix: arbitrary leaf counts, front-only/two-sided, and every top-sheet mode.
+for (const leaves of [1, 3, 4, 6, 12, 17]) for (const sides of ["one", "both"] as const) for (const topMode of ["none", "same", "other"] as const) {
+  const x = { ...base, calendar: { kind: "wall", leaves: String(leaves), sides, top: topMode } } as any;
+  if (topMode === "other") x.inserts = [{ ...emptyInsert(x), name: "Top", pages: "1", front: "4", back: "0", sheetPrice: "9" }];
+  const applied = calendarApply(x);
+  const expectedLeaves = leaves + (topMode === "same" ? 1 : 0);
+  eq(diaryFacts(x).uniqueLeaves, expectedLeaves, `${leaves}/${sides}/${topMode}: physical leaves`);
+  eq(applied.uniBack === "0", sides === "one", `${leaves}/${sides}/${topMode}: blank-back state`);
+  const cards = compareDiary(x, both3 as any).filter((card) => card.ok);
+  eq(cards.length > 0, true, `${leaves}/${sides}/${topMode}: priced`);
+  const chosen = pickedCard(x, cards);
+  if (!chosen) throw new Error(`${leaves}/${sides}/${topMode}: missing chosen card`);
+  for (const line of chosen.unique?.lines ?? []) {
+    const textBn = calendarCutText(x, line, true), textEn = calendarCutText(x, line, false);
+    eq(textBn.length > 0 && textEn.length > 0, true, `${leaves}/${sides}/${topMode}: bilingual cut text`);
+    if (sides === "one") {
+      eq(textBn.includes("কাগজ ঘোরাবেন না"), true, `${leaves}/${topMode}: front-only Bangla instruction`);
+      eq(textEn.includes("do not turn the sheet"), true, `${leaves}/${topMode}: front-only English instruction`);
+    }
+  }
+  if (topMode === "other") eq(computeInserts(x, both3 as any)[0]?.total > 0, true, `${leaves}/${sides}: other-paper top priced separately`);
+}
+
+console.log("Calendar wall/desk layout matrix passed");
