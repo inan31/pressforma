@@ -71,4 +71,4 @@
 - [x] Give Manual and Auto Gang clearly separated numbered, color-matched job cards and matching mobile-friendly per-job price cards without changing calculations.
 - [x] Make Desk Calendar layout a simple month-by-month press-batch list with exact machine-sheet runs and mobile-friendly cards.
 
-- [ ] Audit Magazine, Notebook/Diary, Wall Calendar and Desk Calendar layouts, instructions, calculations and PDFs across broad job matrices; fix confirmed regressions and verify desktop/mobile output.
+- [x] Audit Magazine, Notebook/Diary, Wall Calendar and Desk Calendar layouts, instructions, calculations and PDFs across broad job matrices; fix confirmed regressions and verify desktop/mobile output.
