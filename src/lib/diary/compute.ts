@@ -387,10 +387,12 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       const platesPer = Math.max(mi.front, mi.back);
       const opts: DLine[] = [];
       const make = (blk: FormaLine, sets: number, tag: string) => {
+        const k = sets / p.count; // extra plate sets each run the same block again
         const plates = platesPer * sets;
         const plateCost = plates * mi.plateRate;
-        const printCost = printCharge(platesPer, printBlocks((blk.pressSheets / sets) * 2, 1000), mi.printRate) * sets;
-        opts.push({ ...base, wtForma: blk, label: `${p.size}×${p.count} (${tag})`, plates, pressSheets: blk.pressSheets, fullSheets: blk.fullSheets, plateCost, printCost, paper: blk.paper, total: r2(plateCost + printCost + blk.paper) });
+        const printCost = printCharge(platesPer, printBlocks((blk.pressSheets / p.count) * 2, 1000), mi.printRate) * sets;
+        const paper = blk.paper * k;
+        opts.push({ ...base, wtForma: blk, label: `${p.size}×${p.count} (${tag})`, plates, pressSheets: blk.pressSheets * k, fullSheets: Math.ceil(blk.fullSheets * k), plateCost, printCost, paper, total: r2(plateCost + printCost + paper) });
       };
       // repeat factor when the forma is only partly filled (e.g. 1 real leaf in a 4-page forma)
       const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
