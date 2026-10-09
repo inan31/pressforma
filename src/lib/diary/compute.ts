@@ -130,12 +130,19 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
   const d = calendarApply(d0);
   const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
   const buy = bn ? `মোট ${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})` : `buy ${l.fullSheets} full sheets (${l.machine.name})`;
+  const frontOnly = oneSided(d.uniBack) || l.seg?.printMode === "single";
+  const method = frontOnly
+    ? (bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet")
+    : d0.calendar
+      ? calendarMethodLabel(d0.calendar, bn)
+      : l.seg?.printMode === "b2b"
+        ? (bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates")
+        : (bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned");
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
     const cut = pieceCutText(pc, bn);
     const kinds = fl.count;
-    const method = calendarMethodLabel(d0.calendar, bn);
     return bn
       ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${perSheet}টা পাতা${a}${kinds} রকম শিট${a}${buy}`
         + `${a}${method}`
@@ -144,7 +151,6 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
   const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগে কেটে (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : (bn ? "না কেটে পুরোটা মেশিনে" : "whole sheet on press");
-  const method = calendarMethodLabel(d0.calendar, bn);
   return bn
     ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে একই পাতার ${per} কপি${a}${buy}${a}${method}`
     : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} copies of one leaf per sheet${a}${buy}${a}${method}`;

@@ -1,5 +1,5 @@
 // Run with: bun run src/lib/diary/__tests__/calendar.test.ts
-import { calendarApply, calendarMethodLabel, calendarPrintBatches, calendarPressGuide, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, emptyDiary } from "../compute";
+import { calendarApply, calendarCutText, calendarMethodLabel, calendarPrintBatches, calendarPressGuide, deskCalendarFormat, deskCalendarSides, compareDiary, diaryFacts, emptyDiary } from "../compute";
 const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
 const base = { ...emptyDiary(), pageW: "6", pageH: "9.5", copies: "1000", sheetW: "23", sheetH: "36", sheetPrice: "8", uniFront: "4", uniBack: "4" };
@@ -54,12 +54,27 @@ eq(c.unique!.lines[0].plates, 12, "3 one-sided 4-colour leaves = 12 plates");
 const oneBatches = calendarPrintBatches(one, c.unique!.lines[0]);
 eq(oneBatches.every((batch) => batch.back.length === 0), true, "one-sided desk list keeps every back blank");
 
+// Real wall-calendar case: 6 front-only 18x23 leaves on 23x36 paper.
+const wall = { ...base, pageW: "18", pageH: "23", calendar: { kind: "wall", leaves: "6", sides: "one", top: "none", printMethod: "back-to-back" } } as any;
+const wallLine = compareDiary(wall, ms as any)[0].unique!.lines[0];
+eq(wallLine.fullSheets, 3000, "6 front-only wall leaves use 3000 full sheets at 2-up");
+eq(wallLine.plates, 24, "6 front-only 4-colour wall leaves use 24 plates");
+eq(wallLine.seg?.printMode, "single", "front-only wall layout is single-side");
+const wallCut = calendarCutText(wall, wallLine, true);
+eq(wallCut.includes("কাগজ ঘোরাবেন না"), true, "front-only cut text says not to turn the sheet");
+eq(wallCut.includes("ব্যাক টু ব্যাক"), false, "front-only cut text never says back-to-back");
+const twoSidedWall = { ...wall, calendar: { ...wall.calendar, sides: "both", printMethod: "back-to-back" } } as any;
+const twoSidedWallLine = compareDiary(twoSidedWall, ms as any)[0].unique!.lines[0];
+eq(calendarCutText(twoSidedWall, twoSidedWallLine, true).includes("ব্যাক টু ব্যাক"), true, "two-sided wall cut text keeps its selected method");
+
 // top sheet on other paper: empty back colour = front only = 1 plate for 1 colour
 import { computeInserts, emptyInsert } from "../compute";
 const withTop = { ...base, calendar: { kind: "wall", leaves: "6", sides: "both", top: "other" } } as any;
 withTop.inserts = [{ ...emptyInsert(withTop), name: "Top", pages: "1", front: "1", back: "", sheetPrice: "7.4", distinct: false }];
 const t = computeInserts(withTop, ms as any)[0];
 eq(t.lines.reduce((a, l) => a + l.plates, 0), 1, "front-only 1-colour top sheet = 1 plate");
+eq(t.lines[0].seg?.printMode, "single", "front-only top-sheet layout is single-side");
+eq(calendarCutText({ ...withTop, calendar: undefined }, t.lines[0], true).includes("কাগজ ঘোরাবেন না"), true, "front-only top-sheet text says not to turn the sheet");
 withTop.inserts[0].back = "1";
 const t2 = computeInserts(withTop, ms as any)[0];
 eq(t2.lines.reduce((a, l) => a + l.plates, 0) >= 1, true, "two-sided top sheet still priced");
