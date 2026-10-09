@@ -135,7 +135,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       <SheetPlan sheetW={num(g.sheetW)} sheetH={num(g.sheetH)} cutsX={p.cutsX} cutsY={p.cutsY} pieceW={p.pieceW} pieceH={p.pieceH}
         cols={p.cols} rows={p.rows} prodW={num(g.prodW)} prodH={num(g.prodH)} rotated={p.rotated}
         gripper={num(g.gripper)} margin={num(g.margin)} gap={num(g.gap)} machineW={num(g.machineW)} machineH={num(g.machineH)}
-        upsPerPiece={p.upsPerPiece} wastePct={p.wastePct} bn mode="wt" />
+        upsPerPiece={p.upsPerPiece} wastePct={p.wastePct} bn mode={g.printMode ?? "single"} />
     );
   };
   const layoutLine = (l: DLine) => {
@@ -262,7 +262,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
         {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
         <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
         {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true)}</p>}
-        <p className="text-xs text-muted-foreground">ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।</p>
+        <p className="text-xs text-muted-foreground">{calOne ? "ছবিতে প্রতিটি ঘর একই পাতার সামনের নকশা; পিছন খালি থাকবে।" : "ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।"}</p>
         <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
         <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
       </div>

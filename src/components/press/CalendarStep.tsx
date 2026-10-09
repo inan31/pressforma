@@ -132,10 +132,11 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
             : (bn ? `${leaves} পাতা · ${months} মাস/ডিজাইন` : `${leaves} leaves · ${months} designs`)}</b>
           {c.top === "same" && <> · {bn ? "+ টপ শিট = মোট" : "+ top sheet = total"} <b>{f.uniqueLeaves}</b> {bn ? "পাতা" : "leaves"}</>}
           {c.top === "other" && <> · {bn ? "+ অন্য কাগজে টপ শিট" : "+ top sheet on other paper"}</>}
-          {" · "}{calendarPrintMethod(c) === "juri"
-            ? (bn ? "সামনে–পিছনে আলাদা প্লেট" : "separate front/back plates")
-            : (bn ? "সামনে–পিছনের নকশা একই প্লেটে, কাগজ ঘুরিয়ে দুইবার ছাপা" : "front/back artwork shares the plates; the sheet runs twice")}
-          {!desk && a.uniBack === "0" && <> · {bn ? "পিছন খালি" : "back blank"}</>}
+          {" · "}{!desk && a.uniBack === "0"
+            ? (bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet")
+            : calendarPrintMethod(c) === "juri"
+              ? (bn ? "সামনে–পিছনে আলাদা প্লেট" : "separate front/back plates")
+              : (bn ? "সামনে–পিছনের নকশা একই প্লেটে, কাগজ ঘুরিয়ে দুইবার ছাপা" : "front/back artwork shares the plates; the sheet runs twice")}
         </p>
         <p className="text-xs text-muted-foreground">
           {c.kind === "desk"
