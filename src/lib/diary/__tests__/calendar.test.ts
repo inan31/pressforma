@@ -1,0 +1,21 @@
+// Run with: bun run src/lib/diary/__tests__/calendar.test.ts
+import { calendarApply, compareDiary, diaryFacts, emptyDiary } from "../compute";
+const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
+const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
+const base = { ...emptyDiary(), pageW: "6", pageH: "9.5", copies: "1000", sheetW: "23", sheetH: "36", sheetPrice: "8", uniFront: "4", uniBack: "4" };
+
+// 12 months, 6 leaves printed front and back
+const both = { ...base, calendar: { kind: "desk", leaves: "6", sides: "both", top: "none" } } as any;
+eq(diaryFacts(both).uniqueLeaves, 6, "6-leaf two-sided calendar = 6 leaves");
+eq(diaryFacts(both).uniquePages, 12, "6-leaf two-sided calendar = 12 printed sides");
+
+// top sheet on the same paper adds one leaf (12-page + top = 13)
+const top = { ...base, calendar: { kind: "wall", leaves: "12", sides: "one", top: "same" } } as any;
+eq(diaryFacts(top).uniqueLeaves, 13, "12 leaves + same-paper top sheet = 13 leaves");
+eq(calendarApply(top).uniBack, "0", "one-sided calendar has no back colours");
+
+// one-sided leaves: every leaf its own front-only plate set (4 colours each)
+const one = { ...base, calendar: { kind: "wall", leaves: "3", sides: "one", top: "none" } } as any;
+const c = compareDiary(one, ms as any)[0];
+eq(c.unique!.method, "leaflet", "one-sided calendar priced leaf by leaf");
+eq(c.unique!.lines[0].plates, 12, "3 one-sided 4-colour leaves = 12 plates");
