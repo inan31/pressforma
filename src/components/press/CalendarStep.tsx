@@ -61,7 +61,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           </label>
         </div>}
 
-        <div className="flex flex-wrap items-end gap-3">
+        {!desk && <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয় পাতা (টপ শিট ছাড়া)?" : "How many leaves (without top sheet)?"}
             <input className={inp} inputMode="numeric" value={c.leaves} placeholder="6" onChange={(e) => setC({ leaves: clean(e.target.value) })} />
           </label>
@@ -71,7 +71,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
                 className={`rounded border-2 px-3 py-1 text-sm font-semibold ${leaves === p ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{p}</button>
             ))}
           </div>
-        </div>
+        </div>}
 
         {!desk && <div>
           <p className="mb-1 text-sm font-semibold">{bn ? "ছাপা কোন দিকে?" : "Printed on which sides?"}</p>
