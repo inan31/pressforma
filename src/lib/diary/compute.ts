@@ -378,14 +378,34 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     // Calendar back-to-back uses one shared plate set and two passes. The month sides
     // are already all required designs, so paper/press sheets stay identical to Juri.
     const calendarMethod = d.calendar ? calendarPrintMethod(d.calendar) : undefined;
-    let calWt: DLine | null = null;
-    if (calendarMethod === "back-to-back") {
+    // Back-to-back puts a leaf's front AND back on the same plate, so one plate set holds
+    // half as many leaves. Use a double-size block (same leaves, half copies); if the machine
+    // cannot hold it, two plate sets on the same block at half copies. A half-empty last
+    // forma repeats its designs in the empty cells (fewer sheets).
+    const realSides = Math.max(0, Math.min(p.size * p.count, f.uniquePages - (startPage - 1)));
+    const wtCalendar = (): DLine | null => {
       const platesPer = Math.max(mi.front, mi.back);
-      const plates = platesPer * p.count;
-      const plateCost = plates * mi.plateRate;
-      const perKindSheets = l.pressSheets / Math.max(1, p.count);
-      const printCost = printCharge(platesPer, printBlocks(perKindSheets * 2, 1000), mi.printRate) * p.count;
-      calWt = { ...base, wtForma: l, label: `${p.size}×${p.count} (ব্যাক টু ব্যাক)`, plates, plateCost, printCost, total: r2(plateCost + printCost + l.paper) };
+      const opts: DLine[] = [];
+      const make = (blk: FormaLine, sets: number, tag: string) => {
+        const plates = platesPer * sets;
+        const plateCost = plates * mi.plateRate;
+        const printCost = printCharge(platesPer, printBlocks((blk.pressSheets / sets) * 2, 1000), mi.printRate) * sets;
+        opts.push({ ...base, wtForma: blk, label: `${p.size}×${p.count} (${tag})`, plates, pressSheets: blk.pressSheets, fullSheets: blk.fullSheets, plateCost, printCost, paper: blk.paper, total: r2(plateCost + printCost + blk.paper) });
+      };
+      // repeat factor when the forma is only partly filled (e.g. 1 real leaf in a 4-page forma)
+      const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
+      const big = costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size * 2, p.count);
+      if (big) make(big, p.count, "ব্যাক টু ব্যাক");
+      const same = costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size, p.count);
+      if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "ব্যাক টু ব্যাক");
+      return opts.sort((a, b) => a.total - b.total)[0] ?? null;
+    };
+    let calWt: DLine | null = null;
+    if (calendarMethod === "back-to-back") calWt = wtCalendar();
+    // Juri: a half-empty last forma is cheaper back-to-back (designer's "last sheet" trick).
+    if (calendarMethod === "juri" && p.count === 1 && realSides > 0 && realSides <= p.size / 2) {
+      const w = wtCalendar();
+      if (w && w.total < base.total) calWt = w;
     }
     // Small diary forma: both sides on one plate on a double-size block, if cheaper.
     let wt: DLine | null = null;
