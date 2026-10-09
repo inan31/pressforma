@@ -9,10 +9,10 @@ const both = { ...base, calendar: { kind: "desk", leaves: "6", sides: "both", to
 eq(diaryFacts(both).uniqueLeaves, 6, "6-leaf two-sided calendar = 6 leaves");
 eq(diaryFacts(both).uniquePages, 12, "6-leaf two-sided calendar = 12 printed sides");
 const deskCard = compareDiary(both, ms as any)[0];
-const deskLine = deskCard.unique?.lines[0];
-if (!deskLine) throw new Error("desk calendar needs a priced layout line");
-const deskBatches = calendarPrintBatches(both, deskLine);
-eq(deskBatches.length, deskLine.forma?.count ?? 6, "desk list has one batch per priced sheet kind");
+const deskLines = deskCard.unique?.lines ?? [];
+if (!deskLines.length) throw new Error("desk calendar needs a priced layout line");
+const deskBatches = deskLines.flatMap((line) => calendarPrintBatches(both, line));
+eq(deskBatches.length, deskLines.reduce((sum, line) => sum + (line.forma?.count ?? 6), 0), "desk list has one batch per priced sheet kind");
 eq(deskBatches.reduce((sum, batch) => sum + batch.front.length + batch.back.length, 0), 12, "desk batches list all 12 months once");
 
 // top sheet on the same paper adds one leaf (12-page + top = 13)

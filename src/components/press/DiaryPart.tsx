@@ -138,6 +138,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       </div>
     );
   };
+  const calendarLines = chosen?.unique?.lines ?? [];
   const calLayout = (l: DLine) => {
     const leaves = f.uniqueLeaves, sides = calOne ? leaves : leaves * 2;
     const desk = d.calendar?.kind === "desk";
@@ -172,11 +173,13 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
     }
     if (desk) {
       const batches = calendarPrintBatches(d, l);
+      const firstBatch = calendarLines.slice(0, Math.max(0, calendarLines.indexOf(l))).reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
+      const totalBatches = calendarLines.reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const copies = int(f.copies);
       const months = (pages: number[]) => pages.length ? pages.map((p) => `মাস ${p}`).join(", ") : "পিছন খালি";
       return (
         <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
-          <p className="text-lg font-extrabold">{leaves} পাতা, {sides} মাস → {batches.length} রকম শিট</p>
+          {firstBatch === 0 && <p className="text-lg font-extrabold">{leaves} পাতা, {sides} মাস → {totalBatches} রকম শিট</p>}
           <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-bold">
             প্রতিটি রকম শিট {copies} কপি করে বানাবেন। নিচে মেশিনে কত শিট চালাবেন দেওয়া আছে।
           </p>
@@ -184,7 +187,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             {batches.map((batch, k) => (
               <div key={batch.number} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
                 <div className="flex flex-wrap items-center justify-between gap-1 bg-primary/10 px-3 py-2">
-                  <b>শিট {batch.number}</b>
+                  <b>শিট {firstBatch + batch.number}</b>
                   <b className="text-primary">মেশিনে {int(batch.pressSheets)} শিট</b>
                 </div>
                 <div className="space-y-1 px-3 py-2 text-sm">
@@ -214,7 +217,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
       </div>
     );
   };
-  const allLines = chosen ? [...(chosen.unique?.lines ?? []), ...(chosen.inner?.lines ?? [])] : [];
+  const allLines = chosen ? [...calendarLines, ...(chosen.inner?.lines ?? [])] : [];
   const sumL = (g: (l: DLine) => number) => allLines.reduce((a, l) => a + g(l), 0);
 
   return (
