@@ -127,7 +127,7 @@ function groupCostMode(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode): 
 
 function groupCostModeOn(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean): GroupPlan | null {
   let best: GroupPlan | null = null;
-  for (const pp of pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h)) {
+  for (const pp of pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h, m.minW, m.minH)) {
     const g = groupCostOnPiece(jobs, m, s, mode, turn, pp);
     if (g && (!best || g.total < best.total - 0.01 || (Math.abs(g.total - best.total) <= 0.01 && g.fullSheets < best.fullSheets))) best = g;
   }
@@ -276,7 +276,7 @@ export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, upsIn: Rec
 }
 
 function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn: PrintMode | undefined, turn: boolean): GroupPlan | null {
-  const c = ctxFor(jobs, m, s, turn, pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h)[0]);
+  const c = ctxFor(jobs, m, s, turn, pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h, m.minW, m.minH)[0]);
   if (!c) return null;
   const mode: PrintMode = c.sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
   const ups: Record<string, number> = {};

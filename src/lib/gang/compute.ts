@@ -3,6 +3,7 @@ import { costLineAmount, costLineCalc } from "@/lib/press/costLine";
 // Packing is guillotine-style so every layout can be cut on a real cutter.
 import { A_SERIES } from "@/lib/cutting/aseries";
 import { calcSides, printBlocks, printCharge, type PrintMode } from "@/lib/press/sides";
+import { cutCandidates, type CutCandidate } from "@/lib/press/engine";
 import { twoSidedLayouts } from "./pairgrid";
 
 export type GangItem = {
@@ -33,6 +34,9 @@ export type GangState = {
   sheetH: string;
   machineW?: string;
   machineH?: string;
+  /** Smallest sheet the press can feed; blank = half the machine size (same rule as Job). */
+  minW?: string;
+  minH?: string;
   gripper: string;
   margin: string;
   gap: string;
@@ -206,46 +210,26 @@ export function fitCount(r: { w: number; h: number }, w: number, h: number, gap 
 }
 
 /** Piece of the full sheet that goes into the machine (equal division, fewest parts). */
-export function pressPiece(SW: number, SH: number, MW: number, MH: number) {
-  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0) return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: true, trimmed: false, rawW: SW, rawH: SH };
-  const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
-  let best: { w: number; h: number; parts: number; cutsX: number; cutsY: number } | null = null;
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
-    const w = SW / a, h = SH / b;
-    if (ok(w, h) && (!best || a * b < best.parts)) best = { w, h, parts: a * b, cutsX: a, cutsY: b };
-  }
-  if (best) return { ...best, cut: best.parts > 1, fits: true, trimmed: false, rawW: best.w, rawH: best.h };
-  // No equal cut fits: trim the edge off (polar cutter) down to the machine, fewest parts first.
-  for (let n = 1; n <= 36; n++) for (let a = 1; a <= 6; a++) {
-    if (n % a || n / a > 6) continue;
-    const b = n / a, rw = SW / a, rh = SH / b;
-    const t = [[Math.min(rw, MW), Math.min(rh, MH)], [Math.min(rw, MH), Math.min(rh, MW)]].sort((x, y) => y[0] * y[1] - x[0] * x[1])[0];
-    // only a small edge trim (≤ 25%), otherwise the cut is pointless
-    if (t[0] * t[1] >= rw * rh * 0.75) return { w: t[0], h: t[1], parts: n, cutsX: a, cutsY: b, cut: n > 1, fits: true, trimmed: true, rawW: rw, rawH: rh };
-  }
-  return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: false, trimmed: false, rawW: SW, rawH: SH };
+export function pressPiece(SW: number, SH: number, MW: number, MH: number, minW?: number, minH?: number) {
+  return pressPieces(SW, SH, MW, MH, minW, minH)[0];
 }
 
-/** Every equal cut of the full sheet that fits the machine (fewest parts first); slivers under half the machine's short side are skipped. */
-export function pressPieces(SW: number, SH: number, MW: number, MH: number) {
-  const first = pressPiece(SW, SH, MW, MH);
-  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0 || first.trimmed || !first.fits) return [first];
-  const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
-  const minS = Math.min(MW, MH) / 2 - 0.01;
-  const out = [first];
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
-    const w = SW / a, h = SH / b;
-    if (a * b <= first.parts || !ok(w, h) || Math.min(w, h) < minS) continue;
-    out.push({ w, h, parts: a * b, cutsX: a, cutsY: b, cut: true, fits: true, trimmed: false, rawW: w, rawH: h });
-  }
-  return out.sort((x, y) => x.parts - y.parts);
+export type PressPiece = CutCandidate & { cut: boolean };
+
+/**
+ * Every cut of the full sheet that fits the machine (fewest parts first) — the same
+ * candidate list the single-Job engine uses (cutCandidates), so one product gives the
+ * same plan on both pages. Slivers under the machine's minimum feed size are skipped.
+ */
+export function pressPieces(SW: number, SH: number, MW: number, MH: number, minW?: number, minH?: number): PressPiece[] {
+  return cutCandidates(SW, SH, MW, MH, minW, minH, 8).map((c) => ({ ...c, cut: c.parts > 1 }));
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────
 
 /** Tries every machine-fit cut and keeps the one needing the fewest full sheets with all cells placed (ties: fewer parts). */
 export function computeGang(s: GangState): GangResult {
-  const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH));
+  const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH), num(s.minW ?? ""), num(s.minH ?? ""));
   let best = computeGangOn(s, cands[0]);
   const complete = (r: GangResult) => !!r.layout && r.layout.placed.length > 0 && r.layout.missing === 0 && r.runs > 0;
   if (cands.length > 1 && complete(best)) {
