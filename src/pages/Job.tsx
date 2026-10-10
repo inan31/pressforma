@@ -249,7 +249,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   // নতুন কাজে "বাড়তি খরচ" অংশ আগে থেকেই থাকবে (পুরোনো সেভ/ড্রাফটে যোগ হয় না)।
   const hasCost = segments.some((s) => s.kind === "cost");
   useEffect(() => {
-    if (mode === "blank" || mode === "spine" || hasCost || savedId || loadId) return;
+    if (mode === "blank" || hasCost || savedId || loadId) return;
     const untouched = segments.every((s) => !s.qty && !s.prodW && !(s.extras ?? []).length);
     if (!untouched) return;
     const c = newSegment(bn ? "বাড়তি খরচ" : "Extra costs", undefined, "cost");
