@@ -2,7 +2,7 @@ import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
 import { useMemo } from "react";
-import { Check } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
 import CalendarStep from "@/components/press/CalendarStep";
@@ -12,7 +12,7 @@ import SheetPlan from "@/components/press/SheetPlan";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { num, type SegmentState } from "@/lib/press/segment";
+import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
 import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
@@ -46,7 +46,7 @@ function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { s
   );
 }
 
-export default function DiaryPart({ s, upd, onCopies }: Props) {
+export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
     const nd = { ...d, ...patch };
@@ -66,6 +66,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const extras = useMemo(() => computeInserts(d, machines), [JSON.stringify(d), machines]);
   const extraTotal = extras.reduce((a, e) => a + e.total, 0);
+  const extrasAdded = s.extras.reduce((a, e) => a + (e.amount.trim() !== "" ? num(e.amount) : num(e.qty ?? "") * num(e.rate ?? "")), 0);
   const inserts = d.inserts ?? [];
   const setIns = (i: number, p: Partial<DiaryInsert>) => set({ inserts: inserts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const book = d.book ?? [];
