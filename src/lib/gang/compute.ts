@@ -25,7 +25,8 @@ export type ItemExtra = import("@/lib/press/costLine").CostFields & { id: string
 export type Orient = "auto" | "straight" | "turned";
 export const orientOf = (it: GangItem): Orient => it.orient ?? (it.rotate ? "auto" : "straight");
 
-export type CostLine = { id: string; label: string; amount: string };
+/** Shared cost line (for all jobs): universal 4-box + total; old saves keep plain `amount`. */
+export type CostLine = import("@/lib/press/costLine").CostFields & { id: string; label: string; amount: string };
 
 export type GangState = {
   name: string;
@@ -420,7 +421,10 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
   const printCount = plates * blocks;
   const plate = plates * num(s.plateRate);
   const printing = printCharge(plates, blocks, num(s.printRate));
-  const others = s.lines.reduce((a, l) => a + num(l.amount), 0);
+  const totalPieces = rows.reduce((a, r) => a + (r.need > 0 ? r.need : r.get), 0);
+  const sharedCtx = { pieces: totalPieces, sheets: fullSheets, w: num(s.sheetW), h: num(s.sheetH) };
+  const others = r2z(s.lines.reduce((a, l) => a + costLineAmount(l, sharedCtx), 0));
+  const r2z = (n: number) => Math.round(n * 100) / 100;
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const shared = r2(paper + plate + printing + others);
   // each product's own costs (per piece × pieces ordered, or a fixed amount)
