@@ -306,7 +306,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
               <div className="py-2 space-y-2">
                 <div className="flex items-center justify-between">
-                  <div><div className="font-medium">{bn ? "অন্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "ডেলিভারি, ডাই, প্যাকিং…" : "delivery, die, packing…"}</div></div>
+                  <div><div className="font-medium">{bn ? "অন্যান্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, ফয়েল, ডাই, বাইন্ডিং…" : "lamination, foil, die, binding…"}</div></div>
                 </div>
                 <CostLinesEditor lines={costLines} onChange={(extras) => upd({ charges: [], extras })} ctx={segCostCtx(s, totalSheets)} />
               </div>
