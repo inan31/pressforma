@@ -72,3 +72,4 @@
 - [x] Make Desk Calendar layout a simple month-by-month press-batch list with exact machine-sheet runs and mobile-friendly cards.
 
 - [x] Audit Magazine, Notebook/Diary, Wall Calendar and Desk Calendar layouts, instructions, calculations and PDFs across broad job matrices; fix confirmed regressions and verify desktop/mobile output.
+- [x] Settings: small optional "সর্বনিম্ন কাগজ" W×H inputs per machine (same style as other fields, no highlight); blank = half machine size; feeds Single Job cutting via engine minPieceW/H.

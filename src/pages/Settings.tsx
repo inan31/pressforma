@@ -57,6 +57,8 @@ export default function SettingsPage() {
               <Input inputMode="decimal" defaultValue={m.h} onBlur={(e) => upM(m.id, { h: n(e.target.value) })} className="h-10 w-20" />
               <Input inputMode="decimal" value={m.plateRate} placeholder="প্লেট ৳" onChange={(e) => upM(m.id, { plateRate: e.target.value })} className="h-10 w-24" />
               <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
+              <Input inputMode="decimal" defaultValue={m.minW || ""} placeholder="সর্বনিম্ন W" title="মেশিনে ঢোকানোর সর্বনিম্ন কাগজ (খালি = মেশিনের অর্ধেক)" onBlur={(e) => upM(m.id, { minW: n(e.target.value) || undefined })} className="h-10 w-24" />
+              <Input inputMode="decimal" defaultValue={m.minH || ""} placeholder="সর্বনিম্ন H" title="মেশিনে ঢোকানোর সর্বনিম্ন কাগজ (খালি = মেশিনের অর্ধেক)" onBlur={(e) => upM(m.id, { minH: n(e.target.value) || undefined })} className="h-10 w-24" />
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}

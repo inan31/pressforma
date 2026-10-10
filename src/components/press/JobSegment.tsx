@@ -184,7 +184,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           <div className="rounded-xl border-2 border-foreground/30 bg-card p-4">
             <PresetSelect label={bn ? "মেশিন — প্রচলিত মাপ" : "Machine"} options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
               w={s.machineW} h={s.machineH}
-              onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
+              onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, minW: m?.minW ? String(m.minW) : "", minH: m?.minH ? String(m.minH) : "", ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
               onW={(v) => upd({ machineW: v, pickedKey: null })} onH={(v) => upd({ machineH: v, pickedKey: null })} />
           </div>
         </div>

@@ -38,6 +38,9 @@ export type SegmentState = {
   sheetPrice: string;
   machineW: string;
   machineH: string;
+  /** Smallest sheet the picked press can feed; blank = half the machine size. */
+  minW?: string;
+  minH?: string;
   gripper: string;
   margin: string;
   gap: string;
@@ -101,6 +104,8 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     sheetPrice: base?.sheetPrice ?? "",
     machineW: base?.machineW ?? "",
     machineH: base?.machineH ?? "",
+    minW: base?.minW ?? "",
+    minH: base?.minH ?? "",
     gripper: base?.gripper ?? "",
     margin: base?.margin ?? "",
     gap: base?.gap ?? "",
@@ -240,6 +245,7 @@ function computePrint(s: SegmentState): SegmentResult {
     machineW: num(s.machineW), machineH: num(s.machineH),
     prodW: w, prodH: h,
     gripper: num(s.gripper), margin: num(s.margin), gap: num(s.gap),
+    minPieceW: num(s.minW ?? ""), minPieceH: num(s.minH ?? ""),
   });
 
   const q = num(s.qty);
