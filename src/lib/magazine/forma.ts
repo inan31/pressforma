@@ -4,11 +4,12 @@
 // Back-to-back: front printed, sheet turned, back printed → 2 impressions per sheet.
 
 import { formatIn, readUnit, type Unit } from "@/lib/units";
+import { formaStylePages, isSamePlateStyle, type FormaStyle } from "./imposition";
 
 
-export const FORMA_SIZES = [16, 8, 4] as const;
+export const FORMA_SIZES = [32, 16, 8, 4] as const;
 export const REAM = 500;
-export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2] };
+export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2], 32: [4, 4] };
 const TOL = 1.06; // pages may be trimmed a little when folded
 
 export type MagInput = {
@@ -19,6 +20,8 @@ export type MagInput = {
   plateRate: number; printRate: number; minImpr: number;
   /** user's chosen main forma (4/8/16) */
   forma?: number;
+  /** Optional physical production method. Missing keeps old saved calculations unchanged. */
+  formaStyle?: FormaStyle;
 };
 
 export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number; ups?: number;
@@ -60,6 +63,12 @@ export function formaBlock(size: number, pageW: number, pageH: number, p: Piece)
   return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
 }
 
+function methodBlock(i: MagInput, size: number, p: Piece): Block | null {
+  const methodPages = formaStylePages(i.formaStyle ?? "back-to-back");
+  if (methodPages && size !== methodPages) return null;
+  return formaBlock(size, i.pageW, i.pageH, p);
+}
+
 /** How many forma blocks sit side by side on one piece. */
 function upsOn(b: Block, p: Piece) {
   const a = Math.floor((p.pieceW * TOL) / b.w) * Math.floor((p.pieceH * TOL) / b.h);
@@ -72,7 +81,7 @@ export function pieceFor(i: MagInput, size: number) {
   let best: { piece: Piece; block: Block } | null = null;
   let score = 0;
   for (const p of pieces(i)) {
-    const b = formaBlock(size, i.pageW, i.pageH, p);
+    const b = methodBlock(i, size, p);
     if (!b) continue;
     const ups = upsOn(b, p);
     const sc = ups * p.parts;
@@ -119,8 +128,11 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
   const ups = pf.piece.ups ?? 1;
   const perForma = Math.ceil(i.copies / ups);
   const run = Math.max(perForma, i.minImpr || 0);
-  const platesPer = i.front + back;
-  const printPer = printCharge(i.front + back, printBlocks(perForma, i.minImpr || 1000), i.printRate);
+  const samePlate = isSamePlateStyle(i.formaStyle ?? "back-to-back");
+  const platesPer = samePlate ? Math.max(i.front, back) : i.front + back;
+  const printPer = samePlate
+    ? printCharge(platesPer, printBlocks(perForma * 2, i.minImpr || 1000), i.printRate)
+    : printCharge(platesPer, printBlocks(perForma, i.minImpr || 1000), i.printRate);
   const pressSheets = perForma * count;
   const fullSheets = Math.ceil(pressSheets / pf.piece.parts);
   const plateCost = platesPer * count * i.plateRate;
@@ -180,7 +192,9 @@ export function allSplits(pages: number, sizes: number[]): { size: number; count
 /** All forma splits that fit the machine, cheapest first, plus the chosen one (by key). */
 export function magazinePlans(i: MagInput, chosen?: string) {
   const cache = new Map<number, PF>();
-  const fits = FORMA_SIZES.filter((s) => { const p = pieceFor(i, s); cache.set(s, p); return !!p; });
+  const methodPages = formaStylePages(i.formaStyle ?? "back-to-back");
+  const candidates = methodPages ? FORMA_SIZES.filter((s) => s === methodPages) : FORMA_SIZES.filter((s) => s !== 32);
+  const fits = candidates.filter((s) => { const p = pieceFor(i, s); cache.set(s, p); return !!p; });
   const auto = fits[0] ?? 0;
   const ok = i.pages > 0 && i.copies > 0;
   const plans = ok

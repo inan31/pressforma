@@ -5,7 +5,7 @@ const eq = (a: unknown, b: unknown, message: string) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${message}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`);
 };
 
-const flatten = (size: number, style: "back-to-back" | "jury-8-8" = "back-to-back", start = 1) => {
+const flatten = (size: number, style: "back-to-back" | "b2b-8" | "b2b-16" | "jury-8-8" | "jury-16-16" = "back-to-back", start = 1) => {
   const x = formaImposition(size, start, style);
   return [...x.front.flat(), ...x.back.flat()];
 };
@@ -32,6 +32,7 @@ eq(
   "8-page supplied back reference",
 );
 eq(flatten(16, "jury-8-8").map((x) => x.page).sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 1), "8+8 Juri uses all 16 pages once");
+eq(flatten(32, "jury-16-16").map((x) => x.page).sort((a, b) => a - b), Array.from({ length: 32 }, (_, i) => i + 1), "16+16 Juri uses all 32 pages once");
 eq(flatten(8, "back-to-back", 17).map((x) => x.page).sort((a, b) => a - b), Array.from({ length: 8 }, (_, i) => i + 17), "later forma page offset");
 
 console.log("Magazine imposition cases passed");

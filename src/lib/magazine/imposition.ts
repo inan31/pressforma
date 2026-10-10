@@ -1,4 +1,4 @@
-export type FormaStyle = "back-to-back" | "jury-8-8";
+export type FormaStyle = "back-to-back" | "b2b-8" | "b2b-16" | "jury-8-8" | "jury-16-16";
 
 export type ImposedPage = {
   page: number;
@@ -50,8 +50,15 @@ const jurySide = (side: "front" | "back"): ImpositionSide => {
   return first.map((row, r) => [...row, ...(second[r] ?? [])]);
 };
 
+const jurySixteenSide = (side: "front" | "back"): ImpositionSide => [
+  ...SIXTEEN[side],
+  ...add(SIXTEEN[side], 16),
+];
+
 export function formaImposition(size: number, startPage = 1, style: FormaStyle = "back-to-back"): Imposition {
-  const base = size === 4
+  const base = size === 32 && style === "jury-16-16"
+    ? { front: jurySixteenSide("front"), back: jurySixteenSide("back") }
+    : size === 4
     ? FOUR
     : size === 8
       ? EIGHT
@@ -63,4 +70,13 @@ export function formaImposition(size: number, startPage = 1, style: FormaStyle =
 }
 
 export const formaStyleLabel = (style: FormaStyle) =>
-  style === "jury-8-8" ? "8+8 জুরি ফর্মা" : "16 পৃষ্ঠা ব্যাক টু ব্যাক ফর্মা";
+  style === "b2b-8" ? "8 পৃষ্ঠা ব্যাক টু ব্যাক (একই প্লেট)"
+    : style === "b2b-16" ? "16 পৃষ্ঠা ব্যাক টু ব্যাক (একই প্লেট)"
+      : style === "jury-8-8" ? "8+8 = 16 পৃষ্ঠা জুরি"
+        : style === "jury-16-16" ? "16+16 = 32 পৃষ্ঠা জুরি"
+          : "পুরোনো সামনে-পিছনে আলাদা প্লেট";
+
+export const isSamePlateStyle = (style: FormaStyle) => style === "b2b-8" || style === "b2b-16";
+
+export const formaStylePages = (style: FormaStyle) =>
+  style === "b2b-8" ? 8 : style === "b2b-16" || style === "jury-8-8" ? 16 : style === "jury-16-16" ? 32 : 0;
