@@ -245,6 +245,17 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     addSegment("gang");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, hasGang]);
+
+  // নতুন কাজে "বাড়তি খরচ" অংশ আগে থেকেই থাকবে (পুরোনো সেভ/ড্রাফটে যোগ হয় না)।
+  const hasCost = segments.some((s) => s.kind === "cost");
+  useEffect(() => {
+    if (mode === "blank" || hasCost || savedId || loadId) return;
+    const untouched = segments.every((s) => !s.qty && !s.prodW && !(s.extras ?? []).length);
+    if (!untouched) return;
+    const c = newSegment(bn ? "বাড়তি খরচ" : "Extra costs", undefined, "cost");
+    setSegments((ss) => [...ss, c]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hasCost, savedId, loadId]);
   useEffect(() => {
     if (mode !== "many") return;
     if (segments.some((s) => s.id === activeId && (s.kind === "material" || s.kind === "cost"))) return;
@@ -373,6 +384,10 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   function removeSegment(id: string) {
     if (segments.length <= 1) {
       toast.info(bn ? "অন্তত একটি অংশ থাকতে হবে" : "At least one segment is required");
+      return;
+    }
+    if (segments.some((s) => s.id === id && s.kind === "cost")) {
+      toast.info(bn ? "খরচের অংশ মোছা যায় না" : "The extra-cost part cannot be removed");
       return;
     }
     setSegments((ss) => ss.filter((s) => s.id !== id));
@@ -609,7 +624,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
                     </span>
                   )}
                 </button>
-                {segments.length > 1 && (
+                {segments.length > 1 && s.kind !== "cost" && (
                   <button type="button" onClick={() => removeSegment(s.id)}
                     aria-label={`${bn ? "মুছুন" : "Remove"}: ${label}`} title={bn ? "অংশ মুছুন" : "Remove part"}
                     className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-foreground/20 bg-card text-muted-foreground hover:border-destructive hover:text-destructive">
