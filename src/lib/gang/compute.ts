@@ -3,6 +3,7 @@ import { costLineAmount, costLineCalc } from "@/lib/press/costLine";
 // Packing is guillotine-style so every layout can be cut on a real cutter.
 import { A_SERIES } from "@/lib/cutting/aseries";
 import { calcSides, printBlocks, printCharge, type PrintMode } from "@/lib/press/sides";
+import { cutCandidates, type CutCandidate } from "@/lib/press/engine";
 import { twoSidedLayouts } from "./pairgrid";
 
 export type GangItem = {
@@ -33,6 +34,9 @@ export type GangState = {
   sheetH: string;
   machineW?: string;
   machineH?: string;
+  /** Smallest sheet the press can feed; blank = half the machine size (same rule as Job). */
+  minW?: string;
+  minH?: string;
   gripper: string;
   margin: string;
   gap: string;
