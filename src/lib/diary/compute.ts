@@ -600,7 +600,7 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
     ];
   }) as CostResult["steps"];
   // Extra costs added by the shop on the diary/calendar part itself (lamination, binding, wiro…).
-  const extraTotals = (s.extras ?? []).map((e) => ({ id: e.id, label: e.label || "বাড়তি খরচ", amount: r2(extraAmount(e)) })).filter((e) => e.amount !== 0);
+  const extraTotals = (s.extras ?? []).map((e) => ({ id: e.id, label: e.label || "বাড়তি খরচ", amount: r2(extraAmount(e, { pieces: copies, sheets: lines.reduce((a, l) => a + l.fullSheets, 0), w: parseFloat(d.pageW) || 0, h: parseFloat(d.pageH) || 0 })) })).filter((e) => e.amount !== 0);
   const extrasTotal = r2(extraTotals.reduce((a, e) => a + e.amount, 0));
   const grand = r2(paper + plate + printing + extrasTotal);
   const cost: CostResult = {

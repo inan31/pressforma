@@ -1,3 +1,5 @@
+import CostLinesEditor from "@/components/press/CostLinesEditor";
+import { costLineAmount } from "@/lib/press/costLine";
 import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
@@ -66,7 +68,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const extras = useMemo(() => computeInserts(d, machines), [JSON.stringify(d), machines]);
   const extraTotal = extras.reduce((a, e) => a + e.total, 0);
-  const extrasAdded = s.extras.reduce((a, e) => a + (e.amount.trim() !== "" ? num(e.amount) : num(e.qty ?? "") * num(e.rate ?? "")), 0);
   const inserts = d.inserts ?? [];
   const setIns = (i: number, p: Partial<DiaryInsert>) => set({ inserts: inserts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const book = d.book ?? [];
@@ -83,6 +84,8 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
   const chosen = pickedCard(d, cards);
+  const costCtx = { pieces: f.copies, sheets: [...(chosen?.inner?.lines ?? []), ...(chosen?.unique?.lines ?? []), ...extras.flatMap((e) => e.lines)].reduce((x, l) => x + l.fullSheets, 0), w: num(d.pageW), h: num(d.pageH) };
+  const extrasAdded = s.extras.reduce((a, e) => a + costLineAmount(e, costCtx), 0);
   const noRate = machines.filter((m) => m.enabled && (!parseFloat(m.plateRate) || !parseFloat(m.printRate))).map((m) => m.name);
 
   const inp = "h-10 w-24 rounded-md border-2 border-border bg-background px-2.5 text-base outline-none focus:border-primary";
@@ -488,18 +491,8 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
             <div className="space-y-2 rounded-lg border-2 border-dashed border-foreground/25 p-3">
               <div className="flex items-center justify-between">
                 <div><div className="text-sm font-bold">{bn ? "বাড়তি খরচ (ঐচ্ছিক)" : "Extra costs (optional)"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার, টিনিং…" : "lamination, binding, wiro, hanger, tinning…"}</div></div>
-                <button type="button" onClick={() => upd({ extras: [...s.extras, { id: newId(), label: "", amount: "" }] })}
-                  className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}</button>
               </div>
-              {s.extras.map((x) => (
-                <div key={x.id} className="flex items-center gap-1.5">
-                  <input className="w-full min-w-0 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.label}
-                    onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, label: e.target.value } : r2)) })} placeholder={bn ? "যেমন: লেমিনেশন / বাইন্ডিং" : "e.g. lamination"} />
-                  <input inputMode="decimal" className="w-24 shrink-0 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.amount}
-                    onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, amount: clean(e.target.value) } : r2)) })} placeholder={bn ? "টাকা" : "amount"} />
-                  <button type="button" onClick={() => upd({ extras: s.extras.filter((r2) => r2.id !== x.id) })} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
-                </div>
-              ))}
+              <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
               {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>{bn ? "বাড়তি খরচ মোট" : "Extras total"}</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
             </div>
             {(extraTotal > 0 || extrasAdded > 0) && (

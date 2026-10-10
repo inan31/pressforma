@@ -1,3 +1,5 @@
+import CostLinesEditor from "@/components/press/CostLinesEditor";
+import { segCostCtx } from "@/lib/press/segment";
 // Material-only (board / foam) and cost-only segments.
 import { Plus, X } from "lucide-react";
 import { taka } from "@/lib/press/engine";
@@ -77,30 +79,7 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
         <section className={card}>
           <h2 className={h2}>{isMat ? (bn ? "অন্যান্য খরচ" : "Other costs") : (bn ? "খরচের লাইন" : "Cost lines")}</h2>
           <div className="space-y-2">
-            {s.extras.map((x) => (
-              <div key={x.id} className="rounded-lg border border-border/70 p-2 space-y-1.5">
-                <div className="flex gap-1.5">
-                  <input className={inputCls} placeholder={bn ? "নাম (যেমন ডাই কাটিং)" : "Label (e.g. Die cutting)"}
-                    value={x.label} onChange={(e) => updX(x.id, { label: e.target.value })} />
-                  <button onClick={() => setX((xs) => xs.filter((y) => y.id !== x.id))}
-                    className="grid w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive">
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-[1fr,auto,1fr,auto,1fr] items-center gap-1.5 text-xs">
-                  <N value={x.qty ?? ""} onChange={(v) => updX(x.id, { qty: v })} placeholder={bn ? "পরিমাণ" : "Qty"} />
-                  <span>×</span>
-                  <N value={x.rate ?? ""} onChange={(v) => updX(x.id, { rate: v })} placeholder={bn ? "রেট" : "Rate"} />
-                  <span>=</span>
-                  <N value={x.amount} onChange={(v) => updX(x.id, { amount: v })}
-                    placeholder={String(num(x.qty ?? "") * num(x.rate ?? "") || (bn ? "টাকা" : "৳"))} />
-                </div>
-              </div>
-            ))}
-            <button onClick={() => setX((xs) => [...xs, { id: newId(), label: "", amount: "", qty: "", rate: "" }])}
-              className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2.5 py-1.5 text-xs hover:bg-muted">
-              <Plus className="h-3.5 w-3.5" /> {bn ? "লাইন যোগ" : "Add line"}
-            </button>
+            <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={segCostCtx(s, cost?.totalSheets ?? 0)} addLabel={bn ? "লাইন যোগ" : "Add line"} />
             <p className="text-[10px] text-muted-foreground">
               {bn ? "সরাসরি টাকা লিখুন, অথবা পরিমাণ × রেট দিন।" : "Type the amount directly, or fill qty × rate."}
             </p>

@@ -1,3 +1,4 @@
+import { costLineAmount, costLineCalc } from "@/lib/press/costLine";
 // Gang layout — many jobs on one press sheet. Pure calculation, no UI.
 // Packing is guillotine-style so every layout can be cut on a real cutter.
 import { A_SERIES } from "@/lib/cutting/aseries";
@@ -18,7 +19,7 @@ export type GangItem = {
   extras?: ItemExtra[]; // this product's own costs (binding, lamination...)
 };
 
-export type ItemExtra = { id: string; label: string; amount: string; per: "total" | "piece" };
+export type ItemExtra = import("@/lib/press/costLine").CostFields & { id: string; label: string; amount: string; per?: "total" | "piece" };
 
 export type Orient = "auto" | "straight" | "turned";
 export const orientOf = (it: GangItem): Orient => it.orient ?? (it.rotate ? "auto" : "straight");
@@ -413,12 +414,10 @@ export function computeGang(s: GangState): GangResult {
   // each product's own costs (per piece × pieces ordered, or a fixed amount)
   const ownOf = (r: ItemRow) => {
     const pieces = r.need > 0 ? r.need : r.get;
-    const lines = (r.item.extras ?? []).filter((e) => num(e.amount) > 0).map((e) => {
-      const a = num(e.amount);
-      return e.per === "piece"
-        ? { label: e.label || "খরচ", amount: r2(a * pieces), note: `${a} × ${pieces} পিস` }
-        : { label: e.label || "খরচ", amount: r2(a), note: "মোট" };
-    });
+    const lines = (r.item.extras ?? []).map((e) => {
+      const c = costLineCalc(e, { pieces, w: r.w, h: r.h });
+      return { label: e.label || "খরচ", amount: r2(c.amount), note: c.formula || "মোট" };
+    }).filter((l) => l.amount > 0);
     return { pieces, lines, sum: r2(lines.reduce((x, l) => x + l.amount, 0)) };
   };
   const own = r2(rows.reduce((a, r) => a + ownOf(r).sum, 0));
@@ -435,7 +434,7 @@ export function computeGang(s: GangState): GangResult {
     ? { plates, blocks, impressions: printCount, perPlate, passes: sd ? sd.passes : runs, autoPlates, autoPrint, evened }
     : null;
   const totalArea = rows.reduce((a, r) => a + r.ups * r.w * r.h, 0);
-  const shares = rows.filter((r) => r.ups > 0 || (r.item.extras ?? []).some((e) => num(e.amount) > 0)).map((r) => {
+  const shares = rows.filter((r) => r.ups > 0 || (r.item.extras ?? []).some((e) => costLineAmount(e, { pieces: r.need > 0 ? r.need : r.get }) > 0)).map((r) => {
     const pct = totalArea > 0 ? (r.ups * r.w * r.h) / totalArea * 100 : 0;
     const sh = r2((shared * pct) / 100);
     const o = ownOf(r);

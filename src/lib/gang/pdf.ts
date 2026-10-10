@@ -1,3 +1,4 @@
+import { costLineAmount } from "@/lib/press/costLine";
 // Gang layout → A4 PDF: sheet drawing, job list, cost, per-job share.
 import { txPdf, pdfBn } from "@/lib/autoTx";
 import jsPDF from "jspdf";
@@ -87,10 +88,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const cw = pageW - m * 2;
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
   const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
-  const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => {
-    const amount = num(e.amount);
-    return sum + (e.per === "piece" ? amount * orderNeed(it) : amount);
-  }, 0);
+  const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => sum + costLineAmount(e, { pieces: orderNeed(it) }), 0);
   const ownTotal = s.items.reduce((sum, it) => sum + ownCost(it), 0);
   const extraParts = (s.parts ?? []).filter((p) => p.kind === "print" || p.kind === "material" || p.kind === "cost");
   const extraCosts = extraParts.map(computeSegment);

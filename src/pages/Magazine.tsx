@@ -1,3 +1,5 @@
+import { costLineAmount, type CostFields } from "@/lib/press/costLine";
+import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import { useI18n } from "@/lib/i18n";
 import { useRoughParts } from "@/components/press/RoughParts";
@@ -34,7 +36,7 @@ const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
-type Extra = { id: string; name: string; amount: string };
+type Extra = CostFields & { id: string; name: string; amount: string };
 type Inner = { id: string; type: "inner"; name: string; wt: boolean; formaStyle?: FormaStyle; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string; lm?: Record<string, string> } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
@@ -174,7 +176,8 @@ export function innerFinal(s: Inner, copies: number) {
   const printCost = s.imprOv?.trim()
     ? rows.reduce((a, r) => a + (r.perForma * ratio > 0 ? printCharge(r.plates, printBlocks(r.perForma * ratio), r.printRate) : 0), 0)
     : rows.reduce((a, r) => a + r.printCost, 0);
-  const extras = (s.extras ?? []).filter((e) => num(e.amount) > 0);
+  const cctx = { pieces: copies, sheets: plan?.fullSheets ?? 0, w: num(s.pageW), h: num(s.pageH) };
+  const extras = (s.extras ?? []).map((e) => ({ ...e, amount: String(costLineAmount(e, cctx)), mode: undefined, per: undefined })).filter((e) => num(e.amount) > 0);
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
   const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
@@ -534,17 +537,11 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   onChange={(v) => setMachineRate(g.id, "printRate", v)}
                   calc={`${int(g.billed)} বিলযোগ্য প্লেট-হাজার × রেট (প্রতি প্লেটে অন্তত 1000)`} total={g.printCost} />)}
               </div>
-              {extras.map((e) => (
-                <div key={e.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <Input value={e.name} placeholder="খরচের নাম" onChange={(ev) => setEx(e.id, { name: ev.target.value })} className="h-9 w-48 text-sm" />
-                  <Input inputMode="decimal" value={e.amount} placeholder="টাকা" onChange={(ev) => setEx(e.id, { amount: ev.target.value })} className="h-9 w-28 text-sm" />
-                  <button onClick={() => upd({ extras: extras.filter((x) => x.id !== e.id) })} className="rounded p-1 hover:bg-muted" aria-label="মুছুন"><X className="h-4 w-4" /></button>
-                  <span className="ml-auto font-semibold tabular-nums">{taka(num(e.amount))}</span>
-                </div>
-              ))}
             </div>
-            <button onClick={() => upd({ extras: [...extras, { id: newId(), name: "", amount: "" }] })}
-              className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> খরচ যোগ (কাটিং, ভাঁজ, বাইন্ডিং...)</button>
+            <CostLinesEditor addLabel="খরচ যোগ (কাটিং, ভাঁজ, বাইন্ডিং...)"
+              ctx={{ pieces: copies, sheets: plan?.fullSheets ?? 0, w: num(s.pageW), h: num(s.pageH) }}
+              lines={extras.map((e) => ({ ...e, label: e.name }))}
+              onChange={(ls) => upd({ extras: ls.map(({ label, ...r }) => ({ ...r, name: label })) })} />
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
               <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
               <div className="text-right"><div className="text-xs">প্রতি কপি</div><div className="text-lg font-bold tabular-nums">{taka(copies > 0 ? fin.total / copies : 0)}</div></div>

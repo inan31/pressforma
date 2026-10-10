@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import CostPresetsBox from "@/components/press/CostPresetsBox";
 import { StepBox } from "@/components/press/StepUI";
 import { usePresetLists, saveSizes, savePapers, savePlates, saveNoteGroups, loadNoteGroups, type NoteGroup, paperQty, paperSheetPrice, resetPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
@@ -94,7 +95,11 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <StepBox n={4} title="প্লেটের দাম" hint="যেমন GTO প্লেট, ডিমাই প্লেট — দামের তালিকার প্লেট ঘরে বাছলে দাম নিজে বসবে">
+      <StepBox n={4} title="খরচের তালিকা" hint="লেমিনেশন, ফয়েল, ডাইস, স্ক্রিন প্রিন্ট… কাজের খরচের ঘরে 'সেটিং থেকে নিন' বাছলে এখান থেকে ভরবে, তারপরও বদলানো যায়">
+        <CostPresetsBox />
+      </StepBox>
+
+      <StepBox n={5} title="প্লেটের দাম" hint="যেমন GTO প্লেট, ডিমাই প্লেট — দামের তালিকার প্লেট ঘরে বাছলে দাম নিজে বসবে">
         <div className="space-y-2">
           {plates.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2">
@@ -109,7 +114,7 @@ export default function SettingsPage() {
       </StepBox>
 
       {groups.map((g, gi) => (
-        <StepBox key={g.id} n={5 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
+        <StepBox key={g.id} n={6 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
           right={<div className="flex gap-1">
             <Button size="icon" variant="outline" disabled={gi === 0} onClick={() => moveG(gi, -1)} aria-label="উপরে"><ArrowUp className="h-4 w-4" /></Button>
             <Button size="icon" variant="outline" disabled={gi === groups.length - 1} onClick={() => moveG(gi, 1)} aria-label="নিচে"><ArrowDown className="h-4 w-4" /></Button>

@@ -1,3 +1,4 @@
+import { costLineCalc } from "@/lib/press/costLine";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
@@ -285,7 +286,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 </label>
               )}
                </div>
-                <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
+                <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} pieces={orderNeed(it)} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
               </ProductLegendCard>;
           })}
         </div>
@@ -474,10 +475,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <JobPriceList rows={prod.map((p) => ({
                 id: p.it.id, name: p.it.name || `কাজ ${p.i + 1}`, color: GANG_COLORS[p.i % GANG_COLORS.length], pieces: p.pieces,
                 pct: p.pct, sharedBase: p.g?.total ?? 0, shared: p.share,
-                ownLines: (p.it.extras ?? []).filter((e) => num(e.amount) > 0).map((e) => ({
-                  label: e.label, amount: e.per === "piece" ? num(e.amount) * p.pieces : num(e.amount),
-                  note: e.per === "piece" ? `৳${e.amount} × ${p.pieces} পিস` : "মোট",
-                })),
+                ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
               }))} />
