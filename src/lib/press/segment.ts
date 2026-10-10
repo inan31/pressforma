@@ -1,3 +1,4 @@
+import { costLineAmount, type CostFields, type CostCtx } from "./costLine";
 // One job segment (cover / inside pages / insert …) — state + derived costing.
 // The costing engine itself is untouched; this only wires a segment's fields into it.
 
@@ -17,14 +18,13 @@ import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type Sides
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 /** amount wins; when blank, qty × rate is used. */
-export type ExtraRow = { id: string; label: string; amount: string; qty?: string; rate?: string };
+export type ExtraRow = CostFields & { id: string; label: string; amount: string };
 
 export type SegmentKind = "print" | "material" | "cost" | "gang" | "diary" | "box";
 export type FoldKind = "flat" | "bifold" | "trifold";
 export type TriFoldStyle = "roll" | "z";
 
-export const extraAmount = (e: ExtraRow) =>
-  e.amount.trim() !== "" ? num(e.amount) : num(e.qty ?? "") * num(e.rate ?? "");
+export const extraAmount = (e: ExtraRow, c?: CostCtx) => costLineAmount(e, c);
 
 export type SegmentState = {
   id: string;
@@ -185,15 +185,16 @@ function emptyResult(cost: CostResult | null): SegmentResult {
   };
 }
 
-function extrasOf(s: SegmentState) {
-  return s.extras.map((e) => ({ id: e.id, label: e.label || "—", amount: Math.round(extraAmount(e) * 100) / 100 }));
+export const segCostCtx = (s: SegmentState, sheets: number): CostCtx => ({ pieces: num(s.qty), sheets, w: num(s.sheetW), h: num(s.sheetH) });
+function extrasOf(s: SegmentState, sheets = 0) {
+  return s.extras.map((e) => ({ id: e.id, label: e.label || "—", amount: Math.round(extraAmount(e, segCostCtx(s, sheets)) * 100) / 100 }));
 }
 
 function simpleCost(
   s: SegmentState,
   base: { totalSheets: number; paper: number; steps: CostResult["steps"] },
 ): CostResult {
-  const extraTotals = extrasOf(s);
+  const extraTotals = extrasOf(s, base.totalSheets);
   const extrasTotal = extraTotals.reduce((a, e) => a + e.amount, 0);
   const grand = Math.round((base.paper + extrasTotal) * 100) / 100;
   const q = num(s.qty);
@@ -329,7 +330,7 @@ function computePrint(s: SegmentState): SegmentResult {
         printRate: num(s.printRate), impressions: effImpressions,
         charges: resolved,
         cutting: num(s.cutting),
-        extras: [...s.extras.map((e) => ({ id: e.id, label: e.label, amount: extraAmount(e) })), ...pasteRows(s, totalSheets).map((r) => ({ id: r.id, label: r.label, amount: r.amount }))],
+        extras: [...s.extras.map((e) => ({ id: e.id, label: e.label, amount: extraAmount(e, segCostCtx(s, totalSheets)) })), ...pasteRows(s, totalSheets).map((r) => ({ id: r.id, label: r.label, amount: r.amount }))],
       })
     : null;
 
