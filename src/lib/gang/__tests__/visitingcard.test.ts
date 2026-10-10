@@ -3,7 +3,7 @@
 import { computeGang, emptyGang } from "../compute";
 import { effectiveUpsForMode } from "../../press/sides";
 const g: any = { ...emptyGang(), sheetW: "22", sheetH: "28", machineW: "13", machineH: "19", mode: "wt", front: "4", back: "4",
-  items: Array.from({ length: 6 }, (_, i) => ({ id: "v" + i, name: "Visa " + (i + 1), w: "3.5", h: "2", need: "500" })) };
+  items: Array.from({ length: 6 }, (_, i) => ({ size: "", id: "v" + i, name: "Visa " + (i + 1), w: "3.5", h: "2", need: "500" })) };
 const r = computeGang(g);
 if (r.requiredFullSheets !== 42 || r.runs !== 250 || r.press.parts !== 6) throw new Error(`expected 42/250/6, got ${r.requiredFullSheets}/${r.runs}/${r.press.parts}`);
 // Work-and-turn: an odd middle column cannot pair, so 3×8 cells sell only 16.

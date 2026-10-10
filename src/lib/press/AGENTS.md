@@ -1,2 +1,3 @@
 - Every extra-cost line is the universal box (4 multiply boxes + total) via src/lib/press/costLine.ts (costLineAmount/boxCalc) + CostLinesEditor; lines without `f` keep legacy totals and convert via toBoxes on edit; Settings cost presets only copy box values — one cost rule everywhere, old saves unchanged.
 - Work-and-turn sellable cells use effectiveUpsForMode(mode, ups, cols, rows): an odd middle column maps onto itself when turned and is waste, matching the SheetPlan drawing.
+- Work-and-turn sellable cells use effectiveUpsForMode(mode, ups, cols, rows): an odd middle column maps onto itself when turned and is waste, matching the SheetPlan drawing.
