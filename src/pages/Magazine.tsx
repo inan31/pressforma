@@ -216,6 +216,8 @@ function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: str
 function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; onCopies: (v: string) => void; upd: (p: Partial<Inner>) => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
   const ms = useMachines();
   const { sizes, papers } = usePresetLists();
   const setMs = (n: Machine[]) => saveMachines(n);
@@ -446,7 +448,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  ফর্মার মাপ {+l.block.w.toFixed(2)} × {+l.block.h.toFixed(2)} · ফুল শিট {num(s.sheetW)}×{num(s.sheetH)} → {pieceCutText(l.piece, bn)} মেশিনে যাবে
+                  ফর্মার মাপ {formatIn(l.block.w, unit)} × {formatIn(l.block.h, unit)} {u} · ফুল শিট {formatIn(s.sheetW, unit)}×{formatIn(s.sheetH, unit)} {u} → {pieceCutText(l.piece, bn, unit)} মেশিনে যাবে
                 </p>
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
@@ -466,7 +468,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             </div>
             <ProductionSummary
               title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
-              instruction={plan.lines.map((l) => `ফুল শিট ${num(s.sheetW)}×${num(s.sheetH)}\" → ${pieceCutText(l.piece, bn)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
+              instruction={plan.lines.map((l) => `ফুল শিট ${formatIn(s.sheetW, unit)}×${formatIn(s.sheetH, unit)} ${u} → ${pieceCutText(l.piece, bn, unit)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
               note={plan.lines.some((l) => l.piece.trimmed) ? trimPaperNote(bn) : undefined}
               stats={[
                 { label: "মোট ফর্মা", value: int(plan.formas) },
