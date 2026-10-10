@@ -16,7 +16,8 @@ export type OrderItem = {
   extras?: import("@/lib/gang/compute").ItemExtra[]; // this product's own costs
 };
 
-export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; profitPct?: string; extraPct?: string; parts?: SegmentState[] };
+export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; profitPct?: string; extraPct?: string; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
+
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
 export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
