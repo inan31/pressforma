@@ -30,7 +30,7 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import { PRESETS_EVENT } from "@/lib/settings/presets";
 import { drawFormaPdf } from "@/lib/magazine/pdf";
-import { formaStyleLabel, type FormaStyle } from "@/lib/magazine/imposition";
+import { formaStyleLabel, isSamePlateStyle, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 import { sellingPrice } from "@/lib/press/selling";
 import QtyCompare from "@/components/press/QtyCompare";
@@ -49,7 +49,7 @@ const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
   pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
-  formaStyle: base?.formaStyle ?? "back-to-back",
+  formaStyle: base?.formaStyle,
   extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
 });
 
@@ -72,6 +72,7 @@ function innerCalc(s: Inner, copies: number) {
     machineW: num(s.machineW), machineH: num(s.machineH),
     front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
     minImpr: 1000, forma: legacy,
+    formaStyle: s.formaStyle,
   };
   const mi = (m: Machine): MachineIn => ({
     id: m.id, name: m.name, w: m.w, h: m.h,
@@ -155,11 +156,13 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
       const o = fc[key];
       const front = o ? num(o.f) : colors(s.front);
       const back = o ? num(o.b) : colors(s.back);
-      const plates = front + back;
+      const samePlate = isSamePlateStyle(s.formaStyle ?? "back-to-back");
+      const plates = samePlate ? Math.max(front, back) : front + back;
+      const blocks = printBlocks(perForma * (samePlate ? 2 : 1));
       rows.push({
         key, no, size: l.size, machine: l.machineName, machineId: l.machineId, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
-        plateCost: plates * l.plateRate, printCost: printCharge(plates, printBlocks(perForma), l.printRate),
-        printRate: l.printRate, blocks: printBlocks(perForma),
+        plateCost: plates * l.plateRate, printCost: printCharge(plates, blocks, l.printRate),
+        printRate: l.printRate, blocks,
       });
     }
   });
@@ -268,7 +271,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
   const hasSize = num(s.sheetW) > 0 && num(s.sheetH) > 0 && num(s.pageW) > 0 && num(s.pageH) > 0;
   const main = plan?.lines[0];
   const formaStyle = s.formaStyle ?? "back-to-back";
-  const has16 = plan?.lines.some((line) => line.size === 16) ?? false;
+  const methodOptions: FormaStyle[] = ["b2b-8", "b2b-16", "jury-8-8", "jury-16-16"];
   const up4 = Math.ceil(rawPages / 4) * 4, down4 = Math.floor(rawPages / 4) * 4;
   // Search every machine option (not just the picked one), cheapest first.
   const findP = (ok: (p: MagPlan) => boolean): { p?: MagPlan; o?: MOpt } => {
@@ -357,6 +360,22 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             </StepBox>
           )}
           <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
+            <div className="mb-4 space-y-2 rounded-lg border-2 border-primary/30 bg-primary/5 p-3">
+              <p className="font-semibold">ছাপার পদ্ধতি</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {methodOptions.map((style) => {
+                  const need = style === "b2b-8" ? 8 : style === "jury-16-16" ? 32 : 16;
+                  const possible = pages > 0 && pages % need === 0;
+                  return <Button key={style} type="button" variant={formaStyle === style ? "default" : "outline"} disabled={!possible}
+                    className="h-auto min-h-12 whitespace-normal justify-start text-left"
+                    onClick={() => upd({ formaStyle: style, forma: "", lm: {}, fc: {} })}>
+                    {formaStyleLabel(style)}{!possible ? ` · ${need} করে পৃষ্ঠা লাগবে` : ""}
+                  </Button>;
+                })}
+              </div>
+              {formaStyle === "back-to-back" && <p className="text-xs text-muted-foreground">পুরোনো সেভের হিসাব অপরিবর্তিত আছে। নতুন কাজের জন্য উপরের সঠিক পদ্ধতি বাছুন।</p>}
+              {formaStyle !== "back-to-back" && <p className="text-xs font-semibold text-primary">{isSamePlateStyle(formaStyle) ? "একই প্লেট · কাগজ ঘুরিয়ে দুইবার ছাপ" : "সামনে ও পিছনের আলাদা প্লেট-সেট"}</p>}
+            </div>
             <p className="mb-3 text-xs text-muted-foreground">ব্ল্যাংক বাদে বাকি অংশগুলোর দাম শেষের মোট হিসাবে যোগ হবে।</p>
            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quick.map((q) => {
@@ -373,20 +392,6 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 );
               })}
             </div>
-            {has16 && (
-              <div className="space-y-2 border-t border-border pt-3">
-                <p className="text-xs font-semibold">16 পৃষ্ঠার ফর্মার ধরন</p>
-                <div className="flex flex-wrap gap-2">
-                  {(["back-to-back", "jury-8-8"] as FormaStyle[]).map((style) => (
-                    <Button key={style} type="button" size="sm" variant={formaStyle === style ? "default" : "outline"}
-                      onClick={() => upd({ formaStyle: style })}>
-                      {formaStyleLabel(style)}
-                    </Button>
-                  ))}
-                </div>
-                <p className="text-[11px] text-muted-foreground">এটি পৃষ্ঠা সাজানোর ছবি ও কাজের নির্দেশ বদলায়; কাগজ, প্লেট, ছাপা ও দাম বদলায় না।</p>
-              </div>
-            )}
             <details className="rounded-lg border border-border p-3">
               <summary className="cursor-pointer text-sm font-semibold">অন্য উপায় দেখুন ({plans.length}টা ভাগ)</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -453,6 +458,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
+                {formaStyle !== "back-to-back" && <p className="font-semibold text-primary">• {isSamePlateStyle(formaStyle) ? "একই প্লেট ও একই গ্রিপার রেখে কাগজ ঘুরবে" : "সামনে ও পিছনের জন্য আলাদা প্লেট-সেট লাগবে"}</p>}
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
             );})}
