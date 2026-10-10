@@ -7,6 +7,8 @@ import { cutPlanSentence, type CostResult } from "./engine";
 import { modeLabel, type PrintMode, type SidesResult } from "./sides";
 import type { FoldKind, TriFoldStyle } from "./segment";
 import { sellingPrice } from "./selling";
+import { readUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 
 export type JobPdfSegment = {
   name: string;
@@ -126,10 +128,10 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     // Segment details
     const rows: [string, string][] = [
       [bn ? "কোয়ান্টিটি" : "Quantity", `${sg.qty}`],
-      [bn ? "প্রোডাক্ট সাইজ" : "Product size", `${sg.prodW} x ${sg.prodH} in`],
-      [bn ? "শিট" : "Sheet", `${sg.sheetW} x ${sg.sheetH} in  @ ${money(sg.sheetPrice)}`],
-      [bn ? "প্রিন্ট এরিয়া" : "Print area", `${sg.machineW} x ${sg.machineH} in`],
-      [bn ? "টুকরা" : "Cut piece", `${sg.parts} x (${sg.pieceW} x ${sg.pieceH} in)`],
+      [bn ? "প্রোডাক্ট সাইজ" : "Product size", `${f(sg.prodW)} x ${f(sg.prodH)} ${U}`],
+      [bn ? "শিট" : "Sheet", `${f(sg.sheetW)} x ${f(sg.sheetH)} ${U}  @ ${money(sg.sheetPrice)}`],
+      [bn ? "প্রিন্ট এরিয়া" : "Print area", `${f(sg.machineW)} x ${f(sg.machineH)} ${U}`],
+      [bn ? "টুকরা" : "Cut piece", `${sg.parts} x (${f(sg.pieceW)} x ${f(sg.pieceH)} ${U})`],
       [bn ? "ছাপার পদ্ধতি" : "Print method", modeLabel(sg.mode ?? "single", bn)],
       [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} colors → ${sg.effectivePlateCount ?? sg.sides?.plates ?? 0} plates`],
       [bn ? "ছাপা (প্রতি রং প্রতি 1000)" : "Printing (per colour per 1000)", (() => { const pl = sg.effectivePlateCount ?? sg.sides?.plates ?? 0; const im = sg.effectiveImpressions ?? sg.sides?.impressions ?? 0; const k = pl > 0 ? Math.round(im / pl) : 0; return bn ? `${pl} প্লেট × ${k} হাজার = ${im} বার রেট` : `${pl} plates × ${k} thousand = ${im} × rate`; })()],
