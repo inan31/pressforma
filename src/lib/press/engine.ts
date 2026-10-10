@@ -165,7 +165,8 @@ export function cutCandidates(
   }
 
   const feed = all.filter((c) => feedable(c.w, c.h));
-  return (feed.length ? feed : all).sort((a, b) => a.parts - b.parts);
+  // Exact cuts first (no polar waste), then fewest parts; trimmed pieces only after exact ones.
+  return (feed.length ? feed : all).sort((a, b) => Number(a.trimmed) - Number(b.trimmed) || a.parts - b.parts);
 }
 
 /**
