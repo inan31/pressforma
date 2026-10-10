@@ -17,7 +17,7 @@ import { StepBox, StepGuide, PlatePick, PriceRow, ProductLegendCard } from "@/co
 import { sellingPrice } from "@/lib/press/selling";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import {
-  autoPlans, buildManualPlan, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
+  autoPlans, buildManualPlan, duplicateOrderItem, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
 import type { PrintMode } from "@/lib/press/sides";
@@ -254,7 +254,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             const preset = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
               return <ProductLegendCard key={it.id} index={i} name={it.name} color={GANG_COLORS[i % GANG_COLORS.length]}>
                 <div className="mb-4 flex flex-wrap items-center justify-end gap-3 border-b-2 border-border pb-3">
-                  <span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span><Button size="icon" variant="outline" className="h-10 w-10" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS({ ...s, items: s.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
+                   <span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span>
+                   <div className="flex gap-1">
+                     <Button size="icon" variant="outline" className="h-10 w-10" title="কপি" aria-label={`কাজ ${i + 1} কপি করুন`} onClick={() => setS((prev) => { const items = [...prev.items]; items.splice(i + 1, 0, duplicateOrderItem(it)); return { ...prev, items }; })}><Copy className="h-4 w-4" /></Button>
+                     <Button size="icon" variant="outline" className="h-10 w-10 text-destructive" title="মুছুন" aria-label={`কাজ ${i + 1} মুছুন`} onClick={() => setS((prev) => ({ ...prev, items: prev.items.filter((x) => x.id !== it.id) }))}><Trash2 className="h-4 w-4" /></Button>
+                   </div>
                </div>
                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
                <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কাজের নাম<Input className="h-11 w-full" placeholder="নাম" value={it.name} onChange={(e) => upd(it.id, { name: e.target.value })} /></label>

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Auto Gang: add a per-product copy button that duplicates all product details and own costs into an independent row.
+
 - [x] Separate 8/16-page same-plate B2B and 8+8/16+16 Jury with matching fit, costs, diagrams, saves, and PDFs; preserve legacy saves.
 
 - [ ] Add separate 4-page bi-fold and 8-page brochure guides with correct page order on screen and PDF.
