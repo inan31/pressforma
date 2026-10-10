@@ -252,14 +252,15 @@ export const trimPaperNote = (bn = true): string => bn
   : "the trimmed-off strip is already paid for in the paper cost";
 
 /** Shop wording for how the full sheet becomes the machine piece (screen bn, PDF ascii). */
-export function pieceCutText(p: Piece, bn = true): string {
+export function pieceCutText(p: Piece, bn = true, unit: Unit = readUnit()): string {
+  const f = (n: number) => formatIn(n, unit);
   const x = bn ? "×" : " x ";
-  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.rawW ?? p.pieceW}${x}${p.rawH ?? p.pieceH})` : `${p.parts} parts (${p.rawW ?? p.pieceW}${x}${p.rawH ?? p.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
-  if (!p.trimmed) return p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : cut;
+  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${f(p.rawW ?? p.pieceW)}${x}${f(p.rawH ?? p.pieceH)})` : `${p.parts} parts (${f(p.rawW ?? p.pieceW)}${x}${f(p.rawH ?? p.pieceH)})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+  if (!p.trimmed) return p.parts > 1 ? (bn ? `${p.parts} ভাগ (${f(p.pieceW)}${x}${f(p.pieceH)})` : `${p.parts} parts (${f(p.pieceW)}${x}${f(p.pieceH)})`) : cut;
   const whole = bn ? "পুরো শিট" : "whole sheet";
   const cutT = p.parts > 1 ? cut : whole;
-  const off = trimOffText(p.rawW ?? 0, p.rawH ?? 0, p.pieceW, p.pieceH, bn);
+  const off = trimOffText(p.rawW ?? 0, p.rawH ?? 0, p.pieceW, p.pieceH, bn, unit);
   return bn
-    ? `${cutT} → পোলারে ${off} ${p.pieceW}${x}${p.pieceH}`
-    : `${cutT} -> ${off} on the polar cutter, final ${p.pieceW}${x}${p.pieceH}`;
+    ? `${cutT} → পোলারে ${off} ${f(p.pieceW)}${x}${f(p.pieceH)}`
+    : `${cutT} -> ${off} on the polar cutter, final ${f(p.pieceW)}${x}${f(p.pieceH)}`;
 }
