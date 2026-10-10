@@ -29,3 +29,8 @@ export function useUnit(): Ctx {
   if (!ctx) throw new Error("useUnit must be used inside <UnitProvider>");
   return ctx;
 }
+
+/** Read the active unit outside React (PDF generators, engines). */
+export function readUnit(): Unit {
+  return getInitial();
+}
