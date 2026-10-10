@@ -155,7 +155,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const doSave = async (status: "draft" | "final") => {
     if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
     try {
-      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + ownTotal + extraTotal, status });
+      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + ownTotal + linesTotal + extraTotal, status });
       setSaveId(id);
       toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
       onSaved?.();
@@ -179,7 +179,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
             <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
-            <span className="w-full break-words text-base font-bold">অটো গ্যাং — সব কাজ এক শিটে</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
+            <span className="w-full break-words text-base font-bold">অটো গ্যাং — সব কাজ এক শিটে</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span>
             {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
