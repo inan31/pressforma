@@ -2,7 +2,7 @@ import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
 import { useMemo } from "react";
-import { Check } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
 import CalendarStep from "@/components/press/CalendarStep";
@@ -12,7 +12,7 @@ import SheetPlan from "@/components/press/SheetPlan";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { num, type SegmentState } from "@/lib/press/segment";
+import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
 import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
@@ -46,7 +46,7 @@ function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { s
   );
 }
 
-export default function DiaryPart({ s, upd, onCopies }: Props) {
+export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
     const nd = { ...d, ...patch };
@@ -66,6 +66,7 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const extras = useMemo(() => computeInserts(d, machines), [JSON.stringify(d), machines]);
   const extraTotal = extras.reduce((a, e) => a + e.total, 0);
+  const extrasAdded = s.extras.reduce((a, e) => a + (e.amount.trim() !== "" ? num(e.amount) : num(e.qty ?? "") * num(e.rate ?? "")), 0);
   const inserts = d.inserts ?? [];
   const setIns = (i: number, p: Partial<DiaryInsert>) => set({ inserts: inserts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const book = d.book ?? [];
@@ -484,13 +485,30 @@ export default function DiaryPart({ s, upd, onCopies }: Props) {
             {extras.filter((e) => e.card).map((e, i) => (
               <div key={i} className="flex justify-between text-sm"><span>+ {cal ? `টপ শিট (${e.ins.name}, ${e.card!.label})` : `${e.ins.name} (${e.ins.pages} পৃষ্ঠা, ${e.card!.label})`}</span><b>{money(e.total)}</b></div>
             ))}
-            {extraTotal > 0 && (
+            <div className="space-y-2 rounded-lg border-2 border-dashed border-foreground/25 p-3">
+              <div className="flex items-center justify-between">
+                <div><div className="text-sm font-bold">{bn ? "বাড়তি খরচ (ঐচ্ছিক)" : "Extra costs (optional)"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার, টিনিং…" : "lamination, binding, wiro, hanger, tinning…"}</div></div>
+                <button type="button" onClick={() => upd({ extras: [...s.extras, { id: newId(), label: "", amount: "" }] })}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}</button>
+              </div>
+              {s.extras.map((x) => (
+                <div key={x.id} className="flex items-center gap-1.5">
+                  <input className="w-full min-w-0 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.label}
+                    onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, label: e.target.value } : r2)) })} placeholder={bn ? "যেমন: লেমিনেশন / বাইন্ডিং" : "e.g. lamination"} />
+                  <input inputMode="decimal" className="w-24 shrink-0 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.amount}
+                    onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, amount: clean(e.target.value) } : r2)) })} placeholder={bn ? "টাকা" : "amount"} />
+                  <button type="button" onClick={() => upd({ extras: s.extras.filter((r2) => r2.id !== x.id) })} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
+                </div>
+              ))}
+              {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>{bn ? "বাড়তি খরচ মোট" : "Extras total"}</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
+            </div>
+            {(extraTotal > 0 || extrasAdded > 0) && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
-                <span className="text-sm font-semibold">{cal ? "টপ শিট সহ পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "অন্য কাগজ সহ পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal) / Math.max(1, f.copies))}</span>
-                <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal)}</span>
+                <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal + extrasAdded) / Math.max(1, f.copies))}</span>
+                <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal + extrasAdded)}</span>
               </div>
             )}
-            {!cal && <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ", স্পাইরাল/বাঁধাই লাগলে "বাড়তি খরচ" যোগ করুন — সব মোটে যোগ হবে।</p>}
+            {!cal && <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ" যোগ করুন — সব মোটে যোগ হবে।</p>}
           </div>
         </StepBox>
       )}

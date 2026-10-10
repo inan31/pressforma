@@ -3,7 +3,7 @@
 //  • forma-folded pages / unique pages in forma → Magazine costLine
 //  • few/odd unique pages → leaflet style: each leaf its own work & turn job (qty = copies)
 // Every enabled machine is compared; cheapest is picked unless the shop picks another.
-import { computeSegment, newSegment, type SegmentState, type SegmentResult } from "@/lib/press/segment";
+import { computeSegment, extraAmount, newSegment, type SegmentState, type SegmentResult } from "@/lib/press/segment";
 import type { CostResult } from "@/lib/press/engine";
 import { pieceCutText, costLine, roundPages, splitPages, type FormaLine, type MagInput } from "@/lib/magazine/forma";
 import { printBlocks, printCharge } from "@/lib/press/sides";
@@ -599,11 +599,15 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
       { key: `k${i}`, labelBn: `${who}: কাগজ ${l.fullSheets} শিট`, labelEn: `${whoEn}: paper ${l.fullSheets} sheets`, formula: `${l.fullSheets} × ${(l as DLine & { paperPrice?: string }).paperPrice ?? (d.sheetPrice || 0)}`, value: r2(l.paper), isMoney: true },
     ];
   }) as CostResult["steps"];
-  const grand = r2(paper + plate + printing);
+  // Extra costs added by the shop on the diary/calendar part itself (lamination, binding, wiro…).
+  const extraTotals = (s.extras ?? []).map((e) => ({ id: e.id, label: e.label || "বাড়তি খরচ", amount: r2(extraAmount(e)) })).filter((e) => e.amount !== 0);
+  const extrasTotal = r2(extraTotals.reduce((a, e) => a + e.amount, 0));
+  const grand = r2(paper + plate + printing + extrasTotal);
   const cost: CostResult = {
     totalSheets: lines.reduce((a, l) => a + l.fullSheets, 0), cutPieces: lines.reduce((a, l) => a + l.pressSheets, 0),
-    paper, plate, printing, chargeTotals: [], chargesTotal: 0, cutting: 0, extraTotals: [], extrasTotal: 0,
-    grandTotal: grand, perPiece: copies > 0 ? Math.round((grand / copies) * 1000) / 1000 : 0, steps,
+    paper, plate, printing, chargeTotals: [], chargesTotal: 0, cutting: 0, extraTotals, extrasTotal,
+    grandTotal: grand, perPiece: copies > 0 ? Math.round((grand / copies) * 1000) / 1000 : 0,
+    steps: [...steps, ...extraTotals.map((e) => ({ key: `x-${e.id}`, labelBn: e.label, labelEn: e.label, formula: "", value: e.amount, isMoney: true }))] as CostResult["steps"],
   };
   return { ...empty, cost, cutPieces: cost.cutPieces, totalSheets: cost.totalSheets, effPlateCount: lines.reduce((a, l) => a + l.plates, 0) };
 }
