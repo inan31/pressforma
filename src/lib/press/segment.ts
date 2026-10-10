@@ -15,14 +15,16 @@ import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/g
 import { computeDiarySegment, emptyDiary, type DiaryState } from "@/lib/diary/compute";
 import { computeBox, emptyBox, type BoxState } from "@/lib/box/compute";
 import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
+import type { FoldKind, FoldStyle } from "./fold";
+
+export type { FoldKind } from "./fold";
 
 export type ChargeRow = { id: string; label: string; w: string; h: string; qty: string; rate: string };
 /** amount wins; when blank, qty × rate is used. */
 export type ExtraRow = CostFields & { id: string; label: string; amount: string };
 
 export type SegmentKind = "print" | "material" | "cost" | "gang" | "diary" | "box";
-export type FoldKind = "flat" | "bifold" | "trifold";
-export type TriFoldStyle = "roll" | "z";
+export type TriFoldStyle = FoldStyle;
 
 export const extraAmount = (e: ExtraRow, c?: CostCtx) => costLineAmount(e, c);
 

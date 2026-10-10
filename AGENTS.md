@@ -4,7 +4,7 @@
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Job, Magazine and both Gang planners share one production-summary presentation and the numbered steps + editable price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
-- Job leaflet folds are presentation-only finishing guides; they never alter paper, plate, or printing calculations.
+- Job leaflet folds are presentation-only finishing guides; bi-fold shows 4–1 / 2–3 and four-panel 8-page shows 6–7–8–1 / 2–3–4–5, and neither alters paper, plate, or printing calculations.
 - Spine is size-only (/job?mode=spine), no orders/pricing.
 - Presets (job sizes, papers, plate prices) come from src/lib/settings/presets.ts and machines from src/lib/magazine/machines.ts, edited on /settings, picked via PresetSelect/PlatePick — picking only fills inputs, never changes settings or engines. Pickers never hide value boxes: W×H and plate-price inputs stay visible and editable; "নিজের মাপ/দাম" clears them.
 - Display all numbers (counts, dimensions, prices, step labels, PDF) with English digits; keep Bengali-digit parsing for user input and legacy data.

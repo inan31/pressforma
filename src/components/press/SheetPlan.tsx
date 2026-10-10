@@ -1,6 +1,8 @@
 // Read-only visuals:
 //  left  — full sheet cut into machine-fit pieces (+ waste)
 //  right — the one piece that goes into the press, with products laid on it
+import { foldLayout, type FoldKind } from "@/lib/press/fold";
+
 interface Props {
   sheetW: number;
   sheetH: number;
@@ -22,7 +24,7 @@ interface Props {
   wastePct: number;
   bn: boolean;
   mode?: "single" | "b2b" | "wt";
-  foldKind?: "flat" | "bifold" | "trifold";
+  foldKind?: FoldKind;
   triFoldStyle?: "roll" | "z";
   foldInset?: number;
 }
@@ -60,13 +62,16 @@ export default function SheetPlan(p: Props) {
 function FoldGuide(p: Props) {
   const [fu, u] = useFu();
   const tri = p.foldKind === "trifold";
-  const roll = tri && (p.triFoldStyle ?? "roll") === "roll";
-  const inset = Math.max(0, Math.min(p.foldInset ?? 0.12, p.prodW / 4));
-  const outer = tri ? (p.prodW + (roll ? inset : 0)) / 3 : p.prodW / 2;
-  const widths = tri ? [roll ? outer - inset : outer, outer, outer] : [outer, outer];
+  const eight = p.foldKind === "fourfold8";
+  const roll = (tri || eight) && (p.triFoldStyle ?? "roll") === "roll";
+  const inset = Math.max(0, Math.min(p.foldInset ?? 0.12, p.prodW / ((eight ? 4 : 3) + 1)));
+  const layout = foldLayout(p.foldKind ?? "bifold", p.prodW, p.triFoldStyle, inset);
+  const widths = layout.widths;
   const total = widths.reduce((a, x) => a + x, 0) || 1;
   const scale = 210 / total;
-  const labels = tri
+  const labels = eight
+    ? { outside: layout.outside, inside: layout.inside }
+    : tri
     ? {
         outside: roll
           ? [bnOr(p.bn, "ভেতরে ঢোকে", "Fold-in"), bnOr(p.bn, "পেছনের কভার", "Back cover"), bnOr(p.bn, "সামনের কভার", "Front cover")]
@@ -74,8 +79,8 @@ function FoldGuide(p: Props) {
         inside: [bnOr(p.bn, "ভেতর 1", "Inside 1"), bnOr(p.bn, "ভেতর 2", "Inside 2"), bnOr(p.bn, "ভেতর 3", "Inside 3")],
       }
     : {
-        outside: [bnOr(p.bn, "পেছনের কভার", "Back cover"), bnOr(p.bn, "সামনের কভার", "Front cover")],
-        inside: [bnOr(p.bn, "ভেতর-বাম", "Inside left"), bnOr(p.bn, "ভেতর-ডান", "Inside right")],
+        outside: [bnOr(p.bn, "পৃষ্ঠা 4 · পেছনের কভার", "Page 4 · Back cover"), bnOr(p.bn, "পৃষ্ঠা 1 · সামনের কভার", "Page 1 · Front cover")],
+        inside: [bnOr(p.bn, "পৃষ্ঠা 2 · ভেতর-বাম", "Page 2 · Inside left"), bnOr(p.bn, "পৃষ্ঠা 3 · ভেতর-ডান", "Page 3 · Inside right")],
       };
 
   const face = (names: string[], y: number) => {
@@ -98,7 +103,9 @@ function FoldGuide(p: Props) {
   return (
     <figure className="rounded-lg border border-border bg-background p-3">
       <div className="mb-2 text-[11px] font-bold text-foreground">
-        {tri
+        {eight
+          ? bnOr(p.bn, `4 প্যানেল · 8 পৃষ্ঠা · ${roll ? "রোল/প্যারালাল" : "জিগজ্যাগ"}`, `4 panels · 8 pages · ${roll ? "Roll/parallel" : "Z-fold"}`)
+          : tri
           ? bnOr(p.bn, `ট্রাই-ফোল্ড · ${roll ? "রোল-ফোল্ড" : "Z-fold"}`, `Tri-fold · ${roll ? "Roll fold" : "Z-fold"}`)
           : bnOr(p.bn, "বাই-ফোল্ড · 1 বার ভাঁজ", "Bi-fold · one fold")}
       </div>
@@ -112,7 +119,7 @@ function FoldGuide(p: Props) {
       </svg>
       <figcaption className="mt-1 text-center text-[10px] font-semibold text-muted-foreground">
         {roll
-          ? bnOr(p.bn, `ভেতরে ঢোকা প্যানেল ${fu(inset)} {u} ছোট রাখা হয়েছে`, `Fold-in panel is ${fu(inset)} {u} narrower`)
+          ? bnOr(p.bn, `ভেতরে ঢোকা প্যানেল ${fu(inset)} ${u} ছোট রাখা হয়েছে`, `Fold-in panel is ${fu(inset)} ${u} narrower`)
           : bnOr(p.bn, "লাল ভাঙা দাগ বরাবর ভাঁজ করুন", "Fold along the red dashed guides")}
       </figcaption>
     </figure>
