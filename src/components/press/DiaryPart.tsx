@@ -68,7 +68,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const extras = useMemo(() => computeInserts(d, machines), [JSON.stringify(d), machines]);
   const extraTotal = extras.reduce((a, e) => a + e.total, 0);
-  const extrasAdded = s.extras.reduce((a, e) => a + costLineAmount(e, { pieces: f.copies, sheets: chosen?.lines?.reduce((x, l) => x + l.fullSheets, 0) ?? 0, w: num(d.pageW), h: num(d.pageH) }), 0);
   const inserts = d.inserts ?? [];
   const setIns = (i: number, p: Partial<DiaryInsert>) => set({ inserts: inserts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const book = d.book ?? [];
@@ -85,6 +84,8 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
   const chosen = pickedCard(d, cards);
+  const costCtx = { pieces: f.copies, sheets: [...(chosen?.inner?.lines ?? []), ...(chosen?.unique?.lines ?? []), ...extras.flatMap((e) => e.lines)].reduce((x, l) => x + l.fullSheets, 0), w: num(d.pageW), h: num(d.pageH) };
+  const extrasAdded = s.extras.reduce((a, e) => a + costLineAmount(e, costCtx), 0);
   const noRate = machines.filter((m) => m.enabled && (!parseFloat(m.plateRate) || !parseFloat(m.printRate))).map((m) => m.name);
 
   const inp = "h-10 w-24 rounded-md border-2 border-border bg-background px-2.5 text-base outline-none focus:border-primary";
@@ -491,7 +492,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               <div className="flex items-center justify-between">
                 <div><div className="text-sm font-bold">{bn ? "বাড়তি খরচ (ঐচ্ছিক)" : "Extra costs (optional)"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার, টিনিং…" : "lamination, binding, wiro, hanger, tinning…"}</div></div>
               </div>
-              <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={{ pieces: f.copies, sheets: chosen?.lines?.reduce((a, l) => a + l.fullSheets, 0) ?? 0, w: num(d.pageW), h: num(d.pageH) }} />
+              <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
               {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>{bn ? "বাড়তি খরচ মোট" : "Extras total"}</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
             </div>
             {(extraTotal > 0 || extrasAdded > 0) && (
