@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Separate 8/16-page same-plate B2B and 8+8/16+16 Jury with matching fit, costs, diagrams, saves, and PDFs; preserve legacy saves.
+
 - [ ] Add separate 4-page bi-fold and 8-page brochure guides with correct page order on screen and PDF.
 
 - [x] Upgrade private Notes with cloud-backed custom groups, voice recording/upload, rich note actions, and a gesture-capable image viewer with share/download.

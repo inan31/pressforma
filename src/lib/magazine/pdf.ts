@@ -5,7 +5,7 @@ import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
 import { trimOffText, trimPaperNote } from "./forma";
 import { formatIn, readUnit, UNIT_LABEL_SHORT } from "@/lib/units";
-import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "./imposition";
+import { formaImposition, formaStyleLabel, isSamePlateStyle, type FormaStyle, type ImpositionSide } from "./imposition";
 
 const INK: [number, number, number] = [24, 24, 34];
 const MUTED: [number, number, number] = [110, 110, 128];
@@ -21,6 +21,10 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   cy += 20;
   T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপ ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
   cy += 18;
+  if (style !== "back-to-back") {
+    T(`${formaStyleLabel(style)} · ${isSamePlateStyle(style) ? "একই প্লেট, একই গ্রিপার রেখে কাগজ ঘুরিয়ে দ্বিতীয় ছাপ" : "সামনে ও পিছনের আলাদা প্লেট-সেট"}`, x, cy + 8, { size: 8.5, bold: true, color: BRAND });
+    cy += 14;
+  }
   if (plan.lines.some((l) => l.piece.trimmed)) { T(trimPaperNote(pdfBn()), x, cy + 8, { size: 8, color: MUTED }); cy += 12; }
   let pageStart = 1;
   for (const l of plan.lines) {
@@ -33,7 +37,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
     for (let formaNo = 0; formaNo < l.count; formaNo++) {
       const startPage = pageStart + formaNo * l.size;
       const imposed = formaImposition(l.size, startPage, style);
-      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${l.size === 16 ? ` · ${formaStyleLabel(style)}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
+      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
       cy += 11;
       (["front", "back"] as const).forEach((side, k) => {
         const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
