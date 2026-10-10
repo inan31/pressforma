@@ -1,3 +1,4 @@
+import { costLineCalc } from "@/lib/press/costLine";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
@@ -474,10 +475,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               <JobPriceList rows={prod.map((p) => ({
                 id: p.it.id, name: p.it.name || `কাজ ${p.i + 1}`, color: GANG_COLORS[p.i % GANG_COLORS.length], pieces: p.pieces,
                 pct: p.pct, sharedBase: p.g?.total ?? 0, shared: p.share,
-                ownLines: (p.it.extras ?? []).filter((e) => num(e.amount) > 0).map((e) => ({
-                  label: e.label, amount: e.per === "piece" ? num(e.amount) * p.pieces : num(e.amount),
-                  note: e.per === "piece" ? `৳${e.amount} × ${p.pieces} পিস` : "মোট",
-                })),
+                ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
               }))} />

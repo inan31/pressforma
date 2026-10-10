@@ -1,3 +1,5 @@
+import { costLineAmount, type CostFields } from "@/lib/press/costLine";
+import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import { useI18n } from "@/lib/i18n";
 import { useRoughParts } from "@/components/press/RoughParts";
@@ -34,7 +36,7 @@ const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
   "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
 type IK = (typeof IF)[number];
-type Extra = { id: string; name: string; amount: string };
+type Extra = CostFields & { id: string; name: string; amount: string };
 type Inner = { id: string; type: "inner"; name: string; wt: boolean; formaStyle?: FormaStyle; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string; lm?: Record<string, string> } & Record<IK, string>;
 type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 
@@ -174,7 +176,8 @@ export function innerFinal(s: Inner, copies: number) {
   const printCost = s.imprOv?.trim()
     ? rows.reduce((a, r) => a + (r.perForma * ratio > 0 ? printCharge(r.plates, printBlocks(r.perForma * ratio), r.printRate) : 0), 0)
     : rows.reduce((a, r) => a + r.printCost, 0);
-  const extras = (s.extras ?? []).filter((e) => num(e.amount) > 0);
+  const cctx = { pieces: copies, sheets: plan?.lines?.reduce?.((a: number, l: { fullSheets?: number }) => a + (l.fullSheets ?? 0), 0) ?? 0, w: num(s.pageW), h: num(s.pageH) };
+  const extras = (s.extras ?? []).map((e) => ({ ...e, amount: String(costLineAmount(e, cctx)), mode: undefined, per: undefined })).filter((e) => num(e.amount) > 0);
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
   const total = Math.round((paper + plateCost + printCost + extrasTotal) * 100) / 100;
