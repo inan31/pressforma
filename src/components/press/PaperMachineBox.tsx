@@ -5,6 +5,9 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import PresetSelect from "@/components/press/PresetSelect";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn } from "@/lib/units";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { useMachines, saveMachines, type Machine } from "@/lib/magazine/machines";
 import { newId, num } from "@/lib/press/segment";
@@ -15,6 +18,7 @@ type Single = { selectedId: string | null; onSelect: (m: Machine) => void; onEdi
 export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, noRate = [], single, children }: Sheet & {
   onSheet: (p: Partial<Sheet>) => void; noRate?: string[]; single?: Single; children?: React.ReactNode;
 }) {
+  const { unit } = useUnit();
   const ms = useMachines();
   const { papers } = usePresetLists();
   const setMs = (n: Machine[]) => saveMachines(n);
@@ -46,7 +50,7 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
               {single
                 ? <input type="radio" name="pm-single" checked={on} onChange={() => single.onSelect(m)} />
                 : <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />}
-              <b>{m.name || "নিজের মেশিন"}</b> <span className="text-xs text-muted-foreground">{m.w || "?"}×{m.h || "?"}</span>
+              <b>{m.name || "নিজের মেশিন"}</b> <span className="text-xs text-muted-foreground">{m.w ? `${formatIn(m.w, unit)}×${formatIn(m.h, unit)}` : "?"} {unit !== "in" ? unit : "in"}</span>
             </label>
           );
         })}
