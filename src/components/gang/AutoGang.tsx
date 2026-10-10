@@ -286,7 +286,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 </label>
               )}
                </div>
-                <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
+                <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} pieces={orderNeed(it)} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
               </ProductLegendCard>;
           })}
         </div>
