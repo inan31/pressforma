@@ -28,10 +28,9 @@ interface Props {
 }
 
 const bnOr = (bn: boolean, b: string, e: string) => (bn ? b : e);
-import { useUnit }
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
-const useFu = () => { const { unit } = useUnit(); const u = UNIT_LABEL_SHORT[unit]; return [(v: number) => formatIn(v, unit), u] as const; }; from "@/lib/useUnit";
+import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 const useFu = () => { const { unit } = useUnit(); const u = UNIT_LABEL_SHORT[unit]; return [(v: number) => formatIn(v, unit), u] as const; };
 
 export default function SheetPlan(p: Props) {
