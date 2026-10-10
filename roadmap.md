@@ -83,3 +83,4 @@
 - [x] Unify cutting rules: Job and Gang now share one cut-candidate list and min-feed rule (cutCandidates in press/engine.ts), so one product gives the same plan on both pages; gang respects settings min W/H. Parity test added.
 - [x] Shared all-job cost box (universal 4-box) in Manual + Auto Gang, split across products, in totals/save/PDF; legacy lines unchanged.
 - [x] Desk calendar: show repeated real designs instead of false blanks on the final partial plate, and compare mixed-machine plans for contiguous sheet groups.
+- [x] Notebook section designs: named page ranges with A/B/C order and exact unequal-range costing, preserving legacy saves.
