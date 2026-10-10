@@ -16,7 +16,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   const un = readUnit(); const U = UNIT_LABEL_SHORT[un]; const f = (n: number) => formatIn(n, un);
   const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), tx, ty, o);
   let cy = y;
-  const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${l.machineW}x${l.machineH}` : `${l.machineW}x${l.machineH}`))];
+  const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${f(l.machineW)}x${f(l.machineH)} ${U}` : `${f(l.machineW)}x${f(l.machineH)} ${U}`))];
   T(`বেছে নেওয়া ফর্মা ভাগ: ${plan.label}   ·   মেশিন: ${machines.join(" + ")}`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
   cy += 20;
   T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপ ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
@@ -28,7 +28,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
     const boxW = (w - 30) / 2;
     const s = Math.min(boxW / b.w, 64 / b.h);
     const bw = b.w * s, bh = b.h * s;
-    T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  মেশিন ${l.machineName ?? ""} ${l.machineW}x${l.machineH}  —  ফুল শিট ${l.piece.cutsX}x${l.piece.cutsY} = ${l.piece.parts} ভাগ${l.piece.trimmed ? `, পোলারে ${trimOffText(l.piece.rawW ?? 0, l.piece.rawH ?? 0, l.piece.pieceW, l.piece.pieceH, pdfBn())}` : ""}, মেশিনের টুকরো ${l.piece.pieceW} x ${l.piece.pieceH}`, x, cy + 8, { size: 8.5, color: INK });
+    T(`${l.size} পৃষ্ঠার ফর্মা × ${l.count}  —  মেশিন ${l.machineName ?? ""} ${f(l.machineW)}x${f(l.machineH)} ${U}  —  ফুল শিট ${l.piece.cutsX}x${l.piece.cutsY} = ${l.piece.parts} ভাগ${l.piece.trimmed ? `, পোলারে ${trimOffText(l.piece.rawW ?? 0, l.piece.rawH ?? 0, l.piece.pieceW, l.piece.pieceH, pdfBn(), un)}` : ""}, মেশিনের টুকরো ${f(l.piece.pieceW)} x ${f(l.piece.pieceH)} ${U}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 16;
     for (let formaNo = 0; formaNo < l.count; formaNo++) {
       const startPage = pageStart + formaNo * l.size;
