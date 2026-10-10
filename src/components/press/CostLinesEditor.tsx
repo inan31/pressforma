@@ -54,7 +54,7 @@ export default function CostLinesEditor<T extends CostLineRow>({ lines, onChange
             <div className="grid grid-cols-2 gap-1.5">
               <select className={inp} value={l.presetId ?? ""} onChange={(e) => pick(l.id, e.target.value)}>
                 <option value="">সেটিং থেকে নিন…</option>
-                {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {presets.filter((p) => p.name.trim()).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               <select className={inp} value={l.mode} onChange={(e) => set(l.id, { mode: e.target.value as CostMode })}>
                 {(Object.keys(MODE_LABEL) as CostMode[]).map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
