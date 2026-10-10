@@ -296,6 +296,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
+        <div className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3">
+          <p className="text-sm font-bold text-primary">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
+          <div className="mt-3">
+            <CostLinesEditor lines={s.lines ?? []} onChange={(lines) => setS({ ...s, lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
+              ctx={{ pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }} />
+          </div>
+        </div>
       </StepBox>
 
       {/* 3. Arrangement */}
