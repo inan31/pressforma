@@ -194,7 +194,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
           <p className="text-sm font-bold">শিট {k + 1}</p>
           {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
-          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarLineMethod(l)} />
+          <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} repeatPages={l.calendarRepeatPages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarLineMethod(l)} />
         </div>
       ));
     } else {
@@ -251,7 +251,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   <p><b>পিছনের নকশা:</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
-                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} wt={!calOne && !!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} calendarMethod={calendarLineMethod(l)} />
+                  <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} repeatPages={l.calendarRepeatPages} wt={!calOne && !!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} calendarMethod={calendarLineMethod(l)} />
                 </div>}
                 {!l.forma && <div className="border-t-2 border-border p-2">{picture(l)}</div>}
               </div>
@@ -433,7 +433,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   {c.ok ? <>
                     {c.method && <div className="text-muted-foreground">{lang === "bn" ? c.methodNote : c.method === "back-to-back" ? "Front and back on the same plates; the sheet is turned and printed again" : c.label.includes("+") ? "Full sheets on separate plates; the half-empty last sheet turned on the same plates" : "Separate front plates and back plates"}</div>}
                     {!!c.plateDiff && <div className="text-muted-foreground">{lang === "bn" ? `ব্যাক টু ব্যাকের চেয়ে ${Math.abs(c.plateDiff)}টা প্লেট ${c.plateDiff > 0 ? "বেশি" : "কম"}` : `${Math.abs(c.plateDiff)} plates ${c.plateDiff > 0 ? "more" : "fewer"} than back-to-back`}</div>}
-                    {c.mixed && <div>ভেতরের পাতা {c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা {c.unique?.machine.name}-তে</div>}
+                    {c.mixed && <div>{cal ? `ভাগ অনুযায়ী মেশিন: ${[...new Set(c.unique?.lines.map((line) => line.machine.name) ?? [])].join(" + ")}` : `ভেতরের পাতা ${c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা ${c.unique?.machine.name}-তে`}</div>}
                     <div>প্লেট {[c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.plates, 0) ?? 0), 0)} · ফুল শিট {int([c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.fullSheets, 0) ?? 0), 0))}</div>
                     <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
                     {best && c !== best && <div className="text-[11px] text-destructive">{money(c.total - best.total)} বেশি</div>}
