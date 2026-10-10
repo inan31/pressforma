@@ -59,3 +59,12 @@ export const toInStr = (v: number, u: Unit): string => {
   const s = inches.toFixed(4).replace(/\.?0+$/, "");
   return s === "" || s === "-" ? "0" : s;
 };
+
+const UNIT_KEY = "pf.unit";
+
+/** Read the active unit outside React (PDF generators, lib formatters). */
+export function readUnit(): Unit {
+  if (typeof window === "undefined") return "in";
+  const saved = localStorage.getItem(UNIT_KEY);
+  return saved === "mm" || saved === "cm" || saved === "in" ? saved : "in";
+}

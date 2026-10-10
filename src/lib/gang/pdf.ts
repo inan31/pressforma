@@ -4,6 +4,7 @@ import { txPdf, pdfBn } from "@/lib/autoTx";
 import jsPDF from "jspdf";
 import { drawText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
+import { formatIn, readUnit, UNIT_LABEL_SHORT } from "@/lib/units";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
 import { num, fmt, type GangState, type GangResult } from "./compute";
 import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";
@@ -87,6 +88,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const m = 40;
   const cw = pageW - m * 2;
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
+  const un = readUnit(); const U = UNIT_LABEL_SHORT[un]; const fu = (n: number) => formatIn(n, un);
   const colorIdx = new Map(s.items.map((it, i) => [it.id, i]));
   const ownCost = (it: AutoState["items"][number]) => (it.extras ?? []).reduce((sum, e) => sum + costLineAmount(e, { pieces: orderNeed(it) }), 0);
   const ownTotal = s.items.reduce((sum, it) => sum + ownCost(it), 0);
@@ -104,18 +106,18 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   header();
   let y = 80;
   if (s.name || s.customer) { T([s.name, s.customer].filter(Boolean).join("  —  "), m, y, { size: 11, bold: true, color: INK }); y += 18; }
-  T(`কাগজ ${s.sheetW}×${s.sheetH}" · দাম ৳${s.paperPrice || 0}/শিট · ${plan.groups.length} দল · মেশিন: ${plan.label}`, m, y, { size: 9, color: MUTED });
+  T(`কাগজ ${fu(num(s.sheetW))}×${fu(num(s.sheetH))} ${U} · দাম ৳${s.paperPrice || 0}/শিট · ${plan.groups.length} দল · মেশিন: ${plan.label}`, m, y, { size: 9, color: MUTED });
   y += 16;
 
   plan.groups.forEach((g, gi) => {
     const need = 560;
     if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
-    T(`দল ${gi + 1} — ${g.machine.name} (${fmt(g.pieceW)}×${fmt(g.pieceH)}")`, m + 6, y + 2, { size: 11, bold: true, color: INK });
+    T(`দল ${gi + 1} — ${g.machine.name} (${fu(g.pieceW)}×${fu(g.pieceH)} ${U})`, m + 6, y + 2, { size: 11, bold: true, color: INK });
     const modeTxt = g.mode === "wt" ? "ব্যাক টু ব্যাক — একই প্লেট" : g.mode === "b2b" ? "জুরি — আলাদা প্লেট" : "1 পাশ";
     T(`${modeTxt} · ${g.sides === 2 ? `সামনে ${g.colors} + পিছনে ${g.back} রং` : `${g.colors} রং`} · প্লেট ${g.plates} · প্রেস শিট ${g.runs.toLocaleString("en-US")} · মেশিনে ${g.passes.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
     y += 16;
-    T(`ফুল শিট ${s.sheetW}×${s.sheetH}" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}" · দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = মোট ${g.fullSheets} ফুল শিট`, m, y + 8, { size: 8, color: INK });
+    T(`ফুল শিট ${fu(num(s.sheetW))}×${fu(num(s.sheetH))} ${U} → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fu(g.pieceW)}×${fu(g.pieceH)} ${U} · দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = মোট ${g.fullSheets} ফুল শিট`, m, y + 8, { size: 8, color: INK });
     y += 16;
 
     // drawing(s) (left) + job table (right)
@@ -231,8 +233,9 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
 export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: GangState, r: GangResult): number {
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
   const bn = pdfBn();
+  const un = readUnit(); const U = UNIT_LABEL_SHORT[un]; const fu = (n: number) => formatIn(n, un);
   let y = y0;
-  T(`শিট ${s.sheetW}×${s.sheetH}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn)}` : ""} → মেশিনে ${fmt(r.press.w)}×${fmt(r.press.h)}"`, m, y, { size: 9, color: MUTED });
+  T(`শিট ${fu(num(s.sheetW))}×${fu(num(s.sheetH))} ${U} → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn, un)}` : ""} → মেশিনে ${fu(r.press.w)}×${fu(r.press.h)} ${U}`, m, y, { size: 9, color: MUTED });
   y += 14;
   if (r.press.trimmed) { T(trimPaperNote(bn), m, y, { size: 8, color: MUTED }); y += 10; }
   T(`প্রেস শিট ${r.runs} · মেশিনে মোট চলবে ${r.sides?.passes ?? r.runs} · দরকার ${r.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = কিনতে হবে ${r.fullSheets} ফুল শিট · প্লেট ${r.sides?.plates ?? 0} · প্রতি প্লেট ${r.sides?.blocks ?? 0} হাজার ছাপা`, m, y, { size: 8.5, color: INK });

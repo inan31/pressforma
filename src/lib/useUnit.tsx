@@ -1,16 +1,12 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
-import type { Unit } from "./units";
+import { readUnit, type Unit } from "./units";
 
 const KEY = "pf.unit";
 
 type Ctx = { unit: Unit; setUnit: (u: Unit) => void };
 const UnitContext = createContext<Ctx | null>(null);
 
-function getInitial(): Unit {
-  if (typeof window === "undefined") return "in";
-  const saved = localStorage.getItem(KEY);
-  return saved === "mm" || saved === "cm" || saved === "in" ? saved : "in";
-}
+const getInitial = readUnit;
 
 export function UnitProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>(getInitial);

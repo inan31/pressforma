@@ -314,7 +314,7 @@ export default function ManualGang({ s, setS }: Props) {
       {!blocked && r.runs > 0 && (
       <StepBox n={4} tone="price" title="হিসাব ও দাম" hint="কাগজ কত লাগবে, কীভাবে কাটবেন, কত ছাপা — আর প্রতিটা কাজের দাম">
         <ProductionSummary
-          instruction={`ফুল শিট ${s.sheetW || 0}×${s.sheetH || 0}" → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn)}` : ""} → ${fmt(r.press.w)}×${fmt(r.press.h)}" মেশিনে যাবে`}
+          instruction={`ফুল শিট ${formatIn(num(s.sheetW) || 0, unit)}×${formatIn(num(s.sheetH) || 0, unit)} ${u} → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn, unit)}` : ""} → ${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u} মেশিনে যাবে`}
           note={r.press.trimmed ? trimPaperNote(bn) : undefined}
           stats={[
             { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${r.press.parts} টুকরা` },

@@ -3,6 +3,9 @@
 // Per side grid: 4-page = 2×1, 8-page = 2×2, 16-page = 4×2. There is no single 32-page forma.
 // Back-to-back: front printed, sheet turned, back printed → 2 impressions per sheet.
 
+import { formatIn, readUnit, type Unit } from "@/lib/units";
+
+
 export const FORMA_SIZES = [16, 8, 4] as const;
 export const REAM = 500;
 export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2] };
@@ -235,9 +238,10 @@ export function mixedPlans(i: MagInput, ms: MachineIn[]): MagPlan[] {
 }
 
 /** Plain "how much to cut off" wording: `3" ও 1" কেটে` / `trim 3" and 1" off`. */
-export function trimOffText(rawW: number, rawH: number, w: number, h: number, bn = true): string {
+export function trimOffText(rawW: number, rawH: number, w: number, h: number, bn = true, unit: Unit = readUnit()): string {
+  const f = (n: number) => formatIn(n, unit);
   const dw = r2(rawW - w), dh = r2(rawH - h);
-  const off = [dw > 0.05 ? `${dw}"` : "", dh > 0.05 ? `${dh}"` : ""].filter(Boolean);
+  const off = [dw > 0.05 ? `${f(dw)}${bn ? "" : '"'}` : "", dh > 0.05 ? `${f(dh)}${bn ? "" : '"'}` : ""].filter(Boolean);
   if (!off.length) return "";
   return bn ? `${off.join(" ও ")} কেটে` : `trim ${off.join(" and ")} off`;
 }
@@ -248,14 +252,15 @@ export const trimPaperNote = (bn = true): string => bn
   : "the trimmed-off strip is already paid for in the paper cost";
 
 /** Shop wording for how the full sheet becomes the machine piece (screen bn, PDF ascii). */
-export function pieceCutText(p: Piece, bn = true): string {
+export function pieceCutText(p: Piece, bn = true, unit: Unit = readUnit()): string {
+  const f = (n: number) => formatIn(n, unit);
   const x = bn ? "×" : " x ";
-  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.rawW ?? p.pieceW}${x}${p.rawH ?? p.pieceH})` : `${p.parts} parts (${p.rawW ?? p.pieceW}${x}${p.rawH ?? p.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
-  if (!p.trimmed) return p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : cut;
+  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${f(p.rawW ?? p.pieceW)}${x}${f(p.rawH ?? p.pieceH)})` : `${p.parts} parts (${f(p.rawW ?? p.pieceW)}${x}${f(p.rawH ?? p.pieceH)})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+  if (!p.trimmed) return p.parts > 1 ? (bn ? `${p.parts} ভাগ (${f(p.pieceW)}${x}${f(p.pieceH)})` : `${p.parts} parts (${f(p.pieceW)}${x}${f(p.pieceH)})`) : cut;
   const whole = bn ? "পুরো শিট" : "whole sheet";
   const cutT = p.parts > 1 ? cut : whole;
-  const off = trimOffText(p.rawW ?? 0, p.rawH ?? 0, p.pieceW, p.pieceH, bn);
+  const off = trimOffText(p.rawW ?? 0, p.rawH ?? 0, p.pieceW, p.pieceH, bn, unit);
   return bn
-    ? `${cutT} → পোলারে ${off} ${p.pieceW}${x}${p.pieceH}`
-    : `${cutT} -> ${off} on the polar cutter, final ${p.pieceW}${x}${p.pieceH}`;
+    ? `${cutT} → পোলারে ${off} ${f(p.pieceW)}${x}${f(p.pieceH)}`
+    : `${cutT} -> ${off} on the polar cutter, final ${f(p.pieceW)}${x}${f(p.pieceH)}`;
 }
