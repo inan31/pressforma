@@ -26,4 +26,3 @@
 - Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
 - Diary inner artwork mode is stored separately from colour counts; page numbering forces unique-page pricing, while old saves default to identical artwork.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
-- Every extra-cost line uses src/lib/press/costLine.ts (costLineAmount) + CostLinesEditor; lines without `mode` keep legacy totals; Settings cost presets only copy values — one cost rule everywhere, old saves unchanged.

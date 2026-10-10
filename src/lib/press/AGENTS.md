@@ -1,0 +1,1 @@
+- Every extra-cost line uses src/lib/press/costLine.ts (costLineAmount) + CostLinesEditor; lines without `mode` keep legacy totals; Settings cost presets only copy values — one cost rule everywhere, old saves unchanged.
