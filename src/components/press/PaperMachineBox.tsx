@@ -89,13 +89,3 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
     </div>
   );
 }
-
-/** Size box that lets you type "25." / "২৫.৫" freely; the number is saved as you type. */
-function DecimalCell({ value, onValue, placeholder }: { value: number; onValue: (v: number) => void; placeholder: string }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <Input placeholder={placeholder} inputMode="decimal" value={draft ?? String(value || "")}
-      onFocus={() => setDraft(String(value || ""))} onBlur={() => setDraft(null)}
-      onChange={(e) => { setDraft(e.target.value); onValue(num(e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))))); }} className="h-7 w-14 text-xs" />
-  );
-}
