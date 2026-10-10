@@ -229,7 +229,7 @@ export function pressPieces(SW: number, SH: number, MW: number, MH: number, minW
 
 /** Tries every machine-fit cut and keeps the one needing the fewest full sheets with all cells placed (ties: fewer parts). */
 export function computeGang(s: GangState): GangResult {
-  const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH));
+  const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH), num(s.minW ?? ""), num(s.minH ?? ""));
   let best = computeGangOn(s, cands[0]);
   const complete = (r: GangResult) => !!r.layout && r.layout.placed.length > 0 && r.layout.missing === 0 && r.runs > 0;
   if (cands.length > 1 && complete(best)) {
