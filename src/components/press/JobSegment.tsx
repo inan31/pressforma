@@ -152,17 +152,17 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         </div>
         {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — 1 রং = 1 প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
         <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
-          <summary className="cursor-pointer text-sm font-semibold">{bn ? "ভাঁজ (ঐচ্ছিক) — বাই-ফোল্ড / ট্রাই-ফোল্ড" : "Fold (optional)"}{foldKind !== "flat" && <span className="ml-2 text-primary">· {foldKind === "bifold" ? (bn ? "বাই-ফোল্ড" : "Bi-fold") : (bn ? "ট্রাই-ফোল্ড" : "Tri-fold")}</span>}</summary>
+          <summary className="cursor-pointer text-sm font-semibold">{bn ? "ভাঁজ (ঐচ্ছিক)" : "Fold (optional)"}{foldKind !== "flat" && <span className="ml-2 text-primary">· {foldKind === "bifold" ? (bn ? "বাই-ফোল্ড · 4 পৃষ্ঠা" : "Bi-fold · 4 pages") : foldKind === "trifold" ? (bn ? "ট্রাই-ফোল্ড · 6 পৃষ্ঠা" : "Tri-fold · 6 pages") : (bn ? "4 প্যানেল · 8 পৃষ্ঠা" : "4 panels · 8 pages")}</span>}</summary>
           <div className="mt-2 space-y-2">
           <div className="flex flex-wrap gap-1">
-            {(["flat", "bifold", "trifold"] as FoldKind[]).map((f) => (
+            {(["flat", "bifold", "trifold", "fourfold8"] as FoldKind[]).map((f) => (
               <button key={f} type="button" onClick={() => upd({ foldKind: f })}
                 className={`rounded-md border px-3 py-2 text-xs font-semibold ${foldKind === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                {f === "flat" ? (bn ? "সাধারণ লিফলেট" : "Flat leaflet") : f === "bifold" ? (bn ? "বাই-ফোল্ড" : "Bi-fold") : (bn ? "ট্রাই-ফোল্ড" : "Tri-fold")}
+                {f === "flat" ? (bn ? "সাধারণ লিফলেট" : "Flat leaflet") : f === "bifold" ? (bn ? "বাই-ফোল্ড · 4 পৃষ্ঠা" : "Bi-fold · 4 pages") : f === "trifold" ? (bn ? "ট্রাই-ফোল্ড · 6 পৃষ্ঠা" : "Tri-fold · 6 pages") : (bn ? "4 প্যানেল · 8 পৃষ্ঠা" : "4 panels · 8 pages")}
               </button>
             ))}
           </div>
-        {foldKind === "trifold" && (
+        {(foldKind === "trifold" || foldKind === "fourfold8") && (
           <div className="flex flex-wrap items-end gap-3 rounded-md bg-muted/40 p-3">
             <div>
               <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ভাঁজের ধরন" : "Fold style"}</span>
@@ -175,7 +175,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 ))}
               </div>
             </div>
-            {triFoldStyle === "roll" && <div className="w-32"><Field label={bn ? `ভেতরের প্যানেল কম (${u})` : `Inner panel less (${u})`}><UnitInput value={s.foldInset ?? "0.12"} onChange={(v) => upd({ foldInset: v })} /></Field></div>}
+            {triFoldStyle === "roll" && <div className="w-32"><Field label={bn ? `ভেতরে ঢোকা প্যানেল কম (${u})` : `Fold-in panel less (${u})`}><UnitInput value={s.foldInset ?? "0.12"} onChange={(v) => upd({ foldInset: v })} /></Field></div>}
             <p className="basis-full text-[10px] text-muted-foreground">{bn ? "এটি শুধু ভাঁজ ও প্যানেলের নির্দেশ; কাগজ, প্লেট বা ছাপার দাম বদলাবে না।" : "Guide only; costing does not change."}</p>
           </div>
         )}

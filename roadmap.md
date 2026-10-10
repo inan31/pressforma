@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add separate 4-page bi-fold and 8-page brochure guides with correct page order on screen and PDF.
+
 - [x] Upgrade private Notes with cloud-backed custom groups, voice recording/upload, rich note actions, and a gesture-capable image viewer with share/download.
 
 - [x] Remove the redundant "Saved layouts" button and its inline picker from Auto Gang; leave the main saved-quotes access and calculation intact.

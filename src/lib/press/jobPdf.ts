@@ -9,6 +9,7 @@ import type { FoldKind, TriFoldStyle } from "./segment";
 import { sellingPrice } from "./selling";
 import { readUnit } from "@/lib/units";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
+import { foldLayout } from "./fold";
 
 export type JobPdfSegment = {
   name: string;
@@ -207,29 +208,36 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
 
     if (sg.foldKind && sg.foldKind !== "flat") {
       const tri = sg.foldKind === "trifold";
-      const roll = tri && (sg.triFoldStyle ?? "roll") === "roll";
-      const inset = Math.max(0, Math.min(sg.foldInset ?? 0.12, sg.prodW / 4));
-      const outer = tri ? (sg.prodW + (roll ? inset : 0)) / 3 : sg.prodW / 2;
-      const widths = tri ? [roll ? outer - inset : outer, outer, outer] : [outer, outer];
-      const labels = tri
+      const eight = sg.foldKind === "fourfold8";
+      const roll = (tri || eight) && (sg.triFoldStyle ?? "roll") === "roll";
+      const inset = Math.max(0, Math.min(sg.foldInset ?? 0.12, sg.prodW / ((eight ? 4 : 3) + 1)));
+      const layout = foldLayout(sg.foldKind, sg.prodW, sg.triFoldStyle, inset);
+      const widths = layout.widths;
+      const outside = eight ? layout.outside : tri
         ? (bn ? ["ভেতরে ঢোকে", "পেছনের কভার", "সামনের কভার"] : ["Fold-in", "Back cover", "Front cover"])
-        : (bn ? ["পেছনের কভার", "সামনের কভার"] : ["Back cover", "Front cover"]);
-      ensure(76);
-      T(tri ? (bn ? `ট্রাই-ফোল্ড · ${roll ? "রোল-ফোল্ড" : "Z-fold"}` : `Tri-fold · ${roll ? "Roll fold" : "Z-fold"}`) : (bn ? "বাই-ফোল্ড" : "Bi-fold"), margin, y, { size: 8, bold: true, color: BRAND });
+        : (bn ? ["পৃষ্ঠা 4 · পেছনের কভার", "পৃষ্ঠা 1 · সামনের কভার"] : ["Page 4 · Back cover", "Page 1 · Front cover"]);
+      const inside = eight ? layout.inside : tri
+        ? (bn ? ["ভেতর 1", "ভেতর 2", "ভেতর 3"] : ["Inside 1", "Inside 2", "Inside 3"])
+        : (bn ? ["পৃষ্ঠা 2 · ভেতর-বাম", "পৃষ্ঠা 3 · ভেতর-ডান"] : ["Page 2 · Inside left", "Page 3 · Inside right"]);
+      ensure(126);
+      T(eight ? (bn ? `4 প্যানেল · 8 পৃষ্ঠা · ${roll ? "রোল/প্যারালাল" : "জিগজ্যাগ"}` : `4 panels · 8 pages · ${roll ? "Roll/parallel" : "Z-fold"}`) : tri ? (bn ? `ট্রাই-ফোল্ড · ${roll ? "রোল-ফোল্ড" : "Z-fold"}` : `Tri-fold · ${roll ? "Roll fold" : "Z-fold"}`) : (bn ? "বাই-ফোল্ড · 4 পৃষ্ঠা" : "Bi-fold · 4 pages"), margin, y, { size: 8, bold: true, color: BRAND });
       const gy = y + 10;
       const total = widths.reduce((a, n) => a + n, 0) || 1;
-      let gx = margin;
-      widths.forEach((pw, idx) => {
-        const gw = contentW * pw / total;
-        doc.setDrawColor(...BRAND);
-        doc.setFillColor(...SOFT);
-        doc.rect(gx, gy, gw, 38, "FD");
-        T(labels[idx] ?? "", gx + gw / 2, gy + 16, { size: 7, bold: true, color: INK, align: "center" });
-        T(`${formatIn(pw, readUnit())} ${U}`, gx + gw / 2, gy + 29, { size: 6.5, color: MUTED, align: "center" });
-        gx += gw;
-      });
-      T(bn ? "একই গ্রিপার দিক" : "Same gripper edge", margin + contentW / 2, gy + 52, { size: 7, color: MUTED, align: "center" });
-      y += 76;
+      const drawFace = (labels: string[], faceY: number, faceName: string) => {
+        T(faceName, margin, faceY - 3, { size: 6.5, color: MUTED });
+        let gx = margin;
+        widths.forEach((pw, idx) => {
+          const gw = contentW * pw / total;
+          doc.setDrawColor(...BRAND); doc.setFillColor(...SOFT); doc.rect(gx, faceY, gw, 32, "FD");
+          T(labels[idx] ?? "", gx + gw / 2, faceY + 13, { size: 6.5, bold: true, color: INK, align: "center" });
+          T(`${formatIn(pw, readUnit())} ${U}`, gx + gw / 2, faceY + 25, { size: 6, color: MUTED, align: "center" });
+          gx += gw;
+        });
+      };
+      drawFace(outside, gy + 7, bn ? "বাইরের পাশ" : "Outside");
+      drawFace(inside, gy + 54, bn ? "ভেতরের পাশ" : "Inside");
+      T(bn ? "একই গ্রিপার দিক" : "Same gripper edge", margin + contentW / 2, gy + 94, { size: 7, color: MUTED, align: "center" });
+      y += 126;
     }
     }
 
