@@ -7,21 +7,21 @@ import { pasteFromBacking } from "@/lib/press/pasting";
 
 import { useState } from "react";
 import { sellingPrice } from "@/lib/press/selling";
-import { RotateCcw, Plus, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { loadMachines } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { chargeAmount, taka, cutPlanSentence } from "@/lib/press/engine";
+import { taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
-  num, newId,
-  type SegmentState, type SegmentResult, type ChargeRow, type FoldKind, type TriFoldStyle,
+  num,
+  type SegmentState, type SegmentResult, type ExtraRow, type FoldKind, type TriFoldStyle,
   pasteRows,
 } from "@/lib/press/segment";
 
@@ -84,15 +84,25 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   const colorBack = Math.max(0, Math.round(num(s.colorsBack ?? ""))) || colorFront;
   const platesFor = (m: PrintMode) => (m === "b2b" ? colorFront + colorBack : Math.max(colorFront, colorBack));
 
-  const setCharges = (fn: (cs: ChargeRow[]) => ChargeRow[]) => upd({ charges: fn(s.charges) });
-  const updCharge = (id: string, patch: Partial<ChargeRow>) =>
-    setCharges((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-
   const { sizes, papers } = usePresetLists();
   const [machines] = useState(loadMachines);
   const b2bT = compare ? cmpTotal(compare.b2b) : 0;
   const wtT = compare ? cmpTotal(compare.wt) : 0;
-  const smallInput = "w-full rounded-md border border-border bg-background px-1.5 py-1.5 text-xs text-center outline-none focus:border-primary";
+  // Old saves kept lamination/foil in a separate `charges` list. Show those rows
+  // in the universal editor, then convert them to ordinary extras on any edit.
+  const costLines: ExtraRow[] = [
+    ...s.charges.map((c, idx) => {
+      const rr = resolved[idx];
+      return {
+        id: `legacy-charge-${c.id}`,
+        label: c.label || (bn ? "নিজের খরচ" : "Own cost"),
+        amount: "",
+        f: [String(rr?.w ?? 0), String(rr?.h ?? 0), String(rr?.qty ?? 0), String(rr?.rate ?? 0)],
+        total: "",
+      } as ExtraRow;
+    }),
+    ...s.extras,
+  ];
 
   return (
     <div className="space-y-5">
@@ -294,37 +304,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
 
-              <details className="py-2" open={s.charges.length > 0 || s.extras.length > 0}>
-                <summary className="cursor-pointer text-sm font-semibold">{bn ? "আরও অপশন — লেমিনেশন / ফয়েল / অন্য খরচ (ঐচ্ছিক)" : "More options — lamination / foil / other costs (optional)"}{(s.charges.length + s.extras.length) > 0 && <span className="ml-2 text-primary">· {s.charges.length + s.extras.length} {bn ? "টা যোগ আছে" : "added"}</span>}</summary>
-              <div className="py-2 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div><div className="font-medium">{bn ? "লেমিনেশন / ফয়েল / স্পট" : "Lamination / foil / spot"}</div><div className="text-[11px] text-muted-foreground">{bn ? "দৈর্ঘ্য × প্রস্থ × সংখ্যা × রেট — ফাঁকা রাখলে টুকরার মাপ ও সংখ্যা নিজে বসে" : "L × W × qty × rate"}</div></div>
-                  <button onClick={() => setCharges((cs) => [...cs, { id: newId(), label: "", w: "", h: "", qty: "", rate: "" }])}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}</button>
-                </div>
-                {s.charges.map((c, idx) => {
-                  const rr = resolved[idx];
-                  return (
-                    <div key={c.id} className="flex flex-wrap items-center gap-1.5">
-                      <input className="w-36 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={c.label} onChange={(e) => updCharge(c.id, { label: e.target.value })} placeholder={bn ? "যেমন ম্যাট লেমিনেশন" : "Name"} />
-                      <div className="w-14"><NumInput value={c.w} placeholder={String(rr?.w ?? "")} onChange={(v) => updCharge(c.id, { w: v })} className={smallInput} /></div>×
-                      <div className="w-14"><NumInput value={c.h} placeholder={String(rr?.h ?? "")} onChange={(v) => updCharge(c.id, { h: v })} className={smallInput} /></div>×
-                      <div className="w-16"><NumInput value={c.qty} placeholder={String(rr?.qty ?? "")} onChange={(v) => updCharge(c.id, { qty: v })} className={smallInput} /></div>×
-                      <div className="w-16"><NumInput value={c.rate} placeholder={bn ? "রেট" : "rate"} onChange={(v) => updCharge(c.id, { rate: v })} className={smallInput} /></div>
-                      <button onClick={() => setCharges((cs) => cs.filter((x) => x.id !== c.id))} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
-                      <span className="ml-auto font-semibold tabular-nums">{rr ? taka(chargeAmount(rr)) : "—"}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
               <div className="py-2 space-y-2">
                 <div className="flex items-center justify-between">
                   <div><div className="font-medium">{bn ? "অন্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "ডেলিভারি, ডাই, প্যাকিং…" : "delivery, die, packing…"}</div></div>
                 </div>
-                <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={segCostCtx(s, totalSheets)} />
+                <CostLinesEditor lines={costLines} onChange={(extras) => upd({ charges: [], extras })} ctx={segCostCtx(s, totalSheets)} />
               </div>
-              </details>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>

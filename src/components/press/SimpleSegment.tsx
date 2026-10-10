@@ -1,14 +1,13 @@
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
 // Material-only (board / foam) and cost-only segments.
-import { Plus, X } from "lucide-react";
 import { taka } from "@/lib/press/engine";
 import { sellingPrice } from "@/lib/press/selling";
 import { fitMaterial } from "@/lib/press/material";
 import PresetSelect from "./PresetSelect";
 import { LayersBox } from "./LayersBox";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { num, newId, extraAmount, type SegmentState, type SegmentResult, type ExtraRow } from "@/lib/press/segment";
+import { num, extraAmount, type SegmentState, type SegmentResult } from "@/lib/press/segment";
 
 const inputCls =
   "w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary";
@@ -39,8 +38,6 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
   const isMat = s.kind === "material";
   const { papers } = usePresetLists();
   const cost = r.cost;
-  const setX = (fn: (x: ExtraRow[]) => ExtraRow[]) => upd({ extras: fn(s.extras) });
-  const updX = (id: string, p: Partial<ExtraRow>) => setX((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const sw = num(s.sheetW), sh = num(s.sheetH);
   const fit = isMat ? fitMaterial(sw, sh, num(s.prodW), num(s.prodH), num(s.gap)) : null;
 
@@ -80,9 +77,6 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
           <h2 className={h2}>{isMat ? (bn ? "অন্যান্য খরচ" : "Other costs") : (bn ? "খরচের লাইন" : "Cost lines")}</h2>
           <div className="space-y-2">
             <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={segCostCtx(s, cost?.totalSheets ?? 0)} addLabel={bn ? "লাইন যোগ" : "Add line"} />
-            <p className="text-[10px] text-muted-foreground">
-              {bn ? "সরাসরি টাকা লিখুন, অথবা পরিমাণ × রেট দিন।" : "Type the amount directly, or fill qty × rate."}
-            </p>
           </div>
         </section>
       </div>
