@@ -95,6 +95,10 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const extraParts = (s.parts ?? []).filter((p) => p.kind === "print" || p.kind === "material" || p.kind === "cost");
   const extraCosts = extraParts.map(computeSegment);
   const extraTotal = extraCosts.reduce((sum, r) => sum + (r.cost?.grandTotal ?? 0), 0);
+  // Shared all-job costs (cutting, tax...) — same rule as the screen.
+  const totalPiecesAll = s.items.reduce((sum, it) => sum + orderNeed(it), 0);
+  const totalSheetsAll = plan.groups.reduce((sum, g) => sum + g.fullSheets, 0);
+  const linesTotal = (s.lines ?? []).reduce((sum, l) => sum + costLineAmount(l, { pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }), 0);
 
   const header = () => {
     doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
@@ -216,9 +220,9 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   if (y + 40 > pageH - 40) { doc.addPage(); header(); y = 80; }
   doc.setFillColor(...BRAND); doc.rect(m, y - 6, cw, 24, "F");
   T("সব মিলিয়ে মোট", m + 10, y + 10, { size: 12, bold: true, color: [255, 255, 255] });
-  T(money(plan.total + ownTotal + extraTotal), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
-  if (ownTotal > 0 || extraTotal > 0) T(`ছাপা ${money(plan.total)} + প্রোডাক্টের নিজের খরচ ${money(ownTotal)} + আলাদা অংশ ${money(extraTotal)}`, m + 10, y + 26, { size: 8, color: INK });
-  const total = plan.total + ownTotal + extraTotal;
+  T(money(plan.total + ownTotal + linesTotal + extraTotal), m + cw - 10, y + 10, { size: 12, bold: true, color: [255, 255, 255], align: "right" });
+  if (ownTotal > 0 || linesTotal > 0 || extraTotal > 0) T(`ছাপা ${money(plan.total)}${ownTotal > 0 ? ` + নিজের খরচ ${money(ownTotal)}` : ""}${linesTotal > 0 ? ` + সবার খরচ ${money(linesTotal)}` : ""}${extraTotal > 0 ? ` + আলাদা অংশ ${money(extraTotal)}` : ""}`, m + 10, y + 26, { size: 8, color: INK });
+  const total = plan.total + ownTotal + linesTotal + extraTotal;
   const sold = sellingPrice(total, s.profitPct, s.extraPct);
   if (Math.abs(sold - total) > 0.001) {
     y += 48;

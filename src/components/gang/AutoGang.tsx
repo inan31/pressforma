@@ -23,6 +23,7 @@ import {
 import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
+import CostLinesEditor from "@/components/press/CostLinesEditor";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import JobSegment from "@/components/press/JobSegment";
 import { computeSegment, duplicateSegment, newSegment, type SegmentKind } from "@/lib/press/segment";
@@ -105,6 +106,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const extraResults = parts.map(computeSegment);
   const extraTotal = extraResults.reduce((sum, result) => sum + (result.cost?.grandTotal ?? 0), 0);
   const ownTotal = s.items.reduce((sum, it) => sum + extrasTotal(it.extras, orderNeed(it)), 0);
+  // Shared costs for all jobs (cutting, tax...) — split across products like paper/plate/printing.
+  const totalPiecesAll = s.items.reduce((sum, it) => sum + orderNeed(it), 0);
+  const totalSheetsAll = (plan?.groups ?? []).reduce((sum, g) => sum + g.fullSheets, 0);
+  const linesTotal = (s.lines ?? []).reduce((sum, l) => sum + costLineCalc(l, { pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }).amount, 0);
   const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "print" ? "ছাপার অংশ" : p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ");
   const addPart = (kind: SegmentKind) => {
     const part = newSegment("", undefined, kind);
@@ -150,7 +155,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const doSave = async (status: "draft" | "final") => {
     if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
     try {
-      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + ownTotal + extraTotal, status });
+      const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + ownTotal + linesTotal + extraTotal, status });
       setSaveId(id);
       toast.success(status === "final" ? "ফাইনাল সেভ হয়েছে" : "ড্রাফট সেভ হয়েছে");
       onSaved?.();
@@ -174,7 +179,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
             <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
-            <span className="w-full break-words text-base font-bold">অটো গ্যাং — সব কাজ এক শিটে</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span>
+            <span className="w-full break-words text-base font-bold">অটো গ্যাং — সব কাজ এক শিটে</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span>
             {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
@@ -291,6 +296,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
+        <div className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3">
+          <p className="text-sm font-bold text-primary">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
+          <div className="mt-3">
+            <CostLinesEditor lines={s.lines ?? []} onChange={(lines) => setS({ ...s, lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
+              ctx={{ pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }} />
+          </div>
+        </div>
       </StepBox>
 
       {/* 3. Arrangement */}
@@ -464,9 +476,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
             const sh = g ? groupShares(g).get(it.id) : undefined;
             const share = sh?.amount ?? 0;
+            // Shared all-job costs (cutting, tax...) split by the same area percentage.
+            const lineShare = (linesTotal * (sh?.pct ?? 0)) / 100;
             const pieces = orderNeed(it);
             const own = extrasTotal(it.extras, pieces);
-            return { it, i, g, pct: sh?.pct ?? 0, pieces, share, own, total: share + own };
+            return { it, i, g, pct: sh?.pct ?? 0, pieces, share: share + lineShare, own, total: share + lineShare + own };
           });
           const ownSum = prod.reduce((a, p) => a + p.own, 0);
           if (!prod.length) return null;
@@ -474,15 +488,15 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             <>
               <JobPriceList rows={prod.map((p) => ({
                 id: p.it.id, name: p.it.name || `কাজ ${p.i + 1}`, color: GANG_COLORS[p.i % GANG_COLORS.length], pieces: p.pieces,
-                pct: p.pct, sharedBase: p.g?.total ?? 0, shared: p.share,
+                pct: p.pct, sharedBase: (p.g?.total ?? 0) + linesTotal, shared: p.share,
                 ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
               }))} />
               {plan && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-5 py-4 text-primary-foreground">
-                  <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{ownSum > 0 && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)} + প্রোডাক্টের নিজের খরচ {tk(ownSum)}</span>}</div>
-                  <div className="text-3xl font-extrabold tabular-nums">{tk(plan.total + ownSum)}</div>
+                  <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{(ownSum > 0 || linesTotal > 0) && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)}{ownSum > 0 && ` + নিজের খরচ ${tk(ownSum)}`}{linesTotal > 0 && ` + সবার খরচ ${tk(linesTotal)}`}</span>}</div>
+                  <div className="text-3xl font-extrabold tabular-nums">{tk(plan.total + ownSum + linesTotal)}</div>
                 </div>
               )}
             </>
@@ -496,13 +510,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3 text-lg font-bold">সব অংশ মিলিয়ে মোট</div>
         <div className="p-4">
           <div className="space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span></div>
+            <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span></div>
             {parts.map((p, i) => <div key={p.id} className="flex items-center justify-between gap-3"><span>{partLabel(p)}</span><span className="font-semibold">{taka(extraResults[i]?.cost?.grandTotal ?? 0)}</span></div>)}
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal)}</span></div>
           <PriceRow label="লাভ" unit="% (খরচের উপর)" value={s.profitPct ?? ""} onChange={(v) => setS({ ...s, profitPct: v })} />
           <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => setS({ ...s, extraPct: v })} />
-          {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice((plan?.total ?? 0) + ownTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>}
+          {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
             {gName.field}
             <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
