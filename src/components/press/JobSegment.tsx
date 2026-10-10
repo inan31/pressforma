@@ -1,3 +1,5 @@
+import CostLinesEditor from "@/components/press/CostLinesEditor";
+import { segCostCtx } from "@/lib/press/segment";
 import { PasteBox } from "./LayersBox";
 import { pasteFromBacking } from "@/lib/press/pasting";
 // One segment of a job (cover / inside pages / insert …).
@@ -319,16 +321,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <div className="py-2 space-y-2">
                 <div className="flex items-center justify-between">
                   <div><div className="font-medium">{bn ? "অন্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "ডেলিভারি, ডাই, প্যাকিং…" : "delivery, die, packing…"}</div></div>
-                  <button onClick={() => upd({ extras: [...s.extras, { id: newId(), label: "", amount: "" }] })}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:bg-muted"><Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}</button>
                 </div>
-                {s.extras.map((x) => (
-                  <div key={x.id} className="grid grid-cols-[1fr_auto] items-center gap-1.5 sm:flex">
-                    <input className="col-span-2 w-full sm:w-48 rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-primary" value={x.label}
-                      onChange={(e) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, label: e.target.value } : r2)) })} placeholder={bn ? "নাম" : "Name"} />
-                    <div className="w-full sm:w-28"><NumInput value={x.amount} placeholder={bn ? "টাকা" : "amount"} onChange={(v) => upd({ extras: s.extras.map((r2) => (r2.id === x.id ? { ...r2, amount: v } : r2)) })} className={smallInput} /></div>
-                    <button onClick={() => upd({ extras: s.extras.filter((r2) => r2.id !== x.id) })} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
-                    <span className="col-span-2 text-right sm:ml-auto font-semibold tabular-nums">{taka(num(x.amount))}</span>
+                <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={segCostCtx(s, totalSheets)} /></span>
                   </div>
                 ))}
               </div>
