@@ -244,6 +244,8 @@ export type DLine = {
   perSheet?: number; forma?: FormaLine;
   /** work & turn: the double-size forma actually priced (both sides on one plate) */
   wtForma?: FormaLine;
+  /** Calendar-only: real sides repeated into otherwise empty cells of a partial final forma. */
+  calendarRepeatPages?: number;
   /** layout data for pictures (screen + PDF) */
   seg?: SegmentState; pick?: import("@/lib/press/engine").SplitOption; startPage?: number; realPages?: number;
 };
@@ -268,10 +270,13 @@ export function calendarPrintBatches(d0: DiaryState, line: DLine): CalendarPrint
     const size = line.forma.size;
     const start = line.startPage ?? 1;
     const last = line.realPages ?? facts.uniquePages;
+    const mapPage = (page: number) => line.calendarRepeatPages && page > last
+      ? start + ((page - start) % line.calendarRepeatPages)
+      : page;
     const valid = (page: number) => page <= last && page <= monthCount;
     return Array.from({ length: count }, (_, k) => {
       const imposed = formaImposition(size, start + k * size);
-      const pages = (side: typeof imposed.front) => side.flat().map((cell) => cell.page).filter(valid);
+      const pages = (side: typeof imposed.front) => side.flat().map((cell) => mapPage(cell.page)).filter(valid);
       return {
         number: k + 1,
         front: pages(imposed.front),
@@ -446,7 +451,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
         const plateCost = plates * mi.plateRate;
         const printCost = printCharge(platesPer, printBlocks((blk.pressSheets / p.count) * 2, 1000), mi.printRate) * sets;
         const paper = blk.paper * k;
-        opts.push({ ...base, wtForma: blk, label: `${p.size}×${p.count} (${tag})`, plates, pressSheets: blk.pressSheets * k, fullSheets: Math.ceil(blk.fullSheets * k), plateCost, printCost, paper, total: r2(plateCost + printCost + paper) });
+        opts.push({ ...base, wtForma: blk, calendarRepeatPages: rep > 1 ? realSides : undefined, label: `${p.size}×${p.count} (${tag})`, plates, pressSheets: blk.pressSheets * k, fullSheets: Math.ceil(blk.fullSheets * k), plateCost, printCost, paper, total: r2(plateCost + printCost + paper) });
       };
       // repeat factor when the forma is only partly filled (e.g. 1 real leaf in a 4-page forma)
       const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
@@ -519,11 +524,14 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
   const c = d0.calendar;
   if (!c || calendarApply(d0).uniBack === "0") return compareDiaryRaw(d0, machines);
   const out: Card[] = [];
+  const byMethod: Record<"back-to-back" | "juri", Card[]> = { "back-to-back": [], juri: [] };
   for (const m of machines) {
     const one = [m];
     const b2b = compareDiaryRaw({ ...d0, calendar: { ...c, printMethod: "back-to-back" } }, one)[0];
     const juri = compareDiaryRaw({ ...d0, calendar: { ...c, printMethod: "juri" } }, one)[0];
     if (!b2b || !juri) continue;
+    if (b2b.ok) byMethod["back-to-back"].push(b2b);
+    if (juri.ok) byMethod.juri.push(juri);
     const plates = (x: Card) => x.unique?.lines.reduce((a, l) => a + l.plates, 0) ?? 0;
     const mixed = !!juri.unique?.lines.some((l) => l.wtForma);
     const allWt = !!juri.unique?.lines.length && juri.unique.lines.every((l) => l.wtForma);
@@ -536,6 +544,36 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
     const pb = plates(b2b), pj = plates(juri);
     const last = out[out.length - 1];
     if (last.method === "juri" && b2b.ok && juri.ok && pj !== pb) last.plateDiff = pj - pb;
+  }
+  // A desk calendar can sensibly put its large and small plate groups on different presses.
+  // Each DLine is already fully costed, so dynamic programming only joins contiguous groups;
+  // it never changes a line's paper, plate or printing rules.
+  if (c.kind === "desk") for (const method of ["back-to-back", "juri"] as const) {
+    const source = byMethod[method];
+    const target = roundPages(diaryFacts(d0).uniquePages);
+    const at = new Map<number, { total: number; lines: DLine[] }>();
+    at.set(1, { total: 0, lines: [] });
+    const candidates = source.flatMap((card) => card.unique?.lines ?? []).filter((line) => !!line.forma);
+    for (let page = 1; page <= target; page++) {
+      const prev = at.get(page); if (!prev) continue;
+      for (const line of candidates.filter((x) => (x.startPage ?? 1) === page)) {
+        const next = page + (line.forma?.size ?? 0) * (line.forma?.count ?? 0);
+        const total = r2(prev.total + line.total);
+        const old = at.get(next);
+        if (!old || total < old.total) at.set(next, { total, lines: [...prev.lines, line] });
+      }
+    }
+    const mixed = at.get(target + 1);
+    if (!mixed || new Set(mixed.lines.map((line) => line.machine.id)).size < 2) continue;
+    const lines = mixed.lines;
+    const machineNames = [...new Set(lines.map((line) => line.machine.name))];
+    const unique: NonNullable<PartResult> = { lines, method: "forma", machine: lines[0].machine, total: mixed.total };
+    out.push({
+      key: `mix-${method}-${lines.map((line) => `${line.machine.id}:${line.startPage}`).join("-")}`,
+      label: `${machineNames.join(" + ")} — ${method === "juri" ? "জুরি" : "ব্যাক টু ব্যাক"}`,
+      method, machineLabel: machineNames.join(" + "), methodNote: "প্রতিটি শিটের ভাগ যে মেশিনে সস্তা, সেই মেশিনে ছাপা", mixed: true,
+      inner: null, unique, total: mixed.total, ok: true,
+    });
   }
   return out.sort((a, b) => Number(b.ok) - Number(a.ok) || a.total - b.total);
 }

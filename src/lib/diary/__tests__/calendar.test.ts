@@ -23,6 +23,9 @@ eq(diaryFacts(thirteen).uniquePages, 26, "13-sheet desk calendar = 26 printed si
 eq(deskCalendarSides(thirteen.calendar).filter((x) => x.key === "month-1").length, 2, "January appears twice");
 eq(deskCalendarSides(thirteen.calendar)[0].key, "cover", "first side is cover");
 eq(deskCalendarSides(thirteen.calendar)[25].key, "year", "last side is year overview");
+eq(deskCalendarSides(thirteen.calendar)[23].key, "month-12", "sheet 12 back is December");
+eq(deskCalendarSides(thirteen.calendar)[24].key, "month-12", "sheet 13 front is December");
+eq(deskCalendarSides(thirteen.calendar)[25].key, "year", "sheet 13 back is next-year calendar");
 eq(deskCalendarFormat({ kind: "desk", leaves: "6", sides: "both", top: "none" }), "months", "old 6-leaf desk save keeps month layout");
 
 const backToBack = { ...thirteen, calendar: { ...thirteen.calendar, printMethod: "back-to-back" } } as any;
@@ -37,6 +40,20 @@ for (const pm of ["juri", "back-to-back"]) {
   eq(g.lines.reduce((a, l) => a + l.plates, 0), 28, `GTO 13-sheet ${pm} = 28 plates`);
   eq(g.lines.reduce((a, l) => a + l.printCost, 0), 28 * 300, `GTO 13-sheet ${pm} = 28 plate-thousands`);
 }
+const mixedMachines = [
+  ...gtoM,
+  { id: "demai", name: "Demai", w: 18, h: 23, plateRate: "300", printRate: "400", enabled: true },
+  { id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "500", printRate: "700", enabled: true },
+];
+const fiveHundred = { ...thirteen, copies: "500", picked: "" } as any;
+const mixedCard = compareDiary(fiveHundred, mixedMachines as any).find((card) => card.mixed && card.method === "back-to-back");
+if (!mixedCard?.unique) throw new Error("13-sheet desk calendar needs a mixed-machine option");
+eq(new Set(mixedCard.unique.lines.map((line) => line.machine.id)).size > 1, true, "desk calendar can split priced groups across machines");
+const finalLine = mixedCard.unique.lines.find((line) => line.startPage === 25);
+eq(finalLine?.calendarRepeatPages, 2, "final December/year pair repeats into empty plate cells");
+const finalBatch = finalLine ? calendarPrintBatches(fiveHundred, finalLine)[0] : undefined;
+eq(finalBatch?.front.length, 2, "final plate front has no false blank cell");
+eq(finalBatch?.back.length, 2, "final plate back has no false blank cell");
 eq(juriCard.unique!.lines.every((line) => line.wtForma || line.plates === 8 * (line.forma?.count ?? 1)), true, "4+4 Juri uses 8 separate front/back plates per sheet kind");
 eq(calendarMethodLabel(juri.calendar, false), "Juri — separate front/back plates", "Juri method is explicit in PDF wording");
 eq(calendarPressGuide(backToBack.calendar, false).includes("same gripper edge"), true, "back-to-back guide keeps the same gripper edge");
