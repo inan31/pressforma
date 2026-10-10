@@ -513,10 +513,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span></div>
             {parts.map((p, i) => <div key={p.id} className="flex items-center justify-between gap-3"><span>{partLabel(p)}</span><span className="font-semibold">{taka(extraResults[i]?.cost?.grandTotal ?? 0)}</span></div>)}
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal)}</span></div>
           <PriceRow label="লাভ" unit="% (খরচের উপর)" value={s.profitPct ?? ""} onChange={(v) => setS({ ...s, profitPct: v })} />
           <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => setS({ ...s, extraPct: v })} />
-          {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice((plan?.total ?? 0) + ownTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>}
+          {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
             {gName.field}
             <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
