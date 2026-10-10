@@ -476,9 +476,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
             const sh = g ? groupShares(g).get(it.id) : undefined;
             const share = sh?.amount ?? 0;
+            // Shared all-job costs (cutting, tax...) split by the same area percentage.
+            const lineShare = (linesTotal * (sh?.pct ?? 0)) / 100;
             const pieces = orderNeed(it);
             const own = extrasTotal(it.extras, pieces);
-            return { it, i, g, pct: sh?.pct ?? 0, pieces, share, own, total: share + own };
+            return { it, i, g, pct: sh?.pct ?? 0, pieces, share: share + lineShare, own, total: share + lineShare + own };
           });
           const ownSum = prod.reduce((a, p) => a + p.own, 0);
           if (!prod.length) return null;
@@ -486,7 +488,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             <>
               <JobPriceList rows={prod.map((p) => ({
                 id: p.it.id, name: p.it.name || `কাজ ${p.i + 1}`, color: GANG_COLORS[p.i % GANG_COLORS.length], pieces: p.pieces,
-                pct: p.pct, sharedBase: p.g?.total ?? 0, shared: p.share,
+                pct: p.pct, sharedBase: (p.g?.total ?? 0) + linesTotal, shared: p.share,
                 ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
