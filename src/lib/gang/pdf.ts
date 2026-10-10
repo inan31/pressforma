@@ -95,6 +95,10 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   const extraParts = (s.parts ?? []).filter((p) => p.kind === "print" || p.kind === "material" || p.kind === "cost");
   const extraCosts = extraParts.map(computeSegment);
   const extraTotal = extraCosts.reduce((sum, r) => sum + (r.cost?.grandTotal ?? 0), 0);
+  // Shared all-job costs (cutting, tax...) — same rule as the screen.
+  const totalPiecesAll = s.items.reduce((sum, it) => sum + orderNeed(it), 0);
+  const totalSheetsAll = plan.groups.reduce((sum, g) => sum + g.fullSheets, 0);
+  const linesTotal = (s.lines ?? []).reduce((sum, l) => sum + costLineAmount(l, { pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }), 0);
 
   const header = () => {
     doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
