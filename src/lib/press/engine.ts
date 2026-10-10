@@ -67,6 +67,9 @@ export type SplitInput = {
   gap: number;
   /** max divisions tried per axis */
   maxDiv?: number;
+  /** Smallest piece the press can feed; default = half the machine size. */
+  minPieceW?: number;
+  minPieceH?: number;
 };
 
 function fitsMachine(w: number, h: number, mw: number, mh: number) {
@@ -140,8 +143,9 @@ export function splitOptions(i: SplitInput): SplitOption[] {
   });
 
   // A press cannot feed thin slivers (e.g. 2×16" on GTO). Drop pieces smaller than
-  // half the machine on either side, unless nothing else fits.
-  const mS = Math.min(i.machineW, i.machineH) / 2, mL = Math.max(i.machineW, i.machineH) / 2;
+  // the machine's minimum feed size (default: half the machine), unless nothing else fits.
+  const mS = i.minPieceW && i.minPieceW > 0 ? i.minPieceW : Math.min(i.machineW, i.machineH) / 2;
+  const mL = i.minPieceH && i.minPieceH > 0 ? i.minPieceH : Math.max(i.machineW, i.machineH) / 2;
   const feedable = out.filter((o) => Math.min(o.pieceW, o.pieceH) >= mS - 0.01 && Math.max(o.pieceW, o.pieceH) >= mL - 0.01);
   return (feedable.length ? feedable : out).sort((a, b) =>
     b.upsPerSheet - a.upsPerSheet ||

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { PRESETS_EVENT } from "@/lib/settings/presets";
 
-export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean };
+export type Machine = { id: string; name: string; w: number; h: number; plateRate: string; printRate: string; enabled: boolean; builtin?: boolean; /** Smallest sheet the press can feed; blank = half the machine size. */ minW?: number; minH?: number };
 
 const enD = (v: unknown) => (typeof v === "string" ? v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))) : v) as string;
 const KEY = "mag-machines-v1";
