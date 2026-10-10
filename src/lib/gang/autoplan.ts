@@ -20,6 +20,12 @@ export type AutoState = { name: string; customer: string; items: OrderItem[]; sh
 
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
+/** Copy one Auto Gang product as an independent row, including independent own-cost lines. */
+export const duplicateOrderItem = (item: OrderItem): OrderItem => ({
+  ...item,
+  id: newId(),
+  extras: item.extras?.map((extra) => ({ ...extra, id: newId() })),
+});
 export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
 
 /** Convert old book × page orders into the single piece count used by gang layouts. */
