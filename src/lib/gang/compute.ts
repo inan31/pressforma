@@ -421,11 +421,10 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
   const printCount = plates * blocks;
   const plate = plates * num(s.plateRate);
   const printing = printCharge(plates, blocks, num(s.printRate));
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   const totalPieces = rows.reduce((a, r) => a + (r.need > 0 ? r.need : r.get), 0);
   const sharedCtx = { pieces: totalPieces, sheets: fullSheets, w: num(s.sheetW), h: num(s.sheetH) };
-  const others = r2z(s.lines.reduce((a, l) => a + costLineAmount(l, sharedCtx), 0));
-  const r2z = (n: number) => Math.round(n * 100) / 100;
-  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const others = r2(s.lines.reduce((a, l) => a + costLineAmount(l, sharedCtx), 0));
   const shared = r2(paper + plate + printing + others);
   // each product's own costs (per piece × pieces ordered, or a fixed amount)
   const ownOf = (r: ItemRow) => {
