@@ -76,6 +76,96 @@ function fitsMachine(w: number, h: number, mw: number, mh: number) {
   return (w <= mw && h <= mh) || (h <= mw && w <= mh);
 }
 
+/** Smallest piece the press can feed; blank settings = half the machine size. One rule for Job and Gang. */
+export function minFeed(machineW: number, machineH: number, minW?: number, minH?: number) {
+  return {
+    mS: minW && minW > 0 ? minW : Math.min(machineW, machineH) / 2,
+    mL: minH && minH > 0 ? minH : Math.max(machineW, machineH) / 2,
+  };
+}
+
+export type CutCandidate = {
+  w: number;
+  h: number;
+  parts: number;
+  cutsX: number;
+  cutsY: number;
+  trimmed: boolean;   // piece trimmed down to the machine on the polar cutter
+  rawW: number;
+  rawH: number;
+  fits: boolean;
+};
+
+/**
+ * Every sensible cut of the full sheet that fits the machine — the single source
+ * used by both the single-Job engine and the Gang planners, so one product gives
+ * the same plan everywhere. Families: equal divisions, machine-size strips, and
+ * (only when no equal cut fits) a small edge trim down to the machine.
+ * Slivers under the machine's minimum feed size are dropped unless nothing else fits.
+ */
+export function cutCandidates(
+  sheetW: number,
+  sheetH: number,
+  machineW: number,
+  machineH: number,
+  minW?: number,
+  minH?: number,
+  maxDiv = 8,
+): CutCandidate[] {
+  if (!(machineW > 0 && machineH > 0) || sheetW <= 0 || sheetH <= 0)
+    return [{ w: sheetW, h: sheetH, parts: 1, cutsX: 1, cutsY: 1, trimmed: false, rawW: sheetW, rawH: sheetH, fits: true }];
+  const ok = (w: number, h: number) => fitsMachine(w, h, machineW + 1e-6, machineH + 1e-6);
+  const { mS, mL } = minFeed(machineW, machineH, minW, minH);
+  const feedable = (w: number, h: number) => Math.min(w, h) >= mS - 0.01 && Math.max(w, h) >= mL - 0.01;
+
+  const seen = new Set<string>();
+  const all: CutCandidate[] = [];
+  const push = (w: number, h: number, cutsX: number, cutsY: number, trimmed: boolean, rawW: number, rawH: number) => {
+    if (w <= 0 || h <= 0) return;
+    const key = `${cutsX}x${cutsY}@${Math.round(w * 100)}x${Math.round(h * 100)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    all.push({ w: round(w), h: round(h), parts: cutsX * cutsY, cutsX, cutsY, trimmed, rawW: round(rawW), rawH: round(rawH), fits: true });
+  };
+
+  // Equal divisions + machine-size strips (the real-world "cut to press size").
+  const dimsW = new Set<number>();
+  const dimsH = new Set<number>();
+  for (let k = 1; k <= maxDiv; k++) {
+    dimsW.add(sheetW / k);
+    dimsH.add(sheetH / k);
+  }
+  [machineW, machineH].forEach((d) => {
+    if (d > 0) {
+      if (d <= sheetW) dimsW.add(d);
+      if (d <= sheetH) dimsH.add(d);
+    }
+  });
+  dimsW.forEach((pw) => {
+    dimsH.forEach((ph) => {
+      if (!ok(pw, ph)) return;
+      const cutsX = Math.floor((sheetW + 1e-6) / pw);
+      const cutsY = Math.floor((sheetH + 1e-6) / ph);
+      if (cutsX < 1 || cutsY < 1) return;
+      push(pw, ph, cutsX, cutsY, false, pw, ph);
+    });
+  });
+
+  // No equal cut fits: trim the edge off (polar cutter) down to the machine, fewest parts first.
+  if (!all.length) {
+    for (let n = 1; n <= maxDiv * maxDiv; n++) for (let a = 1; a <= maxDiv; a++) {
+      if (n % a || n / a > maxDiv) continue;
+      const b = n / a, rw = sheetW / a, rh = sheetH / b;
+      const t = [[Math.min(rw, machineW), Math.min(rh, machineH)], [Math.min(rw, machineH), Math.min(rh, machineW)]].sort((x, y) => y[0] * y[1] - x[0] * x[1])[0];
+      // only a small edge trim (≤ 25%), otherwise the cut is pointless
+      if (t[0] * t[1] >= rw * rh * 0.75) push(t[0], t[1], a, b, true, rw, rh);
+    }
+  }
+
+  const feed = all.filter((c) => feedable(c.w, c.h));
+  return (feed.length ? feed : all).sort((a, b) => a.parts - b.parts);
+}
+
 /**
  * All sensible ways to cut the full sheet, best first.
  * Two families are tried:
