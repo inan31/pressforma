@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import type { CutPlan } from "@/lib/cutting/splitter";
 
 type Props = {
@@ -14,6 +16,8 @@ type Props = {
  */
 export default function CutDiagram({ plan, showSheetNumbers = true, className }: Props) {
   const { sheetW, sheetH, cols, rows, pieceW, pieceH } = plan;
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
 
   // Compute viewBox — preserve aspect ratio, normalize longest side to 100 units
   const { vbW, vbH, pad } = useMemo(() => {
@@ -66,7 +70,7 @@ export default function CutDiagram({ plan, showSheetNumbers = true, className }:
         fill="hsl(var(--muted-foreground))"
         fontWeight={600}
       >
-        {fmt(sheetW)}″
+        {fmt(sheetW)} {u}
       </text>
       {/* Left height dim */}
       <text
@@ -79,7 +83,7 @@ export default function CutDiagram({ plan, showSheetNumbers = true, className }:
         fontWeight={600}
         transform={`rotate(-90 ${pad - 4} ${pad + sh / 2})`}
       >
-        {fmt(sheetH)}″
+        {fmt(sheetH)} {u}
       </text>
 
       {/* Pieces */}
@@ -103,7 +107,7 @@ export default function CutDiagram({ plan, showSheetNumbers = true, className }:
             fill="hsl(var(--primary-foreground))"
             fontWeight={700}
           >
-            {fmt(pieceW)}″ × {fmt(pieceH)}″
+            {fmt(pieceW)} × {fmt(pieceH)} {u}
           </text>
           {showSheetNumbers && pw > 8 && (
             <text

@@ -11,6 +11,9 @@ import CalendarStep from "@/components/press/CalendarStep";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { StepBox } from "@/components/press/StepUI";
 import SheetPlan from "@/components/press/SheetPlan";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
@@ -29,6 +32,8 @@ const methodL = (m: DLine["method"], cal = false) =>
   : m === "forma" ? "ফর্মা করে (সামনে ছেপে কাগজ ঘুরিয়ে পিছনে)" : "প্রতিটা পাতা আলাদা প্লেটে";
 
 function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { sheetW: number; sheetH: number; cutsX: number; cutsY: number; pieceW: number; pieceH: number }) {
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
   const scale = 220 / Math.max(sheetW, sheetH, 1);
   const sw = sheetW * scale, sh = sheetH * scale, pw = pieceW * scale, ph = pieceH * scale;
   return (
@@ -40,10 +45,10 @@ function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { s
           const c = i % cutsX, r = Math.floor(i / cutsX);
           return <rect key={i} x={c * pw} y={r * ph} width={pw} height={ph} className="fill-primary/10 stroke-primary" strokeWidth="0.8" />;
         })}
-        <text x={sw / 2} y={-6} textAnchor="middle" fontSize="7" className="fill-foreground">{sheetW}″</text>
-        <text x={-7} y={sh / 2} textAnchor="middle" fontSize="7" className="fill-foreground" transform={`rotate(-90 -7 ${sh / 2})`}>{sheetH}″</text>
+        <text x={sw / 2} y={-6} textAnchor="middle" fontSize="7" className="fill-foreground">{formatIn(sheetW, unit)} {u}</text>
+        <text x={-7} y={sh / 2} textAnchor="middle" fontSize="7" className="fill-foreground" transform={`rotate(-90 -7 ${sh / 2})`}>{formatIn(sheetH, unit)} {u}</text>
       </svg>
-      <figcaption className="mt-2 text-center text-xs font-semibold">ফুল শিট {sheetW}×{sheetH}″ → {cutsX * cutsY} টুকরা → প্রতি টুকরা {pieceW}×{pieceH}″</figcaption>
+      <figcaption className="mt-2 text-center text-xs font-semibold">ফুল শিট {formatIn(sheetW, unit)}×{formatIn(sheetH, unit)} {u} → {cutsX * cutsY} টুকরা → প্রতি টুকরা {formatIn(pieceW, unit)}×{formatIn(pieceH, unit)} {u}</figcaption>
     </figure>
   );
 }
@@ -510,8 +515,13 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         const backOn = !(String(ins.back ?? "").trim() === "" || Number(ins.back) <= 0);
         const tf = (k: keyof DiaryInsert, label: string, w = "w-20", mode: "decimal" | "text" = "decimal") => (
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
-            <input className={`${inp} ${w} text-foreground`} inputMode={mode} value={ins[k] as string}
-              onChange={(ev) => setIns(0, { [k]: mode === "text" ? ev.target.value : clean(ev.target.value) } as Partial<DiaryInsert>)} />
+            {mode === "decimal" && (k === "sheetW" || k === "sheetH") ? (
+              <UnitInput className={`${inp} ${w} text-foreground`} value={ins[k] as string}
+                onChange={(v) => setIns(0, { [k]: v } as Partial<DiaryInsert>)} />
+            ) : (
+              <input className={`${inp} ${w} text-foreground`} inputMode={mode} value={ins[k] as string}
+                onChange={(ev) => setIns(0, { [k]: mode === "text" ? ev.target.value : clean(ev.target.value) } as Partial<DiaryInsert>)} />
+            )}
           </label>
         );
         return (

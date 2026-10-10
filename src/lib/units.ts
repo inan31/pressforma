@@ -1,5 +1,6 @@
-// Canonical internal unit is millimeters (mm).
-// All calculator state stays in mm — UI converts on display + input.
+// Unit display layer. Internal storage and ALL calculations are INCHES —
+// engines, presets, saves and PDF math stay untouched. This file only
+// converts between the stored inches and the unit the user is viewing.
 
 export type Unit = "mm" | "cm" | "in";
 
@@ -15,23 +16,46 @@ export const UNIT_LABEL_SHORT: Record<Unit, string> = {
   in: "in",
 };
 
-export const toMm = (v: number, u: Unit): number => {
+/** Convert a typed value in unit `u` to stored inches. */
+export const toIn = (v: number, u: Unit): number => {
   if (!Number.isFinite(v)) return 0;
-  return u === "mm" ? v : u === "cm" ? v * 10 : v * 25.4;
+  return u === "in" ? v : u === "cm" ? v / 2.54 : v / 25.4;
 };
 
-export const fromMm = (mm: number, u: Unit): number => {
-  if (!Number.isFinite(mm)) return 0;
-  return u === "mm" ? mm : u === "cm" ? mm / 10 : mm / 25.4;
+/** Convert stored inches to unit `u`. */
+export const fromIn = (inches: number, u: Unit): number => {
+  if (!Number.isFinite(inches)) return 0;
+  return u === "in" ? inches : u === "cm" ? inches * 2.54 : inches * 25.4;
 };
 
-/** Default display digits per unit — mm coarse, cm/in finer. */
+/** Display digits per unit — mm coarse, cm/in finer. */
 export const defaultDigits = (u: Unit): number => (u === "mm" ? 1 : 2);
 
-/** Pretty value for display (no unit suffix). */
-export const formatU = (mm: number, u: Unit, digits = defaultDigits(u)): string =>
-  fromMm(mm, u).toFixed(digits);
+/** Round for display, trimming trailing zeros: 215.9, 8.52, 23. */
+export const fmtNum = (n: number, u: Unit, digits = defaultDigits(u)): string => {
+  if (!Number.isFinite(n)) return "0";
+  const s = fromIn(n, u).toFixed(digits);
+  return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
+};
 
-/** Value + unit suffix, e.g. "584.2 mm" or "23.00 in". */
-export const formatUWithUnit = (mm: number, u: Unit, digits = defaultDigits(u)): string =>
-  `${formatU(mm, u, digits)} ${UNIT_LABEL_SHORT[u]}`;
+/** Stored inches → display string in unit `u` (no suffix). */
+export const formatIn = (inches: number, u: Unit, digits = defaultDigits(u)): string =>
+  fmtNum(inches, u, digits);
+
+/** Stored inches → "216.4 mm" style display string. */
+export const formatInWithUnit = (inches: number, u: Unit, digits = defaultDigits(u)): string =>
+  `${formatIn(inches, u, digits)} ${UNIT_LABEL_SHORT[u]}`;
+
+/** Parse user input (English or Bengali digits) → number, NaN-safe. */
+export const parseBn = (s: string): number => {
+  const v = parseFloat(String(s ?? "").replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/,/g, ""));
+  return Number.isFinite(v) ? v : NaN;
+};
+
+/** Round a display value back to a clean stored-inches string (max 4 decimals). */
+export const toInStr = (v: number, u: Unit): string => {
+  const inches = toIn(v, u);
+  if (!Number.isFinite(inches)) return "";
+  const s = inches.toFixed(4).replace(/\.?0+$/, "");
+  return s === "" || s === "-" ? "0" : s;
+};

@@ -15,6 +15,10 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { trimPaperNote } from "@/lib/magazine/forma";
 import { taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
+import UnitInput from "@/components/UnitInput";
+import UnitToggle from "@/components/UnitToggle";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT } from "@/lib/units";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
 import ProductionSummary from "@/components/press/ProductionSummary";
@@ -66,6 +70,8 @@ export default function JobSegment(p: Props) {
 }
 
 function PrintSegment({ s, r, bn, upd }: Props) {
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
   const w = num(s.prodW);
   const h = num(s.prodH);
   const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible } = r;
@@ -106,8 +112,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="mb-14">
+      <div className="mb-14 flex items-center justify-between gap-3 flex-wrap">
         <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
+        <UnitToggle className="shrink-0" />
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -168,7 +175,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 ))}
               </div>
             </div>
-            {triFoldStyle === "roll" && <div className="w-32"><Field label={bn ? "ভেতরের প্যানেল কম (ইঞ্চি)" : "Inner panel less (in)"}><NumInput value={s.foldInset ?? "0.12"} onChange={(v) => upd({ foldInset: v })} /></Field></div>}
+            {triFoldStyle === "roll" && <div className="w-32"><Field label={bn ? `ভেতরের প্যানেল কম (${u})` : `Inner panel less (${u})`}><UnitInput value={s.foldInset ?? "0.12"} onChange={(v) => upd({ foldInset: v })} /></Field></div>}
             <p className="basis-full text-[10px] text-muted-foreground">{bn ? "এটি শুধু ভাঁজ ও প্যানেলের নির্দেশ; কাগজ, প্লেট বা ছাপার দাম বদলাবে না।" : "Guide only; costing does not change."}</p>
           </div>
         )}
@@ -203,9 +210,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         <details className="rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে প্লেট/হাজার) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <Field label={bn ? "গ্রিপার" : "Gripper"}><NumInput value={s.gripper} onChange={(v) => upd({ gripper: v })} /></Field>
-            <Field label={bn ? "মার্জিন" : "Margin"}><NumInput value={s.margin} onChange={(v) => upd({ margin: v })} /></Field>
-            <Field label={bn ? "গ্যাপ" : "Gap"}><NumInput value={s.gap} onChange={(v) => upd({ gap: v })} /></Field>
+            <Field label={bn ? `গ্রিপার (${u})` : `Gripper (${u})`}><UnitInput value={s.gripper} onChange={(v) => upd({ gripper: v })} /></Field>
+            <Field label={bn ? `মার্জিন (${u})` : `Margin (${u})`}><UnitInput value={s.margin} onChange={(v) => upd({ margin: v })} /></Field>
+            <Field label={bn ? `গ্যাপ (${u})` : `Gap (${u})`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></Field>
             <Field label={bn ? `প্লেট সংখ্যা (অটো ${sides?.plates ?? 0})` : "Plates"}><NumInput value={s.plateCount} placeholder={autoPlate ? String(effPlateCount) : "অটো"} onChange={(v) => upd({ plateCount: v })} /></Field>
             <Field label={bn ? `প্রতি প্লেট কত হাজার (অটো ${autoBlocks})` : "Thousands per plate"}><NumInput value={s.printK ?? ""} placeholder={String(autoBlocks)} onChange={(v) => upd({ printK: v })} /></Field>
           </div>

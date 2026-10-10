@@ -3,6 +3,10 @@ import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CostPresetsBox from "@/components/press/CostPresetsBox";
+import UnitToggle from "@/components/UnitToggle";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT } from "@/lib/units";
 import { StepBox } from "@/components/press/StepUI";
 import { usePresetLists, saveSizes, savePapers, savePlates, saveNoteGroups, loadNoteGroups, type NoteGroup, paperQty, paperSheetPrice, resetPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
@@ -11,6 +15,8 @@ import { newId } from "@/lib/gang/compute";
 const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
 
 export default function SettingsPage() {
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
   const { sizes, papers, plates, notes } = usePresetLists();
   const [groups, setGroups] = useState<NoteGroup[]>(loadNoteGroups);
   const upG = (l: NoteGroup[]) => { setGroups(l); saveNoteGroups(l); };
@@ -29,18 +35,22 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-4xl space-y-8 px-3 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ ও ম্যাটেরিয়াল, প্লেট</h1>
-        <Button variant="outline" onClick={() => { if (window.confirm("সব তালিকা শুরুর অবস্থায় ফেরত যাবে?")) { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); } }}>শুরুর তালিকায় ফেরত</Button>
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          <Button variant="outline" onClick={() => { if (window.confirm("সব তালিকা শুরুর অবস্থায় ফেরত যাবে?")) { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); } }}>শুরুর তালিকায় ফেরত</Button>
+        </div>
       </div>
-      <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। সব মাপ ইঞ্চিতে।</p>
+      <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
 
       <StepBox n={1} title="কাজের প্রচলিত মাপ" hint="যেমন A4 8.5 × 11.25">
         <div className="space-y-2">
           {sizes.map((x) => (
             <div key={x.id} className="flex flex-wrap items-center gap-2">
               <Input value={x.name} onChange={(e) => upS(x.id, { name: e.target.value })} className="h-10 w-44" placeholder="নাম" />
-              <Input inputMode="decimal" defaultValue={x.w} onBlur={(e) => upS(x.id, { w: n(e.target.value) })} className="h-10 w-20" />
+              <UnitInput value={x.w ? String(x.w) : ""} onChange={(v) => upS(x.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
               <span>×</span>
-              <Input inputMode="decimal" defaultValue={x.h} onBlur={(e) => upS(x.id, { h: n(e.target.value) })} className="h-10 w-20" />
+              <UnitInput value={x.h ? String(x.h) : ""} onChange={(v) => upS(x.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
+              <span className="text-xs text-muted-foreground">{u}</span>
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => saveSizes(sizes.filter((y) => y.id !== x.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}
@@ -53,13 +63,14 @@ export default function SettingsPage() {
           {ms.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center gap-2">
               <Input value={m.name} onChange={(e) => upM(m.id, { name: e.target.value })} className="h-10 w-36" />
-              <Input inputMode="decimal" defaultValue={m.w} onBlur={(e) => upM(m.id, { w: n(e.target.value) })} className="h-10 w-20" />
+              <UnitInput value={m.w ? String(m.w) : ""} onChange={(v) => upM(m.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
               <span>×</span>
-              <Input inputMode="decimal" defaultValue={m.h} onBlur={(e) => upM(m.id, { h: n(e.target.value) })} className="h-10 w-20" />
+              <UnitInput value={m.h ? String(m.h) : ""} onChange={(v) => upM(m.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
+              <span className="text-xs text-muted-foreground">{u}</span>
               <Input inputMode="decimal" value={m.plateRate} placeholder="প্লেট ৳" onChange={(e) => upM(m.id, { plateRate: e.target.value })} className="h-10 w-24" />
               <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
-              <Input inputMode="decimal" defaultValue={m.minW || ""} placeholder="সর্বনিম্ন W" title="মেশিনে ঢোকানোর সর্বনিম্ন কাগজ (খালি = মেশিনের অর্ধেক)" onBlur={(e) => upM(m.id, { minW: n(e.target.value) || undefined })} className="h-10 w-24" />
-              <Input inputMode="decimal" defaultValue={m.minH || ""} placeholder="সর্বনিম্ন H" title="মেশিনে ঢোকানোর সর্বনিম্ন কাগজ (খালি = মেশিনের অর্ধেক)" onBlur={(e) => upM(m.id, { minH: n(e.target.value) || undefined })} className="h-10 w-24" />
+              <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন W" ariaLabel="সর্বনিম্ন W" />
+              <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন H" ariaLabel="সর্বনিম্ন H" />
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}
@@ -75,10 +86,10 @@ export default function SettingsPage() {
             <div key={p.id} className="space-y-2 rounded-lg border-2 border-border p-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-56" placeholder="যেমন অফসেট 80 গ্রাম / সুইডিশ বোর্ড / ফোম" />
-                <Input inputMode="decimal" defaultValue={p.w} onBlur={(e) => upP(p.id, { w: n(e.target.value) })} className="h-10 w-20" aria-label="চওড়া" />
+                <UnitInput value={p.w ? String(p.w) : ""} onChange={(v) => upP(p.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
                 <span>×</span>
-                <Input inputMode="decimal" defaultValue={p.h} onBlur={(e) => upP(p.id, { h: n(e.target.value) })} className="h-10 w-20" aria-label="লম্বা" />
-                <span className="text-xs text-muted-foreground">ইঞ্চি</span>
+                <UnitInput value={p.h ? String(p.h) : ""} onChange={(v) => upP(p.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
+                <span className="text-xs text-muted-foreground">{u}</span>
                 <Button size="icon" variant="ghost" className="ml-auto text-destructive" onClick={() => del(() => savePapers(papers.filter((y) => y.id !== p.id)))}><Trash2 className="h-4 w-4" /></Button>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">

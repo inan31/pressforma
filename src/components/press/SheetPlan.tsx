@@ -28,9 +28,13 @@ interface Props {
 }
 
 const bnOr = (bn: boolean, b: string, e: string) => (bn ? b : e);
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
+const useFu = () => { const { unit } = useUnit(); const u = UNIT_LABEL_SHORT[unit]; return [(v: number) => formatIn(v, unit), u] as const; };
 
 export default function SheetPlan(p: Props) {
+  const [fu, u] = useFu();
   return (
     <div className="space-y-2">
       <div className="grid gap-3 md:grid-cols-2">
@@ -54,6 +58,7 @@ export default function SheetPlan(p: Props) {
 }
 
 function FoldGuide(p: Props) {
+  const [fu, u] = useFu();
   const tri = p.foldKind === "trifold";
   const roll = tri && (p.triFoldStyle ?? "roll") === "roll";
   const inset = Math.max(0, Math.min(p.foldInset ?? 0.12, p.prodW / 4));
@@ -84,7 +89,7 @@ function FoldGuide(p: Props) {
           <rect x={sx} y={y} width={w} height={38} className="fill-primary/10 stroke-primary/60" strokeWidth={0.7} />
           {idx > 0 && <line x1={sx} y1={y} x2={sx} y2={y + 38} className="stroke-destructive" strokeDasharray="3 2" />}
           <text x={sx + w / 2} y={y + 17} textAnchor="middle" fontSize={Math.min(6.5, w / 7)} className="fill-foreground" fontWeight={600}>{names[idx]}</text>
-          <text x={sx + w / 2} y={y + 29} textAnchor="middle" fontSize={5.5} className="fill-muted-foreground">{fmt(pw)}″</text>
+          <text x={sx + w / 2} y={y + 29} textAnchor="middle" fontSize={5.5} className="fill-muted-foreground">{fu(pw)} {u}</text>
         </g>
       );
     });
@@ -107,7 +112,7 @@ function FoldGuide(p: Props) {
       </svg>
       <figcaption className="mt-1 text-center text-[10px] font-semibold text-muted-foreground">
         {roll
-          ? bnOr(p.bn, `ভেতরে ঢোকা প্যানেল ${fmt(inset)}″ ছোট রাখা হয়েছে`, `Fold-in panel is ${fmt(inset)}″ narrower`)
+          ? bnOr(p.bn, `ভেতরে ঢোকা প্যানেল ${fu(inset)} {u} ছোট রাখা হয়েছে`, `Fold-in panel is ${fu(inset)} {u} narrower`)
           : bnOr(p.bn, "লাল ভাঙা দাগ বরাবর ভাঁজ করুন", "Fold along the red dashed guides")}
       </figcaption>
     </figure>
@@ -116,6 +121,7 @@ function FoldGuide(p: Props) {
 
 /* ── The two actual press passes: separate A/B plates or one shared A+B plate ── */
 function TwoSideLayout(p: Props) {
+  const [fu, u] = useFu();
   const cols = Math.max(1, Math.min(p.cols, 8));
   const rows = Math.max(1, Math.min(p.rows, 6));
   const total = cols * rows;
@@ -208,6 +214,7 @@ function TwoSideLayout(p: Props) {
 
 /* ── Left: full sheet → parts ─────────────────────────────────────────── */
 function FullSheet(p: Props) {
+  const [fu, u] = useFu();
   const S = 220 / Math.max(p.sheetW, p.sheetH, 1);
   const sw = p.sheetW * S;
   const sh = p.sheetH * S;
@@ -252,7 +259,7 @@ function FullSheet(p: Props) {
         )}
         {pieces}
         <text x={sw / 2} y={-5} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
-          {fmt(p.sheetW)}″
+          {fu(p.sheetW)} {u}
         </text>
         <text
           x={-5}
@@ -264,7 +271,7 @@ function FullSheet(p: Props) {
           fontWeight={600}
           transform={`rotate(-90 -5 ${sh / 2})`}
         >
-          {fmt(p.sheetH)}″
+          {fu(p.sheetH)} {u}
         </text>
       </svg>
       <figcaption className="mt-2 text-center text-[11px] text-muted-foreground">
@@ -280,6 +287,7 @@ function FullSheet(p: Props) {
 
 /* ── Right: the piece that enters the press ───────────────────────────── */
 function PressPiece(p: Props) {
+  const [fu, u] = useFu();
   // Feed the piece the way it actually enters the press.
   const fitsAsIs = p.pieceW <= p.machineW && p.pieceH <= p.machineH;
   const fitsTurned = p.pieceH <= p.machineW && p.pieceW <= p.machineH;
@@ -340,7 +348,7 @@ function PressPiece(p: Props) {
               className="fill-foreground"
               fontWeight={600}
             >
-              {tag ? `${tag} · ` : ""}{fmt(p.prodW)}×{fmt(p.prodH)}″
+              {tag ? `${tag} · ` : ""}{fu(p.prodW)}×{fu(p.prodH)} {u}
             </text>
           )}
         </g>
@@ -358,7 +366,7 @@ function PressPiece(p: Props) {
           {bnOr(p.bn, "মেশিনে ঢুকবে এই টুকরা", "This part enters the press")}
         </span>
         <span className="text-[10px] text-muted-foreground">
-          {fmt(PW)}×{fmt(PH)}″ · {bnOr(p.bn, "মেশিন", "press")} {fmt(p.machineW)}×{fmt(p.machineH)}″
+          {fu(PW)}×{fu(PH)} {u} · {bnOr(p.bn, "মেশিন", "press")} {fu(p.machineW)}×{fu(p.machineH)} {u}
         </span>
         {turn && (
           <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
@@ -379,7 +387,7 @@ function PressPiece(p: Props) {
           <>
             <rect x={0} y={0} width={pw} height={p.gripper * P} className="fill-destructive/15 stroke-destructive/40" strokeWidth={0.4} />
             <text x={pw / 2} y={Math.max(3, (p.gripper * P) / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={4} className="fill-destructive" fontWeight={600}>
-              {bnOr(p.bn, "গ্রিপার", "gripper")} {fmt(p.gripper)}″
+              {bnOr(p.bn, "গ্রিপার", "gripper")} {fu(p.gripper)} {u}
             </text>
           </>
         )}
@@ -401,7 +409,7 @@ function PressPiece(p: Props) {
         {cells}
 
         <text x={pw / 2} y={-5} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
-          {fmt(PW)}″
+          {fu(PW)} {u}
         </text>
         <text
           x={-5}
@@ -413,7 +421,7 @@ function PressPiece(p: Props) {
           fontWeight={600}
           transform={`rotate(-90 -5 ${ph / 2})`}
         >
-          {fmt(PH)}″
+          {fu(PH)} {u}
         </text>
       </svg>
 

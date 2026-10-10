@@ -5,6 +5,9 @@ import { taka } from "@/lib/press/engine";
 import { sellingPrice } from "@/lib/press/selling";
 import { fitMaterial } from "@/lib/press/material";
 import PresetSelect from "./PresetSelect";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL_SHORT } from "@/lib/units";
 import { LayersBox } from "./LayersBox";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { num, extraAmount, type SegmentState, type SegmentResult } from "@/lib/press/segment";
@@ -36,6 +39,8 @@ type Props = { s: SegmentState; r: SegmentResult; bn: boolean; upd: (p: Partial<
 
 export default function SimpleSegment({ s, r, bn, upd }: Props) {
   const isMat = s.kind === "material";
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
   const { papers } = usePresetLists();
   const cost = r.cost;
   const sw = num(s.sheetW), sh = num(s.sheetH);
@@ -56,17 +61,17 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
             <h2 className={h2}>{bn ? "ম্যাটেরিয়াল (ছাপা নেই)" : "Material (no printing)"}</h2>
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2"><F label={bn ? "কতটা পিস লাগবে" : "Pieces needed"}><N value={s.qty} onChange={(v) => upd({ qty: v })} /></F></div>
-              <F label={bn ? "পিসের চওড়া (in)" : "Piece width (in)"}><N value={s.prodW} onChange={(v) => upd({ prodW: v })} /></F>
-              <F label={bn ? "পিসের লম্বা (in)" : "Piece height (in)"}><N value={s.prodH} onChange={(v) => upd({ prodH: v })} /></F>
+              <F label={bn ? `পিসের চওড়া (${u})` : `Piece width (${u})`}><UnitInput value={s.prodW} onChange={(v) => upd({ prodW: v })} /></F>
+              <F label={bn ? `পিসের লম্বা (${u})` : `Piece height (${u})`}><UnitInput value={s.prodH} onChange={(v) => upd({ prodH: v })} /></F>
               <div className="col-span-2">
                 <PresetSelect label={bn ? "বড় শিট — কাগজ ও ম্যাটেরিয়াল (সেটিং থেকে)" : "Big sheet (from settings)"} wide
                   options={papers.map((p) => ({ id: p.id, label: p.name || "কাগজ", w: p.w, h: p.h }))}
                   w={s.sheetW} h={s.sheetH}
                   onPick={(o) => { const p = papers.find((x) => x.id === o.id); upd({ sheetW: String(o.w), sheetH: String(o.h), ...(p && paperSheetPrice(p) ? { sheetPrice: paperSheetPrice(p) } : {}) }); }}
-                  onW={(v) => upd({ sheetW: v.replace(/[^\d.]/g, "") })} onH={(v) => upd({ sheetH: v.replace(/[^\d.]/g, "") })} />
+                  onW={(v) => upd({ sheetW: v })} onH={(v) => upd({ sheetH: v })} />
               </div>
               <F label={bn ? "প্রতি শিটের দাম (৳)" : "Price per sheet (৳)"}><N value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} /></F>
-              <F label={bn ? "কাটার গ্যাপ (in, ঐচ্ছিক)" : "Cut gap (in, optional)"}><N value={s.gap} onChange={(v) => upd({ gap: v })} /></F>
+              <F label={bn ? `কাটার গ্যাপ (${u}, ঐচ্ছিক)` : `Cut gap (${u}, optional)`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></F>
             </div>
           </section>
         )}

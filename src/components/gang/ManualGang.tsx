@@ -10,6 +10,9 @@ import ExtrasEditor from "@/components/gang/ExtrasEditor";
 import { StepBox, StepGuide, PriceRow, PlatePick, ProductLegendCard, ResetButton } from "@/components/press/StepUI";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { useI18n } from "@/lib/i18n";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -34,6 +37,8 @@ type Props = { s: GangState; setS: React.Dispatch<React.SetStateAction<GangState
 
 /** Manual gang steps (machine → jobs → sheet → price). Shared by the Gang page and Job's "many jobs on one sheet" part. */
 export default function ManualGang({ s, setS }: Props) {
+  const { unit } = useUnit();
+  const u = UNIT_LABEL_SHORT[unit];
   const bn = useI18n().lang === "bn";
    const r = useMemo(() => computeGang(s), [s]);
   const { sizes, papers } = usePresetLists();
@@ -198,13 +203,13 @@ export default function ManualGang({ s, setS }: Props) {
                        else setItem(it.id, { size: "", w: sizeW, h: sizeH });
                      }}>
                        <option value="">নিজের মাপ</option>
-                       {sizes.map((a) => <option key={a.id} value={a.name}>{a.name} ({a.w}×{a.h})</option>)}
+                       {sizes.map((a) => <option key={a.id} value={a.name}>{a.name} ({formatIn(a.w, unit)}×{formatIn(a.h, unit)} {u})</option>)}
                      </select>
                    </label>
                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
-                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)<Input inputMode="decimal" value={sizeW} placeholder="চওড়া" onChange={(e) => setItem(it.id, { size: "", w: e.target.value, h: sizeH })} className="h-11 w-full text-foreground" /></label>
+                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">চওড়া ({u})<UnitInput value={sizeW} onChange={(v) => setItem(it.id, { size: "", w: v, h: sizeH })} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" /></label>
                      <span className="pb-3">×</span>
-                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা (ইঞ্চি)<Input inputMode="decimal" value={sizeH} placeholder="লম্বা" onChange={(e) => setItem(it.id, { size: "", w: sizeW, h: e.target.value })} className="h-11 w-full text-foreground" /></label>
+                     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা ({u})<UnitInput value={sizeH} onChange={(v) => setItem(it.id, { size: "", w: sizeW, h: v })} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" /></label>
                    </div>
                    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কত পিস
                      <Input inputMode="numeric" value={it.need} placeholder="1000" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
