@@ -95,11 +95,11 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <StepBox n={5} title="খরচের তালিকা" hint="লেমিনেশন, ফয়েল, ডাইস, স্ক্রিন প্রিন্ট… কাজের খরচের ঘরে 'সেটিং থেকে নিন' বাছলে এখান থেকে ভরবে, তারপরও বদলানো যায়">
+      <StepBox n={4} title="খরচের তালিকা" hint="লেমিনেশন, ফয়েল, ডাইস, স্ক্রিন প্রিন্ট… কাজের খরচের ঘরে 'সেটিং থেকে নিন' বাছলে এখান থেকে ভরবে, তারপরও বদলানো যায়">
         <CostPresetsBox />
       </StepBox>
 
-      <StepBox n={4} title="প্লেটের দাম" hint="যেমন GTO প্লেট, ডিমাই প্লেট — দামের তালিকার প্লেট ঘরে বাছলে দাম নিজে বসবে">
+      <StepBox n={5} title="প্লেটের দাম" hint="যেমন GTO প্লেট, ডিমাই প্লেট — দামের তালিকার প্লেট ঘরে বাছলে দাম নিজে বসবে">
         <div className="space-y-2">
           {plates.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2">
