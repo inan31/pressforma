@@ -25,6 +25,8 @@ export type DiaryState = {
   inserts?: DiaryInsert[];
   /** reading order of main + insert papers */
   book?: BookPart[];
+  /** Contiguous artwork sections on the main paper, in reading order. */
+  designSections?: DesignSection[];
   /** What the inner artwork does through the book. Colour count is deliberately separate. */
   designMode?: "same" | "pair" | "cycle" | "sections" | "unique";
   cycleCount?: 2 | 3 | 4;
@@ -212,6 +214,33 @@ const n = (s: string | undefined) => { const v = parseFloat(String(s ?? "").repl
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 export const diaryDesignMode = (d: DiaryState) => d.pageNumbers ? "unique" : (d.designMode ?? "same");
+export type DesignSection = { name: string; pages: string };
+
+/** Explicit sections first; legacy section jobs fall back to main-paper parts from book order. */
+export function diaryDesignSections(d: DiaryState): DesignSection[] {
+  if (d.designSections?.length) return d.designSections.filter((x) => Math.floor(n(x.pages)) > 0);
+  if (diaryDesignMode(d) !== "sections") return [];
+  return (d.book ?? []).filter((x) => x.paper === -1 && Math.floor(n(x.pages)) > 0)
+    .map((x, i) => ({ name: `ডিজাইন ${String.fromCharCode(65 + i)}`, pages: String(Math.floor(n(x.pages))) }));
+}
+
+export type DesignSectionRange = DesignSection & { code: string; from: number; to: number };
+export function designSectionRanges(d: DiaryState): DesignSectionRange[] {
+  let page = 1;
+  return diaryDesignSections(d).map((x, i) => {
+    const pages = Math.max(0, Math.floor(n(x.pages)));
+    const out = { ...x, code: String.fromCharCode(65 + i), from: page, to: page + pages - 1 };
+    page += pages;
+    return out;
+  });
+}
+
+export function designSectionText(d: DiaryState, bn = true): string {
+  return designSectionRanges(d).map((x) => bn
+    ? `${x.code}: ${x.name || `ডিজাইন ${x.code}`} ${x.from}–${x.to}`
+    : `${x.code}: ${x.name || `Design ${x.code}`} p.${x.from}-${x.to}`).join(" | ");
+}
+
 export const diaryDesignLabel = (d: DiaryState, bn = true) => {
   const mode = diaryDesignMode(d);
   if (bn) return mode === "same" ? "সব পৃষ্ঠায় একই ডিজাইন" : mode === "pair" ? "২টা ডিজাইন পালা করে (বাম A, ডান B)" : mode === "cycle" ? `${d.cycleCount ?? 2}টা ডিজাইন পালা করে` : mode === "sections" ? "বইয়ের আলাদা ভাগে আলাদা ডিজাইন" : "প্রতিটি পৃষ্ঠা আলাদা";
@@ -219,6 +248,8 @@ export const diaryDesignLabel = (d: DiaryState, bn = true) => {
 };
 export const diaryDesignSpec = (d: DiaryState, bn = true) => {
   const parts = [bn ? `ভেতরের ডিজাইন: ${diaryDesignLabel(d, true)}` : `Inner design: ${diaryDesignLabel(d, false)}`];
+  const sections = designSectionText(d, bn);
+  if (sections) parts.push(sections);
   parts.push(bn ? `রং: ${d.innerFront || 0}+${d.innerBack || 0}` : `Colours: ${d.innerFront || 0}+${d.innerBack || 0}`);
   parts.push(bn ? `পৃষ্ঠা নম্বর: ${d.pageNumbers ? "আছে (প্রতিটি পৃষ্ঠা আলাদা)" : "নেই"}` : `Page numbers: ${d.pageNumbers ? "yes (every page differs)" : "no"}`);
   if (d.specialInstruction?.trim()) parts.push(bn ? `বিশেষ নির্দেশ: ${d.specialInstruction.trim()}` : `Special instruction: ${d.specialInstruction.trim()}`);
@@ -232,7 +263,8 @@ export function diaryPageDesign(d: DiaryState, page: number, bn = true): string 
   if (mode === "same") return bn ? "একই" : "Same";
   if (mode === "pair") return page % 2 === 0 ? (bn ? "A · বাম" : "A · left") : (bn ? "B · ডান" : "B · right");
   if (mode === "cycle") return String.fromCharCode(65 + ((Math.max(1, page) - 1) % (d.cycleCount ?? 2)));
-  return bn ? "ভাগ" : "Section";
+  const section = designSectionRanges(d).find((x) => page >= x.from && page <= x.to);
+  return section ? `${section.code} · ${section.name || (bn ? "ভাগ" : "Section")}` : (bn ? "ভাগ" : "Section");
 }
 
 /** Line = one printed piece of work inside the diary (for screen, PDF and totals). */
@@ -355,10 +387,11 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
   const mode = diaryDesignMode(d);
   if (mode !== "same") {
-    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.min(f.innerLeaves, Math.max(1, (d.book ?? []).filter((x) => x.paper === -1).length || 1));
+    const sections = mode === "sections" ? diaryDesignSections(d) : [];
+    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.max(1, sections.length);
     const lines: DLine[] = [];
     for (let i = 0; i < sets; i++) {
-      const leaves = Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
+      const leaves = sections.length ? Math.ceil(n(sections[i]?.pages) / 2) : Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
       if (!leaves) continue;
       const seg = wtSeg(d, m, leaves * f.copies, n(d.innerFront), n(d.innerBack));
       seg.printMode = "b2b";
@@ -367,7 +400,7 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       const c = r.cost;
       lines.push({
         seg, pick: r.picked, part: "inner", method: "loose", machine: m,
-        label: mode === "unique" ? `পৃষ্ঠা সেট ${i + 1}` : `ডিজাইন ${String.fromCharCode(65 + i)}`,
+        label: mode === "unique" ? `পৃষ্ঠা সেট ${i + 1}` : sections.length ? `${String.fromCharCode(65 + i)}: ${sections[i].name || `ডিজাইন ${String.fromCharCode(65 + i)}`} (${Math.floor(n(sections[i].pages))} পৃষ্ঠা)` : `ডিজাইন ${String.fromCharCode(65 + i)}`,
         plates: r.effPlateCount, pressSheets: r.cutPieces, fullSheets: r.totalSheets,
         plateCost: c.plate, printCost: c.printing, paper: c.paper, total: r2(c.plate + c.printing + c.paper),
         perSheet: r.effectiveUpsPerPiece * r.picked.parts,
@@ -391,6 +424,32 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 /** Forma-folded, all formas identical print → one plate set per forma size, sheets add up. */
 function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerPages <= 0) return null;
+  const sections = diaryDesignMode(d) === "sections" ? diaryDesignSections(d) : [];
+  if (sections.length) {
+    const lines: DLine[] = [];
+    let startPage = (f.uniquePages > 0 ? f.formaUniquePages : 0) + 1;
+    for (let i = 0; i < sections.length; i++) {
+      const sectionPages = Math.max(0, Math.floor(n(sections[i].pages)));
+      if (!sectionPages) continue;
+      const rounded = roundPages(sectionPages);
+      const mi = magIn(d, m, rounded, f.copies, n(d.innerFront), n(d.innerBack));
+      const split = formaSplit(mi, rounded);
+      if (!split) return null;
+      for (const { p, l } of split) {
+        const plates = mi.front + mi.back;
+        const plateCost = plates * mi.plateRate;
+        const printCost = printCharge(plates, printBlocks(l.pressSheets, 1000), mi.printRate);
+        lines.push({
+          part: "inner", method: "forma", machine: m,
+          label: `${String.fromCharCode(65 + i)}: ${sections[i].name || `ডিজাইন ${String.fromCharCode(65 + i)}`} (${sectionPages} পৃষ্ঠা) · ${p.size}×${p.count}`,
+          plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
+          plateCost, printCost, paper: l.paper, total: r2(plateCost + printCost + l.paper), forma: l, startPage,
+        });
+        startPage += p.size * p.count;
+      }
+    }
+    return sumPart(lines, "forma", m);
+  }
   const mi = magIn(d, m, f.innerPages, f.copies, n(d.innerFront), n(d.innerBack));
   const lines: DLine[] = [];
   const split = formaSplit(mi, f.innerPages);
@@ -707,11 +766,12 @@ export type BookPart = { pages: string; paper: number };
 export function applyBook(d0: DiaryState): DiaryState {
   const d = calendarApply(d0);
   const b = d.book;
-  if (!b?.length) return d;
+  const sectionPages = diaryDesignSections(d).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);
+  if (!b?.length) return sectionPages > 0 ? { ...d, unit: "pages", innerOnly: true, total: String(sectionPages) } : d;
   const sumOf = (p: number) => b.filter((x) => x.paper === p).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);
   const ranges = bookRanges(d);
   return {
-    ...d, unit: "pages", innerOnly: true, total: String(sumOf(-1)),
+    ...d, unit: "pages", innerOnly: true, total: String(sectionPages || sumOf(-1)),
     inserts: (d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i).map((r) => `${r.from}–${r.to}`).join(", ") })),
   };
 }

@@ -24,5 +24,5 @@
 - Group tabs: Parties uses localStorage + group_label; private Notes uses cloud note_groups + note_folders.group_label and private note-images/note-audio media.
 - Box mode (/job?mode=box): segment kind "box" holds layers that are ordinary print/material segments sharing qty/open size; src/lib/box/compute.ts sums computeSegment per layer + pasting (pieces × joints × rate) + making, so press engines stay untouched.
 - Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
-- Diary inner artwork mode is stored separately from colour counts; page numbering forces unique-page pricing, while old saves default to identical artwork.
+- Diary artwork stays separate from colours: numbered pages are unique; named section ranges are costed independently; old saves remain compatible.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.

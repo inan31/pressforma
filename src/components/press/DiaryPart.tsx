@@ -19,7 +19,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, designSectionRanges, diaryDesignSections, type BookPart, type DesignSection, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -85,6 +85,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const startBook = () => setBook([{ pages: d.total, paper: -1 }, ...inserts.map((x, i) => ({ pages: x.pages, paper: i }))]);
   const stopBook = () => { const a = applyBook(d); set({ book: undefined, total: a.total, inserts: a.inserts }); };
   const ranges = bookRanges(applyBook(d));
+  const designSections = d.designSections ?? [];
+  const sectionRanges = designSectionRanges(d);
+  const setDesignSections = (sections: DesignSection[]) => set({ designSections: sections });
+  const startSections = () => set({ designMode: "sections", pageNumbers: false, designSections: diaryDesignSections(d).length ? diaryDesignSections(d) : [{ name: "মূল ডিজাইন", pages: d.total }] });
   const tone = (p: number) => p === -2 ? "bg-accent text-accent-foreground" : p < 0 ? "bg-muted text-foreground" : ["bg-primary text-primary-foreground", "bg-primary/60 text-primary-foreground", "bg-accent/70 text-accent-foreground"][p % 3];
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
@@ -351,7 +355,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 ["sections", lang === "bn" ? "আলাদা ভাগে আলাদা ডিজাইন" : "Different designs by book section", lang === "bn" ? "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা" : "Different artwork in beginning, middle and ending sections"],
                 ["unique", lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page is different", lang === "bn" ? "তারিখ, ক্যালেন্ডার বা প্রতিটি পাতায় আলাদা তথ্য" : "Dates, calendars or different information on every page"],
               ] as const).map(([mode, title, hint]) => (
-                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode || (mode === "cycle" && diaryDesignMode(d) === "pair"))} onClick={() => set(mode === "cycle" ? { designMode: (d.cycleCount ?? 2) === 2 ? "pair" : "cycle", pageNumbers: false } : { designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
+                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode || (mode === "cycle" && diaryDesignMode(d) === "pair"))} onClick={() => mode === "sections" ? startSections() : set(mode === "cycle" ? { designMode: (d.cycleCount ?? 2) === 2 ? "pair" : "cycle", pageNumbers: false } : { designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
                   <span className="block font-semibold">{title}</span><span className="block text-xs font-normal text-muted-foreground">{hint}</span>
                 </button>
               ))}
@@ -387,7 +391,29 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 </div>
               );
             })()}
-            {diaryDesignMode(d) === "sections" && <p className="text-xs text-muted-foreground">{lang === "bn" ? "নিচের ‘বইয়ের ক্রম’ থেকে ভাগ সাজান। আলাদা ডিজাইনের ভাগ আলাদা প্লেট হিসেবে ধরা হবে।" : "Arrange sections under Book order below. Sections with different artwork use separate plates."}</p>}
+            {diaryDesignMode(d) === "sections" && (
+              <div className="space-y-3 rounded-lg border-2 border-primary/30 bg-primary/5 p-3">
+                <div><p className="text-sm font-bold">{lang === "bn" ? "ডিজাইনের ভাগ" : "Design sections"}</p><p className="text-xs text-muted-foreground">{lang === "bn" ? "একই কাগজে শুরু, মাঝ বা শেষের আলাদা ছাপা লিখুন—প্রতিটি ভাগের প্লেট আলাদা ধরা হবে।" : "Add each contiguous artwork section on the same paper; each section gets its own plates."}</p></div>
+                {(designSections.length ? designSections : diaryDesignSections(d)).map((section, i, list) => (
+                  <div key={i} className="flex flex-wrap items-end gap-2 rounded-md border-2 border-border bg-background p-2">
+                    <b className="self-center text-primary">{String.fromCharCode(65 + i)}</b>
+                    <label className="flex min-w-44 flex-1 flex-col gap-1 text-xs text-muted-foreground">ডিজাইনের নাম
+                      <input className={`${inp} w-full text-foreground`} maxLength={60} value={section.name} placeholder="যেমন: শুরুর তথ্য" onChange={(e) => setDesignSections(list.map((x, j) => j === i ? { ...x, name: e.target.value.slice(0, 60) } : x))} />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">কত পৃষ্ঠা
+                      <input className={`${inp} w-24 text-foreground`} inputMode="numeric" value={section.pages} placeholder="8" onChange={(e) => setDesignSections(list.map((x, j) => j === i ? { ...x, pages: clean(e.target.value) } : x))} />
+                    </label>
+                    <button type="button" disabled={i === 0} aria-label="উপরে নিন" className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...list]; [next[i - 1], next[i]] = [next[i], next[i - 1]]; setDesignSections(next); }}>↑</button>
+                    <button type="button" disabled={i === list.length - 1} aria-label="নিচে নিন" className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...list]; [next[i + 1], next[i]] = [next[i], next[i + 1]]; setDesignSections(next); }}>↓</button>
+                    <button type="button" disabled={list.length === 1} aria-label="ভাগ মুছুন" className="h-10 rounded border-2 border-destructive/50 px-3 text-destructive disabled:opacity-40" onClick={() => setDesignSections(list.filter((_, j) => j !== i))}>✕</button>
+                  </div>
+                ))}
+                <button type="button" className="rounded-md border-2 border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary" onClick={() => setDesignSections([...(designSections.length ? designSections : diaryDesignSections(d)), { name: "", pages: "" }])}>+ আরেক ডিজাইনের ভাগ</button>
+                {sectionRanges.length > 0 && <div className="flex flex-wrap overflow-hidden rounded-md border-2 border-border bg-background text-xs font-semibold">
+                  {sectionRanges.map((x) => <span key={x.code} className="border-r border-border px-3 py-2"><b className="text-primary">{x.code}:</b> {x.name || `ডিজাইন ${x.code}`} {x.from}–{x.to}</span>)}
+                </div>}
+              </div>
+            )}
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> {lang === "bn" ? "প্রতিটি পাতায় ক্রমিক পৃষ্ঠা নম্বর আছে" : "Every page has a serial page number"}</label>
             {d.pageNumbers && <p className="text-xs font-semibold text-destructive">{lang === "bn" ? "পৃষ্ঠা নম্বর বদলায়, তাই প্রতিটি পৃষ্ঠা আলাদা ডিজাইন হিসেবে হিসাব হবে।" : "Page numbers change, so every page is priced as different artwork."}</p>}
             <label className="block text-xs text-muted-foreground">{lang === "bn" ? "বিশেষ নির্দেশ — লোগো, মার্জিন, A/B-এর অবস্থান, নম্বর শুরু বা অন্য চাহিদা" : "Special instruction — logo, margin, A/B position, starting number or other requirements"}
