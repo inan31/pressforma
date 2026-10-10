@@ -250,7 +250,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   const hasCost = segments.some((s) => s.kind === "cost");
   useEffect(() => {
     if (mode === "blank" || mode === "spine" || hasCost || savedId || loadId) return;
-    const untouched = segments.every((s) => !s.qty && !s.prodW && !(s.extra ?? []).length);
+    const untouched = segments.every((s) => !s.qty && !s.prodW && !(s.extras ?? []).length);
     if (!untouched) return;
     const c = newSegment(bn ? "বাড়তি খরচ" : "Extra costs", undefined, "cost");
     setSegments((ss) => [...ss, c]);
