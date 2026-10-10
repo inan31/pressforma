@@ -276,7 +276,7 @@ export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, upsIn: Rec
 }
 
 function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn: PrintMode | undefined, turn: boolean): GroupPlan | null {
-  const c = ctxFor(jobs, m, s, turn);
+  const c = ctxFor(jobs, m, s, turn, pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h)[0]);
   if (!c) return null;
   const mode: PrintMode = c.sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
   const ups: Record<string, number> = {};
