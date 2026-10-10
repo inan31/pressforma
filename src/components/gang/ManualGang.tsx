@@ -1,5 +1,6 @@
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import JobPriceList from "@/components/gang/JobPriceList";
+import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -155,15 +156,11 @@ export default function ManualGang({ s, setS }: Props) {
             <PriceRow label="বাড়তি শিট (নষ্ট/মেকরেডি)" unit="কয়টা" value={s.spare} onChange={(v) => set({ spare: v })} calc="ঐচ্ছিক" />
             <PriceRow plates label="প্লেট" unit="প্রতি প্লেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট`} total={r.cost.plate} />
             <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি 1000" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
-            {s.lines.map((l) => (
-              <div key={l.id} className="flex flex-wrap items-center gap-2 py-2">
-                <Input placeholder="যেমন কাটিং" value={l.label} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, label: e.target.value } : x)) })} className="h-9 w-48" />
-                <Input inputMode="decimal" placeholder="টাকা" value={l.amount} onChange={(e) => set({ lines: s.lines.map((x) => (x.id === l.id ? { ...x, amount: e.target.value } : x)) })} className="h-9 w-28" />
-                <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive" onClick={() => set({ lines: s.lines.filter((x) => x.id !== l.id) })}><Trash2 className="h-4 w-4" /></Button>
-                <span className="ml-auto font-semibold">{money(num(l.amount))}</span>
-              </div>
-            ))}
-            <div className="py-2"><Button variant="outline" size="sm" onClick={() => set({ lines: [...s.lines, { id: newId(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> অন্য খরচ যোগ (সবার জন্য)</Button></div>
+            <div className="py-2">
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
+              <CostLinesEditor lines={s.lines} onChange={(lines) => set({ lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
+                ctx={{ pieces: r.cost.shares.reduce((a, x) => a + x.pieces, 0), sheets: r.fullSheets, w: num(s.sheetW), h: num(s.sheetH) }} />
+            </div>
             <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
             <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => set({ extraPct: v })} calc="বিক্রি দামে যোগ হবে" />
           </div>
