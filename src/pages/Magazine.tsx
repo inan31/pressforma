@@ -176,7 +176,7 @@ export function innerFinal(s: Inner, copies: number) {
   const printCost = s.imprOv?.trim()
     ? rows.reduce((a, r) => a + (r.perForma * ratio > 0 ? printCharge(r.plates, printBlocks(r.perForma * ratio), r.printRate) : 0), 0)
     : rows.reduce((a, r) => a + r.printCost, 0);
-  const cctx = { pieces: copies, sheets: plan?.lines?.reduce?.((a: number, l: { fullSheets?: number }) => a + (l.fullSheets ?? 0), 0) ?? 0, w: num(s.pageW), h: num(s.pageH) };
+  const cctx = { pieces: copies, sheets: plan?.fullSheets ?? 0, w: num(s.pageW), h: num(s.pageH) };
   const extras = (s.extras ?? []).map((e) => ({ ...e, amount: String(costLineAmount(e, cctx)), mode: undefined, per: undefined })).filter((e) => num(e.amount) > 0);
   const extrasTotal = extras.reduce((a, e) => a + num(e.amount), 0);
   const paper = plan?.paper ?? 0;
