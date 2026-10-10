@@ -15,6 +15,8 @@ export type CostFields = {
   setup?: string;    // setup mode: block / die making
   runPer?: string;   // setup mode: run billed per N (blank = 1000)
   per?: "total" | "piece"; // legacy gang
+  f?: [string, string, string, string]; // universal box: filled boxes multiply
+  total?: string;    // used when no box is filled
 };
 
 export type CostCtx = { pieces?: number; sheets?: number; w?: number; h?: number };
@@ -32,7 +34,34 @@ const fmt = (x: number) => String(r2(x));
 export const autoCount = (l: CostFields, c: CostCtx) =>
   l.mode === "piece" ? c.pieces ?? 0 : l.mode === "setup" ? c.pieces ?? 0 : c.sheets ?? 0;
 
+export type Boxes = [string, string, string, string];
+
+/** Universal box: product of filled boxes; if none filled, the typed total. */
+export function boxCalc(f: Boxes | undefined, total: string | undefined) {
+  const filled = (f ?? []).filter((x) => !blank(x));
+  if (filled.length) return { amount: filled.reduce((a, x) => a * n(x), 1), formula: filled.map((x) => fmt(n(x))).join(" × ") };
+  return { amount: n(total), formula: "" };
+}
+
+/** Any older line → 4 boxes + total with the same amount (auto counts frozen from ctx). */
+export function toBoxes(l: CostFields, c: CostCtx = {}): { f: Boxes; total: string } {
+  const E: Boxes = ["", "", "", ""];
+  if (l.f) return { f: l.f, total: l.total ?? "" };
+  const cnt = blank(l.count) ? String(autoCount(l, c) || "") : String(l.count);
+  switch (l.mode) {
+    case "fixed": return { f: E, total: l.amount ?? "" };
+    case "piece": case "sheet": return { f: [cnt, l.rate ?? "", "", ""], total: "" };
+    case "area": return { f: [blank(l.w) ? String(c.w ?? "") : l.w!, blank(l.h) ? String(c.h ?? "") : l.h!, cnt, l.rate ?? ""], total: "" };
+    case "setup": return { f: E, total: String(costLineAmount(l, c) || "") };
+  }
+  if (l.per === "piece") return { f: [l.amount ?? "", String(c.pieces ?? ""), "", ""], total: "" };
+  if (!blank(l.amount)) return { f: E, total: l.amount! };
+  if (!blank(l.qty) || !blank(l.rate)) return { f: [l.qty ?? "", l.rate ?? "", "", ""], total: "" };
+  return { f: E, total: "" };
+}
+
 export function costLineCalc(l: CostFields, c: CostCtx = {}): { amount: number; formula: string } {
+  if (l.f) return boxCalc(l.f, l.total);
   const mode = l.mode;
   if (!mode) {
     // legacy behaviour, untouched
@@ -57,25 +86,24 @@ export function costLineCalc(l: CostFields, c: CostCtx = {}): { amount: number; 
 export const costLineAmount = (l: CostFields, c?: CostCtx) => r2(costLineCalc(l, c).amount);
 
 // ── Settings: shop's cost presets (like common sizes) ──
-export type CostPreset = { id: string; name: string; mode: CostMode; amount?: string; rate?: string; setup?: string; runPer?: string };
+export type CostPreset = { id: string; name: string; f: Boxes; total?: string };
 const KEY = "pf.presets.costs.v1";
+const E4 = (): Boxes => ["", "", "", ""];
 export const DEFAULT_COST_PRESETS: CostPreset[] = [
-  { id: "c-matt", name: "ম্যাট লেমিনেশন", mode: "area", rate: "0.005" },
-  { id: "c-gloss", name: "গ্লস লেমিনেশন", mode: "area", rate: "0.006" },
-  { id: "c-spot", name: "স্পট UV", mode: "setup", setup: "", rate: "" },
-  { id: "c-foil", name: "ফয়েল (ব্লক + মারা)", mode: "setup", setup: "", rate: "" },
-  { id: "c-emboss", name: "এমবস (ব্লক + মারা)", mode: "setup", setup: "", rate: "" },
-  { id: "c-die", name: "ডাইস (বানানো + মারা)", mode: "setup", setup: "", rate: "" },
-  { id: "c-screen", name: "স্ক্রিন প্রিন্ট", mode: "fixed", amount: "" },
-  { id: "c-paste", name: "পেস্টিং", mode: "piece", rate: "" },
-  { id: "c-stitch", name: "সেলাই বাইন্ডিং", mode: "piece", rate: "" },
-  { id: "c-perfect", name: "পারফেক্ট বাইন্ডিং", mode: "piece", rate: "" },
-  { id: "c-spiral", name: "স্পাইরাল বাইন্ডিং", mode: "piece", rate: "" },
-  { id: "c-number", name: "নাম্বারিং", mode: "piece", rate: "" },
-  { id: "c-perf", name: "পারফোরেশন", mode: "sheet", rate: "" },
+  { id: "c-matt", name: "ম্যাট লেমিনেশন", f: ["", "", "", "0.005"] },
+  { id: "c-gloss", name: "গ্লস লেমিনেশন", f: ["", "", "", "0.006"] },
+  ...[["c-spot", "স্পট UV"], ["c-foil", "ফয়েল"], ["c-emboss", "এমবস"], ["c-die", "ডাইস"], ["c-screen", "স্ক্রিন প্রিন্ট"], ["c-paste", "পেস্টিং"], ["c-stitch", "সেলাই বাইন্ডিং"], ["c-perfect", "পারফেক্ট বাইন্ডিং"], ["c-spiral", "স্পাইরাল বাইন্ডিং"], ["c-number", "নাম্বারিং"], ["c-perf", "পারফোরেশন"]]
+    .map(([id, name]) => ({ id, name, f: E4() })),
 ];
+type OldPreset = { id: string; name: string; f?: Boxes; total?: string; mode?: CostMode; amount?: string; rate?: string; setup?: string };
+const migrate = (p: OldPreset): CostPreset => {
+  if (p.f) return { id: p.id, name: p.name, f: p.f, total: p.total ?? "" };
+  if (p.mode === "fixed" || p.mode === "setup") return { id: p.id, name: p.name, f: E4(), total: p.mode === "fixed" ? p.amount ?? "" : "" };
+  if (p.mode === "area") return { id: p.id, name: p.name, f: ["", "", "", p.rate ?? ""] };
+  return { id: p.id, name: p.name, f: ["", p.rate ?? "", "", ""] };
+};
 export function loadCostPresets(): CostPreset[] {
-  try { const p = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(p)) return p; } catch { /* ignore */ }
+  try { const p = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(p)) return p.map(migrate); } catch { /* ignore */ }
   return DEFAULT_COST_PRESETS;
 }
 export function saveCostPresets(p: CostPreset[]) {
