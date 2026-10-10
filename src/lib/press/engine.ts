@@ -37,7 +37,7 @@ export type FitInput = {
 
 export type FitResult = { count: number; cols: number; rows: number; rotated: boolean };
 
-export function fitOnPiece(i: FitInput): FitResult {
+export function fitOnPiece(i: FitInput, force?: "straight" | "turned"): FitResult {
   const usableW = Math.max(0, i.pieceW - 2 * i.margin);
   const usableH = Math.max(0, i.pieceH - i.gripper - 2 * i.margin);
   const w = i.prodW + i.gap;
@@ -50,7 +50,7 @@ export function fitOnPiece(i: FitInput): FitResult {
   };
   const a = fit(w, h);
   const b = fit(h, w);
-  const useB = b.n > a.n;
+  const useB = force === "turned" ? true : force === "straight" ? false : b.n > a.n;
   const c = useB ? b : a;
   return { count: c.n, cols: c.cols, rows: c.rows, rotated: useB };
 }
@@ -129,6 +129,15 @@ export function splitOptions(i: SplitInput): SplitOption[] {
       const id = `${cutsX}x${cutsY}@${round(pw)}x${round(ph)}`;
       if (seen.has(id)) return;
       seen.add(id);
+      // Back-to-back needs an even column count: with odd columns also offer the other orientation.
+      if (f.cols % 2 === 1) {
+        const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, f.rotated ? "straight" : "turned");
+        if (g.count > 0 && g.cols % 2 === 0) out.push({
+          id: id + "~t", cutsX, cutsY, parts, pieceW: round(pw), pieceH: round(ph), fitsMachine: true,
+          upsPerPiece: g.count, upsPerSheet: g.count * parts, rotated: g.rotated, cols: g.cols, rows: g.rows,
+          wastePct: sheetArea > 0 ? Math.max(0, ((sheetArea - g.count * parts * i.prodW * i.prodH) / sheetArea) * 100) : 100,
+        });
+      }
       out.push({
         id, cutsX, cutsY, parts,
         pieceW: round(pw), pieceH: round(ph),
