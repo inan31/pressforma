@@ -125,7 +125,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           <Field label={bn ? "এই অংশের নাম (যেমন কভার)" : "Part name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
           </Field>
-          <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} placeholder="1000" /></Field>
+          <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} placeholder="1000" /><span className="mt-1 block text-xs text-muted-foreground">{bn ? "আলাদা নাম/ডিজাইন হলে (যেমন ৬ জনের কার্ড) 'এক শিটে অনেক কাজ' ব্যবহার করুন" : "Different names/designs? Use 'Many jobs on one sheet'"}</span></Field>
           <div className="sm:col-span-2"><PresetSelect label={bn ? "কাজের মাপ — প্রচলিত মাপ" : "Size"} options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={s.prodW} h={s.prodH} onPick={(o) => upd({ prodW: String(o.w), prodH: String(o.h) })}
             onW={(v) => upd({ prodW: v })} onH={(v) => upd({ prodH: v })} /></div>
@@ -258,8 +258,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 foldKind={foldKind} triFoldStyle={triFoldStyle} foldInset={num(s.foldInset ?? "0.12")}
               />
             </div>
-            {sides?.oddUps && (
-              <p className="text-xs font-semibold text-destructive">{bn ? `ঘর বেজোড় (${picked.upsPerPiece}) — 1টি ঘর খালি থাকবে; হিসাব ${effectiveUpsPerPiece} পিস ধরে।` : "Odd cell count — one cell blank."}</p>
+            {s.printMode === "wt" && effectiveUpsPerPiece < picked.upsPerPiece && (
+              <p className="text-xs font-semibold text-destructive">{bn ? `${picked.upsPerPiece} ঘরের মধ্যে ${picked.upsPerPiece - effectiveUpsPerPiece}টি খালি থাকবে (কাগজ ঘোরালে মাঝের ঘর নিজের জায়গায় পড়ে, পিছন মেলে না) — হিসাব ${effectiveUpsPerPiece} পিস ধরে। অন্য কাটিং বেছে দেখুন।` : `${picked.upsPerPiece - effectiveUpsPerPiece} of ${picked.upsPerPiece} cells stay blank (middle cells cannot pair when turned) — counted as ${effectiveUpsPerPiece}.`}</p>
             )}
             {ranked.filter((x) => x.valid).length > 1 && (
               <details>

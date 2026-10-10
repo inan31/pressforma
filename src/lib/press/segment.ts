@@ -258,7 +258,7 @@ function computePrint(s: SegmentState): SegmentResult {
   const rankFor = (m: PrintMode): RankedPlan[] =>
     options
       .map((o) => {
-        const effectiveUps = effectiveUpsForMode(m, o.upsPerPiece);
+        const effectiveUps = effectiveUpsForMode(m, o.upsPerPiece, o.cols, o.rows);
         const valid = effectiveUps > 0;
         const press = valid ? Math.ceil(q / effectiveUps) : 0;
         const full = valid && o.parts > 0 ? Math.ceil(press / o.parts) : 0;
@@ -274,7 +274,7 @@ function computePrint(s: SegmentState): SegmentResult {
   const userPick = validRanked.find((x) => x.o.id === s.pickedKey)?.o;
   const picked = userPick ?? validRanked[0]?.o ?? null;
 
-  const effectiveUpsPerPiece = picked ? effectiveUpsForMode(mode, picked.upsPerPiece) : 0;
+  const effectiveUpsPerPiece = picked ? effectiveUpsForMode(mode, picked.upsPerPiece, picked.cols, picked.rows) : 0;
   const cutPieces = effectiveUpsPerPiece > 0 ? Math.ceil(q / effectiveUpsPerPiece) : 0;
   const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
 
@@ -294,11 +294,11 @@ function computePrint(s: SegmentState): SegmentResult {
     ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups })
     : null;
   const comparisonFor = (comparisonMode: "b2b" | "wt"): MethodComparison => {
-    const plan = picked && effectiveUpsForMode(comparisonMode, picked.upsPerPiece) > 0
+    const plan = picked && effectiveUpsForMode(comparisonMode, picked.upsPerPiece, picked.cols, picked.rows) > 0
       ? picked
       : rankFor(comparisonMode).find((x) => x.valid)?.o ?? null;
     const planUps = plan?.upsPerPiece ?? 0;
-    const effectiveUps = effectiveUpsForMode(comparisonMode, planUps);
+    const effectiveUps = effectiveUpsForMode(comparisonMode, planUps, plan?.cols, plan?.rows);
     const comparisonPieces = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
     const comparisonSheets = plan && plan.parts > 0 ? Math.ceil(comparisonPieces / plan.parts) : 0;
     return {

@@ -12,3 +12,4 @@
 - Job PDF draws gang parts with drawGangBody (src/lib/gang/pdf.ts), the same drawing the Gang PDF uses, and gang price rows come from computeGangSegment steps — one drawing, one price source.
 - Auto gang tries the gripper on both sheet sides (ctxFor turn flag) and keeps the cheaper plan, so it matches Job costing — a fixed long-side gripper wrongly lost a row on 23×36.
 - Trim-to-machine: Job splitOptions offers machine-size strips and its cut sentence notes polar edge waste; gang pressPiece trims only when no equal cut fits — existing exact layouts never change. Matrix test: src/lib/press/__tests__/trimmatrix.test.ts.
+- Manual and auto gang try every equal machine-fit cut (pressPieces) and keep the fewest full sheets with all cells placed — a fewest-parts-only cut wasted paper (6 visiting cards: 63 vs 42 sheets).

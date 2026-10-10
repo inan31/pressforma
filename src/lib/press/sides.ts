@@ -30,9 +30,15 @@ export type SidesResult = {
 };
 
 /** Work-and-turn needs equal A/B cells; an unmatched cell cannot produce a finished item. */
-export const effectiveUpsForMode = (mode: PrintMode, upsPerPiece: number) => {
+export const effectiveUpsForMode = (mode: PrintMode, upsPerPiece: number, cols?: number, rows?: number) => {
   const ups = Math.max(0, Math.floor(upsPerPiece));
-  return mode === "wt" ? Math.floor(ups / 2) * 2 : ups;
+  if (mode !== "wt") return ups;
+  // Turning the sheet maps column c onto the mirrored column: with an odd column count the
+  // middle column lands on itself, so its cells can never get a matching back — they are waste.
+  if (cols && rows && cols * rows === ups) {
+    return cols >= 2 ? (cols - (cols % 2)) * rows : Math.floor(rows / 2) * 2;
+  }
+  return Math.floor(ups / 2) * 2;
 };
 
 /**
