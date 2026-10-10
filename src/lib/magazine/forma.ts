@@ -3,6 +3,9 @@
 // Per side grid: 4-page = 2×1, 8-page = 2×2, 16-page = 4×2. There is no single 32-page forma.
 // Back-to-back: front printed, sheet turned, back printed → 2 impressions per sheet.
 
+import { formatIn, readUnit, type Unit } from "@/lib/units";
+
+
 export const FORMA_SIZES = [16, 8, 4] as const;
 export const REAM = 500;
 export const GRID: Record<number, [number, number]> = { 4: [2, 1], 8: [2, 2], 16: [4, 2] };
@@ -235,9 +238,10 @@ export function mixedPlans(i: MagInput, ms: MachineIn[]): MagPlan[] {
 }
 
 /** Plain "how much to cut off" wording: `3" ও 1" কেটে` / `trim 3" and 1" off`. */
-export function trimOffText(rawW: number, rawH: number, w: number, h: number, bn = true): string {
+export function trimOffText(rawW: number, rawH: number, w: number, h: number, bn = true, unit: Unit = readUnit()): string {
+  const f = (n: number) => formatIn(n, unit);
   const dw = r2(rawW - w), dh = r2(rawH - h);
-  const off = [dw > 0.05 ? `${dw}"` : "", dh > 0.05 ? `${dh}"` : ""].filter(Boolean);
+  const off = [dw > 0.05 ? `${f(dw)}${bn ? " (কাটা অংশ)" : '"'}` : "", dh > 0.05 ? `${f(dh)}${bn ? " (কাটা অংশ)" : '"'}` : ""].filter(Boolean);
   if (!off.length) return "";
   return bn ? `${off.join(" ও ")} কেটে` : `trim ${off.join(" and ")} off`;
 }
