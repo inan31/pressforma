@@ -5,7 +5,7 @@
 import { A_SERIES } from "@/lib/cutting/aseries";
 import type { Machine } from "@/lib/magazine/machines";
 import { calcSides, type PrintMode } from "@/lib/press/sides";
-import { pack, pressPiece, num, newId, type Layout, type Piece } from "./compute";
+import { pack, pressPieces, num, newId, type Layout, type Piece } from "./compute";
 import { twoSidedLayouts } from "./pairgrid";
 import type { SegmentState } from "@/lib/press/segment";
 
@@ -59,8 +59,7 @@ export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate)
 type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number };
 
 /** turn=false: gripper on the long side (W = short); turn=true: gripper on the short side (W = long). */
-function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn = false): Ctx | null {
-  const pp = pressPiece(num(s.sheetW), num(s.sheetH), m.w, m.h);
+function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn: boolean, pp: ReturnType<typeof pressPieces>[number]): Ctx | null {
   if (!pp.fits) return null;
   const grip = num(s.gripper);
   const lo = Math.min(pp.w, pp.h), hi = Math.max(pp.w, pp.h);
@@ -127,7 +126,16 @@ function groupCostMode(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode): 
 }
 
 function groupCostModeOn(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean): GroupPlan | null {
-  const c = ctxFor(jobs, m, s, turn);
+  let best: GroupPlan | null = null;
+  for (const pp of pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h)) {
+    const g = groupCostOnPiece(jobs, m, s, mode, turn, pp);
+    if (g && (!best || g.total < best.total - 0.01 || (Math.abs(g.total - best.total) <= 0.01 && g.fullSheets < best.fullSheets))) best = g;
+  }
+  return best;
+}
+
+function groupCostOnPiece(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean, pp: ReturnType<typeof pressPieces>[number]): GroupPlan | null {
+  const c = ctxFor(jobs, m, s, turn, pp);
   if (!c) return null;
   const area = mode === "wt" ? (c.W / 2) * c.H : c.W * c.H;
   const cand = new Set<number>();

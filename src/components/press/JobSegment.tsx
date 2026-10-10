@@ -125,7 +125,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           <Field label={bn ? "এই অংশের নাম (যেমন কভার)" : "Part name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
           </Field>
-          <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} placeholder="1000" /></Field>
+          <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} placeholder="1000" /><span className="mt-1 block text-xs text-muted-foreground">{bn ? "আলাদা নাম/ডিজাইন হলে (যেমন ৬ জনের কার্ড) 'এক শিটে অনেক কাজ' ব্যবহার করুন" : "Different names/designs? Use 'Many jobs on one sheet'"}</span></Field>
           <div className="sm:col-span-2"><PresetSelect label={bn ? "কাজের মাপ — প্রচলিত মাপ" : "Size"} options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={s.prodW} h={s.prodH} onPick={(o) => upd({ prodW: String(o.w), prodH: String(o.h) })}
             onW={(v) => upd({ prodW: v })} onH={(v) => upd({ prodH: v })} /></div>

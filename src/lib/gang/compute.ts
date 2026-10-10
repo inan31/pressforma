@@ -226,11 +226,39 @@ export function pressPiece(SW: number, SH: number, MW: number, MH: number) {
   return { w: SW, h: SH, parts: 1, cutsX: 1, cutsY: 1, cut: false, fits: false, trimmed: false, rawW: SW, rawH: SH };
 }
 
+/** Every equal cut of the full sheet that fits the machine (fewest parts first); slivers under half the machine's short side are skipped. */
+export function pressPieces(SW: number, SH: number, MW: number, MH: number) {
+  const first = pressPiece(SW, SH, MW, MH);
+  if (!(MW > 0 && MH > 0) || SW <= 0 || SH <= 0 || first.trimmed || !first.fits) return [first];
+  const ok = (w: number, h: number) => (w <= MW + 1e-6 && h <= MH + 1e-6) || (h <= MW + 1e-6 && w <= MH + 1e-6);
+  const minS = Math.min(MW, MH) / 2 - 0.01;
+  const out = [first];
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+    const w = SW / a, h = SH / b;
+    if (a * b <= first.parts || !ok(w, h) || Math.min(w, h) < minS) continue;
+    out.push({ w, h, parts: a * b, cutsX: a, cutsY: b, cut: true, fits: true, trimmed: false, rawW: w, rawH: h });
+  }
+  return out.sort((x, y) => x.parts - y.parts);
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────
 
+/** Tries every machine-fit cut and keeps the one needing the fewest full sheets with all cells placed (ties: fewer parts). */
 export function computeGang(s: GangState): GangResult {
+  const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH));
+  let best = computeGangOn(s, cands[0]);
+  const complete = (r: GangResult) => !!r.layout && r.layout.placed.length > 0 && r.layout.missing === 0 && r.runs > 0;
+  if (cands.length > 1 && complete(best)) {
+    for (const c of cands.slice(1)) {
+      const r = computeGangOn(s, c);
+      if (complete(r) && r.requiredFullSheets < best.requiredFullSheets) best = r;
+    }
+  }
+  return best;
+}
+
+function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): GangResult {
   const gripper = num(s.gripper), margin = num(s.margin), gap = num(s.gap);
-  const press = pressPiece(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH));
   const area: Rect = {
     x: margin, y: gripper + margin,
     w: press.fits ? Math.max(0, press.w - margin * 2) : 0,
