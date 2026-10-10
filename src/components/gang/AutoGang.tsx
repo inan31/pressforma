@@ -23,6 +23,7 @@ import {
 import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
+import CostLinesEditor from "@/components/press/CostLinesEditor";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import JobSegment from "@/components/press/JobSegment";
 import { computeSegment, duplicateSegment, newSegment, type SegmentKind } from "@/lib/press/segment";
@@ -105,6 +106,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const extraResults = parts.map(computeSegment);
   const extraTotal = extraResults.reduce((sum, result) => sum + (result.cost?.grandTotal ?? 0), 0);
   const ownTotal = s.items.reduce((sum, it) => sum + extrasTotal(it.extras, orderNeed(it)), 0);
+  // Shared costs for all jobs (cutting, tax...) — split across products like paper/plate/printing.
+  const totalPiecesAll = s.items.reduce((sum, it) => sum + orderNeed(it), 0);
+  const totalSheetsAll = (plan?.groups ?? []).reduce((sum, g) => sum + g.fullSheets, 0);
+  const linesTotal = (s.lines ?? []).reduce((sum, l) => sum + costLineCalc(l, { pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }).amount, 0);
   const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "print" ? "ছাপার অংশ" : p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ");
   const addPart = (kind: SegmentKind) => {
     const part = newSegment("", undefined, kind);
