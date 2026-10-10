@@ -2,6 +2,8 @@
 // Pricing is the diary engine (calendarApply maps months to unique leaves); nothing new is calculated here.
 import PresetSelect from "@/components/press/PresetSelect";
 import { StepBox } from "@/components/press/StepUI";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import { usePresetLists } from "@/lib/settings/presets";
 import { DESK_MONTH_CHOICES, calendarApply, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, deskSheetCount, diaryFacts, emptyCalendar, emptyInsert, type CalendarOpts, type DiaryState } from "@/lib/diary/compute";
 
