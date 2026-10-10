@@ -1,1 +1,1 @@
-- Every extra-cost line uses src/lib/press/costLine.ts (costLineAmount) + CostLinesEditor; lines without `mode` keep legacy totals; Settings cost presets only copy values — one cost rule everywhere, old saves unchanged.
+- Every extra-cost line is the universal box (4 multiply boxes + total) via src/lib/press/costLine.ts (costLineAmount/boxCalc) + CostLinesEditor; lines without `f` keep legacy totals and convert via toBoxes on edit; Settings cost presets only copy box values — one cost rule everywhere, old saves unchanged.
