@@ -66,6 +66,15 @@ export function formaBlock(size: number, pageW: number, pageH: number, p: Piece)
 function methodBlock(i: MagInput, size: number, p: Piece): Block | null {
   const methodPages = formaStylePages(i.formaStyle ?? "back-to-back");
   if (methodPages && size !== methodPages) return null;
+  if (i.formaStyle === "b2b-8" || i.formaStyle === "b2b-16") {
+    const cols = 4;
+    const rows = i.formaStyle === "b2b-8" ? 2 : 4;
+    const tries: Block[] = [
+      { cols, rows, cellW: i.pageW, cellH: i.pageH, w: cols * i.pageW, h: rows * i.pageH },
+      { cols, rows, cellW: i.pageH, cellH: i.pageW, w: cols * i.pageH, h: rows * i.pageW },
+    ];
+    return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
+  }
   return formaBlock(size, i.pageW, i.pageH, p);
 }
 
