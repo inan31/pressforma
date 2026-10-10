@@ -4,6 +4,7 @@ import type jsPDF from "jspdf";
 import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
 import { trimOffText, trimPaperNote } from "./forma";
+import { formatIn, readUnit, UNIT_LABEL_SHORT } from "@/lib/units";
 import { formaImposition, formaStyleLabel, type FormaStyle, type ImpositionSide } from "./imposition";
 
 const INK: [number, number, number] = [24, 24, 34];
@@ -12,6 +13,7 @@ const BRAND: [number, number, number] = [107, 36, 247];
 
 /** Returns height used. */
 export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: number, y: number, w: number, style: FormaStyle = "back-to-back"): number {
+  const un = readUnit(); const U = UNIT_LABEL_SHORT[un]; const f = (n: number) => formatIn(n, un);
   const T = (t: string, tx: number, ty: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), tx, ty, o);
   let cy = y;
   const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${l.machineW}x${l.machineH}` : `${l.machineW}x${l.machineH}`))];
