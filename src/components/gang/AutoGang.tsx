@@ -495,8 +495,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               }))} />
               {plan && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-5 py-4 text-primary-foreground">
-                  <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{ownSum > 0 && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)} + প্রোডাক্টের নিজের খরচ {tk(ownSum)}</span>}</div>
-                  <div className="text-3xl font-extrabold tabular-nums">{tk(plan.total + ownSum)}</div>
+                  <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{(ownSum > 0 || linesTotal > 0) && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)}{ownSum > 0 && ` + নিজের খরচ ${tk(ownSum)}`}{linesTotal > 0 && ` + সবার খরচ ${tk(linesTotal)}`}</span>}</div>
+                  <div className="text-3xl font-extrabold tabular-nums">{tk(plan.total + ownSum + linesTotal)}</div>
                 </div>
               )}
             </>
@@ -510,7 +510,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3 text-lg font-bold">সব অংশ মিলিয়ে মোট</div>
         <div className="p-4">
           <div className="space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal)}</span></div>
+            <div className="flex items-center justify-between gap-3"><span>ছাপার অংশ</span><span className="font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span></div>
             {parts.map((p, i) => <div key={p.id} className="flex items-center justify-between gap-3"><span>{partLabel(p)}</span><span className="font-semibold">{taka(extraResults[i]?.cost?.grandTotal ?? 0)}</span></div>)}
           </div>
           <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + extraTotal)}</span></div>
