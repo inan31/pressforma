@@ -81,3 +81,4 @@
 - [ ] Top-3 comparison box (cut · method · machine → sheets, plates, total)
 
 - [x] Unify cutting rules: Job and Gang now share one cut-candidate list and min-feed rule (cutCandidates in press/engine.ts), so one product gives the same plan on both pages; gang respects settings min W/H. Parity test added.
+- [x] Shared all-job cost box (universal 4-box) in Manual + Auto Gang, split across products, in totals/save/PDF; legacy lines unchanged.
