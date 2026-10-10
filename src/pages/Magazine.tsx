@@ -21,6 +21,8 @@ import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
 import { pieceCutText, trimPaperNote, magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import PresetSelect from "@/components/press/PresetSelect";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
