@@ -106,6 +106,9 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
   };
 
   i.segments.forEach((sg, sIdx) => {
+    const _u = readUnit();
+    const U = UNIT_LABEL_SHORT[_u];
+    const f = (n: number) => formatIn(n, _u);
     if (sIdx > 0) {
       doc.addPage();
       y = 56;
@@ -222,7 +225,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
         doc.setFillColor(...SOFT);
         doc.rect(gx, gy, gw, 38, "FD");
         T(labels[idx] ?? "", gx + gw / 2, gy + 16, { size: 7, bold: true, color: INK, align: "center" });
-        T(`${Math.round(pw * 100) / 100} in`, gx + gw / 2, gy + 29, { size: 6.5, color: MUTED, align: "center" });
+        T(`${formatIn(pw, readUnit())} ${U}`, gx + gw / 2, gy + 29, { size: 6.5, color: MUTED, align: "center" });
         gx += gw;
       });
       T(bn ? "একই গ্রিপার দিক" : "Same gripper edge", margin + contentW / 2, gy + 52, { size: 7, color: MUTED, align: "center" });
