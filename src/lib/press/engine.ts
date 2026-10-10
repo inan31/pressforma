@@ -147,7 +147,9 @@ export function cutCandidates(
       const cutsX = Math.floor((sheetW + 1e-6) / pw);
       const cutsY = Math.floor((sheetH + 1e-6) / ph);
       if (cutsX < 1 || cutsY < 1) return;
-      push(pw, ph, cutsX, cutsY, false, pw, ph);
+      // A piece that does not divide the sheet evenly leaves a polar-trim edge.
+      const trimmed = cutsX * pw < sheetW - 0.05 || cutsY * ph < sheetH - 0.05;
+      push(pw, ph, cutsX, cutsY, trimmed, pw, ph);
     });
   });
 
