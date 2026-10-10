@@ -11,6 +11,7 @@ import CalendarStep from "@/components/press/CalendarStep";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { StepBox } from "@/components/press/StepUI";
 import SheetPlan from "@/components/press/SheetPlan";
+import UnitInput from "@/components/UnitInput";
 import ProductionSummary from "@/components/press/ProductionSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
@@ -510,8 +511,13 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         const backOn = !(String(ins.back ?? "").trim() === "" || Number(ins.back) <= 0);
         const tf = (k: keyof DiaryInsert, label: string, w = "w-20", mode: "decimal" | "text" = "decimal") => (
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
-            <input className={`${inp} ${w} text-foreground`} inputMode={mode} value={ins[k] as string}
-              onChange={(ev) => setIns(0, { [k]: mode === "text" ? ev.target.value : clean(ev.target.value) } as Partial<DiaryInsert>)} />
+            {mode === "decimal" && (k === "sheetW" || k === "sheetH") ? (
+              <UnitInput className={`${inp} ${w} text-foreground`} value={ins[k] as string}
+                onChange={(v) => setIns(0, { [k]: v } as Partial<DiaryInsert>)} />
+            ) : (
+              <input className={`${inp} ${w} text-foreground`} inputMode={mode} value={ins[k] as string}
+                onChange={(ev) => setIns(0, { [k]: mode === "text" ? ev.target.value : clean(ev.target.value) } as Partial<DiaryInsert>)} />
+            )}
           </label>
         );
         return (
