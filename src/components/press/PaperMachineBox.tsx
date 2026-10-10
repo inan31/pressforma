@@ -50,7 +50,7 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
               {single
                 ? <input type="radio" name="pm-single" checked={on} onChange={() => single.onSelect(m)} />
                 : <input type="checkbox" checked={m.enabled} onChange={(e) => setM(m.id, { enabled: e.target.checked })} />}
-              <b>{m.name || "নিজের মেশিন"}</b> <span className="text-xs text-muted-foreground">{m.w ? `${formatIn(m.w, unit)}×${formatIn(m.h, unit)}` : "?"} {unit !== "in" ? unit : "in"}</span>
+              <b>{m.name || "নিজের মেশিন"}</b> <span className="text-xs text-muted-foreground">{m.w ? `${formatIn(m.w, unit)}×${formatIn(m.h, unit)}` : "?"}</span>
             </label>
           );
         })}
@@ -71,9 +71,9 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
                     : <Input placeholder="নাম" value={m.name} onChange={(e) => setM(m.id, { name: e.target.value })} className="h-7 min-w-0 text-xs" />}
                 </label>
                 <span className="flex items-center gap-1">
-                  <DecimalCell placeholder="চওড়া" value={m.w} onValue={(v) => setM(m.id, { w: v })} />
+                  <UnitInput value={m.w ? String(m.w) : ""} onChange={(v) => setM(m.id, { w: num(v) })} placeholder="চওড়া" className="h-7 w-16 rounded-md border border-border bg-background px-2 text-xs" />
                   ×
-                  <DecimalCell placeholder="লম্বা" value={m.h} onValue={(v) => setM(m.id, { h: v })} />
+                  <UnitInput value={m.h ? String(m.h) : ""} onChange={(v) => setM(m.id, { h: num(v) })} placeholder="লম্বা" className="h-7 w-16 rounded-md border border-border bg-background px-2 text-xs" />
                 </span>
                 <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className={`h-7 text-xs ${m.enabled && !(num(m.plateRate) > 0) ? "border-destructive" : ""}`} />
                 <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className={`h-7 text-xs ${m.enabled && !(num(m.printRate) > 0) ? "border-destructive" : ""}`} />
