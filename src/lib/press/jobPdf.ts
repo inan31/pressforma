@@ -7,7 +7,7 @@ import { cutPlanSentence, type CostResult } from "./engine";
 import { modeLabel, type PrintMode, type SidesResult } from "./sides";
 import type { FoldKind, TriFoldStyle } from "./segment";
 import { sellingPrice } from "./selling";
-import { readUnit } from "@/lib/useUnit";
+import { readUnit } from "@/lib/units";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 
 export type JobPdfSegment = {
