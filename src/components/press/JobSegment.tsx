@@ -258,8 +258,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 foldKind={foldKind} triFoldStyle={triFoldStyle} foldInset={num(s.foldInset ?? "0.12")}
               />
             </div>
-            {sides?.oddUps && (
-              <p className="text-xs font-semibold text-destructive">{bn ? `ঘর বেজোড় (${picked.upsPerPiece}) — 1টি ঘর খালি থাকবে; হিসাব ${effectiveUpsPerPiece} পিস ধরে।` : "Odd cell count — one cell blank."}</p>
+            {s.printMode === "wt" && effectiveUpsPerPiece < picked.upsPerPiece && (
+              <p className="text-xs font-semibold text-destructive">{bn ? `${picked.upsPerPiece} ঘরের মধ্যে ${picked.upsPerPiece - effectiveUpsPerPiece}টি খালি থাকবে (কাগজ ঘোরালে মাঝের ঘর নিজের জায়গায় পড়ে, পিছন মেলে না) — হিসাব ${effectiveUpsPerPiece} পিস ধরে। অন্য কাটিং বেছে দেখুন।` : `${picked.upsPerPiece - effectiveUpsPerPiece} of ${picked.upsPerPiece} cells stay blank (middle cells cannot pair when turned) — counted as ${effectiveUpsPerPiece}.`}</p>
             )}
             {ranked.filter((x) => x.valid).length > 1 && (
               <details>
