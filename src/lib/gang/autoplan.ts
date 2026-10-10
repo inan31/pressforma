@@ -127,7 +127,7 @@ function groupCostMode(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode): 
 
 function groupCostModeOn(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean): GroupPlan | null {
   let best: GroupPlan | null = null;
-  for (const pp of pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h)) {
+  for (const pp of pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h, m.minW, m.minH)) {
     const g = groupCostOnPiece(jobs, m, s, mode, turn, pp);
     if (g && (!best || g.total < best.total - 0.01 || (Math.abs(g.total - best.total) <= 0.01 && g.fullSheets < best.fullSheets))) best = g;
   }
