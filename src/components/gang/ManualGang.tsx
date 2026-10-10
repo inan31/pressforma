@@ -49,7 +49,7 @@ export default function ManualGang({ s, setS }: Props) {
 
 
   const set = (patch: Partial<GangState>) => setS((p) => ({ ...p, ...patch }));
-  const pickM = (m: Machine) => { setSelId(m.id); set({ machineW: m.w ? String(m.w) : "", machineH: m.h ? String(m.h) : "", plateRate: m.plateRate, printRate: m.printRate }); };
+  const pickM = (m: Machine) => { setSelId(m.id); set({ machineW: m.w ? String(m.w) : "", machineH: m.h ? String(m.h) : "", minW: m.minW ? String(m.minW) : "", minH: m.minH ? String(m.minH) : "", plateRate: m.plateRate, printRate: m.printRate }); };
   /** Edit the selected machine: saves to settings and fills this job's boxes. */
   const editSel = (p: Partial<Machine>) => {
     if (!selM) return;
@@ -57,6 +57,8 @@ export default function ManualGang({ s, setS }: Props) {
     set({
       ...(p.w !== undefined ? { machineW: p.w ? String(p.w) : "" } : {}),
       ...(p.h !== undefined ? { machineH: p.h ? String(p.h) : "" } : {}),
+      ...(p.minW !== undefined ? { minW: p.minW ? String(p.minW) : "" } : {}),
+      ...(p.minH !== undefined ? { minH: p.minH ? String(p.minH) : "" } : {}),
       ...(p.plateRate !== undefined ? { plateRate: p.plateRate } : {}),
       ...(p.printRate !== undefined ? { printRate: p.printRate } : {}),
     });
