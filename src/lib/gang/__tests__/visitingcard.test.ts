@@ -9,3 +9,9 @@ if (r.requiredFullSheets !== 42 || r.runs !== 250 || r.press.parts !== 6) throw 
 // Work-and-turn: an odd middle column cannot pair, so 3×8 cells sell only 16.
 if (effectiveUpsForMode("wt", 24, 3, 8) !== 16 || effectiveUpsForMode("wt", 24, 4, 6) !== 24) throw new Error("wt middle column");
 console.log("visiting card case passed");
+// Job: 22×48 on GTO, wt — odd-column cuts also get a turned option with even columns.
+import { splitOptions } from "../../press/engine";
+const jo = splitOptions({ sheetW: 22, sheetH: 48, machineW: 13, machineH: 19, prodW: 3.5, prodH: 2, gripper: 0.4, margin: 0.1, gap: 0 });
+const bestWt = Math.max(...jo.map((x) => effectiveUpsForMode("wt", x.upsPerPiece, x.cols, x.rows) * x.parts));
+if (bestWt < 126) throw new Error("wt turned option missing " + bestWt);
+console.log("job wt orientation case passed");

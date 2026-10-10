@@ -76,3 +76,6 @@
 - [x] Universal cost box (own description, Settings cost list, fixed/piece/sheet/area/setup+run) in every work type
 - [x] Measurement unit switch (inch default / cm / mm) — done: units.ts inch-canonical + readUnit(), UnitInput/UnitToggle in all size fields, settings/diagrams/PDFs (job, gang, magazine) converted; 9 engine tests + tsgo pass
 - [ ] Custom page-list mode (later, per user)
+- [ ] Job single-side mixed fill (straight rows + turned strip in leftover space)
+- [ ] Gang "same back for all" option (count shared back once)
+- [ ] Top-3 comparison box (cut · method · machine → sheets, plates, total)
