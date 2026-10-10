@@ -2,6 +2,7 @@ import { costLineAmount, type CostFields } from "@/lib/press/costLine";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import { useI18n } from "@/lib/i18n";
+import UnitToggle from "@/components/UnitToggle";
 import { useRoughParts } from "@/components/press/RoughParts";
 import { ResetButton } from "@/components/press/StepUI";
 // Magazine / book — segment based like Job.
@@ -682,7 +683,10 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
         <h1 className="text-2xl font-bold">ম্যাগাজিন / বই</h1>
         <p className="text-sm text-muted-foreground">পৃষ্ঠা দিন → মেশিন আর ফর্মা বাছুন → দাম পান</p>
         </div>
-        {!embedded && <ResetButton keys={[KEY]} />}
+        <div className="flex items-center gap-2">
+          <UnitToggle />
+          {!embedded && <ResetButton keys={[KEY]} />}
+        </div>
       </div>
 
       <section className="overflow-hidden rounded-2xl border-[3px] border-foreground/35 bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
