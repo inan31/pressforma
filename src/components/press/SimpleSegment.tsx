@@ -7,7 +7,7 @@ import { fitMaterial } from "@/lib/press/material";
 import PresetSelect from "./PresetSelect";
 import { LayersBox } from "./LayersBox";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
-import { num, type SegmentState, type SegmentResult } from "@/lib/press/segment";
+import { num, extraAmount, type SegmentState, type SegmentResult } from "@/lib/press/segment";
 
 const inputCls =
   "w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary";
