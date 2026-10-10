@@ -104,6 +104,8 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     sheetPrice: base?.sheetPrice ?? "",
     machineW: base?.machineW ?? "",
     machineH: base?.machineH ?? "",
+    minW: base?.minW ?? "",
+    minH: base?.minH ?? "",
     gripper: base?.gripper ?? "",
     margin: base?.margin ?? "",
     gap: base?.gap ?? "",
