@@ -1,19 +1,25 @@
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 
 export type PresetOpt = { id: string; label: string; w: number; h: number };
 
 const same = (a: string, b: number) => Math.abs((parseFloat(a) || 0) - b) < 0.001;
 
 /** One "প্রচলিত মাপ" dropdown (list from settings) + W×H boxes that are ALWAYS visible.
- *  Picking a preset fills the boxes (still editable); "নিজের মাপ" clears them. */
+ *  Picking a preset fills the boxes (still editable); "নিজের মাপ" clears them.
+ *  W/H values are stored in inches and shown in the active display unit. */
 export default function PresetSelect({ label, options, w, h, onPick, onW, onH, wide }: {
   label?: string; options: PresetOpt[]; w: string; h: string;
   onPick: (o: PresetOpt) => void; onW: (v: string) => void; onH: (v: string) => void; wide?: boolean;
 }) {
   const bn = useI18n().lang === "bn";
+  const { unit } = useUnit();
   const match = (w || h) ? options.find((o) => same(w, o.w) && same(h, o.h)) : undefined;
   const value = match ? match.id : "__custom";
+  const u = UNIT_LABEL_SHORT[unit];
   return (
     <div className="space-y-1">
       <div className="text-xs text-muted-foreground">{bn ? (label ?? "প্রচলিত মাপ") : "Common sizes"}</div>
@@ -28,13 +34,14 @@ export default function PresetSelect({ label, options, w, h, onPick, onW, onH, w
           className={`h-10 rounded-md border-2 border-border bg-background px-2 text-sm ${wide ? "w-full sm:w-56" : "w-48"}`}
         >
           <option value="__custom">{bn ? "নিজের মাপ" : "Custom size"}</option>
-          {options.map((o) => <option key={o.id} value={o.id}>{o.label} ({o.w}×{o.h})</option>)}
+          {options.map((o) => <option key={o.id} value={o.id}>{o.label} ({formatIn(o.w, unit)}×{formatIn(o.h, unit)} {u})</option>)}
         </select>
         <div className="flex items-center gap-1">
-          <Input inputMode="decimal" value={w} placeholder={bn ? "চওড়া" : "Width"} aria-label="Width" onChange={(e) => onW(e.target.value)} className="h-10 w-20" />
+          <UnitInput value={w} onChange={onW} placeholder={bn ? "চওড়া" : "Width"} ariaLabel="Width" selectOnFocus={false} className="h-10 w-20 rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary" />
           <span>×</span>
-          <Input inputMode="decimal" value={h} placeholder={bn ? "লম্বা" : "Height"} aria-label="Height" onChange={(e) => onH(e.target.value)} className="h-10 w-20" />
+          <UnitInput value={h} onChange={onH} placeholder={bn ? "লম্বা" : "Height"} ariaLabel="Height" selectOnFocus={false} className="h-10 w-20 rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-primary" />
         </div>
+        <span className="text-[11px] text-muted-foreground">{u}</span>
       </div>
     </div>
   );

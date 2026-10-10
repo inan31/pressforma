@@ -7,9 +7,9 @@ type Ctx = { unit: Unit; setUnit: (u: Unit) => void };
 const UnitContext = createContext<Ctx | null>(null);
 
 function getInitial(): Unit {
-  if (typeof window === "undefined") return "mm";
+  if (typeof window === "undefined") return "in";
   const saved = localStorage.getItem(KEY);
-  return saved === "mm" || saved === "cm" || saved === "in" ? saved : "mm";
+  return saved === "mm" || saved === "cm" || saved === "in" ? saved : "in";
 }
 
 export function UnitProvider({ children }: { children: ReactNode }) {
