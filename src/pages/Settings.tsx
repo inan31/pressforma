@@ -63,13 +63,14 @@ export default function SettingsPage() {
           {ms.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center gap-2">
               <Input value={m.name} onChange={(e) => upM(m.id, { name: e.target.value })} className="h-10 w-36" />
-              <Input inputMode="decimal" defaultValue={m.w} onBlur={(e) => upM(m.id, { w: n(e.target.value) })} className="h-10 w-20" />
+              <UnitInput value={m.w ? String(m.w) : ""} onChange={(v) => upM(m.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
               <span>×</span>
-              <Input inputMode="decimal" defaultValue={m.h} onBlur={(e) => upM(m.id, { h: n(e.target.value) })} className="h-10 w-20" />
+              <UnitInput value={m.h ? String(m.h) : ""} onChange={(v) => upM(m.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
+              <span className="text-xs text-muted-foreground">{u}</span>
               <Input inputMode="decimal" value={m.plateRate} placeholder="প্লেট ৳" onChange={(e) => upM(m.id, { plateRate: e.target.value })} className="h-10 w-24" />
               <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
-              <Input inputMode="decimal" defaultValue={m.minW || ""} placeholder="সর্বনিম্ন W" title="মেশিনে ঢোকানোর সর্বনিম্ন কাগজ (খালি = মেশিনের অর্ধেক)" onBlur={(e) => upM(m.id, { minW: n(e.target.value) || undefined })} className="h-10 w-24" />
-              <Input inputMode="decimal" defaultValue={m.minH || ""} placeholder="সর্বনিম্ন H" title="মেশিনে ঢোকানোর সর্বনিম্ন কাগজ (খালি = মেশিনের অর্ধেক)" onBlur={(e) => upM(m.id, { minH: n(e.target.value) || undefined })} className="h-10 w-24" />
+              <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন W" ariaLabel="সর্বনিম্ন W" />
+              <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন H" ariaLabel="সর্বনিম্ন H" />
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}
@@ -85,10 +86,10 @@ export default function SettingsPage() {
             <div key={p.id} className="space-y-2 rounded-lg border-2 border-border p-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-56" placeholder="যেমন অফসেট 80 গ্রাম / সুইডিশ বোর্ড / ফোম" />
-                <Input inputMode="decimal" defaultValue={p.w} onBlur={(e) => upP(p.id, { w: n(e.target.value) })} className="h-10 w-20" aria-label="চওড়া" />
+                <UnitInput value={p.w ? String(p.w) : ""} onChange={(v) => upP(p.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
                 <span>×</span>
-                <Input inputMode="decimal" defaultValue={p.h} onBlur={(e) => upP(p.id, { h: n(e.target.value) })} className="h-10 w-20" aria-label="লম্বা" />
-                <span className="text-xs text-muted-foreground">ইঞ্চি</span>
+                <UnitInput value={p.h ? String(p.h) : ""} onChange={(v) => upP(p.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
+                <span className="text-xs text-muted-foreground">{u}</span>
                 <Button size="icon" variant="ghost" className="ml-auto text-destructive" onClick={() => del(() => savePapers(papers.filter((y) => y.id !== p.id)))}><Trash2 className="h-4 w-4" /></Button>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
