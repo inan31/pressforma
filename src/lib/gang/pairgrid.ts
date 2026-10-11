@@ -66,10 +66,13 @@ export function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B"
 
 
 /** Front + back layouts for a two-sided sheet. WT: A grid in the left half against the centre, B mirrored right. */
-export function twoSidedLayouts(W: number, H: number, jobs: GridJob[], ups: Record<string, number>, mode: "b2b" | "wt", gap = 0): { front: Layout; back: Layout } | null {
+export function twoSidedLayouts(W: number, H: number, jobs: GridJob[], ups: Record<string, number>, mode: "b2b" | "wt", gap = 0, sharedBack = false): { front: Layout; back: Layout } | null {
   if (mode === "wt") {
+    // Normally cells split A|A mirrored around the fold (ups must be even). With one
+    // shared back design the right half is the common back, so odd counts work too.
     const halfCells: Record<string, number> = {};
-    for (const j of jobs) halfCells[j.id] = ups[j.id] / 2;
+    for (const j of jobs) halfCells[j.id] = sharedBack ? ups[j.id] : ups[j.id] / 2;
+    if (jobs.some((j) => !sharedBack && (ups[j.id] / 2) % 1 !== 0)) return null;
     const half = gridImpose((W - gap) / 2, H, jobs, halfCells, true, gap);
     if (!half) return null;
     const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
