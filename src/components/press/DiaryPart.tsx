@@ -3,7 +3,7 @@ import { costLineAmount } from "@/lib/press/costLine";
 import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Check, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -347,7 +347,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               <input aria-label={d.unit === "pages" ? "মোট পৃষ্ঠা" : "মোট পাতা"} type="text" className={`${inp} h-12 w-full text-foreground sm:w-40`} inputMode="numeric"
                 value={hasBook ? applyBook(d).total : d.total} disabled={hasBook} title={hasBook ? "নিচের বইয়ের ক্রম থেকে আসছে" : undefined}
                 placeholder={d.unit === "pages" ? "64" : "25"} onChange={(e) => set({ total: clean(e.target.value) })} />
-              {hasBook && <button type="button" className="min-h-10 w-full rounded-md border-2 border-primary px-3 text-xs font-bold text-primary touch-manipulation sm:w-40" onClick={stopBook}>সরাসরি সংখ্যা লিখুন</button>}
             </fieldset>
             {field("copies", "কপি (কত ডাইরি)", "250")}
           </div>
