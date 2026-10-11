@@ -5,7 +5,7 @@ import { drawText } from "@/lib/quotation/pdfText";
 import type { MagPlan } from "./forma";
 import { trimOffText, trimPaperNote } from "./forma";
 import { formatIn, readUnit, UNIT_LABEL_SHORT } from "@/lib/units";
-import { formaImposition, formaStyleLabel, isSamePlateStyle, type FormaStyle, type ImpositionSide } from "./imposition";
+import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition, type FormaStyle, type ImpositionSide } from "./imposition";
 
 const INK: [number, number, number] = [24, 24, 34];
 const MUTED: [number, number, number] = [110, 110, 128];
@@ -38,12 +38,15 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
     for (let formaNo = 0; formaNo < l.count; formaNo++) {
       const startPage = pageStart + formaNo * l.size;
       const imposed = formaImposition(l.size, startPage, ls);
+      const samePlate = isSamePlateStyle(ls) && (l.size === 8 || l.size === 16)
+        ? samePlateImposition(l.size, startPage)
+        : undefined;
       T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${ls !== "back-to-back" ? ` · ${formaStyleLabel(ls)}${isSamePlateStyle(ls) ? " (একই প্লেট, কাগজ ঘুরিয়ে)" : " (আলাদা প্লেট)"}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
       cy += 11;
       (["front", "back"] as const).forEach((side, k) => {
         const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
-        T(side === "front" ? "সামনে" : "পিছনে", ox + bw / 2, cy + 8, { size: 8, bold: true, color: MUTED, align: "center" });
-        drawSide(doc, imposed[side], ox, cy + 14, b.cellW * s, b.cellH * s, ls === "jury-8-8" && l.size === 16);
+        T(samePlate ? (side === "front" ? "একই প্লেটের সেটআপ" : "কাগজ ঘুরিয়ে দ্বিতীয় ছাপ") : side === "front" ? "সামনে" : "পিছনে", ox + bw / 2, cy + 8, { size: 8, bold: true, color: MUTED, align: "center" });
+        drawSide(doc, samePlate ? (side === "front" ? samePlate.plate : samePlate.turned) : imposed[side], ox, cy + 14, b.cellW * s, b.cellH * s, ls === "jury-8-8" && l.size === 16);
         doc.setDrawColor(...INK);
         doc.setLineWidth(1.2);
         doc.rect(ox, cy + 14, bw, bh);
