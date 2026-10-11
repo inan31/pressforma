@@ -16,6 +16,8 @@ export type SplitOption = {
   rotated: boolean;        // product rotated inside the piece
   cols: number;
   rows: number;
+  /** Single-side only: leftover strip filled with products turned the other way. */
+  strip?: { cols: number; rows: number };
   wastePct: number;        // unused area of the full sheet
 };
 
