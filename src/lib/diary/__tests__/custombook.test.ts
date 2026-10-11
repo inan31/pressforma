@@ -1,5 +1,5 @@
 // Run with: bun run src/lib/diary/__tests__/custombook.test.ts
-import { applyBook, compareDiary, computeInserts, diaryReady, emptyDiary, emptyInsert } from "../compute";
+import { applyBook, compareDiary, computeInserts, diaryDesignSpec, diaryReady, emptyDiary, emptyInsert } from "../compute";
 const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
 const base = { ...emptyDiary(), pageW: "5.5", pageH: "8.5", copies: "1000", binding: "forma", innerOnly: true, unit: "pages",
@@ -59,3 +59,4 @@ eq(diaryReady({ ...base, book: [{ pages: "5", paper: -1, designMode: "unique", d
 
 const bookBeatsLegacySections = applyBook({ ...base, designMode: "sections", designSections: [{ name: "পুরোনো", pages: "96" }], book: [{ pages: "20", paper: -1 }] });
 eq(bookBeatsLegacySections.total, "20", "active custom book replaces legacy design-section total");
+eq(diaryDesignSpec({ ...base, book: [{ pages: "20", paper: -1, name: "লাইন", designMode: "same", designId: "A" }] }, false).includes("Custom book: 1. Main paper 1–20 (same design design A)"), true, "custom book specification reaches quotation/PDF description");

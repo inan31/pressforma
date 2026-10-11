@@ -247,6 +247,22 @@ export const diaryDesignLabel = (d: DiaryState, bn = true) => {
   return mode === "same" ? "same design on every page" : mode === "pair" ? "2 designs taking turns (left A, right B)" : mode === "cycle" ? `${d.cycleCount ?? 2} designs taking turns` : mode === "sections" ? "different designs by book section" : "every page is different";
 };
 export const diaryDesignSpec = (d: DiaryState, bn = true) => {
+  if (d.book?.length) {
+    const ranges = bookRanges(d);
+    const colours = [...new Set(d.book.map((x) => `${t(x.front) || d.innerFront || 0}+${t(x.back) || d.innerBack || 0}`))].join(", ");
+    const order = ranges.map((x, i) => {
+      const part = x.part === undefined ? undefined : d.book?.[x.part];
+      const mode = part?.designMode === "unique" ? (bn ? "প্রতিটি পৃষ্ঠা আলাদা" : "every page differs")
+        : part?.designMode === "pair" || (part?.designMode === "cycle" && part.cycleCount === 2) ? (bn ? "2টি পালা" : "2 alternating")
+        : part?.designMode === "cycle" ? (bn ? `${part.cycleCount ?? 2}টি পালা` : `${part.cycleCount ?? 2} alternating`)
+        : bn ? "একই ডিজাইন" : "same design";
+      const id = part?.designId ? ` ${bn ? "ডিজাইন" : "design"} ${part.designId}` : "";
+      return `${i + 1}. ${x.name} ${x.from}–${x.to} (${mode}${id})`;
+    }).join(bn ? " | " : " | ");
+    const parts = [bn ? `কাস্টম বই: ${order}` : `Custom book: ${order}`, bn ? `রং: ${colours}` : `Colours: ${colours}`];
+    if (d.specialInstruction?.trim()) parts.push(bn ? `বিশেষ নির্দেশ: ${d.specialInstruction.trim()}` : `Special instruction: ${d.specialInstruction.trim()}`);
+    return parts.join(bn ? " · " : " | ");
+  }
   const parts = [bn ? `ভেতরের ডিজাইন: ${diaryDesignLabel(d, true)}` : `Inner design: ${diaryDesignLabel(d, false)}`];
   const sections = designSectionText(d, bn);
   if (sections) parts.push(sections);
