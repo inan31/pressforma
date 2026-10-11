@@ -790,8 +790,9 @@ function partKey(d: DiaryState, x: BookPart): PartKey | null {
   if (x.paper >= 0 && !ins) return null;
   const baseF = x.paper < 0 ? t(d.innerFront) || "1" : t(ins!.front) || "1";
   const baseB = x.paper < 0 ? t(d.innerBack) || "1" : t(ins!.back) || "1";
-  const baseMode = x.paper < 0 ? (d.designMode === "sections" ? "same" : d.designMode ?? "same") : ins!.distinct ? "unique" : "same";
-  const baseCycle = x.paper < 0 ? d.cycleCount ?? 2 : undefined;
+  const rawMode = x.paper < 0 ? (d.designMode === "sections" ? "same" : d.designMode ?? "same") : ins!.distinct ? "unique" : "same";
+  const baseMode = rawMode === "pair" ? "cycle" : rawMode;
+  const baseCycle = rawMode === "pair" ? 2 : x.paper < 0 && rawMode === "cycle" ? d.cycleCount ?? 2 : undefined;
   const front = t(x.front) || baseF, back = t(x.back) || baseB;
   const mode = x.designMode ?? baseMode;
   const cycle = mode === "cycle" ? x.cycleCount ?? baseCycle ?? 2 : undefined;
