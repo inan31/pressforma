@@ -1,7 +1,7 @@
 import { useI18n } from "@/lib/i18n";
 // Forma picture: real front/back page pairs shared with the PDF.
 import type { Block, Piece } from "@/lib/magazine/forma";
-import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
+import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition, styleNote, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
 type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** repeat these real calendar sides into otherwise empty cells */ repeatPages?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean; calendarMethod?: "back-to-back" | "juri" };
 
