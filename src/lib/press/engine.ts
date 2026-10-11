@@ -16,6 +16,8 @@ export type SplitOption = {
   rotated: boolean;        // product rotated inside the piece
   cols: number;
   rows: number;
+  /** Single-side only: leftover strip filled with products turned the other way. */
+  strip?: { cols: number; rows: number };
   wastePct: number;        // unused area of the full sheet
 };
 
@@ -222,6 +224,37 @@ export function splitOptions(i: SplitInput): SplitOption[] {
       const id = `${cutsX}x${cutsY}@${round(pw)}x${round(ph)}`;
       if (seen.has(id)) return;
       seen.add(id);
+      // Single-side mixed fill: straight rows, then the leftover width strip filled with
+      // turned products (and vice versa) — the designer's trick to waste no paper.
+      const pureBest = Math.max(
+        fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, "straight").count,
+        fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, "turned").count,
+      );
+      const mixedOf = (force: "straight" | "turned") => {
+        const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, force);
+        if (g.count <= 0) return null;
+        const usableW = Math.max(0, pw - 2 * i.margin);
+        const usableH = Math.max(0, ph - i.gripper - 2 * i.margin);
+        const w = i.prodW + i.gap, h = i.prodH + i.gap;
+        const gridW = g.rotated ? h : w;      // width of one product cell in the main grid
+        const cellH = g.rotated ? w : h;      // height of one product cell in the main grid
+        const leftoverW = usableW - (g.cols * gridW - i.gap);
+        const stripCols = g.cols > 0 ? Math.floor((leftoverW + i.gap) / (g.rotated ? w : h)) : 0;
+        const stripRows = Math.floor((usableH + i.gap) / (g.rotated ? h : w));
+        const extra = stripCols > 0 && stripRows > 0 ? stripCols * stripRows : 0;
+        if (extra <= 0 || g.count + extra <= pureBest) return null;
+        return { g, strip: { cols: stripCols, rows: stripRows }, count: g.count + extra };
+      };
+      for (const force of ["straight", "turned"] as const) {
+        const m = mixedOf(force);
+        if (m) out.push({
+          id: `${id}~m${force === "turned" ? "t" : "s"}`, cutsX, cutsY, parts,
+          pieceW: round(pw), pieceH: round(ph), fitsMachine: true,
+          upsPerPiece: m.count, upsPerSheet: m.count * parts, rotated: m.g.rotated,
+          cols: m.g.cols, rows: m.g.rows, strip: m.strip,
+          wastePct: sheetArea > 0 ? Math.max(0, ((sheetArea - m.count * parts * i.prodW * i.prodH) / sheetArea) * 100) : 100,
+        });
+      }
       // Back-to-back needs an even column count: with odd columns also offer the other orientation.
       if (f.cols % 2 === 1) {
         const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, f.rotated ? "straight" : "turned");

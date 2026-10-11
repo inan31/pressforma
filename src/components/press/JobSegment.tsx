@@ -74,7 +74,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   const u = UNIT_LABEL_SHORT[unit];
   const w = num(s.prodW);
   const h = num(s.prodH);
-  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible } = r;
+  const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, topPlans, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible } = r;
   const mode: PrintMode = s.printMode ?? "single";
   const foldKind: FoldKind = s.foldKind ?? "flat";
   const triFoldStyle: TriFoldStyle = s.triFoldStyle ?? "roll";
@@ -250,6 +250,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 cutsX={picked.cutsX} cutsY={picked.cutsY}
                 pieceW={picked.pieceW} pieceH={picked.pieceH}
                 cols={picked.cols} rows={picked.rows}
+                stripCols={picked.strip?.cols} stripRows={picked.strip?.rows}
                 prodW={w} prodH={h} rotated={picked.rotated}
                 gripper={num(s.gripper)} margin={num(s.margin)} gap={num(s.gap)}
                 machineW={num(s.machineW)} machineH={num(s.machineH)}
@@ -258,6 +259,24 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 foldKind={foldKind} triFoldStyle={triFoldStyle} foldInset={num(s.foldInset ?? "0.12")}
               />
             </div>
+            {topPlans.length > 1 && (
+              <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3">
+                <p className="text-sm font-semibold mb-2">{bn ? "সেরা ৩টা উপায় — এই মেশিনে" : "Best 3 ways on this machine"}</p>
+                <div className="grid gap-1.5">
+                  {topPlans.map((t, i) => (
+                    <div key={i} className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border px-2.5 py-1.5 text-xs ${t.best ? "border-primary bg-primary/10" : "border-border"}`}>
+                      <span className="font-bold">{i + 1}.</span>
+                      <span className="font-semibold">{t.pieceW}×{t.pieceH}" → {t.parts} {bn ? "ভাগ" : "parts"}</span>
+                      <span>{t.method === "single" ? (bn ? "1 পাশ" : "one side") : t.method === "b2b" ? (bn ? "জুরি" : "jury") : (bn ? "ব্যাক টু ব্যাক" : "back-to-back")}</span>
+                      <span className="text-muted-foreground">{t.sheets.toLocaleString("en-US")} {bn ? "ফুল শিট" : "sheets"} · {t.plates} {bn ? "প্লেট" : "plates"}</span>
+                      <span className="ml-auto font-semibold">{taka(t.total)}</span>
+                      {t.best && <span className="rounded bg-primary/15 px-1 text-[10px] font-bold text-primary">{bn ? "সেরা" : "Best"}</span>}
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-1 text-[10px] text-muted-foreground">{bn ? "কাগজ + প্লেট + ছাপার দাম — তুলনার জন্য। দাম উপরের বাছাই করা কাটিং ধরেই।" : "Paper + plates + printing, for comparison; the price follows the picked cut above."}</p>
+              </div>
+            )}
             {s.printMode === "wt" && effectiveUpsPerPiece < picked.upsPerPiece && (
               <p className="text-xs font-semibold text-destructive">{bn ? `${picked.upsPerPiece} ঘরের মধ্যে ${picked.upsPerPiece - effectiveUpsPerPiece}টি খালি থাকবে (কাগজ ঘোরালে মাঝের ঘর নিজের জায়গায় পড়ে, পিছন মেলে না) — হিসাব ${effectiveUpsPerPiece} পিস ধরে। অন্য কাটিং বেছে দেখুন।` : `${picked.upsPerPiece - effectiveUpsPerPiece} of ${picked.upsPerPiece} cells stay blank (middle cells cannot pair when turned) — counted as ${effectiveUpsPerPiece}.`}</p>
             )}

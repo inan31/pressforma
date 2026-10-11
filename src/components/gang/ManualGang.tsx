@@ -132,7 +132,13 @@ export default function ManualGang({ s, setS }: Props) {
           <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} placeholder="4" />
           {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
         </div>
-        {(s.mode ?? "single") !== "single" && r.sides?.evened && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
+        {(s.mode ?? "single") !== "single" && (
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+            <Checkbox checked={!!s.sharedBack} onCheckedChange={(v) => set({ sharedBack: v === true })} />
+            সবার পেছন এক ডিজাইন (শুধু সামনের কাজ আলাদা)
+          </label>
+        )}
+        {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
         <details className="rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে রান/প্লেট) — দরকার না হলে খুলবেন না</summary>
           <div className="flex flex-wrap gap-3 mt-3">

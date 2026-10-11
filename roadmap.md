@@ -73,7 +73,7 @@
 - [x] Job page simplified layout: order tabs on top, step 1 job info (customer/name/copies in one box), step 2 work-type cards, step 3 calculate
 - [x] Job order tabs are per-mode: each work type (single/many/auto/magazine/blank) shows only its own orders; switching a type opens that type's last-used order via openMode — types never mix
 - [x] Job: optional lamination/foil/extra-cost boxes folded under "আরও অপশন" in the print part; "আগের সেভ খুলুন" opens a picker that loads the saved quote as a new order tab; verified in browser on desktop and mobile (no sideways scroll)
-- [ ] Trim-to-machine ("ছেঁটে নেওয়া") for Auto Gang (Single Job, Many-on-one-sheet, Magazine, Diary done)
+- [x] Trim-to-machine ("ছেঁটে নেওয়া") for Auto Gang (Single Job, Many-on-one-sheet, Magazine, Diary done)
 - [x] Simpler trim wording: polar-cutter line plus a paper-cost note, on screen and in PDFs; verified in browser in Bangla and English
 - [x] Diary inner artwork: distinguish same, facing pair, 2/3/4 repeat, book sections, and unique/page-numbered designs in costing, layouts, saves, PDFs, and quotations.
 - [x] Give Manual and Auto Gang clearly separated numbered, color-matched job cards and matching mobile-friendly per-job price cards without changing calculations.
@@ -84,9 +84,9 @@
 - [x] Universal cost box (own description, Settings cost list, fixed/piece/sheet/area/setup+run) in every work type
 - [x] Measurement unit switch (inch default / cm / mm) — done: units.ts inch-canonical + readUnit(), UnitInput/UnitToggle in all size fields, settings/diagrams/PDFs (job, gang, magazine) converted; 9 engine tests + tsgo pass
 - [x] Custom page-list mode: notebook book-order parts carry own colours/design (custom book)
-- [ ] Job single-side mixed fill (straight rows + turned strip in leftover space)
-- [ ] Gang "same back for all" option (count shared back once)
-- [ ] Top-3 comparison box (cut · method · machine → sheets, plates, total)
+- [x] Job single-side mixed fill (straight rows + turned strip in leftover space)
+- [x] Gang "same back for all" option (count shared back once)
+- [x] Top-3 comparison box (cut · method · machine → sheets, plates, total)
 
 - [x] Unify cutting rules: Job and Gang now share one cut-candidate list and min-feed rule (cutCandidates in press/engine.ts), so one product gives the same plan on both pages; gang respects settings min W/H. Parity test added.
 - [x] Shared all-job cost box (universal 4-box) in Manual + Auto Gang, split across products, in totals/save/PDF; legacy lines unchanged.

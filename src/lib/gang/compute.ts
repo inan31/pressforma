@@ -57,6 +57,7 @@ export type GangState = {
   alt: number;
   fill?: boolean;       // optional surplus pieces, without changing the ordered quantity
   mode?: PrintMode;    // single / back-to-back / work-and-turn (old saves: single)
+  sharedBack?: boolean; // all jobs share one common back design → odd cell counts allowed in work-and-turn
   front?: string;      // front colours
   back?: string;       // back colours
   markup?: string;     // profit % on cost
@@ -263,7 +264,9 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
   const upsFor = (R: number) => valid.map((v) => {
     const manual = num(v.it.ups);
     const ups = manual > 0 ? Math.round(manual) : R > 0 && v.need > 0 ? Math.ceil(v.need / R) : 0;
-    const even = mode === "wt" && ups % 2 === 1;
+    // Work-and-turn mirrors A|A around the fold — normally even cells; with one shared
+    // back design the right half is the common back, so odd counts work too.
+    const even = mode === "wt" && !s.sharedBack && ups % 2 === 1;
     return { ...v, ups: even ? ups + 1 : ups, autoUps: !(manual > 0), even };
   });
 
@@ -274,14 +277,14 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
       const ps = sized(p);
       if (!ps.length) return false;
       if (ps.some((v) => !((v.w <= area.w + 1e-6 && v.h <= area.h + 1e-6) || (v.canRotate && v.h <= area.w + 1e-6 && v.w <= area.h + 1e-6)))) return false;
-      const a = ps.reduce((t, v) => t + (mode === "wt" ? v.ups / 2 : v.ups) * (v.w + gap) * (v.h + gap), 0);
+      const a = ps.reduce((t, v) => t + (mode === "wt" ? (s.sharedBack ? v.ups : v.ups / 2) : v.ups) * (v.w + gap) * (v.h + gap), 0);
       if (a > (area.w + gap) * (area.h + gap) + 1e-6) return false;
       if (twoSided) {
         const gj = ps.map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
         const ups = Object.fromEntries(ps.map((v) => [v.it.id, v.ups]));
         const ok = (t: ReturnType<typeof twoSidedLayouts>) => !!t && t.front.missing === 0;
-        if (ok(twoSidedLayouts(area.w, area.h, gj, ups, mode, gap))) return true;
-        return ok(twoSidedLayouts(area.w, area.h, gj.map((g) => (ps.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap));
+        if (ok(twoSidedLayouts(area.w, area.h, gj, ups, mode, gap, !!s.sharedBack))) return true;
+        return ok(twoSidedLayouts(area.w, area.h, gj.map((g) => (ps.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap, !!s.sharedBack));
       }
       const pieces: Piece[] = [];
       for (const v of ps) for (let k = 0; k < v.ups; k++) pieces.push({ itemId: v.it.id, w: v.w, h: v.h, rotate: v.canRotate });
@@ -380,10 +383,10 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
     const ups = Object.fromEntries(pre.map((v) => [v.it.id, v.ups]));
     const total = pre.reduce((a, v) => a + (v.w > 0 && v.h > 0 ? v.ups : 0), 0);
     const empty: Layout = { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
-    const straight = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap) : null;
+    const straight = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap, !!s.sharedBack) : null;
     const canTurn = pre.some((v) => v.canRotate && v.w !== v.h && v.ups > 0);
     const turned = gj.length && canTurn
-      ? twoSidedLayouts(area.w, area.h, gj.map((g) => (pre.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap)
+      ? twoSidedLayouts(area.w, area.h, gj.map((g) => (pre.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap, !!s.sharedBack)
       : null;
     const rawOpts = [{ t: straight, label: "সব সোজা" }, { t: turned, label: "সব ঘোরানো" }].filter((o) => o.t && o.t.front.placed.length > 0);
     const opts = rawOpts.some((o) => o.t?.front.missing === 0) ? rawOpts.filter((o) => o.t?.front.missing === 0) : rawOpts;
@@ -476,7 +479,7 @@ export function fillGangSurplus(s: GangState, base: GangResult): GangResult {
     let chosen: { id: string; result: GangResult; area: number; surplus: number } | null = null;
     for (const row of eligible) {
       const id = row.item.id;
-      const nextUps = { ...ups, [id]: ups[id] + (base.mode === "wt" ? 2 : 1) };
+      const nextUps = { ...ups, [id]: ups[id] + (base.mode === "wt" && !s.sharedBack ? 2 : 1) };
       const candidate = computeGang({ ...s, fill: false, runs: String(base.runs), alt: 0, items: s.items.map((it) => ({ ...it, ups: String(nextUps[it.id] ?? 0) })) });
       if (candidate.layout?.missing !== 0 || candidate.rows.some((r) => r.ups > 0 && r.placed < r.ups) || candidate.backLayout?.missing) continue;
       const area = candidate.layout.usedArea;
@@ -484,7 +487,7 @@ export function fillGangSurplus(s: GangState, base: GangResult): GangResult {
       if (!chosen || area > chosen.area + 1e-6 || (Math.abs(area - chosen.area) < 1e-6 && surplus < chosen.surplus)) chosen = { id, result: candidate, area, surplus };
     }
     if (!chosen) break;
-    ups[chosen.id] += base.mode === "wt" ? 2 : 1;
+    ups[chosen.id] += base.mode === "wt" && !s.sharedBack ? 2 : 1;
     best = chosen.result;
   }
   if (best === base) return base;
