@@ -31,7 +31,8 @@ describe("pairgrid shared back", () => {
   });
 
   it("auto planner honours an odd hand-set cell count with the flag", () => {
-    const g = costGroupFixed([job], machine, { sharedBack: true } as never, { a: 3 }, "wt");
+    const s = { name: "", customer: "", items: [], sheetW: "13", sheetH: "19", paperPrice: "10", gripper: "0.5", spare: "", sharedBack: true };
+    const g = costGroupFixed([job], machine, s as never, { a: 3 }, "wt");
     expect(g).not.toBeNull();
     expect(g!.ups.a).toBe(3);
   });
