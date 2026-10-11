@@ -41,6 +41,8 @@ export type JobPdfSegment = {
   foldKind?: FoldKind;
   triFoldStyle?: TriFoldStyle;
   foldInset?: number;
+  /** "Best 3 ways" comparison rows (informational; cheapest first, best flag = picked plan's method). */
+  topPlans?: { pieceW: number; pieceH: number; parts: number; method: PrintMode; sheets: number; plates: number; total: number; best: boolean }[];
   /** optional custom drawing (e.g. magazine forma) — replaces the cut plan blocks; returns height used */
   draw?: (doc: jsPDF, x: number, y: number, w: number) => number;
   /** estimated height of `draw` for page breaks */
@@ -205,6 +207,16 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       T(ln, margin + 16, y + 28 + k * 12, { size: 9, bold: true, color: INK }),
     );
     y += cutH + 18;
+
+    // Other good ways on this machine (top-3 comparison) — informational only.
+    const tp = (sg.topPlans ?? []).filter((t) => !t.best).slice(0, 2);
+    if (tp.length) {
+      const altLines = tp.map((t) =>
+        `${bn ? "অন্য উপায়" : "Also possible"}: ${t.method === "single" ? (bn ? "1 পাশ" : "one side") : t.method === "b2b" ? (bn ? "জুরি" : "jury") : (bn ? "ব্যাক টু ব্যাক" : "back-to-back")} — ${t.pieceW}×${t.pieceH}" → ${t.parts} ${bn ? "ভাগ" : "parts"} · ${t.sheets.toLocaleString("en-US")} ${bn ? "ফুল শিট" : "sheets"} · ${t.plates} ${bn ? "প্লেট" : "plates"} · ${money(t.total)}`);
+      ensure(14 + altLines.length * 12 + 10);
+      altLines.forEach((l, k) => T(l, margin + 16, y + 12 + k * 12, { size: 8, color: MUTED }));
+      y += 14 + altLines.length * 12 + 10;
+    }
 
     if (sg.foldKind && sg.foldKind !== "flat") {
       const tri = sg.foldKind === "trifold";
