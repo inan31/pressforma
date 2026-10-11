@@ -83,6 +83,13 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     for (let i = 0; i < 26; i++) { const id = String.fromCharCode(65 + i); if (!used.has(id)) return id; }
     return newId().slice(0, 6).toUpperCase();
   };
+  const paperTitle = (paper: number) => {
+    const p = paper < 0 ? { name: "প্রধান কাগজ", sheetW: d.sheetW, sheetH: d.sheetH, sheetPrice: d.sheetPrice } : inserts[paper];
+    if (!p) return "কাগজ বাছুন";
+    const size = p.sheetW && p.sheetH ? `${p.sheetW}×${p.sheetH}` : "মাপ দেওয়া নেই";
+    const price = p.sheetPrice ? `৳${p.sheetPrice}/শিট` : "দাম দেওয়া নেই";
+    return `${p.name || `কাগজ ${paper + 2}`} — ${size}, ${price}`;
+  };
   const startCustomBook = () => {
     const sections = diaryDesignMode(d) === "sections" ? diaryDesignSections(d) : [];
     let parts: BookPart[];
@@ -463,20 +470,22 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
 
           <div className="space-y-3 rounded-xl border-2 border-primary/40 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div><p className="font-bold">পুরো বই ভাগ করে সাজান</p><p className="text-xs text-muted-foreground">শুরু থেকে শেষ পর্যন্ত প্রতিটি ভাগের পৃষ্ঠা, রং ও ডিজাইন লিখুন।</p></div>
+              <div><p className="font-bold">বইয়ের পৃষ্ঠাগুলো সাজান</p><p className="text-xs text-muted-foreground">শুরু থেকে শেষ পর্যন্ত কোন অংশে কত পৃষ্ঠা, কোন কাগজ ও কেমন ডিজাইন হবে লিখুন।</p></div>
               {!hasBook
                 ? <button type="button" className="min-h-11 rounded-md border-2 border-primary px-3 py-2 text-sm font-bold text-primary" onClick={startCustomBook}>কাস্টম বই চালু করুন</button>
                 : <button type="button" className="min-h-11 rounded-md border-2 border-border px-3 py-2 text-sm" onClick={stopBook}>কাস্টম তালিকা বন্ধ করুন</button>}
             </div>
             {hasBook && <>
-              <p className="rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold">মোট {book.reduce((a, x) => a + Math.max(0, Math.floor(num(x.pages))), 0)} পৃষ্ঠা — তালিকা থেকেই মোট সংখ্যা আসছে। একই ডিজাইন আবার হলে একই অক্ষর বাছুন।</p>
+              <p className="rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold">মোট {book.reduce((a, x) => a + Math.max(0, Math.floor(num(x.pages))), 0)} পৃষ্ঠা — নিচে সংখ্যা লিখলেই পৃষ্ঠা-ক্রম নিজে তৈরি হবে।</p>
               <div className="space-y-3">
                 {book.map((b, j) => {
                   const ids = [...new Set(book.map((x) => x.designId).filter((x): x is string => !!x))];
+                  const earlierIds = [...new Set(book.slice(0, j).map((x) => x.designId).filter((x): x is string => !!x))];
                   const modeValue = b.designMode === "cycle" ? `cycle${b.cycleCount ?? 2}` : b.designMode ?? "same";
                   const partFront = b.front?.trim() || d.innerFront || "1";
                   const partBack = b.back?.trim() || d.innerBack || "1";
                   const partSameColour = modeValue === "same" ? sameArtworkColour(partFront, partBack) : null;
+                  const range = ranges.find((x) => x.part === j);
                   return <div key={j} className="space-y-3 rounded-lg border-2 border-border bg-background p-3">
                     <div className="flex items-center justify-between gap-2"><b className="text-primary">ভাগ {j + 1}</b><div className="flex gap-1">
                       <button type="button" aria-label="ভাগ নকল করুন" title="ভাগ নকল করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}>নকল</button>
@@ -485,25 +494,26 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     <div className="grid gap-2 sm:grid-cols-[minmax(10rem,1fr)_7rem_minmax(10rem,1fr)]">
                       <label className="text-xs text-muted-foreground">অংশের নাম<input className={`${inp} mt-1 w-full text-foreground`} value={b.name ?? ""} placeholder="যেমন: সাধারণ লাইন" onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, name: ev.target.value } : x))} /></label>
                       <label className="text-xs text-muted-foreground">কত পৃষ্ঠা<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.pages} placeholder="20" onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, pages: clean(ev.target.value) } : x))} /></label>
-                      <label className="text-xs text-muted-foreground">কাগজ<select className={`${inp} mt-1 w-full text-foreground`} value={b.paper} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, paper: Number(ev.target.value) } : x))}><option value={-1}>মূল কাগজ</option>{inserts.map((x, k) => <option key={k} value={k}>{x.name || `কাগজ ${k + 2}`}</option>)}</select></label>
+                      <label className="text-xs text-muted-foreground">কাগজ<select className={`${inp} mt-1 w-full text-foreground`} value={b.paper} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, paper: Number(ev.target.value) } : x))}><option value={-1}>{paperTitle(-1)}</option>{inserts.map((_, k) => <option key={k} value={k}>{paperTitle(k)}</option>)}</select></label>
                     </div>
+                    <p className="rounded-md bg-muted px-3 py-2 text-xs font-semibold">{range ? `পৃষ্ঠা ${range.from}–${range.to}` : "পৃষ্ঠা সংখ্যা লিখুন"} · {paperTitle(b.paper)}</p>
                     <div className={`grid gap-2 ${partSameColour !== null ? "sm:grid-cols-[7rem_minmax(11rem,1fr)_minmax(9rem,1fr)]" : "sm:grid-cols-[5.5rem_5.5rem_minmax(11rem,1fr)_minmax(9rem,1fr)]"}`}>
                       {partSameColour !== null ? <label className="text-xs text-muted-foreground">কয় রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={partSameColour} placeholder="1" onChange={(ev) => { const value = clean(ev.target.value); setBook(book.map((x, k) => k === j ? { ...x, front: value, back: value } : x)); }} /></label> : <>
                         <label className="text-xs text-muted-foreground">সামনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.front ?? ""} placeholder={d.innerFront || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, front: clean(ev.target.value) } : x))} /></label>
                         <label className="text-xs text-muted-foreground">পিছনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.back ?? ""} placeholder={d.innerBack || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, back: clean(ev.target.value) } : x))} /></label>
                       </>}
-                      <label className="text-xs text-muted-foreground">ডিজাইন ধরন<select className={`${inp} mt-1 w-full text-foreground`} value={modeValue} onChange={(ev) => { const v = ev.target.value; const mode = v.startsWith("cycle") ? "cycle" : v as BookPart["designMode"]; const cycleCount = v.startsWith("cycle") ? Number(v.slice(5)) as 2 | 3 | 4 : undefined; const colour = b.front?.trim() || d.innerFront || "1"; setBook(book.map((x, k) => k === j ? { ...x, designMode: mode, cycleCount, ...(mode === "same" ? { front: colour, back: colour } : {}), designId: mode === "unique" ? (x.designId?.startsWith("U") ? x.designId : `U${j + 1}`) : x.designId || nextDesignId() } : x)); }}><option value="same">সব পৃষ্ঠা একই</option><option value="cycle2">2টা পালা করে</option><option value="cycle3">3টা পালা করে</option><option value="cycle4">4টা পালা করে</option><option value="unique">প্রতিটি পৃষ্ঠা আলাদা</option></select></label>
-                      <label className="text-xs text-muted-foreground">কোন ডিজাইন<select className={`${inp} mt-1 w-full text-foreground`} value={b.designId ?? ""} onChange={(ev) => { const value = ev.target.value === "__new" ? nextDesignId() : ev.target.value; setBook(book.map((x, k) => k === j ? { ...x, designId: value } : x)); }}><option value="">মূলের মতো</option>{ids.map((id) => <option key={id} value={id}>ডিজাইন {id}{id === b.designId ? " (এই ভাগ)" : " আবার ব্যবহার"}</option>)}<option value="__new">+ নতুন ডিজাইন</option></select></label>
+                      <label className="text-xs text-muted-foreground">ডিজাইন কেমন<select className={`${inp} mt-1 w-full text-foreground`} value={modeValue} onChange={(ev) => { const v = ev.target.value; const mode = v.startsWith("cycle") ? "cycle" : v as BookPart["designMode"]; const cycleCount = v.startsWith("cycle") ? Number(v.slice(5)) as 2 | 3 | 4 : undefined; const colour = b.front?.trim() || d.innerFront || "1"; setBook(book.map((x, k) => k === j ? { ...x, designMode: mode, cycleCount, ...(mode === "same" ? { front: colour, back: colour } : {}), designId: mode === "unique" ? (x.designId?.startsWith("U") ? x.designId : `U${j + 1}`) : x.designId || nextDesignId() } : x)); }}><option value="same">একই ডিজাইন বারবার</option><option value="cycle2">2টি ডিজাইন পালা করে</option><option value="cycle3">3টি ডিজাইন পালা করে</option><option value="cycle4">4টি ডিজাইন পালা করে</option><option value="unique">প্রতিটি পৃষ্ঠা আলাদা</option></select></label>
+                      <label className="text-xs text-muted-foreground">ডিজাইনটি কি নতুন?<select className={`${inp} mt-1 w-full text-foreground`} value={earlierIds.includes(b.designId ?? "") ? b.designId : "__new"} onChange={(ev) => { const value = ev.target.value === "__new" ? nextDesignId(book.filter((_, k) => k !== j)) : ev.target.value; setBook(book.map((x, k) => k === j ? { ...x, designId: value } : x)); }}><option value="__new">নতুন ডিজাইন</option>{earlierIds.map((id) => <option key={id} value={id}>আগের ডিজাইন {id} আবার</option>)}</select></label>
                     </div>
                     <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{partSameColour !== null ? "একই ছাপা সব পৃষ্ঠায় বারবার হবে" : "পিছনে 0 = ওই ভাগের পিছন খালি"}</span><div className="flex gap-1"><button type="button" disabled={j === 0} className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...book]; [next[j - 1], next[j]] = [next[j], next[j - 1]]; setBook(next); }}>↑</button><button type="button" disabled={j === book.length - 1} className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...book]; [next[j + 1], next[j]] = [next[j], next[j + 1]]; setBook(next); }}>↓</button></div></div>
                   </div>;
                 })}
               </div>
               <div className="space-y-2 rounded-lg border-2 border-accent/40 p-3">
-                <div><p className="text-sm font-bold">এই বইয়ের কাগজগুলো</p><p className="text-xs text-muted-foreground">মূল কাগজ উপরের ধাপ 2-এ থাকবে। অন্য কাগজ এখানে বানিয়ে ভাগে বাছুন।</p></div>
+                <div><p className="text-sm font-bold">অন্য কাগজ যোগ করুন</p><p className="text-xs text-muted-foreground">প্রধান কাগজের বাইরে আর কোনো কাগজ থাকলে তার নাম, শিটের মাপ ও দাম দিন।</p></div>
                 {inserts.map((ins, i) => <div key={i} className="space-y-2 rounded-md border-2 border-border p-2">
                   <div className="grid gap-2 sm:grid-cols-[minmax(9rem,1fr)_8rem_auto]">
-                    <label className="text-xs text-muted-foreground">প্রচলিত কাগজ<select className={`${inp} mt-1 w-full text-foreground`} value="" onChange={(ev) => { const pp = papers.find((x) => x.id === ev.target.value); if (pp) setIns(i, { name: pp.name || ins.name, sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: paperSheetPrice(pp) || ins.sheetPrice }); }}><option value="">নিজের মাপ/দাম</option>{papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name}</option>)}</select></label>
+                    <label className="text-xs text-muted-foreground">কাগজ বাছুন<select className={`${inp} mt-1 w-full text-foreground`} value="" onChange={(ev) => { const pp = papers.find((x) => x.id === ev.target.value); if (pp) setIns(i, { name: pp.name || ins.name, sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: paperSheetPrice(pp) || ins.sheetPrice }); }}><option value="">নিজের কাগজ লিখুন</option>{papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name} — {pp.w}×{pp.h}</option>)}</select></label>
                     <label className="text-xs text-muted-foreground">কাগজের নাম<input className={`${inp} mt-1 w-full text-foreground`} value={ins.name} onChange={(ev) => setIns(i, { name: ev.target.value })} /></label>
                     <button type="button" className="min-h-10 self-end rounded border-2 border-destructive/50 px-3 text-xs text-destructive" onClick={() => delIns(i)}>কাগজ মুছুন</button>
                   </div>
@@ -513,7 +523,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     <label className="text-xs text-muted-foreground">প্রতি শিট ৳<input className={`${inp} mt-1 w-full text-foreground`} inputMode="decimal" value={ins.sheetPrice} onChange={(ev) => setIns(i, { sheetPrice: clean(ev.target.value) })} /></label>
                   </div>
                 </div>)}
-                <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-accent px-3 py-2 text-sm font-semibold text-accent-foreground" onClick={() => set({ inserts: [...inserts, emptyInsert(d)] })}>+ অন্য কাগজ তৈরি করুন</button>
+                <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-accent px-3 py-2 text-sm font-semibold text-accent-foreground" onClick={() => set({ inserts: [...inserts, emptyInsert(d)] })}>+ অন্য কাগজ যোগ করুন</button>
               </div>
               <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary" onClick={() => setBook([...book, { pages: "", paper: -1, name: "", designMode: "same", designId: nextDesignId() }])}>+ আরেক ভাগ</button>
               {ranges.length > 0 && <div className="flex overflow-hidden rounded-lg border-2 border-border text-[11px] font-semibold">{ranges.map((r, k) => <div key={k} className={`${tone(r.paper)} min-w-[3.5rem] border-r border-background px-1 py-1.5 text-center leading-tight`} style={{ flexGrow: r.to - r.from + 1 }}><div className="truncate">{r.name}</div><div>{r.from}–{r.to}</div></div>)}</div>}
