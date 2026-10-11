@@ -123,6 +123,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     y += 16;
     T(`ফুল শিট ${fu(num(s.sheetW))}×${fu(num(s.sheetH))} ${U} → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fu(g.pieceW)}×${fu(g.pieceH)} ${U} · দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = মোট ${g.fullSheets} ফুল শিট`, m, y + 8, { size: 8, color: INK });
     y += 16;
+    if (g.trimmed) { T(`পোলারে ${trimOffText(g.rawW, g.rawH, g.pieceW, g.pieceH)} কেটে মেশিনে যাবে`, m, y + 8, { size: 8, color: INK }); y += 12; }
 
     // drawing(s) (left) + job table (right)
     const drawW = cw * 0.44;

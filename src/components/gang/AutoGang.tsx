@@ -8,6 +8,8 @@ import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw, Co
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
 import { A_SERIES } from "@/lib/cutting/aseries";
 import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
@@ -432,7 +434,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"}</b></div>}
                   {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
                   {g.wtNote && <div className="text-xs text-destructive">ব্যাক টু ব্যাক হয় না — {g.wtNote}</div>}
-                  {manual && g.mode === "wt" && <div className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
+                  <label className="flex w-fit cursor-pointer items-center gap-2 text-xs">
+                    <Checkbox checked={!!s.sharedBack} onCheckedChange={(v) => setS({ ...s, sharedBack: v === true })} />
+                    সবার পেছন এক ডিজাইন (শুধু সামনের কাজ আলাদা)
+                  </label>
+                  {manual && g.mode === "wt" && !s.sharedBack && <div className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
                 </div>
               )}
 
@@ -450,7 +456,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <div key={gi} className="space-y-3">
               <ProductionSummary
                 title={`দল ${gi + 1} — শিট, কাটিং ও ছাপা`}
-                instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে`}
+                instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে${g.trimmed ? ` (পোলারে ${trimOffText(g.rawW, g.rawH, g.pieceW, g.pieceH)} কেটে)` : ""}`}
+                note={g.trimmed ? trimPaperNote(true) : undefined}
                 stats={[
                   { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${g.parts} টুকরা` },
                   { label: "প্রতি প্রেস শিটে কাজ", value: `${g.layout.placed.length} ঘর` },
