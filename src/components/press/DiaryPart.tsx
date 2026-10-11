@@ -288,22 +288,25 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       {d.calendar ? <CalendarStep d={d} set={set} bn={lang === "bn"} /> : (
       <StepBox n={1} title="ডাইরির তথ্য" hint="পাতার মাপ, মোট পৃষ্ঠা, কপি আর বাঁধাই দিন">
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
             <PresetSelect label="পাতার মাপ — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
               w={d.pageW} h={d.pageH} onPick={(o) => set({ pageW: String(o.w), pageH: String(o.h) })}
               onW={(v) => set({ pageW: clean(v) })} onH={(v) => set({ pageH: clean(v) })} />
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              <span>{d.unit === "pages" && d.innerOnly !== false ? "ভেতরের" : "মোট"}{" "}
-                <span className="inline-flex overflow-hidden rounded border-2 border-border align-middle">
-                  {(["pages", "leaves"] as const).map((u) => (
-                    <button key={u} type="button" onClick={() => set({ unit: u })} className={`px-2 ${d.unit === u ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
-                      {u === "pages" ? "পৃষ্ঠা" : "পাতা"}
-                    </button>
-                  ))}
-                </span>
-              </span>
-              <input className={`${inp} text-foreground`} inputMode="decimal" value={hasBook ? applyBook(d).total : d.total} disabled={hasBook} title={hasBook ? "নিচের বইয়ের ক্রম থেকে আসছে" : undefined} placeholder={d.unit === "pages" ? "64" : "25"} onChange={(e) => set({ total: clean(e.target.value) })} />
-            </label>
+            <fieldset className="min-w-0 space-y-2 sm:w-auto">
+              <legend className="text-xs text-muted-foreground">{d.unit === "pages" && d.innerOnly !== false ? "ভেতরের সংখ্যা ও ধরন" : "মোট সংখ্যা ও ধরন"}</legend>
+              <div className="grid grid-cols-2 overflow-hidden rounded-md border-2 border-border sm:w-40">
+                {(["pages", "leaves"] as const).map((u) => (
+                  <button key={u} type="button" aria-pressed={d.unit === u} onClick={() => set({ unit: u })}
+                    className={`min-h-11 px-3 text-sm font-bold touch-manipulation ${d.unit === u ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
+                    {u === "pages" ? "পৃষ্ঠা" : "পাতা"}
+                  </button>
+                ))}
+              </div>
+              <input aria-label={d.unit === "pages" ? "মোট পৃষ্ঠা" : "মোট পাতা"} type="text" className={`${inp} h-12 w-full text-foreground sm:w-40`} inputMode="numeric"
+                value={hasBook ? applyBook(d).total : d.total} disabled={hasBook} title={hasBook ? "নিচের বইয়ের ক্রম থেকে আসছে" : undefined}
+                placeholder={d.unit === "pages" ? "64" : "25"} onChange={(e) => set({ total: clean(e.target.value) })} />
+              {hasBook && <button type="button" className="min-h-10 w-full rounded-md border-2 border-primary px-3 text-xs font-bold text-primary touch-manipulation sm:w-40" onClick={stopBook}>সরাসরি সংখ্যা লিখুন</button>}
+            </fieldset>
             {field("copies", "কপি (কত ডাইরি)", "250")}
           </div>
           <p className="text-xs text-muted-foreground">{d.unit === "pages" ? "শুধু ভেতরের একই ছাপার পৃষ্ঠা লিখুন — শুরুর আলাদা পৃষ্ঠা নিচে আলাদা দিন। 1 পাতা = 2 পৃষ্ঠা।" : "পাতা = শুধু একই ছাপার পাতা (1 পাতা = সামনে + পিছনে 2 পৃষ্ঠা)। আলাদা পৃষ্ঠা নিচে আলাদা দিন।"}</p>
