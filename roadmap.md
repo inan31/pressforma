@@ -94,3 +94,5 @@
 - [x] Notebook section designs: named page ranges with A/B/C order and exact unequal-range costing, preserving legacy saves.
 - [x] Magazine: remove print-method buttons; app compares B2B/Jury per forma on every machine and picks the cheapest
 - [x] Magazine same-plate B2B: show a full 8-page 4×2 or 16-page 4×4 plate and its turned second pass on screen/PDF, never two half-empty plates.
+- [ ] Notebook/Diary full custom book, phase 1: one reading-order list with design identity/reuse, colours, legacy conversion, and mobile controls.
+- [ ] Notebook/Diary full custom book, phase 2: each paper's sheet size/rate in the same flow; verify mixed-paper/machine screen and PDF output.

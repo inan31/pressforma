@@ -575,7 +575,7 @@ function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 
 function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult; alt: PartResult } {
   const fo = uniqueForma(d, f, m);
-  if (d.binding === "forma") return { best: fo, alt: null };
+  if (d.binding === "forma" && fo) return { best: fo, alt: null };
   const le = uniqueLeaflet(d, f, m);
   const opts = [fo, le].filter(Boolean) as NonNullable<PartResult>[];
   const forced = d.uniMethod ? opts.find((o) => o.method === d.uniMethod) : undefined; // set by tapping the "other way" card
@@ -586,7 +586,8 @@ function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult;
 
 export function diaryReady(d: DiaryState) {
   const f = diaryFacts(d);
-  return n(d.pageW) > 0 && n(d.pageH) > 0 && f.copies > 0 && (f.innerPages > 0 || f.uniquePages > 0) && n(d.sheetW) > 0 && n(d.sheetH) > 0;
+  const hasInsertPages = applyBook(d).inserts?.some((ins) => n(ins.pages) > 0 && n(ins.sheetW) > 0 && n(ins.sheetH) > 0) ?? false;
+  return n(d.pageW) > 0 && n(d.pageH) > 0 && f.copies > 0 && (f.innerPages > 0 || f.uniquePages > 0 || hasInsertPages) && n(d.sheetW) > 0 && n(d.sheetH) > 0;
 }
 
 /** Two-sided calendars: every machine is priced both ways (back-to-back and Juri); cheapest first. */
@@ -779,12 +780,17 @@ export function computeInserts(d0: DiaryState, machines: Machine[]): InsertResul
 /** Book order: main paper (paper = -1) and insert papers (paper = insert index), page counts in reading order.
  *  Optional name/front/back/design make a fully custom book: a part whose own values differ from its paper's
  *  defaults is priced as its own group (same paper+colours+design anywhere in the book share one group). */
-export type BookPart = { pages: string; paper: number; name?: string; front?: string; back?: string; designMode?: "same" | "pair" | "cycle" | "unique"; cycleCount?: 2 | 3 | 4 };
+export type BookPart = {
+  pages: string; paper: number; name?: string; front?: string; back?: string;
+  designMode?: "same" | "pair" | "cycle" | "unique"; cycleCount?: 2 | 3 | 4;
+  /** Equal ids deliberately reuse plates; different ids never merge. */
+  designId?: string;
+};
 
 type PartKey = { paper: number; front: string; back: string; design: string; mode?: BookPart["designMode"]; cycle?: 2 | 3 | 4 };
 const t = (v?: string) => (v ?? "").trim();
 function partKey(d: DiaryState, x: BookPart): PartKey | null {
-  const custom = t(x.front) !== "" || t(x.back) !== "" || !!x.designMode;
+  const custom = t(x.front) !== "" || t(x.back) !== "" || !!x.designMode || t(x.designId) !== "";
   if (!custom) return null;
   const ins = x.paper >= 0 ? d.inserts?.[x.paper] : undefined;
   if (x.paper >= 0 && !ins) return null;
@@ -796,8 +802,9 @@ function partKey(d: DiaryState, x: BookPart): PartKey | null {
   const front = t(x.front) || baseF, back = t(x.back) || baseB;
   const mode = x.designMode ?? baseMode;
   const cycle = mode === "cycle" ? x.cycleCount ?? baseCycle ?? 2 : undefined;
-  if (front === baseF && back === baseB && mode === baseMode && (mode !== "cycle" || cycle === baseCycle)) return null;
-  return { paper: x.paper, front, back, design: `${mode}${cycle ?? ""}`, mode, cycle };
+  const identity = t(x.designId);
+  if (!identity && front === baseF && back === baseB && mode === baseMode && (mode !== "cycle" || cycle === baseCycle)) return null;
+  return { paper: x.paper, front, back, design: `${mode}${cycle ?? ""}|${identity}`, mode, cycle };
 }
 
 /** When a book order exists, main inner pages and each insert's pages come from it (sum of its parts). */
@@ -830,7 +837,7 @@ export function applyBook(d0: DiaryState): DiaryState {
     };
   });
   return {
-    ...d, unit: "pages", innerOnly: true, total: String(sectionPages || sumOf(-1)),
+    ...d, unit: "pages", innerOnly: true, total: String(sumOf(-1)),
     inserts: [
       ...(d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i && (r.part === undefined || !keys[r.part])).map((r) => `${r.from}–${r.to}`).join(", ") })),
       ...derived,
