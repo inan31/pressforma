@@ -12,6 +12,9 @@ interface Props {
   pieceH: number;
   cols: number;
   rows: number;
+  /** Single-side mixed fill: leftover strip holds products turned the other way. */
+  stripCols?: number;
+  stripRows?: number;
   prodW: number;
   prodH: number;
   rotated: boolean;
@@ -313,6 +316,12 @@ function PressPiece(p: Props) {
     [uw, uh] = [uh, uw];
     [cols, rows] = [rows, cols];
   }
+  // mixed fill: leftover strip holds the same product turned the other way (one-sided work)
+  let sw = p.rotated ? p.prodW : p.prodH;
+  let sh = p.rotated ? p.prodH : p.prodW;
+  let sc = p.stripCols ?? 0;
+  let sr = p.stripRows ?? 0;
+  if (turn) [sw, sh] = [sh, sw];
 
   const P = 220 / Math.max(PW, PH, 1);
   const pw = PW * P;
@@ -366,6 +375,28 @@ function PressPiece(p: Props) {
   const blockW = capCols > 0 ? capCols * w + (capCols - 1) * g : 0;
   const blockH = capRows > 0 ? capRows * h + (capRows - 1) * g : 0;
 
+  const capSc = Math.min(sc, 60);
+  const capSr = Math.min(sr, 60);
+  const stripW = capSc > 0 ? capSc * sw + (capSc - 1) * g : 0;
+  const showLabel2 = sw > 26 && sh > 14;
+  const stripCells = [];
+  for (let r = 0; r < capSr; r++) {
+    for (let c = 0; c < capSc; c++) {
+      const x = ox + blockW + g + c * (sw + g);
+      const y = oy + r * (sh + g);
+      stripCells.push(
+        <g key={`s-${r}-${c}`}>
+          <rect x={x} y={y} width={Math.max(0.5, sw - 0.3)} height={Math.max(0.5, sh - 0.3)} className="fill-accent/25 stroke-accent/70" strokeWidth={0.5} />
+          {showLabel2 && (
+            <text x={x + sw / 2} y={y + sh / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(6, sh * 0.28)} className="fill-foreground" fontWeight={600}>
+              {fu(p.prodW)}×{fu(p.prodH)} {u}
+            </text>
+          )}
+        </g>
+      );
+    }
+  }
+
   return (
     <figure className="rounded-lg border border-border bg-background p-3">
       <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -386,7 +417,7 @@ function PressPiece(p: Props) {
         <rect x={0} y={0} width={pw} height={ph} className="fill-muted/50 stroke-foreground/40" strokeWidth={0.8} />
 
         {/* unused area of the piece */}
-        <rect x={ox + blockW} y={0} width={Math.max(0, pw - ox - blockW)} height={ph} className="fill-foreground/10" />
+        <rect x={ox + blockW + (stripW > 0 ? stripW + g : 0)} y={0} width={Math.max(0, pw - ox - blockW - (stripW > 0 ? stripW + g : 0))} height={ph} className="fill-foreground/10" />
         <rect x={0} y={oy + blockH} width={ox + blockW} height={Math.max(0, ph - oy - blockH)} className="fill-foreground/10" />
 
         {/* gripper strip */}
@@ -414,6 +445,7 @@ function PressPiece(p: Props) {
         )}
 
         {cells}
+        {stripCells}
 
         <text x={pw / 2} y={-5} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
           {fu(PW)} {u}
@@ -435,8 +467,8 @@ function PressPiece(p: Props) {
       <figcaption className="mt-2 text-center text-[11px] text-muted-foreground">
         {bnOr(
           p.bn,
-          `1 টুকরা ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows} = ${p.upsPerPiece} পিস · বাদ ${Math.round(p.wastePct)}%`,
-          `One part ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows} = ${p.upsPerPiece} pcs · waste ${Math.round(p.wastePct)}%`
+          `1 টুকরা ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows}${capSc > 0 ? ` + ${capSc}×${capSr}` : ""} = ${p.upsPerPiece} পিস · বাদ ${Math.round(p.wastePct)}%`,
+          `One part ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows}${capSc > 0 ? ` + ${capSc}×${capSr}` : ""} = ${p.upsPerPiece} pcs · waste ${Math.round(p.wastePct)}%`
         )}
       </figcaption>
 
