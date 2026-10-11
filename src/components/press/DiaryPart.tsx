@@ -356,7 +356,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 ["same", lang === "bn" ? "সব পৃষ্ঠায় একই ডিজাইন" : "Same design on every page", lang === "bn" ? "সাধারণ লাইন/গ্রাফ; সামনে-পিছনে একই ছাপা" : "Standard rules/grid; identical artwork front and back"],
                 ["cycle", lang === "bn" ? "কয়েকটা ডিজাইন পালা করে আসে" : "A few designs take turns", lang === "bn" ? "ক্যাশবুক (বাম জমা, ডান খরচ), হাজিরা, প্ল্যানার" : "Cashbook (left in, right out), attendance, planner"],
                 ["sections", lang === "bn" ? "আলাদা ভাগে আলাদা ডিজাইন" : "Different designs by book section", lang === "bn" ? "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা" : "Different artwork in beginning, middle and ending sections"],
-                ["unique", lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page is different", lang === "bn" ? "তারিখ, ক্যালেন্ডার বা প্রতিটি পাতায় আলাদা তথ্য" : "Dates, calendars or different information on every page"],
+                ["unique", lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page is different", lang === "bn" ? "তারিখ, ক্যালেন্ডার বা প্রতিটি পৃষ্ঠায় আলাদা তথ্য" : "Dates, calendars or different information on every page"],
               ] as const).map(([mode, title, hint]) => (
                 <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode || (mode === "cycle" && diaryDesignMode(d) === "pair"))} onClick={() => mode === "sections" ? startSections() : set(mode === "cycle" ? { designMode: (d.cycleCount ?? 2) === 2 ? "pair" : "cycle", pageNumbers: false } : { designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
                   <span className="block font-semibold">{title}</span><span className="block text-xs font-normal text-muted-foreground">{hint}</span>
@@ -381,16 +381,28 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                         <span className="mt-1 flex flex-wrap gap-1">
                           {strip(x).map(({ p, l }) => (
                             <span key={p} className="flex w-8 flex-col items-center rounded border-2 border-border bg-background py-0.5 text-[10px] font-normal leading-tight">
-                              <span className="text-muted-foreground">{bnL ? "পাতা" : "pg"} {p}</span><b className="text-sm text-primary">{l}</b>
+                              <span className="text-muted-foreground">{bnL ? "পৃষ্ঠা" : "page"} {p}</span><b className="text-sm text-primary">{l}</b>
                             </span>
                           ))}
                           <span className="self-center text-xs text-muted-foreground">…</span>
                         </span>
-                        {x === 2 && <span className="mt-1 block text-[11px] font-normal text-muted-foreground">{bnL ? "বাম পাতায় A, ডান পাতায় B" : "A on left pages, B on right pages"}</span>}
+                        <span className="mt-1 block text-[11px] font-normal text-muted-foreground">
+                          {bnL
+                            ? x === 2
+                              ? "পৃষ্ঠা 1, 3, 5, 7… = A · পৃষ্ঠা 2, 4, 6, 8… = B"
+                              : x === 3
+                                ? "পৃষ্ঠায় A → B → C ক্রম বারবার আসবে"
+                                : "পৃষ্ঠায় A → B → C → D ক্রম বারবার আসবে"
+                            : x === 2
+                              ? "Pages 1, 3, 5, 7… = A · pages 2, 4, 6, 8… = B"
+                              : x === 3
+                                ? "Pages repeat in the order A → B → C"
+                                : "Pages repeat in the order A → B → C → D"}
+                        </span>
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-muted-foreground">{bnL ? "প্রতিটি ডিজাইনের প্লেট একবারই বানাতে হয়, তারপর সব পাতায় সেই প্লেটই চলে — তাই 'প্রতিটি পাতা আলাদা'-র চেয়ে অনেক সস্তা।" : "Each design's plates are made once and reused on every page — much cheaper than 'every page is different'."}</p>
+                  <p className="text-xs text-muted-foreground">{bnL ? "একই ২/৩/৪টি ডিজাইন পরের পৃষ্ঠাগুলোতেও এই ক্রমে বারবার আসে—এটি ‘প্রতিটি পৃষ্ঠা আলাদা’ নয়।" : "The same 2/3/4 designs repeat on later pages in this order—this is not ‘every page is different’."}</p>
                 </div>
               );
             })()}
@@ -417,7 +429,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 </div>}
               </div>
             )}
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> {lang === "bn" ? "প্রতিটি পাতায় ক্রমিক পৃষ্ঠা নম্বর আছে" : "Every page has a serial page number"}</label>
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!d.pageNumbers} onChange={(e) => set({ pageNumbers: e.target.checked, ...(e.target.checked ? { designMode: "unique" } : {}) })} /> {lang === "bn" ? "প্রতিটি পৃষ্ঠায় ক্রমিক পৃষ্ঠা নম্বর আছে" : "Every page has a serial page number"}</label>
             {d.pageNumbers && <p className="text-xs font-semibold text-destructive">{lang === "bn" ? "পৃষ্ঠা নম্বর বদলায়, তাই প্রতিটি পৃষ্ঠা আলাদা ডিজাইন হিসেবে হিসাব হবে।" : "Page numbers change, so every page is priced as different artwork."}</p>}
             <label className="block text-xs text-muted-foreground">{lang === "bn" ? "বিশেষ নির্দেশ — লোগো, মার্জিন, A/B-এর অবস্থান, নম্বর শুরু বা অন্য চাহিদা" : "Special instruction — logo, margin, A/B position, starting number or other requirements"}
               <textarea className="mt-1 min-h-20 w-full rounded-md border-2 border-border bg-background p-2 text-sm text-foreground outline-none focus:border-primary" value={d.specialInstruction ?? ""} onChange={(e) => set({ specialInstruction: e.target.value })} placeholder={lang === "bn" ? "যেমন: A বাম পাতায় লোগো উপরে বামে; B ডান পাতায় লোগো উপরে ডানে" : "Example: A has the logo at top-left; B has it at top-right"} />
