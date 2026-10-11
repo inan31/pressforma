@@ -522,9 +522,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     <label className="text-xs text-muted-foreground">প্রতি শিট ৳<input className={`${inp} mt-1 w-full text-foreground`} inputMode="decimal" value={ins.sheetPrice} onChange={(ev) => setIns(i, { sheetPrice: clean(ev.target.value) })} /></label>
                   </div>
                 </div>)}
-                <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-accent px-3 py-2 text-sm font-semibold text-accent-foreground" onClick={() => set({ inserts: [...inserts, emptyInsert(d)] })}>+ অন্য কাগজ যোগ করুন</button>
+                <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary" onClick={() => set({ inserts: [...inserts, emptyInsert(d)] })}>+ অন্য কাগজ যোগ করুন</button>
               </div>
-              <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary" onClick={() => setBook([...book, { pages: "", paper: -1, name: "", designMode: "same", designId: nextDesignId() }])}>+ আরেক ভাগ</button>
+              <button type="button" className="min-h-11 rounded-md border-2 border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary" onClick={() => setBook([...book, { pages: "", paper: -1, name: "", designMode: "same", designId: nextDesignId() }])}>+ আরেক অংশ যোগ করুন</button>
               {ranges.length > 0 && <div className="flex overflow-hidden rounded-lg border-2 border-border text-[11px] font-semibold">{ranges.map((r, k) => <div key={k} className={`${tone(r.paper)} min-w-[3.5rem] border-r border-background px-1 py-1.5 text-center leading-tight`} style={{ flexGrow: r.to - r.from + 1 }}><div className="truncate">{r.name}</div><div>{r.from}–{r.to}</div></div>)}</div>}
             </>}
           </div>
