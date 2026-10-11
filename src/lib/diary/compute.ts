@@ -214,6 +214,11 @@ const n = (s: string | undefined) => { const v = parseFloat(String(s ?? "").repl
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 export const diaryDesignMode = (d: DiaryState) => d.pageNumbers ? "unique" : (d.designMode ?? "same");
+/** One colour box is valid only when identical artwork uses the same colour count on both sides. */
+export function sameArtworkColour(front: string | undefined, back: string | undefined): string | null {
+  const f = String(front ?? "").trim(), b = String(back ?? "").trim();
+  return f !== "" && b !== "" && n(f) === n(b) ? f : null;
+}
 export type DesignSection = { name: string; pages: string };
 
 /** Explicit sections first; legacy section jobs fall back to main-paper parts from book order. */
@@ -249,7 +254,11 @@ export const diaryDesignLabel = (d: DiaryState, bn = true) => {
 export const diaryDesignSpec = (d: DiaryState, bn = true) => {
   if (d.book?.length) {
     const ranges = bookRanges(d);
-    const colours = [...new Set(d.book.map((x) => `${t(x.front) || d.innerFront || 0}+${t(x.back) || d.innerBack || 0}`))].join(", ");
+    const colours = [...new Set(d.book.map((x) => {
+      const front = t(x.front) || d.innerFront || "0", back = t(x.back) || d.innerBack || "0";
+      const one = (x.designMode ?? "same") === "same" ? sameArtworkColour(front, back) : null;
+      return one ? (bn ? `${one} রং (একই ডিজাইন)` : `${one} colour (same artwork)`) : `${front}+${back}`;
+    }))].join(", ");
     const order = ranges.map((x, i) => {
       const part = x.part === undefined ? undefined : d.book?.[x.part];
       const mode = part?.designMode === "unique" ? (bn ? "প্রতিটি পৃষ্ঠা আলাদা" : "every page differs")
@@ -266,7 +275,10 @@ export const diaryDesignSpec = (d: DiaryState, bn = true) => {
   const parts = [bn ? `ভেতরের ডিজাইন: ${diaryDesignLabel(d, true)}` : `Inner design: ${diaryDesignLabel(d, false)}`];
   const sections = designSectionText(d, bn);
   if (sections) parts.push(sections);
-  parts.push(bn ? `রং: ${d.innerFront || 0}+${d.innerBack || 0}` : `Colours: ${d.innerFront || 0}+${d.innerBack || 0}`);
+  const oneColour = diaryDesignMode(d) === "same" ? sameArtworkColour(d.innerFront, d.innerBack) : null;
+  parts.push(oneColour
+    ? (bn ? `রং: ${oneColour} (একই ডিজাইন)` : `Colours: ${oneColour} (same artwork)`)
+    : (bn ? `রং: ${d.innerFront || 0}+${d.innerBack || 0}` : `Colours: ${d.innerFront || 0}+${d.innerBack || 0}`));
   parts.push(bn ? `পৃষ্ঠা নম্বর: ${d.pageNumbers ? "আছে (প্রতিটি পৃষ্ঠা আলাদা)" : "নেই"}` : `Page numbers: ${d.pageNumbers ? "yes (every page differs)" : "no"}`);
   if (d.specialInstruction?.trim()) parts.push(bn ? `বিশেষ নির্দেশ: ${d.specialInstruction.trim()}` : `Special instruction: ${d.specialInstruction.trim()}`);
   return parts.join(bn ? " · " : " | ");

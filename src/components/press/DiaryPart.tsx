@@ -19,7 +19,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, designSectionRanges, diaryDesignSections, type BookPart, type DesignSection, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, designSectionRanges, diaryDesignSections, sameArtworkColour, type BookPart, type DesignSection, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -122,6 +122,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         onChange={(e) => set({ [k]: clean(e.target.value) } as Partial<DiaryState>)} />
     </label>
   );
+  const sameInnerColour = diaryDesignMode(d) === "same" ? sameArtworkColour(d.innerFront, d.innerBack) : null;
   const chip = (on: boolean) => `rounded-xl border-2 px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary/10 font-bold" : "border-border bg-background hover:bg-muted/50"}`;
 
   const lineBox = (l: DLine) => {
@@ -358,8 +359,14 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {field("innerFront", "ভেতরের পৃষ্ঠা — সামনে কয় রং", "1", "w-24")}
-            {field("innerBack", "ভেতরের পৃষ্ঠা — পিছনে কয় রং (0 = খালি)", "1", "w-28")}
+            {sameInnerColour ? <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              ভেতরের পৃষ্ঠা — কয় রং
+              <input className={`${inp} w-24 text-foreground`} inputMode="decimal" value={sameInnerColour} placeholder="1"
+                onChange={(e) => { const value = clean(e.target.value); set({ innerFront: value, innerBack: value }); }} />
+            </label> : <>
+              {field("innerFront", "ভেতরের পৃষ্ঠা — সামনে কয় রং", "1", "w-24")}
+              {field("innerBack", "ভেতরের পৃষ্ঠা — পিছনে কয় রং (0 = খালি)", "1", "w-28")}
+            </>}
             {f.uniquePages > 0 && <>
               {field("uniFront", "আলাদা পৃষ্ঠা — সামনে রং", "4", "w-20")}
               {field("uniBack", "আলাদা পৃষ্ঠা — পিছনে রং", "4", "w-20")}
@@ -375,7 +382,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 ["sections", lang === "bn" ? "আলাদা ভাগে আলাদা ডিজাইন" : "Different designs by book section", lang === "bn" ? "শুরু, মাঝ ও শেষের ভাগে আলাদা ছাপা" : "Different artwork in beginning, middle and ending sections"],
                 ["unique", lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page is different", lang === "bn" ? "তারিখ, ক্যালেন্ডার বা প্রতিটি পৃষ্ঠায় আলাদা তথ্য" : "Dates, calendars or different information on every page"],
               ] as const).map(([mode, title, hint]) => (
-                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode || (mode === "cycle" && diaryDesignMode(d) === "pair"))} onClick={() => mode === "sections" ? startSections() : set(mode === "cycle" ? { designMode: (d.cycleCount ?? 2) === 2 ? "pair" : "cycle", pageNumbers: false } : { designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
+                <button key={mode} type="button" className={chip(diaryDesignMode(d) === mode || (mode === "cycle" && diaryDesignMode(d) === "pair"))} onClick={() => mode === "sections" ? startSections() : set(mode === "cycle" ? { designMode: (d.cycleCount ?? 2) === 2 ? "pair" : "cycle", pageNumbers: false } : mode === "same" ? { designMode: "same", pageNumbers: false, innerBack: d.innerFront } : { designMode: mode, pageNumbers: mode === "unique" ? d.pageNumbers : false })}>
                   <span className="block font-semibold">{title}</span><span className="block text-xs font-normal text-muted-foreground">{hint}</span>
                 </button>
               ))}
@@ -467,6 +474,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 {book.map((b, j) => {
                   const ids = [...new Set(book.map((x) => x.designId).filter((x): x is string => !!x))];
                   const modeValue = b.designMode === "cycle" ? `cycle${b.cycleCount ?? 2}` : b.designMode ?? "same";
+                  const partFront = b.front?.trim() || d.innerFront || "1";
+                  const partBack = b.back?.trim() || d.innerBack || "1";
+                  const partSameColour = modeValue === "same" ? sameArtworkColour(partFront, partBack) : null;
                   return <div key={j} className="space-y-3 rounded-lg border-2 border-border bg-background p-3">
                     <div className="flex items-center justify-between gap-2"><b className="text-primary">ভাগ {j + 1}</b><div className="flex gap-1">
                       <button type="button" aria-label="ভাগ নকল করুন" title="ভাগ নকল করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}>নকল</button>
@@ -477,13 +487,15 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                       <label className="text-xs text-muted-foreground">কত পৃষ্ঠা<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.pages} placeholder="20" onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, pages: clean(ev.target.value) } : x))} /></label>
                       <label className="text-xs text-muted-foreground">কাগজ<select className={`${inp} mt-1 w-full text-foreground`} value={b.paper} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, paper: Number(ev.target.value) } : x))}><option value={-1}>মূল কাগজ</option>{inserts.map((x, k) => <option key={k} value={k}>{x.name || `কাগজ ${k + 2}`}</option>)}</select></label>
                     </div>
-                    <div className="grid gap-2 sm:grid-cols-[5.5rem_5.5rem_minmax(11rem,1fr)_minmax(9rem,1fr)]">
-                      <label className="text-xs text-muted-foreground">সামনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.front ?? ""} placeholder={d.innerFront || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, front: clean(ev.target.value) } : x))} /></label>
-                      <label className="text-xs text-muted-foreground">পিছনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.back ?? ""} placeholder={d.innerBack || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, back: clean(ev.target.value) } : x))} /></label>
-                      <label className="text-xs text-muted-foreground">ডিজাইন ধরন<select className={`${inp} mt-1 w-full text-foreground`} value={modeValue} onChange={(ev) => { const v = ev.target.value; const mode = v.startsWith("cycle") ? "cycle" : v as BookPart["designMode"]; const cycleCount = v.startsWith("cycle") ? Number(v.slice(5)) as 2 | 3 | 4 : undefined; setBook(book.map((x, k) => k === j ? { ...x, designMode: mode, cycleCount, designId: mode === "unique" ? (x.designId?.startsWith("U") ? x.designId : `U${j + 1}`) : x.designId || nextDesignId() } : x)); }}><option value="same">সব পৃষ্ঠা একই</option><option value="cycle2">2টা পালা করে</option><option value="cycle3">3টা পালা করে</option><option value="cycle4">4টা পালা করে</option><option value="unique">প্রতিটি পৃষ্ঠা আলাদা</option></select></label>
+                    <div className={`grid gap-2 ${partSameColour ? "sm:grid-cols-[7rem_minmax(11rem,1fr)_minmax(9rem,1fr)]" : "sm:grid-cols-[5.5rem_5.5rem_minmax(11rem,1fr)_minmax(9rem,1fr)]"}`}>
+                      {partSameColour ? <label className="text-xs text-muted-foreground">কয় রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={partSameColour} placeholder="1" onChange={(ev) => { const value = clean(ev.target.value); setBook(book.map((x, k) => k === j ? { ...x, front: value, back: value } : x)); }} /></label> : <>
+                        <label className="text-xs text-muted-foreground">সামনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.front ?? ""} placeholder={d.innerFront || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, front: clean(ev.target.value) } : x))} /></label>
+                        <label className="text-xs text-muted-foreground">পিছনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.back ?? ""} placeholder={d.innerBack || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, back: clean(ev.target.value) } : x))} /></label>
+                      </>}
+                      <label className="text-xs text-muted-foreground">ডিজাইন ধরন<select className={`${inp} mt-1 w-full text-foreground`} value={modeValue} onChange={(ev) => { const v = ev.target.value; const mode = v.startsWith("cycle") ? "cycle" : v as BookPart["designMode"]; const cycleCount = v.startsWith("cycle") ? Number(v.slice(5)) as 2 | 3 | 4 : undefined; const colour = b.front?.trim() || d.innerFront || "1"; setBook(book.map((x, k) => k === j ? { ...x, designMode: mode, cycleCount, ...(mode === "same" ? { front: colour, back: colour } : {}), designId: mode === "unique" ? (x.designId?.startsWith("U") ? x.designId : `U${j + 1}`) : x.designId || nextDesignId() } : x)); }}><option value="same">সব পৃষ্ঠা একই</option><option value="cycle2">2টা পালা করে</option><option value="cycle3">3টা পালা করে</option><option value="cycle4">4টা পালা করে</option><option value="unique">প্রতিটি পৃষ্ঠা আলাদা</option></select></label>
                       <label className="text-xs text-muted-foreground">কোন ডিজাইন<select className={`${inp} mt-1 w-full text-foreground`} value={b.designId ?? ""} onChange={(ev) => { const value = ev.target.value === "__new" ? nextDesignId() : ev.target.value; setBook(book.map((x, k) => k === j ? { ...x, designId: value } : x)); }}><option value="">মূলের মতো</option>{ids.map((id) => <option key={id} value={id}>ডিজাইন {id}{id === b.designId ? " (এই ভাগ)" : " আবার ব্যবহার"}</option>)}<option value="__new">+ নতুন ডিজাইন</option></select></label>
                     </div>
-                    <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">পিছনে 0 = ওই ভাগের পিছন খালি</span><div className="flex gap-1"><button type="button" disabled={j === 0} className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...book]; [next[j - 1], next[j]] = [next[j], next[j - 1]]; setBook(next); }}>↑</button><button type="button" disabled={j === book.length - 1} className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...book]; [next[j + 1], next[j]] = [next[j], next[j + 1]]; setBook(next); }}>↓</button></div></div>
+                    <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{partSameColour ? "একই ছাপা সব পৃষ্ঠায় বারবার হবে" : "পিছনে 0 = ওই ভাগের পিছন খালি"}</span><div className="flex gap-1"><button type="button" disabled={j === 0} className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...book]; [next[j - 1], next[j]] = [next[j], next[j - 1]]; setBook(next); }}>↑</button><button type="button" disabled={j === book.length - 1} className="h-10 rounded border-2 border-border px-3 disabled:opacity-40" onClick={() => { const next = [...book]; [next[j + 1], next[j]] = [next[j], next[j + 1]]; setBook(next); }}>↓</button></div></div>
                   </div>;
                 })}
               </div>
