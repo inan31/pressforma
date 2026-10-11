@@ -257,10 +257,14 @@ function computePrint(s: SegmentState): SegmentResult {
 
   // Rank for a given method. A plan that yields 0 finished products (e.g. work & turn
   // on a piece that holds only one product — no room for A + B) is invalid and sorts last.
+  // A mixed-fill strip (straight rows + turned strip) only works on one-sided work:
+  // on the back the turned cells would land on the wrong cards.
+  const effUps = (m: PrintMode, o: SplitOption) =>
+    o.strip && m !== "single" ? 0 : effectiveUpsForMode(m, o.upsPerPiece, o.cols, o.rows);
   const rankFor = (m: PrintMode): RankedPlan[] =>
     options
       .map((o) => {
-        const effectiveUps = effectiveUpsForMode(m, o.upsPerPiece, o.cols, o.rows);
+        const effectiveUps = effUps(m, o);
         const valid = effectiveUps > 0;
         const press = valid ? Math.ceil(q / effectiveUps) : 0;
         const full = valid && o.parts > 0 ? Math.ceil(press / o.parts) : 0;
@@ -276,7 +280,7 @@ function computePrint(s: SegmentState): SegmentResult {
   const userPick = validRanked.find((x) => x.o.id === s.pickedKey)?.o;
   const picked = userPick ?? validRanked[0]?.o ?? null;
 
-  const effectiveUpsPerPiece = picked ? effectiveUpsForMode(mode, picked.upsPerPiece, picked.cols, picked.rows) : 0;
+  const effectiveUpsPerPiece = picked ? effUps(mode, picked) : 0;
   const cutPieces = effectiveUpsPerPiece > 0 ? Math.ceil(q / effectiveUpsPerPiece) : 0;
   const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
 
