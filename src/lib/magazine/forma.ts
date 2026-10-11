@@ -4,7 +4,7 @@
 // Back-to-back: front printed, sheet turned, back printed → 2 impressions per sheet.
 
 import { formatIn, readUnit, type Unit } from "@/lib/units";
-import { formaStylePages, isSamePlateStyle, type FormaStyle } from "./imposition";
+import { autoStyles, formaStylePages, isSamePlateStyle, styleShort, type FormaStyle } from "./imposition";
 
 
 export const FORMA_SIZES = [32, 16, 8, 4] as const;
@@ -86,7 +86,11 @@ function upsOn(b: Block, p: Piece) {
 }
 
 /** Piece that gives the most formas per full sheet (small pages → several formas on one piece). */
-export function pieceFor(i: MagInput, size: number) {
+export function pieceFor(i: MagInput, size: number): { piece: Piece; block: Block } | null {
+  if (i.formaStyle === "auto") {
+    for (const st of autoStyles(size)) { const r = pieceFor({ ...i, formaStyle: st }, size); if (r) return r; }
+    return null;
+  }
   let best: { piece: Piece; block: Block } | null = null;
   let score = 0;
   for (const p of pieces(i)) {
@@ -117,6 +121,8 @@ export type FormaLine = {
   fullSheets: number;
   plateCost: number; printCost: number; paper: number; total: number;
   plateRate: number; printRate: number; machineId?: string; machineName?: string; machineW: number; machineH: number;
+  /** printing method actually priced for this line */
+  style?: FormaStyle;
 };
 
 export type MagPlan = {
@@ -129,6 +135,14 @@ export type MagPlan = {
 type PF = { piece: Piece; block: Block } | null;
 
 export function costLine(i: MagInput, size: number, count: number, cache?: Map<number, PF>): FormaLine | null {
+  if (i.formaStyle === "auto") {
+    let best: FormaLine | null = null;
+    for (const st of autoStyles(size)) {
+      const l = costLine({ ...i, formaStyle: st }, size, count);
+      if (l && (!best || l.total < best.total)) best = l;
+    }
+    return best;
+  }
   let pf = cache?.get(size);
   if (pf === undefined) { pf = pieceFor(i, size); cache?.set(size, pf); }
   if (!pf) return null;
@@ -152,6 +166,7 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
     pressSheets, realImpressions: perForma * sides * count, billedImpressions: run * sides * count,
     fullSheets, plateCost, printCost, paper, total: r2(plateCost + printCost + paper),
     plateRate: i.plateRate, printRate: i.printRate, machineW: i.machineW, machineH: i.machineH,
+    style: i.formaStyle ?? "back-to-back",
   };
 }
 
@@ -167,7 +182,7 @@ export function combineLines(ls: FormaLine[]): MagPlan {
   const mixed = new Set(ls.map((l) => l.machineId ?? "")).size > 1;
   const sum = (f: (l: FormaLine) => number) => ls.reduce((a, l) => a + f(l), 0);
   const fullSheets = sum((l) => l.fullSheets);
-  const label = parts.map((p) => `${p.size}×${p.count}${mixed ? ` (${p.machineName})` : ""}`).join(" + ");
+  const label = parts.map((p) => `${p.size}×${p.count}${styleShort(p.style) ? ` ${styleShort(p.style)}` : ""}${mixed ? ` (${p.machineName})` : ""}`).join(" + ");
   const key = parts.map((p) => `${p.size}×${p.count}${mixed ? `@${p.machineId}` : ""}`).join(" + ");
   return {
     key, size: parts[0].size, label, lines: ls,
@@ -202,7 +217,7 @@ export function allSplits(pages: number, sizes: number[]): { size: number; count
 export function magazinePlans(i: MagInput, chosen?: string) {
   const cache = new Map<number, PF>();
   const methodPages = formaStylePages(i.formaStyle ?? "back-to-back");
-  const candidates = methodPages ? FORMA_SIZES.filter((s) => s === methodPages) : FORMA_SIZES.filter((s) => s !== 32);
+  const candidates = i.formaStyle === "auto" ? [...FORMA_SIZES] : methodPages ? FORMA_SIZES.filter((s) => s === methodPages) : FORMA_SIZES.filter((s) => s !== 32);
   const fits = candidates.filter((s) => { const p = pieceFor(i, s); cache.set(s, p); return !!p; });
   const auto = fits[0] ?? 0;
   const ok = i.pages > 0 && i.copies > 0;

@@ -21,13 +21,14 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   cy += 20;
   T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপ ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
   cy += 18;
-  if (style !== "back-to-back") {
+  if (style !== "back-to-back" && style !== "auto") {
     T(`${formaStyleLabel(style)} · ${isSamePlateStyle(style) ? "একই প্লেট, একই গ্রিপার রেখে কাগজ ঘুরিয়ে দ্বিতীয় ছাপ" : "সামনে ও পিছনের আলাদা প্লেট-সেট"}`, x, cy + 8, { size: 8.5, bold: true, color: BRAND });
     cy += 14;
   }
   if (plan.lines.some((l) => l.piece.trimmed)) { T(trimPaperNote(pdfBn()), x, cy + 8, { size: 8, color: MUTED }); cy += 12; }
   let pageStart = 1;
   for (const l of plan.lines) {
+    const ls: FormaStyle = l.style ?? (style === "auto" ? "back-to-back" : style);
     const b = l.block;
     const boxW = (w - 30) / 2;
     const s = Math.min(boxW / b.w, 64 / b.h);
@@ -36,13 +37,13 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
     cy += 16;
     for (let formaNo = 0; formaNo < l.count; formaNo++) {
       const startPage = pageStart + formaNo * l.size;
-      const imposed = formaImposition(l.size, startPage, style);
-      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
+      const imposed = formaImposition(l.size, startPage, ls);
+      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${ls !== "back-to-back" ? ` · ${formaStyleLabel(ls)}${isSamePlateStyle(ls) ? " (একই প্লেট, কাগজ ঘুরিয়ে)" : " (আলাদা প্লেট)"}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
       cy += 11;
       (["front", "back"] as const).forEach((side, k) => {
         const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
         T(side === "front" ? "সামনে" : "পিছনে", ox + bw / 2, cy + 8, { size: 8, bold: true, color: MUTED, align: "center" });
-        drawSide(doc, imposed[side], ox, cy + 14, b.cellW * s, b.cellH * s, style === "jury-8-8" && l.size === 16);
+        drawSide(doc, imposed[side], ox, cy + 14, b.cellW * s, b.cellH * s, ls === "jury-8-8" && l.size === 16);
         doc.setDrawColor(...INK);
         doc.setLineWidth(1.2);
         doc.rect(ox, cy + 14, bw, bh);

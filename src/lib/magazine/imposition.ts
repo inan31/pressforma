@@ -1,4 +1,12 @@
-export type FormaStyle = "back-to-back" | "b2b-8" | "b2b-16" | "jury-8-8" | "jury-16-16";
+export type FormaStyle = "back-to-back" | "b2b-8" | "b2b-16" | "jury-8-8" | "jury-16-16" | "auto";
+
+/** Methods tried per forma size when the shop lets the app pick ("auto"). */
+export const autoStyles = (size: number): FormaStyle[] =>
+  size === 32 ? ["jury-16-16"] : size === 16 ? ["b2b-16", "jury-8-8", "back-to-back"] : size === 8 ? ["b2b-8", "back-to-back"] : ["back-to-back"];
+
+/** Short per-line method name for cards and labels. */
+export const styleShort = (style?: FormaStyle) =>
+  style === "b2b-8" || style === "b2b-16" ? "ব্যাক টু ব্যাক" : style === "jury-8-8" || style === "jury-16-16" ? "জুরি" : "";
 
 export type ImposedPage = {
   page: number;
@@ -74,6 +82,7 @@ export const formaStyleLabel = (style: FormaStyle) =>
     : style === "b2b-16" ? "16 পৃষ্ঠা ব্যাক টু ব্যাক (একই প্লেট)"
       : style === "jury-8-8" ? "8+8 = 16 পৃষ্ঠা জুরি"
         : style === "jury-16-16" ? "16+16 = 32 পৃষ্ঠা জুরি"
+          : style === "auto" ? "সেরা উপায় নিজে বাছাই"
           : "পুরোনো সামনে-পিছনে আলাদা প্লেট";
 
 export const isSamePlateStyle = (style: FormaStyle) => style === "b2b-8" || style === "b2b-16";
