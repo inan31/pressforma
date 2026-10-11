@@ -386,9 +386,12 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
   const mode = diaryDesignMode(d);
-  if (mode !== "same") {
+  // Two alternating designs: every leaf is A front / B back, so A|B sit on one plate and the
+  // sheet is turned (back-to-back) — same pricing path as identical leaves.
+  const pairTurn = mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2);
+  if (mode !== "same" && !pairTurn) {
     const sections = mode === "sections" ? diaryDesignSections(d) : [];
-    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.max(1, sections.length);
+    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : Math.max(1, sections.length);
     const lines: DLine[] = [];
     for (let i = 0; i < sets; i++) {
       const leaves = sections.length ? Math.ceil(n(sections[i]?.pages) / 2) : Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
@@ -458,18 +461,26 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   for (const { p, l } of split) {
     const startPage = start; start += p.size * p.count;
     const mode = diaryDesignMode(d);
-    // Same artwork reuses one plate on both sides. Repeating designs reuse one front/back
-    // set across all identical formas of this size. Numbered/unique pages need every forma's plates.
-    const plates = mode === "same" ? Math.max(mi.front, mi.back)
+    // Same artwork reuses one plate on both sides. Two alternating designs (odd = A right,
+    // even = B left) give every sheet side the identical A/B pattern, so one plate turned
+    // (back-to-back) also works — priced both ways, cheaper kept.
+    const turnable = mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2);
+    const sep = mi.front + mi.back;
+    const wtPlates = Math.max(mi.front, mi.back);
+    const wtCost = wtPlates * mi.plateRate + printCharge(wtPlates, printBlocks(mi.back > 0 ? l.pressSheets * 2 : l.pressSheets, 1000), mi.printRate);
+    const sepCost = sep * mi.plateRate + printCharge(sep, printBlocks(l.pressSheets, 1000), mi.printRate);
+    const useWt = mode === "same" || (turnable && wtCost <= sepCost);
+    const plates = useWt ? wtPlates
       : mode === "unique" ? (mi.front + mi.back) * p.count
-      : mi.front + mi.back;
-    const perPlate = mode === "same" && mi.back > 0 ? l.pressSheets * 2
+      : sep;
+    const perPlate = useWt && mi.back > 0 ? l.pressSheets * 2
       : mode === "unique" ? l.pressSheets / Math.max(1, p.count)
       : l.pressSheets;
     const plateCost = plates * mi.plateRate;
     const printCost = printCharge(plates, printBlocks(perPlate, 1000), mi.printRate);
     lines.push({
-      part: "inner", method: "forma", machine: m, label: `${p.size}×${p.count}`,
+      part: "inner", method: "forma", machine: m,
+      label: turnable && useWt ? `${p.size}×${p.count} · ব্যাক টু ব্যাক: A|B এক প্লেটে, শিট উল্টে ছাপা` : `${p.size}×${p.count}`,
       plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
       plateCost, printCost, paper: l.paper, total: r2(plateCost + printCost + l.paper), forma: l, startPage,
     });
