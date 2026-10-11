@@ -1,7 +1,7 @@
 import { useI18n } from "@/lib/i18n";
 // Forma picture: real front/back page pairs shared with the PDF.
 import type { Block, Piece } from "@/lib/magazine/forma";
-import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
+import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition, styleNote, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
 
 type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** repeat these real calendar sides into otherwise empty cells */ repeatPages?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean; calendarMethod?: "back-to-back" | "juri" };
 
@@ -74,7 +74,7 @@ export default function FormaSheet({ size, block, piece, small, startPage = 1, s
           : (bn ? "ব্যাক টু ব্যাক · একই প্লেট · মাথায়-মাথায় · একই গ্রিপার রেখে পাশ থেকে ঘোরান" : "Back-to-back · same plates · head-to-head · turn side-to-side on the same gripper edge")}
       </div>}
       {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
-      {!small && !calendar && style !== "back-to-back" && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">{samePlate ? `একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · কাগজ ${joined?.turn === "end" ? "মাথা-পা দিক থেকে" : "পাশ থেকে"} ঘুরিয়ে দ্বিতীয় ছাপ` : "সামনে ও পিছনের আলাদা প্লেট-সেট · রেজিস্ট্রেশন মিলিয়ে ছাপ"}</div>}
+      {!small && !calendar && style !== "back-to-back" && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">{samePlate ? `একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · কাগজ ${joined?.turn === "end" ? "মাথা-পা দিক থেকে" : "পাশ থেকে"} ঘুরিয়ে দ্বিতীয় ছাপ` : "সামনে ও পিছনের আলাদা প্লেট-সেট · রেজিস্ট্রেশন মিলিয়ে ছাপ"}{styleNote(style) ? <div className="font-normal text-muted-foreground">{styleNote(style)}</div> : null}</div>}
       {wt && !small && !calendar && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
       <div className={`flex items-start ${wt || samePlate ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
         <Side title={samePlate ? (bn ? "একই প্লেটের সেটআপ" : "One plate setup") : calendarMethod === "juri" ? (bn ? "সামনের প্লেট" : "Front plates") : wt ? (bn ? "প্রথম ছাপ · সামনে" : "First pass · Front") : "সামনে"} block={block} piece={piece} small={small} pages={joined?.plate ?? imposed.front} jury={jury} lastPage={lastPage} repeatPages={repeatPages} repeatStart={startPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} />

@@ -8,6 +8,11 @@ export const autoStyles = (size: number): FormaStyle[] =>
 export const styleShort = (style?: FormaStyle) =>
   style === "b2b-8" || style === "b2b-16" ? "ব্যাক টু ব্যাক" : style === "jury-8-8" || style === "jury-16-16" ? "জুরি" : "";
 
+/** One plain shop line explaining the method (display only). */
+export const styleNote = (style?: FormaStyle) =>
+  style === "jury-8-8" || style === "jury-16-16" ? "এক শিটে দুই ফর্মা, একবার কেটে আলাদা — কাজ তাড়াতাড়ি হয়"
+    : style === "b2b-8" || style === "b2b-16" ? "একই প্লেট, কাগজ উল্টে ছাপা — ফর্মা/ভাগ বেশি" : "";
+
 export type ImposedPage = {
   page: number;
   head: "up" | "down" | "left" | "right";
