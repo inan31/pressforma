@@ -197,7 +197,7 @@ function emptyResult(cost: CostResult | null): SegmentResult {
   return {
     options: [], ranked: [], picked: null, resolved: [],
     cutPieces: cost?.cutPieces ?? 0, totalSheets: cost?.totalSheets ?? 0,
-    cost, sides: null, compare: null, effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
+    cost, sides: null, compare: null, topPlans: [], effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
 }
 
@@ -354,7 +354,30 @@ function computePrint(s: SegmentState): SegmentResult {
       })
     : null;
 
-  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible };
+  // "Best 3 ways" box: cheapest cut × method on this machine (single / jury / back-to-back).
+  // Purely informational — the picked plan above still drives the price.
+  const topPlans: TopPlan[] = [];
+  if (front > 0 && q > 0 && (sp > 0 || num(s.plateRate) > 0 || num(s.printRate) > 0)) {
+    for (const m of ["single", "wt", "b2b"] as PrintMode[]) {
+      const plan = m === mode && picked && !picked.strip
+        ? picked
+        : rankFor(m).find((x) => x.valid)?.o ?? null;
+      if (!plan) continue;
+      const effUps = plan.strip && m !== "single" ? 0 : effectiveUpsForMode(m, plan.upsPerPiece, plan.cols, plan.rows);
+      if (effUps <= 0) continue;
+      const pieces = Math.ceil(q / effUps);
+      if (!(pieces > 0) || !(plan.parts > 0)) continue;
+      const sheets = Math.ceil(pieces / plan.parts);
+      const sd = calcSides({ mode: m, front, back: m === "single" ? 0 : back, pressSheets: pieces, upsPerPiece: plan.upsPerPiece });
+      const total = sheets * sp + sd.plates * num(s.plateRate) + sd.plates * sd.blocks * num(s.printRate);
+      topPlans.push({ pieceW: plan.pieceW, pieceH: plan.pieceH, parts: plan.parts, method: m, sheets, plates: sd.plates, blocks: sd.blocks, total, best: false });
+    }
+    topPlans.sort((a, b) => a.total - b.total || a.sheets - b.sheets);
+    topPlans.forEach((t, i) => { t.best = i === 0; });
+    topPlans.splice(3);
+  }
+
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, topPlans, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible };
 }
 
 // ── Grand totals across every segment ─────────────────────────────────────
