@@ -59,4 +59,4 @@ eq(diaryReady({ ...base, book: [{ pages: "5", paper: -1, designMode: "unique", d
 
 const bookBeatsLegacySections = applyBook({ ...base, designMode: "sections", designSections: [{ name: "পুরোনো", pages: "96" }], book: [{ pages: "20", paper: -1 }] });
 eq(bookBeatsLegacySections.total, "20", "active custom book replaces legacy design-section total");
-eq(diaryDesignSpec({ ...base, book: [{ pages: "20", paper: -1, name: "লাইন", designMode: "same", designId: "A" }] }, false).includes("Custom book: 1. Main paper 1–20 (same design design A)"), true, "custom book specification reaches quotation/PDF description");
+eq(diaryDesignSpec({ ...base, book: [{ pages: "20", paper: -1, name: "Line", designMode: "same", designId: "A" }] }, false).includes("Custom book: 1. Line 1–20 (same design design A)"), true, "custom book specification reaches quotation/PDF description");
