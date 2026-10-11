@@ -747,6 +747,8 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
 export type DiaryInsert = {
   name: string; pages: string; at: string; sheetW: string; sheetH: string; sheetPrice: string;
   front: string; back: string; distinct: boolean;
+  /** Custom-book part artwork (derived from book order); missing keeps old distinct/same behaviour. */
+  designMode?: "same" | "pair" | "cycle" | "unique"; cycleCount?: 2 | 3 | 4;
 };
 export const emptyInsert = (d: DiaryState): DiaryInsert => ({ name: "আর্ট পেপার", pages: "4", at: "", sheetW: d.sheetW, sheetH: d.sheetH, sheetPrice: "", front: "4", back: "4", distinct: true });
 
@@ -757,6 +759,10 @@ export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
     sheetW: ins.sheetW, sheetH: ins.sheetH, sheetPrice: ins.sheetPrice,
     unique: ins.distinct ? p : "0", total: ins.distinct ? "0" : p,
     uniFront: ins.front, uniBack: ins.back, innerFront: ins.front, innerBack: ins.back,
+    ...(ins.designMode ? {
+      unique: ins.designMode === "unique" ? p : "0", total: ins.designMode === "unique" ? "0" : p,
+      designMode: ins.designMode === "unique" ? "unique" : ins.designMode, cycleCount: ins.cycleCount, designSections: undefined, pageNumbers: false,
+    } : {}),
   };
 }
 
@@ -770,8 +776,28 @@ export function computeInserts(d0: DiaryState, machines: Machine[]): InsertResul
   });
 }
 
-/** Book order: main paper (paper = -1) and insert papers (paper = insert index), page counts in reading order. */
-export type BookPart = { pages: string; paper: number };
+/** Book order: main paper (paper = -1) and insert papers (paper = insert index), page counts in reading order.
+ *  Optional name/front/back/design make a fully custom book: a part whose own values differ from its paper's
+ *  defaults is priced as its own group (same paper+colours+design anywhere in the book share one group). */
+export type BookPart = { pages: string; paper: number; name?: string; front?: string; back?: string; designMode?: "same" | "pair" | "cycle" | "unique"; cycleCount?: 2 | 3 | 4 };
+
+type PartKey = { paper: number; front: string; back: string; design: string; mode?: BookPart["designMode"]; cycle?: 2 | 3 | 4 };
+const t = (v?: string) => (v ?? "").trim();
+function partKey(d: DiaryState, x: BookPart): PartKey | null {
+  const custom = t(x.front) !== "" || t(x.back) !== "" || !!x.designMode;
+  if (!custom) return null;
+  const ins = x.paper >= 0 ? d.inserts?.[x.paper] : undefined;
+  if (x.paper >= 0 && !ins) return null;
+  const baseF = x.paper < 0 ? t(d.innerFront) || "1" : t(ins!.front) || "1";
+  const baseB = x.paper < 0 ? t(d.innerBack) || "1" : t(ins!.back) || "1";
+  const baseMode = x.paper < 0 ? (d.designMode === "sections" ? "same" : d.designMode ?? "same") : ins!.distinct ? "unique" : "same";
+  const baseCycle = x.paper < 0 ? d.cycleCount ?? 2 : undefined;
+  const front = t(x.front) || baseF, back = t(x.back) || baseB;
+  const mode = x.designMode ?? baseMode;
+  const cycle = mode === "cycle" ? x.cycleCount ?? baseCycle ?? 2 : undefined;
+  if (front === baseF && back === baseB && mode === baseMode && (mode !== "cycle" || cycle === baseCycle)) return null;
+  return { paper: x.paper, front, back, design: `${mode}${cycle ?? ""}`, mode, cycle };
+}
 
 /** When a book order exists, main inner pages and each insert's pages come from it (sum of its parts). */
 export function applyBook(d0: DiaryState): DiaryState {
@@ -779,24 +805,48 @@ export function applyBook(d0: DiaryState): DiaryState {
   const b = d.book;
   const sectionPages = diaryDesignSections(d).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);
   if (!b?.length) return sectionPages > 0 ? { ...d, unit: "pages", innerOnly: true, total: String(sectionPages) } : d;
-  const sumOf = (p: number) => b.filter((x) => x.paper === p).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);
+  const pg = (x: BookPart) => Math.max(0, Math.floor(n(x.pages)));
+  const keys = b.map((x) => partKey(d, x));
+  const sumOf = (p: number) => b.reduce((a, x, k) => a + (x.paper === p && !keys[k] ? pg(x) : 0), 0);
   const ranges = bookRanges(d);
+  const groups = new Map<string, { k: PartKey; pages: number; names: string[]; at: string[] }>();
+  b.forEach((x, k) => {
+    const key = keys[k]; if (!key || !pg(x)) return;
+    const id = `${key.paper}|${key.front}|${key.back}|${key.design}`;
+    const g = groups.get(id) ?? { k: key, pages: 0, names: [], at: [] };
+    g.pages += pg(x);
+    const nm = t(x.name); if (nm && !g.names.includes(nm)) g.names.push(nm);
+    const r = ranges.find((rr) => rr.part === k); if (r) g.at.push(`${r.from}–${r.to}`);
+    groups.set(id, g);
+  });
+  const derived: DiaryInsert[] = [...groups.values()].map((g) => {
+    const src = g.k.paper >= 0 ? d.inserts![g.k.paper] : undefined;
+    return {
+      name: g.names.join(" + ") || (src?.name ?? "মূল কাগজ") + ` (${g.k.front}/${g.k.back} রং)`,
+      pages: String(g.pages), at: g.at.join(", "),
+      sheetW: src?.sheetW ?? d.sheetW, sheetH: src?.sheetH ?? d.sheetH, sheetPrice: src?.sheetPrice ?? d.sheetPrice,
+      front: g.k.front, back: g.k.back, distinct: g.k.mode === "unique", designMode: g.k.mode, cycleCount: g.k.cycle,
+    };
+  });
   return {
     ...d, unit: "pages", innerOnly: true, total: String(sectionPages || sumOf(-1)),
-    inserts: (d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i).map((r) => `${r.from}–${r.to}`).join(", ") })),
+    inserts: [
+      ...(d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i && !keys[r.part ?? -1]).map((r) => `${r.from}–${r.to}`).join(", ") })),
+      ...derived,
+    ],
   };
 }
 
-export type BookRange = { paper: number; name: string; from: number; to: number };
+export type BookRange = { paper: number; name: string; from: number; to: number; part?: number };
 export function bookRanges(d: DiaryState): BookRange[] {
   const out: BookRange[] = [];
   const u = Math.max(0, Math.floor(n(d.unique)));
   let p = 1;
   if (u > 0) { out.push({ paper: -2, name: "শুরুর আলাদা", from: 1, to: u }); p = u + 1; }
-  for (const x of d.book ?? []) {
+  (d.book ?? []).forEach((x, part) => {
     const k = Math.max(0, Math.floor(n(x.pages)));
-    if (!k) continue;
-    out.push({ paper: x.paper, name: x.paper < 0 ? "মূল কাগজ" : d.inserts?.[x.paper]?.name || "অন্য কাগজ", from: p, to: p + k - 1 });
+    if (!k) return;
+    out.push({ paper: x.paper, part, name: (x.name ?? "").trim() || (x.paper < 0 ? "মূল কাগজ" : d.inserts?.[x.paper]?.name || "অন্য কাগজ"), from: p, to: p + k - 1 });
     p += k;
   }
   return out;
