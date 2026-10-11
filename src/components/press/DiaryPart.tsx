@@ -488,9 +488,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           <div className="space-y-3 rounded-xl border-2 border-primary/40 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><p className="font-bold">বইয়ের পৃষ্ঠাগুলো সাজান</p><p className="text-xs text-muted-foreground">শুরু থেকে শেষ পর্যন্ত কোন অংশে কত পৃষ্ঠা, কোন কাগজ ও কেমন ডিজাইন হবে লিখুন।</p></div>
-              {!hasBook
-                ? <button type="button" className="min-h-11 rounded-md border-2 border-primary px-3 py-2 text-sm font-bold text-primary" onClick={startCustomBook}>কাস্টম বই চালু করুন</button>
-                : <button type="button" className="min-h-11 rounded-md border-2 border-border px-3 py-2 text-sm" onClick={stopBook}>কাস্টম তালিকা বন্ধ করুন</button>}
+              <span />
             </div>
             {hasBook && <>
               <p className="rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold">মোট {book.reduce((a, x) => a + Math.max(0, Math.floor(num(x.pages))), 0)} পৃষ্ঠা — নিচে সংখ্যা লিখলেই পৃষ্ঠা-ক্রম নিজে তৈরি হবে।</p>
