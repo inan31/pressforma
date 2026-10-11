@@ -70,7 +70,7 @@ export function computeBox(
     extrasTotal, grandTotal: grand, perPiece: q > 0 ? Math.round((grand / q) * 1000) / 1000 : 0, steps,
   } : null;
   const result: SegmentResult = {
-    options: [], ranked: [], picked: null, resolved: [], cutPieces: 0, totalSheets: sheets, cost, sides: null, compare: null,
+    options: [], ranked: [], picked: null, resolved: [], topPlans: [], cutPieces: 0, totalSheets: sheets, cost, sides: null, compare: null,
     effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
   return { rows, paste, making, result };
