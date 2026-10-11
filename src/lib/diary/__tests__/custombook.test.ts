@@ -7,6 +7,7 @@ const base = { ...emptyDiary(), pageW: "5.5", pageH: "8.5", copies: "1000", bind
 const art = { ...emptyInsert(base), name: "আর্ট", sheetPrice: "12", front: "4", back: "4", distinct: false };
 
 eq(sameArtworkColour("1", "1"), "1", "same artwork: one colour value");
+eq(sameArtworkColour("", ""), "", "same artwork: empty colour remains one editable value");
 eq(sameArtworkColour("1", "2"), null, "legacy different colours: keep separate values");
 eq(diaryDesignSpec(base, true).includes("রং: 1 (একই ডিজাইন)"), true, "same artwork description shows one colour");
 eq(diaryDesignSpec({ ...base, innerBack: "2" }, true).includes("রং: 1+2"), true, "legacy different colours remain explicit");
