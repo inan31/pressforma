@@ -479,7 +479,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               <p className="rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold">মোট {book.reduce((a, x) => a + Math.max(0, Math.floor(num(x.pages))), 0)} পৃষ্ঠা — নিচে সংখ্যা লিখলেই পৃষ্ঠা-ক্রম নিজে তৈরি হবে।</p>
               <div className="space-y-3">
                 {book.map((b, j) => {
-                  const ids = [...new Set(book.map((x) => x.designId).filter((x): x is string => !!x))];
                   const earlierIds = [...new Set(book.slice(0, j).map((x) => x.designId).filter((x): x is string => !!x))];
                   const modeValue = b.designMode === "cycle" ? `cycle${b.cycleCount ?? 2}` : b.designMode ?? "same";
                   const partFront = b.front?.trim() || d.innerFront || "1";
