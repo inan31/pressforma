@@ -19,7 +19,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSpec, diaryPageDesign, designSectionRanges, diaryDesignSections, sameArtworkColour, type BookPart, type DesignSection, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookPartPages, bookRanges, diaryDesignMode, diaryDesignLabel, diaryPageDesign, sameArtworkColour, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -83,13 +83,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     for (let i = 0; i < 26; i++) { const id = String.fromCharCode(65 + i); if (!used.has(id)) return id; }
     return newId().slice(0, 6).toUpperCase();
   };
-  const paperTitle = (paper: number) => {
-    const p = paper < 0 ? { name: "প্রধান কাগজ", sheetW: d.sheetW, sheetH: d.sheetH, sheetPrice: d.sheetPrice } : inserts[paper];
-    if (!p) return "কাগজ বাছুন";
-    const size = p.sheetW && p.sheetH ? `${p.sheetW}×${p.sheetH}` : "মাপ দেওয়া নেই";
-    const price = p.sheetPrice ? `৳${p.sheetPrice}/শিট` : "দাম দেওয়া নেই";
-    return `${p.name || `কাগজ ${paper + 2}`} — ${size}, ${price}`;
-  };
   const startCustomBook = () => {
     const sections = diaryDesignMode(d) === "sections" ? diaryDesignSections(d) : [];
     let parts: BookPart[];
@@ -126,10 +119,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     set({ inserts: ins.filter((_, i) => map[i] >= 0), book: parts.map((x) => x.paper >= 0 ? { ...x, paper: map[x.paper] } : x) });
   };
   const ranges = bookRanges(applyBook(d));
-  const designSections = d.designSections ?? [];
-  const sectionRanges = designSectionRanges(d);
-  const setDesignSections = (sections: DesignSection[]) => set({ designSections: sections });
-  const startSections = () => set({ designMode: "sections", pageNumbers: false, designSections: diaryDesignSections(d).length ? diaryDesignSections(d) : [{ name: "মূল ডিজাইন", pages: d.total }] });
   const tone = (p: number) => p === -2 ? "bg-accent text-accent-foreground" : p < 0 ? "bg-muted text-foreground" : ["bg-primary text-primary-foreground", "bg-primary/60 text-primary-foreground", "bg-accent/70 text-accent-foreground"][p % 3];
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
@@ -146,8 +135,17 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         onChange={(e) => set({ [k]: clean(e.target.value) } as Partial<DiaryState>)} />
     </label>
   );
-  const sameInnerColour = diaryDesignMode(d) === "same" ? sameArtworkColour(d.innerFront, d.innerBack) : null;
   const chip = (on: boolean) => `rounded-xl border-2 px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary/10 font-bold" : "border-border bg-background hover:bg-muted/50"}`;
+  const designPreview = (count: number) => (
+    <span className="mt-1 flex flex-wrap gap-1" aria-hidden="true">
+      {Array.from({ length: count === 2 ? 4 : count * 2 }, (_, i) => (
+        <span key={i} className="flex w-8 flex-col items-center rounded border border-border bg-background py-0.5 text-[10px] leading-tight">
+          <span className="text-muted-foreground">{i + 1}</span><b className="text-sm text-primary">{String.fromCharCode(65 + (i % count))}</b>
+        </span>
+      ))}
+      <span className="self-center text-xs text-muted-foreground">…</span>
+    </span>
+  );
 
   const lineBox = (l: DLine) => {
     const rate = parseFloat(l.machine.printRate) || 0;
