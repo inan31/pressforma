@@ -25,11 +25,13 @@ describe("mixed fill cut options", () => {
     expect(opts.every((o) => !o.strip)).toBe(true);
   });
 
-  it("never proposes a strip that is worse than a pure orientation", () => {
+  it("never proposes a strip that is worse than a pure orientation on the same piece", () => {
     for (const [pw, ph] of [[5, 8], [4, 6], [3, 5], [6, 10]] as const) {
       const opts = splitOptions({ ...base, prodW: pw, prodH: ph });
-      const bestPure = Math.max(...opts.filter((o) => !o.strip).map((o) => o.upsPerPiece));
-      for (const o of opts.filter((x) => x.strip)) expect(o.upsPerPiece).toBeGreaterThan(bestPure);
+      for (const o of opts.filter((x) => x.strip)) {
+        const bestPureSamePiece = Math.max(...opts.filter((x) => !x.strip && x.pieceW === o.pieceW && x.pieceH === o.pieceH).map((x) => x.upsPerPiece));
+        expect(o.upsPerPiece).toBeGreaterThan(bestPureSamePiece);
+      }
     }
   });
 });

@@ -20,12 +20,12 @@ describe("pairgrid shared back", () => {
 
   it("keeps even-ups rule for old saves (no flag)", () => {
     const r = computeGang(gangState(false));
-    expect(r.items[0].ups).toBe(4); // 3 bumped to the next even number
+    expect(r.rows[0].ups).toBe(4); // 3 bumped to the next even number
   });
 
   it("keeps odd ups with the shared-back flag and still lays out the sheet", () => {
     const r = computeGang(gangState(true));
-    expect(r.items[0].ups).toBe(3);
+    expect(r.rows[0].ups).toBe(3);
     expect(r.backLayout).not.toBeNull();
     expect(r.backLayout!.placed.length).toBe(6);
   });
