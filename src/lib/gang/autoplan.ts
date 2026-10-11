@@ -106,14 +106,14 @@ function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
 }
 
 /** Lay out cells for a mode. Two-sided = fixed paired grid; work-and-turn: A left half, B mirrored right half. */
-function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode): { front: Layout; back: Layout | null } | null {
+function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, sharedBack = false): { front: Layout; back: Layout | null } | null {
   if (mode === "single") {
     const pieces: Piece[] = [];
     for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
     const L = bestPack(c.W, c.H, pieces);
     return L ? { front: L, back: null } : null;
   }
-  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, 0, !!s.sharedBack);
+  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, 0, sharedBack);
 }
 
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {
@@ -164,7 +164,7 @@ function groupCostOnPiece(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode
     if (a > area + 1e-6) continue;
     const cost = costFor(c, jobs, ups, mode, s);
     if (best && cost.total >= best.total) continue;
-    const lay = layoutFor(c, jobs, ups, mode);
+    const lay = layoutFor(c, jobs, ups, mode, !!s.sharedBack);
     if (!lay) continue;
     best = makePlan(m, c, jobs, ups, mode, cost, lay);
   }
@@ -297,14 +297,14 @@ function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<s
   }
   const cost = costFor(c, jobs, ups, mode, s);
   if (!(cost.runs > 0)) return null;
-  const lay = layoutFor(c, jobs, ups, mode);
+  const lay = layoutFor(c, jobs, ups, mode, !!s.sharedBack);
   if (!lay) return null;
   const g = makePlan(m, c, jobs, ups, mode, cost, lay);
   if (c.sides === 2) {
     const otherMode: PrintMode = mode === "wt" ? "b2b" : "wt";
     const oc = costFor(c, jobs, ups, otherMode, s);
     g.alt = { mode: otherMode, total: oc.total, plates: oc.plates };
-    if (mode === "b2b" && !layoutFor(c, jobs, Object.fromEntries(jobs.map((j) => [j.id, ups[j.id] % 2 ? ups[j.id] + 1 : ups[j.id]])), "wt")) g.wtNote = "এই ঘরগুলো জোড়ায় অর্ধেক শিটে বসছে না";
+    if (mode === "b2b" && !layoutFor(c, jobs, Object.fromEntries(jobs.map((j) => [j.id, ups[j.id] % 2 ? ups[j.id] + 1 : ups[j.id]])), "wt", !!s.sharedBack)) g.wtNote = "এই ঘরগুলো জোড়ায় অর্ধেক শিটে বসছে না";
   }
   return g;
 }
