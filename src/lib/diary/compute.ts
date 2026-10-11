@@ -718,7 +718,7 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
   const d = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
   const card = pickedCard(d, compareDiary(d, machines));
   const empty: SegmentResult = {
-    options: [], ranked: [], picked: null, resolved: [], cutPieces: 0, totalSheets: 0, cost: null, sides: null, compare: null,
+    options: [], ranked: [], picked: null, resolved: [], topPlans: [], cutPieces: 0, totalSheets: 0, cost: null, sides: null, compare: null,
     effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
   if (!card) return empty;
