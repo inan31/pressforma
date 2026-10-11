@@ -391,7 +391,7 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   const pairTurn = mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2);
   if (mode !== "same" && !pairTurn) {
     const sections = mode === "sections" ? diaryDesignSections(d) : [];
-    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.max(1, sections.length);
+    const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : Math.max(1, sections.length);
     const lines: DLine[] = [];
     for (let i = 0; i < sets; i++) {
       const leaves = sections.length ? Math.ceil(n(sections[i]?.pages) / 2) : Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
