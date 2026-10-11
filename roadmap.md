@@ -92,3 +92,4 @@
 - [x] Shared all-job cost box (universal 4-box) in Manual + Auto Gang, split across products, in totals/save/PDF; legacy lines unchanged.
 - [x] Desk calendar: show repeated real designs instead of false blanks on the final partial plate, and compare mixed-machine plans for contiguous sheet groups.
 - [x] Notebook section designs: named page ranges with A/B/C order and exact unequal-range costing, preserving legacy saves.
+- [x] Magazine: remove print-method buttons; app compares B2B/Jury per forma on every machine and picks the cheapest
