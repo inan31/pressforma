@@ -16,4 +16,4 @@
 - Desk-calendar partial final formas carry their repeat count into screen batches/diagrams, so repeated December/year cells never appear as false blanks; calendar comparison may combine contiguous priced groups across enabled machines, while every DLine keeps its own machine rates and layout.
 - Custom book: BookPart may carry name/front/back/designMode/cycleCount/designId; applyBook groups overrides by paper, colours, mode and designId, so matching identities reuse plates while different ones never merge; parts without overrides keep old prices.
 - Identical diary artwork uses one colour input mirrored to both stored sides; legacy same-mode jobs with unequal side colours keep both inputs visible, so old prices never change silently.
-- Notebook inner pages always use the one book-part list (legacy saves auto-convert once on open); paper size/price is typed per part and parts with equal size+price share one internal insert paper, "same as part N" copies that part's designId.
+- Notebook uses one book-part list; each part accepts pages/leaves, paper size/price and artwork reuse; old saves auto-convert.

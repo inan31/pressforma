@@ -810,6 +810,8 @@ export function computeInserts(d0: DiaryState, machines: Machine[]): InsertResul
  *  defaults is priced as its own group (same paper+colours+design anywhere in the book share one group). */
 export type BookPart = {
   pages: string; paper: number; name?: string; front?: string; back?: string;
+  /** How the shop enters this part; pricing always receives pages. */
+  unit?: "pages" | "leaves";
   designMode?: "same" | "pair" | "cycle" | "unique"; cycleCount?: 2 | 3 | 4;
   /** Equal ids deliberately reuse plates; different ids never merge. */
   designId?: string;
@@ -817,6 +819,7 @@ export type BookPart = {
 
 type PartKey = { paper: number; front: string; back: string; design: string; mode?: BookPart["designMode"]; cycle?: 2 | 3 | 4 };
 const t = (v?: string) => (v ?? "").trim();
+export const bookPartPages = (x: BookPart) => Math.max(0, Math.floor(n(x.pages))) * (x.unit === "leaves" ? 2 : 1);
 function partKey(d: DiaryState, x: BookPart): PartKey | null {
   const custom = t(x.front) !== "" || t(x.back) !== "" || !!x.designMode || t(x.designId) !== "";
   if (!custom) return null;
@@ -841,7 +844,7 @@ export function applyBook(d0: DiaryState): DiaryState {
   const b = d.book;
   const sectionPages = diaryDesignSections(d).reduce((a, x) => a + Math.max(0, Math.floor(n(x.pages))), 0);
   if (!b?.length) return sectionPages > 0 ? { ...d, unit: "pages", innerOnly: true, total: String(sectionPages) } : d;
-  const pg = (x: BookPart) => Math.max(0, Math.floor(n(x.pages)));
+  const pg = bookPartPages;
   const keys = b.map((x) => partKey(d, x));
   const sumOf = (p: number) => b.reduce((a, x, k) => a + (x.paper === p && !keys[k] ? pg(x) : 0), 0);
   const ranges = bookRanges(d);
@@ -880,7 +883,7 @@ export function bookRanges(d: DiaryState): BookRange[] {
   let p = 1;
   if (u > 0) { out.push({ paper: -2, name: "শুরুর আলাদা", from: 1, to: u }); p = u + 1; }
   (d.book ?? []).forEach((x, part) => {
-    const k = Math.max(0, Math.floor(n(x.pages)));
+    const k = bookPartPages(x);
     if (!k) return;
     out.push({ paper: x.paper, part, name: (x.name ?? "").trim() || (x.paper < 0 ? "মূল কাগজ" : d.inserts?.[x.paper]?.name || "অন্য কাগজ"), from: p, to: p + k - 1 });
     p += k;

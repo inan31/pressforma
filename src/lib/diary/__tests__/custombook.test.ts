@@ -1,5 +1,5 @@
 // Run with: bun run src/lib/diary/__tests__/custombook.test.ts
-import { applyBook, compareDiary, computeInserts, diaryDesignSpec, diaryReady, emptyDiary, emptyInsert, sameArtworkColour } from "../compute";
+import { applyBook, bookPartPages, bookRanges, compareDiary, computeInserts, diaryDesignSpec, diaryReady, emptyDiary, emptyInsert, sameArtworkColour } from "../compute";
 const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
 const base = { ...emptyDiary(), pageW: "5.5", pageH: "8.5", copies: "1000", binding: "forma", innerOnly: true, unit: "pages",
@@ -11,6 +11,8 @@ eq(sameArtworkColour("", ""), "", "same artwork: empty colour remains one editab
 eq(sameArtworkColour("1", "2"), null, "legacy different colours: keep separate values");
 eq(diaryDesignSpec(base, true).includes("রং: 1 (একই ডিজাইন)"), true, "same artwork description shows one colour");
 eq(diaryDesignSpec({ ...base, innerBack: "2" }, true).includes("রং: 1+2"), true, "legacy different colours remain explicit");
+eq(bookPartPages({ pages: "6", unit: "leaves", paper: -1 }), 12, "book part: leaves become two pages each");
+eq(bookRanges({ ...base, book: [{ pages: "4", unit: "leaves", paper: -1 }, { pages: "3", unit: "pages", paper: -1 }] })[1].from, 9, "book ranges continue after leaf conversion");
 
 // Old-style book (no overrides): totals unchanged vs plain counts.
 const plain = { ...base, inserts: [art], book: [{ pages: "8", paper: 0 }, { pages: "96", paper: -1 }] };

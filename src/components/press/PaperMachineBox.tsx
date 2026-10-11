@@ -15,8 +15,8 @@ import { newId, num } from "@/lib/press/segment";
 type Sheet = { sheetW: string; sheetH: string; sheetPrice: string };
 type Single = { selectedId: string | null; onSelect: (m: Machine) => void; onEdit?: (m: Machine) => void };
 
-export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, noRate = [], single, children }: Sheet & {
-  onSheet: (p: Partial<Sheet>) => void; noRate?: string[]; single?: Single; children?: React.ReactNode;
+export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, noRate = [], single, machineOnly = false, children }: Sheet & {
+  onSheet: (p: Partial<Sheet>) => void; noRate?: string[]; single?: Single; machineOnly?: boolean; children?: React.ReactNode;
 }) {
   const { unit } = useUnit();
   const ms = useMachines();
@@ -31,7 +31,7 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
   const col = "grid grid-cols-[minmax(7rem,10rem)_9rem_5rem_5rem_auto] items-center gap-2";
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-3">
+      {!machineOnly && <div className="flex flex-wrap gap-3">
         <PresetSelect label="কাগজ / ফুল শিট — প্রচলিত মাপ" options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
           w={sheetW} h={sheetH}
           onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; onSheet({ sheetW: String(o.w), sheetH: String(o.h), ...(pr ? { sheetPrice: pr } : {}) }); }}
@@ -40,7 +40,7 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
           শিটের দাম
           <Input inputMode="decimal" value={sheetPrice} onChange={(e) => onSheet({ sheetPrice: e.target.value })} className="w-20 h-9 text-sm text-foreground" />
         </label>
-      </div>
+      </div>}
       {single && <p className="text-xs text-muted-foreground">কোন মেশিনে ছাপবেন — একটা বাছুন</p>}
       <div className="flex flex-wrap gap-2">
         {list.map((m) => {
