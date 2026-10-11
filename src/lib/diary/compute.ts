@@ -386,7 +386,10 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
   const mode = diaryDesignMode(d);
-  if (mode !== "same") {
+  // Two alternating designs: every leaf is A front / B back, so A|B sit on one plate and the
+  // sheet is turned (back-to-back) — same pricing path as identical leaves.
+  const pairTurn = mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2);
+  if (mode !== "same" && !pairTurn) {
     const sections = mode === "sections" ? diaryDesignSections(d) : [];
     const sets = mode === "unique" ? f.innerLeaves : mode === "cycle" ? Math.min(f.innerLeaves, d.cycleCount ?? 2) : mode === "pair" ? Math.min(f.innerLeaves, 2) : Math.max(1, sections.length);
     const lines: DLine[] = [];
