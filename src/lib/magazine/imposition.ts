@@ -20,6 +20,14 @@ export type Imposition = {
   back: ImpositionSide;
 };
 
+export type SamePlateImposition = {
+  /** The one physical plate: front and back page sets joined together. */
+  plate: ImpositionSide;
+  /** What lands on the sheet after it is turned for the second pass. */
+  turned: ImpositionSide;
+  turn: "side" | "end";
+};
+
 const add = (side: ImpositionSide, offset: number): ImpositionSide =>
   side.map((row) => row.map((cell) => ({ ...cell, page: cell.page + offset })));
 
@@ -75,6 +83,27 @@ export function formaImposition(size: number, startPage = 1, style: FormaStyle =
         : SIXTEEN;
   const offset = Math.max(0, startPage - 1);
   return { front: add(base.front, offset), back: add(base.back, offset) };
+}
+
+const flipHead = (head: ImposedPage["head"], axis: "side" | "end"): ImposedPage["head"] => {
+  if (axis === "side") return head === "left" ? "right" : head === "right" ? "left" : head;
+  return head === "up" ? "down" : head === "down" ? "up" : head;
+};
+
+/**
+ * Same-plate B2B is one full plate, not two half-empty front/back plates.
+ * 8 pages join left/right (4×2); 16 pages join top/bottom (4×4).
+ */
+export function samePlateImposition(size: 8 | 16, startPage = 1): SamePlateImposition {
+  const imposed = formaImposition(size, startPage, size === 8 ? "b2b-8" : "b2b-16");
+  const turn: SamePlateImposition["turn"] = size === 8 ? "side" : "end";
+  const plate = size === 8
+    ? imposed.front.map((row, r) => [...row, ...(imposed.back[r] ?? [])])
+    : [...imposed.front, ...imposed.back];
+  const turned = turn === "side"
+    ? plate.map((row) => [...row].reverse().map((cell) => ({ ...cell, head: flipHead(cell.head, turn) })))
+    : [...plate].reverse().map((row) => row.map((cell) => ({ ...cell, head: flipHead(cell.head, turn) })));
+  return { plate, turned, turn };
 }
 
 export const formaStyleLabel = (style: FormaStyle) =>
