@@ -157,6 +157,19 @@ export type MethodComparison = SidesResult & {
   possible: boolean;
 };
 
+/** One row of the "best 3 ways" box: cutting × method on this machine, cheapest first. */
+export type TopPlan = {
+  pieceW: number;
+  pieceH: number;
+  parts: number;
+  method: PrintMode; // single / b2b / wt
+  sheets: number;    // full sheets
+  plates: number;
+  blocks: number;    // 1000-blocks per plate
+  total: number;     // paper + plates + printing
+  best: boolean;
+};
+
 export type SegmentResult = {
   options: SplitOption[];
   ranked: RankedPlan[];
@@ -167,6 +180,7 @@ export type SegmentResult = {
   cost: CostResult | null;
   sides: SidesResult | null;
   compare: { b2b: MethodComparison; wt: MethodComparison } | null;
+  topPlans: TopPlan[];
   effPlateCount: number;
   effImpressions: number;
   /** 1000-blocks billed per plate (after any override). */
@@ -300,11 +314,11 @@ function computePrint(s: SegmentState): SegmentResult {
     ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups })
     : null;
   const comparisonFor = (comparisonMode: "b2b" | "wt"): MethodComparison => {
-    const plan = picked && effectiveUpsForMode(comparisonMode, picked.upsPerPiece, picked.cols, picked.rows) > 0
+    const plan = picked && !picked.strip && effectiveUpsForMode(comparisonMode, picked.upsPerPiece, picked.cols, picked.rows) > 0
       ? picked
       : rankFor(comparisonMode).find((x) => x.valid)?.o ?? null;
     const planUps = plan?.upsPerPiece ?? 0;
-    const effectiveUps = effectiveUpsForMode(comparisonMode, planUps, plan?.cols, plan?.rows);
+    const effectiveUps = plan?.strip ? 0 : effectiveUpsForMode(comparisonMode, planUps, plan?.cols, plan?.rows);
     const comparisonPieces = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
     const comparisonSheets = plan && plan.parts > 0 ? Math.ceil(comparisonPieces / plan.parts) : 0;
     return {
