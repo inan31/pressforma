@@ -36,3 +36,5 @@ const oneSide = res.find((r) => r.ins.name === "ছবি")!;
 eq(oneSide.lines.reduce((x, l) => x + (l.plates ?? 0), 0) > 0, true, "one-sided part priced");
 const twoSide = compareDiary({ ...base, total: "2", inserts: [], book: undefined, innerFront: "4", innerBack: "4" }, ms as any)[0];
 eq(oneSide.total < twoSide.total + 1e9, true, "one-sided part has a price");
+const oneSideOnly = computeInserts({ ...base, inserts: [art], book: [{ pages: "96", paper: -1 }, { pages: "2", paper: 0, name: "x", back: "0" }] }, ms as any).find((r) => r.ins.name === "x")!;
+eq(oneSideOnly.lines.reduce((x, l) => x + l.plates, 0), 4, "back 0: only the 4 front plates, no back plates");
