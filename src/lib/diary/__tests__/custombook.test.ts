@@ -1,5 +1,5 @@
 // Run with: bun run src/lib/diary/__tests__/custombook.test.ts
-import { applyBook, compareDiary, computeInserts, emptyDiary, emptyInsert } from "../compute";
+import { applyBook, compareDiary, computeInserts, diaryDesignSpec, diaryReady, emptyDiary, emptyInsert } from "../compute";
 const eq = (v: unknown, w: unknown, m: string) => { if (v !== w) throw new Error(`${m}: expected ${w}, got ${v}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Double Demai", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
 const base = { ...emptyDiary(), pageW: "5.5", pageH: "8.5", copies: "1000", binding: "forma", innerOnly: true, unit: "pages",
@@ -38,3 +38,25 @@ const twoSide = compareDiary({ ...base, total: "2", inserts: [], book: undefined
 eq(oneSide.total < twoSide.total + 1e9, true, "one-sided part has a price");
 const oneSideOnly = computeInserts({ ...base, inserts: [art], book: [{ pages: "96", paper: -1 }, { pages: "2", paper: 0, name: "x", back: "0" }] }, ms as any).find((r) => r.ins.name === "x")!;
 eq(oneSideOnly.lines.reduce((x, l) => x + l.plates, 0), 4, "back 0: only the 4 front plates, no back plates");
+
+// Artwork identity is separate from mode/colours: repeated A merges, a new B stays separate.
+const identities = applyBook({ ...base, book: [
+  { pages: "5", paper: -1, name: "শুরুর আলাদা", designMode: "unique" },
+  { pages: "20", paper: -1, name: "লাইন A", designMode: "same", designId: "A" },
+  { pages: "3", paper: -1, name: "মাঝের আলাদা", designMode: "unique", designId: "middle" },
+  { pages: "100", paper: -1, name: "লাইন A আবার", designMode: "same", designId: "A" },
+] });
+const identityGroups = identities.inserts!.filter((x) => x.name.includes("লাইন") || x.name.includes("আলাদা"));
+eq(identityGroups.length, 3, "design identity: unique groups stay separate and repeated A merges");
+eq(identityGroups.find((x) => x.name.includes("লাইন"))?.pages, "120", "design identity: A pages merge across the book");
+
+const separate = applyBook({ ...base, book: [
+  { pages: "20", paper: -1, name: "লাইন A", designMode: "same", designId: "A" },
+  { pages: "100", paper: -1, name: "লাইন B", designMode: "same", designId: "B" },
+] });
+eq(separate.inserts!.length, 2, "design identity: A and B use separate priced groups");
+eq(diaryReady({ ...base, book: [{ pages: "5", paper: -1, designMode: "unique", designId: "U1" }] }), true, "custom book remains ready when every part is a custom group");
+
+const bookBeatsLegacySections = applyBook({ ...base, designMode: "sections", designSections: [{ name: "পুরোনো", pages: "96" }], book: [{ pages: "20", paper: -1 }] });
+eq(bookBeatsLegacySections.total, "20", "active custom book replaces legacy design-section total");
+eq(diaryDesignSpec({ ...base, book: [{ pages: "20", paper: -1, name: "Line", designMode: "same", designId: "A" }] }, false).includes("Custom book: 1. Line 1–20 (same design design A)"), true, "custom book specification reaches quotation/PDF description");
