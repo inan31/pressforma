@@ -158,7 +158,7 @@ function groupCostOnPiece(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode
       let u = Math.ceil(j.need / R);
       if (mode === "wt" && !s.sharedBack && u % 2) u++;
       ups[j.id] = u;
-      const half = mode === "wt" ? (s.sharedBack ? Math.ceil(u / 2) : u / 2) : u;
+      const half = mode === "wt" ? (s.sharedBack ? u : u / 2) : u;
       a += half * j.w * j.h;
     }
     if (a > area + 1e-6) continue;
