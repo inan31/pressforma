@@ -831,7 +831,7 @@ export function applyBook(d0: DiaryState): DiaryState {
   return {
     ...d, unit: "pages", innerOnly: true, total: String(sectionPages || sumOf(-1)),
     inserts: [
-      ...(d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i && !keys[r.part ?? -1]).map((r) => `${r.from}–${r.to}`).join(", ") })),
+      ...(d.inserts ?? []).map((ins, i) => ({ ...ins, pages: String(sumOf(i)), at: ranges.filter((r) => r.paper === i && (r.part === undefined || !keys[r.part])).map((r) => `${r.from}–${r.to}`).join(", ") })),
       ...derived,
     ],
   };
@@ -848,7 +848,7 @@ export function bookRanges(d: DiaryState): BookRange[] {
     if (!k) return;
     out.push({ paper: x.paper, part, name: (x.name ?? "").trim() || (x.paper < 0 ? "মূল কাগজ" : d.inserts?.[x.paper]?.name || "অন্য কাগজ"), from: p, to: p + k - 1 });
     p += k;
-  }
+  });
   return out;
 }
 
