@@ -2,7 +2,7 @@
 - Magazine rules and explicit B2B/Jury costing live in src/lib/magazine/AGENTS.md.
 - Diary rules live in src/lib/diary/AGENTS.md.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
-- Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
+- Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly look; cutting reads red with a scissors icon, added from inside the Job segment grid.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Spine is size-only (/job?mode=spine), no orders/pricing.
 - Presets (job sizes, papers, plate prices) come from src/lib/settings/presets.ts and machines from src/lib/magazine/machines.ts, edited on /settings, picked via PresetSelect/PlatePick — picking only fills inputs, never changes settings or engines. Pickers never hide value boxes: W×H and plate-price inputs stay visible and editable; "নিজের মাপ/দাম" clears them.

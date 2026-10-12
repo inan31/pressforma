@@ -6,13 +6,21 @@ import { usePresetLists } from "@/lib/settings/presets";
 
 const money = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
-export function Step({ n, title, hint, right }: { n: number; title: string; hint?: string; right?: React.ReactNode }) {
+/** Steps can carry their own colour: plain = brand, price = brand emphasis, cut = red (cutting work). */
+export type StepTone = "plain" | "price" | "cut";
+
+export function Step({ n, title, hint, right, icon, tone = "plain" }: { n: number; title: string; hint?: string; right?: React.ReactNode; icon?: React.ReactNode; tone?: StepTone }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[0_2px_8px_-2px_hsl(var(--primary)/0.5)]">{n}</span>
+        <span className={cn(
+          "grid h-9 w-9 shrink-0 place-items-center rounded-full text-base font-extrabold",
+          tone === "cut"
+            ? "bg-destructive text-destructive-foreground shadow-[0_2px_8px_-2px_hsl(var(--destructive)/0.5)]"
+            : "bg-primary text-primary-foreground shadow-[0_2px_8px_-2px_hsl(var(--primary)/0.5)]",
+        )}>{n}</span>
         <div>
-          <h2 className="text-lg font-bold leading-tight">{title}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold leading-tight">{icon}{title}</h2>
           {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
       </div>
@@ -22,21 +30,21 @@ export function Step({ n, title, hint, right }: { n: number; title: string; hint
 }
 
 /** A whole numbered step as one clearly-bordered card with a tinted header band. */
-export function StepBox({ n, title, hint, right, children, className, tone = "plain" }: {
+export function StepBox({ n, title, hint, right, children, className, tone = "plain", icon }: {
   n: number; title: string; hint?: string; right?: React.ReactNode; children: React.ReactNode; className?: string;
-  tone?: "plain" | "price";
+  tone?: StepTone; icon?: React.ReactNode;
 }) {
   return (
     <section className={cn(
       "overflow-hidden rounded-2xl border-[3px] bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]",
-      tone === "price" ? "border-primary/70" : "border-foreground/35",
+      tone === "cut" ? "border-destructive/60" : tone === "price" ? "border-primary/70" : "border-foreground/35",
       className,
     )}>
       <div className={cn(
         "border-b-2 px-4 py-3",
-        tone === "price" ? "border-primary/50 bg-primary/10" : "border-foreground/20 bg-primary/5",
+        tone === "cut" ? "border-destructive/40 bg-destructive/10" : tone === "price" ? "border-primary/50 bg-primary/10" : "border-foreground/20 bg-primary/5",
       )}>
-        <Step n={n} title={title} hint={hint} right={right} />
+        <Step n={n} title={title} hint={hint} right={right} icon={icon} tone={tone} />
       </div>
       <div className="space-y-4 p-4">{children}</div>
     </section>
@@ -93,12 +101,12 @@ export function PlatePick({ value, onChange, className }: { value: string; onCha
   );
 }
 
-export function PriceRow({ label, unit, value, onChange, calc, total, placeholder = "0", plates }: {
-  label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number; placeholder?: string; plates?: boolean;
+export function PriceRow({ label, unit, value, onChange, calc, total, placeholder = "0", plates, icon }: {
+  label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number; placeholder?: string; plates?: boolean; icon?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 py-2.5">
-      <div className="w-48"><div className="font-semibold">{label}</div><div className="text-[11px] text-muted-foreground">{unit}</div></div>
+      <div className="w-48"><div className="flex items-center gap-1.5 font-semibold">{icon}{label}</div><div className="text-[11px] text-muted-foreground">{unit}</div></div>
       {plates && <PlatePick value={value} onChange={onChange} className="w-44" />}
       <Input inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))} className="h-10 w-28 border-2 font-semibold" />
       {calc && <span className="text-xs text-muted-foreground">{calc}</span>}
