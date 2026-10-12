@@ -1,3 +1,5 @@
+import { HelmetProvider } from 'react-helmet-async';
+import SeoHead from '@/components/SeoHead';
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -60,7 +62,7 @@ const App = () => (
         <AutoTranslate />
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+        <HelmetProvider><BrowserRouter><SeoHead />
           <AuthProvider>
           <ScrollToTop />
           <Routes>
@@ -102,7 +104,7 @@ const App = () => (
             </Route>
           </Routes>
           </AuthProvider>
-        </BrowserRouter>
+        </BrowserRouter></HelmetProvider>
       </TooltipProvider>
       </UnitProvider>
     </I18nProvider>

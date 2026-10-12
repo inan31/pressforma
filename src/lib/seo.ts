@@ -14,7 +14,7 @@ export function seoWarnings(title: string, description: string) {
   const w: string[] = [];
   const t = title.trim().length, d = description.trim().length;
   if (t === 0) w.push('শিরোনাম খালি');
-  else if (t < 30) w.push('শিরোনাম একটু ছোট (৩০+ অক্ষর ভালো)'.replace('৩০', '30'));
+  else if (t < 30) w.push('শিরোনাম একটু ছোট (30+ অক্ষর ভালো)');
   else if (t > 60) w.push('শিরোনাম বড় (60 অক্ষরের মধ্যে রাখুন)');
   if (d === 0) w.push('বিবরণ খালি');
   else if (d < 70) w.push('বিবরণ ছোট (70+ অক্ষর ভালো)');
