@@ -5,7 +5,7 @@ import {
   FileText, Menu,
   Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
-  Globe2, Mail, MapPin, Phone } from "lucide-react";
+  Globe2, Mail, ArrowLeft, MapPin, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -183,43 +183,9 @@ function MoreDrawer() {
   );
 }
 
-function LedgerNotesDrawer() {
-  const { lang } = useI18n();
-  const bn = lang === "bn";
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  const active = ["/orders", "/parties", "/notes"].some((p) => pathname.startsWith(p));
-  const items = [
-    { to: "/orders", label: bn ? "অর্ডারের খাতা" : "Order book", icon: Receipt },
-    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book", icon: UserRound },
-    { to: "/notes", label: bn ? "নোট" : "Notes", icon: FileText },
-  ];
-  return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <button type="button" className={cn("flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition", active ? "text-primary" : "text-muted-foreground")}>
-          <CircleDollarSign className="h-[18px] w-[18px]" />
-          {bn ? "হিসাব ও নোট" : "Books & notes"}
-        </button>
-      </SheetTrigger>
-      <SheetContent side="bottom" className="rounded-t-xl px-4 pb-8">
-        <SheetHeader className="text-left"><SheetTitle>{bn ? "হিসাব ও নোট" : "Books & notes"}</SheetTitle></SheetHeader>
-        <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">
-          {items.map((it) => (
-            <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)} className={({ isActive }) => cn("flex items-center gap-3 border-b border-border px-4 py-4 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><it.icon className="h-5 w-5" /></span>
-              <span className="flex-1 text-base font-semibold">{it.label}</span>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            </NavLink>
-          ))}
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
 function MobileNav() {
   const { t, lang } = useI18n();
+  const { pathname } = useLocation();
   const bn = lang === "bn";
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
@@ -247,7 +213,10 @@ function MobileNav() {
             {it.label}
           </NavLink>
         ))}
-        <LedgerNotesDrawer />
+        <NavLink to="/books" className={() => cn("flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition", ["/books", "/orders", "/parties", "/notes"].some((p) => pathname.startsWith(p)) ? "text-primary" : "text-muted-foreground")}>
+          <CircleDollarSign className="h-[18px] w-[18px]" />
+          {bn ? "হিসাব ও নোট" : "Books & notes"}
+        </NavLink>
         <MoreDrawer />
       </div>
       <div style={{ height: "env(safe-area-inset-bottom)" }} />
@@ -291,6 +260,11 @@ export default function Layout() {
     <div key={loc.pathname} className="min-h-dvh flex flex-col">
       <Header />
       <main className="flex-1 pb-16 lg:pb-0">
+        {["/orders", "/parties", "/notes"].some((p) => loc.pathname.startsWith(p)) && (
+          <div className="container pt-3 lg:hidden">
+            <Link to="/books" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />ফিরে যান</Link>
+          </div>
+        )}
         <Outlet />
       </main>
       <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>

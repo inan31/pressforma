@@ -26,6 +26,7 @@ import Account from "@/pages/Account";
 import PaperCutting from "@/pages/PaperCutting";
 import SettingsPage from "@/pages/Settings";
 import AuthPage from "@/pages/Auth";
+import Books from "@/pages/Books";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
@@ -70,6 +71,7 @@ const App = () => (
                 <Route path="/gang" element={<Gang />} />
                 <Route path="/magazine" element={<Navigate to="/job?mode=magazine" replace />} />
                 <Route path="/quotes" element={<Quotes />} />
+                <Route path="/books" element={<Books />} />
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/parties" element={<Parties />} />
                 <Route path="/parties/:partyId" element={<Parties />} />
