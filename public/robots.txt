@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /badmin
+Disallow: /admin
+Disallow: /account
+Disallow: /auth
+Disallow: /reset-password
 
-Sitemap: https://printingsun.com/sitemap.xml
+Sitemap: https://sunprinting.lovable.app/sitemap.xml
