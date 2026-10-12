@@ -112,7 +112,7 @@ function innerCalc(s: Inner, copies: number) {
     return { id: o.m.id, name: `${o.m.name} ${o.m.w}×${o.m.h}`, m: o.m, plans, plan: plans[0] };
   });
   const bestSingle = Math.min(...options.map((o) => o.plan.total));
-  const mix = mixedPlans(base, comparable.map(mi)).filter((p) => p.total < bestSingle);
+  const mix = mixedPlans(effBase, comparable.map(mi)).filter((p) => p.total < bestSingle);
   if (mix.length) {
     options.push({ id: "mix", name: "মিশ্র", mixed: true, plans: mix, plan: mix[0],
       why: `এক মেশিনে সব করলে ${taka(bestSingle - mix[0].total)} বেশি লাগত` });
@@ -130,14 +130,14 @@ function innerCalc(s: Inner, copies: number) {
     const lines = plan.lines.map((l, k) => {
       const id = s.lm![k]; const m = id && on.find((x) => x.id === id);
       if (!m || m.id === l.machineId) return l;
-      const nl = lineOn(base, mi(m), l.size, l.count);
+      const nl = lineOn(effBase, mi(m), l.size, l.count);
       if (nl) changed = true;
       return nl ?? l;
     });
     if (changed) plan = { ...combineLines(lines), key: plan.key };
   }
-  const fits = FORMA_SIZES.filter((sz) => comparable.some((m) => pieceFor(onMachine(base, mi(m)), sz))) as number[];
-  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on: comparable, mi, base };
+  const fits = FORMA_SIZES.filter((sz) => comparable.some((m) => pieceFor(onMachine(effBase, mi(m)), sz))) as number[];
+  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on: comparable, mi, base, styleFallback };
 }
 
 /** Where the cheapest machine changes as copies grow. */
