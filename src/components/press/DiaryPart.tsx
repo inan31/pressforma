@@ -19,7 +19,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, emptyInsert, insertState, applyBook, bookPartPages, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSections, diaryPageDesign, sameArtworkColour, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, cardLines, isBookMode, type CardPart, emptyInsert, insertState, applyBook, bookPartPages, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSections, diaryPageDesign, sameArtworkColour, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -71,7 +71,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cards = useMemo(() => compareDiary(d, machines), [JSON.stringify(d), machines]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const extras = useMemo(() => computeInserts(d, machines), [JSON.stringify(d), machines]);
+  const extras = useMemo(() => isBookMode(d) ? [] : computeInserts(d, machines), [JSON.stringify(d), machines]);
   const extraTotal = extras.reduce((a, e) => a + e.total, 0);
   const inserts = d.inserts ?? [];
   const setIns = (i: number, p: Partial<DiaryInsert>) => set({ inserts: inserts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -94,6 +94,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       if (uniquePages) parts.push({ pages: String(uniquePages), paper: -1, name: "শুরুর আলাদা পৃষ্ঠা", front: d.uniFront, back: d.uniBack, designMode: "unique", designId: "U1" });
       if (Math.max(0, Math.floor(num(d.total)))) parts.push({ pages: d.total, paper: -1, name: "মূল পৃষ্ঠা", designMode: diaryDesignMode(d) === "pair" ? "pair" : diaryDesignMode(d) === "cycle" ? "cycle" : diaryDesignMode(d) === "unique" ? "unique" : "same", cycleCount: d.cycleCount, designId: diaryDesignMode(d) === "unique" ? "U2" : "A" });
     }
+    inserts.forEach((ins, i) => { if (Math.max(0, Math.floor(num(ins.pages)))) parts.push({ pages: ins.pages, paper: i, name: ins.name }); });
     set({ book: parts.length ? parts : [{ pages: "", paper: -1, name: "নতুন ভাগ", designMode: "same", designId: "A" }], unique: "0", designMode: "same", designSections: undefined, pageNumbers: false });
   };
   const delIns = (i: number) => set({
@@ -123,7 +124,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const okCards = cards.filter((c) => c.ok);
   const best = okCards[0];
   const chosen = pickedCard(d, cards);
-  const costCtx = { pieces: f.copies, sheets: [...(chosen?.inner?.lines ?? []), ...(chosen?.unique?.lines ?? []), ...extras.flatMap((e) => e.lines)].reduce((x, l) => x + l.fullSheets, 0), w: num(d.pageW), h: num(d.pageH) };
+  const costCtx = { pieces: f.copies, sheets: [...cardLines(chosen), ...extras.flatMap((e) => e.lines)].reduce((x, l) => x + l.fullSheets, 0), w: num(d.pageW), h: num(d.pageH) };
   const extrasAdded = s.extras.reduce((a, e) => a + costLineAmount(e, costCtx), 0);
   const noRate = machines.filter((m) => m.enabled && (!parseFloat(m.plateRate) || !parseFloat(m.printRate))).map((m) => m.name);
 
@@ -147,10 +148,11 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     </span>
   );
 
-  const lineBox = (l: DLine) => {
+  const lineBox = (l: DLine, ds: DiaryState = d) => {
+    const f = diaryFacts(ds);
     const rate = parseFloat(l.machine.printRate) || 0;
     const blocks = rate > 0 && l.plates > 0 ? Math.round(l.printCost / (l.plates * rate)) : 0;
-    const price = parseFloat(d.sheetPrice) || 0;
+    const price = parseFloat(ds.sheetPrice) || 0;
     return (
       <div key={`${l.part}-${l.label}`} className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
         <p className="font-semibold">{cal && l.part === "unique" && l.forma ? `এক শিটে ${(l.wtForma ?? l.forma).size / 2} পাতা × ${l.forma.count} রকম শিট` : l.forma ? `${l.forma.size} পৃষ্ঠার ফর্মা × ${l.forma.count}` : l.method === "leaflet" ? `${l.label.split(" × ")[0]} পাতা, প্রতিটা ${int(f.copies)} কপি` : `${l.label.split(" × ")[0]} পাতা × ${int(f.copies)} কপি = ${int(f.innerLeaves * f.copies)} পাতা`} <span className="text-xs font-normal text-muted-foreground">· {l.machine.name} মেশিন</span></p>
@@ -161,17 +163,17 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       </div>
     );
   };
-  const partBlock = (p: PartResult, title: string) => p && (
+  const partBlock = (p: PartResult, title: string, ds: DiaryState = d) => p && (
     <div className="space-y-2">
       <p className="font-bold">{title} <span className="text-xs font-normal text-muted-foreground">— {methodL(p.method, cal)}</span></p>
-      {p.lines.map(lineBox)}
+      {p.lines.map((l) => lineBox(l, ds))}
     </div>
   );
 
-  const picture = (l: DLine, small = false) => {
+  const picture = (l: DLine, small = false, ds: DiaryState = d) => {
     if (l.forma) {
       const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
-      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} wt={!!l.wtForma} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(d, p, lang === "bn") : undefined} />;
+      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} wt={!!l.wtForma} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(ds, p, lang === "bn") : undefined} />;
       if (!l.wtForma) return sheet;
       const wp = l.wtForma.piece;
       return (
@@ -190,20 +192,21 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         upsPerPiece={p.upsPerPiece} wastePct={p.wastePct} bn mode={g.printMode ?? "single"} />
     );
   };
-  const layoutLine = (l: DLine) => {
+  const layoutLine = (l: DLine, ds: DiaryState = d, key?: string) => {
     if (cal && l.part === "unique") return calLayout(l);
+    const f = diaryFacts(ds);
     const per = l.perSheet ?? l.pick?.upsPerSheet ?? 0;
     return (
-      <div key={`${l.part}-${l.label}`} className="space-y-2 rounded-xl border-2 border-border p-3">
+      <div key={key ?? `${l.part}-${l.label}`} className="space-y-2 rounded-xl border-2 border-border p-3">
         <p className="font-bold">
-          {l.part === "unique" ? (d.calendar ? `ক্যালেন্ডারের ${f.uniqueLeaves} পাতা` : `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`) : diaryDesignLabel(d, lang === "bn")}
+          {ds !== d ? (l.part === "unique" ? (lang === "bn" ? "প্রতিটি পৃষ্ঠা আলাদা" : "Every page different") : diaryDesignLabel(ds, lang === "bn")) : l.part === "unique" ? (d.calendar ? `ক্যালেন্ডারের ${f.uniqueLeaves} পাতা` : `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`) : diaryDesignLabel(d, lang === "bn")}
           {l.forma && <> — {l.forma.size} পৃষ্ঠার ফর্মা{l.forma.count > 1 ? <span className="text-primary"> × {l.forma.count} বার{l.part === "inner" ? ", একই প্লেট" : ""}</span> : ""}</>}
         </p>
-        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(d, l, lang === "bn")}</p>
-        <div className="max-w-3xl mx-auto overflow-hidden">{picture(l)}</div>
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{diaryCutText(ds, l, lang === "bn")}</p>
+        <div className="max-w-3xl mx-auto overflow-hidden">{picture(l, false, ds)}</div>
         <p className="text-xs text-muted-foreground">
           {l.forma
-            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। ` : "") + (l.wtForma ? "একই প্লেটে ছাপুন, কাগজ উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।" : (l.part === "inner" && diaryDesignMode(d) === "same" ? "সব পাতা একই ছাপা, তাই একটা প্লেটেই হবে: সামনে ছেপে শিট উল্টে ওই প্লেটেই পিছনে ছাপুন, তারপর ভাঁজ করুন।" : l.part === "inner" ? "A/B/C/D চিহ্ন অনুযায়ী ডিজাইন বসান; সামনে ও পিছনের আলাদা প্লেট দিয়ে ছেপে তারপর ভাঁজ করুন।" : "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"))
+            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। ` : "") + (l.wtForma ? "একই প্লেটে ছাপুন, কাগজ উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।" : (l.part === "inner" && diaryDesignMode(ds) === "same" ? "সব পাতা একই ছাপা, তাই একটা প্লেটেই হবে: সামনে ছেপে শিট উল্টে ওই প্লেটেই পিছনে ছাপুন, তারপর ভাঁজ করুন।" : l.part === "inner" ? "A/B/C/D চিহ্ন অনুযায়ী ডিজাইন বসান; সামনে ও পিছনের আলাদা প্লেট দিয়ে ছেপে তারপর ভাঁজ করুন।" : "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"))
             : l.method === "leaflet"
               ? `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
               : `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
@@ -320,7 +323,16 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       </div>
     );
   };
-  const allLines = chosen ? [...calendarLines, ...(chosen.inner?.lines ?? [])] : [];
+  const allLines = !chosen ? [] : cal ? [...calendarLines, ...(chosen.inner?.lines ?? [])] : cardLines(chosen);
+  const bookParts: CardPart[] = !cal ? chosen?.parts ?? [] : [];
+  const mainLines = !chosen ? [] : cal ? allLines : [...(chosen.unique?.lines ?? []), ...(chosen.inner?.lines ?? [])];
+  /** Pages added to fill the last forma of a part (sewn binding); shown so the shop knows the blanks. */
+  const blanksOf = (p: CardPart) => {
+    const ls = [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])];
+    if (!ls.length || !ls.every((l) => l.forma)) return 0;
+    return Math.max(0, ls.reduce((a, l) => a + l.forma!.size * l.forma!.count, 0) - p.pages);
+  };
+  const lineState = (l: DLine) => bookParts.find((p) => [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])].includes(l))?.state ?? d;
   const sumL = (g: (l: DLine) => number) => allLines.reduce((a, l) => a + g(l), 0);
 
   return (
@@ -450,8 +462,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   {c.ok ? <>
                     {c.method && <div className="text-muted-foreground">{lang === "bn" ? c.methodNote : c.method === "back-to-back" ? "Front and back on the same plates; the sheet is turned and printed again" : c.label.includes("+") ? "Full sheets on separate plates; the half-empty last sheet turned on the same plates" : "Separate front plates and back plates"}</div>}
                     {!!c.plateDiff && <div className="text-muted-foreground">{lang === "bn" ? `ব্যাক টু ব্যাকের চেয়ে ${Math.abs(c.plateDiff)}টা প্লেট ${c.plateDiff > 0 ? "বেশি" : "কম"}` : `${Math.abs(c.plateDiff)} plates ${c.plateDiff > 0 ? "more" : "fewer"} than back-to-back`}</div>}
-                    {c.mixed && <div>{cal ? `ভাগ অনুযায়ী মেশিন: ${[...new Set(c.unique?.lines.map((line) => line.machine.name) ?? [])].join(" + ")}` : `ভেতরের পাতা ${c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা ${c.unique?.machine.name}-তে`}</div>}
-                    <div>প্লেট {[c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.plates, 0) ?? 0), 0)} · ফুল শিট {int([c.inner, c.unique].reduce((a, p) => a + (p?.lines.reduce((x, l) => x + l.fullSheets, 0) ?? 0), 0))}</div>
+                    {c.mixed && c.parts && !cal && <div>{c.parts.map((p) => `${p.name}: ${p.card.label}`).join(" · ")}</div>}
+                    {c.mixed && !c.parts && <div>{cal ? `ভাগ অনুযায়ী মেশিন: ${[...new Set(c.unique?.lines.map((line) => line.machine.name) ?? [])].join(" + ")}` : `ভেতরের পাতা ${c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা ${c.unique?.machine.name}-তে`}</div>}
+                    <div>প্লেট {cardLines(c).reduce((x, l) => x + l.plates, 0)} · ফুল শিট {int(cardLines(c).reduce((x, l) => x + l.fullSheets, 0))}</div>
                     <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
                     {best && c !== best && <div className="text-[11px] text-destructive">{money(c.total - best.total)} বেশি</div>}
                   </> : <div className="text-muted-foreground">এই মাপের পাতা এই মেশিনে হয় না</div>}
@@ -468,7 +481,18 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       {chosen && (
         <StepBox n={4} title={d.calendar?.kind === "desk" ? "কোন শিট কতটি ছাপাবেন" : "লে-আউট — কাগজ কীভাবে বসবে"} hint={`বাছাই: ${chosen.label}`}>
           <div className="space-y-4">
-            {allLines.map(layoutLine)}
+            {mainLines.map((l) => layoutLine(l))}
+            {bookParts.map((p, i) => {
+              const ls = [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])];
+              const blanks = blanksOf(p);
+              return (
+                <div key={`bp-${i}`} className="space-y-2 rounded-xl border-2 border-primary/40 p-2">
+                  <p className="px-1 text-base font-extrabold text-primary">{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold text-muted-foreground">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {num(p.state.sheetW)}×{num(p.state.sheetH)} · {p.card.label}</span></p>
+                  {blanks > 0 && <p className="rounded-lg bg-accent/15 px-3 py-1.5 text-xs font-semibold">{lang === "bn" ? `${p.pages} পৃষ্ঠা ফর্মায় পুরো করতে শেষে ${blanks}টি খালি পৃষ্ঠা থাকবে।` : `To fill the last forma, ${blanks} blank pages are added at the end.`}</p>}
+                  {ls.map((l, k) => layoutLine(l, p.state, `bp-${i}-${k}`))}
+                </div>
+              );
+            })}
             {chosen.alt && chosen.unique && (
               <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
@@ -482,7 +506,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
             )}
             <ProductionSummary
               title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
-              instruction={allLines.map((l) => cal && l.part === "unique" ? calendarCutText(d, l, true) : diaryCutText(d, l, lang === "bn")).join(" · ")}
+              instruction={allLines.map((l) => cal && l.part === "unique" ? calendarCutText(d, l, true) : diaryCutText(lineState(l), l, lang === "bn")).join(" · ")}
               note={allLines.some((l) => (l.wtForma?.piece ?? l.forma?.piece)?.trimmed) ? trimPaperNote(lang === "bn") : undefined}
               stats={[
                 { label: "মেশিনে ছাপার শিট", value: int(sumL((l) => l.pressSheets)) },
@@ -503,6 +527,13 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           <div className="space-y-4">
             {partBlock(chosen.unique, cal ? `ক্যালেন্ডারের ${f.uniqueLeaves} পাতা` : `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
             {partBlock(chosen.inner, `ভেতরের ${f.innerPages} পৃষ্ঠা · ${diaryDesignLabel(d, true)}`)}
+            {bookParts.map((p, i) => (
+              <div key={`bc-${i}`} className="space-y-2">
+                {partBlock(p.card.unique, `অংশ ${i + 1}: ${p.name} (${p.pages} পৃষ্ঠা${p.at ? `, ${p.at}` : ""}) · প্রতিটি পৃষ্ঠা আলাদা`, p.state)}
+                {partBlock(p.card.inner, `অংশ ${i + 1}: ${p.name} (${p.pages} পৃষ্ঠা${p.at ? `, ${p.at}` : ""}) · ${diaryDesignLabel(p.state, true)}`, p.state)}
+                <p className="text-right text-sm font-bold">অংশ {i + 1} মোট: {money(p.card.total)}</p>
+              </div>
+            ))}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
               <span className="text-sm text-muted-foreground">{cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(chosen.total / Math.max(1, f.copies))}</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
