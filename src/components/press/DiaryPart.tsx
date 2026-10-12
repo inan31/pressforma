@@ -173,7 +173,39 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const picture = (l: DLine, small = false, ds: DiaryState = d) => {
     if (l.forma) {
       const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
-      const sheet = <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} small={small} startPage={l.startPage ?? 1} lastPage={last} wt={!!l.wtForma} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(ds, p, lang === "bn") : undefined} />;
+      const one = (k: number) => <FormaSheet size={l.forma!.size} block={l.forma!.block} piece={l.forma!.piece} small={small} startPage={(l.startPage ?? 1) + k * l.forma!.size} lastPage={last} wt={!!l.wtForma} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(ds, p, lang === "bn") : undefined} />;
+      // Every-page-different parts: each forma has its own pages, so show every forma like Magazine does.
+      if (!small && l.part === "unique" && l.forma.count > 1) {
+        const n = l.forma.count;
+        const label = (k: number) => {
+          const a = (l.startPage ?? 1) + k * l.forma!.size, b = Math.min(last ?? a + l.forma!.size - 1, a + l.forma!.size - 1);
+          return `ফর্মা ${k + 1} · পৃষ্ঠা ${a}–${b}`;
+        };
+        return (
+          <div className="space-y-2">
+            {Array.from({ length: Math.min(2, n) }, (_, k) => (
+              <div key={k} className="space-y-1 rounded-lg border border-border p-2">
+                <p className="text-xs font-bold">{label(k)}</p>
+                {one(k)}
+              </div>
+            ))}
+            {n > 2 && (
+              <details className="rounded-lg border border-border p-2">
+                <summary className="cursor-pointer text-xs font-bold text-primary">বাকি {n - 2}টা ফর্মা দেখুন</summary>
+                <div className="mt-2 space-y-2">
+                  {Array.from({ length: n - 2 }, (_, k) => (
+                    <div key={k} className="space-y-1 rounded-lg border border-border p-2">
+                      <p className="text-xs font-bold">{label(k + 2)}</p>
+                      {one(k + 2)}
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+        );
+      }
+      const sheet = one(0);
       if (!l.wtForma) return sheet;
       const wp = l.wtForma.piece;
       return (
