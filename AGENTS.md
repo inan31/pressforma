@@ -1,8 +1,8 @@
-- Job page (/job) is the one calculator with modes (?mode=single|many|auto|blank|magazine|diary|calendar); /gang redirects to /job?mode=auto, and gang engines (src/lib/gang/*) keep their own guillotine packer so gang changes never break Job's print costing.
+- /job is the calculator with all modes; /gang redirects to auto, while gang engines keep a separate packer so they never break Job costing.
 - Magazine rules and explicit B2B/Jury costing live in src/lib/magazine/AGENTS.md.
 - Diary rules live in src/lib/diary/AGENTS.md.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
-- Job, Magazine and both Gang planners share one production-summary presentation and the numbered steps + editable price list from src/components/press/StepUI.tsx — one shop-friendly look everywhere.
+- Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Job leaflet folds are presentation-only finishing guides; bi-fold shows 4–1 / 2–3 and four-panel 8-page shows 6–7–8–1 / 2–3–4–5, and neither alters paper, plate, or printing calculations.
 - Spine is size-only (/job?mode=spine), no orders/pricing.
@@ -26,3 +26,4 @@
 - Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
+- Company, contact, legal, refund and account-coming-soon content uses shared bilingual app-owned pages, separate from quotation terms and costing.
