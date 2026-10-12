@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Admin: secure provisioning, owner-only panel and account hold enforcement.
+- [ ] Admin: user details, read-only customer work, My Account and password recovery.
+- [ ] Admin: cloud-managed banners, customers, videos and FAQs.
+- [ ] Admin: authenticated flows, permissions, media and mobile/desktop verification.
+
 - [x] Fix dark Home text contrast; add own-quotation 30-day recycle bin, restore/permanent delete/empty, and daily expiry cleanup.
 - [x] Add mobile/desktop recycle-bin navigation and a memory-usage coming-soon page; verify authenticated flows.
 

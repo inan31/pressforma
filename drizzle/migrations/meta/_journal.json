@@ -8,6 +8,34 @@
       "when": 1791835232386,
       "tag": "0000_quotation_recycle_bin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791836302394,
+      "tag": "0001_pressforma_admin_accounts_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791836358513,
+      "tag": "0002_home_media_admin_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791836504817,
+      "tag": "0003_home_order_and_profile_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791836627883,
+      "tag": "0004_admin_role_function_permissions",
+      "breakpoints": true
     }
   ]
 }

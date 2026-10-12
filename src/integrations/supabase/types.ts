@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_access: {
+        Row: {
+          hold_reason: string
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          hold_reason?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          hold_reason?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      admin_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          details: Json
+          id: string
+          target_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          details?: Json
+          id?: string
+          target_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          target_id?: string | null
+        }
+        Relationships: []
+      }
+      admin_customer_notes: {
+        Row: {
+          note: string
+          payment_note: string
+          user_id: string
+        }
+        Insert: {
+          note?: string
+          payment_note?: string
+          user_id: string
+        }
+        Update: {
+          note?: string
+          payment_note?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       custom_quotations: {
         Row: {
           client_company: string
@@ -101,6 +170,57 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      home_content: {
+        Row: {
+          body_bn: string
+          body_en: string
+          created_at: string
+          enabled: boolean
+          icon: string
+          id: string
+          image_path: string
+          kind: string
+          link: string
+          mobile_image_path: string
+          mode: string
+          sort_order: number
+          title_bn: string
+          title_en: string
+        }
+        Insert: {
+          body_bn?: string
+          body_en?: string
+          created_at?: string
+          enabled?: boolean
+          icon?: string
+          id?: string
+          image_path?: string
+          kind: string
+          link?: string
+          mobile_image_path?: string
+          mode?: string
+          sort_order?: number
+          title_bn?: string
+          title_en?: string
+        }
+        Update: {
+          body_bn?: string
+          body_en?: string
+          created_at?: string
+          enabled?: boolean
+          icon?: string
+          id?: string
+          image_path?: string
+          kind?: string
+          link?: string
+          mobile_image_path?: string
+          mode?: string
+          sort_order?: number
+          title_bn?: string
+          title_en?: string
         }
         Relationships: []
       }
@@ -510,6 +630,39 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          address: string
+          company: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          company?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id: string
+          phone?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          company?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       shop_orders: {
         Row: {
           created_at: string
@@ -652,6 +805,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_is_active: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -675,6 +829,10 @@ export type Database = {
       quotation_trash_action: {
         Args: { p_action: string; p_id?: string; p_kind: string }
         Returns: number
+      }
+      reorder_home_content: {
+        Args: { _ids: string[]; _kind: string }
+        Returns: undefined
       }
     }
     Enums: {
