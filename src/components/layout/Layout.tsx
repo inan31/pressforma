@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import logoIcon from "@/assets/pressforma-icon.png.asset.json";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -93,11 +94,9 @@ function Header() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between gap-3">
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-primary text-primary-foreground shadow-[0_0_24px_hsl(var(--primary)/0.35)] transition group-hover:scale-105">
-            <Scissors className="h-4.5 w-4.5" strokeWidth={2.5} />
-          </div>
+          <img src={logoIcon.url} alt="PressForma" className="h-10 w-10 object-contain transition group-hover:scale-105" />
           <div className="hidden min-[400px]:flex flex-col leading-none">
-            <span className="font-display text-base font-bold tracking-tight">PressForma</span>
+            <span className="font-display text-lg font-bold tracking-tight"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span>
             <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">cutting · imposition</span>
           </div>
         </Link>

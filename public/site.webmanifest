@@ -1,6 +1,6 @@
 {
-  "name": "Sun Printing & Packaging",
-  "short_name": "Printingsun",
+  "name": "PressForma",
+  "short_name": "PressForma",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +13,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#1a1f4e",
+  "theme_color": "#14366e",
   "background_color": "#ffffff",
   "display": "standalone"
 }
