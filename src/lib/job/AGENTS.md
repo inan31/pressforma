@@ -1,0 +1,1 @@
+- Job leaflet folds are presentation-only finishing guides; bi-fold shows 4–1 / 2–3 and four-panel 8-page shows 6–7–8–1 / 2–3–4–5, and neither alters paper, plate, or printing calculations.

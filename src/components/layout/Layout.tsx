@@ -92,43 +92,47 @@ function Header() {
     { to: "/notes", label: bn ? "নোট" : "Notes" },
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
+  const ticker = bn
+    ? ["কাগজের মাপ দিলেই কাটিং ও শিট সংখ্যা", "অটো গ্যাং — এক শিটে অনেক কাজ", "ম্যাগাজিন, বই ও নোটবুকের ফর্মা হিসাব", "এক ক্লিকে কোটেশন ও PDF", "সাহায্য: +8801349241386"]
+    : ["Cutting and sheet count from paper size", "Auto Gang — many jobs on one sheet", "Magazine, book and notebook forms", "One-click quotation and PDF", "Help: +8801349241386"];
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-      <div className="container flex h-16 items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <img src="/favicon.png" alt="PressForma" className="h-10 w-10 object-contain transition group-hover:scale-105" />
-          <div className="hidden min-[400px]:flex flex-col leading-none">
-            <span className="font-display text-lg font-bold tracking-tight"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">cutting · imposition</span>
-          </div>
+    <div className="sticky top-0 z-40">
+    <header className="bg-navbar text-navbar-foreground shadow-lg">
+      <div className="mx-auto flex h-[52px] max-w-[1600px] items-center justify-between gap-3 px-4">
+        <Link to="/" className="flex items-center gap-2 group shrink-0">
+          <img src="/favicon.png" alt="PressForma" className="h-9 w-9 rounded-full bg-navbar-foreground object-contain p-0.5" />
+          <span className="flex flex-col leading-none">
+            <span className="text-base font-bold">PressForma</span>
+            <span className="hidden text-[10px] text-navbar-foreground/60 min-[400px]:block">Sun Printing & Packaging</span>
+          </span>
         </Link>
-        <nav className="hidden md:flex items-center gap-0.5 flex-wrap justify-end">
+        <nav className="hidden lg:flex items-center gap-0.5 ml-auto">
           {nav.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.to === "/"}
-              className={({ isActive }) =>
-                cn(
-                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition",
-                  n.primary && !isActive && "text-primary bg-primary/5 ring-1 ring-primary/30 hover:bg-primary/10",
-                  isActive ? "text-primary bg-primary/10" : !n.primary && "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )
-              }
-            >
+            <NavLink key={n.to} to={n.to} end={n.to === "/"}
+              className={({ isActive }) => cn("whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition",
+                isActive ? "bg-navbar-active text-navbar-foreground shadow-md" : "text-navbar-foreground/75 hover:bg-navbar-foreground/10 hover:text-navbar-foreground")}>
               {n.label}
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <AuthControl />
           <ThemeToggle />
           <LangToggle />
         </div>
-
-
       </div>
     </header>
+    <div className="overflow-hidden border-b border-border bg-ticker">
+      <div className="mx-auto flex max-w-[1600px] items-center">
+        <div className="shrink-0 bg-navbar-active px-4 py-2 text-xs font-bold text-navbar-foreground">{bn ? "নতুন :" : "New :"}</div>
+        <div className="flex-1 overflow-hidden px-3 py-2">
+          <div className="ticker-scroll flex w-max items-center gap-6 whitespace-nowrap">
+            {[...ticker, ...ticker].map((x, i) => <span key={i} className="flex items-center gap-2 text-xs font-medium text-foreground"><span className="h-1.5 w-1.5 rounded-full bg-navbar-active" />{x}</span>)}
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
   );
 }
 
@@ -195,7 +199,7 @@ function MobileNav() {
     { to: "/orders", label: bn ? "হিসাব" : "Ledger", icon: CircleDollarSign },
   ];
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-xl">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-xl">
       <div className="grid grid-cols-6">
         {items.map((it) => (
           <NavLink
@@ -234,7 +238,7 @@ function Footer() {
     { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy" },
   ];
   return (
-    <footer className="border-t border-border bg-footer text-footer-foreground mb-16 md:mb-0">
+    <footer className="bg-footer text-footer-foreground mb-16 lg:mb-0">
       <div className="container grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div>
           <Link to="/" className="flex items-center gap-3"><img src="/favicon.png" alt="PressForma" className="h-12 w-12 object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
@@ -256,7 +260,7 @@ export default function Layout() {
   return (
     <div key={loc.pathname} className="min-h-dvh flex flex-col">
       <Header />
-      <main className="flex-1 pb-16 md:pb-0">
+      <main className="flex-1 pb-16 lg:pb-0">
         <Outlet />
       </main>
       <Footer />

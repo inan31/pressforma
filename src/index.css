@@ -9,28 +9,32 @@
 
 @layer base {
   :root {
-    --background: 30 40% 99%; --surface: 0 0% 100%; --surface-2: 30 26% 96%;
+    --background: 0 0% 100%; --surface: 0 0% 100%; --surface-2: 240 5% 96%;
     --foreground: 248 24% 16%; --muted: 280 22% 93%; --muted-foreground: 250 12% 38%;
-    --primary: 250 84% 44%; --primary-glow: 260 84% 56%; --primary-foreground: 0 0% 100%;
-    --accent: 330 85% 48%; --accent-foreground: 0 0% 100%;
+    --primary: 259 94% 51%; --primary-glow: 280 85% 45%; --primary-foreground: 0 0% 100%;
+    --accent: 38 92% 50%; --accent-foreground: 0 0% 100%;
+    --navbar: 231 55% 20%; --navbar-foreground: 0 0% 100%; --navbar-active: 351 73% 44%; --navbar-amber: 38 92% 50%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
+    --hero: linear-gradient(135deg, hsl(220 65% 10%) 0%, hsl(225 60% 16%) 30%, hsl(230 55% 22%) 60%, hsl(240 50% 26%) 100%);
     --rough: 156 70% 26%; --rough-foreground: 0 0% 100%;
     --piece: 260 75% 48%; --combo: 330 85% 48%; --waste: 355 75% 48%; --gripper: 150 55% 35%;
     --success: 152 60% 32%; --warning: 35 92% 42%; --destructive: 355 75% 48%; --destructive-foreground: 0 0% 100%;
     --card: 0 0% 100%; --card-foreground: 248 24% 16%; --popover: 0 0% 100%; --popover-foreground: 248 24% 16%;
     --secondary: 280 28% 92%; --secondary-foreground: 250 84% 34%;
-    --footer: 248 28% 15%; --footer-foreground: 280 25% 96%;
-    --border: 266 18% 69%; --input: 266 18% 69%; --ring: 250 84% 44%; --radius: 0.625rem;
-    --gradient-hero: linear-gradient(135deg, hsl(30 40% 99%), hsl(285 35% 96%));
-    --gradient-primary: linear-gradient(135deg, hsl(250 84% 44%), hsl(260 84% 56%));
-    --gradient-accent: linear-gradient(135deg, hsl(330 85% 48%), hsl(340 80% 57%));
+    --footer: 231 28% 14%; --footer-foreground: 280 25% 96%;
+    --border: 214 25% 80%; --input: 214 25% 80%; --ring: 259 94% 51%; --radius: 0.75rem;
+    --gradient-hero: linear-gradient(180deg, hsl(0 0% 100%), hsl(0 0% 100%));
+    --gradient-primary: linear-gradient(135deg, hsl(259 94% 51%), hsl(280 85% 45%));
+    --gradient-accent: linear-gradient(135deg, hsl(24 95% 53%), hsl(38 92% 50%));
     --shadow-glow: 0 0 48px hsl(250 84% 44% / 0.20);
     --shadow-card: 0 1px 2px hsl(248 24% 16% / 0.08), 0 10px 28px -14px hsl(250 84% 34% / 0.22);
   }
   .dark {
     --background: 250 25% 8%; --surface: 250 22% 12%; --surface-2: 250 22% 16%;
     --foreground: 280 25% 96%; --muted: 250 20% 20%; --muted-foreground: 270 18% 72%;
-    --primary: 258 85% 68%; --primary-glow: 275 85% 75%; --primary-foreground: 250 35% 9%;
-    --accent: 330 85% 66%; --accent-foreground: 250 35% 9%;
+    --primary: 270 91% 65%; --primary-glow: 270 91% 75%; --primary-foreground: 250 35% 9%;
+    --accent: 38 92% 60%; --accent-foreground: 250 35% 9%;
+    --navbar: 231 45% 14%; --navbar-foreground: 0 0% 100%; --navbar-active: 351 73% 50%; --navbar-amber: 38 92% 55%; --navbar-orange: 21 90% 53%; --ticker: 220 15% 12%;
+    --hero: linear-gradient(135deg, hsl(220 65% 7%) 0%, hsl(230 55% 16%) 60%, hsl(240 50% 20%) 100%);
     --rough: 155 64% 62%; --rough-foreground: 155 55% 9%;
     --piece: 260 80% 66%; --combo: 330 85% 66%; --waste: 0 70% 65%; --gripper: 150 55% 55%;
     --success: 142 60% 55%; --warning: 38 92% 58%; --destructive: 0 70% 65%; --destructive-foreground: 250 30% 8%;
@@ -40,7 +44,7 @@
     --border: 265 20% 40%; --input: 265 20% 40%; --ring: 258 85% 68%;
     --gradient-hero: linear-gradient(135deg, hsl(250 25% 8%), hsl(270 25% 13%));
     --gradient-primary: linear-gradient(135deg, hsl(258 85% 68%), hsl(275 85% 75%));
-    --gradient-accent: linear-gradient(135deg, hsl(330 85% 66%), hsl(340 85% 74%));
+    --gradient-accent: linear-gradient(135deg, hsl(24 95% 58%), hsl(38 92% 60%));
     --shadow-glow: 0 0 48px hsl(258 85% 68% / 0.25);
     --shadow-card: 0 1px 0 hsl(280 25% 96% / 0.05) inset, 0 8px 24px -8px hsl(250 35% 0% / 0.5);
   }
@@ -51,7 +55,7 @@
 
   html, body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', 'Hind Siliguri', sans-serif;
+    font-family: 'Hind Siliguri', 'Inter', sans-serif;
     font-feature-settings: 'cv11', 'ss01';
     text-rendering: optimizeLegibility;
   }
@@ -62,7 +66,7 @@
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Space Grotesk', 'Hind Siliguri', sans-serif;
+    font-family: 'Hind Siliguri', 'Inter', sans-serif;
     letter-spacing: -0.02em;
   }
 
@@ -136,4 +140,11 @@
   @media (max-width: 767px) {
     input, select, textarea { font-size: 16px !important; }
   }
+}
+
+@layer utilities {
+  .bg-hero { background: var(--hero); }
+  .ticker-scroll { animation: ticker-marquee 35s linear infinite; }
+  .ticker-scroll:hover { animation-play-state: paused; }
+  @keyframes ticker-marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 }
