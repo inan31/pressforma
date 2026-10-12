@@ -114,7 +114,6 @@ function Header() {
           <img src={pressformaLogo} alt="PressForma" className="h-9 w-9 rounded-full object-contain" />
           <span className="flex flex-col leading-none">
             <span className="text-base font-bold">PressForma</span>
-            <span className="hidden text-[10px] text-navbar-foreground/60 min-[400px]:block">Sun Printing & Packaging</span>
           </span>
         </Link>
         <nav className="hidden lg:flex items-center gap-0.5 ml-auto">
@@ -148,7 +147,7 @@ function MoreDrawer() {
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work", sub: bn ? "আগের হিসাব ও কোটেশন" : "Calculations and quotations", icon: Receipt },
   ];
   const infoItems = [
-    { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "Sun Printing & Packaging", icon: Info },
+    { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801349241386", icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্তাবলী ও গোপনীয়তা" : "Terms & privacy", sub: "Terms & Privacy", icon: FileLock2 },
     { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy", sub: "Refund Policy", icon: ShieldCheck },
@@ -180,7 +179,7 @@ function MoreDrawer() {
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
         {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
         <div className="mt-6 flex justify-center"><SocialLinks size="sm" /></div>
-        <p className="mt-5 text-center text-xs text-muted-foreground">PressForma · Sun Printing & Packaging</p>
+        <p className="mt-5 text-center text-xs text-muted-foreground">PressForma</p>
       </SheetContent>
     </Sheet>
   );
@@ -240,14 +239,14 @@ function Footer() {
       <div className="container grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div>
           <Link to="/" className="flex items-center gap-3"><img src={pressformaLogo} alt="PressForma" className="h-12 w-12 rounded-full object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
-          <p className="mt-4 text-sm leading-7 text-footer-foreground/70">{bn ? "Sun Printing & Packaging-এর বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from Sun Printing & Packaging's real experience — software for print costing, cutting, quotations and organised work."}</p>
+          <p className="mt-4 text-sm leading-7 text-footer-foreground/70">{bn ? "প্রেসের বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from real print-shop experience — software for print costing, cutting, quotations and organised work."}</p>
         </div>
         <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm text-footer-foreground/70 transition hover:text-accent"><span className="h-2 w-2 rounded-full bg-accent" />{link.label}</Link>)}</nav></div>
         <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p className="flex items-start gap-2"><MapPin className="mt-1 h-4 w-4 shrink-0 text-accent" />Mohammadia Super Market, Sobhanbagh,<br />Dhanmondi 27, Dhaka 1209</p><a className="flex items-center gap-2 hover:text-accent" href="mailto:info@printingsun.com"><Mail className="h-4 w-4 text-accent" />info@printingsun.com</a><a className="flex items-center gap-2 hover:text-accent" href="tel:+8801349241386"><Phone className="h-4 w-4 text-accent" />+8801349241386</a></div></div>
         <div><h2 className="font-bold">{bn ? "ফলো করুন" : "Follow us"}</h2><div className="mt-4"><SocialLinks /></div><a href="/" className="mt-6 inline-flex items-center gap-3 rounded-xl border border-footer-foreground/25 bg-footer-foreground/10 px-5 py-3 text-footer-foreground transition hover:bg-footer-foreground/15"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase text-footer-foreground/60">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
       </div>
       <div className="border-t border-footer-foreground/10">
-        <div className="container flex flex-col items-center justify-between gap-2 py-5 text-center text-xs text-footer-foreground/50 md:flex-row"><p>© {new Date().getFullYear()} Sun Printing & Packaging. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p>PressForma · {t("footer.built")}</p></div>
+        <div className="container flex flex-col items-center justify-between gap-2 py-5 text-center text-xs text-footer-foreground/50 md:flex-row"><p>© {new Date().getFullYear()} PressForma. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p>{t("footer.built")}</p></div>
       </div>
     </footer>
   );
