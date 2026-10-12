@@ -84,7 +84,7 @@ function innerCalc(s: Inner, copies: number) {
     let r = magazinePlans(base, s.forma);
     let b = base;
     if (!r.plans.length && (s.formaStyle ?? "auto") !== "auto") { b = { ...base, formaStyle: "auto" }; r = magazinePlans(b, s.forma); }
-    return { i: b, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "" };
+    return { i: b, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "", styleFallback: b !== base };
   }
   const on = MS.filter((m) => m.enabled && m.w > 0 && m.h > 0);
   // A machine without both rates cannot take part in a price comparison: zero-rate
