@@ -5,7 +5,7 @@ import { componentTagger } from "lovable-tagger";
 
 export default defineConfig(({ mode }) => ({
   server: { host: "::", port: 8080 },
-  optimizeDeps: { include: ["react", "react-dom", "react-dom/client"] },
+  optimizeDeps: { include: ["react", "react-dom", "react-dom/client", "react-helmet-async", "@radix-ui/react-dropdown-menu"] },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   build: {
     rollupOptions: {
