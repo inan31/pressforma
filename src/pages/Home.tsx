@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, BookOpen, Box, BriefcaseBusiness, Calculator, CheckCircle2,
-  FileText, History, Inbox, Layers3, LayoutGrid, MenuSquare, MessageCircle,
+  FileText, History, Inbox, Layers3, LayoutGrid, MessageCircle,
   NotebookTabs, PackageCheck, Printer, ReceiptText, Scissors, ShieldCheck,
   Sparkles, Store, Tags, TimerReset, UsersRound, WalletCards, Zap,
 } from "lucide-react";
