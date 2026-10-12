@@ -625,6 +625,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
                 <button type="button" onClick={() => { rough.close(); setActiveId(s.id); }} aria-current={isActive ? "true" : undefined}
                   className={`flex h-full min-h-24 w-full flex-col items-start gap-1 rounded-xl border-[3px] px-3 py-3 pr-9 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? (isCut ? "border-destructive bg-destructive text-destructive-foreground shadow-md" : "border-primary bg-primary text-primary-foreground shadow-md") : isCut ? "border-destructive/50 bg-card text-foreground hover:border-destructive hover:bg-destructive/5" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
                   <span className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${isActive ? (isCut ? "text-destructive-foreground/90" : "text-primary-foreground/85") : isCut ? "text-destructive" : "text-muted-foreground"}`}>
+                    {isCut && <Scissors className="h-3.5 w-3.5 shrink-0" />}
                      {bn ? `অংশ ${displayIndex + 1}` : `Part ${displayIndex + 1}`}
                   </span>
                   <span className="text-base font-bold leading-snug break-words">{label}</span>
@@ -646,6 +647,14 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             );
           })}
           {rough.tabs}
+          <button type="button" onClick={() => addSegment("material")}
+            className="flex min-h-24 flex-col items-start gap-2 rounded-xl border-2 border-dashed border-destructive/60 bg-destructive/5 px-3 py-3 text-left transition-colors hover:border-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground"><Scissors className="h-5 w-5" /></span>
+            <span className="min-w-0">
+              <span className="block font-bold text-foreground">{bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)"}</span>
+              <span className="block text-xs text-muted-foreground">{bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"}</span>
+            </span>
+          </button>
         </div>
 
         <div className="border-t-2 border-dashed border-foreground/20 bg-muted/40 p-4">
@@ -658,7 +667,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ...(mode === "many" ? [["gang", bn ? "ছাপার অংশ" : "Print part", bn ? "এক শিটে অনেক কাজ সাজিয়ে ছাপা" : "Print many jobs on one sheet"]] : [["print", bn ? "ছাপার অংশ" : "Print part", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
-              ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
               ["cost", bn ? "বাড়তি খরচ" : "Extra costs", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
             ] as [SegmentKind, string, string][]).map(([k, l, d]) => (
               <button key={k} type="button" onClick={() => addSegment(k)}
