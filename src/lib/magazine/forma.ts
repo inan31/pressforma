@@ -139,7 +139,9 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
     let best: FormaLine | null = null;
     for (const st of autoStyles(size)) {
       const l = costLine({ ...i, formaStyle: st }, size, count);
-      if (l && (!best || l.total < best.total)) best = l;
+      // Equal price: Jury wins (one cut less, faster); otherwise strictly cheapest.
+      const jury = (x: FormaLine) => x.style === "jury-8-8" || x.style === "jury-16-16";
+      if (l && (!best || l.total < best.total - 0.005 || (Math.abs(l.total - best.total) < 0.005 && jury(l) && !jury(best)))) best = l;
     }
     return best;
   }
@@ -149,9 +151,10 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
   const back = i.back || 0;
   const sides = 2; // forma is always printed front, then turned and printed back
   const ups = pf.piece.ups ?? 1;
-  const perForma = Math.ceil(i.copies / ups);
-  const run = Math.max(perForma, i.minImpr || 0);
   const samePlate = isSamePlateStyle(i.formaStyle ?? "back-to-back");
+  // Same-plate back-to-back: front+back pages on one plate, sheet turned, cut down the middle → 2 copies per sheet.
+  const perForma = Math.ceil(i.copies / (ups * (samePlate ? 2 : 1)));
+  const run = Math.max(perForma, i.minImpr || 0);
   const platesPer = samePlate ? Math.max(i.front, back) : i.front + back;
   const printPer = samePlate
     ? printCharge(platesPer, printBlocks(perForma * 2, i.minImpr || 1000), i.printRate)

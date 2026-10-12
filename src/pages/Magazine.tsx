@@ -449,7 +449,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
                 <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
-                {l.style && l.style !== "back-to-back" && <p className="font-semibold text-primary">• {formaStyleLabel(l.style)}: {isSamePlateStyle(l.style) ? "একই প্লেট ও একই গ্রিপার রেখে কাগজ ঘুরবে" : "সামনে ও পিছনের জন্য আলাদা প্লেট-সেট লাগবে"}</p>}
+                {l.style && l.style !== "back-to-back" && <p className="font-semibold text-primary">• {formaStyleLabel(l.style)}: {isSamePlateStyle(l.style) ? "একই প্লেট ও একই গ্রিপার রেখে কাগজ ঘুরবে — এক শিট থেকে মাঝে কেটে 2 কপি" : "সামনে ও পিছনের জন্য আলাদা প্লেট-সেট লাগবে"}</p>}
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
             );})}
