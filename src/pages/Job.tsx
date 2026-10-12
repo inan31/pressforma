@@ -14,7 +14,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Package, CalendarDays } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Package, CalendarDays, Scissors } from "lucide-react";
 import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
@@ -617,19 +617,20 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" && s.kind !== "diary" && s.kind !== "box" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : (mode === "diary" || mode === "calendar") ? Number(b.s.kind === "diary") - Number(a.s.kind === "diary") : mode === "box" ? Number(b.s.kind === "box") - Number(a.s.kind === "box") : 0).map(({ s, i }, displayIndex) => {
             const isActive = s.id === active?.id;
+            const isCut = s.kind === "material";
             const total = results[i]?.cost?.grandTotal ?? 0;
             const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : s.kind === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"));
             return (
               <div key={s.id} className="relative">
                 <button type="button" onClick={() => { rough.close(); setActiveId(s.id); }} aria-current={isActive ? "true" : undefined}
-                  className={`flex h-full min-h-24 w-full flex-col items-start gap-1 rounded-xl border-[3px] px-3 py-3 pr-9 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? "border-primary bg-primary text-primary-foreground shadow-md" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
-                  <span className={`text-xs font-semibold uppercase tracking-wide ${isActive ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
+                  className={`flex h-full min-h-24 w-full flex-col items-start gap-1 rounded-xl border-[3px] px-3 py-3 pr-9 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? (isCut ? "border-destructive bg-destructive text-destructive-foreground shadow-md" : "border-primary bg-primary text-primary-foreground shadow-md") : isCut ? "border-destructive/50 bg-card text-foreground hover:border-destructive hover:bg-destructive/5" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
+                  <span className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${isActive ? (isCut ? "text-destructive-foreground/90" : "text-primary-foreground/85") : isCut ? "text-destructive" : "text-muted-foreground"}`}>
                      {bn ? `অংশ ${displayIndex + 1}` : `Part ${displayIndex + 1}`}
                   </span>
                   <span className="text-base font-bold leading-snug break-words">{label}</span>
-                  <span className={`text-sm font-semibold tabular-nums ${isActive ? "text-primary-foreground" : "text-muted-foreground"}`}>{taka(total)}</span>
+                  <span className={`text-sm font-semibold tabular-nums ${isActive ? (isCut ? "text-destructive-foreground" : "text-primary-foreground") : "text-muted-foreground"}`}>{taka(total)}</span>
                   {isActive && (
-                    <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">
+                    <span className={`mt-1 rounded-full px-2 py-0.5 text-xs font-bold ${isCut ? "bg-destructive-foreground text-destructive" : "bg-primary-foreground text-primary"}`}>
                       {bn ? "খোলা আছে" : "Open now"}
                     </span>
                   )}
