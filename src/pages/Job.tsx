@@ -1,3 +1,4 @@
+import PaperCutting from "@/pages/PaperCutting";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
 import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, isBookMode, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
@@ -14,7 +15,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Package, CalendarDays } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Scissors, Package, CalendarDays } from "lucide-react";
 import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
@@ -49,7 +50,7 @@ export default function Job() {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
     const cur = s.orders.find((o) => o.id === s.activeId)!;
-    return urlMode && urlMode !== "spine" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    return urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
   const [resetNonce, setResetNonce] = useState(0);
   // Same-page URL tweaks (tab switch, reset) replace the entry and keep the "came from landing" mark.
@@ -62,7 +63,7 @@ export default function Job() {
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
   const urlMode = params.get("mode");
-  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== curMode;
+  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== curMode;
   // Mode cards are real links, so the URL can change under us (link, Back/Forward, new tab).
   useEffect(() => {
     if (modePending) setStore((s) => openMode(s, urlMode!));
@@ -119,7 +120,7 @@ export default function Job() {
           {jobTypes(bn).map((t) => (
             <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
               className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><t.icon className="h-7 w-7" /></span>
+              <span className={`grid h-14 w-14 place-items-center rounded-full ${"red" in t && t.red ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}><t.icon className="h-7 w-7" /></span>
               <span className="block text-xl font-bold text-foreground">{t.l}</span>
               <span className="block text-sm text-muted-foreground">{t.d}</span>
             </Link>
@@ -128,7 +129,7 @@ export default function Job() {
       </div>
     );
   }
-  if (urlMode === "spine") {
+  if (urlMode === "spine" || urlMode === "cutting") {
     return (
       <div className={bn ? "font-bn" : ""}>
         <div className="mx-auto max-w-3xl px-4 pt-4">
@@ -136,7 +137,7 @@ export default function Job() {
             <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
           </button>
         </div>
-        <Spine />
+        {urlMode === "cutting" ? <PaperCutting /> : <Spine />}
         <div className="mx-auto max-w-3xl px-4">
           <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
@@ -149,6 +150,7 @@ export default function Job() {
 
 function jobTypes(bn: boolean) {
   return [
+    { k: "cutting" as const, red: true, icon: Scissors, l: bn ? "কাগজ কাটিং" : "Paper cutting", d: bn ? "বড় কাগজ থেকে কত পিস হবে, কীভাবে কাটবেন — ছবিসহ দেখুন" : "Pieces from a big sheet, with cutting diagram" },
     { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
     { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
     { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
