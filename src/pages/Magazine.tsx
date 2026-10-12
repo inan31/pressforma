@@ -94,7 +94,15 @@ function innerCalc(s: Inner, copies: number) {
   // If the shop has not entered any rates yet, keep the old paper-only preview so
   // the rate warning and editable machine boxes remain reachable.
   const comparable = priced.length ? priced : on;
-  const all = comparable.map((m) => { const i = { ...onMachine(base, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
+  const runAll = (b: MagInput) => comparable.map((m) => { const i = { ...onMachine(b, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
+  let all = runAll(base);
+  // Old saves may pin a method (e.g. b2b-16) that no machine can take for this page size.
+  // Instead of a dead "nothing fits", fall back to auto so the cheapest fitting way shows.
+  let styleFallback = false;
+  if (!all.some((o) => o.r.plans.length) && (s.formaStyle ?? "auto") !== "auto") {
+    all = runAll({ ...base, formaStyle: "auto" });
+    styleFallback = all.some((o) => o.r.plans.length);
+  }
   const options: MOpt[] = all.filter((o) => o.r.plans.length).map((o) => {
     const plans = o.r.plans.map((p) => tag(p, o.m));
     return { id: o.m.id, name: `${o.m.name} ${o.m.w}×${o.m.h}`, m: o.m, plans, plan: plans[0] };
