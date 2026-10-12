@@ -2,7 +2,7 @@
 
 - [ ] Admin: secure provisioning, owner-only panel and account hold enforcement.
 - [ ] Admin: user details, read-only customer work, My Account and password recovery.
-- [ ] Admin: cloud-managed banners, customers, videos and FAQs.
+- [x] Admin: cloud-managed banners, customers, videos and FAQs; separate desktop/mobile uploads and thumbnail controls.
 - [ ] Admin: authenticated flows, permissions, media and mobile/desktop verification.
 
 - [x] Fix dark Home text contrast; add own-quotation 30-day recycle bin, restore/permanent delete/empty, and daily expiry cleanup.

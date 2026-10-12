@@ -57,12 +57,13 @@ Deno.serve(async req=>{
  if(p.action==='work'){const r=await db.from(p.table).select('*',{count:'exact'}).eq('user_id',p.id).order('created_at',{ascending:false}).range((p.page-1)*25,p.page*25-1);return json({rows:checked(r),total:r.count});}
  if(p.action==='media'){
  // A requested private object must belong to the selected customer, not just be a valid bucket/path.
- const obj=checked(await db.schema('storage').from('objects').select('owner_id').eq('bucket_id',p.bucket).eq('name',p.path).maybeSingle());
- if(!obj||obj.owner_id!==p.id)return json({error:'এই গ্রাহকের ফাইল নয়'},403);
+ const slash=p.path.lastIndexOf('/');const folder=slash<0?'':p.path.slice(0,slash),name=p.path.slice(slash+1);
+ const objects=checked(await db.storage.from(p.bucket).list(folder,{search:name,limit:100}));const obj=objects.find(o=>o.name===name);
+ if(!obj||obj.owner!==p.id)return json({error:'এই গ্রাহকের ফাইল নয়'},403);
  const signed=checked(await db.storage.from(p.bucket).createSignedUrl(p.path,300));return json({url:signed.signedUrl});
  }
  if(p.action==='reset-link'){
- const origin=new URL(p.origin).origin;const allowedOrigins=new Set([req.headers.get('Origin'),Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
+ const origin=new URL(p.origin).origin;const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
  const {error}=await auth.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error)return json({error:'লিংক পাঠানো যায়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);await audit('password_reset_requested',p.id);return json({ok:true});
  }
  return json({error:'অনুরোধ সঠিক নয়'},400);

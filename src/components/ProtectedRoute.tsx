@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { accountEnabled } from '@/lib/adminRules';
 
 export default function ProtectedRoute() {
   const { user, loading, accessLoading, access, isAdmin } = useAuth();
@@ -15,6 +16,6 @@ export default function ProtectedRoute() {
   }
   if (!user) return <Navigate to="/auth" replace state={{ from: location.pathname }} />;
   const allowed = ['/account','/contact','/about','/terms-privacy','/refund-policy'];
-  if (!isAdmin && access?.status !== 'active' && !allowed.includes(location.pathname)) return <Navigate to="/account" replace />;
+  if (!accountEnabled(access?.status, isAdmin) && !allowed.includes(location.pathname)) return <Navigate to="/account" replace />;
   return <Outlet />;
 }
