@@ -314,7 +314,14 @@ export type Card = { key: string; label: string; inner: PartResult; unique: Part
   /** calendar print method this card was priced with; `methodNote` = short shop reason */
   method?: "back-to-back" | "juri"; machineLabel?: string; methodNote?: string;
   /** Juri card only: plates more (+) or fewer (-) than back-to-back on the same machine */
-  plateDiff?: number };
+  plateDiff?: number;
+  /** Custom book: every own-paper/own-design part priced on this card's machine (or its cheapest machine on the mix card). */
+  parts?: CardPart[] };
+export type CardPart = { name: string; at: string; pages: number; state: DiaryState; card: Card };
+/** All lines a card prints: main paper plus every custom-book part. */
+export const cardLines = (c?: Card | null): DLine[] => c ? [...(c.unique?.lines ?? []), ...(c.inner?.lines ?? []), ...(c.parts ?? []).flatMap((p) => [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])])] : [];
+/** Custom book (not calendar): parts are priced inside each machine card, never as separate extras. */
+export const isBookMode = (d: DiaryState) => !d.calendar && !!d.book?.length;
 
 export type CalendarPrintBatch = { number: number; front: number[]; back: number[]; pressSheets: number };
 
@@ -699,6 +706,28 @@ export function compareDiaryRaw(d0: DiaryState, machines: Machine[]): Card[] {
         cards.push({ key: `mix-${bi.key}-${bu.key}`, label: `${bi.label} + ${bu.label}`, inner: bi.inner, unique: bu.unique, alt: bu.alt, ok: true, total, mixed: true });
     }
   }
+  const bookParts = isBookMode(d0) ? (d.inserts ?? []).filter((ins) => n(ins.pages) > 0) : [];
+  if (bookParts.length) {
+    const states = bookParts.map((ins) => insertState(d, ins));
+    const per = states.map((st) => compareDiaryRaw(st, machines));
+    const part = (i: number, c: Card): CardPart => ({ name: bookParts[i].name, at: bookParts[i].at, pages: n(bookParts[i].pages), state: states[i], card: c });
+    const singles: Card[] = cards.filter((c) => !c.mixed).map((c) => {
+      const ps = per.map((list) => list.find((x) => x.key === c.key));
+      const ok = c.ok && ps.every((x) => x?.ok);
+      return { ...c, parts: ps.map((x, i) => x && part(i, x)).filter(Boolean) as CardPart[], ok, total: r2(c.total + ps.reduce((a, x) => a + (x?.total ?? 0), 0)) };
+    });
+    const mainBest = cards.filter((c) => c.ok).sort((a, b) => a.total - b.total)[0];
+    const partBest = per.map((list) => list.find((x) => x.ok));
+    const out = singles;
+    if (mainBest && partBest.every(Boolean)) {
+      const total = r2(mainBest.total + partBest.reduce((a, x) => a + x!.total, 0));
+      const names = [...new Set([...(needI || needU ? [mainBest.label] : []), ...partBest.map((x) => x!.label)])];
+      const bestSingle = singles.filter((c) => c.ok).sort((a, b) => a.total - b.total)[0];
+      if (names.length > 1 && (!bestSingle || total < bestSingle.total - 0.5))
+        out.push({ ...mainBest, key: "mix-book", label: names.join(" + "), mixed: true, ok: true, total, parts: partBest.map((x, i) => part(i, x!)) });
+    }
+    return out.sort((a, b) => Number(b.ok) - Number(a.ok) || a.total - b.total);
+  }
   return cards.sort((a, b) => Number(b.ok) - Number(a.ok) || a.total - b.total);
 }
 
@@ -722,8 +751,10 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
     effPlateCount: 0, effImpressions: 0, effBlocks: 0, autoBlocks: 0, effectiveUpsPerPiece: 0, wtImpossible: false,
   };
   if (!card) return empty;
-  const extra = computeInserts(d, machines);
-  const lines = [...(card.inner?.lines ?? []), ...(card.unique?.lines ?? []), ...extra.flatMap((e) => e.lines.map((l) => ({ ...l, label: `${e.ins.name} ${l.label}`, paperPrice: e.ins.sheetPrice })))];
+  const extra = isBookMode(d) ? [] : computeInserts(d, machines);
+  const lines = [...(card.inner?.lines ?? []), ...(card.unique?.lines ?? []),
+    ...(card.parts ?? []).flatMap((p) => [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])].map((l) => ({ ...l, label: `${p.name} ${l.label}`, paperPrice: p.state.sheetPrice }))),
+    ...extra.flatMap((e) => e.lines.map((l) => ({ ...l, label: `${e.ins.name} ${l.label}`, paperPrice: e.ins.sheetPrice })))];
   const sum = (g: (l: DLine) => number) => r2(lines.reduce((a, l) => a + g(l), 0));
   const paper = sum((l) => l.paper), plate = sum((l) => l.plateCost), printing = sum((l) => l.printCost);
   const copies = diaryFacts(d).copies;
@@ -789,6 +820,8 @@ export function insertState(d: DiaryState, ins: DiaryInsert): DiaryState {
     unique: ins.distinct ? p : "0", total: ins.distinct ? "0" : p,
     uniFront: ins.front, uniBack: ins.back, innerFront: ins.front, innerBack: ins.back,
     ...(ins.designMode ? {
+      // Custom-book parts are bound with the book (sewn parts fold into formas); old inserts stay loose leaves.
+      binding: d.binding,
       unique: ins.designMode === "unique" ? p : "0", total: ins.designMode === "unique" ? "0" : p,
       designMode: ins.designMode === "unique" ? "unique" : ins.designMode, cycleCount: ins.cycleCount, designSections: undefined, pageNumbers: false,
     } : {}),
