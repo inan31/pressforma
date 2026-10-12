@@ -22,6 +22,7 @@ export type Database = {
           created_at: string
           created_by_email: string | null
           data: Json
+          deleted_at: string | null
           grand_total: number
           id: string
           number: string
@@ -36,6 +37,7 @@ export type Database = {
           created_at?: string
           created_by_email?: string | null
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           number?: string
@@ -50,6 +52,7 @@ export type Database = {
           created_at?: string
           created_by_email?: string | null
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           number?: string
@@ -65,6 +68,7 @@ export type Database = {
           created_by_email: string | null
           customer: string
           data: Json
+          deleted_at: string | null
           grand_total: number
           id: string
           name: string
@@ -77,6 +81,7 @@ export type Database = {
           created_by_email?: string | null
           customer?: string
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           name?: string
@@ -89,6 +94,7 @@ export type Database = {
           created_by_email?: string | null
           customer?: string
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           name?: string
@@ -104,6 +110,7 @@ export type Database = {
           created_at: string
           created_by_email: string | null
           customer: string
+          deleted_at: string | null
           grand_total: number
           id: string
           job_name: string
@@ -117,6 +124,7 @@ export type Database = {
           created_at?: string
           created_by_email?: string | null
           customer?: string
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           job_name?: string
@@ -130,6 +138,7 @@ export type Database = {
           created_at?: string
           created_by_email?: string | null
           customer?: string
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           job_name?: string
@@ -145,6 +154,7 @@ export type Database = {
           created_at: string
           created_by_email: string | null
           data: Json
+          deleted_at: string | null
           grand_total: number
           id: string
           name: string
@@ -156,6 +166,7 @@ export type Database = {
           created_at?: string
           created_by_email?: string | null
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           name?: string
@@ -167,6 +178,7 @@ export type Database = {
           created_at?: string
           created_by_email?: string | null
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           name?: string
@@ -646,6 +658,23 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      list_quotation_trash: {
+        Args: never
+        Returns: {
+          customer: string
+          deleted_at: string
+          grand_total: number
+          id: string
+          kind: string
+          server_now: string
+          title: string
+        }[]
+      }
+      purge_expired_quotations: { Args: never; Returns: undefined }
+      quotation_trash_action: {
+        Args: { p_action: string; p_id?: string; p_kind: string }
+        Returns: number
       }
     }
     Enums: {

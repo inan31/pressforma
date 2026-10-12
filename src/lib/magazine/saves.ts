@@ -1,5 +1,6 @@
 // Cloud saves for magazine/book calculations (same owner/designer rules as job quotations).
 import { supabase } from "@/integrations/supabase/client";
+import { trashAction } from "@/lib/recycleBin";
 
 export type MagSave = {
   id: string;
@@ -30,7 +31,7 @@ const toSave = (r: Row): MagSave => ({
 });
 
 export async function listMag(): Promise<MagSave[]> {
-  const { data, error } = await db.from("magazine_plans").select("*").order("updated_at", { ascending: false });
+  const { data, error } = await db.from("magazine_plans").select("*").is("deleted_at", null).order("updated_at", { ascending: false });
   if (error) throw error;
   return (data as Row[]).map(toSave);
 }
@@ -38,8 +39,8 @@ export async function listMag(): Promise<MagSave[]> {
 export async function saveMag(input: { id?: string; name: string; data: unknown; grandTotal: number; status: "draft" | "final" }): Promise<string> {
   const payload = { name: input.name, data: input.data, grand_total: input.grandTotal, status: input.status };
   if (input.id) {
-    const { error } = await db.from("magazine_plans").update(payload).eq("id", input.id);
-    if (!error) return input.id;
+    const { data, error } = await db.from("magazine_plans").update(payload).eq("id", input.id).is("deleted_at", null).select("id").maybeSingle();
+    if (!error && data) return input.id;
     // not own row → save a copy
   }
   const { data: u } = await supabase.auth.getUser();
@@ -50,6 +51,5 @@ export async function saveMag(input: { id?: string; name: string; data: unknown;
 }
 
 export async function deleteMag(id: string) {
-  const { error } = await db.from("magazine_plans").delete().eq("id", id);
-  if (error) throw error;
+  await trashAction("magazine", "trash", id);
 }

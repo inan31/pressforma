@@ -1,5 +1,6 @@
 // Cloud saves for gang layouts (same owner/designer rules as job quotations).
 import { supabase } from "@/integrations/supabase/client";
+import { trashAction } from "@/lib/recycleBin";
 import type { GangState } from "./compute";
 import type { AutoState, ManualGroup } from "./autoplan";
 
@@ -40,7 +41,7 @@ const toSave = (r: Row): GangSave => ({
 });
 
 export async function listGang(): Promise<GangSave[]> {
-  const { data, error } = await db.from("gang_layouts").select("*").order("updated_at", { ascending: false });
+  const { data, error } = await db.from("gang_layouts").select("*").is("deleted_at", null).order("updated_at", { ascending: false });
   if (error) throw error;
   return (data as Row[]).map(toSave);
 }
@@ -56,8 +57,8 @@ export async function saveGang(input: { id?: string; data: GangData; grandTotal:
     status: input.status,
   };
   if (input.id) {
-    const { error } = await db.from("gang_layouts").update(payload).eq("id", input.id);
-    if (!error) return input.id;
+    const { data, error } = await db.from("gang_layouts").update(payload).eq("id", input.id).is("deleted_at", null).select("id").maybeSingle();
+    if (!error && data) return input.id;
     // not own row (e.g. owner viewing designer's) → save a copy
   }
   const { data: u } = await supabase.auth.getUser();
@@ -68,6 +69,5 @@ export async function saveGang(input: { id?: string; data: GangData; grandTotal:
 }
 
 export async function deleteGang(id: string) {
-  const { error } = await db.from("gang_layouts").delete().eq("id", id);
-  if (error) throw error;
+  await trashAction("gang", "trash", id);
 }

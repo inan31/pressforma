@@ -27,6 +27,8 @@ import PaperCutting from "@/pages/PaperCutting";
 import SettingsPage from "@/pages/Settings";
 import AuthPage from "@/pages/Auth";
 import Books from "@/pages/Books";
+import RecycleBin from "@/pages/RecycleBin";
+import MemoryUsage from "@/pages/MemoryUsage";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
@@ -72,6 +74,8 @@ const App = () => (
                 <Route path="/magazine" element={<Navigate to="/job?mode=magazine" replace />} />
                 <Route path="/quotes" element={<Quotes />} />
                 <Route path="/books" element={<Books />} />
+                <Route path="/recycle-bin" element={<RecycleBin />} />
+                <Route path="/memory-usage" element={<MemoryUsage />} />
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/parties" element={<Parties />} />
                 <Route path="/parties/:partyId" element={<Parties />} />

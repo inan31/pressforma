@@ -13,6 +13,7 @@ import {
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/job/cost";
 import { openOrderForQuotation } from "@/lib/orders/store";
+import { Button } from "@/components/ui/button";
 
 type TabId = "job" | "custom";
 type StageFilter = "all" | "draft" | "final";
@@ -113,7 +114,7 @@ export default function Quotes() {
             </p>
           </div>
         </div>
-        <Link
+<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/recycle-bin"><Trash2 className="h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></Button><Link
           to={tab === "custom" ? "/quotation" : "/job"}
           className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
         >
@@ -121,7 +122,7 @@ export default function Quotes() {
           {tab === "custom"
             ? bn ? "নতুন কোটেশন" : "New Quotation"
             : bn ? "নতুন কোটেশন" : "New Quote"}
-        </Link>
+        </Link></div>
       </div>
 
       {/* Tabs */}
@@ -178,7 +179,7 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
     if (!confirm(bn ? `"${who}" মুছবেন?` : `Delete "${who}"?`)) return;
     try {
       await deleteJobSave(q.id);
-      toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
+      toast.success(bn ? "রিসাইকেল বিনে রাখা হয়েছে" : "Moved to recycle bin");
       refresh();
     } catch {
       toast.error(bn ? "মুছে ফেলা গেল না" : "Could not delete");
@@ -278,7 +279,7 @@ function CustomQuotationsTab({ bn, navigate }: { bn: boolean; navigate: ReturnTy
     if (!confirm(bn ? `"${who}" এর কোটেশন মুছবেন?` : `Delete quotation "${who}"?`)) return;
     try {
       await deleteQuotation(q.id);
-      toast.success(bn ? "মুছে দেওয়া হয়েছে" : "Deleted");
+      toast.success(bn ? "রিসাইকেল বিনে রাখা হয়েছে" : "Moved to recycle bin");
       refresh();
     } catch {
       toast.error(bn ? "মুছে ফেলা গেল না" : "Could not delete");
