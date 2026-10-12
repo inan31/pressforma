@@ -7,7 +7,7 @@ import { pasteFromBacking } from "@/lib/press/pasting";
 
 import { useState } from "react";
 import { sellingPrice } from "@/lib/press/selling";
-import { RotateCcw, Scissors } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
 import { loadMachines } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -224,7 +224,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       </div>
 
       {/* Step 3 */}
-      <StepBox className="lg:sticky lg:top-4" n={3} tone="cut" icon={<Scissors className="h-4 w-4 shrink-0 text-destructive" />} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
+      <StepBox className="lg:sticky lg:top-4" n={3} title={bn ? "কাটিং ও ছবি" : "Cutting"} hint={bn ? "ফুল শিট কীভাবে কেটে মেশিনে দেবেন" : "How to cut the full sheet"}
         right={picked ? <button onClick={() => upd({ pickedKey: null })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /> {bn ? "সেরাটায় ফিরুন" : "Best"}</button> : null}>
         {!picked || !cost ? (
           <div className="rounded-md bg-destructive/10 px-3 py-8 text-center text-sm font-medium text-destructive">
@@ -325,7 +325,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <PriceRow label={bn ? "কাগজ" : "Paper"} unit={bn ? "প্রতি ফুল শিট" : "per full sheet"} value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} calc={`${totalSheets} ${bn ? "শিট" : "sheets"}`} total={cost.paper} />
               <PriceRow plates label={bn ? "প্লেট" : "Plate"} unit={bn ? "প্রতি প্লেট" : "per plate"} value={s.plateRate} onChange={(v) => upd({ plateRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"}`} total={num(s.plateRate) * effPlateCount} />
               <PriceRow label={bn ? "ছাপা" : "Printing"} unit={bn ? "প্রতি রং, প্রতি 1000" : "per colour per 1000"} value={s.printRate} onChange={(v) => upd({ printRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"} × ${effBlocks} ${bn ? "হাজার" : "k"}`} total={num(s.printRate) * effImpressions} />
-              <PriceRow icon={<Scissors className="h-4 w-4 shrink-0 text-destructive" />} label={bn ? "কাটিং" : "Cutting"} unit={bn ? "মোট টাকা" : "total"} value={s.cutting} onChange={(v) => upd({ cutting: v })} total={num(s.cutting)} />
+              <PriceRow label={bn ? "কাটিং" : "Cutting"} unit={bn ? "মোট টাকা" : "total"} value={s.cutting} onChange={(v) => upd({ cutting: v })} total={num(s.cutting)} />
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
