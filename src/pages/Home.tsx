@@ -111,13 +111,13 @@ export default function Home() {
   const bn = lang === "bn";
   return (
     <div className={bn ? "font-bn" : ""}>
-      <section className="relative overflow-hidden border-b border-border bg-gradient-primary text-primary-foreground">
-        <div className="absolute inset-0 bg-grid opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
-        <div className="container relative flex min-h-[530px] flex-col items-center justify-center py-14 text-center md:min-h-[610px] md:py-20">
+      <section className="relative overflow-hidden bg-hero text-primary-foreground">
+        <div className="absolute inset-0 opacity-30 [background:radial-gradient(ellipse_at_30%_20%,hsl(var(--primary)/0.35)_0%,transparent_50%),radial-gradient(ellipse_at_70%_80%,hsl(var(--accent)/0.25)_0%,transparent_50%)]" />
+        <div className="container relative flex min-h-[460px] flex-col items-center justify-center py-14 text-center md:min-h-[520px] md:py-20">
           <img src="/favicon.png" alt="PressForma" className="mb-5 h-20 w-20 object-contain drop-shadow-lg md:h-24 md:w-24" />
           <p className="mb-3 text-sm font-semibold opacity-85">Sun Printing & Packaging presents</p>
           <h1 className="max-w-5xl text-4xl font-bold leading-tight md:text-6xl lg:text-7xl">PressForma</h1>
-          <p className="mt-4 max-w-3xl text-xl font-bold leading-relaxed md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
+          <p className="mt-4 max-w-3xl bg-gradient-accent bg-clip-text text-xl font-bold leading-relaxed text-transparent md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
           <p className="mt-4 max-w-2xl text-sm leading-7 opacity-85 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster and with clarity."}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button>
@@ -131,6 +131,15 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <section className="bg-muted/40"><div className="container flex flex-wrap items-center justify-center gap-x-10 gap-y-2 py-3 lg:py-4">{[
+        { icon: Zap, c: "text-primary", bn: "দ্রুত হিসাব", en: "Fast costing" },
+        { icon: CheckCircle2, c: "text-success", bn: "নির্ভুল কাটিং", en: "Accurate cutting" },
+        { icon: ReceiptText, c: "text-navbar-active", bn: "এক ক্লিকে PDF", en: "One-click PDF" },
+        { icon: History, c: "text-accent", bn: "সব হিসাব সেভ", en: "Everything saved" },
+      ].map((b) => <span key={b.en} className="flex items-center gap-2 text-xs font-semibold lg:text-sm"><b.icon className={cn("h-5 w-5", b.c)} />{bn ? b.bn : b.en}</span>)}</div></section>
+
+      <a href="https://wa.me/8801349241386" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-success text-primary-foreground shadow-lg transition hover:scale-105 lg:bottom-6"><MessageCircle className="h-7 w-7" /></a>
 
       <section aria-label={bn ? "প্রচার ব্যানার" : "Promotional banners"}><PromoCarousel bn={bn} /></section>
 
