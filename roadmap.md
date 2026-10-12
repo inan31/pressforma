@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Fix dark Home text contrast; add own-quotation 30-day recycle bin, restore/permanent delete/empty, and daily expiry cleanup.
-- [ ] Add mobile/desktop recycle-bin navigation and a memory-usage coming-soon page; verify authenticated flows.
+- [x] Fix dark Home text contrast; add own-quotation 30-day recycle bin, restore/permanent delete/empty, and daily expiry cleanup.
+- [x] Add mobile/desktop recycle-bin navigation and a memory-usage coming-soon page; verify authenticated flows.
 
 - [x] Restore the previous purple/pink theme and add the About, Contact, Terms, Refund, Account-coming-soon pages and shop-friendly mobile navigation.
 - [x] Expand Home with promotional slides, work links, benefits, customer showcase, FAQ, CTA, and a full desktop footer while preserving mobile navigation.
