@@ -50,7 +50,7 @@ export default function Job() {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
     const cur = s.orders.find((o) => o.id === s.activeId)!;
-    return urlMode && urlMode !== "spine" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    return urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
   const [resetNonce, setResetNonce] = useState(0);
   // Same-page URL tweaks (tab switch, reset) replace the entry and keep the "came from landing" mark.
@@ -63,7 +63,7 @@ export default function Job() {
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
   const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
   const urlMode = params.get("mode");
-  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== curMode;
+  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== curMode;
   // Mode cards are real links, so the URL can change under us (link, Back/Forward, new tab).
   useEffect(() => {
     if (modePending) setStore((s) => openMode(s, urlMode!));
