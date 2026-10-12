@@ -36,6 +36,13 @@
       "when": 1791836627883,
       "tag": "0004_admin_role_function_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791838094031,
+      "tag": "0005_verify_admin_customer_media_owner",
+      "breakpoints": true
     }
   ]
 }
