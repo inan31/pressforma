@@ -57,9 +57,8 @@ Deno.serve(async req=>{
  if(p.action==='work'){const r=await db.from(p.table).select('*',{count:'exact'}).eq('user_id',p.id).order('created_at',{ascending:false}).range((p.page-1)*25,p.page*25-1);return json({rows:checked(r),total:r.count});}
  if(p.action==='media'){
  // A requested private object must belong to the selected customer, not just be a valid bucket/path.
- const slash=p.path.lastIndexOf('/');const folder=slash<0?'':p.path.slice(0,slash),name=p.path.slice(slash+1);
- const objects=checked(await db.storage.from(p.bucket).list(folder,{search:name,limit:100}));const obj=objects.find(o=>o.name===name);
- if(!obj||obj.owner!==p.id)return json({error:'এই গ্রাহকের ফাইল নয়'},403);
+ const owns=checked(await auth.rpc('admin_customer_owns_media',{_user:p.id,_bucket:p.bucket,_path:p.path}));
+ if(!owns)return json({error:'এই গ্রাহকের ফাইল নয়'},403);
  const signed=checked(await db.storage.from(p.bucket).createSignedUrl(p.path,300));return json({url:signed.signedUrl});
  }
  if(p.action==='reset-link'){
