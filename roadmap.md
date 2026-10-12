@@ -27,6 +27,7 @@
 - [x] Restore the deeper purple/pink palette, strengthen borders, and add distinctly colored per-order rough blank pads in every work type without including them in priced totals or quotations.
 
 - [x] Auto Gang: make the add-print-part button create an independent editable print part, retain it on reopen, and include its cost in total/save/PDF without changing the original gang plan.
+- [x] Move the Job cutting part into the segment card grid and mark every cutting area — part card, cutting step, and cutting price row — with a red scissors accent, without changing any costing.
 
 - [x] Put the print part first in the many-jobs add list and part tabs, including older orders.
 - [x] Make Auto Gang's print/material/cost part selector and add area match the Job sections, keeping its existing print plan as the primary part.
