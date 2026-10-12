@@ -27,6 +27,8 @@ export default {
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
         secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
+        navbar: { DEFAULT: "hsl(var(--navbar))", foreground: "hsl(var(--navbar-foreground))", active: "hsl(var(--navbar-active))", amber: "hsl(var(--navbar-amber))", orange: "hsl(var(--navbar-orange))" },
+        ticker: "hsl(var(--ticker))",
         footer: { DEFAULT: "hsl(var(--footer))", foreground: "hsl(var(--footer-foreground))" },
         destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
