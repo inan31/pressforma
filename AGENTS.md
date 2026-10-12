@@ -30,3 +30,4 @@
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
 
 - Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
+- SEO: per-route head via SeoHead (react-helmet-async) reading seo_settings (admin-edited at /badmin?tab=seo); only PUBLIC_PAGES in src/lib/seo.ts are indexable, all other routes noindex — keeps private shop data out of search.
