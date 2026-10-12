@@ -4,7 +4,7 @@ import { ArrowLeft, Trash2, RotateCcw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { listTrash, trashAction, type TrashItem, type TrashKind } from "@/lib/recycleBin";
 import { canRestore, remainingDays } from "@/lib/recycleRules";
 import { formatBDT } from "@/lib/job/cost";
@@ -15,10 +15,11 @@ export default function RecycleBin() {
   const [loading,setLoading] = useState(true); const [error,setError] = useState(false);
   const [busy,setBusy] = useState(false); const [query,setQuery] = useState("");
   const [confirm,setConfirm] = useState<TrashItem | "all" | null>(null);
+  const [loadedAt,setLoadedAt] = useState(Date.now());
   const labels: Record<TrashKind,string> = { job: bn ? "জব কোটেশন" : "Job quote", custom: bn ? "কাস্টম কোটেশন" : "Custom quote", gang: bn ? "গ্যাং" : "Gang", magazine: bn ? "ম্যাগাজিন ও বই" : "Magazine & book" };
   const refresh = useCallback(async () => {
     setLoading(true); setError(false);
-    try { setItems(await listTrash()); } catch { setError(true); } finally { setLoading(false); }
+    try { setItems(await listTrash()); setLoadedAt(Date.now()); } catch { setError(true); } finally { setLoading(false); }
   },[]);
   useEffect(() => { void refresh(); },[refresh]);
   async function restore(item: TrashItem) {
@@ -44,7 +45,7 @@ export default function RecycleBin() {
     <p className="mb-5 text-sm text-muted-foreground">{bn ? "মুছে ফেলার পর 30 দিনের মধ্যে কোটেশন ফেরত আনতে পারবেন।" : "Quotations can be restored within 30 days of deletion."}</p>
     <div className="relative mb-6"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label={bn ? "বিনে খুঁজুন" : "Search bin"} placeholder={bn ? "নাম বা কাস্টমার দিয়ে খুঁজুন" : "Search name or customer"} value={query} onChange={e=>setQuery(e.target.value)} className="pl-10" /></div>
     {loading ? <p role="status">{bn ? "তালিকা আসছে…" : "Loading…"}</p> : error ? <div role="alert"><p>{bn ? "তালিকা আনা যায়নি" : "Could not load"}</p><Button variant="outline" onClick={refresh}>{bn ? "আবার চেষ্টা করুন" : "Retry"}</Button></div> : !filtered.length ? <div className="py-12 text-center text-muted-foreground">{bn ? (query ? "কিছু পাওয়া যায়নি" : "রিসাইকেল বিন খালি") : "No items found"}</div> : <div className="grid gap-3">{filtered.map(item => {
-      const now=Date.parse(item.server_now); const available=canRestore(item.deleted_at,now);
+      const now=Date.parse(item.server_now) + Date.now() - loadedAt; const available=canRestore(item.deleted_at,now);
       return <article key={`${item.kind}-${item.id}`} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4"><div className="min-w-0 flex-1"><p className="text-xs text-primary">{labels[item.kind]}</p><h2 className="break-words text-lg font-bold">{item.title || item.customer || labels[item.kind]}</h2><p className="break-words text-sm text-muted-foreground">{item.customer}</p><p className="mt-2 text-xs text-muted-foreground">{bn ? "মুছে ফেলা: " : "Deleted: "}{new Date(item.deleted_at).toLocaleDateString("en-GB")} · {available ? `${remainingDays(item.deleted_at,now)} ${bn ? "দিন বাকি" : "days left"}` : (bn ? "সময় শেষ" : "Expired")}</p><p className="mt-1 text-sm font-semibold">{formatBDT(Number(item.grand_total))}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || !available} onClick={()=>restore(item)}><RotateCcw />{bn ? "ফেরত আনুন" : "Restore"}</Button><Button variant="destructive" disabled={busy} onClick={()=>setConfirm(item)}><Trash2 />{bn ? "স্থায়ীভাবে মুছুন" : "Delete permanently"}</Button></div></article>;
     })}</div>}
     <AlertDialog open={confirm!==null} onOpenChange={open=>{ if (!open && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{bn ? (confirm==="all" ? "পুরো বিন খালি করবেন?" : "স্থায়ীভাবে মুছবেন?") : "Delete permanently?"}</AlertDialogTitle><AlertDialogDescription>{bn ? "এই কাজের পরে আর ফেরত আনা যাবে না।" : "This cannot be undone."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>{bn ? "বাতিল" : "Cancel"}</AlertDialogCancel><Button variant="destructive" disabled={busy} onClick={remove}>{bn ? (busy ? "মুছে ফেলা হচ্ছে…" : "নিশ্চিত করুন") : "Confirm"}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
