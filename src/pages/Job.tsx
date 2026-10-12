@@ -446,7 +446,15 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         if (s.kind === "diary") {
           const dd = { ...emptyDiary(), ...(s.diary ?? {}) } as DiaryState;
           const card = pickedCard(dd, compareDiary(dd, loadMachines()));
-          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].map((l) => `${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, false) : diaryCutText(dd, l, false)}`) : [];
+          const formaRanges = (l: { part: string; forma?: { size: number; count: number } | null; startPage?: number; realPages?: number }) => {
+            if (l.part !== "unique" || !l.forma || l.forma.count <= 1) return [] as string[];
+            const start = l.startPage ?? 1, size = l.forma.size, real = l.realPages ?? 0;
+            return Array.from({ length: l.forma.count }, (_, k) => {
+              const a = start + k * size, b = real ? Math.min(real, a + size - 1) : a + size - 1;
+              return `Forma ${k + 1}: pages ${a}-${b}${real && b < a + size - 1 ? " (rest blank)" : ""}`;
+            });
+          };
+          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].flatMap((l) => [`${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, false) : diaryCutText(dd, l, false)}`, ...formaRanges(l)]) : [];
           if (dd.calendar && (dd.calendar.kind === "desk" || dd.calendar.sides !== "one") && card?.unique?.lines[0]) texts.unshift(...Array.from(new Set(card.unique.lines.map((l) => calendarPressGuide(dd.calendar, false, calendarLineMethod(l))))));
           if (dd.calendar?.kind === "desk" && card?.unique) {
             texts.unshift(`Desk calendar: ${deskCalendarTitle(dd.calendar, false).replace(" · ", ", ")}`);
@@ -460,7 +468,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           }
           const asc = (t: string, i: number) => (/^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
           const ddA = { ...dd, inserts: (dd.inserts ?? []).map((x, i) => ({ ...x, name: asc(x.name, i) })) };
-          (card?.parts ?? []).forEach((pt, i) => [...(pt.card.unique?.lines ?? []), ...(pt.card.inner?.lines ?? [])].forEach((l) => texts.push(`${asc(pt.name, i)} (p.${pt.at || pt.pages}): ${diaryCutText(pt.state, l, false)}`)));
+          (card?.parts ?? []).forEach((pt, i) => [...(pt.card.unique?.lines ?? []), ...(pt.card.inner?.lines ?? [])].forEach((l) => { texts.push(`${asc(pt.name, i)} (p.${pt.at || pt.pages}): ${diaryCutText(pt.state, l, false)}`); texts.push(...formaRanges(l)); }));
           (isBookMode(dd) ? [] : computeInserts(dd, loadMachines())).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
           const order = bookOrderText(ddA, false);
           if (order) texts.push(`Binding order: ${order}`);
