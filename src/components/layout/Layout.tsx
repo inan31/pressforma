@@ -5,7 +5,7 @@ import {
   FileText, Menu,
   Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
-  Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
+  Globe2, Mail, MapPin, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,6 +13,19 @@ import { cn } from "@/lib/utils";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { FacebookIcon, InstagramIcon, LinkedInIcon, PinterestIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
+
+const socials = [
+  { label: "Facebook", href: "https://facebook.com/printingsunbd", Icon: FacebookIcon, className: "bg-social-facebook" },
+  { label: "Instagram", href: "https://www.instagram.com/sun_printing_packaging_bd", Icon: InstagramIcon, className: "bg-social-instagram" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/143311984", Icon: LinkedInIcon, className: "bg-social-linkedin" },
+  { label: "YouTube", href: "https://www.youtube.com/@printingsunbd", Icon: YouTubeIcon, className: "bg-social-youtube" },
+  { label: "Pinterest", href: "https://www.pinterest.com/printingsunbd", Icon: PinterestIcon, className: "bg-social-pinterest" },
+];
+
+function SocialLinks({ size = "md" }: { size?: "sm" | "md" }) {
+  return <div className="flex flex-wrap items-center gap-3">{socials.map(({ label, href, Icon, className }) => <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={cn("grid place-items-center rounded-full text-social-foreground shadow-sm transition hover:-translate-y-1 hover:opacity-90", size === "sm" ? "h-11 w-11" : "h-12 w-12", className)}><Icon size={size === "sm" ? 20 : 22} /></a>)}</div>;
+}
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
@@ -178,10 +191,7 @@ function MoreDrawer() {
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
         {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
-        <div className="mt-6 flex items-center justify-center gap-3" aria-label="Social media — coming soon">
-          {[Facebook, Instagram, Linkedin, Youtube].map((Icon, index) => <span key={index} title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-border bg-muted text-muted-foreground"><Icon className="h-5 w-5" /></span>)}
-          <span title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-border bg-muted text-sm font-bold text-muted-foreground">P</span>
-        </div>
+        <div className="mt-6 flex justify-center"><SocialLinks size="sm" /></div>
         <p className="mt-5 text-center text-xs text-muted-foreground">PressForma · Sun Printing & Packaging</p>
       </SheetContent>
     </Sheet>
@@ -244,9 +254,9 @@ function Footer() {
           <Link to="/" className="flex items-center gap-3"><img src="/favicon.png" alt="PressForma" className="h-12 w-12 object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
           <p className="mt-4 text-sm leading-7 text-footer-foreground/70">{bn ? "Sun Printing & Packaging-এর বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from Sun Printing & Packaging's real experience — software for print costing, cutting, quotations and organised work."}</p>
         </div>
-        <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="text-sm text-footer-foreground/70 transition hover:text-primary">• {link.label}</Link>)}</nav></div>
-        <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p>Mohammadia Super Market, Sobhanbagh,<br />Dhanmondi 27, Dhaka 1209</p><a className="block hover:text-primary" href="mailto:info@printingsun.com">info@printingsun.com</a><a className="block hover:text-primary" href="tel:+8801349241386">+8801349241386</a></div></div>
-        <div><h2 className="font-bold">{bn ? "ফলো করুন" : "Follow us"}</h2><div className="mt-4 flex flex-wrap gap-2" aria-label={bn ? "সোশ্যাল মিডিয়া শিগগির আসছে" : "Social media coming soon"}>{[Facebook, Instagram, Linkedin, Youtube].map((Icon, index) => <span key={index} title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-footer-foreground/20 bg-footer-foreground/10 text-footer-foreground/70"><Icon className="h-5 w-5" /></span>)}<span title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-footer-foreground/20 bg-footer-foreground/10 text-sm font-bold text-footer-foreground/70">P</span></div><p className="mt-4 text-xs text-footer-foreground/50">{bn ? "সোশ্যাল লিংক শিগগির যোগ হবে" : "Social links are coming soon"}</p></div>
+        <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm text-footer-foreground/70 transition hover:text-accent"><span className="h-2 w-2 rounded-full bg-accent" />{link.label}</Link>)}</nav></div>
+        <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p className="flex items-start gap-2"><MapPin className="mt-1 h-4 w-4 shrink-0 text-accent" />Mohammadia Super Market, Sobhanbagh,<br />Dhanmondi 27, Dhaka 1209</p><a className="flex items-center gap-2 hover:text-accent" href="mailto:info@printingsun.com"><Mail className="h-4 w-4 text-accent" />info@printingsun.com</a><a className="flex items-center gap-2 hover:text-accent" href="tel:+8801349241386"><Phone className="h-4 w-4 text-accent" />+8801349241386</a></div></div>
+        <div><h2 className="font-bold">{bn ? "ফলো করুন" : "Follow us"}</h2><div className="mt-4"><SocialLinks /></div><a href="/" className="mt-6 inline-flex items-center gap-3 rounded-xl border border-footer-foreground/25 bg-footer-foreground/10 px-5 py-3 text-footer-foreground transition hover:bg-footer-foreground/15"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase text-footer-foreground/60">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
       </div>
       <div className="border-t border-footer-foreground/10">
         <div className="container flex flex-col items-center justify-between gap-2 py-5 text-center text-xs text-footer-foreground/50 md:flex-row"><p>© {new Date().getFullYear()} Sun Printing & Packaging. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p>PressForma · {t("footer.built")}</p></div>
