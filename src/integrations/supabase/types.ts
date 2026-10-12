@@ -663,6 +663,39 @@ export type Database = {
         }
         Relationships: []
       }
+      seo_settings: {
+        Row: {
+          description: string
+          extra: Json
+          keywords: string
+          noindex: boolean
+          og_image: string
+          route: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          description?: string
+          extra?: Json
+          keywords?: string
+          noindex?: boolean
+          og_image?: string
+          route: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          description?: string
+          extra?: Json
+          keywords?: string
+          noindex?: boolean
+          og_image?: string
+          route?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       shop_orders: {
         Row: {
           created_at: string

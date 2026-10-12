@@ -1,16 +1,13 @@
 - /job is the calculator with all modes; /gang redirects to auto, while gang engines keep a separate packer so they never break Job costing.
 - Magazine rules and explicit B2B/Jury costing live in src/lib/magazine/AGENTS.md.
 - Diary rules live in src/lib/diary/AGENTS.md.
+- Job orders, landing, gang/box/paste segment rules live in src/lib/job/AGENTS.md (subdirectories have their own AGENTS.md; read before changing files there).
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Spine is size-only (/job?mode=spine), no orders/pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - Display all numbers (counts, dimensions, prices, step labels, PDF) with English digits; keep Bengali-digit parsing for user input and legacy data.
-- Job segments may be kind "gang": UI reuses src/components/gang/ManualGang.tsx, pricing unchanged from computeGang via computeGangSegment. Manual gang lives only inside Job; the Gang page is auto-only and opens old manual saves via sessionStorage "job-import-gang".
-- Job keeps customer orders per mode as tabs (src/lib/job/orders.ts): each order snapshots the working-draft localStorage keys; switching swaps them and remounts. Tabs filter by active mode; mode switching via openMode (last-used order or fresh) — orders of different modes never mix.
-- Auto Gang shows its print plan first alongside independently costed print/material/extra-cost parts in the Job-style selector; added parts live in AutoState.parts, priced by computeSegment, included in total/save/PDF without altering the gang packer or per-product shared cost.
-- Job opens on a landing of large work-type cards (no ?mode); a picked kind shows order tabs → step 1 job info (Save → /quotes) → step 2 calculate, with a clear work-type back link at top and bottom. Reset clears only the active draft and keeps its mode/order tab; cloud saves remain untouched. "আগের সেভ খুলুন" opens an inline picker; openSavedAsOrder snapshots the saved quote into a fresh order tab — saved cloud records are never mutated.
 - Selling price percentages are presentation-only: profit on production cost, then optional VAT/extra percent on the post-profit price; production totals and press engines never include them, and printable cost sheets distinguish the selling price.
 - Rough blank calculations use order-scoped local drafts via RoughParts in Job, Auto Gang, and Magazine — never priced segments, so they stay out of totals, saved quotes, and PDFs; the standalone blank pad is unchanged.
 
@@ -21,8 +18,6 @@
 - Job mode cards: Links; in-page URL replace.
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
 - Group tabs: Parties uses localStorage + group_label; private Notes uses cloud note_groups + note_folders.group_label and private note-images/note-audio media.
-- Box mode (/job?mode=box): segment kind "box" holds layers that are ordinary print/material segments sharing qty/open size; src/lib/box/compute.ts sums computeSegment per layer + pasting (pieces × joints × rate) + making, so press engines stay untouched.
-- Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
 - Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home renders enabled owner-managed content through home-content; private media URLs are signed, and admin-control checks server-side roles before customer access.
@@ -30,3 +25,4 @@
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
 
 - Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
+- SEO: per-route head via SeoHead (react-helmet-async) reading seo_settings (admin-edited at /badmin?tab=seo); only PUBLIC_PAGES in src/lib/seo.ts are indexable, all other routes noindex — keeps private shop data out of search.
