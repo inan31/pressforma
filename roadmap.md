@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Restore the previous purple/pink theme and add the About, Contact, Terms, Refund, Account-coming-soon pages and shop-friendly mobile navigation.
+
 - [x] Fix the Notebook/Diary mobile pages/leaves selector and number input so both remain tappable and editable; offer direct entry when book order controls the total.
 
 - [x] Auto Gang: add a per-product copy button that duplicates all product details and own costs into an independent row.

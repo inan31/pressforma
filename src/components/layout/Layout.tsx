@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Home, Info, Languages, Scissors,
-  FileText, MoreHorizontal,
-  Sun, Moon, Inbox, Receipt, LogIn, LogOut, NotebookPen, BookOpen } from "lucide-react";
+  Home, Info, Languages, CircleDollarSign,
+  FileText, Menu,
+  Sun, Moon, Inbox, Receipt, LogIn, LogOut, NotebookPen, BookOpen,
+  UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
+  Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +13,7 @@ import { cn } from "@/lib/utils";
 import logoIcon from "@/assets/pressforma-icon.png.asset.json";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
@@ -134,49 +137,49 @@ function MoreDrawer() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
-  const items = [
-    { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
-    { to: "/settings", label: bn ? "সেটিং" : "Settings", icon: BookOpen },
-    { to: "/quotes", label: bn ? "সেভড কোটস" : "Saved Quotes", icon: Receipt },
-    { to: "/orders", label: bn ? "অর্ডার" : "Orders", icon: Receipt },
-    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য" : "Staff & others", icon: Receipt },
-    { to: "/notes", label: bn ? "নোট" : "Notes", icon: NotebookPen },
-    
-    { to: "/about", label: t("nav.about"), icon: Info },
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const accountItems = [
+    { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
+    { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work", sub: bn ? "আগের হিসাব ও কোটেশন" : "Calculations and quotations", icon: Receipt },
   ];
+  const infoItems = [
+    { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "Sun Printing & Packaging", icon: Info },
+    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801349241386", icon: MessageCircleQuestion },
+    { to: "/terms-privacy", label: bn ? "শর্তাবলী ও গোপনীয়তা" : "Terms & privacy", sub: "Terms & Privacy", icon: FileLock2 },
+    { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy", sub: "Refund Policy", icon: ShieldCheck },
+    { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
+  ];
+  const menuRow = (it: typeof infoItems[number]) => (
+    <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)} className={({ isActive }) => cn("flex min-w-0 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><it.icon className="h-5 w-5" /></span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{it.label}</span><span className="block truncate text-xs text-muted-foreground">{it.sub}</span></span>
+      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+    </NavLink>
+  );
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <button
+          <Button variant="ghost"
           className="flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium text-muted-foreground"
           aria-label="More"
         >
-          <MoreHorizontal className="h-[18px] w-[18px]" />
+            <Menu className="h-[18px] w-[18px]" />
           {t("nav.more")}
-        </button>
+          </Button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="rounded-t-2xl">
+      <SheetContent side="bottom" className="max-h-[86dvh] overflow-y-auto rounded-t-xl px-4 pb-8">
         <SheetHeader className="text-left">
           <SheetTitle>{t("nav.more")}</SheetTitle>
         </SheetHeader>
-        <div className="grid grid-cols-3 gap-2 mt-4 pb-4">
-          {items.map((it) => (
-            <NavLink
-              key={it.to}
-              to={it.to}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                cn(
-                  "flex flex-col items-center gap-1.5 rounded-xl border p-4 transition",
-                  isActive ? "border-primary/40 bg-primary/5 text-primary" : "border-border bg-surface/60 hover:bg-muted/50"
-                )
-              }
-            >
-              <it.icon className="h-5 w-5" />
-              <span className="text-xs font-medium">{it.label}</span>
-            </NavLink>
-          ))}
+        <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
+        <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
+        {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
+        <div className="mt-6 flex items-center justify-center gap-3" aria-label="Social media — coming soon">
+          {[Facebook, Instagram, Linkedin, Youtube].map((Icon, index) => <span key={index} title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-border bg-muted text-muted-foreground"><Icon className="h-5 w-5" /></span>)}
+          <span title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-border bg-muted text-sm font-bold text-muted-foreground">P</span>
         </div>
+        <p className="mt-5 text-center text-xs text-muted-foreground">PressForma · Sun Printing & Packaging</p>
       </SheetContent>
     </Sheet>
   );
@@ -188,8 +191,9 @@ function MobileNav() {
   const items = [
     { to: "/", label: t("nav.home"), icon: Home },
     { to: "/job", label: bn ? "জব" : "Job", icon: Inbox, primary: true },
-    { to: "/cutting", label: bn ? "কাটিং" : "Cutting", icon: Scissors },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
+    { to: "/quotes", label: bn ? "সেভড" : "Saved", icon: Receipt },
+    { to: "/orders", label: bn ? "হিসাব" : "Ledger", icon: CircleDollarSign },
   ];
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-xl">
