@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.has_role(uuid,public.app_role) TO authenticated; ALTER POLICY home_published ON public.home_content USING(enabled); REVOKE EXECUTE ON FUNCTION public.account_is_active() FROM anon;

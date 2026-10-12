@@ -4,6 +4,7 @@ import { LogIn, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 
 export default function Auth() {
@@ -16,7 +17,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) navigate("/job", { replace: true });
+    if (!loading && user) navigate("/account", { replace: true });
   }, [user, loading, navigate]);
 
   async function submit(e: React.FormEvent) {
@@ -32,9 +33,10 @@ export default function Auth() {
       return;
     }
     toast.success(bn ? "লগইন হয়েছে" : "Signed in");
-    navigate("/job", { replace: true });
+    navigate("/account", { replace: true });
   }
 
+  async function forgot() { if (!email.trim()) { toast.error('ইমেইল লিখুন'); return; } setBusy(true); const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+'/reset-password'}); setBusy(false); toast[error?'error':'success'](error?'লিংক পাঠানো যায়নি; পরে চেষ্টা করুন':'এই ইমেইলে অ্যাকাউন্ট থাকলে পুনর্নির্ধারণের লিংক পাবেন'); }
   return (
     <div className={`container max-w-sm py-14 ${bn ? "font-bn" : ""}`}>
       <div className="rounded-2xl border border-border bg-surface/60 p-6">
@@ -73,14 +75,15 @@ export default function Auth() {
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
             />
           </label>
-          <button
+          <Button
             type="submit" disabled={busy}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
             {bn ? "লগইন করুন" : "Sign in"}
-          </button>
+          </Button>
         </form>
+        <Button variant="link" onClick={forgot} disabled={busy} className="mt-3">পাসওয়ার্ড ভুলে গেছেন?</Button>
       </div>
     </div>
   );

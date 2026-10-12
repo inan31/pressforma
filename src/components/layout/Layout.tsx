@@ -62,7 +62,7 @@ function ThemeToggle() {
 function AuthControl() {
   const { lang } = useI18n();
   const bn = lang === "bn";
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   if (!user) {
@@ -94,6 +94,7 @@ function AuthControl() {
 
 
 function Header() {
+  const { isAdmin } = useAuth();
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const nav = [
@@ -124,7 +125,7 @@ function Header() {
               {n.label}
             </NavLink>
           ))}
-          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
         <div className="flex items-center gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <AuthControl />
@@ -141,9 +142,10 @@ function MoreDrawer() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
   const accountItems = [
+    ...(isAdmin ? [{ to: "/badmin", label: "PressForma Admin", sub: bn ? "ব্যবহারকারী ও হোমপেজ নিয়ন্ত্রণ" : "Users and home content", icon: ShieldCheck }] : []),
     { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
     { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
     { to: "/recycle-bin", label: bn ? "রিসাইকেল বিন" : "Recycle bin", sub: bn ? "মুছে ফেলা কোটেশন" : "Deleted quotations", icon: Trash2 },

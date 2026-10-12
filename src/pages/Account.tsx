@@ -1,20 +1,21 @@
-import { Clock3, Mail, UserRound } from "lucide-react";
-import InfoPage from "@/components/info/InfoPage";
-import { useAuth } from "@/hooks/useAuth";
-
-export default function Account() {
-  const { user } = useAuth();
-  return (
-    <InfoPage
-      titleBn="My Account"
-      titleEn="My Account"
-      introBn="আপনার অ্যাকাউন্ট পরিচালনার পূর্ণ সুবিধা শিগগির আসছে।"
-      introEn="Full account management is coming soon."
-      sections={[
-        { icon: UserRound, titleBn: "বর্তমান অ্যাকাউন্ট", titleEn: "Current account", bodyBn: [user?.email ?? "ই-মেইল পাওয়া যায়নি"] },
-        { icon: Clock3, titleBn: "শিগগির আসছে", titleEn: "Coming soon", bodyBn: ["প্রোফাইল, সাবস্ক্রিপশন, প্যাকেজ ও অ্যাকাউন্টের অন্যান্য সুবিধা পরে এখানে যোগ হবে।"], bodyEn: ["Profile, subscription, plans and other account controls will be added here later."] },
-        { icon: Mail, titleBn: "সহায়তা দরকার?", titleEn: "Need help?", bodyBn: ["info@printingsun.com অথবা +8801349241386 নম্বরে যোগাযোগ করুন।"] },
-      ]}
-    />
-  );
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Save, LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { accountDays } from '@/lib/admin';
+const fields=[['full_name','নাম'],['company','প্রতিষ্ঠানের নাম'],['phone','ফোন / WhatsApp'],['address','ঠিকানা']] as const;
+export default function Account(){
+ const {user,access,isAdmin}=useAuth();const [form,setForm]=useState({full_name:'',company:'',phone:'',address:''}),[busy,setBusy]=useState(false),[current,setCurrent]=useState(''),[next,setNext]=useState(''),[confirm,setConfirm]=useState('');
+ useEffect(()=>{if(user)supabase.from('profiles').select('full_name,company,phone,address').eq('id',user.id).single().then(({data,error})=>{if(data)setForm(data);if(error)toast.error('পরিচিতি লোড হয়নি');});},[user?.id]);
+ async function save(e:React.FormEvent){e.preventDefault();if(!user)return;const valid=z.object({full_name:z.string().trim().min(1).max(200),company:z.string().max(300),phone:z.string().max(50),address:z.string().max(2000)}).safeParse(form);if(!valid.success){toast.error('তথ্য সঠিকভাবে পূরণ করুন');return;}setBusy(true);const {error}=await supabase.from('profiles').update(valid.data).eq('id',user.id);setBusy(false);toast[error?'error':'success'](error?'সংরক্ষণ হয়নি':'পরিচিতি সংরক্ষিত');}
+ async function password(e:React.FormEvent){e.preventDefault();if(next.length<8||next!==confirm){toast.error('অন্তত 8 অক্ষরের একই নতুন পাসওয়ার্ড দিন');return;}setBusy(true);const {error}=await supabase.auth.updateUser(Object.assign({password:next},{current_password:current}));setBusy(false);if(error)toast.error('পাসওয়ার্ড বদলায়নি; বর্তমান পাসওয়ার্ড যাচাই করুন');else{setCurrent('');setNext('');setConfirm('');toast.success('পাসওয়ার্ড পরিবর্তিত');}}
+ return <div className="container max-w-3xl py-8 space-y-8"><header><p className="text-sm text-primary">PressForma</p><h1 className="text-3xl font-bold mt-1">আমার অ্যাকাউন্ট</h1><p className="text-muted-foreground break-all mt-2">{user?.email}</p></header>
+ <section className="border-y border-border py-5"><div className="flex flex-wrap gap-3 items-center"><span className={access?.status==='active'?'text-success font-bold':'text-destructive font-bold'}>{access?.status==='active'?'চালু':'হোল্ড'}</span>{access&&<><span>শুরু: {new Date(access.started_at).toLocaleDateString('en-GB')}</span><span>{accountDays(access.started_at)} দিন হয়েছে</span></>}</div>{access?.status==='hold'&&<div className="mt-3"><p>আপনার অ্যাকাউন্ট আপাতত হোল্ডে রয়েছে। তথ্য অক্ষত আছে।</p><p className="text-muted-foreground">{access.hold_reason}</p><Button asChild variant="outline" className="mt-3"><a href="https://wa.me/8801349241386" target="_blank" rel="noreferrer"><MessageCircle/>যোগাযোগ করুন</a></Button></div>}{isAdmin&&<Button asChild className="mt-3"><Link to="/badmin"><ShieldCheck/>প্রশাসনিক পাতা</Link></Button>}</section>
+ <form onSubmit={save} className="space-y-4"><h2 className="text-xl font-bold">আপনার পরিচিতি</h2><div className="grid gap-4 sm:grid-cols-2">{fields.map(([key,label])=><label key={key} className="space-y-1 block"><span className="text-sm">{label}</span><Input required={key==='full_name'} maxLength={key==='address'?2000:key==='phone'?50:300} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>)}</div><Button disabled={busy}><Save/>সংরক্ষণ করুন</Button></form>
+ <form onSubmit={password} className="border-t border-border pt-6 space-y-4"><h2 className="text-xl font-bold">পাসওয়ার্ড পরিবর্তন</h2>{[['বর্তমান পাসওয়ার্ড',current,setCurrent],['নতুন পাসওয়ার্ড',next,setNext],['নতুন পাসওয়ার্ড আবার দিন',confirm,setConfirm]].map(([label,value,setter],i)=><label className="block space-y-1" key={String(label)}><span className="text-sm">{String(label)}</span><Input type="password" required minLength={i?8:1} maxLength={128} autoComplete={i?'new-password':'current-password'} value={String(value)} onChange={e=>(setter as (v:string)=>void)(e.target.value)}/></label>)}<Button disabled={busy} variant="outline"><LockKeyhole/>পাসওয়ার্ড বদলান</Button></form></div>;
 }

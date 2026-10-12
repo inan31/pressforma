@@ -29,6 +29,9 @@ import AuthPage from "@/pages/Auth";
 import Books from "@/pages/Books";
 import RecycleBin from "@/pages/RecycleBin";
 import MemoryUsage from "@/pages/MemoryUsage";
+import Admin from "@/pages/admin/Admin";
+import AdminRoute from "@/components/AdminRoute";
+import ResetPassword from "@/pages/ResetPassword";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
@@ -62,8 +65,10 @@ const App = () => (
           <ScrollToTop />
           <Routes>
             {/* Only public route — everything else requires login first */}
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route element={<ProtectedRoute />}>
+              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/admin" element={<Navigate to="/badmin" replace />} /></Route>
               <Route element={<Layout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/cutting" element={<PaperCutting />} />
