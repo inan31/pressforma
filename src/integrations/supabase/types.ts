@@ -806,6 +806,10 @@ export type Database = {
     }
     Functions: {
       account_is_active: { Args: never; Returns: boolean }
+      admin_customer_owns_media: {
+        Args: { _bucket: string; _path: string; _user: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
