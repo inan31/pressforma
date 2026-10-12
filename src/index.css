@@ -102,6 +102,12 @@
     background-clip: text;
     color: transparent;
   }
+  .home-golden-text {
+    background: linear-gradient(100deg, hsl(var(--accent)), hsl(var(--navbar-orange)), hsl(var(--accent)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   .bg-grid {
     background-image:
       linear-gradient(hsl(var(--border) / 0.4) 1px, transparent 1px),
@@ -150,9 +156,6 @@
 
 @layer utilities {
   .bg-hero { background: var(--hero); }
-  .ticker-scroll { animation: ticker-marquee 35s linear infinite; }
-  .ticker-scroll:hover { animation-play-state: paused; }
-  @keyframes ticker-marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
   .bg-home-feature { background: var(--home-feature); }
   .bg-customer-showcase { background: hsl(var(--customer-showcase)); }
   .bg-whatsapp { background: hsl(var(--whatsapp)); }
@@ -172,5 +175,5 @@
   .info-icon-box > svg { height: 1.25rem; width: 1.25rem; }
   .whatsapp-float { animation: whatsapp-pulse 2.4s ease-in-out infinite; }
   @keyframes whatsapp-pulse { 0%, 100% { box-shadow: 0 6px 24px hsl(var(--whatsapp) / .35); transform: scale(1); } 50% { box-shadow: 0 6px 35px hsl(var(--whatsapp) / .65); transform: scale(1.06); } }
-  @media (prefers-reduced-motion: reduce) { .ticker-scroll, .whatsapp-float { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .whatsapp-float { animation: none; } }
 }

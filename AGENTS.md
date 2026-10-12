@@ -26,4 +26,4 @@
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
 - Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home uses static banners/customers until a future admin source exists.
-- Theme/nav/hero/footer and dark About/Terms pages follow the user's REAL PRINTINGSUN visual language; keep calculator colors and costing logic isolated.
+- Public-page visuals follow REAL PRINTINGSUN; PressForma logo/favicon keep a white circle; costing stays isolated.
