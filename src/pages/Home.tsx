@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, BookOpen, Box, Calculator, CheckCircle2, CirclePlay, FileText,
-  Globe2, History, Inbox, Layers3, LayoutGrid, MessageCircle, NotebookTabs,
-  PackageCheck, Printer, ReceiptText, Scissors, ShieldCheck, Sparkles, Store,
-  TimerReset, Truck, WalletCards, Zap,
+  ArrowRight, BookOpen, Box, CheckCircle2, CirclePlay,
+  History, Inbox, Layers3, LayoutGrid, MessageCircle, NotebookTabs,
+  ReceiptText, Scissors, ShieldCheck, Sparkles, Store,
+  TimerReset, WalletCards, Zap,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
