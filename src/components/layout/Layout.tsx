@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { FacebookIcon, InstagramIcon, LinkedInIcon, PinterestIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
+import pressformaCircle from "@/assets/pressforma-circle.png.asset.json";
 
 const socials = [
   { label: "Facebook", href: "https://facebook.com/printingsunbd", Icon: FacebookIcon, className: "bg-social-facebook" },
@@ -105,15 +106,12 @@ function Header() {
     { to: "/notes", label: bn ? "নোট" : "Notes" },
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
-  const ticker = bn
-    ? ["কাগজের মাপ দিলেই কাটিং ও শিট সংখ্যা", "অটো গ্যাং — এক শিটে অনেক কাজ", "ম্যাগাজিন, বই ও নোটবুকের ফর্মা হিসাব", "এক ক্লিকে কোটেশন ও PDF", "সাহায্য: +8801349241386"]
-    : ["Cutting and sheet count from paper size", "Auto Gang — many jobs on one sheet", "Magazine, book and notebook forms", "One-click quotation and PDF", "Help: +8801349241386"];
   return (
     <div className="sticky top-0 z-40">
     <header className="bg-navbar text-navbar-foreground shadow-lg">
       <div className="mx-auto flex h-[52px] max-w-[1600px] items-center justify-between gap-3 px-4">
         <Link to="/" className="flex items-center gap-2 group shrink-0">
-          <img src="/favicon.png" alt="PressForma" className="h-9 w-9 rounded-full bg-navbar-foreground object-contain p-0.5" />
+          <img src={pressformaCircle.url} alt="PressForma" className="h-9 w-9 rounded-full object-contain" />
           <span className="flex flex-col leading-none">
             <span className="text-base font-bold">PressForma</span>
             <span className="hidden text-[10px] text-navbar-foreground/60 min-[400px]:block">Sun Printing & Packaging</span>
@@ -135,16 +133,6 @@ function Header() {
         </div>
       </div>
     </header>
-    <div className="overflow-hidden border-b border-border bg-ticker">
-      <div className="mx-auto flex max-w-[1600px] items-center">
-        <div className="shrink-0 bg-navbar-active px-4 py-2 text-xs font-bold text-navbar-foreground">{bn ? "নতুন :" : "New :"}</div>
-        <div className="flex-1 overflow-hidden px-3 py-2">
-          <div className="ticker-scroll flex w-max items-center gap-6 whitespace-nowrap">
-            {[...ticker, ...ticker].map((x, i) => <span key={i} className="flex items-center gap-2 text-xs font-medium text-foreground"><span className="h-1.5 w-1.5 rounded-full bg-navbar-active" />{x}</span>)}
-          </div>
-        </div>
-      </div>
-    </div>
     </div>
   );
 }
@@ -251,7 +239,7 @@ function Footer() {
     <footer className="bg-footer text-footer-foreground mb-16 lg:mb-0">
       <div className="container grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div>
-          <Link to="/" className="flex items-center gap-3"><img src="/favicon.png" alt="PressForma" className="h-12 w-12 object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
+          <Link to="/" className="flex items-center gap-3"><img src={pressformaCircle.url} alt="PressForma" className="h-12 w-12 rounded-full object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
           <p className="mt-4 text-sm leading-7 text-footer-foreground/70">{bn ? "Sun Printing & Packaging-এর বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from Sun Printing & Packaging's real experience — software for print costing, cutting, quotations and organised work."}</p>
         </div>
         <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm text-footer-foreground/70 transition hover:text-accent"><span className="h-2 w-2 rounded-full bg-accent" />{link.label}</Link>)}</nav></div>
@@ -273,7 +261,7 @@ export default function Layout() {
       <main className="flex-1 pb-16 lg:pb-0">
         <Outlet />
       </main>
-      <Footer />
+      <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>
       <MobileNav />
     </div>
   );

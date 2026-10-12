@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, BookOpen, Box, CheckCircle2, CirclePlay,
-  History, Inbox, Layers3, LayoutGrid, MessageCircle, NotebookTabs,
-  ReceiptText, Scissors, ShieldCheck, Sparkles, Store,
+  History, Inbox, Layers3, LayoutGrid, NotebookTabs,
+  ReceiptText, Scissors, ShieldCheck, Store,
   TimerReset, WalletCards, Zap,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -16,6 +16,7 @@ import bannerCosting from "@/assets/home-banner-costing.jpg";
 import bannerGang from "@/assets/home-banner-gang.jpg";
 import bannerBook from "@/assets/home-banner-book.jpg";
 import bannerQuote from "@/assets/home-banner-quote.jpg";
+import pressformaCircle from "@/assets/pressforma-circle.png.asset.json";
 
 const tools = [
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
@@ -69,12 +70,12 @@ function PromoCarousel({ bn }: { bn: boolean }) {
     return () => { window.clearInterval(timer); api.off("select", select); };
   }, [api]);
   return (
-    <section className="bg-background py-7" aria-label={bn ? "প্রচার ব্যানার" : "Promotional banners"}>
-      <div className="mx-auto max-w-[1400px] px-4 lg:px-8">
+    <section className="bg-background py-8 md:py-10" aria-label={bn ? "প্রচার ব্যানার" : "Promotional banners"}>
+      <div className="mx-auto max-w-[1500px] px-3 sm:px-5 lg:px-6">
         <Carousel setApi={setApi} opts={{ align: "start", loop: true }}>
           <CarouselContent className="-ml-3">{banners.map((banner) => (
             <CarouselItem key={banner.titleEn} className="basis-full pl-3 lg:basis-1/2">
-              <Link to={banner.to} className="group relative block aspect-[2.75/1] overflow-hidden rounded-2xl border border-border shadow-[var(--shadow-card)]">
+              <Link to={banner.to} className="group relative block aspect-[2.55/1] overflow-hidden rounded-2xl border border-border shadow-[var(--shadow-card)]">
                 <img src={banner.image} alt="" loading="lazy" width={1408} height={512} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-r from-navbar/95 via-navbar/65 to-transparent" />
                 <span className="absolute inset-y-0 left-0 flex w-[68%] flex-col justify-center p-5 text-navbar-foreground md:p-7">
@@ -101,10 +102,10 @@ export default function Home() {
       <section className="relative overflow-hidden bg-hero text-primary-foreground">
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
-          <img src="/favicon.png" alt="PressForma" className="mb-4 h-20 w-20 object-contain drop-shadow-lg" />
+          <img src={pressformaCircle.url} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
           <p className="mb-2 text-sm font-semibold opacity-80">Sun Printing & Packaging presents</p>
           <h1 className="text-4xl font-bold md:text-6xl">PressForma</h1>
-          <p className="mt-3 max-w-3xl text-xl font-bold text-accent md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
+          <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
           <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster with clarity."}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-primary-foreground/60 bg-primary-foreground/5 text-primary-foreground hover:bg-primary-foreground hover:text-primary"><Link to="/quotation"><ReceiptText />{bn ? "কোটেশন বানান" : "Build quotation"}</Link></Button></div>
         </div>
@@ -123,7 +124,7 @@ export default function Home() {
 
       <section className="bg-home-feature py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">
         <SectionHeading eyebrow={bn ? "দোকানের কাজে তৈরি" : "Made for the shop floor"} title={bn ? "হিসাব বুঝুন, সিদ্ধান্ত নিন, কাজ গুছিয়ে রাখুন" : "Understand costs, decide clearly, stay organised"} body={bn ? "কোন কাগজ, কোন মেশিন, কত প্লেট ও কেন সেই ফল—ধাপে ধাপে বুঝুন।" : "Understand the paper, machine, plates and the reasoning behind each result."} />
-        <div className="grid gap-4 md:grid-cols-3">{benefits.map((item) => <article key={item.en} className={cn("rounded-xl border-t-4 bg-surface p-7 text-center shadow-[var(--shadow-card)]", item.tone)}><span className="mx-auto mb-5 grid h-12 w-12 place-items-center rounded-full bg-muted"><item.icon className="h-6 w-6" /></span><h3 className="text-lg font-bold text-foreground">{bn ? item.bn : item.en}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{bn ? item.bodyBn : item.bodyEn}</p></article>)}</div>
+        <div className="grid grid-cols-3 gap-2 md:gap-4">{benefits.map((item) => <article key={item.en} className={cn("rounded-lg border-t-4 bg-surface px-2 py-4 text-center shadow-[var(--shadow-card)] md:rounded-xl md:p-7", item.tone)}><span className="mx-auto mb-3 grid h-9 w-9 place-items-center rounded-full bg-muted md:mb-5 md:h-12 md:w-12"><item.icon className="h-5 w-5 md:h-6 md:w-6" /></span><h3 className="text-sm font-bold leading-5 text-foreground md:text-lg">{bn ? item.bn : item.en}</h3><p className="mt-2 text-[11px] leading-4 text-muted-foreground md:text-sm md:leading-6">{bn ? item.bodyBn : item.bodyEn}</p></article>)}</div>
       </div></section>
 
       <section className="bg-customer-showcase py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">
@@ -139,8 +140,6 @@ export default function Home() {
           <Accordion type="single" collapsible className="space-y-2">{faqs.map((faq, index) => <AccordionItem key={faq.en} value={`faq-${index}`} className="rounded-xl border border-border bg-surface px-5 shadow-sm"><AccordionTrigger className="gap-3 text-left text-sm font-semibold hover:no-underline"><span className="mr-auto flex items-center gap-3"><span className="h-2 w-2 shrink-0 rounded-full bg-primary" />{bn ? faq.bn : faq.en}</span></AccordionTrigger><AccordionContent className="pl-5 leading-7 text-muted-foreground">{bn ? faq.answerBn : faq.answerEn}</AccordionContent></AccordionItem>)}</Accordion>
         </div>
       </div></section>
-
-      <section className="bg-gradient-primary text-primary-foreground"><div className="container py-12 text-center"><Sparkles className="mx-auto mb-4 h-9 w-9" /><h2 className="text-3xl font-bold">{bn ? "প্রিন্টিং হিসাব শুরু করুন" : "Start your print costing"}</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-7 opacity-85">{bn ? "নতুন জব খুলুন, অথবা প্রয়োজনে Sun Printing & Packaging-এর সঙ্গে কথা বলুন।" : "Open a new job, or contact Sun Printing & Packaging when you need help."}</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Inbox />{bn ? "নতুন জব" : "New job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-primary-foreground/60 bg-primary-foreground/5 text-primary-foreground hover:bg-primary-foreground hover:text-primary"><a href={`https://wa.me/8801349241386?text=${whatsappMessage}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button></div></div></section>
 
       <a href={`https://wa.me/8801349241386?text=${whatsappMessage}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="whatsapp-float fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-social-foreground shadow-lg lg:bottom-8 lg:right-8"><WhatsAppIcon size={30} /></a>
     </div>
