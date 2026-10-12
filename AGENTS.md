@@ -26,4 +26,4 @@
 - Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
-- Company, contact, legal, refund and account-coming-soon content uses shared bilingual app-owned pages, separate from quotation terms and costing.
+- Company, home, contact, legal, refund and account-coming-soon content uses bilingual presentation-only sections, separate from quotation terms and costing; Home's static banners/customers await a future admin source.
