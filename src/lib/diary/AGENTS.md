@@ -17,3 +17,4 @@
 - Custom book: BookPart may carry name/front/back/designMode/cycleCount/designId; applyBook groups overrides by paper, colours, mode and designId, so matching identities reuse plates while different ones never merge; parts without overrides keep old prices.
 - Identical diary artwork uses one colour input mirrored to both stored sides; legacy same-mode jobs with unequal side colours keep both inputs visible, so old prices never change silently.
 - Notebook uses one book-part list; each part accepts pages/leaves, paper size/price and artwork reuse; old saves auto-convert.
+- Custom-book parts (isBookMode) are priced inside every machine card (Card.parts, cardLines) plus one per-part-cheapest "mix-book" card, bound with the book's binding; screen, segment total and PDF read card.parts and never add computeInserts again, so cards/layout never show ৳0 or double totals.
