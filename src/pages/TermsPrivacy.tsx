@@ -1,37 +1,22 @@
-import { Database, FileCheck2, LockKeyhole, Scale } from "lucide-react";
-import InfoPage from "@/components/info/InfoPage";
+import { CalendarClock, CreditCard, Database, FileCheck2, History, LockKeyhole, Mail, Scale, Shield } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+
+const sections = [
+  { icon: FileCheck2, titleBn: "সফটওয়্যার ব্যবহারের শর্ত", titleEn: "Use of the service", bn: ["PressForma বৈধ প্রিন্টিং ও ব্যবসায়িক কাজে ব্যবহার করুন।", "সফটওয়্যারের কনটেন্ট, ডিজাইন ও হিসাবের ব্যবস্থা অনুমতি ছাড়া নকল বা বিক্রি করা যাবে না।", "সেবার স্থিতিশীলতা ও নিরাপত্তা নষ্ট করে এমন ব্যবহার নিষিদ্ধ।"], en: ["Use PressForma only for lawful printing and business work.", "The service's content, design and calculation system may not be copied or resold without permission.", "Use that harms service stability or security is prohibited."] },
+  { icon: Scale, titleBn: "হিসাব যাচাই", titleEn: "Checking calculations", bn: ["কাগজ, মেশিন, রেট ও উৎপাদনের বাস্তব অবস্থা ভিন্ন হতে পারে।", "চূড়ান্ত উৎপাদন বা ক্রেতাকে দাম দেওয়ার আগে ফলাফল যাচাই করা ব্যবহারকারীর দায়িত্ব।", "ডিজাইন অনুমোদন, কাটিং ও মেশিন ফিট প্রেসে বাস্তবে মিলিয়ে নিন।"], en: ["Paper, machines, rates and production conditions can vary.", "Users must verify results before production or final customer pricing.", "Confirm design approval, cutting and machine fit in the actual press."] },
+  { icon: CreditCard, titleBn: "সাবস্ক্রিপশন ও পেমেন্ট", titleEn: "Subscription and payment", bn: ["সাবস্ক্রিপশন ধাপে ধাপে চালু হবে; দাম, মেয়াদ ও সুবিধা কেনার আগে স্পষ্ট দেখানো হবে।", "যে প্যাকেজ কেনা হবে তার নির্ধারিত সীমা ও মেয়াদ প্রযোজ্য হবে।", "বাতিল বা ফেরতের নিয়ম Refund Policy-তে প্রযোজ্য শর্ত অনুযায়ী চলবে।"], en: ["Subscriptions will launch in phases, with price, duration and features shown before purchase.", "The selected package's limits and duration will apply.", "Cancellation and refunds follow the applicable Refund Policy."] },
+  { icon: Database, titleBn: "সংরক্ষিত কাজ ও তথ্য", titleEn: "Saved work and data", bn: ["হিসাব, কোটেশন, নোট, ছবি ও কাজের তথ্য সেবা দেওয়ার জন্য সংরক্ষিত হতে পারে।", "ব্যবহারকারীর তথ্য প্রয়োজন ছাড়া বিক্রি বা প্রকাশ করা হয় না।", "পুরোনো হিসাব ও ফাইলের নিজের প্রয়োজনীয় কপি রাখার দায়িত্ব ব্যবহারকারীরও আছে।"], en: ["Calculations, quotations, notes, images and work details may be stored to provide the service.", "Personal information is not sold or disclosed without need.", "Users should also retain necessary copies of important older calculations and files."] },
+  { icon: LockKeyhole, titleBn: "অ্যাকাউন্ট নিরাপত্তা", titleEn: "Account security", bn: ["পাসওয়ার্ড গোপন রাখুন এবং চ্যাট বা অন্য কারও সঙ্গে শেয়ার করবেন না।", "নিজের অ্যাকাউন্টে হওয়া কাজের দায়িত্ব ব্যবহারকারীর।", "সন্দেহজনক ব্যবহার দেখলে দ্রুত আমাদের জানান।"], en: ["Keep passwords private and never share them in chat or with others.", "Users are responsible for activity under their account.", "Report suspicious use promptly."] },
+  { icon: CalendarClock, titleBn: "ডিজাইন অনুমোদন ও 24 ঘণ্টার দাবি", titleEn: "Design approval and 24-hour claims", bn: ["অনুমোদিত ডিজাইন বা তথ্য অনুযায়ী উৎপাদনের পর ভুল তথ্যের দায় গ্রাহক/ব্যবহারকারীর হতে পারে।", "কোনো দৃশ্যমান উৎপাদন সমস্যা থাকলে ডেলিভারির 24 ঘণ্টার মধ্যে প্রমাণসহ জানাতে হবে।", "সমস্যা যাচাই ছাড়া ফেরত বা পুনরায় কাজ স্বয়ংক্রিয়ভাবে নিশ্চিত নয়।"], en: ["After production based on approved design or information, responsibility for incorrect supplied details may remain with the customer or user.", "Visible production issues must be reported with evidence within 24 hours of delivery.", "Refund or rework is not automatic before verification."] },
+  { icon: History, titleBn: "নীতির পরিবর্তন", titleEn: "Policy changes", bn: ["সেবা, আইন বা নিরাপত্তার প্রয়োজন অনুযায়ী এই নীতি আপডেট হতে পারে।", "গুরুত্বপূর্ণ পরিবর্তন অ্যাপ বা সংশ্লিষ্ট পাতায় জানানো হবে।"], en: ["This policy may be updated as the service, law or security needs change.", "Important changes will be announced in the app or on the relevant page."] },
+  { icon: Mail, titleBn: "যোগাযোগ", titleEn: "Contact", bn: ["শর্ত, গোপনীয়তা বা তথ্য নিয়ে প্রশ্ন থাকলে +8801349241386 অথবা info@printingsun.com-এ যোগাযোগ করুন।"], en: ["For questions about terms, privacy or data, contact +8801349241386 or info@printingsun.com."] },
+];
 
 export default function TermsPrivacy() {
-  return (
-    <InfoPage
-      eyebrowBn="কার্যকর: 12 October 2026"
-      eyebrowEn="Effective: 12 October 2026"
-      titleBn="শর্তাবলী ও গোপনীয়তা"
-      titleEn="Terms & Privacy"
-      introBn="PressForma ব্যবহারের সাধারণ নিয়ম এবং আপনার তথ্য কীভাবে ব্যবহৃত হয়—এখানে সংক্ষেপে বলা হয়েছে।"
-      introEn="These terms explain the general rules for using PressForma and how your information is handled."
-      sections={[
-        {
-          icon: FileCheck2, titleBn: "ব্যবহারের নিয়ম", titleEn: "Use of the service",
-          bodyBn: ["PressForma প্রিন্টিংয়ের হিসাব, কাটিং, ইম্পোজিশন, কোটেশন ও কাজের তথ্য গুছিয়ে রাখতে সাহায্য করে। বৈধ ব্যবসায়িক কাজে সফটওয়্যারটি ব্যবহার করুন।", "সাবস্ক্রিপশন, প্যাকেজ ও ব্যবহারের সীমা চালু হলে সংশ্লিষ্ট শর্ত আলাদাভাবে দেখানো হবে।"],
-          bodyEn: ["PressForma helps with printing calculations, cutting, imposition, quotations and work records. Please use it only for lawful business purposes."]
-        },
-        {
-          icon: Scale, titleBn: "হিসাব যাচাই", titleEn: "Checking calculations",
-          bodyBn: ["আমরা হিসাব নির্ভুল রাখতে সর্বোচ্চ চেষ্টা করি। কাগজ, মেশিন, রেট ও কাজের বাস্তব অবস্থা ভিন্ন হতে পারে—চূড়ান্ত উৎপাদন বা দাম দেওয়ার আগে ব্যবহারকারীকে ফলাফল যাচাই করতে হবে।"],
-          bodyEn: ["We make every effort to keep calculations accurate. Paper, machines, rates and production conditions vary, so users should verify results before production or final pricing."]
-        },
-        {
-          icon: Database, titleBn: "তথ্যের ব্যবহার", titleEn: "How information is used",
-          bodyBn: ["আপনার দেওয়া হিসাব, কোটেশন, নোট ও কাজের তথ্য সফটওয়্যারের সুবিধা দেওয়ার জন্য সংরক্ষিত হতে পারে। প্রয়োজন ছাড়া আমরা ব্যক্তিগত তথ্য প্রকাশ করি না।"],
-          bodyEn: ["Calculations, quotations, notes and work information may be stored to provide the service. We do not disclose personal information unless necessary."]
-        },
-        {
-          icon: LockKeyhole, titleBn: "অ্যাকাউন্ট নিরাপত্তা", titleEn: "Account security",
-          bodyBn: ["নিজের পাসওয়ার্ড গোপন রাখুন এবং অন্য কাউকে দেবেন না। সন্দেহজনক ব্যবহার দেখলে দ্রুত আমাদের সঙ্গে যোগাযোগ করুন।"],
-          bodyEn: ["Keep your password private and do not share it. Contact us promptly if you notice suspicious use of your account."]
-        },
-      ]}
-    />
-  );
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  return <div className="info-dark-page text-info-foreground">
+    <section className="info-policy-hero"><div className="mx-auto max-w-5xl px-4 py-14 text-center md:py-20"><span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-info-foreground/20 bg-info-foreground/10"><Shield className="h-8 w-8 text-primary" /></span><h1 className="mt-4 text-3xl font-bold md:text-5xl">{bn ? "শর্তাবলী ও গোপনীয়তা নীতি" : "Terms & Privacy Policy"}</h1><p className="mt-2 text-info-muted">Terms & Privacy Policy</p><p className="mt-3 text-xs text-info-muted">{bn ? "কার্যকর: 12 October 2026" : "Effective: 12 October 2026"}</p></div></section>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-10 md:py-14">{sections.map((section) => <section key={section.titleEn} className="info-dark-card"><div className="flex items-center gap-3"><span className="info-icon-box"><section.icon /></span><div><h2 className="text-xl font-bold">{bn ? section.titleBn : section.titleEn}</h2><p className="text-xs text-info-muted">{bn ? section.titleEn : section.titleBn}</p></div></div><ul className="mt-5 space-y-4">{(bn ? section.bn : section.en).map((item) => <li key={item} className="flex items-start gap-3 leading-7 text-info-muted"><FileCheck2 className="mt-1 h-4 w-4 shrink-0 text-accent" /><span>{item}</span></li>)}</ul></section>)}<div className="flex items-center gap-4 py-4"><span className="h-px flex-1 bg-info-foreground/15" /><span className="font-bold text-accent">{bn ? "English Version available with EN button" : "বাংলা সংস্করণ পেতে বাংলা বাটন চাপুন"}</span><span className="h-px flex-1 bg-info-foreground/15" /></div></div>
+  </div>;
 }

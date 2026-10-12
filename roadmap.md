@@ -2,6 +2,7 @@
 
 - [x] Restore the previous purple/pink theme and add the About, Contact, Terms, Refund, Account-coming-soon pages and shop-friendly mobile navigation.
 - [x] Expand Home with promotional slides, work links, benefits, customer showcase, FAQ, CTA, and a full desktop footer while preserving mobile navigation.
+- [x] Match REAL PRINTINGSUN more closely across Home banners, feature/customer/video-FAQ sections, social/WhatsApp/footer controls, and dark About/Terms pages.
 
 - [x] Fix the Notebook/Diary mobile pages/leaves selector and number input so both remain tappable and editable; offer direct entry when book order controls the total.
 

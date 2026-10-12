@@ -21,6 +21,9 @@
     --card: 0 0% 100%; --card-foreground: 248 24% 16%; --popover: 0 0% 100%; --popover-foreground: 248 24% 16%;
     --secondary: 280 28% 92%; --secondary-foreground: 250 84% 34%;
     --footer: 231 28% 14%; --footer-foreground: 280 25% 96%;
+    --info-background: 231 28% 14%; --info-surface: 232 20% 19%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
+    --home-feature: linear-gradient(115deg, hsl(153 35% 78%), hsl(196 35% 82%)); --customer-showcase: 210 30% 88%;
+    --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 214 25% 80%; --input: 214 25% 80%; --ring: 259 94% 51%; --radius: 0.75rem;
     --gradient-hero: linear-gradient(180deg, hsl(0 0% 100%), hsl(0 0% 100%));
     --gradient-primary: linear-gradient(135deg, hsl(259 94% 51%), hsl(280 85% 45%));
@@ -41,6 +44,9 @@
     --card: 250 22% 12%; --card-foreground: 280 25% 96%; --popover: 250 22% 16%; --popover-foreground: 280 25% 96%;
     --secondary: 250 20% 20%; --secondary-foreground: 280 25% 96%;
     --footer: 248 28% 10%; --footer-foreground: 280 25% 96%;
+    --info-background: 231 28% 10%; --info-surface: 232 20% 16%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
+    --home-feature: linear-gradient(115deg, hsl(153 25% 20%), hsl(196 25% 22%)); --customer-showcase: 220 20% 18%;
+    --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 265 20% 40%; --input: 265 20% 40%; --ring: 258 85% 68%;
     --gradient-hero: linear-gradient(135deg, hsl(250 25% 8%), hsl(270 25% 13%));
     --gradient-primary: linear-gradient(135deg, hsl(258 85% 68%), hsl(275 85% 75%));
@@ -67,7 +73,7 @@
 
   h1, h2, h3, h4 {
     font-family: 'Hind Siliguri', 'Inter', sans-serif;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 
   .font-mono, code, kbd {
@@ -147,4 +153,24 @@
   .ticker-scroll { animation: ticker-marquee 35s linear infinite; }
   .ticker-scroll:hover { animation-play-state: paused; }
   @keyframes ticker-marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+  .bg-home-feature { background: var(--home-feature); }
+  .bg-customer-showcase { background: hsl(var(--customer-showcase)); }
+  .bg-whatsapp { background: hsl(var(--whatsapp)); }
+  .text-social-foreground { color: hsl(var(--social-foreground)); }
+  .bg-social-facebook { background: hsl(var(--social-facebook)); }
+  .bg-social-instagram { background: linear-gradient(135deg, hsl(32 92% 58%), hsl(335 78% 52%), hsl(270 58% 43%)); }
+  .bg-social-linkedin { background: hsl(var(--social-linkedin)); }
+  .bg-social-youtube { background: hsl(var(--social-youtube)); }
+  .bg-social-pinterest { background: hsl(var(--social-pinterest)); }
+  .text-info-foreground { color: hsl(var(--info-foreground)); }
+  .text-info-muted { color: hsl(var(--info-muted)); }
+  .info-dark-page { min-height: 100%; background: hsl(var(--info-background)); }
+  .info-dark-hero { background: radial-gradient(circle at 10% 20%, hsl(var(--info-foreground) / .04) 0 20px, transparent 21px), linear-gradient(120deg, hsl(var(--primary) / .5), hsl(var(--navbar))); background-size: 62px 62px, auto; }
+  .info-policy-hero { background: radial-gradient(circle at 10% 20%, hsl(var(--info-foreground) / .03) 0 2px, transparent 3px), linear-gradient(120deg, hsl(var(--primary) / .35), hsl(var(--navbar))); background-size: 20px 20px, auto; }
+  .info-dark-card { border: 1px solid hsl(var(--info-foreground) / .12); border-radius: 1rem; background: hsl(var(--info-surface)); padding: 1.5rem; box-shadow: 0 16px 45px -34px hsl(0 0% 0% / .7); }
+  .info-icon-box { display: grid; height: 2.75rem; width: 2.75rem; flex-shrink: 0; place-items: center; border-radius: .75rem; background: hsl(var(--primary) / .25); color: hsl(var(--primary)); }
+  .info-icon-box > svg { height: 1.25rem; width: 1.25rem; }
+  .whatsapp-float { animation: whatsapp-pulse 2.4s ease-in-out infinite; }
+  @keyframes whatsapp-pulse { 0%, 100% { box-shadow: 0 6px 24px hsl(var(--whatsapp) / .35); transform: scale(1); } 50% { box-shadow: 0 6px 35px hsl(var(--whatsapp) / .65); transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .ticker-scroll, .whatsapp-float { animation: none; } }
 }
