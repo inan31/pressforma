@@ -101,12 +101,12 @@ export function PlatePick({ value, onChange, className }: { value: string; onCha
   );
 }
 
-export function PriceRow({ label, unit, value, onChange, calc, total, placeholder = "0", plates }: {
-  label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number; placeholder?: string; plates?: boolean;
+export function PriceRow({ label, unit, value, onChange, calc, total, placeholder = "0", plates, icon }: {
+  label: string; unit: string; value: string; onChange: (v: string) => void; calc?: string; total?: number; placeholder?: string; plates?: boolean; icon?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 py-2.5">
-      <div className="w-48"><div className="font-semibold">{label}</div><div className="text-[11px] text-muted-foreground">{unit}</div></div>
+      <div className="w-48"><div className="flex items-center gap-1.5 font-semibold">{icon}{label}</div><div className="text-[11px] text-muted-foreground">{unit}</div></div>
       {plates && <PlatePick value={value} onChange={onChange} className="w-44" />}
       <Input inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))} className="h-10 w-28 border-2 font-semibold" />
       {calc && <span className="text-xs text-muted-foreground">{calc}</span>}
