@@ -27,4 +27,4 @@
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
 - Company, home, contact, legal, refund and account-coming-soon content uses bilingual presentation-only sections, separate from quotation terms and costing; Home's static banners/customers await a future admin source.
-- Site theme, top navy bar with offer ticker, hero and footer follow the user's REAL PRINTINGSUN project; copy its look from there instead of inventing a new one, keeping calculator colors (piece/combo/waste/gripper/rough) intact.
+- Theme/nav/hero/footer copy the user's REAL PRINTINGSUN project look; keep calculator colors.
