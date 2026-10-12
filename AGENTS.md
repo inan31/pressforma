@@ -27,3 +27,4 @@
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
 - Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home uses static banners/customers until a future admin source exists.
 - Public-page visuals follow REAL PRINTINGSUN; PressForma logo/favicon keep a white circle; costing stays isolated.
+- Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
