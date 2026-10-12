@@ -329,7 +329,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
       {!hasSize ? (
         <p className="text-sm text-muted-foreground">ফুল শিট আর পৃষ্ঠার মাপ দিলেই নিচে মেশিন আর ফর্মা আসবে।</p>
       ) : fits.length === 0 ? (
-        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে 4 পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠা ধরছে না। মাপগুলো দেখুন।"}</p>
+        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে ৪ পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। পৃষ্ঠার মাপ ছোট করুন বা বড় মেশিন চালু করুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠার ৪ পৃষ্ঠার ফর্মাও ধরছে না। পৃষ্ঠার মাপ আর মেশিনের মাপ মিলিয়ে দেখুন।"}</p>
       ) : !plan || !main ? (
         <p className="text-sm text-muted-foreground">মোট পৃষ্ঠা আর কপি দিলেই ফর্মার হিসাব আসবে।</p>
       ) : (
