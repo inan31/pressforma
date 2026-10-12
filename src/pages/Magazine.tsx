@@ -81,8 +81,10 @@ function innerCalc(s: Inner, copies: number) {
   });
   const tag = (p: MagPlan, m: Machine): MagPlan => ({ ...p, lines: p.lines.map((l) => ({ ...l, machineId: m.id, machineName: m.name })) });
   if (manual) {
-    const r = magazinePlans(base, s.forma);
-    return { i: base, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "" };
+    let r = magazinePlans(base, s.forma);
+    let b = base;
+    if (!r.plans.length && (s.formaStyle ?? "auto") !== "auto") { b = { ...base, formaStyle: "auto" }; r = magazinePlans(b, s.forma); }
+    return { i: b, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "" };
   }
   const on = MS.filter((m) => m.enabled && m.w > 0 && m.h > 0);
   // A machine without both rates cannot take part in a price comparison: zero-rate
@@ -98,9 +100,11 @@ function innerCalc(s: Inner, copies: number) {
   let all = runAll(base);
   // Old saves may pin a method (e.g. b2b-16) that no machine can take for this page size.
   // Instead of a dead "nothing fits", fall back to auto so the cheapest fitting way shows.
+  let effBase = base;
   let styleFallback = false;
   if (!all.some((o) => o.r.plans.length) && (s.formaStyle ?? "auto") !== "auto") {
-    all = runAll({ ...base, formaStyle: "auto" });
+    effBase = { ...base, formaStyle: "auto" };
+    all = runAll(effBase);
     styleFallback = all.some((o) => o.r.plans.length);
   }
   const options: MOpt[] = all.filter((o) => o.r.plans.length).map((o) => {
