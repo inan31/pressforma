@@ -222,17 +222,30 @@ function MobileNav() {
 }
 
 function Footer() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const bn = lang === "bn";
+  const links = [
+    { to: "/job", label: bn ? "নতুন জব" : "New job" },
+    { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
+    { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
+    { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
+    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
+    { to: "/terms-privacy", label: bn ? "শর্ত ও গোপনীয়তা" : "Terms & privacy" },
+    { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy" },
+  ];
   return (
-    <footer className="border-t border-border/60 py-8 mt-16 mb-16 md:mb-0">
-      <div className="container flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
-        <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4">
-          <p>{t("footer.tag")}</p>
-          <a href="tel:+8801349241386" className="font-mono text-xs text-primary hover:underline">
-            +8801349241386
-          </a>
+    <footer className="border-t border-border bg-foreground text-background mb-16 md:mb-0">
+      <div className="container grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
+        <div>
+          <Link to="/" className="flex items-center gap-3"><img src="/favicon.png" alt="PressForma" className="h-12 w-12 object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
+          <p className="mt-4 text-sm leading-7 text-background/70">{bn ? "Sun Printing & Packaging-এর বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from Sun Printing & Packaging's real experience — software for print costing, cutting, quotations and organised work."}</p>
         </div>
-        <p className="font-mono text-xs">© {new Date().getFullYear()} PressForma · {t("footer.built")}</p>
+        <div><h2 className="font-bold text-background">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="text-sm text-background/70 transition hover:text-primary">• {link.label}</Link>)}</nav></div>
+        <div><h2 className="font-bold text-background">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-background/70"><p>Mohammadia Super Market, Sobhanbagh,<br />Dhanmondi 27, Dhaka 1209</p><a className="block hover:text-primary" href="mailto:info@printingsun.com">info@printingsun.com</a><a className="block hover:text-primary" href="tel:+8801349241386">+8801349241386</a></div></div>
+        <div><h2 className="font-bold text-background">{bn ? "ফলো করুন" : "Follow us"}</h2><div className="mt-4 flex flex-wrap gap-2" aria-label={bn ? "সোশ্যাল মিডিয়া শিগগির আসছে" : "Social media coming soon"}>{[Facebook, Instagram, Linkedin, Youtube].map((Icon, index) => <span key={index} title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-background/20 bg-background/10 text-background/70"><Icon className="h-5 w-5" /></span>)}<span title={bn ? "শিগগির আসছে" : "Coming soon"} className="grid h-10 w-10 place-items-center rounded-full border border-background/20 bg-background/10 text-sm font-bold text-background/70">P</span></div><p className="mt-4 text-xs text-background/50">{bn ? "সোশ্যাল লিংক শিগগির যোগ হবে" : "Social links are coming soon"}</p></div>
+      </div>
+      <div className="border-t border-background/10">
+        <div className="container flex flex-col items-center justify-between gap-2 py-5 text-center text-xs text-background/50 md:flex-row"><p>© {new Date().getFullYear()} Sun Printing & Packaging. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p>PressForma · {t("footer.built")}</p></div>
       </div>
     </footer>
   );
