@@ -25,7 +25,7 @@
 - Single Job print parts ask "পেস্টিং আছে?" (segment.paste): same-paper layers repeat printed sheets, other layers are priced as ordinary print/material segments via computeSegment, paste = sheets × layers × rate; old `backing` loads as one unprinted layer — complex multi-size boxes stay in Box mode.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
-- Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home uses static banners/customers until a future admin source exists.
+- Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home renders enabled owner-managed content through home-content; private media URLs are signed, and admin-control checks server-side roles before customer access.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
 
