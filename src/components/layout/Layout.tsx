@@ -98,11 +98,10 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
-    { to: "/cutting", label: bn ? "কাটিং" : "Cutting" },
     { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
-    { to: "/orders", label: bn ? "টাকার খাতা" : "Ledgers" },
-    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য" : "Staff & others" },
+    { to: "/orders", label: bn ? "অর্ডারের খাতা" : "Order book" },
+    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book" },
     { to: "/notes", label: bn ? "নোট" : "Notes" },
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
@@ -144,14 +143,13 @@ function MoreDrawer() {
   const navigate = useNavigate();
   const accountItems = [
     { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
-    { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work", sub: bn ? "আগের হিসাব ও কোটেশন" : "Calculations and quotations", icon: Receipt },
+    { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801349241386", icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্তাবলী ও গোপনীয়তা" : "Terms & privacy", sub: "Terms & Privacy", icon: FileLock2 },
     { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy", sub: "Refund Policy", icon: ShieldCheck },
-    { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
   ];
   const menuRow = (it: typeof infoItems[number]) => (
     <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)} className={({ isActive }) => cn("flex min-w-0 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
@@ -185,6 +183,41 @@ function MoreDrawer() {
   );
 }
 
+function LedgerNotesDrawer() {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const active = ["/orders", "/parties", "/notes"].some((p) => pathname.startsWith(p));
+  const items = [
+    { to: "/orders", label: bn ? "অর্ডারের খাতা" : "Order book", icon: Receipt },
+    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book", icon: UserRound },
+    { to: "/notes", label: bn ? "নোট" : "Notes", icon: FileText },
+  ];
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button type="button" className={cn("flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition", active ? "text-primary" : "text-muted-foreground")}>
+          <CircleDollarSign className="h-[18px] w-[18px]" />
+          {bn ? "হিসাব ও নোট" : "Books & notes"}
+        </button>
+      </SheetTrigger>
+      <SheetContent side="bottom" className="rounded-t-xl px-4 pb-8">
+        <SheetHeader className="text-left"><SheetTitle>{bn ? "হিসাব ও নোট" : "Books & notes"}</SheetTitle></SheetHeader>
+        <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">
+          {items.map((it) => (
+            <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)} className={({ isActive }) => cn("flex items-center gap-3 border-b border-border px-4 py-4 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><it.icon className="h-5 w-5" /></span>
+              <span className="flex-1 text-base font-semibold">{it.label}</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </NavLink>
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function MobileNav() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
@@ -193,7 +226,6 @@ function MobileNav() {
     { to: "/job", label: bn ? "জব" : "Job", icon: Inbox, primary: true },
     { to: "/quotation", label: t("nav.quote"), icon: FileText },
     { to: "/quotes", label: bn ? "সেভড" : "Saved", icon: Receipt },
-    { to: "/orders", label: bn ? "হিসাব" : "Ledger", icon: CircleDollarSign },
   ];
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-xl">
@@ -215,6 +247,7 @@ function MobileNav() {
             {it.label}
           </NavLink>
         ))}
+        <LedgerNotesDrawer />
         <MoreDrawer />
       </div>
       <div style={{ height: "env(safe-area-inset-bottom)" }} />
