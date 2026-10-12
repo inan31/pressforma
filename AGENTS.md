@@ -5,7 +5,7 @@
 - Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Spine is size-only (/job?mode=spine), no orders/pricing.
-- Presets (job sizes, papers, plate prices) come from src/lib/settings/presets.ts and machines from src/lib/magazine/machines.ts, edited on /settings, picked via PresetSelect/PlatePick — picking only fills inputs, never changes settings or engines. Pickers never hide value boxes: W×H and plate-price inputs stay visible and editable; "নিজের মাপ/দাম" clears them.
+- Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - Display all numbers (counts, dimensions, prices, step labels, PDF) with English digits; keep Bengali-digit parsing for user input and legacy data.
 - Job segments may be kind "gang": UI reuses src/components/gang/ManualGang.tsx, pricing unchanged from computeGang via computeGangSegment. Manual gang lives only inside Job; the Gang page is auto-only and opens old manual saves via sessionStorage "job-import-gang".
 - Job keeps customer orders per mode as tabs (src/lib/job/orders.ts): each order snapshots the working-draft localStorage keys; switching swaps them and remounts. Tabs filter by active mode; mode switching via openMode (last-used order or fresh) — orders of different modes never mix.
@@ -26,5 +26,7 @@
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
 - Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home uses static banners/customers until a future admin source exists.
-- Public-page visuals follow REAL PRINTINGSUN; PressForma logo/favicon keep a white circle; costing stays isolated.
+- Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
+
+- Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
