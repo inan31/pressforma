@@ -19,6 +19,10 @@ import Parties from "@/pages/Parties";
 import Today from "@/pages/Today";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
+import Contact from "@/pages/Contact";
+import TermsPrivacy from "@/pages/TermsPrivacy";
+import RefundPolicy from "@/pages/RefundPolicy";
+import Account from "@/pages/Account";
 import PaperCutting from "@/pages/PaperCutting";
 import SettingsPage from "@/pages/Settings";
 import AuthPage from "@/pages/Auth";
@@ -75,6 +79,10 @@ const App = () => (
                 <Route path="/notes/:folderId" element={<Notes />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/about" element={<About />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/terms-privacy" element={<TermsPrivacy />} />
+                <Route path="/refund-policy" element={<RefundPolicy />} />
+                <Route path="/account" element={<Account />} />
                 {LEGACY_REDIRECTS.map((p) => (
                   <Route key={p} path={p} element={<Navigate to="/job" replace />} />
                 ))}
