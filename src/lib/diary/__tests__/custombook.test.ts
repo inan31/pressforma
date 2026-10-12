@@ -68,3 +68,22 @@ eq(diaryReady({ ...base, book: [{ pages: "5", paper: -1, designMode: "unique", d
 const bookBeatsLegacySections = applyBook({ ...base, designMode: "sections", designSections: [{ name: "পুরোনো", pages: "96" }], book: [{ pages: "20", paper: -1 }] });
 eq(bookBeatsLegacySections.total, "20", "active custom book replaces legacy design-section total");
 eq(diaryDesignSpec({ ...base, book: [{ pages: "20", paper: -1, name: "Line", designMode: "same", designId: "A" }] }, false).includes("Custom book: 1. Line 1–20 (same design design A)"), true, "custom book specification reaches quotation/PDF description");
+
+// Every part has its own paper/design (screenshot job): machine cards must carry the parts' price, not ৳0.
+import { cardLines, computeDiarySegment, pickedCard } from "../compute";
+const ms4 = [
+  { id: "gto", name: "GTO", w: 13, h: 19, plateRate: "120", printRate: "250", enabled: true },
+  { id: "dm", name: "Demai", w: 18, h: 23, plateRate: "220", printRate: "300", enabled: true },
+  { id: "dd", name: "DD", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true },
+];
+const shot = { ...base, copies: "500", sheetPrice: "5", book: [
+  { pages: "8", unit: "leaves", paper: -1, name: "নতুন ভাগ", designMode: "same", designId: "A" },
+  { pages: "373", paper: -1, name: "vitorer pata", designMode: "unique", designId: "U2", front: "1", back: "1" },
+] } as any;
+const shotCards = compareDiary(shot, ms4 as any);
+const shotPick = pickedCard(shot, shotCards)!;
+eq(cardLines(shotPick).reduce((a, l) => a + l.plates, 0) > 0, true, "book card: plates counted from parts");
+eq(cardLines(shotPick).reduce((a, l) => a + l.fullSheets, 0) > 0, true, "book card: full sheets counted from parts");
+eq(computeDiarySegment({ diary: shot, extras: [] } as any, ms4 as any).cost!.grandTotal, shotPick.total, "book card total = saved/quoted total (no double counting)");
+eq(shotCards.filter((c) => c.ok).every((c) => shotPick.total <= c.total), true, "cheapest card picked by default");
+eq(shotPick.parts!.length, 2, "both parts priced on the card");
