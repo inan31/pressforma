@@ -4,6 +4,7 @@
 - [x] Expand Home with promotional slides, work links, benefits, customer showcase, FAQ, CTA, and a full desktop footer while preserving mobile navigation.
 - [x] Match REAL PRINTINGSUN more closely across Home banners, feature/customer/video-FAQ sections, social/WhatsApp/footer controls, and dark About/Terms pages.
 - [x] Remove the news ticker and final Home CTA, widen the banner slider, keep the three mobile benefit cards in one row, limit the mobile footer to Home, restore the white-backed PressForma logo/favicon, and restyle Contact/Refund as dark information pages.
+- [x] Standardize every app, quotation/PDF and browser icon on the user-supplied blue-ring PressForma logo; keep all four Home trust points in one mobile row.
 
 - [x] Fix the Notebook/Diary mobile pages/leaves selector and number input so both remain tappable and editable; offer direct entry when book order controls the total.
 
