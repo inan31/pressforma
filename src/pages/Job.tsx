@@ -1,6 +1,6 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
-import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
+import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, isBookMode, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
@@ -460,7 +460,8 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           }
           const asc = (t: string, i: number) => (/^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
           const ddA = { ...dd, inserts: (dd.inserts ?? []).map((x, i) => ({ ...x, name: asc(x.name, i) })) };
-          computeInserts(dd, loadMachines()).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
+          (card?.parts ?? []).forEach((pt, i) => [...(pt.card.unique?.lines ?? []), ...(pt.card.inner?.lines ?? [])].forEach((l) => texts.push(`${asc(pt.name, i)} (p.${pt.at || pt.pages}): ${diaryCutText(pt.state, l, false)}`)));
+          (isBookMode(dd) ? [] : computeInserts(dd, loadMachines())).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
           const order = bookOrderText(ddA, false);
           if (order) texts.push(`Binding order: ${order}`);
           if (!dd.calendar) texts.unshift(diaryDesignSpec(dd, false));
