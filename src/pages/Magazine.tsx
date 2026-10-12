@@ -373,6 +373,11 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
           <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
             {formaStyle === "auto" ? (
               <p className="mb-3 rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold text-primary">প্রতিটা ফর্মায় ব্যাক টু ব্যাক (একই প্লেট) আর জুরি (আলাদা প্লেট) দুইভাবেই সব মেশিনে হিসাব করে সস্তাটা নিজে বাছা হয়েছে।</p>
+            ) : calc.styleFallback ? (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-primary/40 bg-primary/5 px-3 py-2 text-xs">
+                <span>পুরোনো সেভের <b>{formaStyleLabel(formaStyle)}</b> পদ্ধতিতে এই মাপ কোনো মেশিনে ধরে না — তাই সব উপায়ে তুলনা করে সস্তাটা দেখানো হচ্ছে।</span>
+                <button type="button" onClick={() => upd({ formaStyle: "auto", forma: "", lm: {} })} className="rounded-md border border-border bg-background px-2 py-1 font-semibold hover:bg-muted">এভাবেই রাখুন</button>
+              </div>
             ) : (
               <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
                 <span>পুরোনো সেভ: {formaStyleLabel(formaStyle)} পদ্ধতিতে হিসাব।</span>
@@ -444,7 +449,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                     <label className="flex items-center gap-1 text-xs">মেশিন:
                       <select value={l.machineId ?? ""} onChange={(e) => upd({ lm: { ...(s.lm ?? {}), [li]: e.target.value } })}
                         className="h-8 rounded-md border border-border bg-background px-1 text-xs">
-                        {calc.on.filter((m) => m.id === l.machineId || pieceFor(onMachine(calc.base!, calc.mi!(m)), l.size)).map((m) => <option key={m.id} value={m.id}>{m.name} {m.w}×{m.h}</option>)}
+                        {calc.on.filter((m) => m.id === l.machineId || pieceFor(onMachine(calc.i!, calc.mi!(m)), l.size)).map((m) => <option key={m.id} value={m.id}>{m.name} {m.w}×{m.h}</option>)}
                       </select>
                     </label>
                   )}
