@@ -2,6 +2,7 @@
 // Stored in the cloud against the signed-in user.
 
 import { supabase } from "@/integrations/supabase/client";
+import { trashAction } from "@/lib/recycleBin";
 import { normalizeSegment, type SegmentState } from "./segment";
 
 export type JobStage = "draft" | "final";
@@ -53,7 +54,7 @@ export async function listJobSaves(
 ): Promise<SavedJob[]> {
   let req = supabase
     .from("job_quotations")
-    .select("*")
+    .select("*").is("deleted_at", null)
     .order("updated_at", { ascending: false });
 
   if (status && status !== "all") req = req.eq("status", status);
@@ -69,7 +70,7 @@ export async function listJobSaves(
 export async function loadJobSave(id: string): Promise<SavedJob | null> {
   const { data, error } = await supabase
     .from("job_quotations")
-    .select("*")
+    .select("*").is("deleted_at", null)
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -105,7 +106,7 @@ export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
     const { data, error } = await supabase
       .from("job_quotations")
       .update(payload)
-      .eq("id", input.id)
+      .eq("id", input.id).is("deleted_at", null)
       .select()
       .maybeSingle();
     if (error) throw error;
@@ -122,7 +123,6 @@ export async function saveJob(input: JobSaveInput): Promise<SavedJob> {
 }
 
 export async function deleteJobSave(id: string): Promise<boolean> {
-  const { error } = await supabase.from("job_quotations").delete().eq("id", id);
-  if (error) throw error;
+  await trashAction("job", "trash", id);
   return true;
 }

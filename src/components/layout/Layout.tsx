@@ -5,7 +5,7 @@ import {
   FileText, Menu,
   Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
-  Globe2, Mail, ArrowLeft, MapPin, Phone } from "lucide-react";
+  Globe2, Mail, ArrowLeft, MapPin, Phone, Trash2, HardDrive, ChevronDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { FacebookIcon, InstagramIcon, LinkedInIcon, PinterestIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
 import pressformaLogo from "@/assets/brand-logo.png";
 
@@ -123,6 +124,7 @@ function Header() {
               {n.label}
             </NavLink>
           ))}
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
         <div className="flex items-center gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <AuthControl />
@@ -144,6 +146,8 @@ function MoreDrawer() {
   const accountItems = [
     { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
     { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
+    { to: "/recycle-bin", label: bn ? "রিসাইকেল বিন" : "Recycle bin", sub: bn ? "মুছে ফেলা কোটেশন" : "Deleted quotations", icon: Trash2 },
+    { to: "/memory-usage", label: bn ? "মেমোরি ব্যবহার" : "Storage usage", sub: bn ? "শিগগির আসছে" : "Coming soon", icon: HardDrive },
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },

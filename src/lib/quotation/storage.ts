@@ -1,5 +1,6 @@
 // Custom quotations — stored in the cloud against the signed-in user.
 import { supabase } from "@/integrations/supabase/client";
+import { trashAction } from "@/lib/recycleBin";
 import type { QuotationData } from "./index";
 import { quotationTotals } from "./index";
 
@@ -89,7 +90,7 @@ export async function listQuotations(
 
   let req = supabase
     .from("custom_quotations")
-    .select("*")
+    .select("*").is("deleted_at", null)
     .order("updated_at", { ascending: false });
 
   if (status && status !== "all") req = req.eq("status", status);
@@ -109,7 +110,7 @@ export async function listQuotations(
 export async function loadQuotation(id: string): Promise<SavedQuotation | null> {
   const { data, error } = await supabase
     .from("custom_quotations")
-    .select("*")
+    .select("*").is("deleted_at", null)
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -128,7 +129,7 @@ export async function saveQuotation(
     const { data: updated, error } = await supabase
       .from("custom_quotations")
       .update(payload)
-      .eq("id", existingId)
+      .eq("id", existingId).is("deleted_at", null)
       .select()
       .maybeSingle();
     if (error) throw error;
@@ -145,7 +146,6 @@ export async function saveQuotation(
 }
 
 export async function deleteQuotation(id: string): Promise<boolean> {
-  const { error } = await supabase.from("custom_quotations").delete().eq("id", id);
-  if (error) throw error;
+  await trashAction("custom", "trash", id);
   return true;
 }
