@@ -18,7 +18,6 @@ export default function Contact() {
   return <div className="info-dark-page text-info-foreground">
     <section className="info-policy-hero"><div className="mx-auto max-w-5xl px-4 py-12 text-center md:py-16">
       <img src={pressformaLogo} alt="PressForma" className="mx-auto h-24 w-24 rounded-full object-contain shadow-xl" />
-      <p className="mt-4 text-sm font-semibold text-accent">Sun Printing & Packaging</p>
       <h1 className="mt-1 text-3xl font-bold md:text-5xl">{bn ? "যোগাযোগ ও সহায়তা" : "Contact & Help"}</h1>
       <p className="mx-auto mt-4 max-w-3xl leading-7 text-info-muted">{bn ? "PressForma ব্যবহার, হিসাব বা প্রিন্টিং কাজ নিয়ে সহায়তা প্রয়োজন হলে সরাসরি আমাদের সঙ্গে যোগাযোগ করুন।" : "Contact us directly for help with PressForma, calculations, or printing work."}</p>
     </div></section>

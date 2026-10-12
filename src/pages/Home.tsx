@@ -103,8 +103,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
           <img src={pressformaLogo} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
-          <p className="mb-2 text-sm font-semibold opacity-80">Sun Printing & Packaging presents</p>
-          <h1 className="text-4xl font-bold md:text-6xl">PressForma</h1>
+          <h1 className="text-4xl font-bold md:text-6xl"><span className="text-primary">Press</span><span className="text-accent">Forma</span></h1>
           <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
           <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster with clarity."}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-primary-foreground/60 bg-primary-foreground/5 text-primary-foreground hover:bg-primary-foreground hover:text-primary"><Link to="/quotation"><ReceiptText />{bn ? "কোটেশন বানান" : "Build quotation"}</Link></Button></div>

@@ -15,7 +15,6 @@ export default function RefundPolicy() {
   return <div className="info-dark-page text-info-foreground">
     <section className="info-policy-hero"><div className="mx-auto max-w-5xl px-4 py-12 text-center md:py-16">
       <img src={pressformaLogo} alt="PressForma" className="mx-auto h-24 w-24 rounded-full object-contain shadow-xl" />
-      <p className="mt-4 text-sm font-semibold text-accent">Sun Printing & Packaging</p>
       <h1 className="mt-1 text-3xl font-bold md:text-5xl">{bn ? "রিফান্ড নীতি" : "Refund Policy"}</h1>
       <p className="mx-auto mt-4 max-w-3xl leading-7 text-info-muted">{bn ? "সাবস্ক্রিপশন বা ডিজিটাল সেবায় কোনো সমস্যা হলে আমাদের জানান। আমরা প্রতিটি আবেদন ন্যায্যভাবে আলাদাভাবে যাচাই করব।" : "If you experience a problem with a subscription or digital service, contact us. Each request will be reviewed fairly on its own circumstances."}</p>
     </div></section>
