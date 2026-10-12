@@ -16,6 +16,7 @@ import bannerCosting from "@/assets/home-banner-costing.jpg";
 import bannerGang from "@/assets/home-banner-gang.jpg";
 import bannerBook from "@/assets/home-banner-book.jpg";
 import bannerQuote from "@/assets/home-banner-quote.jpg";
+import pressformaLogo from "@/assets/pressforma-round-logo.png.asset.json";
 
 const tools = [
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
@@ -101,7 +102,7 @@ export default function Home() {
       <section className="relative overflow-hidden bg-hero text-primary-foreground">
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
-          <img src="/android-chrome-192x192.png" alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
+          <img src={pressformaLogo.url} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
           <p className="mb-2 text-sm font-semibold opacity-80">Sun Printing & Packaging presents</p>
           <h1 className="text-4xl font-bold md:text-6xl">PressForma</h1>
           <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
@@ -110,9 +111,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-muted/40"><div className="container flex flex-wrap items-center justify-center gap-x-10 gap-y-2 py-3">{[
+      <section className="bg-muted/40"><div className="container grid grid-cols-4 gap-1 py-3 md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-10 md:gap-y-2">{[
         { icon: Zap, c: "text-primary", bn: "দ্রুত হিসাব", en: "Fast costing" }, { icon: CheckCircle2, c: "text-success", bn: "নির্ভুল কাটিং", en: "Accurate cutting" }, { icon: ReceiptText, c: "text-navbar-active", bn: "এক ক্লিকে PDF", en: "One-click PDF" }, { icon: History, c: "text-accent", bn: "সব হিসাব সেভ", en: "Everything saved" },
-      ].map((item) => <span key={item.en} className="flex items-center gap-2 text-xs font-semibold lg:text-sm"><item.icon className={cn("h-5 w-5", item.c)} />{bn ? item.bn : item.en}</span>)}</div></section>
+      ].map((item) => <span key={item.en} className="flex min-w-0 flex-col items-center justify-start gap-1 text-center text-[10px] font-semibold leading-4 md:flex-row md:gap-2 md:text-xs lg:text-sm"><item.icon className={cn("h-5 w-5 shrink-0", item.c)} /><span className="min-w-0">{bn ? item.bn : item.en}</span></span>)}</div></section>
 
       <PromoCarousel bn={bn} />
 
