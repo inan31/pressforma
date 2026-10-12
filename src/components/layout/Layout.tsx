@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   Home, Info, Languages, CircleDollarSign,
   FileText, Menu,
-  Sun, Moon, Inbox, Receipt, LogIn, LogOut, NotebookPen, BookOpen,
+  Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
   Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
