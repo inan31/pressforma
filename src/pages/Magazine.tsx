@@ -81,8 +81,10 @@ function innerCalc(s: Inner, copies: number) {
   });
   const tag = (p: MagPlan, m: Machine): MagPlan => ({ ...p, lines: p.lines.map((l) => ({ ...l, machineId: m.id, machineName: m.name })) });
   if (manual) {
-    const r = magazinePlans(base, s.forma);
-    return { i: base, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "" };
+    let r = magazinePlans(base, s.forma);
+    let b = base;
+    if (!r.plans.length && (s.formaStyle ?? "auto") !== "auto") { b = { ...base, formaStyle: "auto" }; r = magazinePlans(b, s.forma); }
+    return { i: b, m: undefined as Machine | undefined, ...r, options: [] as MOpt[], none: [] as Machine[], manual, mixed: false, pickId: "", styleFallback: b !== base };
   }
   const on = MS.filter((m) => m.enabled && m.w > 0 && m.h > 0);
   // A machine without both rates cannot take part in a price comparison: zero-rate
@@ -94,13 +96,23 @@ function innerCalc(s: Inner, copies: number) {
   // If the shop has not entered any rates yet, keep the old paper-only preview so
   // the rate warning and editable machine boxes remain reachable.
   const comparable = priced.length ? priced : on;
-  const all = comparable.map((m) => { const i = { ...onMachine(base, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
+  const runAll = (b: MagInput) => comparable.map((m) => { const i = { ...onMachine(b, mi(m)), forma: legacy }; return { m, i, r: magazinePlans(i, s.forma) }; });
+  let all = runAll(base);
+  // Old saves may pin a method (e.g. b2b-16) that no machine can take for this page size.
+  // Instead of a dead "nothing fits", fall back to auto so the cheapest fitting way shows.
+  let effBase = base;
+  let styleFallback = false;
+  if (!all.some((o) => o.r.plans.length) && (s.formaStyle ?? "auto") !== "auto") {
+    effBase = { ...base, formaStyle: "auto" };
+    all = runAll(effBase);
+    styleFallback = all.some((o) => o.r.plans.length);
+  }
   const options: MOpt[] = all.filter((o) => o.r.plans.length).map((o) => {
     const plans = o.r.plans.map((p) => tag(p, o.m));
     return { id: o.m.id, name: `${o.m.name} ${o.m.w}×${o.m.h}`, m: o.m, plans, plan: plans[0] };
   });
   const bestSingle = Math.min(...options.map((o) => o.plan.total));
-  const mix = mixedPlans(base, comparable.map(mi)).filter((p) => p.total < bestSingle);
+  const mix = mixedPlans(effBase, comparable.map(mi)).filter((p) => p.total < bestSingle);
   if (mix.length) {
     options.push({ id: "mix", name: "মিশ্র", mixed: true, plans: mix, plan: mix[0],
       why: `এক মেশিনে সব করলে ${taka(bestSingle - mix[0].total)} বেশি লাগত` });
@@ -118,14 +130,14 @@ function innerCalc(s: Inner, copies: number) {
     const lines = plan.lines.map((l, k) => {
       const id = s.lm![k]; const m = id && on.find((x) => x.id === id);
       if (!m || m.id === l.machineId) return l;
-      const nl = lineOn(base, mi(m), l.size, l.count);
+      const nl = lineOn(effBase, mi(m), l.size, l.count);
       if (nl) changed = true;
       return nl ?? l;
     });
     if (changed) plan = { ...combineLines(lines), key: plan.key };
   }
-  const fits = FORMA_SIZES.filter((sz) => comparable.some((m) => pieceFor(onMachine(base, mi(m)), sz))) as number[];
-  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on: comparable, mi, base };
+  const fits = FORMA_SIZES.filter((sz) => comparable.some((m) => pieceFor(onMachine(effBase, mi(m)), sz))) as number[];
+  return { i, m: pick?.m, fits, plans, plan, options, none, manual, mixed: !!pick?.mixed, pickId: pick?.id ?? "", on: comparable, mi, base, styleFallback };
 }
 
 /** Where the cheapest machine changes as copies grow. */
@@ -317,7 +329,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
       {!hasSize ? (
         <p className="text-sm text-muted-foreground">ফুল শিট আর পৃষ্ঠার মাপ দিলেই নিচে মেশিন আর ফর্মা আসবে।</p>
       ) : fits.length === 0 ? (
-        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে 4 পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। মাপগুলো দেখুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠা ধরছে না। মাপগুলো দেখুন।"}</p>
+        <p className="text-sm text-destructive">{manual ? "এই মাপের পৃষ্ঠা দিয়ে ৪ পৃষ্ঠার ফর্মাও এই মেশিনে ধরছে না। পৃষ্ঠার মাপ ছোট করুন বা বড় মেশিন চালু করুন।" : "চালু কোনো মেশিনেই এই পৃষ্ঠার ৪ পৃষ্ঠার ফর্মাও ধরছে না। পৃষ্ঠার মাপ আর মেশিনের মাপ মিলিয়ে দেখুন।"}</p>
       ) : !plan || !main ? (
         <p className="text-sm text-muted-foreground">মোট পৃষ্ঠা আর কপি দিলেই ফর্মার হিসাব আসবে।</p>
       ) : (
@@ -361,6 +373,11 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
           <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
             {formaStyle === "auto" ? (
               <p className="mb-3 rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold text-primary">প্রতিটা ফর্মায় ব্যাক টু ব্যাক (একই প্লেট) আর জুরি (আলাদা প্লেট) দুইভাবেই সব মেশিনে হিসাব করে সস্তাটা নিজে বাছা হয়েছে।</p>
+            ) : calc.styleFallback ? (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-primary/40 bg-primary/5 px-3 py-2 text-xs">
+                <span>পুরোনো সেভের <b>{formaStyleLabel(formaStyle)}</b> পদ্ধতিতে এই মাপ কোনো মেশিনে ধরে না — তাই সব উপায়ে তুলনা করে সস্তাটা দেখানো হচ্ছে।</span>
+                <button type="button" onClick={() => upd({ formaStyle: "auto", forma: "", lm: {} })} className="rounded-md border border-border bg-background px-2 py-1 font-semibold hover:bg-muted">এভাবেই রাখুন</button>
+              </div>
             ) : (
               <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
                 <span>পুরোনো সেভ: {formaStyleLabel(formaStyle)} পদ্ধতিতে হিসাব।</span>
@@ -432,7 +449,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                     <label className="flex items-center gap-1 text-xs">মেশিন:
                       <select value={l.machineId ?? ""} onChange={(e) => upd({ lm: { ...(s.lm ?? {}), [li]: e.target.value } })}
                         className="h-8 rounded-md border border-border bg-background px-1 text-xs">
-                        {calc.on.filter((m) => m.id === l.machineId || pieceFor(onMachine(calc.base!, calc.mi!(m)), l.size)).map((m) => <option key={m.id} value={m.id}>{m.name} {m.w}×{m.h}</option>)}
+                        {calc.on.filter((m) => m.id === l.machineId || pieceFor(onMachine(calc.i!, calc.mi!(m)), l.size)).map((m) => <option key={m.id} value={m.id}>{m.name} {m.w}×{m.h}</option>)}
                       </select>
                     </label>
                   )}
