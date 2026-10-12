@@ -16,7 +16,6 @@ import bannerCosting from "@/assets/home-banner-costing.jpg";
 import bannerGang from "@/assets/home-banner-gang.jpg";
 import bannerBook from "@/assets/home-banner-book.jpg";
 import bannerQuote from "@/assets/home-banner-quote.jpg";
-import pressformaCircle from "@/assets/pressforma-circle.png.asset.json";
 
 const tools = [
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
@@ -102,7 +101,7 @@ export default function Home() {
       <section className="relative overflow-hidden bg-hero text-primary-foreground">
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
-          <img src={pressformaCircle.url} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
+          <img src="/android-chrome-192x192.png" alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
           <p className="mb-2 text-sm font-semibold opacity-80">Sun Printing & Packaging presents</p>
           <h1 className="text-4xl font-bold md:text-6xl">PressForma</h1>
           <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
