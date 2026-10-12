@@ -41,7 +41,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
       const samePlate = isSamePlateStyle(ls) && (l.size === 8 || l.size === 16)
         ? samePlateImposition(l.size, startPage)
         : undefined;
-      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${ls !== "back-to-back" ? ` · ${formaStyleLabel(ls)}${isSamePlateStyle(ls) ? " (একই প্লেট, কাগজ ঘুরিয়ে)" : " (আলাদা প্লেট)"}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
+      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${ls !== "back-to-back" ? ` · ${formaStyleLabel(ls)}${isSamePlateStyle(ls) ? " (একই প্লেট, কাগজ ঘুরিয়ে, মাঝে কেটে 2 কপি)" : " (আলাদা প্লেট)"}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
       cy += 11;
       (["front", "back"] as const).forEach((side, k) => {
         const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
