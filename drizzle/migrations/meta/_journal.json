@@ -71,6 +71,13 @@
       "when": 1791870435494,
       "tag": "0009_central_presets",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791894311213,
+      "tag": "0010_seo_images_admin_upload",
+      "breakpoints": true
     }
   ]
 }
