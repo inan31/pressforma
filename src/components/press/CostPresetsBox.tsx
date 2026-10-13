@@ -37,6 +37,7 @@ export function CostGroupsEditor({ groups, onChange, admin = false }: { groups: 
                 <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => patch(g.id, { items: g.items.filter((x) => x.id !== p.id) })}><Trash2 className="h-4 w-4" /></Button>
               </div>
               {admin && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!p.refOnly} onChange={(e) => upItem(g, p.id, { refOnly: e.target.checked })} /> শুধু ধারণার জন্য (কাস্টমার কপি করতে পারবে না)</label>}
+              {admin && <Input className="h-9 text-sm" value={p.note || ""} placeholder="বিস্তারিত / বোঝানোর কথা (যেমন: প্রতি বর্গ ইঞ্চি, 15×20, 500 কপি)" onChange={(e) => upItem(g, p.id, { note: e.target.value })} />}
               <BoxRow f={p.f} total={p.total ?? ""} onChange={(f, total) => upItem(g, p.id, { f, total })} />
             </div>
           ))}

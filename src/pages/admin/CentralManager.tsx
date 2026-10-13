@@ -34,11 +34,13 @@ export default function CentralManager() {
   async function save() {
     setBusy(true);
     try {
-      const changes = diffPrices(tab, (orig?.[tab] || []) as unknown as Record<string, unknown>[], d[tab] as unknown as Record<string, unknown>[]);
-      const { error } = await supabase.from("central_presets").upsert({ kind: tab, data: d[tab] as unknown as Json, updated_at: new Date().toISOString() });
+      const now = new Date().toISOString();
+      const kinds = Object.keys(LABEL) as CentralKind[];
+      const changes = kinds.flatMap((k) => diffPrices(k, (orig?.[k] || []) as unknown as Record<string, unknown>[], d[k] as unknown as Record<string, unknown>[]));
+      const { error } = await supabase.from("central_presets").upsert(kinds.map((k) => ({ kind: k, data: d[k] as unknown as Json, updated_at: now })));
       if (error) throw error;
       if (changes.length) await supabase.from("central_price_history").insert(changes);
-      toast.success(`${LABEL[tab]} সবার কাছে পাঠানো হয়েছে${changes.length ? ` · ${changes.length}টি দাম বদল` : ""}`);
+      toast.success(`সব বাজারদর আপডেট হয়েছে${changes.length ? ` · ${changes.length}টি দাম বদল` : ""}`);
       await load(); void refreshCentral();
     } catch { toast.error("সংরক্ষণ হয়নি"); } finally { setBusy(false); }
   }
@@ -47,7 +49,10 @@ export default function CentralManager() {
   const del = <K extends "papers" | "plates" | "sizes">(k: K, id: string) => set(k, (d[k] as { id: string }[]).filter((x) => x.id !== id) as Data[K]);
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground">এখানে যা রাখবেন, যে কাস্টমার সেটিংয়ে "বাজারদর" চালু করেছে, তার তালিকায় নিজে চলে যাবে। পুরোনো কোটেশনের দাম বদলায় না।</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 p-3">
+        <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ, খরচ — যা বদলাবেন, "আপডেট করুন" চাপলে সব একসাথে কাস্টমারদের বাজারদর পাতায় চলে যাবে।</p>
+        <Button size="lg" disabled={busy} onClick={save}><Save className="h-4 w-4" /> আপডেট করুন</Button>
+      </div>
       <div className="flex flex-wrap gap-2">{(Object.keys(LABEL) as CentralKind[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{LABEL[k]}</Button>)}</div>
       <p className="text-sm text-muted-foreground">শেষ আপডেট: {upd[tab] ? new Date(upd[tab]!).toLocaleString("en-GB") : "এখনো পাঠানো হয়নি"}</p>
       {tab === "papers" && <div className="space-y-2">{d.papers.map((p) => (
@@ -59,21 +64,21 @@ export default function CentralManager() {
           <span className="text-sm">শিট =</span>
           <Input className="h-10 w-24" inputMode="decimal" value={p.price} placeholder="৳" onChange={(e) => up("papers", p.id, { price: num(e.target.value) })} />
           <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("papers", p.id)}><Trash2 className="h-4 w-4" /></Button>
+          <Input className="h-9 basis-full text-sm" value={(p as { note?: string }).note || ""} placeholder="বিস্তারিত / বোঝানোর কথা (ঐচ্ছিক)" onChange={(e) => up("papers", p.id, { note: e.target.value } as never)} />
         </div>))}
         <Button variant="outline" onClick={() => set("papers", [...d.papers, { id: nid(), name: "", w: 23, h: 36, qty: 500, price: "" }])}><Plus className="h-4 w-4" /> কাগজ যোগ</Button></div>}
       {tab === "plates" && <div className="space-y-2">{d.plates.map((p) => (
-        <div key={p.id} className="flex items-center gap-2"><Input className="h-10 w-48" value={p.name} placeholder="যেমন GTO প্লেট" onChange={(e) => up("plates", p.id, { name: e.target.value })} />
+        <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2"><Input className="h-10 w-48" value={p.name} placeholder="যেমন GTO প্লেট" onChange={(e) => up("plates", p.id, { name: e.target.value })} />
           <Input className="h-10 w-28" inputMode="decimal" value={p.price} placeholder="৳" onChange={(e) => up("plates", p.id, { price: num(e.target.value) })} />
-          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("plates", p.id)}><Trash2 className="h-4 w-4" /></Button></div>))}
+          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("plates", p.id)}><Trash2 className="h-4 w-4" /></Button><Input className="h-9 basis-full text-sm" value={(p as { note?: string }).note || ""} placeholder="বিস্তারিত / বোঝানোর কথা (ঐচ্ছিক)" onChange={(e) => up("plates", p.id, { note: e.target.value } as never)} /></div>))}
         <Button variant="outline" onClick={() => set("plates", [...d.plates, { id: nid(), name: "", price: "" }])}><Plus className="h-4 w-4" /> প্লেট যোগ</Button></div>}
       {tab === "sizes" && <div className="space-y-2">{d.sizes.map((p) => (
-        <div key={p.id} className="flex items-center gap-2"><Input className="h-10 w-44" value={p.name} placeholder="নাম" onChange={(e) => up("sizes", p.id, { name: e.target.value })} />
+        <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2"><Input className="h-10 w-44" value={p.name} placeholder="নাম" onChange={(e) => up("sizes", p.id, { name: e.target.value })} />
           <Input className="h-10 w-20" inputMode="decimal" value={p.w || ""} placeholder="W (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { w: Number(num(e.target.value)) })} />×
           <Input className="h-10 w-20" inputMode="decimal" value={p.h || ""} placeholder="H (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { h: Number(num(e.target.value)) })} />
-          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("sizes", p.id)}><Trash2 className="h-4 w-4" /></Button></div>))}
+          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("sizes", p.id)}><Trash2 className="h-4 w-4" /></Button><Input className="h-9 basis-full text-sm" value={(p as { note?: string }).note || ""} placeholder="বিস্তারিত / বোঝানোর কথা (ঐচ্ছিক)" onChange={(e) => up("sizes", p.id, { note: e.target.value } as never)} /></div>))}
         <Button variant="outline" onClick={() => set("sizes", [...d.sizes, { id: nid(), name: "", w: 0, h: 0 }])}><Plus className="h-4 w-4" /> মাপ যোগ</Button></div>}
       {tab === "costGroups" && <CostGroupsEditor groups={d.costGroups} onChange={(g) => set("costGroups", g)} admin />}
-      <Button disabled={busy} onClick={save}><Save className="h-4 w-4" /> সবার কাছে পাঠান</Button>
     </div>
   );
 }
