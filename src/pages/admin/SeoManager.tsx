@@ -127,7 +127,6 @@ export default function SeoManager() {
       <div><h2 className="text-2xl font-bold">পেজ SEO সেটিংস</h2><p className="text-sm text-muted-foreground">মূল পেজগুলোর SEO সেটিংস পরিচালনা করুন। লগইন লাগে এমন পাতা সবসময় Google থেকে লুকানো থাকে। আসল সাইটে যাবে Publish করার পরে।</p></div>
       <Button onClick={addPage}><Plus />নতুন পেজ SEO যোগ করুন</Button>
     </div>
-    <Card label="সাইটের সাধারণ তথ্য" row={rows[SITE_KEY]} set={set} site />
     <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <h3 className="flex items-center gap-2 text-lg font-bold"><Search className="h-5 w-5" />SEO কনফিগারেশন</h3>
       <p className="text-sm text-muted-foreground">প্রতিটি পেজের জন্য আলাদা SEO মেটা ট্যাগ সেট করুন</p>

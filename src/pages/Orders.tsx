@@ -69,7 +69,7 @@ function OrderList({ bn }: { bn: boolean }) {
       </div>
       <div className="grid grid-cols-2 gap-2">
         {([["run", bn ? "চলমান অর্ডার" : "Running orders", runN], ["done", bn ? "শেষ হওয়া অর্ডার" : "Completed orders", doneN]] as const).map(([k, l, n]) => (
-          <button key={k} onClick={() => { setSec(k); setFilter("all"); }} className={cn("rounded-xl border-[3px] px-3 py-3 text-base font-bold transition", sec === k ? (k === "done" ? "border-success bg-success text-success-foreground" : "border-primary bg-primary text-primary-foreground") : "border-border bg-card hover:border-primary/60")}>{l} ({n})</button>
+          <button key={k} onClick={() => { setSec(k); setFilter("all"); }} className={cn("rounded-xl border-[3px] px-3 py-3 text-base font-bold transition", sec === k ? (k === "done" ? "border-success bg-success text-primary-foreground" : "border-primary bg-primary text-primary-foreground") : "border-border bg-card hover:border-primary/60")}>{l} ({n})</button>
         ))}
       </div>
       <ListToolbar q={q} setQ={setQ} placeholder={bn ? "কাস্টমার, ফোন বা কাজের নাম দিয়ে খুঁজুন" : "Search customer, phone or job"}
