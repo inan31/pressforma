@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PhotoBox } from "@/components/orders/Photos";
+import { ListRow, ListTable, ListToolbar, type Badge } from "@/components/ListTable";
 import {
   listOrders, getOrder, createOrder, updateOrder, deleteOrder, removeOrderImage,
   loadStepPresets, saveStepPresets, newItem,
@@ -25,7 +26,7 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 function OrderList({ bn }: { bn: boolean }) {
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"open" | "done">("open");
+  const [filter, setFilter] = useState("open");
   const [q, setQ] = useState("");
   const navigate = useNavigate();
 
@@ -34,86 +35,75 @@ function OrderList({ bn }: { bn: boolean }) {
     listOrders().then(setOrders).catch(() => toast.error(bn ? "অর্ডার আনা গেল না" : "Could not load orders")).finally(() => setLoading(false));
   }, [bn]);
 
+  const today = todayStr();
+  const soonEnd = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  const state = (o: ShopOrder) => o.status === "done" ? "done" : o.due_date && o.due_date < today ? "late" : o.due_date && o.due_date <= soonEnd ? "soon" : "open";
+  const match: Record<string, (o: ShopOrder) => boolean> = {
+    all: () => true, fav: (o) => !!o.favorite, open: (o) => o.status !== "done",
+    soon: (o) => state(o) === "soon", late: (o) => state(o) === "late", done: (o) => o.status === "done",
+  };
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return orders.filter((o) => (filter === "done" ? o.status === "done" : o.status !== "done"))
-      .filter((o) => !s || o.customer.toLowerCase().includes(s) || o.phone.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "\u0000"));
+    return orders.filter(match[filter] ?? match.all)
+      .filter((o) => !s || o.customer.toLowerCase().includes(s) || o.items.some((i) => i.name.toLowerCase().includes(s)) || o.phone.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "\u0000"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, filter, q]);
+  const cnt = (k: string) => orders.filter(match[k]).length;
 
   const addNew = async () => {
     try { const o = await createOrder({ customer: "", steps: [], items: [newItem("")] } as Partial<ShopOrder>); navigate(`/orders/${o.id}`); }
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
 
-  const nOpen = orders.filter((o) => o.status !== "done").length;
   return (
-    <div className="container max-w-3xl py-6 space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="font-display text-2xl font-bold">{bn ? "অর্ডার" : "Orders"}</h1>
+    <div className="container max-w-6xl py-6 space-y-4">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="font-display text-2xl font-bold">{bn ? "অর্ডারের খাতা" : "Orders"}</h1>
+          <p className="text-sm text-muted-foreground">{bn ? "কোটেশন পাতার \"অর্ডারে পাঠান\" চাপলে অর্ডার নিজে থেকে এখানে আসে।" : "Tap \"Send to orders\" on a quotation to bring it here."}</p>
+        </div>
         <Button onClick={addNew}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন অর্ডার" : "New order"}</Button>
       </div>
-      <p className="text-sm text-muted-foreground">{bn ? "কোটেশন পাতার \"অর্ডারে পাঠান\" চাপলে অর্ডার নিজে থেকে এখানে আসে।" : "Tap \"Send to orders\" on a quotation to bring it here."}</p>
-
-      <div className="flex gap-2">
-        {([["open", bn ? "চলমান" : "Running", nOpen], ["done", bn ? "শেষ" : "Done", orders.length - nOpen]] as const).map(([k, l, n]) => (
-          <button key={k} onClick={() => setFilter(k)} className={cn("flex-1 rounded-lg border-2 px-3 py-2 font-semibold", filter === k ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
-            {l} <span className="opacity-80">{n}</span>
-          </button>
-        ))}
-      </div>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={bn ? "কাস্টমারের নাম বা ফোন দিয়ে খুঁজুন" : "Search by name or phone"} />
-      </div>
-
+      <ListToolbar q={q} setQ={setQ} placeholder={bn ? "কাস্টমার, ফোন বা কাজের নাম দিয়ে খুঁজুন" : "Search customer, phone or job"}
+        filter={filter} setFilter={setFilter} options={[
+          { value: "all", label: bn ? "সব" : "All", count: cnt("all") },
+          { value: "fav", label: bn ? "★ ফেভারিট" : "★ Favorite", count: cnt("fav") },
+          { value: "open", label: bn ? "চলছে" : "Running", count: cnt("open") },
+          { value: "soon", label: bn ? "শীঘ্রই ডেলিভারি" : "Due soon", count: cnt("soon") },
+          { value: "late", label: bn ? "দেরি" : "Late", count: cnt("late") },
+          { value: "done", label: bn ? "শেষ" : "Done", count: cnt("done") },
+        ]} />
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
         <p className="text-center text-muted-foreground py-10">{bn ? "কোনো অর্ডার নেই" : "No orders"}</p>
       ) : (
-        <div className="space-y-2">
-          {shown.map((o) => {
-            const steps = o.items.flatMap((i) => i.steps);
-            const done = steps.filter((s) => s.done).length;
-            const overdue = o.status !== "done" && o.due_date && o.due_date < todayStr();
+        <ListTable heads={bn ? ["ক্রম", "কাস্টমার", "কাজ", "ডেলিভারি", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Customer", "Work", "Delivery", "Status", "Actions"]}>
+          {shown.map((o, i) => {
+            const steps = o.items.flatMap((it) => it.steps);
+            const done = steps.filter((x) => x.done).length;
+            const st = state(o);
+            const badges: Badge[] = [
+              st === "done" ? { text: bn ? "শেষ" : "Done", tone: "ok" } : st === "late" ? { text: bn ? "দেরি" : "Late", tone: "danger" } : st === "soon" ? { text: bn ? "শীঘ্রই ডেলিভারি" : "Due soon", tone: "warn" } : { text: bn ? "চলছে" : "Running", tone: "info" },
+              ...(steps.length ? [{ text: `${done}/${steps.length} ✓`, tone: "muted" as const }] : []),
+            ];
             return (
-              <div key={o.id} className={cn("rounded-xl border-2 p-3 bg-card", overdue ? "border-red-500 bg-red-50 dark:bg-red-950/30" : "border-border")}>
-                <Link to={`/orders/${o.id}`} className="block">
-                  <div className="flex justify-between gap-2 items-center">
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate">{o.favorite && <span className="text-amber-500 mr-1">★</span>}{o.customer || (bn ? "নাম নেই" : "No name")}{o.phone && <span className="font-normal text-muted-foreground"> · {o.phone}</span>}</div>
-                      <div className="text-sm text-muted-foreground truncate">{o.items.map((i) => i.name || "—").join(", ")}</div>
-                    </div>
-                    <div className="text-right shrink-0 text-sm">
-                      <div>{o.items.length} {bn ? "প্রোডাক্ট" : "items"}</div>
-                      {o.due_date && <div className={cn("text-xs", overdue ? "text-red-600 font-semibold" : "text-muted-foreground")}>{fmtDate(o.due_date)}{overdue ? (bn ? " !" : "") : ""}</div>}
-                      {steps.length > 0 && <div className="text-xs text-primary">{done}/{steps.length} ✓</div>}
-                    </div>
-                  </div>
-                </Link>
-                <div className="mt-2 flex gap-4 border-t border-border/60 pt-2 text-xs">
-                  <button className={o.favorite ? "text-amber-500 font-semibold" : "text-muted-foreground"} onClick={async () => { await updateOrder(o.id, { favorite: !o.favorite } as never); refresh(); }}>
-                    {o.favorite ? "★" : "☆"} {bn ? "ফেভারিট" : "Favorite"}
-                  </button>
-                  {o.status !== "done" ? (
-                    <button className="text-emerald-700 dark:text-emerald-400" onClick={async () => { if (window.confirm(bn ? "শেষ ভাগে পাঠাবেন?" : "Move to Done?")) { await updateOrder(o.id, { status: "done" }); refresh(); } }}>
-                      ✓ {bn ? "শেষে পাঠান" : "Mark done"}
-                    </button>
-                  ) : (
-                    <button className="text-primary" onClick={async () => { await updateOrder(o.id, { status: "running" }); refresh(); }}>
-                      ↩ {bn ? "আবার চালু" : "Reopen"}
-                    </button>
-                  )}
-                  <button className="text-destructive" onClick={async () => {
-                    if (!window.confirm(bn ? "এই অর্ডার মুছে যাবে। নিশ্চিত?" : "Delete this order?")) return;
-                    (o.items || []).forEach((it) => it.images.forEach(removeOrderImage));
-                    await deleteOrder(o.id); refresh();
-                  }}>
-                    ✕ {bn ? "মুছুন" : "Delete"}
-                  </button>
-                </div>
-              </div>
+              <ListRow key={o.id} rank={i + 1} to={`/orders/${o.id}`} icon={<FileText className="h-5 w-5" />}
+                title={o.customer || (bn ? "নাম নেই" : "No name")} sub={o.phone}
+                col1={<span className="line-clamp-2">{o.items.map((it) => it.name || "—").join(", ")}<span className="block text-xs text-muted-foreground">{o.items.length} {bn ? "প্রোডাক্ট" : "items"}</span></span>}
+                col2={o.due_date ? <span className={cn(st === "late" && "font-semibold text-destructive")}>{fmtDate(o.due_date)}</span> : <span className="text-muted-foreground">—</span>}
+                badges={badges} favorite={!!o.favorite}
+                onFav={async () => { await updateOrder(o.id, { favorite: !o.favorite } as never); refresh(); }}
+                onEdit={async () => {
+                  if (o.status !== "done") { if (window.confirm(bn ? "শেষ ভাগে পাঠাবেন?" : "Move to Done?")) { await updateOrder(o.id, { status: "done" }); refresh(); } }
+                  else { await updateOrder(o.id, { status: "running" }); refresh(); }
+                }}
+                onDelete={async () => {
+                  if (!window.confirm(bn ? "এই অর্ডার মুছে যাবে। নিশ্চিত?" : "Delete this order?")) return;
+                  (o.items || []).forEach((it) => it.images.forEach(removeOrderImage));
+                  await deleteOrder(o.id); refresh();
+                }} />
             );
           })}
-        </div>
+        </ListTable>
       )}
     </div>
   );
