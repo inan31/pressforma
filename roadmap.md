@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Current: restore market rates design
-- [ ] Restore earlier colorful bordered market-rate sections without changing prices or copy behavior; check the page.
+- [x] Restore earlier colorful bordered market-rate sections without changing prices or copy behavior; authenticated page screenshot checked, copy controls present, no runtime errors, preview build OK.
 
 ## Current: admin members and market rates cleanup
 - [x] Reorganize member list/detail, URL filters and separate missing payment records from explicit arrears.
