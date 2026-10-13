@@ -55,7 +55,7 @@ Deno.serve(async req=>{
  const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name}});
  if(error||!data.user)return json({error:error?.message?.includes('already')?'এই ইমেইলে অ্যাকাউন্ট আছে':'অ্যাকাউন্ট তৈরি হয়নি; ইমেইল ও পাসওয়ার্ড যাচাই করুন'},400);
  const id=data.user.id;
- try{checked(await db.from('profiles').update(p.profile).eq('id',id).select('id').single());checked(await db.from('admin_customer_notes').upsert({user_id:id,...p.notes}));await audit('user_created',id);return json({id,email:data.user.email});}
+ try{checked(await db.from('profiles').update({...p.profile,phone:p.profile.phones[0]?.number??p.profile.phone}).eq('id',id).select('id').single());checked(await db.from('admin_customer_notes').upsert({user_id:id,...p.notes}));await audit('user_created',id);return json({id,email:data.user.email});}
  catch{await db.from('account_access').update({status:'hold',hold_reason:'পরিচিতি অসম্পূর্ণ'}).eq('user_id',id);return json({error:'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু পরিচিতি অসম্পূর্ণ। তালিকা থেকে সম্পাদনা করে চালু করুন।',id},409);}
  }
  if(p.action==='audit'){const r=await db.from('admin_audit').select('*',{count:'exact'}).order('created_at',{ascending:false}).range((p.page-1)*50,p.page*50-1);return json({rows:checked(r),total:r.count});}
