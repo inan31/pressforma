@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { diffPrices, refreshCentral, type CentralKind } from "@/lib/central";
+import { refreshCentral, type CentralKind } from "@/lib/central";
 import { CostGroupsEditor } from "@/components/press/CostPresetsBox";
 import { DEFAULT_COST_GROUPS, type CostGroup } from "@/lib/press/costLine";
 import type { PaperPreset, PlatePreset, SizePreset } from "@/lib/settings/presets";
@@ -22,6 +22,8 @@ export default function CentralManager() {
   const [upd, setUpd] = useState<Partial<Record<CentralKind, string>>>({});
   const [tab, setTab] = useState<CentralKind>("papers");
   const [busy, setBusy] = useState(false);
+  const dirty = orig !== null && JSON.stringify(orig) !== JSON.stringify(d);
+  useEffect(() => { const warn = (e: BeforeUnloadEvent) => { if(dirty){e.preventDefault();e.returnValue="";} }; window.addEventListener("beforeunload",warn); return () => window.removeEventListener("beforeunload",warn); }, [dirty]);
   async function load() {
     const { data, error } = await supabase.from("central_presets").select("*");
     if (error) return toast.error("বাজারদর পড়া যায়নি");
@@ -34,27 +36,23 @@ export default function CentralManager() {
   async function save() {
     setBusy(true);
     try {
-      const now = new Date().toISOString();
-      const kinds = Object.keys(LABEL) as CentralKind[];
-      const changes = kinds.flatMap((k) => diffPrices(k, (orig?.[k] || []) as unknown as Record<string, unknown>[], d[k] as unknown as Record<string, unknown>[]));
-      const { error } = await supabase.from("central_presets").upsert(kinds.map((k) => ({ kind: k, data: d[k] as unknown as Json, updated_at: now })));
+      const { data: changed, error } = await supabase.rpc("admin_publish_market", { p_data: d as unknown as Json, p_expected: upd as unknown as Json });
       if (error) throw error;
-      if (changes.length) await supabase.from("central_price_history").insert(changes);
-      toast.success(`সব বাজারদর আপডেট হয়েছে${changes.length ? ` · ${changes.length}টি দাম বদল` : ""}`);
+      toast.success(changed ? `${changed}টি বিভাগ আপডেট হয়েছে` : "কোনো পরিবর্তন নেই");
       await load(); void refreshCentral();
-    } catch { toast.error("সংরক্ষণ হয়নি"); } finally { setBusy(false); }
+    } catch { toast.error("সংরক্ষণ হয়নি; অন্য কেউ বদলে থাকলে পাতা আবার খুলুন"); } finally { setBusy(false); }
   }
   const set = <K extends CentralKind>(k: K, v: Data[K]) => setD({ ...d, [k]: v });
   const up = <K extends "papers" | "plates" | "sizes">(k: K, id: string, p: Partial<Data[K][number]>) => set(k, (d[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) as Data[K]);
   const del = <K extends "papers" | "plates" | "sizes">(k: K, id: string) => set(k, (d[k] as { id: string }[]).filter((x) => x.id !== id) as Data[K]);
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 p-3">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border pb-5">
         <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ, খরচ — যা বদলাবেন, "আপডেট করুন" চাপলে সব একসাথে কাস্টমারদের বাজারদর পাতায় চলে যাবে।</p>
-        <Button size="lg" disabled={busy} onClick={save}><Save className="h-4 w-4" /> আপডেট করুন</Button>
+        <Button size="lg" disabled={busy || !orig || !dirty} onClick={save}><Save className="h-4 w-4" /> {busy ? "সংরক্ষণ চলছে…" : "আপডেট করুন"}</Button>
       </div>
       <div className="flex flex-wrap gap-2">{(Object.keys(LABEL) as CentralKind[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{LABEL[k]}</Button>)}</div>
-      <p className="text-sm text-muted-foreground">শেষ আপডেট: {upd[tab] ? new Date(upd[tab]!).toLocaleString("en-GB") : "এখনো পাঠানো হয়নি"}</p>
+      <p className="text-sm text-muted-foreground">শেষ আপডেট: {upd[tab] ? new Date(upd[tab] || "").toLocaleString("en-GB") : "এখনো পাঠানো হয়নি"}</p>
       {tab === "papers" && <div className="space-y-2">{d.papers.map((p) => (
         <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
           <Input className="h-10 w-48" value={p.name} placeholder="নাম, যেমন অফসেট 80gsm 23×36" onChange={(e) => up("papers", p.id, { name: e.target.value })} />
