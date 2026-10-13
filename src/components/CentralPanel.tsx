@@ -3,11 +3,9 @@ import { RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CENTRAL_KINDS, isCentral, lastSeen, loadCentralCache, loadToggles, markSeen, refreshCentral, saveToggles, type CentralKind } from "@/lib/central";
-import { usePresetLists, savePapers, savePlates, saveSizes } from "@/lib/settings/presets";
+import { CENTRAL_KINDS, lastSeen, loadCentralCache, loadToggles, markSeen, refreshCentral, saveToggles, type CentralKind } from "@/lib/central";
 
 const LABEL: Record<CentralKind, string> = { papers: "কাগজের দাম", plates: "প্লেটের দাম", sizes: "কাজের মাপ", costGroups: "খরচের তালিকা" };
-const nid = () => Math.random().toString(36).slice(2, 10);
 const d = (s?: string) => (s ? new Date(s).toLocaleDateString("en-GB") : "—");
 
 /** Member opt-in to the owner's live বাজারদর, plus what changed since last visit. */
@@ -15,7 +13,6 @@ export default function CentralPanel() {
   const [t, setT] = useState(loadToggles);
   const [cache, setCache] = useState(loadCentralCache);
   const [seen] = useState(lastSeen);
-  const { papers, plates, sizes } = usePresetLists();
   useEffect(() => {
     const f = () => { setCache(loadCentralCache()); setT(loadToggles()); };
     window.addEventListener("pf:settings-changed", f);
@@ -24,13 +21,6 @@ export default function CentralPanel() {
   }, []);
   const news = cache.history.filter((h) => h.changed_at > seen && t[h.kind as CentralKind]).slice(0, 10);
   const any = CENTRAL_KINDS.some((k) => (cache.data[k] || []).length);
-  const copy = (kind: "papers" | "plates" | "sizes", item: { id: string; name: string }) => {
-    const c = { ...item, id: nid(), name: item.name + " (নিজের)" };
-    if (kind === "papers") savePapers([...papers, c as (typeof papers)[number]]);
-    if (kind === "plates") savePlates([...plates, c as (typeof plates)[number]]);
-    if (kind === "sizes") saveSizes([...sizes, c as (typeof sizes)[number]]);
-  };
-  const lists = { papers, plates, sizes };
   return (
     <section className="space-y-3 rounded-xl border-2 border-accent/60 bg-accent/5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">

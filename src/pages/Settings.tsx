@@ -27,6 +27,7 @@ export default function SettingsPage() {
   const moveG = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= groups.length) return; const l = [...groups]; [l[i], l[j]] = [l[j], l[i]]; upG(l); };
   const upPl = (id: string, p: Partial<PlatePreset>) => savePlates(plates.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const [ms, setMs] = useState<Machine[]>(loadMachines);
+  const [more, setMore] = useState<Record<string, boolean>>({});
   const upMs = (l: Machine[]) => { setMs(l); saveMachines(l); };
   const upS = (id: string, p: Partial<SizePreset>) => saveSizes(sizes.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const upP = (id: string, p: Partial<PaperPreset>) => savePapers(papers.map((x) => (x.id === id ? { ...x, ...p } : x)));
