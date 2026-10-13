@@ -16,6 +16,6 @@ export default function ProtectedRoute() {
   }
   if (!user) return <Navigate to="/auth" replace state={{ from: location.pathname }} />;
   const allowed = ['/account','/contact','/about','/terms-privacy','/refund-policy'];
-  if (!accountEnabled(access?.status, isAdmin) && !allowed.includes(location.pathname)) return <Navigate to="/account" replace />;
+  if (!accountEnabled(access?.status, isAdmin, access?.subscription_end) && !allowed.includes(location.pathname)) return <Navigate to="/account" replace />;
   return <Outlet />;
 }
