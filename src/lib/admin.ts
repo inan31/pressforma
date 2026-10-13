@@ -9,11 +9,11 @@ export async function adminCall<T = unknown>(action: string, payload: Record<str
   }
   return data as T;
 }
-export type Customer = { id: string; email: string; full_name: string; company: string; phone: string; phones?: {label:string;number:string}[]; sub_state?: 'expired'|'soon'|'active'|'none'; last_paid?: string|null; address: string; created_at: string; access: { status: string; started_at: string; hold_reason: string; subscription_start?: string|null; subscription_end?: string|null }; last_sign_in_at?: string; note?: string; payment_note?: string };
+export type Customer = { id: string; email: string; full_name: string; company: string; phone: string; phones?: {label:string;number:string}[]; is_admin?: boolean; has_arrears?: boolean; arrears_note?: string; sub_state?: 'expired'|'soon'|'active'|'none'; last_paid?: string|null; address: string; created_at: string; access: { status: string; started_at: string; hold_reason: string; subscription_start?: string|null; subscription_end?: string|null }; last_sign_in_at?: string; note?: string; payment_note?: string };
 export type HomeContent = { id: string; kind: string; title_bn: string; title_en: string; body_bn: string; body_en: string; link: string; image_path: string; mobile_image_path: string; mode: string; icon: string; enabled: boolean; sort_order: number; image_url?: string; mobile_image_url?: string };
 export { accountDays } from './adminRules';
 export function youtubeId(link: string): string | null {
   try { const u = new URL(link); const host = u.hostname.replace(/^www\./, ''); let id = host === 'youtu.be' ? u.pathname.slice(1) : ['youtube.com','m.youtube.com'].includes(host) ? u.searchParams.get('v') || u.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] : null; return id && /^[\w-]{11}$/.test(id) ? id : null; } catch { return null; }
 }
 export type Payment = { id: string; paid_on: string; amount: number; days_added: number; new_end: string|null; note: string };
-export type Summary = { total:number; active:number; expired:number; soon:number; new_month:number; paid_month:number };
+export type Summary = { total:number; active:number; expired:number; soon:number; hold:number; arrears:number; no_payment:number; new_month:number; paid_month:number };

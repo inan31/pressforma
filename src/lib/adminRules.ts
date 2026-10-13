@@ -21,3 +21,8 @@ export function subscriptionState(end: string | null | undefined, today = new Da
   if (end < today) return 'expired';
   return day(end) - day(today) <= 7 * 86400000 ? 'soon' : 'active';
 }
+
+export const hasNoPayment = (lastPaid: string | null | undefined) => !lastPaid;
+export const hasArrears = (marked: boolean | undefined) => marked === true;
+export const validMembershipDates = (start: string, end: string) => !start || !end || start <= end;
+export const newWithin30Days = (created: string, now: number) => Date.parse(created) >= now - 30 * 86400000 && Date.parse(created) <= now;

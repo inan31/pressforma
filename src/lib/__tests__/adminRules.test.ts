@@ -1,4 +1,4 @@
-import { accountDays, accountEnabled, subscriptionExpired, extendEnd, subscriptionState } from '../adminRules';
+import { accountDays, accountEnabled, subscriptionExpired, extendEnd, subscriptionState, hasNoPayment, hasArrears, validMembershipDates, newWithin30Days } from '../adminRules';
 function same(actual: unknown, expected: unknown) {
   if (actual !== expected) throw new Error(`Expected ${expected}, got ${actual}`);
 }
@@ -24,3 +24,11 @@ same(subscriptionState('2026-10-21', '2026-10-13'), 'active');
 same(subscriptionState('2026-10-12', '2026-10-13'), 'expired');
 same(subscriptionState(null, '2026-10-13'), 'none');
 console.log('Manual account status tests passed');
+same(hasNoPayment(null), true);
+same(hasNoPayment('2026-10-13'), false);
+same(hasArrears(false), false);
+same(hasArrears(true), true);
+same(validMembershipDates('2026-10-14', '2026-10-13'), false);
+same(validMembershipDates('', ''), true);
+same(newWithin30Days('2026-09-13T00:00:00Z', Date.parse('2026-10-13T00:00:00Z')), true);
+same(newWithin30Days('2026-09-12T23:59:59Z', Date.parse('2026-10-13T00:00:00Z')), false);
