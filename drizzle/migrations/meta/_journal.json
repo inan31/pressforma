@@ -78,6 +78,13 @@
       "when": 1791894311213,
       "tag": "0010_seo_images_admin_upload",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791899260950,
+      "tag": "0011_orders_sort_party_images_realtime",
+      "breakpoints": true
     }
   ]
 }
