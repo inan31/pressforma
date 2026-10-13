@@ -73,11 +73,20 @@ function OrderList({ bn }: { bn: boolean }) {
           { value: "late", label: bn ? "দেরি" : "Late", count: cnt("late") },
           { value: "done", label: bn ? "শেষ" : "Done", count: cnt("done") },
         ]} />
-      {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
-        <p className="text-center text-muted-foreground py-10">{bn ? "কোনো অর্ডার নেই" : "No orders"}</p>
-      ) : (
-        <ListTable heads={bn ? ["ক্রম", "কাস্টমার", "কাজ", "ডেলিভারি", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Customer", "Work", "Delivery", "Status", "Actions"]}>
-          {shown.map((o, i) => {
+      {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : (() => {
+        const heads = bn ? ["ক্রম", "কাস্টমার", "কাজ", "ডেলিভারি", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Customer", "Work", "Delivery", "Status", "Actions"];
+        const split = filter === "all" || filter === "fav";
+        const main = split ? shown.filter((o) => o.status !== "done") : shown;
+        const doneBox = split ? shown.filter((o) => o.status === "done") : [];
+        const move = async (o: ShopOrder, dir: -1 | 1) => {
+          const same = orders.filter((x) => (x.status === "done") === (o.status === "done"));
+          const i = same.findIndex((x) => x.id === o.id);
+          if (!same[i + dir]) return;
+          [same[i], same[i + dir]] = [same[i + dir], same[i]];
+          await Promise.all(same.map((x, k) => (x.sort_order === k + 1 ? null : updateOrder(x.id, { sort_order: k + 1 } as never))));
+          refresh();
+        };
+        const row = (o: ShopOrder, i: number) => {
             const steps = o.items.flatMap((it) => it.steps);
             const done = steps.filter((x) => x.done).length;
             const st = state(o);
@@ -92,6 +101,8 @@ function OrderList({ bn }: { bn: boolean }) {
                 col2={o.due_date ? <span className={cn(st === "late" && "font-semibold text-destructive")}>{fmtDate(o.due_date)}</span> : <span className="text-muted-foreground">—</span>}
                 badges={badges} favorite={!!o.favorite}
                 onFav={async () => { await updateOrder(o.id, { favorite: !o.favorite } as never); refresh(); }}
+                onUp={q.trim() ? undefined : () => move(o, -1)}
+                onDown={q.trim() ? undefined : () => move(o, 1)}
                 onEdit={() => navigate(`/orders/${o.id}`)}
                 extra={<button className="grid h-8 w-8 place-items-center rounded-md hover:bg-muted text-success" aria-label={o.status !== "done" ? "Mark done" : "Reopen"} title={o.status !== "done" ? (bn ? "শেষে পাঠান" : "Mark done") : (bn ? "আবার চালু" : "Reopen")} onClick={async () => {
                   if (o.status !== "done") { if (window.confirm(bn ? "শেষ ভাগে পাঠাবেন?" : "Move to Done?")) { await updateOrder(o.id, { status: "done" }); refresh(); } }
@@ -103,9 +114,17 @@ function OrderList({ bn }: { bn: boolean }) {
                   await deleteOrder(o.id); refresh();
                 }} />
             );
-          })}
-        </ListTable>
-      )}
+        };
+        return (<>
+          {main.length === 0 ? <p className="text-center text-muted-foreground py-10">{bn ? "কোনো অর্ডার নেই" : "No orders"}</p> : <ListTable heads={heads}>{main.map(row)}</ListTable>}
+          {doneBox.length > 0 && (
+            <section className="rounded-2xl border-[3px] border-success/60 bg-success/5 p-3 space-y-2">
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-success"><Check className="h-5 w-5" />{bn ? "শেষ হওয়া অর্ডার" : "Completed orders"} ({doneBox.length})</h2>
+              <ListTable heads={heads}>{doneBox.map(row)}</ListTable>
+            </section>
+          )}
+        </>);
+      })()}
     </div>
   );
 }
