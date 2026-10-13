@@ -16,13 +16,14 @@ type Data = { papers: PaperPreset[]; plates: PlatePreset[]; sizes: SizePreset[];
 const LABEL: Record<CentralKind, string> = { papers: "কাগজ", plates: "প্লেট", sizes: "কাজের মাপ", costGroups: "খরচের ভাগ" };
 
 /** Owner's central বাজারদর editor; saving pushes to every opted-in member and logs price changes. */
-export default function CentralManager() {
+export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void}) {
   const [d, setD] = useState<Data>({ papers: [], plates: [], sizes: [], costGroups: [] });
   const [orig, setOrig] = useState<Data | null>(null);
   const [upd, setUpd] = useState<Partial<Record<CentralKind, string>>>({});
   const [tab, setTab] = useState<CentralKind>("papers");
   const [busy, setBusy] = useState(false);
   const dirty = orig !== null && JSON.stringify(orig) !== JSON.stringify(d);
+  useEffect(()=>{onDirty?.(dirty);return()=>onDirty?.(false);},[dirty,onDirty]);
   useEffect(() => { const warn = (e: BeforeUnloadEvent) => { if(dirty){e.preventDefault();e.returnValue="";} }; window.addEventListener("beforeunload",warn); return () => window.removeEventListener("beforeunload",warn); }, [dirty]);
   async function load() {
     const { data, error } = await supabase.from("central_presets").select("*");
