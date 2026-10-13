@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { boxCalc, toBoxes, useCostPresets, type Boxes, type CostFields, type CostCtx } from "@/lib/press/costLine";
+import { boxCalc, toBoxes, useCostGroups, type Boxes, type CostFields, type CostCtx } from "@/lib/press/costLine";
 
 export type CostLineRow = CostFields & { id: string; label: string };
 
@@ -31,7 +31,8 @@ export function BoxRow({ f, total, onChange }: { f: Boxes; total: string; onChan
 export default function CostLinesEditor<T extends CostLineRow>({ lines, onChange, ctx, addLabel = "খরচ যোগ" }: {
   lines: T[]; onChange: (l: T[]) => void; ctx: CostCtx; addLabel?: string;
 }) {
-  const presets = useCostPresets();
+  const groups = useCostGroups();
+  const presets = groups.flatMap((g) => g.items);
   const norm = (l: T): T => { const b = toBoxes(l, ctx); return { id: l.id, label: l.label, presetId: l.presetId, f: b.f, total: b.total } as T; };
   const set = (id: string, p: Partial<CostLineRow>) => onChange(lines.map((l) => (l.id === id ? ({ ...norm(l), ...p } as T) : l)));
   const pick = (id: string, pid: string) => {
@@ -49,7 +50,7 @@ export default function CostLinesEditor<T extends CostLineRow>({ lines, onChange
               <input className="w-full min-w-0 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-primary" value={raw.label} placeholder="নিজের খরচ" onChange={(e) => set(raw.id, { label: e.target.value })} />
               <select className="w-32 shrink-0 rounded-md border border-border bg-background px-1 py-1.5 text-xs" value={raw.presetId ?? ""} onChange={(e) => pick(raw.id, e.target.value)}>
                 <option value="">সেটিং থেকে নিন…</option>
-                {presets.filter((p) => p.name.trim()).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {groups.map((g) => <optgroup key={g.id} label={g.name + (g.id.startsWith("c:") ? " (বাজারদর)" : "")}>{g.items.filter((p) => p.name.trim()).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
               </select>
               <button type="button" aria-label="মুছুন" onClick={() => onChange(lines.filter((x) => x.id !== raw.id))} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>
             </div>

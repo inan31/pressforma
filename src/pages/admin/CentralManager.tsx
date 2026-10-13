@@ -1,0 +1,79 @@
+import { useEffect, useState } from "react";
+import { Plus, Save, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+import { diffPrices, refreshCentral, type CentralKind } from "@/lib/central";
+import { CostGroupsEditor } from "@/components/press/CostPresetsBox";
+import { DEFAULT_COST_GROUPS, type CostGroup } from "@/lib/press/costLine";
+import type { PaperPreset, PlatePreset, SizePreset } from "@/lib/settings/presets";
+import type { Json } from "@/integrations/supabase/types";
+
+const nid = () => Math.random().toString(36).slice(2, 10);
+const num = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
+type Data = { papers: PaperPreset[]; plates: PlatePreset[]; sizes: SizePreset[]; costGroups: CostGroup[] };
+const LABEL: Record<CentralKind, string> = { papers: "কাগজ", plates: "প্লেট", sizes: "কাজের মাপ", costGroups: "খরচের ভাগ" };
+
+/** Owner's central বাজারদর editor; saving pushes to every opted-in member and logs price changes. */
+export default function CentralManager() {
+  const [d, setD] = useState<Data>({ papers: [], plates: [], sizes: [], costGroups: [] });
+  const [orig, setOrig] = useState<Data | null>(null);
+  const [upd, setUpd] = useState<Partial<Record<CentralKind, string>>>({});
+  const [tab, setTab] = useState<CentralKind>("papers");
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    const { data, error } = await supabase.from("central_presets").select("*");
+    if (error) return toast.error("বাজারদর পড়া যায়নি");
+    const next: Data = { papers: [], plates: [], sizes: [], costGroups: DEFAULT_COST_GROUPS };
+    const u: Partial<Record<CentralKind, string>> = {};
+    for (const r of data || []) { (next as Record<string, unknown>)[r.kind] = r.data; u[r.kind as CentralKind] = r.updated_at; }
+    setD(next); setOrig(JSON.parse(JSON.stringify(next))); setUpd(u);
+  }
+  useEffect(() => { void load(); }, []);
+  async function save() {
+    setBusy(true);
+    try {
+      const changes = diffPrices(tab, (orig?.[tab] || []) as unknown as Record<string, unknown>[], d[tab] as unknown as Record<string, unknown>[]);
+      const { error } = await supabase.from("central_presets").upsert({ kind: tab, data: d[tab] as unknown as Json, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      if (changes.length) await supabase.from("central_price_history").insert(changes);
+      toast.success(`${LABEL[tab]} সবার কাছে পাঠানো হয়েছে${changes.length ? ` · ${changes.length}টি দাম বদল` : ""}`);
+      await load(); void refreshCentral();
+    } catch { toast.error("সংরক্ষণ হয়নি"); } finally { setBusy(false); }
+  }
+  const set = <K extends CentralKind>(k: K, v: Data[K]) => setD({ ...d, [k]: v });
+  const up = <K extends "papers" | "plates" | "sizes">(k: K, id: string, p: Partial<Data[K][number]>) => set(k, (d[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) as Data[K]);
+  const del = <K extends "papers" | "plates" | "sizes">(k: K, id: string) => set(k, (d[k] as { id: string }[]).filter((x) => x.id !== id) as Data[K]);
+  return (
+    <div className="space-y-4">
+      <p className="text-muted-foreground">এখানে যা রাখবেন, যে কাস্টমার সেটিংয়ে "বাজারদর" চালু করেছে, তার তালিকায় নিজে চলে যাবে। পুরোনো কোটেশনের দাম বদলায় না।</p>
+      <div className="flex flex-wrap gap-2">{(Object.keys(LABEL) as CentralKind[]).map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{LABEL[k]}</Button>)}</div>
+      <p className="text-sm text-muted-foreground">শেষ আপডেট: {upd[tab] ? new Date(upd[tab]!).toLocaleString("en-GB") : "এখনো পাঠানো হয়নি"}</p>
+      {tab === "papers" && <div className="space-y-2">{d.papers.map((p) => (
+        <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
+          <Input className="h-10 w-48" value={p.name} placeholder="নাম, যেমন অফসেট 80gsm 23×36" onChange={(e) => up("papers", p.id, { name: e.target.value })} />
+          <Input className="h-10 w-16" inputMode="decimal" value={p.w || ""} placeholder="W" onChange={(e) => up("papers", p.id, { w: Number(num(e.target.value)) })} />×
+          <Input className="h-10 w-16" inputMode="decimal" value={p.h || ""} placeholder="H" onChange={(e) => up("papers", p.id, { h: Number(num(e.target.value)) })} />
+          <Input className="h-10 w-20" inputMode="numeric" value={p.qty || ""} placeholder="শিট" onChange={(e) => up("papers", p.id, { qty: Number(num(e.target.value)) })} />
+          <span className="text-sm">শিট =</span>
+          <Input className="h-10 w-24" inputMode="decimal" value={p.price} placeholder="৳" onChange={(e) => up("papers", p.id, { price: num(e.target.value) })} />
+          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("papers", p.id)}><Trash2 className="h-4 w-4" /></Button>
+        </div>))}
+        <Button variant="outline" onClick={() => set("papers", [...d.papers, { id: nid(), name: "", w: 23, h: 36, qty: 500, price: "" }])}><Plus className="h-4 w-4" /> কাগজ যোগ</Button></div>}
+      {tab === "plates" && <div className="space-y-2">{d.plates.map((p) => (
+        <div key={p.id} className="flex items-center gap-2"><Input className="h-10 w-48" value={p.name} placeholder="যেমন GTO প্লেট" onChange={(e) => up("plates", p.id, { name: e.target.value })} />
+          <Input className="h-10 w-28" inputMode="decimal" value={p.price} placeholder="৳" onChange={(e) => up("plates", p.id, { price: num(e.target.value) })} />
+          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("plates", p.id)}><Trash2 className="h-4 w-4" /></Button></div>))}
+        <Button variant="outline" onClick={() => set("plates", [...d.plates, { id: nid(), name: "", price: "" }])}><Plus className="h-4 w-4" /> প্লেট যোগ</Button></div>}
+      {tab === "sizes" && <div className="space-y-2">{d.sizes.map((p) => (
+        <div key={p.id} className="flex items-center gap-2"><Input className="h-10 w-44" value={p.name} placeholder="নাম" onChange={(e) => up("sizes", p.id, { name: e.target.value })} />
+          <Input className="h-10 w-20" inputMode="decimal" value={p.w || ""} placeholder="W (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { w: Number(num(e.target.value)) })} />×
+          <Input className="h-10 w-20" inputMode="decimal" value={p.h || ""} placeholder="H (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { h: Number(num(e.target.value)) })} />
+          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("sizes", p.id)}><Trash2 className="h-4 w-4" /></Button></div>))}
+        <Button variant="outline" onClick={() => set("sizes", [...d.sizes, { id: nid(), name: "", w: 0, h: 0 }])}><Plus className="h-4 w-4" /> মাপ যোগ</Button></div>}
+      {tab === "costGroups" && <CostGroupsEditor groups={d.costGroups} onChange={(g) => set("costGroups", g)} />}
+      <Button disabled={busy} onClick={save}><Save className="h-4 w-4" /> সবার কাছে পাঠান</Button>
+    </div>
+  );
+}
