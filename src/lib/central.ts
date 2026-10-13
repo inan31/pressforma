@@ -67,3 +67,25 @@ export function diffPrices(kind: CentralKind, before: Record<string, unknown>[],
   return flat(after).filter((x) => old.has(x.id) && old.get(x.id)!.p !== x.p && x.p !== "")
     .map((x) => ({ kind, item_id: x.id, name: x.name, old_price: old.get(x.id)!.p, new_price: x.p }));
 }
+
+type CostItemLike = { id: string; name: string; f: string[]; total?: string; refOnly?: boolean };
+type CostGroupLike = { id: string; name: string; items: CostItemLike[] };
+const rid = () => Math.random().toString(36).slice(2, 10);
+const baseName = (n: string) => n.replace(/\s*\(নিজের\)$/, "").trim();
+/** Copy central cost items into the member's same-named group (created when missing). refOnly items are skipped. */
+export function copyCostItems<G extends CostGroupLike>(own: G[], groupName: string, items: CostItemLike[]): G[] {
+  const ok = items.filter((i) => !i.refOnly);
+  if (!ok.length) return own;
+  const fresh = ok.map((i) => ({ ...i, id: rid(), f: [...i.f], refOnly: undefined }));
+  const at = own.findIndex((g) => !isCentral(g) && baseName(g.name) === baseName(groupName));
+  if (at < 0) return [...own, { id: rid(), name: baseName(groupName), items: fresh } as unknown as G];
+  return own.map((g, k) => (k === at ? { ...g, items: [...g.items, ...fresh] } : g));
+}
+/** Latest price direction for an item from history: 1 up, -1 down, 0 unknown. */
+export function trendOf(history: PriceChange[], itemId: string): { dir: number; at?: string; old?: string } {
+  const id = itemId.replace(/^c:/, "");
+  const h = history.find((x) => x.item_id === id);
+  if (!h) return { dir: 0 };
+  const a = parseFloat(h.old_price), b = parseFloat(h.new_price);
+  return { dir: isNaN(a) || isNaN(b) ? 0 : Math.sign(b - a), at: h.changed_at, old: h.old_price };
+}
