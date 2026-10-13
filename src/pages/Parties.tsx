@@ -2,7 +2,7 @@ import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search, UserRound } from "lucide-react";
+import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search, UserRound, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
