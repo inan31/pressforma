@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current: admin members and market rates cleanup
+- [ ] Reorganize member list/detail, URL filters and separate missing payment records from explicit arrears.
+- [ ] Add protected arrears fields, database pagination, atomic renewal/history and market publication.
+- [ ] Clarify market history, connection/cache states, sections/search and per-sheet prices.
+- [ ] Run rule tests and authenticated desktop/mobile read-back checks.
+
 - [x] Admin: provisioning, non-admin denial, role escalation denial and hold/reactivation tested with synthetic accounts.
 - [ ] Admin: user details, customer work and profile/password change tested; recovery email-link end-to-end needs owner mailbox confirmation.
 - [x] Admin: cloud-managed banners, customers, videos and FAQs; separate desktop/mobile uploads and thumbnail controls.
