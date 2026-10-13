@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { markSeen } from "@/lib/central";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Copy, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { GROUP_TONES, GROUP_TEXT } from "@/components/press/CostPresetsBox";
 
 const nid = () => Math.random().toString(36).slice(2, 10);
 const dt = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
-type Item = { id: string; name: string; price?: string; qty?: number; w?: number; h?: number };
+type Item = { id: string; name: string; price?: string; qty?: number; w?: number; h?: number; note?: string };
 
 /** Member view of the owner's live বাজারদর with copy-to-own buttons. */
 export default function MarketRates() {
@@ -24,12 +25,12 @@ export default function MarketRates() {
     const ch = supabase.channel("central-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "central_presets" }, () => { void refreshCentral().then(() => toast.info("নতুন বাজারদর এসেছে")); })
       .subscribe();
-    return () => { window.removeEventListener("pf:settings-changed", f); supabase.removeChannel(ch); };
+    return () => { window.removeEventListener("pf:settings-changed", f); supabase.removeChannel(ch); markSeen(); };
   }, []);
   const latest = Object.values(cache.updated).sort().pop();
   const has = (kind: "papers" | "plates" | "sizes", x: Item) => ({ papers, plates, sizes }[kind] as Item[]).some((o) => !o.id.startsWith("c:") && o.name.replace(/\s*\(নিজের\)$/, "") === x.name);
   const copy = (kind: "papers" | "plates" | "sizes", x: Item) => {
-    const c = { ...x, id: nid() };
+    const { note: _n, ...rest } = x; const c = { ...rest, id: nid() };
     if (kind === "papers") savePapers([...papers, c as (typeof papers)[number]]);
     if (kind === "plates") savePlates([...plates, c as (typeof plates)[number]]);
     if (kind === "sizes") saveSizes([...sizes, c as (typeof sizes)[number]]);
@@ -49,12 +50,13 @@ export default function MarketRates() {
         <p className="font-semibold leading-tight">{x.name}</p>
         <p className="font-display text-2xl font-bold tabular-nums">{price(kind, x)}{kind === "papers" && x.qty ? <span className="text-sm font-normal text-muted-foreground"> / {x.qty} শিট</span> : null}</p>
         {t.dir !== 0 && <p className={`flex items-center gap-1 text-xs ${t.dir > 0 ? "text-destructive" : "text-success"}`}>{t.dir > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}আগে {t.old} · {dt(t.at)}</p>}
+        {x.note && <details className="rounded-md bg-muted/60 px-2 py-1 text-xs"><summary className="cursor-pointer font-semibold">ℹ বিস্তারিত</summary><p className="mt-1 whitespace-pre-line">{x.note}</p></details>}
         <Button size="sm" variant={has(kind, x) ? "outline" : "default"} className="mt-auto" onClick={() => copy(kind, x)}><Copy className="h-4 w-4" /> {has(kind, x) ? "আবার কপি" : "নিজের তালিকায় কপি"}</Button>
       </div>
     );
   };
   const section = (kind: "papers" | "plates" | "sizes", title: string, tone: string) => {
-    const l = (cache.data[kind] as Item[] | undefined) ?? [];
+    const l = ((cache.data[kind] as Item[] | undefined) ?? []).filter((x) => (x.name || "").trim());
     if (!l.length) return null;
     return (
       <section className={`space-y-3 rounded-2xl border-[3px] p-4 ${tone}`}>
@@ -79,6 +81,10 @@ export default function MarketRates() {
         </div>
         <Button variant="outline" onClick={() => void refreshCentral().then(() => toast.success("দাম আপডেট হয়েছে"))}><RefreshCw className="h-4 w-4" /> নতুন দাম আনুন</Button>
       </div>
+      {!empty && <div className="grid gap-2 sm:grid-cols-3">
+        <div className="rounded-xl border-2 border-border bg-card p-3"><p className="text-xs text-muted-foreground">মোট দাম</p><p className="font-display text-2xl font-bold">{(["papers", "plates", "sizes"] as const).reduce((n, k) => n + (((cache.data[k] as Item[]) || []).filter((x) => x.name?.trim()).length), 0) + groups.reduce((n, g) => n + g.items.length, 0)}</p></div>
+        <div className="rounded-xl border-2 border-border bg-card p-3 sm:col-span-2"><p className="text-xs text-muted-foreground">সর্বশেষ বদল</p>{cache.history.length ? cache.history.slice(0, 3).map((h) => <p key={h.id} className="text-sm">• {h.name}: {h.old_price} → <b>{h.new_price}</b></p>) : <p className="text-sm">—</p>}</div>
+      </div>}
       {empty && <p className="rounded-xl border-2 border-dashed border-border p-8 text-center text-muted-foreground">এখনো কোনো বাজারদর পাওয়া যায়নি। মেয়াদ চালু থাকলে নতুন দাম এখানে আসবে।</p>}
       {section("papers", "কাগজের দাম", "border-primary/60 bg-primary/5")}
       {section("plates", "প্লেটের দাম", "border-accent/60 bg-accent/5")}
@@ -95,9 +101,9 @@ export default function MarketRates() {
                   {copyable.length > 0 && <Button size="sm" variant="outline" onClick={() => copyCost(g, copyable)}><Copy className="h-4 w-4" /> পুরো ভাগ কপি</Button>}
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {g.items.map((i) => (
+                  {g.items.filter((i) => i.name.trim()).map((i) => (
                     <div key={i.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-2">
-                      <span><b>{i.name}</b><span className="block text-sm tabular-nums text-muted-foreground">{i.f.filter(Boolean).join(" × ") || i.total || "—"}</span></span>
+                      <span className="min-w-0"><b>{i.name}</b><span className="block text-sm tabular-nums text-muted-foreground">{i.f.filter(Boolean).join(" × ") || i.total || "—"}</span>{i.note && <details className="mt-1 text-xs"><summary className="cursor-pointer font-semibold">ℹ বিস্তারিত</summary><p className="mt-1 whitespace-pre-line">{i.note}</p></details>}</span>
                       {i.refOnly ? <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">শুধু ধারণার জন্য</span>
                         : <Button size="sm" variant="ghost" onClick={() => copyCost(g, [i])}><Copy className="h-4 w-4" /> কপি</Button>}
                     </div>
