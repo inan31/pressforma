@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Copy, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { CENTRAL_KINDS, isCentral, lastSeen, loadCentralCache, loadToggles, markSeen, refreshCentral, saveToggles, type CentralKind } from "@/lib/central";
@@ -46,14 +47,7 @@ export default function CentralPanel() {
           </label>
         ))}
       </div>
-      {(["papers", "plates", "sizes"] as const).filter((k) => t[k]).map((k) => {
-        const l = (lists[k] as { id: string; name: string; price?: string; qty?: number; w?: number; h?: number }[]).filter(isCentral);
-        return l.length ? <div key={k} className="space-y-1"><p className="text-sm font-semibold">{LABEL[k]} (বাজারদর)</p>{l.map((x) => (
-          <div key={x.id} className="flex items-center justify-between gap-2 border-t border-border py-1 text-sm">
-            <span>{x.name} <span className="tabular-nums text-muted-foreground">{k === "sizes" ? `${x.w}×${x.h}` : `৳${x.price}${x.qty ? ` / ${x.qty} শিট` : ""}`}</span></span>
-            <Button size="sm" variant="ghost" onClick={() => copy(k, x)}><Copy className="h-4 w-4" /> নিজের কপি</Button>
-          </div>))}</div> : null;
-      })}
+      <Button asChild size="lg" className="w-full"><Link to="/market-rates">PressForma বাজারদর দেখুন ও কপি করুন →</Link></Button>
     </section>
   );
 }

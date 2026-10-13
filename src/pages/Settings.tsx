@@ -39,7 +39,7 @@ export default function SettingsPage() {
         <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ ও ম্যাটেরিয়াল, প্লেট</h1>
         <div className="flex items-center gap-2">
           <UnitToggle />
-          <Button variant="outline" onClick={() => { if (window.confirm("সব তালিকা শুরুর অবস্থায় ফেরত যাবে?")) { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); } }}>শুরুর তালিকায় ফেরত</Button>
+          <Button variant="outline" onClick={() => { if (window.confirm("সব তালিকা শুরুর অবস্থায় ফেরত যাবে?")) { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); } }}>রিসেট</Button>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
@@ -72,8 +72,11 @@ export default function SettingsPage() {
               <span className="text-xs text-muted-foreground">{u}</span>
               <Input inputMode="decimal" value={m.plateRate} placeholder="প্লেট ৳" onChange={(e) => upM(m.id, { plateRate: e.target.value })} className="h-10 w-24" />
               <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
+              <button type="button" className="text-xs text-primary underline" onClick={() => setMore((o) => ({ ...o, [m.id]: !o[m.id] }))}>{more[m.id] || m.minW || m.minH ? "কম দেখান" : "আরো কিছু"}</button>
+              {(more[m.id] || !!m.minW || !!m.minH) && <>
               <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন W" ariaLabel="সর্বনিম্ন W" />
               <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন H" ariaLabel="সর্বনিম্ন H" />
+              </>}
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}
