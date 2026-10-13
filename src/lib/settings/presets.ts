@@ -1,6 +1,7 @@
 // Shop preset lists (job sizes, papers) edited on /settings. Machines live in magazine/machines.ts.
 import { useEffect, useState } from "react";
 import { A_SERIES } from "@/lib/cutting/aseries";
+import { mergeWithCentral, stripCentral } from "@/lib/central";
 
 export type SizePreset = { id: string; name: string; w: number; h: number };
 export type PaperPreset = { id: string; name: string; w: number; h: number; price: string; unit?: "sheet" | "ream"; /** pieces in the pack the price is for */ qty?: number };
@@ -34,8 +35,8 @@ function read<T>(k: string, d: T[]): T[] {
   return d;
 }
 const emit = () => window.dispatchEvent(new CustomEvent(PRESETS_EVENT));
-export const loadSizes = () => read(SIZE_KEY, DEFAULT_SIZES);
-export const loadPapers = () => read(PAPER_KEY, DEFAULT_PAPERS);
+export const loadSizes = () => mergeWithCentral("sizes", read(SIZE_KEY, DEFAULT_SIZES));
+export const loadPapers = () => mergeWithCentral("papers", read(PAPER_KEY, DEFAULT_PAPERS));
 export const loadNotes = () => read<NotePreset>(NOTE_KEY, []);
 export type NoteGroup = { id: string; title: string; rows: NotePreset[] };
 const GROUP_KEY = "pf.presets.noteGroups.v1";
@@ -49,10 +50,10 @@ export function loadNoteGroups(): NoteGroup[] {
 }
 export const saveNoteGroups = (l: NoteGroup[]) => { localStorage.setItem(GROUP_KEY, JSON.stringify(l)); emit(); };
 export const saveNotes = (l: NotePreset[]) => { localStorage.setItem(NOTE_KEY, JSON.stringify(l)); emit(); };
-export const loadPlates = () => read(PLATE_KEY, DEFAULT_PLATES);
-export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY, JSON.stringify(l)); emit(); };
-export const saveSizes = (l: SizePreset[]) => { localStorage.setItem(SIZE_KEY, JSON.stringify(l)); emit(); };
-export const savePapers = (l: PaperPreset[]) => { localStorage.setItem(PAPER_KEY, JSON.stringify(l)); emit(); };
+export const loadPlates = () => mergeWithCentral("plates", read(PLATE_KEY, DEFAULT_PLATES));
+export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY, JSON.stringify(stripCentral(l))); emit(); };
+export const saveSizes = (l: SizePreset[]) => { localStorage.setItem(SIZE_KEY, JSON.stringify(stripCentral(l))); emit(); };
+export const savePapers = (l: PaperPreset[]) => { localStorage.setItem(PAPER_KEY, JSON.stringify(stripCentral(l))); emit(); };
 export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); localStorage.removeItem(PLATE_KEY); localStorage.removeItem(NOTE_KEY); emit(); };
 
 /** Pack size: explicit qty, else legacy unit (ream = 500, sheet = 1). */

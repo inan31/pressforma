@@ -1,5 +1,6 @@
 // One universal extra-cost line used by every work type (Job, Gang, Magazine, Diary, Calendar, Box).
 // Old saves ({label, amount} / {qty, rate} / gang {per}) keep the exact same totals: `mode` is absent on them.
+import { centralList, tagCentral, isCentral } from "@/lib/central";
 import { useEffect, useState } from "react";
 
 export type CostMode = "fixed" | "piece" | "sheet" | "area" | "setup";
@@ -102,23 +103,57 @@ const migrate = (p: OldPreset): CostPreset => {
   if (p.mode === "area") return { id: p.id, name: p.name, f: ["", "", "", p.rate ?? ""] };
   return { id: p.id, name: p.name, f: ["", p.rate ?? "", "", ""] };
 };
-export function loadCostPresets(): CostPreset[] {
+function loadOldFlat(): CostPreset[] | null {
   try { const p = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(p)) return p.map(migrate); } catch { /* ignore */ }
-  return DEFAULT_COST_PRESETS;
+  return null;
 }
-export function saveCostPresets(p: CostPreset[]) {
-  localStorage.setItem(KEY, JSON.stringify(p));
+// ── Grouped costs (ভাগ) ──
+export type CostGroup = { id: string; name: string; items: CostPreset[] };
+const GKEY = "pf.presets.costGroups.v1";
+const pick = (ids: string[]) => DEFAULT_COST_PRESETS.filter((p) => ids.includes(p.id));
+export const DEFAULT_COST_GROUPS: CostGroup[] = [
+  { id: "g-lam", name: "লেমিনেশন", items: pick(["c-matt", "c-gloss", "c-spot"]) },
+  { id: "g-foil", name: "ফয়েল ও এমবস", items: pick(["c-foil", "c-emboss"]) },
+  { id: "g-die", name: "ডাইস ও কাটিং", items: pick(["c-die", "c-perf", "c-number"]) },
+  { id: "g-bind", name: "বাইন্ডিং", items: pick(["c-stitch", "c-perfect", "c-spiral", "c-paste"]) },
+  { id: "g-other", name: "অন্যান্য", items: pick(["c-screen"]) },
+];
+/** Old flat list (if any) becomes one "আগের খরচ" group so nothing is lost. */
+export function migrateCostGroups(saved: unknown, oldFlat: CostPreset[] | null): CostGroup[] {
+  if (Array.isArray(saved)) return saved.map((g) => ({ id: String(g.id), name: String(g.name ?? ""), items: Array.isArray(g.items) ? g.items.map(migrate) : [] }));
+  if (oldFlat) return [{ id: "g-old", name: "আগের খরচ", items: oldFlat }];
+  return DEFAULT_COST_GROUPS.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, f: [...i.f] as Boxes })) }));
+}
+export function loadOwnCostGroups(): CostGroup[] {
+  let saved: unknown = null;
+  try { saved = JSON.parse(localStorage.getItem(GKEY) || "null"); } catch { /* ignore */ }
+  return migrateCostGroups(saved, saved ? null : loadOldFlat());
+}
+/** Central groups (switched on) first, items tagged read-only. */
+export function loadCostGroups(): CostGroup[] {
+  const c = centralList<CostGroup>("costGroups").map((g) => ({ ...g, items: tagCentral(g.items || []) }));
+  return [...c, ...loadOwnCostGroups()];
+}
+export function saveCostGroups(g: CostGroup[]) {
+  localStorage.setItem(GKEY, JSON.stringify(g.filter((x) => !isCentral(x))));
   window.dispatchEvent(new CustomEvent("pf:settings-changed"));
 }
-export function useCostPresets() {
-  const [p, setP] = useState<CostPreset[]>(() => (typeof window === "undefined" ? DEFAULT_COST_PRESETS : loadCostPresets()));
+export const loadCostPresets = (): CostPreset[] => loadCostGroups().flatMap((g) => g.items);
+/** @deprecated flat save kept for compatibility; writes into the first own group. */
+export function saveCostPresets(p: CostPreset[]) {
+  const own = loadOwnCostGroups();
+  saveCostGroups(own.length ? [{ ...own[0], items: p.filter((x) => !isCentral(x)) }, ...own.slice(1)] : [{ id: "g-old", name: "আগের খরচ", items: p }]);
+}
+export function useCostGroups() {
+  const [g, setG] = useState<CostGroup[]>(() => (typeof window === "undefined" ? DEFAULT_COST_GROUPS : loadCostGroups()));
   useEffect(() => {
-    const f = () => setP(loadCostPresets());
+    const f = () => setG(loadCostGroups());
     window.addEventListener("pf:settings-changed", f);
     return () => window.removeEventListener("pf:settings-changed", f);
   }, []);
-  return p;
+  return g;
 }
+export function useCostPresets() { return useCostGroups().flatMap((g) => g.items); }
 
 export const MODE_LABEL: Record<CostMode, string> = {
   fixed: "সোজা টাকা",
