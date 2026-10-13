@@ -4,7 +4,7 @@ function same(a: unknown, b: unknown) { if (JSON.stringify(a) !== JSON.stringify
 const cache = { data: { plates: [{ id: 'gto', name: 'GTO', price: '120' }] }, updated: {}, history: [] };
 const own = [{ id: 'x', name: 'নিজের', price: '100' }];
 same(mergeWithCentral('plates', own, { papers: false, plates: false, sizes: false, costGroups: false }, cache), own); // Off = own only.
-same(mergeWithCentral('plates', own, { papers: false, plates: true, sizes: false, costGroups: false }, cache).map((x) => x.id), ['c:gto', 'x']);
+same(mergeWithCentral('plates', own, { papers: false, plates: true, sizes: false, costGroups: false }, cache).map((x) => x.id), ['x']); // Auto-merge retired: copy from বাজারদর page.
 same(diffPrices('plates', [{ id: 'gto', name: 'GTO', price: '120' }], [{ id: 'gto', name: 'GTO', price: '130' }]).map((x) => [x.old_price, x.new_price]), [['120', '130']]);
 same(diffPrices('papers', [{ id: 'p', name: 'P', price: '3200', qty: 500 }], [{ id: 'p', name: 'P', price: '3350', qty: 500 }])[0].new_price, '3350 / 500');
 const flat = [{ id: 'a', name: 'ম্যাট', f: ['', '', '', '0.005'] as [string, string, string, string], total: '' }, { id: 'b', name: 'বাইন্ডিং', f: ['', '', '', ''] as [string, string, string, string], total: '50' }];
@@ -15,4 +15,5 @@ const mine = [{ id: 'o1', name: 'লেমিনেশন', items: [] as { id: s
 const out = copyCostItems(mine, lam.name, lam.items);
 same(out.length, 1); same(out[0].items.map((i) => i.name), ['ম্যাট']); // Lands in same-named group; ref-only skipped.
 same(copyCostItems([], 'ফয়েল', [{ id: 'f', name: 'গোল্ড', f: [], total: '5' }])[0].name, 'ফয়েল'); // Missing group is created.
+same('note' in copyCostItems([], 'L', [{ id: 'n', name: 'ম্যাট', f: [], note: 'প্রতি ইঞ্চি' }])[0].items[0], false); // Details stay on বাজারদর page.
 console.log('Central preset tests passed');

@@ -26,7 +26,8 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 function OrderList({ bn }: { bn: boolean }) {
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState("open");
+  const [filter, setFilter] = useState("all");
+  const [sec, setSec] = useState<"run" | "done">("run");
   const [q, setQ] = useState("");
   const navigate = useNavigate();
 
@@ -44,11 +45,13 @@ function OrderList({ bn }: { bn: boolean }) {
   };
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return orders.filter(match[filter] ?? match.all)
+    return orders.filter((o) => (sec === "done") === (o.status === "done")).filter(match[filter] ?? match.all)
       .filter((o) => !s || o.customer.toLowerCase().includes(s) || o.items.some((i) => i.name.toLowerCase().includes(s)) || o.phone.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "\u0000"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders, filter, q]);
-  const cnt = (k: string) => orders.filter(match[k]).length;
+  }, [orders, filter, q, sec]);
+  const inSec = orders.filter((o) => (sec === "done") === (o.status === "done"));
+  const cnt = (k: string) => inSec.filter(match[k]).length;
+  const runN = orders.filter((o) => o.status !== "done").length, doneN = orders.length - runN;
 
   const addNew = async () => {
     try { const o = await createOrder({ customer: "", steps: [], items: [newItem("")] } as Partial<ShopOrder>); navigate(`/orders/${o.id}`); }
@@ -64,22 +67,24 @@ function OrderList({ bn }: { bn: boolean }) {
         </div>
         <Button onClick={addNew}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন অর্ডার" : "New order"}</Button>
       </div>
+      <div className="grid grid-cols-2 gap-2">
+        {([["run", bn ? "চলমান অর্ডার" : "Running orders", runN], ["done", bn ? "শেষ হওয়া অর্ডার" : "Completed orders", doneN]] as const).map(([k, l, n]) => (
+          <button key={k} onClick={() => { setSec(k); setFilter("all"); }} className={cn("rounded-xl border-[3px] px-3 py-3 text-base font-bold transition", sec === k ? (k === "done" ? "border-success bg-success text-primary-foreground" : "border-primary bg-primary text-primary-foreground") : "border-border bg-card hover:border-primary/60")}>{l} ({n})</button>
+        ))}
+      </div>
       <ListToolbar q={q} setQ={setQ} placeholder={bn ? "কাস্টমার, ফোন বা কাজের নাম দিয়ে খুঁজুন" : "Search customer, phone or job"}
         filter={filter} setFilter={setFilter} options={[
           { value: "all", label: bn ? "সব" : "All", count: cnt("all") },
           { value: "fav", label: bn ? "★ ফেভারিট" : "★ Favorite", count: cnt("fav") },
-          { value: "open", label: bn ? "চলছে" : "Running", count: cnt("open") },
-          { value: "soon", label: bn ? "শীঘ্রই ডেলিভারি" : "Due soon", count: cnt("soon") },
-          { value: "late", label: bn ? "দেরি" : "Late", count: cnt("late") },
-          { value: "done", label: bn ? "শেষ" : "Done", count: cnt("done") },
+          ...(sec === "run" ? [
+            { value: "soon", label: bn ? "শীঘ্রই ডেলিভারি" : "Due soon", count: cnt("soon") },
+            { value: "late", label: bn ? "দেরি" : "Late", count: cnt("late") },
+          ] : []),
         ]} />
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : (() => {
         const heads = bn ? ["ক্রম", "কাস্টমার", "কাজ", "ডেলিভারি", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Customer", "Work", "Delivery", "Status", "Actions"];
-        const split = filter === "all" || filter === "fav" || filter === "open";
-        const s = q.trim().toLowerCase();
-        const pool = filter === "open" ? orders.filter((o) => !s || o.customer.toLowerCase().includes(s) || o.items.some((i) => i.name.toLowerCase().includes(s))) : shown;
-        const main = split ? shown.filter((o) => o.status !== "done") : shown;
-        const doneBox = split ? pool.filter((o) => o.status === "done") : [];
+        const main = shown;
+        const doneBox: ShopOrder[] = [];
         const move = async (o: ShopOrder, dir: -1 | 1) => {
           const same = orders.filter((x) => (x.status === "done") === (o.status === "done"));
           const i = same.findIndex((x) => x.id === o.id);

@@ -1,43 +1,38 @@
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { CENTRAL_KINDS, lastSeen, loadCentralCache, loadToggles, markSeen, refreshCentral, saveToggles, type CentralKind } from "@/lib/central";
+import { ArrowRight, TrendingUp } from "lucide-react";
+import { lastSeen, loadCentralCache, refreshCentral } from "@/lib/central";
 
-const LABEL: Record<CentralKind, string> = { papers: "কাগজের দাম", plates: "প্লেটের দাম", sizes: "কাজের মাপ", costGroups: "খরচের তালিকা" };
-const d = (s?: string) => (s ? new Date(s).toLocaleDateString("en-GB") : "—");
+const dt = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
-/** Member opt-in to the owner's live বাজারদর, plus what changed since last visit. */
+/** Eye-catching link card to the live বাজারদর page. */
 export default function CentralPanel() {
-  const [t, setT] = useState(loadToggles);
   const [cache, setCache] = useState(loadCentralCache);
   const [seen] = useState(lastSeen);
   useEffect(() => {
-    const f = () => { setCache(loadCentralCache()); setT(loadToggles()); };
+    const f = () => setCache(loadCentralCache());
     window.addEventListener("pf:settings-changed", f);
     void refreshCentral();
-    return () => { window.removeEventListener("pf:settings-changed", f); markSeen(); };
+    return () => window.removeEventListener("pf:settings-changed", f);
   }, []);
-  const news = cache.history.filter((h) => h.changed_at > seen && t[h.kind as CentralKind]).slice(0, 10);
-  const any = CENTRAL_KINDS.some((k) => (cache.data[k] || []).length);
+  const latest = Object.values(cache.updated).sort().pop();
+  const fresh = cache.history.filter((h) => h.changed_at > seen).length;
   return (
-    <section className="space-y-3 rounded-xl border-2 border-accent/60 bg-accent/5 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="text-lg font-bold">PressForma বাজারদর</h2><p className="text-sm text-muted-foreground">চালু করলে আমাদের নিয়মিত আপডেট করা দাম আপনার তালিকায় নিজে আসবে। নিজের জিনিসও পাশে থাকবে।</p></div>
-        <Button size="sm" variant="outline" onClick={() => void refreshCentral()}><RefreshCw className="h-4 w-4" /> নতুন দাম আনুন</Button>
+    <Link to="/market-rates" className="group my-8 block overflow-hidden rounded-2xl border-[3px] border-accent bg-gradient-to-br from-accent/15 via-card to-primary/10 p-5 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-0.5 text-sm font-bold text-success">
+            <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" /></span>লাইভ
+          </span>
+          <h2 className="font-display text-2xl font-bold">আজকের বাজারদর</h2>
+          <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ ও খরচের সর্বশেষ দাম — PressForma থেকে নিয়মিত আপডেট</p>
+          <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            শেষ আপডেট: {dt(latest)}
+            {fresh > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-bold text-warning"><TrendingUp className="h-3 w-3" />{fresh}টি দাম বদলেছে</span>}
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-base font-bold text-primary-foreground transition group-hover:gap-3">বাজারদর দেখুন <ArrowRight className="h-5 w-5" /></span>
       </div>
-      {!any && <p className="text-sm text-muted-foreground">এখনো কোনো বাজারদর পাওয়া যায়নি (মেয়াদ চালু থাকলে নতুন দাম আসবে)।</p>}
-      {news.length > 0 && <div className="rounded-lg border border-warning bg-warning/10 p-3 text-sm"><strong>দাম বদলেছে:</strong>{news.map((h) => <p key={h.id}>• {h.name}: {h.old_price} → <b>{h.new_price}</b> ({d(h.changed_at)})</p>)}</div>}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {CENTRAL_KINDS.map((k) => (
-          <label key={k} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-3">
-            <span><b>{LABEL[k]}</b><span className="block text-xs text-muted-foreground">শেষ আপডেট: {d(cache.updated[k])}</span></span>
-            <Switch checked={t[k]} onCheckedChange={(v) => { const n = { ...t, [k]: v }; setT(n); saveToggles(n); }} />
-          </label>
-        ))}
-      </div>
-      <Button asChild size="lg" className="w-full"><Link to="/market-rates">PressForma বাজারদর দেখুন ও কপি করুন →</Link></Button>
-    </section>
+    </Link>
   );
 }

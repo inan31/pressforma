@@ -28,8 +28,9 @@ export const saveToggles = (t: CentralToggles) => { localStorage.setItem(ON, JSO
 
 /** Central list for a kind if switched on (from cache), else empty. */
 export function centralList<T extends { id: string }>(kind: CentralKind, toggles = loadToggles(), cache = loadCentralCache()): T[] {
-  if (!toggles[kind]) return [];
-  return tagCentral((cache.data[kind] as T[] | undefined) ?? []);
+  // Auto-merge toggles are retired: members copy from the বাজারদর page instead.
+  void toggles; void cache; void kind;
+  return [];
 }
 /** Central (when on) first, then the member's own items. */
 export const mergeWithCentral = <T extends { id: string }>(kind: CentralKind, own: T[], toggles?: CentralToggles, cache?: CentralCache) =>
@@ -68,7 +69,7 @@ export function diffPrices(kind: CentralKind, before: Record<string, unknown>[],
     .map((x) => ({ kind, item_id: x.id, name: x.name, old_price: old.get(x.id)!.p, new_price: x.p }));
 }
 
-type CostItemLike = { id: string; name: string; f: string[]; total?: string; refOnly?: boolean };
+type CostItemLike = { id: string; name: string; f: string[]; total?: string; refOnly?: boolean; note?: string };
 type CostGroupLike = { id: string; name: string; items: CostItemLike[] };
 const rid = () => Math.random().toString(36).slice(2, 10);
 const baseName = (n: string) => n.replace(/\s*\(নিজের\)$/, "").trim();
@@ -76,7 +77,7 @@ const baseName = (n: string) => n.replace(/\s*\(নিজের\)$/, "").trim();
 export function copyCostItems<G extends CostGroupLike>(own: G[], groupName: string, items: CostItemLike[]): G[] {
   const ok = items.filter((i) => !i.refOnly);
   if (!ok.length) return own;
-  const fresh = ok.map((i) => ({ ...i, id: rid(), f: [...i.f], refOnly: undefined }));
+  const fresh = ok.map(({ note: _n, refOnly: _r, ...i }) => ({ ...i, id: rid(), f: [...i.f] }));
   const at = own.findIndex((g) => !isCentral(g) && baseName(g.name) === baseName(groupName));
   if (at < 0) return [...own, { id: rid(), name: baseName(groupName), items: fresh } as unknown as G];
   return own.map((g, k) => (k === at ? { ...g, items: [...g.items, ...fresh] } : g));

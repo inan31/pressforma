@@ -87,7 +87,7 @@ export function costLineCalc(l: CostFields, c: CostCtx = {}): { amount: number; 
 export const costLineAmount = (l: CostFields, c?: CostCtx) => r2(costLineCalc(l, c).amount);
 
 // ── Settings: shop's cost presets (like common sizes) ──
-export type CostPreset = { id: string; name: string; f: Boxes; total?: string; /** বাজারদর only: shown for reference, not copyable. */ refOnly?: boolean };
+export type CostPreset = { id: string; name: string; f: Boxes; total?: string; /** বাজারদর only: shown for reference, not copyable. */ refOnly?: boolean; note?: string };
 const KEY = "pf.presets.costs.v1";
 const E4 = (): Boxes => ["", "", "", ""];
 export const DEFAULT_COST_PRESETS: CostPreset[] = [
