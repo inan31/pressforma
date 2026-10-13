@@ -1,10 +1,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
-const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default('') });
+const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default(''),phones:z.array(z.object({label:z.string().max(40).default(''),number:z.string().trim().min(1).max(50)})).max(10).default([]) });
 const notes = z.object({note:z.string().max(10000).default(''),payment_note:z.string().max(10000).default('')});
 const request = z.discriminatedUnion('action',[
- z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default('')}),
+ z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','expired','soon','unpaid','hold','none']).default('all'),sort:z.enum(['newest','oldest','ending','name']).default('newest')}),
+ z.object({action:z.literal('extend'),id:z.string().uuid(),days:z.number().int().min(1).max(3660),amount:z.number().min(0).max(100000000).default(0),note:z.string().max(1000).default('')}),
+ z.object({action:z.literal('payments'),id:z.string().uuid()}),
  z.object({action:z.literal('detail'),id:z.string().uuid()}),
  z.object({action:z.literal('create'),email:z.string().email().max(254),password:z.string().min(8).max(128),profile,notes}),
  z.object({action:z.literal('update'),id:z.string().uuid(),profile,notes,started_at:z.string().datetime(),subscription_start:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),subscription_end:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null)}),
@@ -32,11 +34,22 @@ Deno.serve(async req=>{
  const checked=<T>(r:{data:T,error:unknown})=>{if(r.error)throw new Error('তথ্য সংরক্ষণ বা পড়া যায়নি');return r.data};
  async function audit(action:string,target:string,details:unknown={}){checked(await db.from('admin_audit').insert({actor_id:user.id,target_id:target,action,details}));}
  if(p.action==='list'){
- let q=db.from('profiles').select('*',{count:'exact'}).order('created_at',{ascending:false});
- if(p.search){const safe=p.search.replace(/[%_,().]/g,'');q=q.or(`full_name.ilike.%${safe}%,company.ilike.%${safe}%,email.ilike.%${safe}%,phone.ilike.%${safe}%`);}
- const r=await q.range((p.page-1)*25,p.page*25-1);const rows=checked(r);const ids=rows.map(x=>x.id);
- const access=ids.length?checked(await db.from('account_access').select('*').in('user_id',ids)):[];
- return json({rows:rows.map(x=>({...x,access:access.find(a=>a.user_id===x.id)})),total:r.count});
+ const today=new Date().toISOString().slice(0,10);const DAY=86400000;
+ const st=(end:string|null)=>!end?'none':end<today?'expired':(Date.parse(end)-Date.parse(today))<=7*DAY?'soon':'active';
+ const profs=checked(await db.from('profiles').select('*').order('created_at',{ascending:false}).limit(10000));
+ const access=checked(await db.from('account_access').select('*').limit(10000));
+ const pays=checked(await db.from('subscription_payments').select('user_id,paid_on,amount').limit(50000));
+ const lastPay=new Map<string,string>();for(const x of pays){if((lastPay.get(x.user_id)||'')<x.paid_on)lastPay.set(x.user_id,x.paid_on)}
+ const month=today.slice(0,7);
+ let rows=profs.map(x=>{const a=access.find(y=>y.user_id===x.id);return {...x,access:a,sub_state:st(a?.subscription_end??null),last_paid:lastPay.get(x.id)||null}});
+ const isNew=(r:{created_at:string})=>Date.now()-Date.parse(r.created_at)<=30*DAY;
+ const unpaid=(r:typeof rows[number])=>r.sub_state==='none'||(r.sub_state==='expired'&&!(r.last_paid&&r.last_paid>=(r.access?.subscription_end||'')));
+ const summary={total:rows.length,active:rows.filter(r=>r.access?.status==='active'&&r.sub_state!=='expired').length,expired:rows.filter(r=>r.sub_state==='expired').length,soon:rows.filter(r=>r.sub_state==='soon').length,new_month:rows.filter(r=>r.created_at.slice(0,7)===month).length,paid_month:pays.filter(x=>x.paid_on.slice(0,7)===month).reduce((n,x)=>n+Number(x.amount),0)};
+ if(p.search){const q=p.search.toLowerCase();rows=rows.filter(r=>[r.full_name,r.company,r.email,r.phone,...((r.phones||[]) as {number:string}[]).map(n=>n.number)].some(v=>String(v||'').toLowerCase().includes(q)));}
+ const f=p.filter;rows=rows.filter(r=>f==='all'||(f==='new'&&isNew(r))||(f==='hold'&&r.access?.status==='hold')||(f==='unpaid'&&unpaid(r))||r.sub_state===f);
+ if(p.sort==='oldest')rows.reverse();if(p.sort==='name')rows.sort((x,y)=>(x.full_name||x.email).localeCompare(y.full_name||y.email));
+ if(p.sort==='ending')rows.sort((x,y)=>(x.access?.subscription_end||'9999').localeCompare(y.access?.subscription_end||'9999'));
+ return json({rows:rows.slice((p.page-1)*25,p.page*25),total:rows.length,summary});
  }
  if(p.action==='create'){
  const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name}});
@@ -51,7 +64,14 @@ Deno.serve(async req=>{
  const access=checked(await db.from('account_access').select('*').eq('user_id',p.id).single());const n=checked(await db.from('admin_customer_notes').select('note,payment_note').eq('user_id',p.id).maybeSingle());const {data}=await db.auth.admin.getUserById(p.id);
  return json({...target,access,...n,last_sign_in_at:data.user?.last_sign_in_at});
  }
- if(p.action==='update'){checked(await db.from('profiles').update({...p.profile,updated_at:new Date().toISOString()}).eq('id',p.id));checked(await db.from('admin_customer_notes').upsert({user_id:p.id,...p.notes}));checked(await db.from('account_access').update({started_at:p.started_at,subscription_start:p.subscription_start,subscription_end:p.subscription_end,updated_at:new Date().toISOString()}).eq('user_id',p.id));await audit('profile_updated',p.id);return json({ok:true});}
+ if(p.action==='payments'){return json({rows:checked(await db.from('subscription_payments').select('*').eq('user_id',p.id).order('paid_on',{ascending:false}).order('created_at',{ascending:false}))});}
+ if(p.action==='extend'){
+ const a=checked(await db.from('account_access').select('subscription_end,subscription_start').eq('user_id',p.id).single());const today=new Date().toISOString().slice(0,10);
+ const base=a.subscription_end&&a.subscription_end>=today?a.subscription_end:today;const end=new Date(Date.parse(base+'T00:00:00Z')+p.days*86400000).toISOString().slice(0,10);
+ checked(await db.from('account_access').update({subscription_end:end,subscription_start:a.subscription_end&&a.subscription_end>=today?(a.subscription_start||today):today,updated_at:new Date().toISOString()}).eq('user_id',p.id));
+ checked(await db.from('subscription_payments').insert({user_id:p.id,paid_on:today,amount:p.amount,days_added:p.days,new_end:end,note:p.note,created_by:user.id}));
+ await audit('subscription_extended',p.id,{days:p.days,amount:p.amount,new_end:end});return json({ok:true,end});}
+ if(p.action==='update'){checked(await db.from('profiles').update({...p.profile,phone:p.profile.phones[0]?.number??p.profile.phone,updated_at:new Date().toISOString()}).eq('id',p.id));checked(await db.from('admin_customer_notes').upsert({user_id:p.id,...p.notes}));checked(await db.from('account_access').update({started_at:p.started_at,subscription_start:p.subscription_start,subscription_end:p.subscription_end,updated_at:new Date().toISOString()}).eq('user_id',p.id));await audit('profile_updated',p.id);return json({ok:true});}
  if(p.action==='status'){
  const {data:roles}=await db.from('user_roles').select('role').eq('user_id',p.id);if(roles?.some(r=>r.role==='admin'))return json({error:'প্রশাসকের অ্যাকাউন্ট হোল্ড করা যাবে না'},400);
  checked(await db.from('account_access').update({status:p.status,hold_reason:p.status==='hold'?p.reason:'',updated_at:new Date().toISOString()}).eq('user_id',p.id));await audit('account_'+p.status,p.id);return json({ok:true});}
