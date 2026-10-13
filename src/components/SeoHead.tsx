@@ -20,7 +20,9 @@ export default function SeoHead() {
   const def = PUBLIC_PAGES.find(p => p.route === pathname)!;
   const row = rows.find(r => r.route === pathname);
   const title = row?.title || def.title, description = row?.description || def.description;
-  const url = SITE_URL + (pathname === '/' ? '/' : pathname);
+  const ex = (row?.extra || {}) as Record<string, string>;
+  const url = ex.canonical || SITE_URL + (pathname === '/' ? '/' : pathname);
+  const ogTitle = ex.og_title || title, ogDesc = ex.og_description || description;
   const image = row?.og_image || site?.og_image || '';
   return <Helmet>
     <title>{title}</title>
@@ -28,13 +30,14 @@ export default function SeoHead() {
     {(row?.keywords || site?.keywords) && <meta name="keywords" content={row?.keywords || site?.keywords} />}
     <meta name="robots" content={row?.noindex ? 'noindex, nofollow' : 'index, follow'} />
     <link rel="canonical" href={url} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDesc} />
     <meta property="og:url" content={url} />
     <meta property="og:site_name" content={siteName} />
     {image && <meta property="og:image" content={image} />}
     {image && <meta name="twitter:image" content={image} />}
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    {image && ex.og_alt && <meta property="og:image:alt" content={ex.og_alt} />}
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDesc} />
   </Helmet>;
 }
