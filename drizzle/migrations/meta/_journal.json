@@ -92,6 +92,13 @@
       "when": 1791921653338,
       "tag": "0012_admin_members_market_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791922323155,
+      "tag": "0013_fix_market_history_expressions",
+      "breakpoints": true
     }
   ]
 }
