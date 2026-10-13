@@ -75,9 +75,11 @@ function OrderList({ bn }: { bn: boolean }) {
         ]} />
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : (() => {
         const heads = bn ? ["ক্রম", "কাস্টমার", "কাজ", "ডেলিভারি", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Customer", "Work", "Delivery", "Status", "Actions"];
-        const split = filter === "all" || filter === "fav";
+        const split = filter === "all" || filter === "fav" || filter === "open";
+        const s = q.trim().toLowerCase();
+        const pool = filter === "open" ? orders.filter((o) => !s || o.customer.toLowerCase().includes(s) || o.items.some((i) => i.name.toLowerCase().includes(s))) : shown;
         const main = split ? shown.filter((o) => o.status !== "done") : shown;
-        const doneBox = split ? shown.filter((o) => o.status === "done") : [];
+        const doneBox = split ? pool.filter((o) => o.status === "done") : [];
         const move = async (o: ShopOrder, dir: -1 | 1) => {
           const same = orders.filter((x) => (x.status === "done") === (o.status === "done"));
           const i = same.findIndex((x) => x.id === o.id);
