@@ -89,6 +89,54 @@ export type Database = {
         }
         Relationships: []
       }
+      central_presets: {
+        Row: {
+          data: Json
+          kind: string
+          updated_at: string
+        }
+        Insert: {
+          data?: Json
+          kind: string
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          kind?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      central_price_history: {
+        Row: {
+          changed_at: string
+          id: string
+          item_id: string
+          kind: string
+          name: string
+          new_price: string
+          old_price: string
+        }
+        Insert: {
+          changed_at?: string
+          id?: string
+          item_id: string
+          kind: string
+          name?: string
+          new_price?: string
+          old_price?: string
+        }
+        Update: {
+          changed_at?: string
+          id?: string
+          item_id?: string
+          kind?: string
+          name?: string
+          new_price?: string
+          old_price?: string
+        }
+        Relationships: []
+      }
       custom_quotations: {
         Row: {
           client_company: string
