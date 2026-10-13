@@ -9,7 +9,7 @@ export async function adminCall<T = unknown>(action: string, payload: Record<str
   }
   return data as T;
 }
-export type Customer = { id: string; email: string; full_name: string; company: string; phone: string; address: string; created_at: string; access: { status: string; started_at: string; hold_reason: string }; last_sign_in_at?: string; note?: string; payment_note?: string };
+export type Customer = { id: string; email: string; full_name: string; company: string; phone: string; address: string; created_at: string; access: { status: string; started_at: string; hold_reason: string; subscription_start?: string|null; subscription_end?: string|null }; last_sign_in_at?: string; note?: string; payment_note?: string };
 export type HomeContent = { id: string; kind: string; title_bn: string; title_en: string; body_bn: string; body_en: string; link: string; image_path: string; mobile_image_path: string; mode: string; icon: string; enabled: boolean; sort_order: number; image_url?: string; mobile_image_url?: string };
 export { accountDays } from './adminRules';
 export function youtubeId(link: string): string | null {
