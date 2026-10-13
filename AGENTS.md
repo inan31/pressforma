@@ -28,3 +28,4 @@
 - Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
 - SEO: per-route head via SeoHead (react-helmet-async) reading seo_settings (admin-edited at /badmin?tab=seo); only PUBLIC_PAGES in src/lib/seo.ts are indexable, all other routes noindex — keeps private shop data out of search.
 - Admin customer backup: admin-control "export" action (admin-only, audited) returns all 13 work tables for a user as JSON; Admin.tsx downloads it as backup-<email>-<date>.json. Never include passwords or auth data.
+- Membership extensions go through admin-control 'extend' (server computes new end: expired from today, active from old end) and log a subscription_payments row; list filter/sort/summary are computed server-side; profiles.phones holds multiple numbers with phone mirroring the first.

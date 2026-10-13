@@ -645,6 +645,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string
+          phones: Json
           updated_at: string
         }
         Insert: {
@@ -655,6 +656,7 @@ export type Database = {
           full_name?: string
           id: string
           phone?: string
+          phones?: Json
           updated_at?: string
         }
         Update: {
@@ -665,6 +667,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string
+          phones?: Json
           updated_at?: string
         }
         Relationships: []
@@ -817,6 +820,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      subscription_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          days_added: number
+          id: string
+          new_end: string | null
+          note: string
+          paid_on: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          days_added?: number
+          id?: string
+          new_end?: string | null
+          note?: string
+          paid_on?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          days_added?: number
+          id?: string
+          new_end?: string | null
+          note?: string
+          paid_on?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
