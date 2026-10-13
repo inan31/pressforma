@@ -160,7 +160,7 @@ function MoreDrawer() {
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
-    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801349241386", icon: MessageCircleQuestion },
+    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801850880083", icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্তাবলী ও গোপনীয়তা" : "Terms & privacy", sub: "Terms & Privacy", icon: FileLock2 },
     { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy", sub: "Refund Policy", icon: ShieldCheck },
   ];
@@ -257,7 +257,7 @@ function Footer() {
           <p className="mt-4 text-sm leading-7 text-footer-foreground/70">{bn ? "প্রেসের বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from real print-shop experience — software for print costing, cutting, quotations and organised work."}</p>
         </div>
         <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm text-footer-foreground/70 transition hover:text-accent"><span className="h-2 w-2 rounded-full bg-accent" />{link.label}</Link>)}</nav></div>
-        <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p className="flex items-start gap-2"><MapPin className="mt-1 h-4 w-4 shrink-0 text-accent" />Mohammadia Super Market, Sobhanbagh,<br />Dhanmondi 27, Dhaka 1209</p><a className="flex items-center gap-2 hover:text-accent" href="mailto:info@printingsun.com"><Mail className="h-4 w-4 text-accent" />info@printingsun.com</a><a className="flex items-center gap-2 hover:text-accent" href="tel:+8801349241386"><Phone className="h-4 w-4 text-accent" />+8801349241386</a></div></div>
+        <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p className="flex items-start gap-2"><MapPin className="mt-1 h-4 w-4 shrink-0 text-accent" />Dhanmondi 32, Dhaka, Bangladesh</p><a className="flex items-center gap-2 hover:text-accent" href="mailto:pressforma.online@gmail.com"><Mail className="h-4 w-4 text-accent" />pressforma.online@gmail.com</a><a className="flex items-center gap-2 hover:text-accent" href="tel:+8801850880083"><Phone className="h-4 w-4 text-accent" />+8801850880083</a></div></div>
         <div><h2 className="font-bold">{bn ? "ফলো করুন" : "Follow us"}</h2><div className="mt-4"><SocialLinks /></div><a href="/" className="mt-6 inline-flex items-center gap-3 rounded-xl border border-footer-foreground/25 bg-footer-foreground/10 px-5 py-3 text-footer-foreground transition hover:bg-footer-foreground/15"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase text-footer-foreground/60">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
       </div>
       <div className="border-t border-footer-foreground/10">

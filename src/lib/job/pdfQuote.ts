@@ -109,9 +109,9 @@ function buildHtml(p: QuotePdfPayload): string {
     <!-- Header -->
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #7c3aed;padding-bottom:14px;margin-bottom:18px;">
       <div>
-        <div style="font-size:22px;font-weight:800;color:#7c3aed;line-height:1.1;">Sun Printing &amp; Packaging</div>
+        <div style="font-size:22px;font-weight:800;color:#7c3aed;line-height:1.1;">PressForma</div>
         <div style="font-size:11px;color:#6b7280;margin-top:4px;">${bn ? "মিরপুর রোড, ঢাকা" : "Mirpur Road, Dhaka"}</div>
-        <div style="font-size:11px;color:#6b7280;">+880 1349 241386 · printingsun.com</div>
+        <div style="font-size:11px;color:#6b7280;">+880 1850 880083 · PressForma</div>
       </div>
       <div style="text-align:right;">
         <div style="font-size:18px;font-weight:800;letter-spacing:2px;color:#111827;">QUOTATION</div>
@@ -212,12 +212,12 @@ function buildHtml(p: QuotePdfPayload): string {
       <tr>
         <td style="width:45%;border-top:1px solid #111827;padding-top:4px;font-size:10px;color:#6b7280;">${bn ? "গ্রাহকের স্বাক্ষর ও তারিখ" : "Customer Signature & Date"}</td>
         <td style="width:10%;"></td>
-        <td style="width:45%;border-top:1px solid #111827;padding-top:4px;font-size:10px;color:#6b7280;text-align:right;">${bn ? "অনুমোদনকারী — Sun Printing" : "Authorized — Sun Printing"}</td>
+        <td style="width:45%;border-top:1px solid #111827;padding-top:4px;font-size:10px;color:#6b7280;text-align:right;">${bn ? "অনুমোদনকারী — PressForma" : "Authorized — PressForma"}</td>
       </tr>
     </table>
 
     <div style="text-align:center;margin-top:24px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:9px;color:#9ca3af;">
-      printingsun.com · +880 1349 241386 · ${escapeHtml(p.quoteNumber)}
+      PressForma · +880 1850 880083 · ${escapeHtml(p.quoteNumber)}
     </div>
   </div>
   `;

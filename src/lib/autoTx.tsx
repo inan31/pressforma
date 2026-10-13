@@ -68,12 +68,24 @@ function skip(el: Element | null): boolean {
   return false;
 }
 
+// Remember what we replaced so switching back to Bangla restores it instantly.
+const ORIG_TEXT = new Map<Node, [string, string]>();
+const ORIG_ATTR = new Map<Element, Record<string, [string, string]>>();
+function setAttr(el: Element, a: string, v: string, r: string) {
+  const m = ORIG_ATTR.get(el) ?? {}; m[a] = [v, r]; ORIG_ATTR.set(el, m); el.setAttribute(a, r);
+}
+function restoreAll() {
+  ORIG_TEXT.forEach(([o, r], n) => { if (n.nodeValue === r) n.nodeValue = o; });
+  ORIG_ATTR.forEach((m, el) => { for (const a in m) if (el.getAttribute(a) === m[a][1]) el.setAttribute(a, m[a][0]); });
+  ORIG_TEXT.clear(); ORIG_ATTR.clear();
+}
+
 function fixNode(n: Node) {
   if (n.nodeType === 3) {
     const v = n.nodeValue || "";
     if (BN.test(v) && !skip(n.parentElement)) {
       const r = txText(v);
-      if (r !== v) n.nodeValue = r;
+      if (r !== v) { ORIG_TEXT.set(n, [v, r]); n.nodeValue = r; }
     }
     return;
   }
@@ -82,7 +94,7 @@ function fixNode(n: Node) {
   if (skip(el)) return;
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
-    if (v && BN.test(v)) { const r = txText(v); if (r !== v) el.setAttribute(a, r); }
+    if (v && BN.test(v)) { const r = txText(v); if (r !== v) setAttr(el, a, v, r); }
   }
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let c: Node | null = w.nextNode();
@@ -90,7 +102,7 @@ function fixNode(n: Node) {
     if (c.nodeType === 3) fixNode(c);
     else for (const a of ATTRS) {
       const e = c as Element; const v = e.getAttribute(a);
-      if (v && BN.test(v) && !skip(e)) { const r = txText(v); if (r !== v) e.setAttribute(a, r); }
+      if (v && BN.test(v) && !skip(e)) { const r = txText(v); if (r !== v) setAttr(e, a, v, r); }
     }
     c = w.nextNode();
   }
@@ -112,7 +124,7 @@ export function AutoTranslate() {
       }
     });
     ob.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-    return () => { ob.disconnect(); window.confirm = oc; window.alert = oa; };
+    return () => { ob.disconnect(); window.confirm = oc; window.alert = oa; restoreAll(); };
   }, [lang]);
   return null;
 }

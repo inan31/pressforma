@@ -2,13 +2,14 @@ import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search } from "lucide-react";
+import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoBox, Thumb, Zoom } from "@/components/orders/Photos";
+import { ListRow, ListTable, ListToolbar } from "@/components/ListTable";
 import {
   listParties, createParty, updateParty, deleteParty, listPartyNotes, addPartyNote, updatePartyNote, deletePartyNote,
   orderImageUrl, removeOrderImage, todayStr, type Party, type PartyNote,
@@ -26,6 +27,7 @@ function PeopleList({ bn }: { bn: boolean }) {
   const [list, setList] = useState<Party[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [view, setView] = useState("order");
   const [saved, setSaved] = useState<string[]>(loadGroups);
   const [sp, setSp] = useSearchParams();
   const tab = sp.get("tab") || "";
@@ -62,30 +64,26 @@ function PeopleList({ bn }: { bn: boolean }) {
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
   const s = q.trim().toLowerCase();
-  const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s))
+  const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s) || (p.group_label || "").toLowerCase().includes(s))
     .filter((p) => { const g = (p.group_label || "").trim(); return !tab || (tab === OTHERS ? !g : g === tab); });
-  // Group by group_label (favorites first inside each group, store already sorts).
-  const groups: [string, Party[]][] = [];
-  shown.forEach((p) => {
-    const g = (p.group_label || "").trim() || (bn ? "অন্যান্য" : "Others");
-    const found = groups.find(([k]) => k === g);
-    if (found) found[1].push(p); else groups.push([g, [p]]);
-  });
+  const rows = view === "fav" ? shown.filter((p) => p.favorite)
+    : view === "name" ? [...shown].sort((x, y) => x.name.localeCompare(y.name))
+    : view === "recent" ? [...shown].sort((x, y) => String((y as Party & { created_at?: string }).created_at ?? "").localeCompare(String((x as Party & { created_at?: string }).created_at ?? "")))
+    : shown;
   const move = async (p: Party, dir: -1 | 1) => {
     const same = list.filter((x) => (x.group_label || "") === (p.group_label || ""));
     const i = same.findIndex((x) => x.id === p.id);
-    const other = same[i + dir];
-    if (!other) return;
-    const a = p.sort_order ?? i, b = other.sort_order ?? i + dir;
-    await updateParty(p.id, { sort_order: b });
-    await updateParty(other.id, { sort_order: a });
+    if (!same[i + dir]) return;
+    [same[i], same[i + dir]] = [same[i + dir], same[i]];
+    // Renumber the whole group so equal/blank orders still move.
+    await Promise.all(same.map((x, k) => (x.sort_order === k ? null : updateParty(x.id, { sort_order: k }))));
     reload();
   };
   const chip = (active: boolean) => `rounded-lg border-2 px-3 py-1.5 text-sm font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"}`;
   return (
-    <div className="container max-w-5xl py-6 space-y-4">
+    <div className="container max-w-6xl py-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য" : "Staff & others"}</h1>
+        <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others"}</h1>
         <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -102,39 +100,34 @@ function PeopleList({ bn }: { bn: boolean }) {
           <button className="text-destructive underline" onClick={() => removeGroup(tab)}>{bn ? "ভাগ মুছুন" : "Delete group"}</button>
         </div>
       )}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={bn ? "নাম বা ফোন দিয়ে খুঁজুন" : "Search name or phone"} />
-      </div>
-      {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : shown.length === 0 ? (
+      <ListToolbar q={q} setQ={setQ} placeholder={bn ? "নাম, ফোন বা ভাগ দিয়ে খুঁজুন" : "Search name, phone or group"}
+        filter={view} setFilter={setView} options={[
+          { value: "order", label: bn ? "নিজের ক্রম" : "My order", count: shown.length },
+          { value: "fav", label: bn ? "★ ফেভারিট" : "★ Favorite", count: shown.filter((p) => p.favorite).length },
+          { value: "name", label: bn ? "নাম অনুযায়ী (ক–z)" : "By name (A–Z)" },
+          { value: "recent", label: bn ? "সর্বশেষ যোগ" : "Newest" },
+        ]} />
+      {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : rows.length === 0 ? (
         <p className="text-center text-muted-foreground py-10">{bn ? "এই ভাগে কেউ নেই — উপরে \"নতুন লোক\" চাপুন" : "No one here yet"}</p>
       ) : (
-        groups.map(([g, people]) => (
-          <div key={g} className="space-y-2">
-            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide pt-2">{g}</h2>
-            <div className="grid gap-2 lg:grid-cols-2">
-              {people.map((p) => (
-                <div key={p.id} className="rounded-xl border-2 border-border p-3 bg-card hover:border-primary/50">
-                  <Link to={`/parties/${p.id}`} className="block">
-                    <div className="font-semibold">{p.favorite && <span className="text-amber-500 mr-1">★</span>}{p.name || (bn ? "নাম নেই" : "No name")}</div>
-                    <div className="text-sm text-muted-foreground truncate">{[p.phone, p.note].filter(Boolean).join(" · ")}</div>
-                  </Link>
-                  <div className="mt-2 flex gap-4 border-t border-border/60 pt-2 text-xs">
-                    <button className={p.favorite ? "text-amber-500 font-semibold" : "text-muted-foreground"} onClick={async () => { await updateParty(p.id, { favorite: !p.favorite }); reload(); }}>
-                      {p.favorite ? "★" : "☆"} {bn ? "ফেভারিট" : "Favorite"}
-                    </button>
-                    <button className="text-muted-foreground" onClick={() => move(p, -1)}>↑ {bn ? "উপরে" : "Up"}</button>
-                    <button className="text-muted-foreground" onClick={() => move(p, 1)}>↓ {bn ? "নিচে" : "Down"}</button>
-                    <button className="text-destructive" onClick={async () => {
-                      if (!window.confirm(bn ? "এই লোক মুছে যাবে। নিশ্চিত?" : "Delete this person?")) return;
-                      try { await deleteParty(p.id); reload(); } catch { toast.error(bn ? "মোছা গেল না" : "Could not delete"); }
-                    }}>✕ {bn ? "মুছুন" : "Delete"}</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))
+        <ListTable heads={bn ? ["ক্রম", "নাম", "ভাগ", "কাজ / বিবরণ", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Name", "Group", "Role / details", "Status", "Actions"]}>
+          {rows.map((p, i) => (
+            <ListRow key={p.id} rank={i + 1} to={`/parties/${p.id}`} icon={<UserRound className="h-5 w-5" />}
+              title={p.name || (bn ? "নাম নেই" : "No name")} sub={p.phone}
+              col1={(p.group_label || "").trim() || <span className="text-muted-foreground">{bn ? "অন্যান্য" : "Others"}</span>}
+              col2={<span className="line-clamp-2 text-muted-foreground">{[p.role, p.note].filter(Boolean).join(" · ") || "—"}</span>}
+              badges={[...(p.favorite ? [{ text: bn ? "ফেভারিট" : "Favorite", tone: "star" as const }] : []), { text: p.kind === "supplier" ? (bn ? "ভেন্ডর" : "Vendor") : (bn ? "কর্মচারী" : "Staff"), tone: "muted" as const }]}
+              favorite={!!p.favorite}
+              onFav={async () => { await updateParty(p.id, { favorite: !p.favorite }); reload(); }}
+              onUp={view === "order" ? () => move(p, -1) : undefined}
+              onDown={view === "order" ? () => move(p, 1) : undefined}
+              onEdit={() => navigate(`/parties/${p.id}`)}
+              onDelete={async () => {
+                if (!window.confirm(bn ? "এই লোক মুছে যাবে। নিশ্চিত?" : "Delete this person?")) return;
+                try { await deleteParty(p.id); reload(); } catch { toast.error(bn ? "মোছা গেল না" : "Could not delete"); }
+              }} />
+          ))}
+        </ListTable>
       )}
     </div>
   );
@@ -204,7 +197,7 @@ img{max-width:46%;max-height:240px;border:1px solid #ddd;border-radius:6px}
 <body><div class="page">
 <div class="head"><h1>${esc(p.name || "—")}</h1><div class="sub">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div><div class="meta">${bn ? "মোট লেখা" : "Total entries"}: ${notes.length} · ${bn ? "ছাপা" : "Printed"}: ${fmtDate(todayStr())}</div></div>
 ${rows || "<p style='color:#888'>—</p>"}
-<div class="foot">Sun Printing &amp; Packaging</div>
+<div class="foot">PressForma</div>
 </div>
 <script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`);
     w.document.close();

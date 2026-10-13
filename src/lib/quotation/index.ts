@@ -67,8 +67,8 @@ export type QuotationData = {
 };
 
 // ── Branding defaults ────────────────────────────────────────────────────────
-export const BRAND_NAME = "Sun Printing & Packaging";
-export const BRAND_PHONE = "+8801349241386";
+export const BRAND_NAME = "PressForma";
+export const BRAND_PHONE = "+8801850880083";
 export const BRAND_ADDRESS = "Mirpur Road, Dhaka";
 export const BRAND_TRADE_LICENSE = "TRAD/DSCC/010646/2026";
 
