@@ -212,7 +212,7 @@ function buildHtml(p: QuotePdfPayload): string {
       <tr>
         <td style="width:45%;border-top:1px solid #111827;padding-top:4px;font-size:10px;color:#6b7280;">${bn ? "গ্রাহকের স্বাক্ষর ও তারিখ" : "Customer Signature & Date"}</td>
         <td style="width:10%;"></td>
-        <td style="width:45%;border-top:1px solid #111827;padding-top:4px;font-size:10px;color:#6b7280;text-align:right;">${bn ? "অনুমোদনকারী — Sun Printing" : "Authorized — Sun Printing"}</td>
+        <td style="width:45%;border-top:1px solid #111827;padding-top:4px;font-size:10px;color:#6b7280;text-align:right;">${bn ? "অনুমোদনকারী — PressForma" : "Authorized — PressForma"}</td>
       </tr>
     </table>
 
