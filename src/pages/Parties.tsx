@@ -73,11 +73,10 @@ function PeopleList({ bn }: { bn: boolean }) {
   const move = async (p: Party, dir: -1 | 1) => {
     const same = list.filter((x) => (x.group_label || "") === (p.group_label || ""));
     const i = same.findIndex((x) => x.id === p.id);
-    const other = same[i + dir];
-    if (!other) return;
-    const a = p.sort_order ?? i, b = other.sort_order ?? i + dir;
-    await updateParty(p.id, { sort_order: b });
-    await updateParty(other.id, { sort_order: a });
+    if (!same[i + dir]) return;
+    [same[i], same[i + dir]] = [same[i + dir], same[i]];
+    // Renumber the whole group so equal/blank orders still move.
+    await Promise.all(same.map((x, k) => (x.sort_order === k ? null : updateParty(x.id, { sort_order: k }))));
     reload();
   };
   const chip = (active: boolean) => `rounded-lg border-2 px-3 py-1.5 text-sm font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"}`;
