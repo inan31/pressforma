@@ -40,13 +40,15 @@ export const mergeWithCentral = <T extends { id: string }>(kind: CentralKind, ow
 export async function refreshCentral() {
   try {
     const { data, error } = await supabase.from("central_presets").select("kind,data,updated_at");
-    if (error || !data) return;
-    const { data: hist } = await supabase.from("central_price_history").select("*").order("changed_at", { ascending: false }).limit(200);
+    if (error || !data) return false;
+    const { data: hist, error: historyError } = await supabase.from("central_price_history").select("*").order("changed_at", { ascending: false }).limit(200);
+    if (historyError) return false;
     const next: CentralCache = { data: {}, updated: {}, history: (hist as PriceChange[]) || [] };
     for (const r of data) { next.data[r.kind as CentralKind] = Array.isArray(r.data) ? (r.data as unknown[]) : []; next.updated[r.kind as CentralKind] = r.updated_at; }
     localStorage.setItem(CACHE, JSON.stringify(next));
     emit();
-  } catch { /* keep cache */ }
+    return true;
+  } catch { return false; /* keep cache */ }
 }
 
 export const lastSeen = () => localStorage.getItem(SEEN) || "";
@@ -65,8 +67,10 @@ export function diffPrices(kind: CentralKind, before: Record<string, unknown>[],
     ? l.flatMap((g) => ((g.items as Record<string, unknown>[]) || []).map((i) => ({ id: String(i.id), name: `${g.name} → ${i.name}`, p: [...((i.f as string[]) || [])].filter(Boolean).join(" × ") || String(i.total ?? "") })))
     : l.map((i) => ({ id: String(i.id), name: String(i.name ?? ""), p: priceOf(kind, i) }));
   const old = new Map(flat(before).map((x) => [x.id, x]));
-  return flat(after).filter((x) => old.has(x.id) && old.get(x.id)!.p !== x.p && x.p !== "")
-    .map((x) => ({ kind, item_id: x.id, name: x.name, old_price: old.get(x.id)!.p, new_price: x.p }));
+  return flat(after).flatMap((x) => {
+    const prior = old.get(x.id);
+    return prior && prior.p !== x.p && x.p !== "" ? [{ kind, item_id: x.id, name: x.name, old_price: prior.p, new_price: x.p }] : [];
+  });
 }
 
 type CostItemLike = { id: string; name: string; f: string[]; total?: string; refOnly?: boolean; note?: string };
@@ -87,6 +91,12 @@ export function trendOf(history: PriceChange[], itemId: string): { dir: number; 
   const id = itemId.replace(/^c:/, "");
   const h = history.find((x) => x.item_id === id);
   if (!h) return { dir: 0 };
-  const a = parseFloat(h.old_price), b = parseFloat(h.new_price);
+  if (h.kind === "sizes" || h.kind === "costGroups") return { dir: 0, at: h.changed_at, old: h.old_price };
+  const a = comparablePrice(h.kind, h.old_price), b = comparablePrice(h.kind, h.new_price);
   return { dir: isNaN(a) || isNaN(b) ? 0 : Math.sign(b - a), at: h.changed_at, old: h.old_price };
+}
+
+export function comparablePrice(kind: string, value: string): number {
+  const [price, qty] = value.split("/").map((s) => Number(s.trim().replace(/[০-৯]/g, c => String("০১২৩৪৫৬৭৮৯".indexOf(c)))));
+  return kind === "papers" && qty > 0 ? price / qty : price;
 }

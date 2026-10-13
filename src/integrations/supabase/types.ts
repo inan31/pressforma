@@ -73,16 +73,22 @@ export type Database = {
       }
       admin_customer_notes: {
         Row: {
+          arrears_note: string
+          has_arrears: boolean
           note: string
           payment_note: string
           user_id: string
         }
         Insert: {
+          arrears_note?: string
+          has_arrears?: boolean
           note?: string
           payment_note?: string
           user_id: string
         }
         Update: {
+          arrears_note?: string
+          has_arrears?: boolean
           note?: string
           payment_note?: string
           user_id?: string
@@ -885,6 +891,7 @@ export type Database = {
           new_end: string | null
           note: string
           paid_on: string
+          request_id: string | null
           user_id: string
         }
         Insert: {
@@ -896,6 +903,7 @@ export type Database = {
           new_end?: string | null
           note?: string
           paid_on?: string
+          request_id?: string | null
           user_id: string
         }
         Update: {
@@ -907,6 +915,7 @@ export type Database = {
           new_end?: string | null
           note?: string
           paid_on?: string
+          request_id?: string | null
           user_id?: string
         }
         Relationships: []
@@ -941,6 +950,40 @@ export type Database = {
       admin_customer_owns_media: {
         Args: { _bucket: string; _path: string; _user: string }
         Returns: boolean
+      }
+      admin_extend_membership: {
+        Args: {
+          p_amount: number
+          p_days: number
+          p_note: string
+          p_request: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      admin_members_list: {
+        Args: {
+          p_filter?: string
+          p_page?: number
+          p_search?: string
+          p_sort?: string
+        }
+        Returns: Json
+      }
+      admin_publish_market: {
+        Args: { p_data: Json; p_expected: Json }
+        Returns: number
+      }
+      admin_save_member: {
+        Args: {
+          p_end: string
+          p_notes: Json
+          p_profile: Json
+          p_start: string
+          p_started: string
+          p_user: string
+        }
+        Returns: undefined
       }
       has_role: {
         Args: {

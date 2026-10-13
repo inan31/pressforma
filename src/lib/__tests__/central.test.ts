@@ -1,4 +1,4 @@
-import { mergeWithCentral, diffPrices, copyCostItems } from '../central';
+import { mergeWithCentral, diffPrices, copyCostItems, comparablePrice, trendOf } from '../central';
 import { migrateCostGroups } from '../press/costLine';
 function same(a: unknown, b: unknown) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`Expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); }
 const cache = { data: { plates: [{ id: 'gto', name: 'GTO', price: '120' }] }, updated: {}, history: [] };
@@ -17,3 +17,6 @@ same(out.length, 1); same(out[0].items.map((i) => i.name), ['ম্যাট']);
 same(copyCostItems([], 'ফয়েল', [{ id: 'f', name: 'গোল্ড', f: [], total: '5' }])[0].name, 'ফয়েল'); // Missing group is created.
 same('note' in copyCostItems([], 'L', [{ id: 'n', name: 'ম্যাট', f: [], note: 'প্রতি ইঞ্চি' }])[0].items[0], false); // Details stay on বাজারদর page.
 console.log('Central preset tests passed');
+same(comparablePrice('papers','3200 / 500'),6.4);
+same(trendOf([{id:'h',kind:'papers',item_id:'p',name:'P',old_price:'3200 / 500',new_price:'3200 / 400',changed_at:'2026-10-13'}],'p').dir,1);
+same(trendOf([{id:'h',kind:'sizes',item_id:'p',name:'P',old_price:'23×36',new_price:'25×36',changed_at:'2026-10-13'}],'p').dir,0);
