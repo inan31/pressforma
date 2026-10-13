@@ -1,5 +1,8 @@
 # Roadmap
 
+## Current: restore market rates design
+- [ ] Restore earlier colorful bordered market-rate sections without changing prices or copy behavior; check the page.
+
 ## Current: admin members and market rates cleanup
 - [x] Reorganize member list/detail, URL filters and separate missing payment records from explicit arrears.
 - [x] Add protected arrears fields, database pagination, atomic renewal/history and market publication.
