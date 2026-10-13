@@ -3,13 +3,13 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import pressformaLogo from "@/assets/brand-logo.png";
 
-const phone = "+8801349241386";
+const phone = "+8801850880083";
 
 const contacts = [
   { icon: Phone, bn: "ফোন", en: "Phone", text: phone, href: `tel:${phone}` },
-  { icon: MessageCircle, bn: "WhatsApp", en: "Orders & support", text: phone, href: "https://wa.me/8801349241386" },
-  { icon: Mail, bn: "ই-মেইল", en: "Email", text: "info@printingsun.com", href: "mailto:info@printingsun.com" },
-  { icon: MapPin, bn: "ঠিকানা", en: "Address", text: "Mohammadia Super Market, Sobhanbagh, Dhanmondi 27, Dhaka 1209, Bangladesh" },
+  { icon: MessageCircle, bn: "WhatsApp", en: "Orders & support", text: phone, href: "https://wa.me/8801850880083" },
+  { icon: Mail, bn: "ই-মেইল", en: "Email", text: "pressforma.online@gmail.com", href: "mailto:pressforma.online@gmail.com" },
+  { icon: MapPin, bn: "ঠিকানা", en: "Address", text: "Dhanmondi 32, Dhaka, Bangladesh" },
 ];
 
 export default function Contact() {
@@ -26,7 +26,6 @@ export default function Contact() {
         <div className="flex items-center gap-3"><span className="info-icon-box"><item.icon /></span><div><h2 className="text-xl font-bold">{bn ? item.bn : item.en}</h2><p className="text-xs text-info-muted">{bn ? item.en : item.bn}</p></div></div>
         {item.href ? <a href={item.href} target={item.href.startsWith("https") ? "_blank" : undefined} rel={item.href.startsWith("https") ? "noreferrer" : undefined} className="mt-4 block leading-7 text-info-muted transition hover:text-accent">{item.text}</a> : <p className="mt-4 leading-7 text-info-muted">{item.text}</p>}
       </section>)}</div>
-      <div className="mt-7 grid gap-3 sm:grid-cols-3"><Button asChild variant="accent"><a href={`tel:${phone}`}><Phone />{bn ? "ফোন করুন" : "Call now"}</a></Button><Button asChild variant="outline"><a href="https://wa.me/8801349241386" target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button><Button asChild variant="outline"><a href="mailto:info@printingsun.com"><Mail />{bn ? "ই-মেইল" : "Email"}</a></Button></div>
     </div>
   </div>;
 }

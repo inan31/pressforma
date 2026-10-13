@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ChevronLeft, ChevronRight, ArrowRight, BookOpen, Box, CheckCircle2, CirclePlay,
+  ChevronLeft, ChevronRight, ArrowRight, BookOpen, Users, CheckCircle2, CirclePlay,
   History, Inbox, Layers3, LayoutGrid, NotebookTabs,
   ReceiptText, Scissors, ShieldCheck, Store,
   TimerReset, WalletCards, Zap,
@@ -22,7 +22,7 @@ const tools = [
   { icon: LayoutGrid, to: "/job?mode=auto", bn: "অটো গ্যাং", en: "Auto Gang", tone: "bg-success text-primary-foreground" },
   { icon: BookOpen, to: "/job?mode=magazine", bn: "ম্যাগাজিন ও বই", en: "Magazine & Book", tone: "bg-warning text-accent-foreground" },
   { icon: NotebookTabs, to: "/job?mode=diary", bn: "নোটবুক ও ডায়েরি", en: "Notebook & Diary", tone: "bg-piece text-primary-foreground" },
-  { icon: Box, to: "/job?mode=box", bn: "বক্স ও কার্টন", en: "Box & Carton", tone: "bg-combo text-primary-foreground" },
+  { icon: Users, to: "/parties", bn: "কর্মচারী ও অন্যান্য খাতা", en: "Staff & others ledger", tone: "bg-combo text-primary-foreground" },
   { icon: Scissors, to: "/cutting", bn: "পেপার কাটিং", en: "Paper Cutting", tone: "bg-rough text-primary-foreground" },
   { icon: ReceiptText, to: "/quotation", bn: "কোটেশন ও PDF", en: "Quotation & PDF", tone: "bg-navbar-active text-navbar-foreground" },
   { icon: History, to: "/quotes", bn: "সেভড হিসাব", en: "Saved Work", tone: "bg-navbar text-navbar-foreground" },
@@ -129,7 +129,7 @@ export default function Home() {
         </div>
       </div></section>}
 
-      <a href={`https://wa.me/8801349241386?text=${whatsappMessage}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="whatsapp-float fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-social-foreground shadow-lg lg:bottom-8 lg:right-8"><WhatsAppIcon size={30} /></a>
+      <a href={`https://wa.me/8801850880083?text=${whatsappMessage}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="whatsapp-float fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-social-foreground shadow-lg lg:bottom-8 lg:right-8"><WhatsAppIcon size={30} /></a>
     </div>
   );
 }

@@ -204,7 +204,7 @@ img{max-width:46%;max-height:240px;border:1px solid #ddd;border-radius:6px}
 <body><div class="page">
 <div class="head"><h1>${esc(p.name || "—")}</h1><div class="sub">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div><div class="meta">${bn ? "মোট লেখা" : "Total entries"}: ${notes.length} · ${bn ? "ছাপা" : "Printed"}: ${fmtDate(todayStr())}</div></div>
 ${rows || "<p style='color:#888'>—</p>"}
-<div class="foot">Sun Printing &amp; Packaging</div>
+<div class="foot">PressForma</div>
 </div>
 <script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`);
     w.document.close();
