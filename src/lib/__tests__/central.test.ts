@@ -1,4 +1,4 @@
-import { mergeWithCentral, diffPrices } from '../central';
+import { mergeWithCentral, diffPrices, copyCostItems } from '../central';
 import { migrateCostGroups } from '../press/costLine';
 function same(a: unknown, b: unknown) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`Expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); }
 const cache = { data: { plates: [{ id: 'gto', name: 'GTO', price: '120' }] }, updated: {}, history: [] };
@@ -10,4 +10,9 @@ same(diffPrices('papers', [{ id: 'p', name: 'P', price: '3200', qty: 500 }], [{ 
 const flat = [{ id: 'a', name: 'ম্যাট', f: ['', '', '', '0.005'] as [string, string, string, string], total: '' }, { id: 'b', name: 'বাইন্ডিং', f: ['', '', '', ''] as [string, string, string, string], total: '50' }];
 const g = migrateCostGroups(null, flat);
 same(g.length, 1); same(g[0].name, 'আগের খরচ'); same(g[0].items.map((i) => i.id), ['a', 'b']); // Old flat list kept intact.
+const lam = { id: 'c:l', name: 'লেমিনেশন', items: [{ id: 'm', name: 'ম্যাট', f: ['1', '', '', ''], total: '' }, { id: 'bd', name: 'বাইন্ডিং', f: ['', '', '', ''], total: '30', refOnly: true }] };
+const mine = [{ id: 'o1', name: 'লেমিনেশন', items: [] as { id: string; name: string; f: string[]; total?: string }[] }];
+const out = copyCostItems(mine, lam.name, lam.items);
+same(out.length, 1); same(out[0].items.map((i) => i.name), ['ম্যাট']); // Lands in same-named group; ref-only skipped.
+same(copyCostItems([], 'ফয়েল', [{ id: 'f', name: 'গোল্ড', f: [], total: '5' }])[0].name, 'ফয়েল'); // Missing group is created.
 console.log('Central preset tests passed');

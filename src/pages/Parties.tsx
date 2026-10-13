@@ -100,6 +100,18 @@ function PeopleList({ bn }: { bn: boolean }) {
           <button className="text-destructive underline" onClick={() => removeGroup(tab)}>{bn ? "ভাগ মুছুন" : "Delete group"}</button>
         </div>
       )}
+      {tab === OTHERS && (
+        <div className="flex gap-4 text-xs">
+          <button className="text-destructive underline" onClick={async () => {
+            const hint = tabs.length ? (bn ? `যে ভাগে পাঠাবেন তার নাম লিখুন (${tabs.join(", ")}) বা নতুন নাম:` : `Move people to which group? (${tabs.join(", ")})`) : (bn ? "ভেতরের লোকদের জন্য একটা ভাগের নাম লিখুন:" : "Name a group for these people:");
+            const g = (window.prompt(hint, tabs[0] || "") || "").trim();
+            if (!g) return;
+            await Promise.all(list.filter((p) => !(p.group_label || "").trim()).map((p) => updateParty(p.id, { group_label: g })));
+            if (!saved.includes(g)) setSavedAll([...saved, g]);
+            setTab(g); reload();
+          }}>{bn ? "\"অন্যান্য\" ভাগ মুছুন" : "Delete \"Others\""}</button>
+        </div>
+      )}
       <ListToolbar q={q} setQ={setQ} placeholder={bn ? "নাম, ফোন বা ভাগ দিয়ে খুঁজুন" : "Search name, phone or group"}
         filter={view} setFilter={setView} options={[
           { value: "order", label: bn ? "নিজের ক্রম" : "My order", count: shown.length },
@@ -229,6 +241,8 @@ ${rows || "<p style='color:#888'>—</p>"}
           </select>
         </label>
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
+        <PhotoBox images={p.images ?? []} folder={`people/${p.id}/profile`} bn={bn} onChange={(images) => patch({ images })} />
+        <Button size="lg" className="w-full" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => toast.success(bn ? "সেভ হয়েছে" : "Saved"), 50); }}>{bn ? "সেভ করুন" : "Save"}</Button>
       </div>
 
       {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), at_time: "", details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}

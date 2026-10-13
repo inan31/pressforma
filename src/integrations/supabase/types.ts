@@ -550,6 +550,7 @@ export type Database = {
           favorite: boolean
           group_label: string
           id: string
+          images: string[]
           kind: string
           name: string
           note: string
@@ -564,6 +565,7 @@ export type Database = {
           favorite?: boolean
           group_label?: string
           id?: string
+          images?: string[]
           kind?: string
           name?: string
           note?: string
@@ -578,6 +580,7 @@ export type Database = {
           favorite?: boolean
           group_label?: string
           id?: string
+          images?: string[]
           kind?: string
           name?: string
           note?: string
@@ -766,6 +769,7 @@ export type Database = {
           phone: string
           price: number
           quotation_id: string | null
+          sort_order: number
           source: string
           status: string
           steps: Json
@@ -785,6 +789,7 @@ export type Database = {
           phone?: string
           price?: number
           quotation_id?: string | null
+          sort_order?: number
           source?: string
           status?: string
           steps?: Json
@@ -804,6 +809,7 @@ export type Database = {
           phone?: string
           price?: number
           quotation_id?: string | null
+          sort_order?: number
           source?: string
           status?: string
           steps?: Json

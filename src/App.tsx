@@ -27,6 +27,7 @@ import RefundPolicy from "@/pages/RefundPolicy";
 import Account from "@/pages/Account";
 import PaperCutting from "@/pages/PaperCutting";
 import SettingsPage from "@/pages/Settings";
+import MarketRates from "@/pages/MarketRates";
 import AuthPage from "@/pages/Auth";
 import Books from "@/pages/Books";
 import RecycleBin from "@/pages/RecycleBin";
@@ -91,6 +92,7 @@ const App = () => (
                 <Route path="/notes" element={<Notes />} />
                 <Route path="/notes/:folderId" element={<Notes />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/market-rates" element={<MarketRates />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/terms-privacy" element={<TermsPrivacy />} />

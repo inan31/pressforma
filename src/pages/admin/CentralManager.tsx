@@ -72,7 +72,7 @@ export default function CentralManager() {
           <Input className="h-10 w-20" inputMode="decimal" value={p.h || ""} placeholder="H (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { h: Number(num(e.target.value)) })} />
           <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("sizes", p.id)}><Trash2 className="h-4 w-4" /></Button></div>))}
         <Button variant="outline" onClick={() => set("sizes", [...d.sizes, { id: nid(), name: "", w: 0, h: 0 }])}><Plus className="h-4 w-4" /> মাপ যোগ</Button></div>}
-      {tab === "costGroups" && <CostGroupsEditor groups={d.costGroups} onChange={(g) => set("costGroups", g)} />}
+      {tab === "costGroups" && <CostGroupsEditor groups={d.costGroups} onChange={(g) => set("costGroups", g)} admin />}
       <Button disabled={busy} onClick={save}><Save className="h-4 w-4" /> সবার কাছে পাঠান</Button>
     </div>
   );

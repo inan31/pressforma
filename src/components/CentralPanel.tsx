@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Copy, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CENTRAL_KINDS, isCentral, lastSeen, loadCentralCache, loadToggles, markSeen, refreshCentral, saveToggles, type CentralKind } from "@/lib/central";
-import { usePresetLists, savePapers, savePlates, saveSizes } from "@/lib/settings/presets";
+import { CENTRAL_KINDS, lastSeen, loadCentralCache, loadToggles, markSeen, refreshCentral, saveToggles, type CentralKind } from "@/lib/central";
 
 const LABEL: Record<CentralKind, string> = { papers: "কাগজের দাম", plates: "প্লেটের দাম", sizes: "কাজের মাপ", costGroups: "খরচের তালিকা" };
-const nid = () => Math.random().toString(36).slice(2, 10);
 const d = (s?: string) => (s ? new Date(s).toLocaleDateString("en-GB") : "—");
 
 /** Member opt-in to the owner's live বাজারদর, plus what changed since last visit. */
@@ -14,7 +13,6 @@ export default function CentralPanel() {
   const [t, setT] = useState(loadToggles);
   const [cache, setCache] = useState(loadCentralCache);
   const [seen] = useState(lastSeen);
-  const { papers, plates, sizes } = usePresetLists();
   useEffect(() => {
     const f = () => { setCache(loadCentralCache()); setT(loadToggles()); };
     window.addEventListener("pf:settings-changed", f);
@@ -23,13 +21,6 @@ export default function CentralPanel() {
   }, []);
   const news = cache.history.filter((h) => h.changed_at > seen && t[h.kind as CentralKind]).slice(0, 10);
   const any = CENTRAL_KINDS.some((k) => (cache.data[k] || []).length);
-  const copy = (kind: "papers" | "plates" | "sizes", item: { id: string; name: string }) => {
-    const c = { ...item, id: nid(), name: item.name + " (নিজের)" };
-    if (kind === "papers") savePapers([...papers, c as (typeof papers)[number]]);
-    if (kind === "plates") savePlates([...plates, c as (typeof plates)[number]]);
-    if (kind === "sizes") saveSizes([...sizes, c as (typeof sizes)[number]]);
-  };
-  const lists = { papers, plates, sizes };
   return (
     <section className="space-y-3 rounded-xl border-2 border-accent/60 bg-accent/5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -46,14 +37,7 @@ export default function CentralPanel() {
           </label>
         ))}
       </div>
-      {(["papers", "plates", "sizes"] as const).filter((k) => t[k]).map((k) => {
-        const l = (lists[k] as { id: string; name: string; price?: string; qty?: number; w?: number; h?: number }[]).filter(isCentral);
-        return l.length ? <div key={k} className="space-y-1"><p className="text-sm font-semibold">{LABEL[k]} (বাজারদর)</p>{l.map((x) => (
-          <div key={x.id} className="flex items-center justify-between gap-2 border-t border-border py-1 text-sm">
-            <span>{x.name} <span className="tabular-nums text-muted-foreground">{k === "sizes" ? `${x.w}×${x.h}` : `৳${x.price}${x.qty ? ` / ${x.qty} শিট` : ""}`}</span></span>
-            <Button size="sm" variant="ghost" onClick={() => copy(k, x)}><Copy className="h-4 w-4" /> নিজের কপি</Button>
-          </div>))}</div> : null;
-      })}
+      <Button asChild size="lg" className="w-full"><Link to="/market-rates">PressForma বাজারদর দেখুন ও কপি করুন →</Link></Button>
     </section>
   );
 }
