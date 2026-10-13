@@ -35,7 +35,7 @@ export function ListToolbar({ q, setQ, placeholder, filter, setFilter, options }
 export function ListTable({ heads, children }: { heads: string[]; children: ReactNode }) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <div className="hidden md:grid grid-cols-[3rem_2.5rem_minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_7rem] items-center gap-3 border-b border-border px-4 py-3 text-xs font-semibold text-muted-foreground">
+      <div className="hidden md:grid grid-cols-[3rem_2.5rem_minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_9rem] items-center gap-3 border-b border-border px-4 py-3 text-xs font-semibold text-muted-foreground">
         <span>{heads[0]}</span><span className="text-center">↑↓</span>{heads.slice(1).map((h, i) => <span key={i} className={i === heads.length - 2 ? "text-right" : ""}>{h}</span>)}
       </div>
       <div className="divide-y divide-border">{children}</div>
@@ -58,7 +58,7 @@ export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], f
   );
   const btn = "grid h-8 w-8 place-items-center rounded-md hover:bg-muted";
   return (
-    <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 md:grid-cols-[3rem_2.5rem_minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_7rem] md:px-4">
+    <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 md:grid-cols-[3rem_2.5rem_minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_9rem] md:px-4">
       <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">#{rank}</span>
       <div className="hidden md:flex flex-col items-center text-muted-foreground">
         <button className="hover:text-foreground disabled:opacity-30" disabled={!onUp} onClick={onUp} aria-label="Up"><ArrowUp className="h-4 w-4" /></button>
