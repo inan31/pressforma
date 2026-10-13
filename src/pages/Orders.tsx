@@ -92,10 +92,11 @@ function OrderList({ bn }: { bn: boolean }) {
                 col2={o.due_date ? <span className={cn(st === "late" && "font-semibold text-destructive")}>{fmtDate(o.due_date)}</span> : <span className="text-muted-foreground">—</span>}
                 badges={badges} favorite={!!o.favorite}
                 onFav={async () => { await updateOrder(o.id, { favorite: !o.favorite } as never); refresh(); }}
-                onEdit={async () => {
+                onEdit={() => navigate(`/orders/${o.id}`)}
+                extra={<button className="grid h-8 w-8 place-items-center rounded-md hover:bg-muted text-success" aria-label={o.status !== "done" ? "Mark done" : "Reopen"} title={o.status !== "done" ? (bn ? "শেষে পাঠান" : "Mark done") : (bn ? "আবার চালু" : "Reopen")} onClick={async () => {
                   if (o.status !== "done") { if (window.confirm(bn ? "শেষ ভাগে পাঠাবেন?" : "Move to Done?")) { await updateOrder(o.id, { status: "done" }); refresh(); } }
                   else { await updateOrder(o.id, { status: "running" }); refresh(); }
-                }}
+                }}>{o.status !== "done" ? <Check className="h-4 w-4" /> : "↩"}</button>}
                 onDelete={async () => {
                   if (!window.confirm(bn ? "এই অর্ডার মুছে যাবে। নিশ্চিত?" : "Delete this order?")) return;
                   (o.items || []).forEach((it) => it.images.forEach(removeOrderImage));

@@ -43,9 +43,9 @@ export function ListTable({ heads, children }: { heads: string[]; children: Reac
   );
 }
 
-export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], favorite, onFav, onUp, onDown, onEdit, onDelete }: {
+export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], favorite, onFav, onUp, onDown, onEdit, onDelete, extra }: {
   rank: number; to?: string; icon?: ReactNode; title: ReactNode; sub?: ReactNode; col1?: ReactNode; col2?: ReactNode;
-  badges?: Badge[]; favorite?: boolean; onFav?: () => void; onUp?: () => void; onDown?: () => void; onEdit?: () => void; onDelete?: () => void;
+  badges?: Badge[]; favorite?: boolean; onFav?: () => void; onUp?: () => void; onDown?: () => void; onEdit?: () => void; onDelete?: () => void; extra?: ReactNode;
 }) {
   const main = (
     <div className="flex min-w-0 items-center gap-3">
@@ -72,6 +72,7 @@ export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], f
       </div>
       <div className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 md:col-start-auto md:row-auto">
         {onUp !== undefined && <button className={cn(btn, "md:hidden")} onClick={onUp} aria-label="Up"><ArrowUp className="h-4 w-4" /></button>}
+        {extra}
         {onFav && <button className={btn} onClick={onFav} aria-label="Favorite"><Star className={cn("h-4 w-4", favorite ? "fill-current text-warning" : "text-muted-foreground")} /></button>}
         {onEdit && <button className={btn} onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></button>}
         {onDelete && <button className={cn(btn, "text-destructive")} onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></button>}
