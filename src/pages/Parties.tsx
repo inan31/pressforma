@@ -51,21 +51,21 @@ function PeopleList({ bn }: { bn: boolean }) {
     setTab(name); reload();
   };
   const removeGroup = async (g: string) => {
-    if (!window.confirm(bn ? `"${g}" ভাগ মুছবেন? ভেতরের লোক মুছবে না, "অন্যান্য"-তে যাবে।` : `Delete group "${g}"? People move to Others.`)) return;
+    if (!window.confirm(bn ? `"${g}" ভাগ মুছবেন? ভেতরের লোক মুছবে না, "সব"-এ থাকবে।` : `Delete group "${g}"? People move to Others.`)) return;
     await Promise.all(list.filter((p) => (p.group_label || "").trim() === g).map((p) => updateParty(p.id, { group_label: "" })));
     setSavedAll(saved.filter((x) => x !== g)); setTab(""); reload();
   };
   const add = async () => {
     try {
       const p = await createParty({ kind: "staff", name: "" });
-      if (tab && tab !== OTHERS) await updateParty(p.id, { group_label: tab });
+      if (tab) await updateParty(p.id, { group_label: tab });
       navigate(`/parties/${p.id}`);
     }
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
   const s = q.trim().toLowerCase();
   const shown = list.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s) || (p.group_label || "").toLowerCase().includes(s))
-    .filter((p) => { const g = (p.group_label || "").trim(); return !tab || (tab === OTHERS ? !g : g === tab); });
+    .filter((p) => { const g = (p.group_label || "").trim(); return !tab || g === tab; });
   const rows = view === "fav" ? shown.filter((p) => p.favorite)
     : view === "name" ? [...shown].sort((x, y) => x.name.localeCompare(y.name))
     : view === "recent" ? [...shown].sort((x, y) => String((y as Party & { created_at?: string }).created_at ?? "").localeCompare(String((x as Party & { created_at?: string }).created_at ?? "")))
@@ -91,25 +91,12 @@ function PeopleList({ bn }: { bn: boolean }) {
         {tabs.map((g) => (
           <button key={g} className={chip(tab === g)} onClick={() => setTab(g)}>{g} ({list.filter((p) => (p.group_label || "").trim() === g).length})</button>
         ))}
-        {list.some((p) => !(p.group_label || "").trim()) && <button className={chip(tab === OTHERS)} onClick={() => setTab(OTHERS)}>{bn ? "অন্যান্য" : "Others"}</button>}
         <button className="rounded-lg border-2 border-dashed border-primary px-3 py-1.5 text-sm font-semibold text-primary" onClick={addGroup}>+ {bn ? "নতুন ভাগ" : "New group"}</button>
       </div>
       {tab && tab !== OTHERS && (
         <div className="flex gap-4 text-xs">
           <button className="text-primary underline" onClick={() => renameGroup(tab)}>{bn ? "ভাগের নাম বদলান" : "Rename group"}</button>
           <button className="text-destructive underline" onClick={() => removeGroup(tab)}>{bn ? "ভাগ মুছুন" : "Delete group"}</button>
-        </div>
-      )}
-      {tab === OTHERS && (
-        <div className="flex gap-4 text-xs">
-          <button className="text-destructive underline" onClick={async () => {
-            const hint = tabs.length ? (bn ? `যে ভাগে পাঠাবেন তার নাম লিখুন (${tabs.join(", ")}) বা নতুন নাম:` : `Move people to which group? (${tabs.join(", ")})`) : (bn ? "ভেতরের লোকদের জন্য একটা ভাগের নাম লিখুন:" : "Name a group for these people:");
-            const g = (window.prompt(hint, tabs[0] || "") || "").trim();
-            if (!g) return;
-            await Promise.all(list.filter((p) => !(p.group_label || "").trim()).map((p) => updateParty(p.id, { group_label: g })));
-            if (!saved.includes(g)) setSavedAll([...saved, g]);
-            setTab(g); reload();
-          }}>{bn ? "\"অন্যান্য\" ভাগ মুছুন" : "Delete \"Others\""}</button>
         </div>
       )}
       <ListToolbar q={q} setQ={setQ} placeholder={bn ? "নাম, ফোন বা ভাগ দিয়ে খুঁজুন" : "Search name, phone or group"}
@@ -122,13 +109,13 @@ function PeopleList({ bn }: { bn: boolean }) {
       {loading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : rows.length === 0 ? (
         <p className="text-center text-muted-foreground py-10">{bn ? "এই ভাগে কেউ নেই — উপরে \"নতুন লোক\" চাপুন" : "No one here yet"}</p>
       ) : (
-        <ListTable heads={bn ? ["ক্রম", "নাম", "ভাগ", "কাজ / বিবরণ", "স্ট্যাটাস", "অ্যাকশন"] : ["#", "Name", "Group", "Role / details", "Status", "Actions"]}>
+        <ListTable heads={bn ? ["ক্রম", "নাম", "ভাগ", "কাজ / বিবরণ", "", "অ্যাকশন"] : ["#", "Name", "Group", "Role / details", "", "Actions"]}>
           {rows.map((p, i) => (
             <ListRow key={p.id} rank={i + 1} to={`/parties/${p.id}`} icon={<UserRound className="h-5 w-5" />}
               title={p.name || (bn ? "নাম নেই" : "No name")} sub={p.phone}
-              col1={(p.group_label || "").trim() || <span className="text-muted-foreground">{bn ? "অন্যান্য" : "Others"}</span>}
+              col1={(p.group_label || "").trim() || <span className="text-muted-foreground">—</span>}
               col2={<span className="line-clamp-2 text-muted-foreground">{[p.role, p.note].filter(Boolean).join(" · ") || "—"}</span>}
-              badges={[...(p.favorite ? [{ text: bn ? "ফেভারিট" : "Favorite", tone: "star" as const }] : []), { text: p.kind === "supplier" ? (bn ? "ভেন্ডর" : "Vendor") : (bn ? "কর্মচারী" : "Staff"), tone: "muted" as const }]}
+              badges={[...(p.favorite ? [{ text: bn ? "ফেভারিট" : "Favorite", tone: "star" as const }] : [])]}
               favorite={!!p.favorite}
               onFav={async () => { await updateParty(p.id, { favorite: !p.favorite }); reload(); }}
               onUp={view === "order" ? () => move(p, -1) : undefined}
@@ -219,6 +206,7 @@ ${rows || "<p style='color:#888'>—</p>"}
     <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
+        <Button onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => toast.success(bn ? "সেভ হয়েছে" : "Saved"), 50); }}><Check className="h-4 w-4 mr-1" />{bn ? "সেভ করুন" : "Save"}</Button>
         {ptName.field}
         <Button variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
         {p.phone && <Button variant="outline" asChild><a href={`tel:${p.phone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "ফোন" : "Call"}</a></Button>}
@@ -235,17 +223,19 @@ ${rows || "<p style='color:#888'>—</p>"}
             if (v === "__new") { v = (window.prompt(bn ? "নতুন ভাগের নাম" : "New group name") || "").trim(); if (!v) return; saveGroups([...loadGroups(), v]); }
             patch({ group_label: v });
           }}>
-            <option value="">{bn ? "অন্যান্য" : "Others"}</option>
+            <option value="">{bn ? "— ভাগ নেই —" : "— No group —"}</option>
             {[...new Set([...loadGroups(), ...(p.group_label ? [p.group_label] : [])])].map((g) => <option key={g} value={g}>{g}</option>)}
             <option value="__new">{bn ? "+ নতুন ভাগ" : "+ New group"}</option>
           </select>
         </label>
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
         <PhotoBox images={p.images ?? []} folder={`people/${p.id}/profile`} bn={bn} onChange={(images) => patch({ images })} />
-        <Button size="lg" className="w-full" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => toast.success(bn ? "সেভ হয়েছে" : "Saved"), 50); }}>{bn ? "সেভ করুন" : "Save"}</Button>
       </div>
 
-      {!form && <Button size="lg" className="w-full h-14 text-base" onClick={() => setForm({ on_date: todayStr(), at_time: "", details: "", images: [] })}><Plus className="h-5 w-5 mr-1" />{bn ? "নতুন লেখা" : "New entry"}</Button>}
+      {!form && <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 p-3">
+        <div><h2 className="font-display text-lg font-bold">{bn ? "দৈনিক হিসাব" : "Daily log"}</h2><p className="text-xs text-muted-foreground">{bn ? "প্রতিদিন কী হলো, কত দিলেন — তারিখ দিয়ে লিখে রাখুন" : "Dated notes of what happened"}</p></div>
+        <Button size="sm" onClick={() => setForm({ on_date: todayStr(), at_time: "", details: "", images: [] })}><Plus className="h-4 w-4 mr-1" />{bn ? "আজকের হিসাব লিখুন" : "Add today"}</Button>
+      </div>}
 
       {form && (
         <div className="rounded-xl border-2 border-primary p-4 bg-card space-y-3">
