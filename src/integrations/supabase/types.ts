@@ -19,6 +19,8 @@ export type Database = {
           hold_reason: string
           started_at: string
           status: string
+          subscription_end: string | null
+          subscription_start: string | null
           updated_at: string
           user_id: string
         }
@@ -26,6 +28,8 @@ export type Database = {
           hold_reason?: string
           started_at?: string
           status?: string
+          subscription_end?: string | null
+          subscription_start?: string | null
           updated_at?: string
           user_id: string
         }
@@ -33,6 +37,8 @@ export type Database = {
           hold_reason?: string
           started_at?: string
           status?: string
+          subscription_end?: string | null
+          subscription_start?: string | null
           updated_at?: string
           user_id?: string
         }
