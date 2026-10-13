@@ -1,3 +1,4 @@
+import { refreshCentral } from "@/lib/central";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -57,6 +58,12 @@ function ThemeToggle() {
         : <Moon className="h-3.5 w-3.5" />}
     </button>
   );
+}
+
+function CentralSync() {
+  const { user } = useAuth();
+  useEffect(() => { if (user) void refreshCentral(); }, [user]);
+  return null;
 }
 
 function AuthControl() {

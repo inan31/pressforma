@@ -3,6 +3,8 @@ import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CostPresetsBox from "@/components/press/CostPresetsBox";
+import CentralPanel from "@/components/CentralPanel";
+import { isCentral } from "@/lib/central";
 import UnitToggle from "@/components/UnitToggle";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
@@ -41,10 +43,11 @@ export default function SettingsPage() {
         </div>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
+      <CentralPanel />
 
       <StepBox n={1} title="কাজের প্রচলিত মাপ" hint="যেমন A4 8.5 × 11.25">
         <div className="space-y-2">
-          {sizes.map((x) => (
+          {sizes.filter((x) => !isCentral(x)).map((x) => (
             <div key={x.id} className="flex flex-wrap items-center gap-2">
               <Input value={x.name} onChange={(e) => upS(x.id, { name: e.target.value })} className="h-10 w-44" placeholder="নাম" />
               <UnitInput value={x.w ? String(x.w) : ""} onChange={(v) => upS(x.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
@@ -80,7 +83,7 @@ export default function SettingsPage() {
 
       <StepBox n={3} title="কাগজ ও ম্যাটেরিয়াল" hint="কাগজ, বোর্ড, ফোম — কয়টায় বিক্রি হয় আর সেই কয়টার মোট দাম লিখুন, প্রতি শিটের দাম নিজে বের হবে">
         <div className="space-y-3">
-          {papers.map((p) => {
+          {papers.filter((p) => !isCentral(p)).map((p) => {
             const q = paperQty(p); const per = paperSheetPrice(p);
             return (
             <div key={p.id} className="space-y-2 rounded-lg border-2 border-border p-2">
@@ -112,7 +115,7 @@ export default function SettingsPage() {
 
       <StepBox n={5} title="প্লেটের দাম" hint="যেমন GTO প্লেট, ডিমাই প্লেট — দামের তালিকার প্লেট ঘরে বাছলে দাম নিজে বসবে">
         <div className="space-y-2">
-          {plates.map((p) => (
+          {plates.filter((p) => !isCentral(p)).map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2">
               <Input value={p.name} onChange={(e) => upPl(p.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম" />
               <Input inputMode="decimal" value={p.price} placeholder="দাম ৳" onChange={(e) => upPl(p.id, { price: e.target.value.replace(/[^\d.]/g, "") })} className="h-10 w-28" />
