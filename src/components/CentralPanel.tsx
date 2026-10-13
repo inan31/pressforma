@@ -9,10 +9,11 @@ const dt = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { day: "2-di
 export default function CentralPanel() {
   const [cache, setCache] = useState(loadCentralCache);
   const [seen] = useState(lastSeen);
+  const [status, setStatus] = useState("আগের সংরক্ষিত দাম");
   useEffect(() => {
     const f = () => setCache(loadCentralCache());
     window.addEventListener("pf:settings-changed", f);
-    void refreshCentral();
+    void refreshCentral().then(ok => setStatus(ok ? "সর্বশেষ তথ্য পাওয়া গেছে" : "আগের সংরক্ষিত দাম"));
     return () => window.removeEventListener("pf:settings-changed", f);
   }, []);
   const latest = Object.values(cache.updated).sort().pop();
@@ -21,9 +22,7 @@ export default function CentralPanel() {
     <Link to="/market-rates" className="group my-8 block overflow-hidden rounded-2xl border-[3px] border-accent bg-gradient-to-br from-accent/15 via-card to-primary/10 p-5 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-0.5 text-sm font-bold text-success">
-            <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" /></span>লাইভ
-          </span>
+          <span className="text-sm font-semibold text-muted-foreground">{status}</span>
           <h2 className="font-display text-2xl font-bold">আজকের বাজারদর</h2>
           <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ ও খরচের সর্বশেষ দাম — PressForma থেকে নিয়মিত আপডেট</p>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
