@@ -36,3 +36,4 @@
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
+- Public routes (home, info pages, SEO calculator intro pages from src/lib/seoTools.ts) sit outside ProtectedRoute so search engines can read them; calculators and all data pages stay inside it, and intro pages redirect signed-in users to the real tool.

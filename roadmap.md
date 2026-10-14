@@ -142,3 +142,7 @@
 - [x] Magazine same-plate B2B: show a full 8-page 4×2 or 16-page 4×4 plate and its turned second pass on screen/PDF, never two half-empty plates.
 - [x] Notebook/Diary full custom book, phase 1: one reading-order list with design identity/reuse, colours, legacy conversion, and mobile controls.
 - [x] Notebook/Diary full custom book, phase 2: each paper's sheet size/rate in the same flow; verify mixed-paper/machine screen and PDF output.
+
+## Current: pre-publish security + SEO
+- [x] Closed open storage read rules; security scan clean except intended public SEO read.
+- [x] Public home/info/11 calculator intro pages with own title/description/keywords; private pages noindex; sitemap/robots; JSON-LD; production build strips console and source maps.
