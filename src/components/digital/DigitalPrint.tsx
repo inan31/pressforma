@@ -199,13 +199,28 @@ export default function DigitalPrint() {
                 {p && (
                   <div className="mt-2 space-y-1 rounded-lg bg-muted/50 p-2 text-sm">
                     <p><b>{lenText(p.wIn, true)} × {lenText(p.hIn, true)}</b> = {p.sqftEach} sq ft প্রতি পিস · × {p.qty} = <b>{p.sqft} sq ft</b>{sellRate ? <> · <b className="text-primary">{taka(p.sell)}</b></> : null}</p>
-                    {p.fits ? (
+                    {p.needsJoin ? (
+                      <div className="mt-1 space-y-2 rounded-lg border-2 border-destructive bg-destructive/10 p-3">
+                        <p className="flex items-start gap-1 text-sm font-bold text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />এক টুকরায় কাজ হবে না — রোলের চেয়ে লম্বা</p>
+                        <p className="text-sm">রোল লম্বা {roll.lengthFt} ফুট, শুরুর নষ্ট বাদে এক টুকরায় সর্বোচ্চ {lenText(p.maxDownIn, true)} ছাপা যায়। এই কাজ {lenText(Math.max(p.wIn, p.hIn), true)} — তাই লে-আউট বন্ধ আছে।</p>
+                        <p className="text-sm font-semibold">জোড়া লাগিয়ে দিতে চান? তাহলে প্রতি পিস {p.segs} টুকরায় ছাপা হবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)।</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" onClick={() => setItem(it.id, { joinLong: true })}>হ্যাঁ, জোড়া লাগান</Button>
+                          <Button size="sm" variant="outline" onClick={() => toast("ঠিক আছে — মাপ বা রোলের লম্বা বদলে নিন")}>না, মাপ বদলাব</Button>
+                        </div>
+                      </div>
+                    ) : p.fits ? (
                       <p className="text-xs text-muted-foreground">
                         রোলে: পাশাপাশি {p.across} টা{p.turned ? " (ঘুরিয়ে)" : ""} · {p.rows} সারি · মিডিয়া লাগবে {lenText(p.lengthIn, true)}
                       </p>
                     ) : <p className="text-xs text-destructive">রোলের চওড়া লিখুন</p>}
                     {p.panels > 1 && (
-                      <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে বড় — প্রতি পিস {p.panels} টুকরায় জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)</p>
+                      <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে চওড়া — প্রতি পিস {p.panels} টুকরায় জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)</p>
+                    )}
+                    {p.segs > 1 && !p.needsJoin && (
+                      <p className="flex flex-wrap items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে লম্বা — লম্বায় {p.segs} টুকরা জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)
+                        <button type="button" className="ml-1 text-primary underline" onClick={() => setItem(it.id, { joinLong: false })}>জোড়া বাতিল</button>
+                      </p>
                     )}
                   </div>
                 )}
