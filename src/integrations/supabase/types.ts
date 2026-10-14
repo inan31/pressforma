@@ -196,6 +196,7 @@ export type Database = {
           created_at: string
           customer: string
           data: Json
+          deleted_at: string | null
           grand_total: number
           id: string
           job_name: string
@@ -206,6 +207,7 @@ export type Database = {
           created_at?: string
           customer?: string
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           job_name?: string
@@ -216,6 +218,7 @@ export type Database = {
           created_at?: string
           customer?: string
           data?: Json
+          deleted_at?: string | null
           grand_total?: number
           id?: string
           job_name?: string
@@ -404,6 +407,7 @@ export type Database = {
       note_folders: {
         Row: {
           created_at: string
+          deleted_at: string | null
           group_label: string
           id: string
           sort_order: number
@@ -414,6 +418,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           group_label?: string
           id?: string
           sort_order?: number
@@ -424,6 +429,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           group_label?: string
           id?: string
           sort_order?: number
@@ -466,6 +472,7 @@ export type Database = {
           audio_path: string | null
           body: string
           created_at: string
+          deleted_at: string | null
           duration_seconds: number
           folder_id: string
           id: string
@@ -480,6 +487,7 @@ export type Database = {
           audio_path?: string | null
           body?: string
           created_at?: string
+          deleted_at?: string | null
           duration_seconds?: number
           folder_id: string
           id?: string
@@ -494,6 +502,7 @@ export type Database = {
           audio_path?: string | null
           body?: string
           created_at?: string
+          deleted_at?: string | null
           duration_seconds?: number
           folder_id?: string
           id?: string
@@ -1045,6 +1054,11 @@ export type Database = {
       reorder_home_content: {
         Args: { _ids: string[]; _kind: string }
         Returns: undefined
+      }
+      storage_usage: { Args: { p_user?: string }; Returns: Json }
+      trash_item_detail: {
+        Args: { p_id: string; p_kind: string }
+        Returns: Json
       }
     }
     Enums: {
