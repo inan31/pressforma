@@ -11,7 +11,13 @@ import type { PaperPreset, PlatePreset, SizePreset } from "@/lib/settings/preset
 import type { Json } from "@/integrations/supabase/types";
 
 const nid = () => Math.random().toString(36).slice(2, 10);
-const num = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
+const num = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[।,]/g, ".").replace(/[^\d.]/g, "");
+/** Numeric box that keeps the typed text (so "22." stays while typing a decimal) and reports a number. */
+function NumBox({ value, onNum, className, placeholder }: { value: number; onNum: (n: number) => void; className?: string; placeholder?: string }) {
+  const [txt, setTxt] = useState(value ? String(value) : "");
+  useEffect(() => { if (Number(txt || 0) !== (value || 0)) setTxt(value ? String(value) : ""); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Input className={className} inputMode="decimal" value={txt} placeholder={placeholder} onChange={(e) => { const t = num(e.target.value); setTxt(t); onNum(Number(t) || 0); }} />;
+}
 type Data = { papers: PaperPreset[]; plates: PlatePreset[]; sizes: SizePreset[]; costGroups: CostGroup[] };
 const LABEL: Record<CentralKind, string> = { papers: "কাগজ", plates: "প্লেট", sizes: "কাজের মাপ", costGroups: "খরচের ভাগ" };
 
@@ -57,9 +63,9 @@ export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void
       {tab === "papers" && <div className="space-y-2">{d.papers.map((p) => (
         <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
           <Input className="h-10 w-48" value={p.name} placeholder="নাম, যেমন অফসেট 80gsm 23×36" onChange={(e) => up("papers", p.id, { name: e.target.value })} />
-          <Input className="h-10 w-16" inputMode="decimal" value={p.w || ""} placeholder="W" onChange={(e) => up("papers", p.id, { w: Number(num(e.target.value)) })} />×
-          <Input className="h-10 w-16" inputMode="decimal" value={p.h || ""} placeholder="H" onChange={(e) => up("papers", p.id, { h: Number(num(e.target.value)) })} />
-          <Input className="h-10 w-20" inputMode="numeric" value={p.qty || ""} placeholder="শিট" onChange={(e) => up("papers", p.id, { qty: Number(num(e.target.value)) })} />
+          <NumBox className="h-10 w-16" value={p.w} placeholder="W" onNum={(n) => up("papers", p.id, { w: n })} />×
+          <NumBox className="h-10 w-16" value={p.h} placeholder="H" onNum={(n) => up("papers", p.id, { h: n })} />
+          <NumBox className="h-10 w-20" value={p.qty} placeholder="শিট" onNum={(n) => up("papers", p.id, { qty: n })} />
           <span className="text-sm">শিট =</span>
           <Input className="h-10 w-24" inputMode="decimal" value={p.price} placeholder="৳" onChange={(e) => up("papers", p.id, { price: num(e.target.value) })} />
           <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("papers", p.id)}><Trash2 className="h-4 w-4" /></Button>
@@ -73,8 +79,8 @@ export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void
         <Button variant="outline" onClick={() => set("plates", [...d.plates, { id: nid(), name: "", price: "" }])}><Plus className="h-4 w-4" /> প্লেট যোগ</Button></div>}
       {tab === "sizes" && <div className="space-y-2">{d.sizes.map((p) => (
         <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2"><Input className="h-10 w-44" value={p.name} placeholder="নাম" onChange={(e) => up("sizes", p.id, { name: e.target.value })} />
-          <Input className="h-10 w-20" inputMode="decimal" value={p.w || ""} placeholder="W (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { w: Number(num(e.target.value)) })} />×
-          <Input className="h-10 w-20" inputMode="decimal" value={p.h || ""} placeholder="H (ইঞ্চি)" onChange={(e) => up("sizes", p.id, { h: Number(num(e.target.value)) })} />
+          <NumBox className="h-10 w-20" value={p.w} placeholder="W (ইঞ্চি)" onNum={(n) => up("sizes", p.id, { w: n })} />×
+          <NumBox className="h-10 w-20" value={p.h} placeholder="H (ইঞ্চি)" onNum={(n) => up("sizes", p.id, { h: n })} />
           <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("sizes", p.id)}><Trash2 className="h-4 w-4" /></Button><Input className="h-9 basis-full text-sm" value={(p as { note?: string }).note || ""} placeholder="বিস্তারিত / বোঝানোর কথা (ঐচ্ছিক)" onChange={(e) => up("sizes", p.id, { note: e.target.value } as never)} /></div>))}
         <Button variant="outline" onClick={() => set("sizes", [...d.sizes, { id: nid(), name: "", w: 0, h: 0 }])}><Plus className="h-4 w-4" /> মাপ যোগ</Button></div>}
       {tab === "costGroups" && <CostGroupsEditor groups={d.costGroups} onChange={(g) => set("costGroups", g)} admin />}
