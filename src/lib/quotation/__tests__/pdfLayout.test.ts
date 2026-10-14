@@ -1,4 +1,7 @@
-import { strict as assert } from "node:assert";
+const assert = {
+  equal(actual: number, expected: number) { if (actual !== expected) throw new Error(`${actual} !== ${expected}`); },
+  deepEqual(actual: unknown, expected: unknown) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Objects differ"); },
+};
 import { containSignature, linesOnPage } from "../pdfLayout";
 
 const wide = containSignature(3000, 300);
