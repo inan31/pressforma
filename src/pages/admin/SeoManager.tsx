@@ -21,7 +21,7 @@ function Card({ label, row, set, site }: { label: string; row: SeoRow; set: (r: 
     if (row.og_image && !/^https:\/\//.test(row.og_image)) return toast.error('ছবির লিংক https:// দিয়ে শুরু হতে হবে');
     if (row.route !== SITE_KEY && !seoWithinLimits(row.title, row.description)) return toast.error('শিরোনাম 60 এবং বিবরণ 160 অক্ষরের মধ্যে রাখুন');
     setBusy(true);
-    const { error } = await supabase.from('seo_settings').upsert(row as never);
+    const { error } = await supabase.from('seo_settings').upsert({ ...row, noindex: row.route === SITE_KEY ? row.noindex : !isPublicRoute(row.route) || row.noindex } as never);
     setBusy(false);
     if (error) toast.error('সেভ হয়নি: ' + error.message); else { toast.success('সেভ হয়েছে'); loadSeo(true); }
   }
@@ -33,7 +33,7 @@ function Card({ label, row, set, site }: { label: string; row: SeoRow; set: (r: 
     <label className="block text-sm">শেয়ার ছবির লিংক (https://…, 1200×630)<Input value={row.og_image} onChange={e => set({ ...row, og_image: e.target.value })} /></label>
     {site ? <div className="grid sm:grid-cols-2 gap-3">
       {[['phone', 'ফোন'], ['address', 'ঠিকানা'], ['facebook', 'Facebook লিংক'], ['youtube', 'YouTube লিংক'], ['google_verify', 'Google যাচাই কোড']].map(([k, l]) => <label key={k} className="block text-sm">{l}<Input value={ex[k] || ''} onChange={e => setEx(k, e.target.value)} /></label>)}
-    </div> : <label className="flex items-center gap-3 text-sm"><Switch checked={!row.noindex} onCheckedChange={v => set({ ...row, noindex: !v })} />{row.noindex ? 'Google-এ দেখাবে না' : 'Google-এ দেখাবে'}</label>}
+    </div> : <label className="flex items-center gap-3 text-sm"><Switch disabled={!isPublicRoute(row.route)} checked={isPublicRoute(row.route) && !row.noindex} onCheckedChange={v => set({ ...row, noindex: !v })} />{!isPublicRoute(row.route) ? 'লগইন লাগে — Google থেকে লুকানো' : row.noindex ? 'Google-এ দেখাবে না' : 'Google-এ দেখাবে'}</label>}
     {!site && <div className="rounded-lg border border-border bg-background p-3">
       <p className="text-xs text-muted-foreground">Google-এ যেমন দেখাবে</p>
       <p className="text-xs text-muted-foreground break-all">{SITE_URL}{row.route === '/' ? '' : row.route}</p>
@@ -76,8 +76,8 @@ function EditDialog({ label, row, onClose, onSaved }: { label: string; row: SeoR
     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
       <DialogHeader><DialogTitle>SEO সম্পাদনা: {label}</DialogTitle></DialogHeader>
       <div className="space-y-4">
-        <label className={L}><span>মেটা টাইটেল</span><Input maxLength={60} value={r.title} onChange={e => setR({ ...r, title: e.target.value })} /><Count n={r.title.length} max={60} warn={60} /></label>
-        <label className={L}><span>মেটা ডেসক্রিপশন</span><Textarea rows={3} maxLength={160} value={r.description} onChange={e => setR({ ...r, description: e.target.value })} /><Count n={r.description.length} max={160} warn={160} /></label>
+        <label className={L}><span>মেটা টাইটেল</span><Input value={r.title} onChange={e => setR({ ...r, title: e.target.value })} /><Count n={r.title.length} max={60} warn={60} /></label>
+        <label className={L}><span>মেটা ডেসক্রিপশন</span><Textarea rows={3} value={r.description} onChange={e => setR({ ...r, description: e.target.value })} /><Count n={r.description.length} max={160} warn={160} /></label>
         <label className={L}><span>মেটা কীওয়ার্ড</span><Input value={r.keywords} onChange={e => setR({ ...r, keywords: e.target.value })} placeholder="কমা দিয়ে লিখুন" /></label>
         <hr className="border-border" />
         <h3 className="font-bold">Open Graph (সোশ্যাল মিডিয়া)</h3>
