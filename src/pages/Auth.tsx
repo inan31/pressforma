@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LogIn, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,13 +12,15 @@ export default function Auth() {
   const bn = lang !== "en";
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const fromState = (useLocation().state as { from?: string } | null)?.from;
+  const dest = fromState && fromState.startsWith("/") && !fromState.startsWith("//") ? fromState : "/account";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) navigate("/account", { replace: true });
-  }, [user, loading, navigate]);
+    if (!loading && user) navigate(dest, { replace: true });
+  }, [user, loading, navigate, dest]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,7 +35,7 @@ export default function Auth() {
       return;
     }
     toast.success(bn ? "লগইন হয়েছে" : "Signed in");
-    navigate("/account", { replace: true });
+    navigate(dest, { replace: true });
   }
 
   async function forgot() { if (!email.trim()) { toast.error('ইমেইল লিখুন'); return; } setBusy(true); const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+'/reset-password'}); setBusy(false); toast[error?'error':'success'](error?'লিংক পাঠানো যায়নি; পরে চেষ্টা করুন':'এই ইমেইলে অ্যাকাউন্ট থাকলে পুনর্নির্ধারণের লিংক পাবেন'); }

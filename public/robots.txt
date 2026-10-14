@@ -5,5 +5,14 @@ Disallow: /admin
 Disallow: /account
 Disallow: /auth
 Disallow: /reset-password
+Disallow: /orders
+Disallow: /parties
+Disallow: /notes
+Disallow: /today
+Disallow: /settings
+Disallow: /quotes
+Disallow: /recycle-bin
+Disallow: /memory-usage
+Disallow: /market-rates
 
 Sitemap: https://sunprinting.lovable.app/sitemap.xml

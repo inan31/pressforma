@@ -6,3 +6,5 @@ same(seoWarnings('x'.repeat(45), 'y'.repeat(161)).length, 1);
 same(isPublicRoute('/about'), true);
 same(isPublicRoute('/orders'), false); // private pages never indexed
 console.log('SEO rule tests passed');
+same(isPublicRoute('/printing-cost-calculator'), true); // calculator intro pages are indexable
+same(isPublicRoute('/job'), false); // the calculator itself stays private
