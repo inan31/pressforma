@@ -546,22 +546,16 @@ export default function Quotation() {
                         {idx + 1}
                       </span>
                       <div className="flex-1 min-w-0 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_80px_100px_110px]">
-                        <input
-                          className={cn(inputCls, "col-span-3 sm:col-span-4")}
-                          placeholder={bn ? "ওজন (ঐচ্ছিক) — যেমন 80gsm, 2 kg" : "Weight (optional) — e.g. 80gsm, 2 kg"}
-                          value={line.weight ?? ""}
-                          onChange={(e) => updateLine(line.id, { weight: e.target.value })}
-                        />
-                        <input
-                          className={cn(inputCls, "col-span-3 sm:col-span-1")}
-                          placeholder={bn ? "বিবরণ" : "Description"}
-                          value={line.description}
-                          onChange={(e) =>
-                            updateLine(line.id, { description: e.target.value })
-                          }
-                        />
+                        <div className="col-span-3 sm:col-span-4"><Field label={bn ? "বিবরণ" : "Description"}>
+                          <textarea aria-label={bn ? "বিবরণ" : "Description"} rows={3} className={cn(inputCls, "min-h-24 resize-y")} placeholder={bn ? "কাজের বিবরণ" : "Item description"} value={line.description} onChange={(e) => updateLine(line.id, { description: e.target.value })} />
+                        </Field></div>
+                        <label className="col-span-3 sm:col-span-4 block">
+                          <span className="text-xs text-muted-foreground">{bn ? "ওজন / জিএসএম (ঐচ্ছিক)" : "Weight / GSM (optional)"}</span>
+                          <input aria-label={bn ? "ওজন / জিএসএম (ঐচ্ছিক)" : "Weight / GSM (optional)"} className={cn(inputCls, "mt-1 max-w-56")} placeholder="80gsm / 2 kg" value={line.weight ?? ""} onChange={(e) => updateLine(line.id, { weight: e.target.value })} />
+                        </label>
                         <NumField  className={cn(inputCls, invalidQty && "border-destructive")}
-                          placeholder="Qty"
+                          aria-label={bn ? "পরিমাণ" : "Quantity"}
+                          placeholder={bn ? "পরিমাণ" : "Quantity"}
                           value={line.qty}
                           onChange={(v) =>
                             updateLine(line.id, typeof line.total === "number" ? { qty: v, unitPrice: v > 0 ? r2(line.total / v) : 0 } : { qty: v })
@@ -569,7 +563,8 @@ export default function Quotation() {
                         />
                         <NumField  step="any"
                           className={cn(inputCls, invalidRate && "border-destructive")}
-                          placeholder="Rate"
+                          aria-label={bn ? "দর" : "Rate"}
+                          placeholder={bn ? "দর" : "Rate"}
                           value={line.unitPrice}
                           onChange={(v) =>
                             updateLine(line.id, { unitPrice: v, total: undefined })
@@ -577,6 +572,7 @@ export default function Quotation() {
                         />
                         <NumField step="any"
                           className={inputCls}
+                          aria-label={bn ? "মোট ৳" : "Total ৳"}
                           placeholder={bn ? "মোট ৳" : "Total ৳"}
                           value={r2(lineAmount(line))}
                           onChange={(v) =>

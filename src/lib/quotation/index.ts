@@ -4,6 +4,7 @@ import jsPDF from "jspdf";
 import brandLogoImg from "@/assets/brand-logo.png?inline";
 import { formatBDT } from "@/lib/cost";
 import { drawText, splitText, ensureBnFont, textWidth } from "./pdfText";
+import { containSignature, linesOnPage } from "./pdfLayout";
 import { loadDefaultTerms, type QuotationTerm } from "./terms";
 
 export type { QuotationTerm } from "./terms";
@@ -305,40 +306,31 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   };
   drawTableHead();
 
+  const contentBottom = pageH - 60;
   q.lines.forEach((line, idx) => {
-    const descLines = splitText(doc, (line.description || "—") + (line.weight?.trim() ? `\nWeight: ${line.weight.trim()}` : ""), descW, { size: 9 });
-    const rowH = Math.max(26, descLines.length * 12 + 14);
-    if (y + rowH > pageH - 150) {
-      doc.addPage();
-      y = 56;
-      drawTableHead();
+    const description = splitText(doc, line.description || "—", descW, { size: 9 }).map(text => ({ text, weight: false }));
+    const weight = line.weight?.trim() ? splitText(doc, `Weight / GSM: ${line.weight.trim()}`, descW, { size: 8 }).map(text => ({ text, weight: true })) : [];
+    const allLines = [...description, ...weight];
+    let offset = 0;
+    while (offset < allLines.length) {
+      if (linesOnPage(y, contentBottom, 12, 14) < 1) { doc.addPage(); y = 56; drawTableHead(); }
+      const count = Math.min(allLines.length - offset, linesOnPage(y, contentBottom, 12, 14));
+      const chunk = allLines.slice(offset, offset + count);
+      const rowH = Math.max(26, chunk.length * 12 + 14);
+      if (idx % 2 === 1) { doc.setFillColor(249, 249, 253); doc.rect(margin, y, contentW, rowH, "F"); }
+      T(offset ? `${idx + 1}…` : `${idx + 1}`, colX.no, y + 16, { size: 8.5, color: MUTED });
+      chunk.forEach((ln, i) => T(ln.text, colX.desc, y + 16 + i * 12, { size: ln.weight ? 8 : 9, color: ln.weight ? MUTED : INK }));
+      if (!offset) {
+        if (!line.hideQtyRate) {
+          T(`${line.qty}`, colX.qty, y + 16, { size: 9, color: INK, align: "right" });
+          T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 16, { size: 9, color: INK, align: "right" });
+        }
+        T(stripTk(formatBDT(lineAmount(line))), colX.amt, y + 16, { size: 9, bold: true, color: INK, align: "right" });
+      }
+      doc.setDrawColor(238, 238, 246); doc.line(margin + 6, y + rowH, pageW - margin - 6, y + rowH);
+      y += rowH; offset += count;
+      if (offset < allLines.length) { doc.addPage(); y = 56; drawTableHead(); }
     }
-    if (idx % 2 === 1) {
-      doc.setFillColor(249, 249, 253);
-      doc.rect(margin, y, contentW, rowH, "F");
-    }
-    const amt = lineAmount(line);
-    T(`${idx + 1}`, colX.no, y + 16, { size: 8.5, color: MUTED });
-    descLines.forEach((ln, i) =>
-      T(ln, colX.desc, y + 16 + i * 12, { size: 9, color: INK }),
-    );
-    if (!line.hideQtyRate) {
-      T(`${line.qty}`, colX.qty, y + 16, { size: 9, color: INK, align: "right" });
-      T(stripTk(formatBDT(line.unitPrice)), colX.rate, y + 16, {
-        size: 9,
-        color: INK,
-        align: "right",
-      });
-    }
-    T(stripTk(formatBDT(amt)), colX.amt, y + 16, {
-      size: 9,
-      bold: true,
-      color: INK,
-      align: "right",
-    });
-    doc.setDrawColor(238, 238, 246);
-    doc.line(margin + 6, y + rowH, pageW - margin - 6, y + rowH);
-    y += rowH;
   });
 
   doc.setDrawColor(...LINE);
@@ -361,7 +353,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const PAY_H = 22;
   const totH =
     12 + rows.length * ROW_H + GRAND_H + (payRows ? 8 + payRows * PAY_H : 0) + 12;
-  if (y + totH > pageH - 120) {
+  if (y + totH > contentBottom) {
     doc.addPage();
     y = 56;
   }
@@ -422,56 +414,42 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
       ty += PAY_H;
     }
   }
-  y = y + totH + 26;
+  y = y + totH + 20;
 
 
-  // ── Terms ─────────────────────────────────────────────────────────────────
-  const terms = (q.terms ?? []).filter((t) => t.enabled && t.text.trim());
+  // Terms are split across pages instead of moving an oversized box intact.
+  const terms = (q.terms ?? []).filter(t => t.enabled && t.text.trim());
   if (terms.length) {
-    const tSize = 9;
-    const lh = 12;
-    const wrapped = terms.map((t) =>
-      splitText(doc, t.text.trim(), contentW - 46, { size: tSize }),
-    );
-    const boxH = wrapped.reduce((s, w) => s + w.length * lh + 7, 0) + 30;
-    if (y + boxH > pageH - 130) {
-      doc.addPage();
-      y = 56;
-    }
-    doc.setFillColor(250, 250, 254);
-    doc.setDrawColor(...LINE);
-    doc.roundedRect(margin, y, contentW, boxH, 8, 8, "FD");
-    T("TERMS & CONDITIONS", margin + 16, y + 18, {
-      size: 8,
-      bold: true,
-      color: BRAND_RGB,
-    });
-    let tyy = y + 36;
-    wrapped.forEach((lines, i) => {
-      T(`${i + 1}.`, margin + 16, tyy, { size: tSize, bold: true, color: BRAND_RGB });
-      lines.forEach((ln, li) => {
-        T(ln, margin + 34, tyy + li * lh, { size: tSize, color: [80, 80, 96] });
+    const heading = () => {
+      if (y + 52 > contentBottom) { doc.addPage(); y = 56; }
+      T("TERMS & CONDITIONS", margin, y + 12, { size: 8, bold: true, color: BRAND_RGB }); y += 30;
+    };
+    heading();
+    terms.forEach((term, i) => {
+      const lines = splitText(doc, term.text.trim(), contentW - 22, { size: 9 });
+      lines.forEach((line, li) => {
+        if (y + 14 > contentBottom) { doc.addPage(); y = 56; heading(); }
+        if (!li) T(`${i + 1}.`, margin, y, { size: 9, bold: true, color: BRAND_RGB });
+        T(line, margin + 22, y, { size: 9, color: MUTED }); y += 13;
       });
-      tyy += lines.length * lh + 7;
+      y += 8;
     });
-    y += boxH + 26;
   }
 
-  // ── Signature row ─────────────────────────────────────────────────────────
-  if (y < pageH - 120) y = pageH - 120;
-  if (y > pageH - 70) {
-    doc.addPage();
-    y = pageH - 120;
-  }
+  // Reserve actual bounded signature space, without forcing a large bottom gap.
+  let signature: { src: string; w: number; h: number } | undefined;
   if (q.showSignature && q.signatureDataUrl) {
-    const src = q.signatureDataUrl;
-    const sigW = 110;
-    const sigH = sigW * (246 / 498);
     try {
-      doc.addImage(src, "PNG", margin + 6, y - sigH - 2, sigW, sigH);
-    } catch {
-      /* ignore */
-    }
+      const properties = doc.getImageProperties(q.signatureDataUrl);
+      const size = containSignature(properties.width, properties.height);
+      if (size.w && size.h) signature = { src: q.signatureDataUrl, ...size };
+    } catch { /* Invalid images leave the blank signature line intact. */ }
+  }
+  const sigH = signature?.h ?? 0;
+  if (y + 20 + sigH + 34 > contentBottom) { doc.addPage(); y = 56; }
+  y += 20 + sigH;
+  if (signature) {
+    try { doc.addImage(signature.src, margin + 6, y - signature.h - 2, signature.w, signature.h); } catch { /* ignore */ }
   }
   doc.setDrawColor(185, 185, 200);
   doc.line(margin, y, margin + 170, y);

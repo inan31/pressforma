@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,9 @@ const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? 
 
 export default function SettingsPage() {
   const { unit } = useUnit();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const section = location.hash === "#digital" ? "digital" : location.hash === "#laser" ? "laser" : "offset";
   const u = UNIT_LABEL_SHORT[unit];
   const { sizes, papers, plates, notes } = usePresetLists();
   const [groups, setGroups] = useState<NoteGroup[]>(loadNoteGroups);
@@ -48,6 +52,12 @@ export default function SettingsPage() {
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
       <CentralPanel />
 
+      <nav aria-label="প্রিন্টিং বিভাগ" className="grid gap-2 sm:grid-cols-3">
+        {([["offset", "অফসেট সেকশন"], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া"], ["laser", "কালার লেজার প্রিন্টার / ফটোকপি"]] as const).map(([id, label]) => (
+          <Button key={id} variant={section === id ? "default" : "outline"} className="h-auto min-h-14 whitespace-normal border-2 px-3 py-3 text-base" aria-pressed={section === id} onClick={() => navigate({ pathname: location.pathname, hash: `#${id}` }, { replace: true })}>{label}</Button>
+        ))}
+      </nav>
+      <div hidden={section !== "offset"} className="space-y-8" aria-label="অফসেট সেকশন">
       <StepBox n={1} title="কাজের প্রচলিত মাপ" hint="যেমন A4 8.5 × 11.25">
         <div className="space-y-2">
           {sizes.filter((x) => !isCentral(x)).map((x) => (
@@ -133,20 +143,23 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
-      <div id="digital" className="scroll-mt-24">
-        <StepBox n={6} title="ডিজিটাল প্রিন্টের মিডিয়া" hint="PVC, ভিনাইল, ক্লিয়ার, ফ্রস্টেড স্টিকার… রোলের চওড়া, লম্বা আর প্রতি স্কয়ার ফিটের দাম — ডিজিটাল প্রিন্টের হিসাবে বাছাই করা যাবে">
+      </div>
+      <div hidden={section !== "digital"} aria-label="ডিজিটাল প্রিন্ট মিডিয়া">
+        <StepBox n={1} title="ডিজিটাল প্রিন্টের মিডিয়া" hint="PVC, ভিনাইল, ক্লিয়ার, ফ্রস্টেড স্টিকার… রোলের চওড়া, লম্বা আর প্রতি স্কয়ার ফিটের দাম — ডিজিটাল প্রিন্টের হিসাবে বাছাই করা যাবে">
           <DigitalMediaBox />
         </StepBox>
       </div>
 
-      <div id="laser" className="scroll-mt-24">
-        <StepBox n={7} title="কালার লেজার / ফটোকপি রেট" hint="কাটা শিটের এক পিঠ / দুই পিঠ দাম, সাদা-কালো রেট, লেমিনেশন ও বাঁধাই — শুরুর দাম নমুনা, নিজের দাম বসান">
+      <div hidden={section !== "laser"} aria-label="কালার লেজার / ফটোকপি">
+        <StepBox n={1} title="কালার লেজার / ফটোকপি রেট" hint="কাটা শিটের এক পিঠ / দুই পিঠ দাম, সাদা-কালো রেট, লেমিনেশন ও বাঁধাই — শুরুর দাম নমুনা, নিজের দাম বসান">
           <LaserRatesBox />
         </StepBox>
       </div>
 
+      <section className="space-y-6 border-t-2 border-border pt-6" aria-label="নিজের তথ্য ও নোট">
+      <h2 className="text-lg font-bold">নিজের তথ্য ও নোট</h2>
       {groups.map((g, gi) => (
-        <StepBox key={g.id} n={8 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
+        <StepBox key={g.id} n={gi + 1} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
           right={<div className="flex gap-1">
             <Button size="icon" variant="outline" disabled={gi === 0} onClick={() => moveG(gi, -1)} aria-label="উপরে"><ArrowUp className="h-4 w-4" /></Button>
             <Button size="icon" variant="outline" disabled={gi === groups.length - 1} onClick={() => moveG(gi, 1)} aria-label="নিচে"><ArrowDown className="h-4 w-4" /></Button>
@@ -169,6 +182,7 @@ export default function SettingsPage() {
       <Button variant="outline" className="h-14 w-full border-2 border-dashed text-base font-bold" onClick={() => upG([...groups, { id: newId(), title: "", rows: [{ id: newId(), name: "", value: "", note: "" }] }])}>
         <Plus className="h-5 w-5" /> নতুন ভাগ (যেমন লেমিনেশন, বাঁধাই)
       </Button>
+      </section>
     </div>
   );
 }

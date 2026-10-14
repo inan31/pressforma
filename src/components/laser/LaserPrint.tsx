@@ -1,11 +1,11 @@
 // Colour laser / photocopy page: sheet jobs + books. Own engine (src/lib/laser); saves in digital_jobs with engine "laser".
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, FileText, Save, FolderOpen, Download, BookOpen, Layers } from "lucide-react";
+import { Plus, Trash2, FileText, Save, FolderOpen, Download, BookOpen, Layers, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { StepBox } from "@/components/press/StepUI";
+import { StepBox, StepGuide } from "@/components/press/StepUI";
 import { computeSheets, comparePapers, computeBook, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
 import { loadRates } from "@/lib/laser/rates";
 import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
@@ -14,6 +14,7 @@ import { stashJobBridge } from "@/lib/quotation/fromJob";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
 import LaserLayout from "./LaserLayout";
+import PdfPreview from "@/components/press/PdfPreview";
 import { sheetDrawing, coverDrawing } from "@/lib/laser/layout";
 import { sizeText } from "@/lib/laser/geometry";
 import { spineMm } from "@/lib/spine";
@@ -80,6 +81,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const [rates, setRates] = useState(loadRates);
   const [saves, setSaves] = useState<DigitalSave[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<ArrayBuffer | null>(null);
   useEffect(() => {
     const raw = sessionStorage.getItem("pf-open-laser");
     if (!raw) return;
@@ -131,10 +133,11 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   };
 
   const ready = d.tab === "sheet" ? sr.lines.length > 0 && sr.fits : br.pages > 0 && br.copies > 0 && br.fits;
-  const pdf = async (showCost: boolean) => {
+  const pdf = async (showCost: boolean, showPreview = false) => {
     if (!ready) return toast.error("আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন");
     const doc = await buildLaserPDF({ title: d.tab === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন", jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? drawings : undefined });
-    doc.save(`${(d.jobName || "laser").replace(/\s+/g, "-")}${showCost ? "-cost" : ""}.pdf`);
+    if (showPreview) setPreview(doc.output("arraybuffer"));
+    else doc.save(`${(d.jobName || "laser").replace(/\s+/g, "-")}${showCost ? "-cost" : ""}.pdf`);
   };
   const toBill = () => {
     if (!ready) return toast.error("আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন");
@@ -151,7 +154,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const openList = async () => { try { setSaves(await listDigital("laser")); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-5xl space-y-8 px-3 sm:px-4 py-6">
       <div>
         <h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1>
         <p className="text-sm text-muted-foreground">প্লেট বা রং গুনতে হয় না — কাটা শিট ধরে দাম: এক পিঠ / দুই পিঠ। রেট বদলাতে সেটিং দেখুন।</p>
@@ -174,6 +177,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         ))}
       </div>}
 
+      <StepGuide steps={["কাজের তথ্য", "কাগজ ও মাপ", "খরচ", "লেআউট", "দাম ও সেভ"]} />
       <StepBox n={1} title="কাজের তথ্য">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম<Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="যেমন ভিজিটিং কার্ড / থিসিস বই" /></label>
@@ -345,19 +349,23 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         </div>
       </StepBox>
 
-      <div className="rounded-xl border-2 border-primary bg-card p-4">
+      {ready && <LaserLayout plans={drawings} unknown={d.tab === "book" && br.plan.unknown} />}
+      <section aria-label="মোট দাম ও সেভ" className="rounded-lg border-2 border-primary bg-card p-4 sm:p-5">
+        <h2 className="mb-4 border-b border-border pb-3 text-lg font-bold">মোট দাম ও সেভ</h2>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm text-muted-foreground">খরচ {taka(production)}</span>
           <span className="text-2xl font-bold text-primary">বিক্রয় দাম {taka(grand)}</span>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <p className="mt-3 text-xs text-muted-foreground">এই অর্ডারের খসড়া এই ডিভাইসে মনে রাখা হচ্ছে</p>
+        <div className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
           <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> {d.savedId ? "সেভ আপডেট" : "সেভ করুন"}</Button>
           <Button variant="outline" onClick={toBill}><FileText className="h-4 w-4" /> বিল / ক্যাশ মেমো বানান</Button>
           <Button variant="outline" onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
           <Button variant="outline" onClick={() => pdf(true)}><Download className="h-4 w-4" /> দোকানের হিসাব PDF</Button>
+          <Button variant="outline" disabled={!ready} onClick={() => pdf(true, true)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
         </div>
-      </div>
-      {ready && <LaserLayout plans={drawings} unknown={d.tab === "book" && br.plan.unknown} />}
+      </section>
+      {preview && <PdfPreview data={preview} fileName={`${d.jobName || "laser"}-cost.pdf`} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); pdf(true); }} />}
     </div>
   );
 }
