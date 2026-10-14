@@ -11,6 +11,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
+import WorkNavigation from '@/components/WorkNavigation';
 import Home from "@/pages/Home";
 import Job from "@/pages/Job";
 import Gang from "@/pages/Gang";
@@ -67,6 +68,7 @@ const App = () => (
         <HelmetProvider><BrowserRouter><SeoHead />
           <AuthProvider>
           <ScrollToTop />
+           <WorkNavigation />
           <Routes>
             {/* Only public route — everything else requires login first */}
             <Route path="/reset-password" element={<ResetPassword />} />
