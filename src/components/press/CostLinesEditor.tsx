@@ -4,7 +4,7 @@ import { boxCalc, toBoxes, useCostGroups, type Boxes, type CostFields, type Cost
 export type CostLineRow = CostFields & { id: string; label: string };
 
 const nid = () => Math.random().toString(36).slice(2, 10);
-export const cleanNum = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[।,]/g, ".").replace(/[^\d.]/g, "");
+export const cleanNum = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[।]/g, ".").replace(/[^\d.]/g, "");
 const money = (x: number) => `৳${(Math.round(x * 100) / 100).toLocaleString("en-US")}`;
 const inp = "w-full min-w-0 rounded-md border border-border bg-background px-1.5 py-1.5 text-center text-sm tabular-nums outline-none focus:border-primary";
 

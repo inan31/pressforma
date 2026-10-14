@@ -11,7 +11,7 @@ import type { PaperPreset, PlatePreset, SizePreset } from "@/lib/settings/preset
 import type { Json } from "@/integrations/supabase/types";
 
 const nid = () => Math.random().toString(36).slice(2, 10);
-const num = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[।,]/g, ".").replace(/[^\d.]/g, "");
+const num = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[।]/g, ".").replace(/[^\d.]/g, "");
 /** Numeric box that keeps the typed text (so "22." stays while typing a decimal) and reports a number. */
 function NumBox({ value, onNum, className, placeholder }: { value: number; onNum: (n: number) => void; className?: string; placeholder?: string }) {
   const [txt, setTxt] = useState(value ? String(value) : "");
