@@ -42,9 +42,10 @@ export function bookPlan(b: BookPlanInput) {
     // Legacy mixed-count costing keeps colour and BW in separate print batches.
     const batches = unknown ? [Array.from({ length: colorCount }, (_, i) => i + 1), Array.from({ length: pages - colorCount }, (_, i) => colorCount + i + 1)] : [Array.from({ length: pages }, (_, i) => i + 1)];
     for (const batch of batches) {
-      for (let i = 0; i < batch.length; i += b.duplex ? 2 : 1) groups.push({ front: [batch[i]], ...(b.duplex ? { back: [batch[i + 1] ?? null] } : {}) });
-      // Never put the two legacy colour batches on the same sheet.
-      if (unknown && fit.ups && groups.length % fit.ups) while (groups.length % fit.ups) groups.push({ front: [null], ...(b.duplex ? { back: [null] } : {}) });
+      const capacity = Math.max(1, fit.ups);
+      for (let start = 0; start < batch.length; start += capacity * (b.duplex ? 2 : 1)) {
+        for (let slot = 0; slot < capacity; slot++) groups.push({ front: [batch[start + slot] ?? null], ...(b.duplex ? { back: [batch[start + capacity + slot] ?? null] } : {}) });
+      }
     }
   }
   const sheets: BookSheet[] = [];
