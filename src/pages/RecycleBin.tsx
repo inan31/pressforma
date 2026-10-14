@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Trash2, RotateCcw, Search, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -59,7 +59,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
     info.push([bn ? "ধরন" : "Type", d.kind === "image" ? (bn ? "ছবি" : "Image") : d.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text")]);
   }
   return <div className="space-y-4">
-    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">{info.filter(([, v]) => v).map(([k, v]) => <><dt key={k + "k"} className="text-muted-foreground">{k}</dt><dd key={k + "v"} className="break-words font-semibold">{v}</dd></>)}</dl>
+    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">{info.filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt className="text-muted-foreground">{k}</dt><dd className="break-words font-semibold">{v}</dd></Fragment>)}</dl>
     {kind === "note" && str(d.body) && <p className="whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 text-sm">{str(d.body)}</p>}
     {table && <Table head={table.head} rows={table.rows} />}
     {"grand_total" in d && Number(d.grand_total) > 0 && <p className="text-right text-lg font-bold text-primary">{bn ? "মোট" : "Total"}: {formatBDT(Number(d.grand_total))}</p>}
