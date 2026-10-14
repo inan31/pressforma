@@ -1,0 +1,343 @@
+// Colour laser / photocopy page: sheet jobs + books. Own engine (src/lib/laser); saves in digital_jobs with engine "laser".
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Plus, Trash2, FileText, Save, FolderOpen, Download, BookOpen, Layers } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { StepBox } from "@/components/press/StepUI";
+import { computeSheets, comparePapers, computeBook, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
+import { loadRates } from "@/lib/laser/rates";
+import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
+import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
+import { stashJobBridge } from "@/lib/quotation/fromJob";
+import { sellingPrice } from "@/lib/press/selling";
+import { taka } from "@/lib/press/engine";
+
+const DRAFT = "laser-draft-v1";
+const nid = () => Math.random().toString(36).slice(2, 10);
+type Extra = { id: string; label: string; amount: string };
+type PaperIn = { paperId: string; w: string; h: string; one: string; two: string };
+type Draft = {
+  tab: "sheet" | "book"; jobName: string; customer: string;
+  sheet: PaperIn & { items: SheetItem[]; margin: string; gap: string; waste: string };
+  book: { pages: string; bookW: string; bookH: string; copies: string; duplex: boolean; mode: "color" | "bw" | "mixed"; colorPages: string; inner: PaperIn; bwOne: string; bwTwo: string; cover: boolean; coverPaper: PaperIn; coverSides: "1" | "2"; lam: boolean; lamRate: string; bindingId: string; bindingRate: string };
+  extras: Extra[]; profit: string; extraPct: string; savedId?: string | null;
+};
+const BOOK_SIZES = [{ l: "A4", w: 8.27, h: 11.69 }, { l: "A5", w: 5.83, h: 8.27 }, { l: "Letter", w: 8.5, h: 11 }, { l: "Legal", w: 8.5, h: 14 }];
+const pin = (p?: LaserPaper): PaperIn => ({ paperId: p?.id ?? "", w: String(p?.w ?? ""), h: String(p?.h ?? ""), one: String(p?.one ?? ""), two: String(p?.two ?? "") });
+const blank = (): SheetItem => ({ id: nid(), name: "", w: "", h: "", qty: "", sides: "1" });
+
+function fresh(): Draft {
+  const r = loadRates();
+  const art = r.papers.find((p) => p.kind === "art" && p.w === 13 && p.h === 19) ?? r.papers[0];
+  const a4 = r.papers.find((p) => p.kind === "offset") ?? r.papers[0];
+  const card = r.papers.find((p) => p.kind === "art") ?? r.papers[0];
+  return {
+    tab: "sheet", jobName: "", customer: "",
+    sheet: { ...pin(art), items: [blank()], margin: "0.2", gap: "0", waste: "0" },
+    book: { pages: "", bookW: "8.27", bookH: "11.69", copies: "1", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(card), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) },
+    extras: [], profit: "", extraPct: "",
+  };
+}
+function loadDraft(): Draft {
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); if (d?.sheet && d?.book) return { ...fresh(), ...d }; } catch { /* ignore */ }
+  return fresh();
+}
+const paperOf = (p: PaperIn) => ({ w: parseNum(p.w), h: parseNum(p.h), one: parseNum(p.one), two: parseNum(p.two) });
+
+function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; onChange: (p: PaperIn) => void; papers: LaserPaper[]; label: string; kinds?: LaserPaper["kind"][] }) {
+  const list = kinds ? papers.filter((p) => kinds.includes(p.kind)) : papers;
+  return (
+    <div className="space-y-2">
+      <label className="flex flex-col gap-1 text-sm font-semibold">{label}
+        <select className="h-10 rounded-md border-2 border-border bg-background px-2 text-sm" value={value.paperId} onChange={(e) => onChange(pin(papers.find((p) => p.id === e.target.value)))}>
+          <option value="">নিজের মাপ/দাম</option>
+          {list.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.one}{p.two ? `/${p.two}` : ""} টাকা</option>)}
+        </select>
+      </label>
+      <div className="flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
+        <label className="flex flex-col gap-1">চওড়া (ইঞ্চি)<Input className="h-9 w-20" inputMode="decimal" value={value.w} onChange={(e) => onChange({ ...value, paperId: "", w: e.target.value })} /></label>
+        <label className="flex flex-col gap-1">লম্বা (ইঞ্চি)<Input className="h-9 w-20" inputMode="decimal" value={value.h} onChange={(e) => onChange({ ...value, paperId: "", h: e.target.value })} /></label>
+        <label className="flex flex-col gap-1">এক পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={value.one} onChange={(e) => onChange({ ...value, one: e.target.value })} /></label>
+        <label className="flex flex-col gap-1">দুই পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={value.two} onChange={(e) => onChange({ ...value, two: e.target.value })} /></label>
+      </div>
+    </div>
+  );
+}
+
+function SheetDrawing({ W, H, cols, rows, turned, w, h, margin }: { W: number; H: number; cols: number; rows: number; turned: boolean; w: number; h: number; margin: number }) {
+  if (!(W > 0 && H > 0)) return null;
+  const pw = turned ? h : w, ph = turned ? w : h;
+  const s = 220 / Math.max(W, H);
+  return (
+    <svg viewBox={`0 0 ${W * s + 2} ${H * s + 2}`} className="h-auto w-full max-w-[240px]" role="img" aria-label="শিটে বসানো">
+      <rect x="1" y="1" width={W * s} height={H * s} className="fill-muted stroke-foreground/40" strokeWidth="1" />
+      {Array.from({ length: cols * rows }, (_, i) => (
+        <rect key={i} x={1 + (margin + (i % cols) * pw) * s} y={1 + (margin + Math.floor(i / cols) * ph) * s} width={pw * s - 1} height={ph * s - 1} className="fill-primary/25 stroke-primary" strokeWidth="0.8" />
+      ))}
+    </svg>
+  );
+}
+
+export default function LaserPrint() {
+  const navigate = useNavigate();
+  const [d, setD] = useState<Draft>(loadDraft);
+  const [rates, setRates] = useState(loadRates);
+  const [saves, setSaves] = useState<DigitalSave[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const raw = sessionStorage.getItem("pf-open-laser");
+    if (!raw) return;
+    sessionStorage.removeItem("pf-open-laser");
+    try { const o = JSON.parse(raw) as { id: string; data: Draft }; setD({ ...fresh(), ...o.data, savedId: o.id }); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
+  }, []);
+  useEffect(() => { localStorage.setItem(DRAFT, JSON.stringify(d)); }, [d]);
+  useEffect(() => { const on = () => setRates(loadRates()); window.addEventListener("pf-laser-rates", on); return () => window.removeEventListener("pf-laser-rates", on); }, []);
+  const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const setSheet = (p: Partial<Draft["sheet"]>) => setD((x) => ({ ...x, sheet: { ...x.sheet, ...p } }));
+  const setBook = (p: Partial<Draft["book"]>) => setD((x) => ({ ...x, book: { ...x.book, ...p } }));
+  const setItem = (id: string, p: Partial<SheetItem>) => setSheet({ items: d.sheet.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
+
+  const lay = { margin: parseNum(d.sheet.margin), gap: parseNum(d.sheet.gap), wastePct: parseNum(d.sheet.waste) };
+  const sheetPaper = paperOf(d.sheet);
+  const sr = useMemo(() => computeSheets(d.sheet.items, sheetPaper, lay), [d.sheet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const curKind = rates.papers.find((p) => p.id === d.sheet.paperId)?.kind;
+  const cmp = useMemo(() => (curKind ? comparePapers(d.sheet.items, rates.papers, curKind, lay) : []), [d.sheet, rates, curKind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bk = d.book;
+  const br = useMemo(() => computeBook({
+    pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex,
+    mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo),
+    cover: bk.cover ? { paper: paperOf(bk.coverPaper), sides: bk.coverSides === "2" ? 2 : 1, lam: bk.lam, lamPerSheet: parseNum(bk.lamRate) } : null,
+    bindingRate: parseNum(bk.bindingRate),
+  }), [bk]);
+  const bindName = rates.bindings.find((b) => b.id === bk.bindingId)?.name ?? "বাঁধাই";
+  const extrasSum = d.extras.reduce((a, e) => a + parseNum(e.amount), 0);
+  const production = Math.round(((d.tab === "sheet" ? sr.cost : br.total) + extrasSum) * 100) / 100;
+  const grand = sellingPrice(production, d.profit, d.extraPct);
+  const factor = production ? grand / production : 1;
+  const rp = (n: number) => Math.round(n * factor * 100) / 100;
+
+  const rows = (): PdfRow[] => {
+    const out: PdfRow[] = [];
+    if (d.tab === "sheet") {
+      for (const l of sr.lines) out.push({ text: `${l.name || "কালার প্রিন্ট"} — ${l.w}×${l.h} ইঞ্চি, ${l.sides === 2 ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${l.qty} পিস`, amount: rp(l.cost), note: `${sheetPaper.w}×${sheetPaper.h} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}` });
+    } else {
+      const kind = bk.mode === "color" ? "কালার" : bk.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${br.colorPages} কালার, ${br.bwPages} সাদা-কালো)`;
+      out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${bk.bookW}×${bk.bookH} ইঞ্চি, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · কালার শিট ${br.colorSheets}, সাদা-কালো শিট ${br.bwSheets} · এক শিটে ${br.ups} পৃষ্ঠা` });
+      if (bk.cover) out.push({ text: `মলাট — ${bk.coverSides === "2" ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${br.coverSheets} শিট`, amount: rp(br.coverCost), note: `এক শিটে ${br.coverUps}টা মলাট` });
+      if (br.lamCost) out.push({ text: "মলাটে লেমিনেশন", qty: `${br.coverSheets} শিট`, amount: rp(br.lamCost) });
+      if (br.binding) out.push({ text: bindName, qty: `${br.copies} কপি`, amount: rp(br.binding) });
+    }
+    for (const e of d.extras) if (parseNum(e.amount)) out.push({ text: e.label || "অন্যান্য", qty: "1", amount: rp(parseNum(e.amount)) });
+    return out;
+  };
+
+  const ready = d.tab === "sheet" ? sr.lines.length > 0 && sr.fits : br.pages > 0 && br.copies > 0 && br.fits;
+  const pdf = async (showCost: boolean) => {
+    if (!ready) return toast.error("আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন");
+    const doc = await buildLaserPDF({ title: d.tab === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন", jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production });
+    doc.save(`${(d.jobName || "laser").replace(/\s+/g, "-")}${showCost ? "-cost" : ""}.pdf`);
+  };
+  const toBill = () => {
+    if (!ready) return toast.error("আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন");
+    const lines = rows().map((r) => ({ id: nid(), description: r.text, qty: 1, unitPrice: r.amount, total: r.amount }));
+    stashJobBridge({ source: "job", jobName: d.jobName.trim(), paperLabel: "", variantLabel: "", lines, customer: d.customer ? { name: d.customer } : undefined });
+    navigate("/quotation?from=job");
+  };
+  const save = async () => {
+    if (!d.jobName.trim() && !d.customer.trim()) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
+    setBusy(true);
+    try { const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined, engine: "laser" }, grand); set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); if (saves) setSaves(await listDigital("laser")); }
+    catch { toast.error("সেভ করা যায়নি"); } finally { setBusy(false); }
+  };
+  const openList = async () => { try { setSaves(await listDigital("laser")); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+      <div>
+        <h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1>
+        <p className="text-sm text-muted-foreground">প্লেট বা রং গুনতে হয় না — কাটা শিট ধরে দাম: এক পিঠ / দুই পিঠ। রেট বদলাতে সেটিং দেখুন।</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={openList}><FolderOpen className="h-4 w-4" /> আগের সেভ খুলুন</Button>
+        <Button variant="outline" size="sm" onClick={() => { if (window.confirm("নতুন করে শুরু করবেন?")) setD(fresh()); }}>নতুন হিসাব</Button>
+        <Button variant="outline" size="sm" onClick={() => navigate("/settings#laser")}>রেট বদলান</Button>
+      </div>
+      {saves && <div className="rounded-lg border-2 border-border bg-card p-3">
+        <div className="mb-2 flex items-center justify-between"><b>সেভ করা লেজার হিসাব</b><Button size="sm" variant="ghost" onClick={() => setSaves(null)}>বন্ধ</Button></div>
+        {!saves.length ? <p className="text-sm text-muted-foreground">কিছু নেই</p> : saves.map((x) => (
+          <div key={x.id} className="flex items-center gap-2 border-t border-border py-2 text-sm">
+            <button type="button" className="min-w-0 flex-1 text-left hover:text-primary" onClick={() => { setD({ ...fresh(), ...(x.data as Draft), savedId: x.id }); setSaves(null); toast.success("হিসাব খোলা হয়েছে"); }}>
+              <b>{x.jobName || x.customer || "নামহীন"}</b> <span className="text-muted-foreground">{x.customer} · {new Date(x.updatedAt).toLocaleDateString("en-GB")}</span>
+            </button>
+            <span className="font-semibold">{taka(x.grandTotal)}</span>
+            <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={async () => { if (!window.confirm("এই হিসাব রিসাইকেল বিনে যাবে। মুছবেন?")) return; try { await deleteDigital(x.id); setSaves(saves.filter((y) => y.id !== x.id)); if (d.savedId === x.id) set({ savedId: null }); } catch { toast.error("মুছা যায়নি"); } }}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+      </div>}
+
+      <StepBox n={1} title="কাজের তথ্য">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম<Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="যেমন ভিজিটিং কার্ড / থিসিস বই" /></label>
+          <label className="flex flex-col gap-1 text-sm font-semibold">কাস্টমার<Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} /></label>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {([["sheet", Layers, "শিটের কাজ", "কার্ড, স্টিকার, লিফলেট"], ["book", BookOpen, "বই", "পৃষ্ঠা, মলাট, বাঁধাই"]] as const).map(([k, Icon, l, s]) => (
+            <button key={k} type="button" onClick={() => set({ tab: k })} className={`flex items-center gap-3 rounded-lg border-2 p-3 text-left ${d.tab === k ? "border-primary bg-primary/10" : "border-border"}`}>
+              <Icon className="h-6 w-6 text-primary" /><span><b className="block">{l}</b><span className="text-xs text-muted-foreground">{s}</span></span>
+            </button>
+          ))}
+        </div>
+      </StepBox>
+
+      {d.tab === "sheet" ? (
+        <>
+          <StepBox n={2} title="কাগজ বাছুন" hint="দোকানে যে কাটা শিট আছে">
+            <PaperPick label="কাগজ / শিট" papers={rates.papers} value={d.sheet} onChange={(p) => setSheet(p)} />
+            <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1">চারপাশে খালি (ইঞ্চি)<Input className="h-9 w-24" inputMode="decimal" value={d.sheet.margin} onChange={(e) => setSheet({ margin: e.target.value })} /></label>
+              <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<Input className="h-9 w-24" inputMode="decimal" value={d.sheet.gap} onChange={(e) => setSheet({ gap: e.target.value })} /></label>
+              <label className="flex flex-col gap-1">নষ্ট শিট %<Input className="h-9 w-24" inputMode="decimal" value={d.sheet.waste} onChange={(e) => setSheet({ waste: e.target.value })} /></label>
+            </div>
+          </StepBox>
+          <StepBox n={3} title="কাজগুলো লিখুন" hint="মাপ ইঞ্চিতে">
+            <div className="space-y-3">
+              {d.sheet.items.map((it, k) => {
+                const l = sr.lines.find((x) => x.id === it.id);
+                return (
+                  <div key={it.id} className="rounded-lg border-2 border-border p-3">
+                    <div className="flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{k + 1}</span>
+                      <label className="flex flex-col gap-1">নাম<Input className="h-9 w-36" value={it.name} onChange={(e) => setItem(it.id, { name: e.target.value })} placeholder="যেমন কার্ড" /></label>
+                      <label className="flex flex-col gap-1">চওড়া<Input className="h-9 w-16" inputMode="decimal" value={it.w} onChange={(e) => setItem(it.id, { w: e.target.value })} /></label>
+                      <label className="flex flex-col gap-1">লম্বা<Input className="h-9 w-16" inputMode="decimal" value={it.h} onChange={(e) => setItem(it.id, { h: e.target.value })} /></label>
+                      <label className="flex flex-col gap-1">কয়টা<Input className="h-9 w-20" inputMode="numeric" value={it.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} /></label>
+                      <label className="flex flex-col gap-1">ছাপা
+                        <select className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={it.sides} onChange={(e) => setItem(it.id, { sides: e.target.value as "1" | "2" })}><option value="1">এক পিঠ</option><option value="2">দুই পিঠ</option></select>
+                      </label>
+                      {d.sheet.items.length > 1 && <Button size="icon" variant="ghost" className="text-destructive" aria-label="কাজ মুছুন" onClick={() => setSheet({ items: d.sheet.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>}
+                    </div>
+                    {l && (l.ups ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-4">
+                        <SheetDrawing W={sheetPaper.w} H={sheetPaper.h} cols={l.cols} rows={l.rows} turned={l.turned} w={l.w} h={l.h} margin={lay.margin} />
+                        <div className="space-y-1 text-sm">
+                          <p>এক শিটে <b>{l.ups}টা</b>{l.turned ? " (ঘুরিয়ে বসানো)" : ""}</p>
+                          <p>লাগবে <b>{l.sheets} শিট</b>{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</p>
+                          <p>{l.sheets} × ৳{l.rate} = <b className="text-primary">{taka(l.cost)}</b></p>
+                        </div>
+                      </div>
+                    ) : <p className="mt-2 text-sm font-semibold text-destructive">এই মাপ শিটে বসে না — বড় কাগজ বাছুন</p>)}
+                  </div>
+                );
+              })}
+              <Button variant="outline" onClick={() => setSheet({ items: [...d.sheet.items, blank()] })}><Plus className="h-4 w-4" /> আরেকটা কাজ যোগ করুন</Button>
+              {cmp.length > 1 && (
+                <div className="rounded-lg border-2 border-success/40 bg-success/10 p-3 text-sm">
+                  <b>অন্য মাপের কাগজে কত পড়বে</b>
+                  <ul className="mt-1 space-y-0.5">{cmp.map((c, i) => <li key={c.paper.id} className="flex justify-between gap-2"><span>{i === 0 ? "সবচেয়ে সস্তা: " : ""}{c.paper.name} — {c.sheets} শিট</span><span className="flex items-center gap-2"><b>{taka(c.cost)}</b>{c.paper.id !== d.sheet.paperId && <button type="button" className="text-xs text-primary underline" onClick={() => setSheet(pin(c.paper))}>এটা নিন</button>}</span></li>)}</ul>
+                </div>
+              )}
+            </div>
+          </StepBox>
+        </>
+      ) : (
+        <>
+          <StepBox n={2} title="বইয়ের তথ্য">
+            <div className="flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1">মোট পৃষ্ঠা<Input className="h-10 w-24" inputMode="numeric" value={bk.pages} onChange={(e) => setBook({ pages: e.target.value })} placeholder="যেমন 30" /></label>
+              <label className="flex flex-col gap-1">কয় কপি<Input className="h-10 w-20" inputMode="numeric" value={bk.copies} onChange={(e) => setBook({ copies: e.target.value })} /></label>
+              <label className="flex flex-col gap-1">বইয়ের মাপ
+                <select className="h-10 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={BOOK_SIZES.find((s) => String(s.w) === bk.bookW && String(s.h) === bk.bookH)?.l ?? ""} onChange={(e) => { const s = BOOK_SIZES.find((x) => x.l === e.target.value); if (s) setBook({ bookW: String(s.w), bookH: String(s.h) }); }}>
+                  <option value="">নিজের মাপ</option>{BOOK_SIZES.map((s) => <option key={s.l} value={s.l}>{s.l}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">চওড়া<Input className="h-10 w-16" inputMode="decimal" value={bk.bookW} onChange={(e) => setBook({ bookW: e.target.value })} /></label>
+              <label className="flex flex-col gap-1">লম্বা<Input className="h-10 w-16" inputMode="decimal" value={bk.bookH} onChange={(e) => setBook({ bookH: e.target.value })} /></label>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([[true, "দুই পিঠে ছাপা"], [false, "এক পিঠে ছাপা"]] as const).map(([v, l]) => <button key={l} type="button" onClick={() => setBook({ duplex: v })} className={`rounded-full border-2 px-3 py-1 text-sm ${bk.duplex === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>)}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([["color", "সব কালার"], ["bw", "সব সাদা-কালো / ফটোকপি"], ["mixed", "মিশ্র"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setBook({ mode: v })} className={`rounded-full border-2 px-3 py-1 text-sm ${bk.mode === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>)}
+              {bk.mode === "mixed" && <label className="flex items-center gap-2 text-sm">কালার পৃষ্ঠা কয়টা<Input className="h-9 w-20" inputMode="numeric" value={bk.colorPages} onChange={(e) => setBook({ colorPages: e.target.value })} /></label>}
+            </div>
+          </StepBox>
+          <StepBox n={3} title="ভেতরের কাগজ">
+            {bk.mode !== "bw" && <PaperPick label="কালার পাতার কাগজ ও রেট" papers={rates.papers} kinds={["offset", "art"]} value={bk.inner} onChange={(p) => setBook({ inner: p })} />}
+            {bk.mode !== "color" && <div className="mt-3 flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
+              <span className="w-full text-sm font-semibold text-foreground">সাদা-কালো / ফটোকপি রেট (প্রতি শিট)</span>
+              {bk.mode === "bw" && <label className="flex flex-col gap-1">শিট চওড়া<Input className="h-9 w-20" inputMode="decimal" value={bk.inner.w} onChange={(e) => setBook({ inner: { ...bk.inner, paperId: "", w: e.target.value } })} /></label>}
+              {bk.mode === "bw" && <label className="flex flex-col gap-1">শিট লম্বা<Input className="h-9 w-20" inputMode="decimal" value={bk.inner.h} onChange={(e) => setBook({ inner: { ...bk.inner, paperId: "", h: e.target.value } })} /></label>}
+              <label className="flex flex-col gap-1">এক পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={bk.bwOne} onChange={(e) => setBook({ bwOne: e.target.value })} /></label>
+              <label className="flex flex-col gap-1">দুই পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={bk.bwTwo} onChange={(e) => setBook({ bwTwo: e.target.value })} /></label>
+            </div>}
+          </StepBox>
+          <StepBox n={4} title="মলাট ও বাঁধাই">
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={bk.cover} onChange={(e) => setBook({ cover: e.target.checked })} /> আলাদা মলাট আছে</label>
+            {bk.cover && <div className="mt-3 space-y-3">
+              <PaperPick label="মলাটের কাগজ (খোলা মলাট = বইয়ের দ্বিগুণ চওড়া)" papers={rates.papers} kinds={["art", "offset"]} value={bk.coverPaper} onChange={(p) => setBook({ coverPaper: p })} />
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <select className="h-9 rounded-md border border-border bg-background px-2" value={bk.coverSides} onChange={(e) => setBook({ coverSides: e.target.value as "1" | "2" })}><option value="1">মলাট এক পিঠ</option><option value="2">মলাট দুই পিঠ</option></select>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={bk.lam} onChange={(e) => setBook({ lam: e.target.checked })} /> লেমিনেশন</label>
+                {bk.lam && <label className="flex items-center gap-1">প্রতি শিট ৳<Input className="h-9 w-20" inputMode="decimal" value={bk.lamRate} onChange={(e) => setBook({ lamRate: e.target.value })} /></label>}
+              </div>
+            </div>}
+            <div className="mt-3 flex flex-wrap items-end gap-2 text-sm">
+              <label className="flex flex-col gap-1 font-semibold">বাঁধাই
+                <select className="h-10 rounded-md border-2 border-border bg-background px-2" value={bk.bindingId} onChange={(e) => { const b = rates.bindings.find((x) => x.id === e.target.value); setBook({ bindingId: e.target.value, bindingRate: String(b?.rate ?? 0) }); }}>
+                  {rates.bindings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রতি কপি ৳<Input className="h-10 w-20" inputMode="decimal" value={bk.bindingRate} onChange={(e) => setBook({ bindingRate: e.target.value })} /></label>
+            </div>
+          </StepBox>
+          {br.pages > 0 && (
+            <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-sm space-y-1">
+              {!br.fits ? <p className="font-semibold text-destructive">বইয়ের মাপ বা খোলা মলাট কাগজে বসে না — বড় কাগজ বাছুন</p> : <>
+                <p>প্রতি কপি <b>{br.leaves} পাতা</b> ({br.pages} পৃষ্ঠা){br.ups > 1 ? ` · এক শিটের এক পিঠে ${br.ups} পৃষ্ঠা — ছাপার পর কেটে সাজাতে হবে` : ""}</p>
+                {br.colorPages > 0 && <p>কালার: প্রতি কপি {br.colorSheetsEach} শিট · মোট {br.colorSheets} শিট</p>}
+                {br.bwPages > 0 && <p>সাদা-কালো: প্রতি কপি {br.bwSheetsEach} শিট · মোট {br.bwSheets} শিট</p>}
+                <p>ভেতরের পাতা: {taka(br.inner)}</p>
+                {bk.cover && <p>মলাট: {br.coverSheets} শিট ({br.coverUps}টা করে) = {taka(br.coverCost)}{br.lamCost ? ` + লেমিনেশন ${taka(br.lamCost)}` : ""}</p>}
+                {br.binding > 0 && <p>{bindName}: {taka(br.binding)}</p>}
+                <p className="text-base">প্রতি কপি <b>{taka(br.perCopy)}</b> · মোট <b className="text-primary">{taka(br.total)}</b></p>
+                {br.offsetHint && <p className="text-xs text-muted-foreground">এত কপিতে অফসেটে সস্তা হতে পারে — "ম্যাগাজিন / বই" হিসাবে দেখে নিন।</p>}
+              </>}
+            </div>
+          )}
+        </>
+      )}
+
+      <StepBox n={d.tab === "sheet" ? 4 : 5} title="অন্যান্য খরচ ও দাম">
+        <div className="space-y-2">
+          {d.extras.map((e) => (
+            <div key={e.id} className="flex gap-2">
+              <Input value={e.label} placeholder="যেমন কাটিং / লেমিনেশন" onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, label: v.target.value } : x)) })} />
+              <Input className="w-28" inputMode="decimal" value={e.amount} placeholder="৳" onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, amount: v.target.value } : x)) })} />
+              <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => set({ extras: d.extras.filter((x) => x.id !== e.id) })}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={() => set({ extras: [...d.extras, { id: nid(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> খরচ যোগ</Button>
+          <div className="flex flex-wrap gap-3 pt-2 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1">লাভ %<Input className="h-9 w-20" inputMode="decimal" value={d.profit} onChange={(e) => set({ profit: e.target.value })} /></label>
+            <label className="flex flex-col gap-1">VAT / অতিরিক্ত %<Input className="h-9 w-20" inputMode="decimal" value={d.extraPct} onChange={(e) => set({ extraPct: e.target.value })} /></label>
+          </div>
+        </div>
+      </StepBox>
+
+      <div className="rounded-xl border-2 border-primary bg-card p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-sm text-muted-foreground">খরচ {taka(production)}</span>
+          <span className="text-2xl font-bold text-primary">বিক্রয় দাম {taka(grand)}</span>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> {d.savedId ? "সেভ আপডেট" : "সেভ করুন"}</Button>
+          <Button variant="outline" onClick={toBill}><FileText className="h-4 w-4" /> বিল / ক্যাশ মেমো বানান</Button>
+          <Button variant="outline" onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
+          <Button variant="outline" onClick={() => pdf(true)}><Download className="h-4 w-4" /> দোকানের হিসাব PDF</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
