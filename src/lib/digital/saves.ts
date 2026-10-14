@@ -3,10 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type DigitalSave = { id: string; jobName: string; customer: string; data: unknown; grandTotal: number; updatedAt: string };
 
-export async function listDigital(): Promise<DigitalSave[]> {
+/** Colour-laser saves share this table, marked data.engine = "laser". */
+export const isLaser = (d: unknown) => (d as { engine?: string } | null)?.engine === "laser";
+export async function listDigital(engine: "digital" | "laser" | "all" = "all"): Promise<DigitalSave[]> {
   const { data, error } = await supabase.from("digital_jobs").select("id,job_name,customer,data,grand_total,updated_at").is("deleted_at", null).order("updated_at", { ascending: false }).limit(200);
   if (error) throw error;
-  return (data ?? []).map((r) => ({ id: r.id, jobName: r.job_name, customer: r.customer, data: r.data, grandTotal: Number(r.grand_total), updatedAt: r.updated_at }));
+  const all = (data ?? []).map((r) => ({ id: r.id, jobName: r.job_name, customer: r.customer, data: r.data, grandTotal: Number(r.grand_total), updatedAt: r.updated_at }));
+  return engine === "all" ? all : all.filter((x) => isLaser(x.data) === (engine === "laser"));
 }
 
 export async function saveDigital(id: string | null, jobName: string, customer: string, data: unknown, grandTotal: number): Promise<string> {
