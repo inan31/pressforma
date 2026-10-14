@@ -88,7 +88,6 @@ export default function Job() {
           return (
             <div key={o.id} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
               <button type="button" onClick={() => !on && go((s) => switchTo(s, o.id))} className="min-w-32 max-w-56 px-3 py-2.5 pr-8 text-left">
-                {curMode === "laser" && <span className="block text-xs">{bn ? "অর্ডার" : "Order"} {i + 1}</span>}
                 <span className="block truncate text-sm font-bold">{title}</span>
               </button>
               <button type="button" aria-label={bn ? "অর্ডার মুছুন" : "Remove order"}
@@ -136,14 +135,14 @@ export default function Job() {
   if (urlMode === "spine" || urlMode === "cutting" || urlMode === "digital" || urlMode === "laser") {
     return (
       <div className={bn ? "font-bn" : ""}>
-        <div className="mx-auto max-w-3xl px-4 pt-4">
+        <div className={urlMode === "laser" ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
             <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
           </button>
         </div>
-        {urlMode === "laser" && <div className="mx-auto max-w-3xl px-4 pt-4">{tabs}</div>}
+        {urlMode === "laser" && <div className={urlMode === "laser" ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>{tabs}</div>}
         {urlMode === "cutting" ? <PaperCutting /> : urlMode === "digital" ? <DigitalPrint /> : urlMode === "laser" ? <LaserPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openLaserSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : <Spine />}
-        <div className="mx-auto max-w-3xl px-4">
+        <div className={urlMode === "laser" ? "container" : "mx-auto max-w-3xl px-4"}>
           <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
       </div>

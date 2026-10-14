@@ -166,7 +166,7 @@ type WorkItem = { key: string; id: string; src: "job" | "gang" | "magazine" | "d
 const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "box", "digital", "laser"];
 const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary" };
 function workLabel(t: WorkType, bn: boolean) {
-  const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল প্রিন্ট", "Digital print"], laser: ["কালার লেজার / বই", "Colour laser / book"] };
+  const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল ব্যানার / স্টিকার", "Digital banner / sticker"], laser: ["কালার লেজার / ফটোকপি", "Colour laser / photocopy"] };
   return bn ? m[t][0] : m[t][1];
 }
 /** Work type of a saved Job record, from its parts. */
@@ -225,16 +225,16 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
 
   const qq = query.trim().toLowerCase();
   const shown = items.filter((q) => (type === "all" || q.type === type) && (stage === "all" || q.status === stage) && (!qq || `${q.title} ${q.customer}`.toLowerCase().includes(qq)));
-  const present = WORK_TYPES.filter((t) => items.some((q) => q.type === t));
+
 
   return (
     <>
       <div className="rounded-xl border border-border bg-surface/40 p-3">
         <div className="mb-3 flex flex-wrap gap-1.5">
-          {(["all", ...present] as const).map((t) => (
-            <button key={t} type="button" onClick={() => setType(t)} className={cn("rounded-full border-2 px-3 py-1 text-xs font-semibold transition", type === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary")}>
+          {(["all", ...WORK_TYPES] as const).map((t) => (
+            <Button key={t} type="button" variant="outline" size="sm" aria-pressed={type === t} onClick={() => setType(t)} className={cn("h-auto whitespace-normal rounded-lg border-2 px-3 py-1.5 text-xs font-semibold transition", type === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary")}>
               {t === "all" ? (bn ? "সব" : "All") : workLabel(t, bn)} <span className="opacity-70">({t === "all" ? items.length : items.filter((q) => q.type === t).length})</span>
-            </button>
+            </Button>
           ))}
         </div>
         <div className="relative">
