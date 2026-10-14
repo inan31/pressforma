@@ -1,5 +1,8 @@
 // Colour laser / photocopy calculator — pure engine. Priced per cut sheet (one side / both sides),
 // no plates or colour counts. Never touches press/segment engines. Sizes are inches.
+import { fitCount, coverSize } from "./geometry";
+import { bookPlan } from "./bookPlan";
+export { fitCount } from "./geometry";
 
 export type LaserPaper = { id: string; name: string; kind: "offset" | "art" | "sticker"; w: number; h: number; one: number; two: number };
 export type LaserRates = { papers: LaserPaper[]; bwOne: number; bwTwo: number; lamPerSheet: number; bindings: { id: string; name: string; rate: number }[] };
@@ -10,16 +13,6 @@ export const parseNum = (v: string | number | undefined) => {
   const n = parseFloat(String(v ?? "").replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/।/g, "."));
   return Number.isFinite(n) ? n : 0;
 };
-
-/** How many pieces of w×h fit on a W×H sheet (straight or turned, whichever is more). */
-export function fitCount(W: number, H: number, w: number, h: number, margin = 0, gap = 0) {
-  if (!(W > 0 && H > 0 && w > 0 && h > 0)) return { ups: 0, cols: 0, rows: 0, turned: false };
-  const uw = W - 2 * margin, uh = H - 2 * margin;
-  const grid = (a: number, b: number) => ({ cols: Math.max(0, Math.floor((uw + gap) / (a + gap))), rows: Math.max(0, Math.floor((uh + gap) / (b + gap))) });
-  const s = grid(w, h), t = grid(h, w);
-  const su = s.cols * s.rows, tu = t.cols * t.rows;
-  return tu > su ? { ups: tu, ...t, turned: true } : { ups: su, ...s, turned: false };
-}
 
 export type SheetLine = { id: string; name: string; w: number; h: number; qty: number; sides: 1 | 2; ups: number; cols: number; rows: number; turned: boolean; sheets: number; wasteSheets: number; rate: number; cost: number };
 
@@ -57,6 +50,8 @@ export type BookInput = {
   bwOne: number; bwTwo: number;
   cover?: { paper: Pick<LaserPaper, "w" | "h" | "one" | "two">; sides: 1 | 2; lam: boolean; lamPerSheet: number } | null;
   bindingRate: number;
+  arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: number; gap?: number;
+  spineMm?: number; coverBleedMm?: number;
 };
 
 /** Sheets for `p` pages when `ups` pages fit on one side of a sheet. */
@@ -70,17 +65,20 @@ function pageSheets(p: number, ups: number, duplex: boolean) {
 
 export function computeBook(b: BookInput) {
   const pages = Math.max(0, Math.round(b.pages)), copies = Math.max(0, Math.round(b.copies));
-  const colorPages = b.mode === "color" ? pages : b.mode === "bw" ? 0 : Math.min(pages, Math.max(0, Math.round(b.colorPages)));
+  const plan = bookPlan(b);
+  const colorPages = plan.colorCount;
   const bwPages = pages - colorPages;
   const ups = fitCount(b.inner.w, b.inner.h, b.bookW, b.bookH).ups;
   const leaves = b.duplex ? Math.ceil(pages / 2) : pages;
   const c = pageSheets(colorPages, ups, b.duplex), k = pageSheets(bwPages, ups, b.duplex);
   const colorEach = c.two * (b.inner.two || b.inner.one * 2) + c.one * b.inner.one;
   const bwEach = k.two * (b.bwTwo || b.bwOne * 2) + k.one * b.bwOne;
-  const innerEach = Math.round((colorEach + bwEach) * 100) / 100;
+  const planned = b.arrangement === "fold" || !!b.colorPageNumbers?.trim() || !!b.margin || !!b.gap;
+  const innerEach = Math.round((planned ? plan.costEach : colorEach + bwEach) * 100) / 100;
+  const cover = coverSize(b.bookW, b.bookH, b.spineMm, b.coverBleedMm);
   let coverUps = 0, coverSheets = 0, coverCost = 0, lamCost = 0;
   if (b.cover) {
-    coverUps = fitCount(b.cover.paper.w, b.cover.paper.h, b.bookW * 2, b.bookH).ups;
+    coverUps = fitCount(b.cover.paper.w, b.cover.paper.h, cover.printW, cover.printH).ups;
     coverSheets = coverUps ? Math.ceil(copies / coverUps) : 0;
     coverCost = coverSheets * (b.cover.sides === 2 ? (b.cover.paper.two || b.cover.paper.one * 2) : b.cover.paper.one);
     lamCost = b.cover.lam ? coverSheets * b.cover.lamPerSheet : 0;
@@ -89,12 +87,13 @@ export function computeBook(b: BookInput) {
   const inner = innerEach * copies;
   const total = Math.round((inner + coverCost + lamCost + binding) * 100) / 100;
   return {
-    pages, copies, colorPages, bwPages, ups, leaves,
-    colorSheetsEach: c.sheets, bwSheetsEach: k.sheets, innerEach,
-    colorSheets: c.sheets * copies, bwSheets: k.sheets * copies, inner: Math.round(inner * 100) / 100,
+    pages, copies, colorPages, bwPages, ups: planned ? plan.fit.ups * (b.arrangement === "fold" ? 2 : 1) : ups, leaves, plan, cover,
+    colorSheetsEach: planned ? plan.sheets.filter(s => s.color).length : c.sheets, bwSheetsEach: planned ? plan.sheets.filter(s => s.bw).length : k.sheets, innerEach,
+    colorSheets: (planned ? plan.sheets.filter(s => s.color).length : c.sheets) * copies, bwSheets: (planned ? plan.sheets.filter(s => s.bw).length : k.sheets) * copies, inner: Math.round(inner * 100) / 100,
+    innerSheets: (planned ? plan.sheets.length : c.sheets + k.sheets) * copies,
     coverUps, coverSheets, coverCost, lamCost, binding, total,
     perCopy: copies ? Math.round((total / copies) * 100) / 100 : 0,
-    fits: ups > 0 && (!b.cover || coverUps > 0),
+    fits: (planned ? plan.fit.ups > 0 : ups > 0) && plan.valid && (!b.cover || coverUps > 0),
     offsetHint: copies >= 300,
   };
 }
