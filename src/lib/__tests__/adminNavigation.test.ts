@@ -1,0 +1,12 @@
+import { adminReturnPath } from '../adminNavigation';
+const same = (actual: string, expected: string) => { if (actual !== expected) throw new Error(`Expected ${expected}, got ${actual}`); };
+same(adminReturnPath('/job?mode=laser'), '/job?mode=laser');
+same(adminReturnPath('/quotes?type=many'), '/quotes?type=many');
+same(adminReturnPath('/settings#laser'), '/settings#laser');
+same(adminReturnPath(null), '/');
+same(adminReturnPath('/badmin?tab=users'), '/');
+same(adminReturnPath('/account'), '/');
+same(adminReturnPath('//example.com'), '/');
+same(adminReturnPath('/\\example.com'), '/');
+same(adminReturnPath('https://example.com'), '/');
+console.log('Admin returns to the prior work page, or home safely');

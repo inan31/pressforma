@@ -327,14 +327,19 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
         }
         T(stripTk(formatBDT(lineAmount(line))), colX.amt, y + 16, { size: 9, bold: true, color: INK, align: "right" });
       }
-      doc.setDrawColor(238, 238, 246); doc.line(margin + 6, y + rowH, pageW - margin - 6, y + rowH);
+      doc.setDrawColor(130, 130, 150);
+      doc.setLineWidth(0.8);
+      doc.line(margin, y + rowH, pageW - margin, y + rowH);
+      doc.setLineWidth(0.2);
       y += rowH; offset += count;
       if (offset < allLines.length) { doc.addPage(); y = 56; drawTableHead(); }
     }
   });
 
-  doc.setDrawColor(...LINE);
+  doc.setDrawColor(130, 130, 150);
+  doc.setLineWidth(0.8);
   doc.line(margin, y, pageW - margin, y);
+  doc.setLineWidth(0.2);
   y += 20;
 
   // ── Totals card ───────────────────────────────────────────────────────────

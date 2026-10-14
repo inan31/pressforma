@@ -20,7 +20,7 @@
 - Group tabs: Parties uses localStorage + group_label; private Notes uses cloud note_groups + note_folders.group_label and private note-images/note-audio media.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
-- Company, home, contact, legal, refund and account-coming-soon content stays presentation-only and separate from quotation terms and costing; Home renders enabled owner-managed content through home-content; private media URLs are signed, and admin-control checks server-side roles before customer access.
+- Info pages never change costing/terms; Home uses enabled home-content; private media URLs are signed; admin-control validates roles server-side.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
@@ -35,3 +35,4 @@
 
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
+- Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.

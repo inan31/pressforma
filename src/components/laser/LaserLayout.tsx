@@ -24,11 +24,11 @@ export function LaserDrawing({ plan }: { plan: DrawingPlan }) {
     <div className="min-w-0 space-y-3 text-sm"><p className="leading-relaxed">{plan.note}</p><p className="text-xs text-muted-foreground">রঙিন ঘর: কাজ / কালার · ধূসর: সাদা-কালো · সাদা: ফাঁকা</p><p className="text-xs text-muted-foreground"><span className="text-destructive">লাল ভাঙা দাগ: ভাঁজ</span> · ঘরের সীমানা: কাটিং</p></div></div>
   </figure>;
 }
-export default function LaserLayout({ plans, unknown }: { plans: DrawingPlan[]; unknown?: boolean }) {
+export default function LaserLayout({ plans, unknown, framed = false }: { plans: DrawingPlan[]; unknown?: boolean; framed?: boolean }) {
   if (!plans.length) return null;
   const main = plans.slice(0, 4), rest = plans.slice(4);
-  return <section aria-label="লেআউট" className="space-y-4 border-t-2 border-border pt-6">
-    <h2 className="text-xl font-bold">লেআউট</h2>
+  return <section aria-label="লেআউট" className={framed ? "space-y-4" : "space-y-4 border-t-2 border-border pt-6"}>
+    {!framed && <h2 className="text-xl font-bold">লেআউট</h2>}
     {unknown && <p className="text-sm text-muted-foreground">কালার পৃষ্ঠার নম্বর দেওয়া নেই—এটি কালার ও সাদা-কালো শিটের নমুনা, চূড়ান্ত পৃষ্ঠা সাজানো নয়।</p>}
     <div className="space-y-5">{main.map((p, i) => <LaserDrawing key={i} plan={p} />)}</div>
     {rest.length > 0 && <details className="border-t border-border pt-3"><summary className="cursor-pointer text-sm font-semibold text-primary">বাকি {rest.length}টি ছবি দেখুন</summary><div className="mt-4 space-y-5">{rest.map((p, i) => <LaserDrawing key={i} plan={p} />)}</div></details>}

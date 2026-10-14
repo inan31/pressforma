@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current: saved-work filters, bill separators and admin/laser presentation
+- [x] Keep every saved-work category visible, including empty categories; source-specific reopen logic unchanged.
+- [x] Strengthen full-width bill PDF row separators; three-product and four-page long-description PDFs visually checked with bounded signature.
+- [x] Return from admin to the previous work page, add embedded My Account, and compact member filters; real member counts read back.
+- [x] Align laser order width and move layouts before detailed pricing, with save/PDF last.
+- [x] Authenticated desktop/mobile admin return, reload and browser Back verified; laser cloud save/reopen and cost-PDF verified, test saves trashed. All category chips and 384px no-overflow verified; navigation/account, PDF geometry, laser orders and engine regressions pass; preview build OK. Other source-specific reopen branches were unchanged, not individually re-saved in this turn.
+
 ## Current: settings, laser presentation and bill PDFs
 - [x] Classify Settings into offset, digital media and laser/photocopy without changing stored rates.
 - [x] Make laser layouts readable and put save/PDF actions last.

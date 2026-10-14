@@ -158,7 +158,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const openList = async () => { try { setSaves(await listDigital("laser")); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-3 sm:px-4 py-6">
+    <div className="container space-y-8 py-6">
       <div>
         <h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1>
         <p className="text-sm text-muted-foreground">প্লেট বা রং গুনতে হয় না — কাটা শিট ধরে দাম: এক পিঠ / দুই পিঠ। রেট বদলাতে সেটিং দেখুন।</p>
@@ -181,7 +181,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         ))}
       </div>}
 
-      <StepGuide steps={["কাজের তথ্য", "কাগজ ও মাপ", "খরচ", "লেআউট", "দাম ও সেভ"]} />
+      <StepGuide steps={d.tab === "sheet" ? ["কাজের তথ্য", "কাগজ", "কাজগুলো", "লেআউট", "খরচ ও দাম", "মোট ও সেভ"] : ["কাজের তথ্য", "বইয়ের তথ্য", "ভেতরের কাগজ", "মলাট ও বাঁধাই", "লেআউট", "খরচ ও দাম", "মোট ও সেভ"]} />
       <StepBox n={1} title="কাজের তথ্য">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম<Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="যেমন ভিজিটিং কার্ড / থিসিস বই" /></label>
@@ -223,15 +223,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
                       </label>
                       {d.sheet.items.length > 1 && <Button size="icon" variant="ghost" className="text-destructive" aria-label="কাজ মুছুন" onClick={() => setSheet({ items: d.sheet.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
-                    {l && (l.ups ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-4">
-                        <div className="space-y-1 text-sm">
-                          <p>এক শিটে <b>{l.ups}টা</b>{l.turned ? " (ঘুরিয়ে বসানো)" : ""}</p>
-                          <p>লাগবে <b>{l.sheets} শিট</b>{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</p>
-                          <p>{l.sheets} × ৳{l.rate} = <b className="text-primary">{taka(l.cost)}</b></p>
-                        </div>
-                      </div>
-                    ) : <p className="mt-2 text-sm font-semibold text-destructive">এই মাপ শিটে বসে না — বড় কাগজ বাছুন</p>)}
+                    {l && !l.ups && <p className="mt-2 text-sm font-semibold text-destructive">এই মাপ শিটে বসে না — বড় কাগজ বাছুন</p>}
                   </div>
                 );
               })}
@@ -333,7 +325,15 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রতি কপি ৳<Input className="h-10 w-20" inputMode="decimal" value={bk.bindingRate} onChange={(e) => setBook({ bindingRate: e.target.value })} /></label>
             </div>
           </StepBox>
-          {br.pages > 0 && (
+
+        </>
+      )}
+
+      <StepBox n={d.tab === "sheet" ? 4 : 5} title="লেআউট">
+        {ready ? <LaserLayout plans={drawings} unknown={d.tab === "book" && br.plan.unknown} framed /> : <p className="text-sm text-muted-foreground">মাপ, সংখ্যা ও কাগজ ঠিক হলে লেআউট দেখা যাবে।</p>}
+      </StepBox>
+      <StepBox n={d.tab === "sheet" ? 5 : 6} title="খরচ ও দাম" tone="price">
+        {d.tab === "sheet" ? <div className="divide-y divide-border">{sr.lines.map((l, i) => <div key={l.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm"><div><b>কাজ {i + 1}{l.name ? ` · ${l.name}` : ""}</b><p className="text-muted-foreground">এক শিটে {l.ups}টা{l.turned ? " (ঘুরিয়ে)" : ""} · {l.sheets} শিট{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</p></div><p>{l.sheets} × ৳{l.rate} = <b className="text-primary">{taka(l.cost)}</b></p></div>)}</div> : <>          {br.pages > 0 && (
             <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-sm space-y-1">
               {!br.fits ? <p className="font-semibold text-destructive">{br.plan.error || "বইয়ের মাপ বা খোলা মলাট কাগজে বসে না — বড় কাগজ বাছুন"}</p> : <>
                 <p>প্রতি কপি <b>{br.leaves} পাতা</b> ({br.pages} পৃষ্ঠা){br.ups > 1 ? ` · এক শিটের এক পিঠে ${br.ups} পৃষ্ঠা — ছাপার পর কেটে সাজাতে হবে` : ""}</p>
@@ -349,11 +349,8 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
                 {br.offsetHint && <p className="text-xs text-muted-foreground">এত কপিতে অফসেটে সস্তা হতে পারে — "ম্যাগাজিন / বই" হিসাবে দেখে নিন।</p>}
               </>}
             </div>
-          )}
-        </>
-      )}
+          )}</>}
 
-      <StepBox n={d.tab === "sheet" ? 4 : 5} title="অন্যান্য খরচ ও দাম">
         <div className="space-y-2">
           {d.extras.map((e) => (
             <div key={e.id} className="flex gap-2">
@@ -370,9 +367,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         </div>
       </StepBox>
 
-      {ready && <LaserLayout plans={drawings} unknown={d.tab === "book" && br.plan.unknown} />}
-      <section aria-label="মোট দাম ও সেভ" className="rounded-lg border-2 border-primary bg-card p-4 sm:p-5">
-        <h2 className="mb-4 border-b border-border pb-3 text-lg font-bold">মোট দাম ও সেভ</h2>
+      <StepBox n={d.tab === "sheet" ? 6 : 7} title="মোট দাম ও সেভ" tone="price">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm text-muted-foreground">খরচ {taka(production)}</span>
           <span className="text-2xl font-bold text-primary">বিক্রয় দাম {taka(grand)}</span>
@@ -385,7 +380,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           <Button variant="outline" onClick={() => pdf(true)}><Download className="h-4 w-4" /> দোকানের হিসাব PDF</Button>
           <Button variant="outline" disabled={!ready} onClick={() => pdf(true, true)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
         </div>
-      </section>
+      </StepBox>
       {preview && <PdfPreview data={preview} fileName={`${d.jobName || "laser"}-cost.pdf`} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); pdf(true); }} />}
     </div>
   );
