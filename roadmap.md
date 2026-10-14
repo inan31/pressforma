@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Current: laser layouts and orders
-- [ ] Shared sheet/book/cover plans, fold/cut page numbering and spine-aware costing with regression tests.
-- [ ] End-of-page dimensioned layouts, independent laser order tabs and legacy draft/save preservation.
-- [ ] Matching cost PDF layouts and bill dimensions; authenticated save/open/PDF/bill and mobile checks.
+- [x] Shared sheet/book/cover plans, fold/cut page numbering and spine-aware costing with regression tests.
+- [x] End-of-page dimensioned layouts, independent laser order tabs and legacy draft/save preservation.
+- [x] Matching cost PDF layouts and bill dimensions; authenticated save/open/PDF/bill and mobile checks passed.
 
 ## Current: digital print (sq ft) mode
 - [x] Square-foot engine with inch/ft input, roll nesting, start/side/gap waste, joints, roll-width comparison; tests pass.
