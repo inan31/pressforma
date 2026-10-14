@@ -8,7 +8,7 @@ import { Globe, Pencil, Plus, Search, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { loadSeo } from '@/components/SeoHead';
-import { PUBLIC_PAGES, SITE_KEY, SITE_URL, seoWarnings, type SeoRow } from '@/lib/seo';
+import { SEO_PAGES, SITE_KEY, SITE_URL, seoWarnings, seoWithinLimits, isPublicRoute, type SeoRow } from '@/lib/seo';
 
 const empty = (route: string, title = '', description = ''): SeoRow => ({ route, title, description, keywords: '', og_image: '', noindex: false, extra: {} });
 
@@ -19,6 +19,7 @@ function Card({ label, row, set, site }: { label: string; row: SeoRow; set: (r: 
   const setEx = (k: string, v: string) => set({ ...row, extra: { ...row.extra, [k]: v } });
   async function save() {
     if (row.og_image && !/^https:\/\//.test(row.og_image)) return toast.error('ছবির লিংক https:// দিয়ে শুরু হতে হবে');
+    if (row.route !== SITE_KEY && !seoWithinLimits(row.title, row.description)) return toast.error('শিরোনাম 60 এবং বিবরণ 160 অক্ষরের মধ্যে রাখুন');
     setBusy(true);
     const { error } = await supabase.from('seo_settings').upsert(row as never);
     setBusy(false);
@@ -63,8 +64,9 @@ function EditDialog({ label, row, onClose, onSaved }: { label: string; row: SeoR
   }
   async function save() {
     if (r.og_image && !/^https:\/\//.test(r.og_image)) return toast.error('ছবির লিংক https:// দিয়ে শুরু হতে হবে');
+    if (!seoWithinLimits(r.route === SITE_KEY ? '' : r.title, r.description)) return toast.error('শিরোনাম 60 এবং বিবরণ 160 অক্ষরের মধ্যে রাখুন');
     setBusy(true);
-    const { error } = await supabase.from('seo_settings').upsert(r as never);
+    const { error } = await supabase.from('seo_settings').upsert({ ...r, noindex: r.route === SITE_KEY ? r.noindex : !isPublicRoute(r.route) || r.noindex } as never);
     setBusy(false);
     if (error) return toast.error('সেভ হয়নি: ' + error.message);
     toast.success('সংরক্ষিত'); loadSeo(true); onSaved(r);
@@ -74,8 +76,8 @@ function EditDialog({ label, row, onClose, onSaved }: { label: string; row: SeoR
     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
       <DialogHeader><DialogTitle>SEO সম্পাদনা: {label}</DialogTitle></DialogHeader>
       <div className="space-y-4">
-        <label className={L}><span>মেটা টাইটেল</span><Input maxLength={100} value={r.title} onChange={e => setR({ ...r, title: e.target.value })} /><Count n={r.title.length} max={100} warn={60} /></label>
-        <label className={L}><span>মেটা ডেসক্রিপশন</span><Textarea rows={3} maxLength={300} value={r.description} onChange={e => setR({ ...r, description: e.target.value })} /><Count n={r.description.length} max={300} warn={160} /></label>
+        <label className={L}><span>মেটা টাইটেল</span><Input maxLength={60} value={r.title} onChange={e => setR({ ...r, title: e.target.value })} /><Count n={r.title.length} max={60} warn={60} /></label>
+        <label className={L}><span>মেটা ডেসক্রিপশন</span><Textarea rows={3} maxLength={160} value={r.description} onChange={e => setR({ ...r, description: e.target.value })} /><Count n={r.description.length} max={160} warn={160} /></label>
         <label className={L}><span>মেটা কীওয়ার্ড</span><Input value={r.keywords} onChange={e => setR({ ...r, keywords: e.target.value })} placeholder="কমা দিয়ে লিখুন" /></label>
         <hr className="border-border" />
         <h3 className="font-bold">Open Graph (সোশ্যাল মিডিয়া)</h3>
@@ -88,7 +90,7 @@ function EditDialog({ label, row, onClose, onSaved }: { label: string; row: SeoR
         </div>
         <label className={L}><span>OG ইমেজ Alt Text</span><Input value={ex.og_alt || ''} onChange={e => setEx('og_alt', e.target.value)} /></label>
         <label className={L}><span>Canonical URL</span><Input value={ex.canonical || ''} onChange={e => setEx('canonical', e.target.value)} placeholder={SITE_URL + (r.route === '/' ? '/' : r.route)} /></label>
-        {r.route !== SITE_KEY && <label className="flex items-center gap-3 text-sm"><Switch checked={!r.noindex} onCheckedChange={v => setR({ ...r, noindex: !v })} />{r.noindex ? 'Google-এ দেখাবে না' : 'Google-এ দেখাবে'}</label>}
+        {r.route !== SITE_KEY && <label className="flex items-center gap-3 text-sm"><Switch disabled={!isPublicRoute(r.route)} checked={isPublicRoute(r.route) && !r.noindex} onCheckedChange={v => setR({ ...r, noindex: !v })} />{!isPublicRoute(r.route) ? 'লগইন লাগে — Google থেকে লুকানো' : r.noindex ? 'Google-এ দেখাবে না' : 'Google-এ দেখাবে'}</label>}
         <div className="rounded-lg border border-border bg-background p-3">
           <p className="text-xs text-muted-foreground">Google-এ যেমন দেখাবে</p>
           <p className="text-xs text-muted-foreground break-all">{ex.canonical || SITE_URL + (r.route === '/' ? '' : r.route)}</p>
@@ -107,14 +109,14 @@ export default function SeoManager() {
   const [extra, setExtra] = useState<string[]>([]);
   useEffect(() => { loadSeo(true).then(list => {
     const m: Record<string, SeoRow> = { [SITE_KEY]: empty(SITE_KEY, 'PressForma') };
-    PUBLIC_PAGES.forEach(p => { m[p.route] = empty(p.route, p.title, p.description); });
+    SEO_PAGES.forEach(p => { m[p.route] = { ...empty(p.route, p.title, p.description), keywords: p.keywords, noindex: !isPublicRoute(p.route) }; });
     list.forEach(r => { m[r.route] = { ...(m[r.route] || empty(r.route)), ...r }; });
     setRows(m);
   }); }, []);
   if (!rows[SITE_KEY]) return <p>লোড হচ্ছে…</p>;
   const set = (r: SeoRow) => setRows(s => ({ ...s, [r.route]: r }));
-  const labelOf = (route: string) => PUBLIC_PAGES.find(p => p.route === route)?.label || route;
-  const pageRoutes = [...PUBLIC_PAGES.map(p => p.route), ...Object.keys(rows).filter(k => k !== SITE_KEY && !PUBLIC_PAGES.some(p => p.route === k)), ...extra.filter(k => !rows[k])];
+  const labelOf = (route: string) => SEO_PAGES.find(p => p.route === route)?.label || route;
+  const pageRoutes = [...SEO_PAGES.map(p => p.route), ...Object.keys(rows).filter(k => k !== SITE_KEY && !SEO_PAGES.some(p => p.route === k)), ...extra.filter(k => !rows[k])];
   const addPage = () => {
     let route = (window.prompt('নতুন পেজের ঠিকানা লিখুন (যেমন /pricing)') || '').trim();
     if (!route) return;
@@ -132,7 +134,7 @@ export default function SeoManager() {
       <p className="text-sm text-muted-foreground">প্রতিটি পেজের জন্য আলাদা SEO মেটা ট্যাগ সেট করুন</p>
       <div className="mt-4 hidden md:grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem] gap-4 border-b border-border px-2 pb-3 text-sm text-muted-foreground"><span>পেজ</span><span>মেটা টাইটেল</span><span>মেটা ডেসক্রিপশন</span><span className="text-right">অ্যাকশন</span></div>
       <div className="divide-y divide-border">{pageRoutes.map(route => { const r = rows[route] || empty(route); return <div key={route} className="grid gap-2 px-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem] md:items-center md:gap-4">
-        <div className="flex items-center gap-3"><Globe className="h-5 w-5 shrink-0 text-muted-foreground" /><div className="min-w-0"><p className="font-semibold truncate">{labelOf(route)}</p><p className="text-xs text-muted-foreground">{route}</p></div></div>
+        <div className="flex items-center gap-3"><Globe className="h-5 w-5 shrink-0 text-muted-foreground" /><div className="min-w-0"><p className="font-semibold truncate">{labelOf(route)}</p><p className="text-xs text-muted-foreground">{route} · {isPublicRoute(route) ? 'খোলা পাতা' : 'লগইন লাগে'}</p></div></div>
         <p className="truncate text-sm">{r.title || '—'}</p>
         <p className="truncate text-sm text-muted-foreground">{r.description || '—'}</p>
         <div className="md:text-right"><Button size="sm" variant="ghost" onClick={() => setEdit(route)}><Pencil />সম্পাদনা</Button></div>

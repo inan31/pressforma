@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { PUBLIC_PAGES, SITE_KEY, SITE_URL, isPublicRoute, type SeoRow } from '@/lib/seo';
+import { SEO_PAGES, SITE_KEY, SITE_URL, isPublicRoute, type SeoRow } from '@/lib/seo';
 
 let cache: Promise<SeoRow[]> | null = null;
 export function loadSeo(force = false) {
@@ -16,8 +16,8 @@ export default function SeoHead() {
   useEffect(() => { loadSeo().then(setRows); }, []);
   const site = rows.find(r => r.route === SITE_KEY);
   const siteName = site?.title || 'PressForma';
-  if (!isPublicRoute(pathname)) return <Helmet><title>{siteName}</title><meta name="robots" content="noindex, nofollow" /></Helmet>;
-  const def = PUBLIC_PAGES.find(p => p.route === pathname)!;
+  const def = SEO_PAGES.find(p => p.route === pathname);
+  if (!isPublicRoute(pathname) || !def) return <Helmet><title>{def?.title || siteName}</title><meta name="description" content={def?.description || 'PressForma — সদস্যদের ব্যক্তিগত কাজ। Sign in to access your work.'} /><meta name="robots" content="noindex, nofollow" /></Helmet>;
   const row = rows.find(r => r.route === pathname);
   const title = row?.title || def.title, description = row?.description || def.description;
   const ex = (row?.extra || {}) as Record<string, string>;
