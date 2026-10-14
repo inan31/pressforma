@@ -1,30 +1,51 @@
-# প্রকাশের আগে নিরাপত্তা ও SEO পরীক্ষা-সংশোধন
+# প্রকাশের আগে: পূর্ণ নিরাপত্তা + পূর্ণ SEO (বাংলাদেশ ও বিদেশ)
 
-## যা পাওয়া গেছে (আজকের পরীক্ষা)
-- ডাটাবেজ চলছে, প্রতিটি টেবিলে সুরক্ষা নিয়ম চালু আছে।
-- ৪টা বড় সমস্যা: পুরোনো ফাইল-ভাণ্ডার (blog-images, course-images, institute-images, rpl-images) — এগুলো এই সফটওয়্যারে লাগে না, কিন্তু নিয়ম এমন যে যে কেউ ফাইল নামাতে পারে।
-- কয়েকটা ছোট বিষয়: কিছু প্রকাশ্য ছবির ভাণ্ডারে ফাইলের তালিকা দেখা যায়; SEO তথ্য সবার পড়ার জন্য খোলা (এটা ঠিকই আছে, Google-এর পড়া দরকার)।
-- SEO: sitemap ফাইল আছে কিন্তু পুরোনো, সব প্রকাশ্য পাতা নেই।
+## বড় একটা জিনিস পাওয়া গেছে
+এখন হোমসহ প্রায় সব পাতা খুলতে লগইন লাগে। তাই Google কিছুই দেখতে পায় না — SEO যত ভালো লিখি, লগইন-তালা থাকলে কাজ করবে না। সমাধান: হোম, পরিচিতি পাতা, About, যোগাযোগ, কাস্টমার, নীতিমালা — এগুলো সবার জন্য খোলা; হিসাব করা, সেভ, অর্ডার, নোট, অ্যাডমিন — আগের মতোই লগইন লাগবে।
 
-## যা করব
-1. **নিরাপত্তা**
-   - অপ্রয়োজনীয় ৪টা পুরোনো ফাইল-ভাণ্ডারের খোলা নিয়ম বন্ধ করব (কোনো কাজের ফাইল মুছবে না)।
-   - প্রকাশ্য ছবির ভাণ্ডারে "তালিকা দেখা" বন্ধ, ছবি লিংকে আগের মতোই দেখা যাবে।
-   - আবার পুরো নিরাপত্তা পরীক্ষা ও ডাটাবেজ পরীক্ষক চালিয়ে বাকি সব ঠিক করব; প্যাকেজের দুর্বলতাও দেখব।
-   - যাচাই: অন্য কোনো লগইন করা ব্যক্তি আপনার বা অন্যের কাজ, নোট, অর্ডার, অ্যাডমিন পাতা দেখতে/বদলাতে পারে কি না — পরীক্ষা করে নিশ্চিত হব।
-2. **SEO**
-   - Job ক্যালকুলেটরের প্রতিটি ধরন (একক কাজ, এক শিটে অনেক কাজ, অটো গ্যাং, ম্যাগাজিন/বই, কাটিং, ব্যানার, কালার লেজার) এর জন্য আলাদা পরিচিতি পাতা-তথ্য — শিরোনাম, বিবরণ, কীওয়ার্ড — যা অ্যাডমিনের SEO ট্যাবে বদলানো যাবে। Google এগুলো খুঁজে পাবে।
-   - লগইন ছাড়া কেউ এই পাতায় এলে ছোট পরিচিতি দেখবে, হিসাব করতে লগইন লাগবে (আপনার হিসাব-পদ্ধতি দেখা যাবে না)।
-   - sitemap ও robots নতুন করে সব প্রকাশ্য পাতা দিয়ে সাজাব; ভেতরের পাতা লুকানো থাকবে।
-   - SEO স্ক্যান আবার চালিয়ে বাকিগুলো ঠিক করব।
-3. **চুরি থেকে সুরক্ষা (সৎভাবে)**
-   - গ্রাহকের তথ্য, পাসওয়ার্ড, দাম — সুরক্ষিত থাকবে।
-   - তবে ওয়েবসাইটের রং/ডিজাইন ও ব্রাউজারে চলা হিসাবের কোড পুরোপুরি লুকানো কোনো সফটওয়্যারেই সম্ভব নয়। প্রকাশের সময় কোড জটিল করে দেব (পড়া কঠিন), আর Terms-এ কপি নিষেধ লেখা আছে। পুরোপুরি লুকাতে হলে হিসাব সার্ভারে নিতে হবে — এটা বড় কাজ, পরে আলাদা করে করা যায়।
-   - অন্য Lovable অ্যাকাউন্ট আপনার প্রজেক্ট খুলতে পারবে না, যদি আপনি কাউকে যোগ না করেন। আপনার নিজের Lovable ও Gmail-এ দুই-ধাপ যাচাই (2FA) চালু করবেন — এটাই সবচেয়ে বড় সুরক্ষা।
-4. সব শেষে পুরো যাচাই, তারপর আপনাকে Publish করতে বলব।
+## ১. নিরাপত্তা
+- পুরোনো ৪টা অপ্রয়োজনীয় ফাইল-ভাণ্ডারের (blog/course/institute/rpl-images) খোলা নিয়ম বন্ধ। কাজের কোনো ফাইল মুছবে না।
+- প্রকাশ্য ছবির ভাণ্ডারে ফাইলের তালিকা দেখা বন্ধ; ছবি লিংকে আগের মতো দেখাবে।
+- আবার পুরো নিরাপত্তা স্ক্যান, ডাটাবেজ পরীক্ষক ও প্যাকেজ-দুর্বলতা পরীক্ষা; যা আসবে ঠিক করব।
+- দুই আলাদা সদস্য দিয়ে পরীক্ষা: একজন অন্যজনের কাজ/নোট/অর্ডার/অ্যাডমিন দেখতে বা বদলাতে পারে না — নিশ্চিত করব।
+- প্রকাশের সময় কোড জটিল করে দেওয়া (পড়া কঠিন), ভেতরের ডিবাগ লেখা বাদ।
+
+## ২. নতুন সুন্দর লিংক (SEO-বান্ধব)
+পুরোনো লিংক চালু থাকবে, নতুনটায় নিজে থেকে চলে যাবে — কারো সেভ বা বুকমার্ক নষ্ট হবে না।
+
+```text
+/printing-cost-calculator          একক কাজের প্রিন্টিং খরচ হিসাব
+/gang-printing-calculator          এক শিটে অনেক কাজ
+/auto-gang-sheet-layout            অটো গ্যাং লেআউট
+/book-magazine-printing-calculator ম্যাগাজিন / বই / ফর্মা
+/diary-notebook-printing-cost      ডায়েরি / নোটবুক / ক্যালেন্ডার
+/box-carton-costing                বক্স / কার্টন
+/paper-cutting-calculator          কাগজ কাটিং
+/book-spine-calculator             স্পাইন মাপ
+/digital-banner-print-calculator   ব্যানার / স্টিকার (স্কয়ার ফুট)
+/color-laser-photocopy-calculator  কালার লেজার / ফটোকপি
+/printing-quotation-maker          বিল / ক্যাশ মেমো / কোটেশন
+```
+প্রতিটি পাতায়: লগইন ছাড়া ছোট পরিচিতি (বাংলা + ইংরেজি), কী কী করা যায়, ছবি/উদাহরণ, প্রশ্নোত্তর, "শুরু করুন" বোতাম। লগইন থাকলে সরাসরি ক্যালকুলেটর খুলবে। হিসাবের পদ্ধতি পরিচিতিতে দেখাবে না।
+
+## ৩. প্রতিটি পাতার SEO
+- প্রতিটি পাতার আলাদা শিরোনাম, বিবরণ, কীওয়ার্ড, শেয়ার-ছবির জায়গা — অ্যাডমিনের SEO ট্যাবে নতুন পাতাগুলোও আসবে, আপনি বদলাতে পারবেন।
+- লক্ষ্য শব্দ (মানুষ যা খোঁজে, Google/Semrush দেখে চূড়ান্ত করব): printing press software, printing press calculator, printing cost calculator, printing quotation calculator, offset printing cost, Heidelberg GTO printing cost, gang run / imposition layout, book printing cost calculator, প্রিন্টিং প্রেস সফটওয়্যার, ছাপার খরচ হিসাব, প্রেসের কোটেশন, বাংলাদেশ।
+- হোমপেজ সবচেয়ে শক্তিশালী: পরিষ্কার মূল শিরোনাম, বাংলা+ইংরেজি লেখা, সব ক্যালকুলেটরের লিংক, প্রশ্নোত্তর, প্রতিষ্ঠানের তথ্য (ঠিকানা, ফোন) Google-এর বোঝার ভাষায়।
+- বাংলাদেশ ও বিদেশ দুটোই: ইংরেজি মূল লেখা + বাংলা, ভাষা-চিহ্ন ঠিক করা।
+- sitemap ও robots নতুন সব পাতা দিয়ে হালনাগাদ; ভেতরের পাতা Google থেকে লুকানো।
+
+## সৎ কথা
+- "International লিখলেই প্রথমে দেখাবে" — কেউ নিশ্চিত দিতে পারে না। ভিত মজবুত করব; র‍্যাংক আসে সময়, ভালো লেখা ও অন্য সাইটের লিংক থেকে। প্রকাশের পর Google Search Console যুক্ত করলে দ্রুত হয়।
+- ডিজাইন/রং দেখে নকল করা পুরোপুরি ঠেকানো কোনো ওয়েবসাইটেই সম্ভব নয়; গ্রাহকের তথ্য, দাম, পাসওয়ার্ড সুরক্ষিত থাকবে।
+- অন্য Lovable অ্যাকাউন্ট আপনার প্রজেক্ট খুলতে পারবে না। আপনার Lovable ও Gmail-এ দুই-ধাপ যাচাই (2FA) চালু রাখবেন।
+- সব শেষে পরীক্ষা করে Publish করতে বলব।
 
 ## Technical details
-- Migration: drop public SELECT policies on storage.objects for blog/course/institute/rpl-images; drop broad list policies on public buckets (public URL access unaffected).
-- Re-run security scan, supabase linter, dependency_scan; RLS cross-user test with two sessions.
-- Add job mode entries to PUBLIC_PAGES (e.g. /job?mode=... → use dedicated public paths like /tools/single-job etc. rendering intro + login CTA, linking to /job?mode=x); SeoHead/seo_settings unchanged pattern; update sitemap.xml + robots.
-- Vite build: drop console, minify (default esbuild); no source maps in production.
+- Router: public routes (/, intro pages, info pages) outside ProtectedRoute; calculators stay protected. Intro pages render `ToolLanding` when signed out, and redirect/embed `/job?mode=x` when signed in. Old routes keep working; add canonical to new slugs.
+- Extend PUBLIC_PAGES in src/lib/seo.ts with new slugs + keywords; SeoHead unchanged pattern; JSON-LD SoftwareApplication + Organization + FAQ content on Home; hreflang bn/en (same URL, x-default).
+- Migration: drop owner-unbound SELECT policies on storage.objects for 4 legacy buckets and list policies on public buckets.
+- Re-run security scan, linter, dependency_scan; two-session RLS test.
+- Update public/sitemap.xml (base https://sunprinting.lovable.app), robots.txt; vite build esbuild drop console, sourcemap off.
+- Keyword check via semrush (database bd/us) and web search before writing copy.
+- Update roadmap.md, AGENTS.md (public vs protected route rule), tests for isPublicRoute on new slugs.
