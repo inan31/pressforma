@@ -3,6 +3,7 @@ import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CostPresetsBox from "@/components/press/CostPresetsBox";
+import DigitalMediaBox from "@/components/digital/DigitalMediaBox";
 import CentralPanel from "@/components/CentralPanel";
 import { isCentral } from "@/lib/central";
 import UnitToggle from "@/components/UnitToggle";
@@ -131,8 +132,14 @@ export default function SettingsPage() {
         </div>
       </StepBox>
 
+      <div id="digital" className="scroll-mt-24">
+        <StepBox n={6} title="ডিজিটাল প্রিন্টের মিডিয়া" hint="PVC, ভিনাইল, ক্লিয়ার, ফ্রস্টেড স্টিকার… রোলের চওড়া, লম্বা আর প্রতি স্কয়ার ফিটের দাম — ডিজিটাল প্রিন্টের হিসাবে বাছাই করা যাবে">
+          <DigitalMediaBox />
+        </StepBox>
+      </div>
+
       {groups.map((g, gi) => (
-        <StepBox key={g.id} n={6 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
+        <StepBox key={g.id} n={7 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
           right={<div className="flex gap-1">
             <Button size="icon" variant="outline" disabled={gi === 0} onClick={() => moveG(gi, -1)} aria-label="উপরে"><ArrowUp className="h-4 w-4" /></Button>
             <Button size="icon" variant="outline" disabled={gi === groups.length - 1} onClick={() => moveG(gi, 1)} aria-label="নিচে"><ArrowDown className="h-4 w-4" /></Button>
