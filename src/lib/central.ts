@@ -3,11 +3,11 @@
 // prefixed "c:" and are read-only in the member's own Settings.
 import { supabase } from "@/integrations/supabase/client";
 
-export type CentralKind = "papers" | "plates" | "sizes" | "costGroups";
-export const CENTRAL_KINDS: CentralKind[] = ["papers", "plates", "sizes", "costGroups"];
+export type CentralKind = "papers" | "plates" | "sizes" | "costGroups" | "digitalMedia" | "laserPapers";
+export const CENTRAL_KINDS: CentralKind[] = ["papers", "plates", "sizes", "costGroups", "digitalMedia", "laserPapers"];
 export type CentralCache = { data: Partial<Record<CentralKind, unknown[]>>; updated: Partial<Record<CentralKind, string>>; history: PriceChange[] };
 export type PriceChange = { id: string; kind: string; item_id: string; name: string; old_price: string; new_price: string; changed_at: string };
-export type CentralToggles = Record<CentralKind, boolean>;
+export type CentralToggles = Record<"papers" | "plates" | "sizes" | "costGroups", boolean>;
 
 const CACHE = "pf.central.cache.v1", ON = "pf.central.on.v1", SEEN = "pf.central.seen.v1";
 const EVENT = "pf:settings-changed";
@@ -59,6 +59,8 @@ export function priceOf(kind: CentralKind, item: Record<string, unknown>): strin
   if (kind === "papers") return `${item.price ?? ""}${item.qty ? ` / ${item.qty}` : ""}`;
   if (kind === "plates") return String(item.price ?? "");
   if (kind === "sizes") return `${item.w ?? ""}×${item.h ?? ""}`;
+  if (kind === "digitalMedia") return String(item.buyRate ?? "");
+  if (kind === "laserPapers") return `${item.one ?? ""} / ${item.two ?? ""}`;
   return "";
 }
 /** Changed prices between two saves (costGroups compare each item's boxes). */
@@ -98,5 +100,5 @@ export function trendOf(history: PriceChange[], itemId: string): { dir: number; 
 
 export function comparablePrice(kind: string, value: string): number {
   const [price, qty] = value.split("/").map((s) => Number(s.trim().replace(/[০-৯]/g, c => String("০১২৩৪৫৬৭৮৯".indexOf(c)))));
-  return kind === "papers" && qty > 0 ? price / qty : price;
+  return kind === "papers" && qty > 0 ? price / qty : price; // laserPapers compares the one-side price
 }
