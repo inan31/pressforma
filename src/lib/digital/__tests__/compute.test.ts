@@ -8,7 +8,7 @@ const noWaste = { startFt: 0, sideIn: 0, gapIn: 0, overlapIn: 1 };
 
 // Whole roll: 3.25 × 164 ≈ 533 sq ft, × ৳7.20 ≈ 3837
 same(Math.round(rollSqft({ widthFt: 3.25, lengthFt: 164 })), 533, "roll sqft");
-same(Math.round(rollSqft({ widthFt: 3.25, lengthFt: 164 }) * 7.2), 3838 - 1, "roll price");
+same(Math.floor(rollSqft({ widthFt: 3.25, lengthFt: 164 }) * 7.2), 3837, "roll price");
 
 // Units: feet, inches, ft+in, Bengali digits
 same(parseLength("4", "ft"), 48);
