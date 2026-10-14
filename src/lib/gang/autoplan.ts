@@ -64,7 +64,7 @@ export type AutoPlan = { groups: GroupPlan[]; total: number; label: string };
 
 export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate) > 0;
 
-type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number; trimmed: boolean; rawW: number; rawH: number };
+type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number; trimmed: boolean; rawW: number; rawH: number; gap: number };
 
 /** turn=false: gripper on the long side (W = short); turn=true: gripper on the short side (W = long). */
 function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn: boolean, pp: ReturnType<typeof pressPieces>[number]): Ctx | null {
@@ -77,7 +77,7 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn: boolean, pp: Return
   return {
     W, H, grip, parts: pp.parts, cutsX: pp.cutsX, cutsY: pp.cutsY, trimmed: !!pp.trimmed, rawW: pp.rawW, rawH: pp.rawH,
     front: Math.max(...jobs.map((j) => j.colors)), back: Math.max(...jobs.map((j) => j.back)), sides: Math.max(...jobs.map((j) => j.sides)),
-    plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: 1000,
+    plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: 1000, gap: num(s.gap ?? ""),
   };
 }
 
@@ -93,13 +93,13 @@ function costFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMo
 }
 
 const SORTS = [(x: Piece, y: Piece) => y.w * y.h - x.w * x.h, (x: Piece, y: Piece) => Math.max(y.w, y.h) - Math.max(x.w, x.h)];
-function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
+function bestPack(W: number, H: number, pieces: Piece[], gap = 0): Layout | null {
   let L: Layout | null = null;
   const ids = [...new Set(pieces.filter((p) => p.rotate && p.w !== p.h).map((p) => p.itemId))];
   const masks = ids.length <= 5 ? 1 << ids.length : 2;
   for (const sort of SORTS) for (const sp of [true, false]) for (let mask = 0; mask < masks; mask++) {
     const directions = Object.fromEntries(ids.map((id, i) => [id, ids.length <= 5 ? !!(mask & (1 << i)) : mask === 1]));
-    const t = pack(W, H, [...pieces].sort(sort), num(s.gap ?? ""), sp, directions);
+    const t = pack(W, H, [...pieces].sort(sort), gap, sp, directions);
     if (!L || t.missing < L.missing) L = t;
   }
   return L && L.missing === 0 ? L : null;
@@ -110,10 +110,10 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
   if (mode === "single") {
     const pieces: Piece[] = [];
     for (const j of jobs) for (let k = 0; k < ups[j.id]; k++) pieces.push({ itemId: j.id, w: j.w, h: j.h, rotate: true });
-    const L = bestPack(c.W, c.H, pieces);
+    const L = bestPack(c.W, c.H, pieces, c.gap);
     return L ? { front: L, back: null } : null;
   }
-  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, num(s.gap ?? ""), sharedBack);
+  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, c.gap, sharedBack);
 }
 
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {

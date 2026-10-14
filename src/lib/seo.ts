@@ -2,6 +2,7 @@ export const SITE_URL = 'https://sunprinting.lovable.app';
 export const PUBLIC_PAGES = [
   { route: '/', label: 'হোম', title: 'PressForma — Printing Costing & Production Software', description: "Printing costing, cutting, imposition, quotation and production planning software for Bangladesh's printing presses." },
   { route: '/about', label: 'About', title: 'About PressForma', description: 'PressForma helps Bangladeshi printing presses calculate cost, cutting and quotations quickly and accurately.' },
+  { route: '/our-customers', label: 'আমাদের কাস্টমার', title: 'Our Customers — PressForma', description: 'Printing businesses and customers who use PressForma services.' },
   { route: '/contact', label: 'যোগাযোগ', title: 'Contact PressForma', description: 'Contact PressForma by phone or WhatsApp for printing calculation software support and subscription.' },
   { route: '/terms-privacy', label: 'Terms ও Privacy', title: 'Terms & Privacy — PressForma', description: 'Terms of use and privacy policy for the PressForma printing calculation software.' },
   { route: '/refund-policy', label: 'Refund Policy', title: 'Refund Policy — PressForma', description: 'Refund policy for PressForma subscriptions.' },
