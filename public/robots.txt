@@ -14,5 +14,7 @@ Disallow: /quotes
 Disallow: /recycle-bin
 Disallow: /memory-usage
 Disallow: /market-rates
+Disallow: /contact
+Disallow: /our-customers
 
 Sitemap: https://sunprinting.lovable.app/sitemap.xml

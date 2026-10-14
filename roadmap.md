@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current: Bengali SEO and public home
+- [x] Restrict public content to four pages; preserve calculator modes after sign-in.
+- [x] Bilingual metadata, bounded admin editor and keyword defaults; private pages excluded from indexing and sitemap.
+- [x] Subscription contact; banner/laser home links and three-column mobile work cards.
+- [x] Rule tests and preview build pass; anonymous gates, authenticated banner/laser home links, admin SEO save/reopen and 320/390/588/1280px layouts verified without runtime errors.
+
 ## Current: saved-work filters, bill separators and admin/laser presentation
 - [x] Keep every saved-work category visible, including empty categories; source-specific reopen logic unchanged.
 - [x] Strengthen full-width bill PDF row separators; three-product and four-page long-description PDFs visually checked with bounded signature.

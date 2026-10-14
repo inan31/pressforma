@@ -26,7 +26,7 @@
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
 
 - Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
-- SEO: SeoHead reads admin-edited seo_settings; only PUBLIC_PAGES (src/lib/seo.ts) are indexable, others noindex to keep shop data private.
+- SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
 - Admin customer backup: admin-control "export" action (admin-only, audited) returns all 13 work tables for a user as JSON; Admin.tsx downloads it as backup-<email>-<date>.json. Never include passwords or auth data.
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
@@ -36,4 +36,4 @@
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
-- Home, info and seoTools intro pages are public (crawlable); calculators/data stay in ProtectedRoute; intro pages redirect signed-in users.
+- PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.

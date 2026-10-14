@@ -81,12 +81,12 @@ const App = () => (
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
-              <Route path="/our-customers" element={<OurCustomers />} />
-              <Route path="/contact" element={<Contact />} />
               <Route path="/terms-privacy" element={<TermsPrivacy />} />
               <Route path="/refund-policy" element={<RefundPolicy />} />
-              {SEO_TOOLS.map((t) => <Route key={t.slug} path={t.slug} element={<ToolLanding />} />)}
               <Route element={<ProtectedRoute />}>
+                <Route path="/our-customers" element={<OurCustomers />} />
+                <Route path="/contact" element={<Contact />} />
+                {SEO_TOOLS.map((t) => <Route key={t.slug} path={t.slug} element={<ToolLanding />} />)}
                 <Route path="/cutting" element={<PaperCutting />} />
                 <Route path="/spine" element={<Navigate to="/job?mode=spine" replace />} />
                 <Route path="/quotation" element={<Quotation />} />
