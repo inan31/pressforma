@@ -85,6 +85,7 @@ export default function DigitalPrint() {
 
   const toQuotation = () => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
+    if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
     const lines = [
       ...r.items.map((i) => ({ id: nid(), description: `${i.name || "ডিজিটাল প্রিন্ট"} — ${mediaName} — ${lenText(i.wIn, true)} × ${lenText(i.hIn, true)} (${i.sqftEach} sq ft)`, qty: i.qty, unitPrice: Math.round(i.sqftEach * sellRate * 100) / 100, total: i.sell })),
       ...d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ id: nid(), description: e.label || "অন্যান্য", qty: 1, unitPrice: parseNum(e.amount) })),
@@ -104,6 +105,7 @@ export default function DigitalPrint() {
   const openList = async () => { try { setSaves(await listDigital()); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
   const pdf = async (showCost: boolean) => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
+    if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
     const doc = await buildDigitalPDF({ jobName: d.jobName, customer: d.customer, mediaName, widthFt: roll.widthFt, sellRate, r,
       extras: d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ label: e.label, amount: parseNum(e.amount) })), grand, showCost, mediaCost: r.mediaCost });
     doc.save(`Digital-${(d.jobName || d.customer || "quote").replace(/[^\w\u0980-\u09FF-]+/g, "_")}-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -264,7 +266,13 @@ export default function DigitalPrint() {
             </div>
             <div>
               <p className="mb-2 text-sm font-bold">রোলে কাজগুলো কীভাবে বসবে (লে-আউট)</p>
-              <RollDrawing r={r} widthFt={roll.widthFt} waste={d.waste} />
+              {r.needsJoin ? (
+                <div className="space-y-2 rounded-xl border-[3px] border-destructive bg-destructive/10 p-4">
+                  <p className="flex items-center gap-1 font-bold text-destructive"><AlertTriangle className="h-5 w-5" />লে-আউট বন্ধ — কিছু কাজ রোলের ({roll.lengthFt} ফুট) চেয়ে লম্বা, এক টুকরায় হবে না</p>
+                  <p className="text-sm">জোড়া লাগিয়ে দিতে চান? না চাইলে কাজের মাপ বা রোলের লম্বা বদলে নিন।</p>
+                  <Button size="sm" onClick={() => set({ items: d.items.map((i) => (r.items.some((x) => x.id === i.id && x.needsJoin) ? { ...i, joinLong: true } : i)) })}>হ্যাঁ, সবগুলো জোড়া লাগান</Button>
+                </div>
+              ) : <RollDrawing r={r} widthFt={roll.widthFt} waste={d.waste} rollFt={roll.lengthFt} />}
             </div>
             {compare.length > 1 && (
               <div>

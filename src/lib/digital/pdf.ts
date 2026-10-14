@@ -43,7 +43,7 @@ export async function buildDigitalPDF(o: {
   T("টাকা", right, y + 15, { size: 9, bold: true, color: WHITE, align: "right" });
   y += 34;
   o.r.items.forEach((it, k) => {
-    const name = `${k + 1}. ${it.name || "ডিজিটাল প্রিন্ট"} — ${lenText(it.wIn, true)} × ${lenText(it.hIn, true)}${it.panels > 1 ? ` (${it.panels} টুকরা জোড়া)` : ""}`;
+    const name = `${k + 1}. ${it.name || "ডিজিটাল প্রিন্ট"} — ${lenText(it.wIn, true)} × ${lenText(it.hIn, true)}${it.panels > 1 ? ` (${it.panels} টুকরা জোড়া)` : ""}${it.segs > 1 ? ` (লম্বায় ${it.segs} টুকরা জোড়া)` : ""}`;
     const lines = splitText(doc, name, 300, { size: 9 });
     ensure(lines.length * 12 + 10);
     lines.forEach((ln, i) => T(ln, m + 10, y + i * 12, { size: 9, color: INK }));
