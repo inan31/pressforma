@@ -12,6 +12,9 @@ import {
   type SavedQuotation,
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/job/cost";
+import { listGang, deleteGang, isAutoSave } from "@/lib/gang/saves";
+import { listMag, deleteMag } from "@/lib/magazine/saves";
+import { listDigital, deleteDigital } from "@/lib/digital/saves";
 import { openOrderForQuotation } from "@/lib/orders/store";
 import { Button } from "@/components/ui/button";
 
@@ -107,10 +110,10 @@ export default function Quotes() {
           </div>
           <div>
             <h1 className="font-display text-lg font-bold leading-none">
-              {bn ? "সেভড কোটেশন" : "Saved Quotes"}
+              {bn ? "সেভ করা কাজ" : "Saved work"}
             </h1>
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              {bn ? "জব এবং কাস্টম কোটেশন" : "Job quotes and custom quotations"}
+              {bn ? "সব হিসাবের কাজ আর বিল / ক্যাশ মেমো" : "All calculations and bills"}
             </p>
           </div>
         </div>
@@ -120,8 +123,8 @@ export default function Quotes() {
         >
           <Plus className="h-3.5 w-3.5" />
           {tab === "custom"
-            ? bn ? "নতুন কোটেশন" : "New Quotation"
-            : bn ? "নতুন কোটেশন" : "New Quote"}
+            ? bn ? "নতুন বিল / মেমো" : "New bill"
+            : bn ? "নতুন হিসাব" : "New calculation"}
         </Link></div>
       </div>
 
@@ -140,8 +143,8 @@ export default function Quotes() {
             )}
           >
             {id === "job"
-              ? (bn ? "জব কোটেশন" : "Job Quotes")
-              : (bn ? "কাস্টম কোটেশন" : "Custom Quotations")}
+              ? (bn ? "হিসাবের কাজ" : "Calculations")
+              : (bn ? "বিল / ক্যাশ মেমো" : "Bills / cash memos")}
           </button>
         ))}
       </div>
@@ -158,91 +161,116 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Saved job cost sheets
 // ─────────────────────────────────────────────────────────────────────────────
-function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
+type WorkType = "single" | "many" | "auto" | "magazine" | "diary" | "calendar" | "box" | "digital";
+type WorkItem = { key: string; id: string; src: "job" | "gang" | "magazine" | "digital"; type: WorkType; title: string; customer: string; total: number; status?: "draft" | "final"; email?: string; updatedAt: string; data?: unknown; parts?: number };
+const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "box", "digital"];
+const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive" };
+function workLabel(t: WorkType, bn: boolean) {
+  const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল প্রিন্ট", "Digital print"] };
+  return bn ? m[t][0] : m[t][1];
+}
+/** Work type of a saved Job record, from its parts. */
+function jobType(segs: SavedJob["segments"]): WorkType {
+  if (segs.some((s) => s.kind === "gang")) return "many";
+  if (segs.some((s) => s.kind === "box")) return "box";
+  const d = segs.find((s) => s.kind === "diary");
+  if (d) return (d.diary as { calendar?: unknown } | undefined)?.calendar ? "calendar" : "diary";
+  return "single";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// All saved calculations (Job, auto layout, magazine, digital) with work-type tabs
+// ─────────────────────────────────────────────────────────────────────────────
+function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
+  const [params, setParams] = useSearchParams();
+  const type = (params.get("type") as WorkType | "all") || "all";
+  const setType = (t: WorkType | "all") => { if (t === "all") params.delete("type"); else params.set("type", t); setParams(params, { replace: true }); };
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
-  const [items, setItems] = useState<SavedJob[]>([]);
+  const [items, setItems] = useState<WorkItem[]>([]);
 
-  const refresh = useCallback(() => {
-    listJobSaves(query, stage)
-      .then(setItems)
-      .catch(() => toast.error(bn ? "তালিকা আনা গেল না" : "Could not load the list"));
-  }, [query, stage, bn]);
+  const refresh = useCallback(async () => {
+    const res = await Promise.allSettled([listJobSaves(), listGang(), listMag(), listDigital()]);
+    if (res.some((r) => r.status === "rejected")) toast.error(bn ? "কিছু তালিকা আনা গেল না" : "Some lists could not load");
+    const out: WorkItem[] = [];
+    if (res[0].status === "fulfilled") for (const q of res[0].value) out.push({ key: "j" + q.id, id: q.id, src: "job", type: jobType(q.segments), title: q.jobName, customer: q.customer, total: q.grandTotal, status: q.status, email: q.createdByEmail, updatedAt: q.updatedAt, parts: q.segments.length });
+    if (res[1].status === "fulfilled") for (const g of res[1].value) out.push({ key: "g" + g.id, id: g.id, src: "gang", type: isAutoSave(g.data) ? "auto" : "many", title: g.name, customer: g.customer, total: g.grandTotal, status: g.status, email: g.createdByEmail, updatedAt: g.updatedAt, data: g.data });
+    if (res[2].status === "fulfilled") for (const m of res[2].value) out.push({ key: "m" + m.id, id: m.id, src: "magazine", type: "magazine", title: m.name, customer: "", total: m.grandTotal, status: m.status, email: m.createdByEmail, updatedAt: m.updatedAt, data: m.data });
+    if (res[3].status === "fulfilled") for (const d of res[3].value) out.push({ key: "d" + d.id, id: d.id, src: "digital", type: "digital", title: d.jobName, customer: d.customer, total: d.grandTotal, updatedAt: d.updatedAt, data: d.data });
+    setItems(out.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
+  }, [bn]);
 
-  useEffect(() => {
-    const t = window.setTimeout(refresh, 250);
-    return () => window.clearTimeout(t);
-  }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
-  const handleDelete = async (q: SavedJob) => {
-    const who = q.jobName || q.customer || (bn ? "কোটেশন" : "quotation");
+  const open = (q: WorkItem) => {
+    if (q.src === "job") return navigate(`/job?mode=${q.type}&load=${q.id}`);
+    if (q.src === "gang" && q.type === "auto") { sessionStorage.setItem("pf-open-auto", JSON.stringify({ id: q.id, data: q.data })); return navigate("/job?mode=auto"); }
+    if (q.src === "gang") { sessionStorage.setItem("job-import-gang", JSON.stringify(q.data)); return navigate("/job?mode=many"); }
+    if (q.src === "magazine") { sessionStorage.setItem("pf-open-mag", JSON.stringify({ id: q.id, data: q.data })); return navigate("/job?mode=magazine"); }
+    sessionStorage.setItem("pf-open-digital", JSON.stringify({ id: q.id, data: q.data })); navigate("/job?mode=digital");
+  };
+
+  const handleDelete = async (q: WorkItem) => {
+    const who = q.title || q.customer || (bn ? "এই কাজ" : "this item");
     if (!confirm(bn ? `"${who}" মুছবেন?` : `Delete "${who}"?`)) return;
     try {
-      await deleteJobSave(q.id);
+      if (q.src === "job") await deleteJobSave(q.id); else if (q.src === "gang") await deleteGang(q.id); else if (q.src === "magazine") await deleteMag(q.id); else await deleteDigital(q.id);
       toast.success(bn ? "রিসাইকেল বিনে রাখা হয়েছে" : "Moved to recycle bin");
-      refresh();
+      void refresh();
     } catch {
       toast.error(bn ? "মুছে ফেলা গেল না" : "Could not delete");
     }
   };
 
+  const qq = query.trim().toLowerCase();
+  const shown = items.filter((q) => (type === "all" || q.type === type) && (stage === "all" || q.status === stage) && (!qq || `${q.title} ${q.customer}`.toLowerCase().includes(qq)));
+  const present = WORK_TYPES.filter((t) => items.some((q) => q.type === t));
 
   return (
     <>
       <div className="rounded-xl border border-border bg-surface/40 p-3">
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {(["all", ...present] as const).map((t) => (
+            <button key={t} type="button" onClick={() => setType(t)} className={cn("rounded-full border-2 px-3 py-1 text-xs font-semibold transition", type === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary")}>
+              {t === "all" ? (bn ? "সব" : "All") : workLabel(t, bn)} <span className="opacity-70">({t === "all" ? items.length : items.filter((q) => q.type === t).length})</span>
+            </button>
+          ))}
+        </div>
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={bn ? "কাজ বা কাস্টমারের নাম..." : "Job or customer name..."}
-            className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-          />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "কাজ বা কাস্টমারের নাম..." : "Job or customer name..."}
+            className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
         </div>
         <StageTabs value={stage} onChange={setStage} bn={bn} />
       </div>
 
-      {items.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState bn={bn} to="/job" label={bn ? "প্রথম হিসাব তৈরি" : "Create first quote"} />
       ) : (
         <ul className="space-y-2">
-          {items.map((q) => (
-            <li
-              key={q.id}
-              className="rounded-lg border border-border bg-surface px-3 py-2.5 hover:border-primary/40 hover:shadow-sm transition group"
-            >
+          {shown.map((q) => (
+            <li key={q.key} className="rounded-lg border border-border bg-surface px-3 py-2.5 hover:border-primary/40 hover:shadow-sm transition group">
               <div className="flex items-start gap-3">
-                <Link to={`/job?load=${q.id}`} className="flex-1 min-w-0">
+                <button type="button" onClick={() => open(q)} className="flex-1 min-w-0 text-left">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">
-                      {q.jobName || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}
-                    </h3>
-                    <StageBadge stage={q.status} bn={bn} />
-                    {q.createdByEmail && <ByBadge email={q.createdByEmail} />}
+                    <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", WORK_TONE[q.type])}>{workLabel(q.type, bn)}</span>
+                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">{q.title || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}</h3>
+                    {q.status && <StageBadge stage={q.status} bn={bn} />}
+                    {q.email && <ByBadge email={q.email} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
                     {q.customer && <span>{q.customer}</span>}
-                    <span>
-                      {q.segments.length} {bn ? "সেগমেন্ট" : "segments"}
-                    </span>
-                    <span>{new Date(q.updatedAt).toLocaleDateString(bn ? "bn-BD" : "en-US")}</span>
+                    {q.parts ? <span>{q.parts} {bn ? "অংশ" : "parts"}</span> : null}
+                    <span>{new Date(q.updatedAt).toLocaleDateString("en-GB")}</span>
                   </div>
-                </Link>
+                </button>
                 <div className="text-right shrink-0">
-                  <div className="text-base font-bold font-mono tabular-nums text-primary leading-none">
-                    {formatBDT(q.grandTotal)}
-                  </div>
-                  <div className="text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5">
-                    {bn ? "মোট" : "Total"}
-                  </div>
+                  <div className="text-base font-bold font-mono tabular-nums text-primary leading-none">{formatBDT(q.total)}</div>
+                  <div className="text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5">{bn ? "মোট" : "Total"}</div>
                 </div>
               </div>
               <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-dashed border-border/60">
-                <button
-                  onClick={() => handleDelete(q)}
-                  className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                  aria-label={bn ? "মুছে ফেলুন" : "Delete"}
-                >
+                <button onClick={() => handleDelete(q)} className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition" aria-label={bn ? "মুছে ফেলুন" : "Delete"}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -253,7 +281,6 @@ function JobQuotesTab({ bn }: { bn: boolean; navigate: ReturnType<typeof useNavi
     </>
   );
 }
-
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Custom Quotations Tab (Stage 5)
@@ -302,7 +329,7 @@ function CustomQuotationsTab({ bn, navigate }: { bn: boolean; navigate: ReturnTy
       </div>
 
       {items.length === 0 ? (
-        <EmptyState bn={bn} to="/quotation" label={bn ? "প্রথম কোটেশন তৈরি" : "Create first quotation"} />
+        <EmptyState bn={bn} to="/quotation" label={bn ? "প্রথম বিল / মেমো তৈরি" : "Create first bill"} />
       ) : (
         <ul className="space-y-2">
           {items.map((q) => {
