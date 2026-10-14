@@ -106,7 +106,7 @@ export default function DigitalPrint() {
           <select value={d.mediaId} onChange={(e) => pickMedia(e.target.value)} aria-label="মিডিয়া বাছুন"
             className="h-11 w-full rounded-md border-2 border-input bg-background px-3 text-base">
             <option value="">নিজের মাপ / দাম</option>
-            {media.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.widthFt} ফুট চওড়া{m.buyRate ? ` · ৳${m.buyRate}` : ""}</option>)}
+            {media.map((m) => <option key={m.id} value={m.id}>{m.name}{m.name.includes(String(m.widthFt)) ? "" : ` · ${m.widthFt} ফুট`}{m.buyRate ? ` · ৳${m.buyRate}/sq ft` : ""}</option>)}
           </select>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label className="text-xs font-semibold text-muted-foreground">রোলের চওড়া (ফুট)<Input inputMode="decimal" value={d.widthFt} onChange={(e) => set({ widthFt: e.target.value, mediaId: "" })} className="mt-1 h-11 text-base" /></label>
