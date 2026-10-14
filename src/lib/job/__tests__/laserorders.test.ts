@@ -1,0 +1,18 @@
+import { loadOrders, openMode, addOrder, switchTo, captureActive, openLaserSaved, resetActive } from "../orders";
+const data = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", { value: { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k) }, configurable: true });
+const eq = (a: unknown, b: unknown, label: string) => { if (a !== b) throw new Error(`${label}: ${a} != ${b}`); };
+data.set("job-orders-v1", JSON.stringify({ activeId: "old", orders: [{ id: "old", data: { "job-mode-v1": "single" } }] }));
+data.set("laser-draft-v1", JSON.stringify({ jobName: "legacy", savedId: "saved" }));
+let s = openMode(loadOrders(), "laser");
+eq(JSON.parse(data.get("laser-draft-v1") ?? "{}").jobName, "legacy", "legacy preserved");
+const first = s.activeId;
+s = addOrder(s); const second = s.activeId;
+data.set("laser-draft-v1", JSON.stringify({ jobName: "second" })); s = captureActive(s);
+s = switchTo(s, first); eq(JSON.parse(data.get("laser-draft-v1") ?? "{}").jobName, "legacy", "first restored");
+s = addOrder(s, true); eq(JSON.parse(data.get("laser-draft-v1") ?? "{}").savedId, null, "copy clears save identity");
+s = openLaserSaved(s, { jobName: "cloud" }, "cloud-id");
+s = switchTo(s, second); eq(JSON.parse(data.get("laser-draft-v1") ?? "{}").jobName, "second", "saved open preserves other draft");
+s = resetActive(s); eq(data.get("laser-draft-v1"), undefined, "reset active only");
+s = switchTo(s, first); eq(JSON.parse(data.get("laser-draft-v1") ?? "{}").jobName, "legacy", "reset preserves other order");
+console.log("laser orders pass");
