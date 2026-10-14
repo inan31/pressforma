@@ -32,3 +32,6 @@
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
 - Laser layouts/cost PDFs share inch-based book and cover plans; laser drafts participate in mode-scoped Job orders so customer switching preserves independent work.
+
+- Settings sections use URL hashes, preserving preset storage.
+- Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
