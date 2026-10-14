@@ -26,7 +26,7 @@
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.
 
 - Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
-- SEO: per-route head via SeoHead (react-helmet-async) reading seo_settings (admin-edited at /badmin?tab=seo); only PUBLIC_PAGES in src/lib/seo.ts are indexable, all other routes noindex — keeps private shop data out of search.
+- SEO: SeoHead reads admin-edited seo_settings; only PUBLIC_PAGES (src/lib/seo.ts) are indexable, others noindex to keep shop data private.
 - Admin customer backup: admin-control "export" action (admin-only, audited) returns all 13 work tables for a user as JSON; Admin.tsx downloads it as backup-<email>-<date>.json. Never include passwords or auth data.
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
