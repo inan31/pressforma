@@ -1,6 +1,6 @@
 // Colour laser / photocopy calculator — pure engine. Priced per cut sheet (one side / both sides),
 // no plates or colour counts. Never touches press/segment engines. Sizes are inches.
-import { fitCount, coverSize } from "./geometry";
+import { fitCount, coverSize, type DrawingPlan, type PlanCell } from "./geometry";
 import { bookPlan } from "./bookPlan";
 export { fitCount } from "./geometry";
 
@@ -52,6 +52,9 @@ export type BookInput = {
   bindingRate: number;
   arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: number; gap?: number;
   spineMm?: number; coverBleedMm?: number;
+  /** "repeat": same form stepped on the sheet, cut apart (new drafts). Missing = legacy sequential. */
+  packing?: "repeat" | "sequential";
+  crease?: { on: boolean; cost: number; per: "copy" | "job" };
 };
 
 /** Sheets for `p` pages when `ups` pages fit on one side of a sheet. */
@@ -61,6 +64,38 @@ function pageSheets(p: number, ups: number, duplex: boolean) {
   const sheets = duplex ? Math.ceil(faces / 2) : faces;
   const two = duplex ? Math.floor(faces / 2) : 0;
   return { faces, sheets, two, one: sheets - two };
+}
+
+/** Step-and-repeat: each form (one group) is repeated `ups` times on a sheet, so
+ * sheets per form = ceil(copies / ups). Mirrored back cells keep registration. */
+export function repeatBook(b: BookInput) {
+  const fold = b.arrangement === "fold", m = Math.max(0, b.margin ?? 0), g = Math.max(0, b.gap ?? 0);
+  const gw = b.bookW * (fold ? 2 : 1), gh = b.bookH;
+  const fit = fitCount(b.inner.w, b.inner.h, gw, gh, m, g);
+  const one = bookPlan({ ...b, margin: 0, gap: 0, inner: { ...b.inner, w: gw, h: gh } });
+  const copies = Math.max(0, Math.round(b.copies));
+  const per = fit.ups ? Math.ceil(copies / fit.ups) : 0;
+  const pw = fit.turned ? gh : gw, ph = fit.turned ? gw : gh;
+  const tile = (d: DrawingPlan, side: "front" | "back", title: string): DrawingPlan => {
+    const cells: PlanCell[] = [];
+    for (let k = 0; k < fit.ups; k++) {
+      const col = k % fit.cols, row = Math.floor(k / fit.cols);
+      const ox = side === "back" ? b.inner.w - m - col * (pw + g) - pw : m + col * (pw + g), oy = m + row * (ph + g);
+      for (const c of d.cells) {
+        const x = fit.turned ? c.y : c.x, y = fit.turned ? gw - c.x - c.w : c.y;
+        const w = fit.turned ? c.h : c.w, h = fit.turned ? c.w : c.h;
+        cells.push({ ...c, x: ox + x, y: oy + y, w, h, turned: fit.turned });
+      }
+    }
+    return { title, W: b.inner.w, H: b.inner.h, cells, note: `একই অংশ শিটে ${fit.ups} বার · ছাপার পর কেটে ${fit.ups}টা · ${fold ? "মাঝের রেখা: ভাঁজ" : "পাতার রেখা: কাটিং"}` };
+  };
+  const forms = one.sheets.map((s, i) => {
+    const pagesText = [...s.front.cells, ...(s.back?.cells ?? [])].map(c => c.page).filter((p): p is number => p != null).sort((a, b) => a - b).join("-");
+    return { ...s, pagesText, sheets: per, total: Math.round(per * s.cost * 100) / 100,
+      front: tile(s.front, "front", `অংশ ${i + 1} (${pagesText}) — সামনে · ${per} শিট`),
+      back: s.back ? tile(s.back, "back", `অংশ ${i + 1} (${pagesText}) — পেছনে`) : undefined };
+  });
+  return { fit, forms, perForm: per, plan: one, sheets: forms.length * per, cost: Math.round(forms.reduce((a, f) => a + f.total, 0) * 100) / 100 };
 }
 
 export function computeBook(b: BookInput) {
@@ -74,7 +109,8 @@ export function computeBook(b: BookInput) {
   const colorEach = c.two * (b.inner.two || b.inner.one * 2) + c.one * b.inner.one;
   const bwEach = k.two * (b.bwTwo || b.bwOne * 2) + k.one * b.bwOne;
   const planned = b.arrangement === "fold" || !!b.colorPageNumbers?.trim() || !!b.margin || !!b.gap;
-  const innerEach = Math.round((planned ? plan.costEach : colorEach + bwEach) * 100) / 100;
+  const rep = b.packing === "repeat" ? repeatBook(b) : null;
+  const innerEach = rep ? (copies ? rep.cost / copies : 0) : Math.round((planned ? plan.costEach : colorEach + bwEach) * 100) / 100;
   const cover = coverSize(b.bookW, b.bookH, b.spineMm, b.coverBleedMm);
   let coverUps = 0, coverSheets = 0, coverCost = 0, lamCost = 0;
   if (b.cover) {
@@ -84,16 +120,37 @@ export function computeBook(b: BookInput) {
     lamCost = b.cover.lam ? coverSheets * b.cover.lamPerSheet : 0;
   }
   const binding = copies * b.bindingRate;
-  const inner = innerEach * copies;
-  const total = Math.round((inner + coverCost + lamCost + binding) * 100) / 100;
+  const crease = b.crease?.on ? (b.crease.per === "job" ? b.crease.cost : b.crease.cost * copies) : 0;
+  const inner = rep ? rep.cost : innerEach * copies;
+  const total = Math.round((inner + coverCost + lamCost + binding + crease) * 100) / 100;
   return {
     pages, copies, colorPages, bwPages, ups: planned ? plan.fit.ups * (b.arrangement === "fold" ? 2 : 1) : ups, leaves, plan, cover,
     colorSheetsEach: planned ? plan.sheets.filter(s => s.color).length : c.sheets, bwSheetsEach: planned ? plan.sheets.filter(s => s.bw).length : k.sheets, innerEach,
     colorSheets: (planned ? plan.sheets.filter(s => s.color).length : c.sheets) * copies, bwSheets: (planned ? plan.sheets.filter(s => s.bw).length : k.sheets) * copies, inner: Math.round(inner * 100) / 100,
     innerSheets: (planned ? plan.sheets.length : c.sheets + k.sheets) * copies,
-    coverUps, coverSheets, coverCost, lamCost, binding, total,
+    coverUps, coverSheets, coverCost, lamCost, binding, crease, total, rep,
     perCopy: copies ? Math.round((total / copies) * 100) / 100 : 0,
-    fits: (planned ? plan.fit.ups > 0 : ups > 0) && plan.valid && (!b.cover || coverUps > 0),
+    fits: rep ? rep.fit.ups > 0 && rep.plan.valid && (!b.cover || coverUps > 0) : (planned ? plan.fit.ups > 0 : ups > 0) && plan.valid && (!b.cover || coverUps > 0),
     offsetHint: copies >= 300,
   };
+}
+
+export type BookOption = { paper: LaserPaper; arrangement: "cut" | "fold"; ups: number; sheets: number; cost: number };
+/** Display-only ranking of inner papers × arrangements; never applies itself. */
+export function rankBookOptions(b: BookInput, papers: LaserPaper[]): BookOption[] {
+  const out: BookOption[] = [];
+  for (const paper of papers.filter(p => p.kind !== "sticker")) for (const arrangement of ["cut", "fold"] as const) {
+    if (arrangement === "fold" && b.mode === "mixed" && !b.colorPageNumbers?.trim()) continue;
+    const r = repeatBook({ ...b, arrangement, inner: paper });
+    if (!r.fit.ups || !r.plan.valid || !r.forms.length) continue;
+    out.push({ paper, arrangement, ups: r.fit.ups, sheets: r.sheets, cost: r.cost });
+  }
+  return out.sort((a, b) => a.cost - b.cost || a.sheets - b.sheets);
+}
+/** Cheapest cover paper (art/offset) for the open cover size. */
+export function rankCoverPapers(openW: number, openH: number, copies: number, sides: 1 | 2, papers: LaserPaper[]) {
+  return papers.filter(p => p.kind !== "sticker").map(p => {
+    const ups = fitCount(p.w, p.h, openW, openH).ups, sheets = ups ? Math.ceil(copies / ups) : 0;
+    return { paper: p, ups, sheets, cost: sheets * (sides === 2 ? (p.two || p.one * 2) : p.one) };
+  }).filter(x => x.ups > 0).sort((a, b) => a.cost - b.cost);
 }

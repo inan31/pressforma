@@ -2,3 +2,5 @@
 - Colour laser / photocopy (/job?mode=laser) has its own pure engine in src/lib/laser (per-sheet one/two-side rates, books: pages→sheets, cover, binding); saves reuse digital_jobs with data.engine="laser" so trash, usage and admin export cover it automatically; never touches press/segment engines.
 - geometry/bookPlan/layout feed both screen and cost PDF; fold plans use complete two-page spreads, duplex page order and width-mirrored back cells. Legacy cut/count-only mixed saves retain their old charge; unknown page identities are never shown as confirmed numbers.
 - Manual spine and bleed affect cover fit; GSM spine uses the existing estimate helper. Missing legacy fields default to cut layout and zero spine/bleed.
+
+- Book packing "repeat" steps one form per sheet (sheets/form = ceil(copies/ups)); missing packing = legacy sequential. Paper ranking is display-only until the user picks.

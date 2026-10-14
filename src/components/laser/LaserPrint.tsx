@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox, StepGuide } from "@/components/press/StepUI";
-import { computeSheets, comparePapers, computeBook, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
+import { computeSheets, comparePapers, computeBook, rankBookOptions, rankCoverPapers, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
 import { loadRates } from "@/lib/laser/rates";
 import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
 import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
@@ -26,7 +26,7 @@ type PaperIn = { paperId: string; w: string; h: string; one: string; two: string
 type Draft = {
   tab: "sheet" | "book"; jobName: string; customer: string;
   sheet: PaperIn & { items: SheetItem[]; margin: string; gap: string; waste: string };
-  book: { arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: string; gap?: string; spineMm?: string; gsm?: string; spineExtra?: string; coverBleedMm?: string; pages: string; bookW: string; bookH: string; copies: string; duplex: boolean; mode: "color" | "bw" | "mixed"; colorPages: string; inner: PaperIn; bwOne: string; bwTwo: string; cover: boolean; coverPaper: PaperIn; coverSides: "1" | "2"; lam: boolean; lamRate: string; bindingId: string; bindingRate: string };
+  book: { packing?: "repeat" | "sequential"; creaseOn?: boolean; creaseCost?: string; creasePer?: "copy" | "job"; arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: string; gap?: string; spineMm?: string; gsm?: string; spineExtra?: string; coverBleedMm?: string; pages: string; bookW: string; bookH: string; copies: string; duplex: boolean; mode: "color" | "bw" | "mixed"; colorPages: string; inner: PaperIn; bwOne: string; bwTwo: string; cover: boolean; coverPaper: PaperIn; coverSides: "1" | "2"; lam: boolean; lamRate: string; bindingId: string; bindingRate: string };
   extras: Extra[]; profit: string; extraPct: string; savedId?: string | null;
 };
 const BOOK_SIZES = [{ l: "A4", w: 8.27, h: 11.69 }, { l: "A5", w: 5.83, h: 8.27 }, { l: "Letter", w: 8.5, h: 11 }, { l: "Legal", w: 8.5, h: 14 }];
@@ -41,7 +41,7 @@ function fresh(): Draft {
   return {
     tab: "sheet", jobName: "", customer: "",
     sheet: { ...pin(art), items: [blank()], margin: "0.2", gap: "0", waste: "0" },
-    book: { arrangement: "cut", colorPageNumbers: "", margin: "0", gap: "0", spineMm: "0", gsm: "", spineExtra: "0", coverBleedMm: "0", pages: "", bookW: "8.27", bookH: "11.69", copies: "1", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(card), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) },
+    book: { packing: "repeat", creaseOn: false, creaseCost: "0", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "0", gap: "0", spineMm: "0", gsm: "", spineExtra: "0", coverBleedMm: "0", pages: "", bookW: "8.27", bookH: "11.69", copies: "1", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(card), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) },
     extras: [], profit: "", extraPct: "",
   };
 }
@@ -106,8 +106,11 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo),
     cover: bk.cover ? { paper: paperOf(bk.coverPaper), sides: bk.coverSides === "2" ? 2 : 1, lam: bk.lam, lamPerSheet: parseNum(bk.lamRate) } : null,
     bindingRate: parseNum(bk.bindingRate), arrangement: bk.arrangement ?? "cut", colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap), spineMm: parseNum(bk.spineMm), coverBleedMm: parseNum(bk.coverBleedMm),
+    packing: bk.packing ?? "sequential", crease: { on: !!bk.creaseOn, cost: parseNum(bk.creaseCost), per: bk.creasePer ?? "copy" },
   }), [bk]);
-  const drawings = d.tab === "sheet" ? sr.lines.filter(l => l.ups > 0).map((l, i) => sheetDrawing(l, sheetPaper.w, sheetPaper.h, lay.margin, lay.gap, i)) : br.plan.sheets.flatMap(s => s.back ? [s.front, s.back] : [s.front]);
+  const bookOpts = useMemo(() => bk.mode === "bw" || !(parseNum(bk.pages) > 0) ? [] : rankBookOptions({ pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex, mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo), bindingRate: 0, colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap) }, rates.papers).slice(0, 6), [bk, rates]);
+  const coverOpts = useMemo(() => bk.cover ? rankCoverPapers(br.cover.printW, br.cover.printH, br.copies, bk.coverSides === "2" ? 2 : 1, rates.papers).slice(0, 4) : [], [bk, rates, br.cover.printW, br.cover.printH, br.copies]);
+  const drawings = d.tab === "sheet" ? sr.lines.filter(l => l.ups > 0).map((l, i) => sheetDrawing(l, sheetPaper.w, sheetPaper.h, lay.margin, lay.gap, i)) : (br.rep ? br.rep.forms : br.plan.sheets).flatMap(s => s.back ? [s.front, s.back] : [s.front]);
   if (d.tab === "book" && bk.cover && br.coverUps) drawings.push(coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), parseNum(bk.spineMm), parseNum(bk.coverBleedMm)));
   const coverDescription = `মলাট ${sizeText(br.cover.openW)}×${sizeText(br.cover.openH)} ইঞ্চি · স্পাইন ${sizeText(parseNum(bk.spineMm))} mm`;
   const bindName = rates.bindings.find((b) => b.id === bk.bindingId)?.name ?? "বাঁধাই";
@@ -126,6 +129,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${bk.bookW}×${bk.bookH} ইঞ্চি, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · কালার শিট ${br.colorSheets}, সাদা-কালো শিট ${br.bwSheets} · এক শিটে ${br.ups} পৃষ্ঠা` });
       if (bk.cover) out.push({ text: `${coverDescription} — ${bk.coverSides === "2" ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${br.coverSheets} শিট`, amount: rp(br.coverCost), note: `এক শিটে ${br.coverUps}টা মলাট` });
       if (br.lamCost) out.push({ text: "মলাটে লেমিনেশন", qty: `${br.coverSheets} শিট`, amount: rp(br.lamCost) });
+      if (br.crease) out.push({ text: "স্পাইনে ক্রিজিং / ডাই কাটিং", qty: bk.creasePer === "job" ? "1" : `${br.copies} কপি`, amount: rp(br.crease) });
       if (br.binding) out.push({ text: bindName, qty: `${br.copies} কপি`, amount: rp(br.binding) });
     }
     for (const e of d.extras) if (parseNum(e.amount)) out.push({ text: e.label || "অন্যান্য", qty: "1", amount: rp(parseNum(e.amount)) });
@@ -270,6 +274,18 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
             {bk.mode === "mixed" && <label className="mt-3 flex flex-col gap-1 text-sm">কালার পৃষ্ঠার নম্বর<Input placeholder="যেমন 1, 4, 7-10" value={bk.colorPageNumbers ?? ""} onChange={e => setBook({ colorPageNumbers: e.target.value })} /></label>}
           </StepBox>
           <StepBox n={3} title="ভেতরের কাগজ">
+            <div className="mb-3 flex flex-wrap gap-2">
+              {([["repeat", "বড় শিটে একই অংশ বারবার বসিয়ে কাটা"], ["sequential", "আগের নিয়ম (এক কপি ধরে)"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setBook({ packing: v })} className={`rounded-full border-2 px-3 py-1 text-sm ${(bk.packing ?? "sequential") === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>)}
+            </div>
+            {bookOpts.length > 0 && <div className="mb-4 overflow-x-auto rounded-lg border-2 border-border">
+              <p className="border-b-2 border-border bg-muted/40 px-3 py-2 text-sm font-bold">সবচেয়ে সস্তা কোনটা — নিজে দেখে নিল (চাপ দিলে বসবে)</p>
+              <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2">কাগজ</th><th className="p-2">সাজানো</th><th className="p-2">এক শিটে</th><th className="p-2">শিট</th><th className="p-2">দাম</th><th className="p-2"></th></tr></thead>
+                <tbody>{bookOpts.map((o, i) => <tr key={o.paper.id + o.arrangement} className="border-t border-border">
+                  <td className="p-2">{o.paper.name} {o.paper.w}×{o.paper.h}{i === 0 && <span className="ml-1 rounded bg-primary px-1.5 text-xs text-primary-foreground">সবচেয়ে সস্তা</span>}</td>
+                  <td className="p-2">{o.arrangement === "fold" ? "ভাঁজ" : "কাটা পাতা"}</td><td className="p-2">{o.ups} বার</td><td className="p-2">{o.sheets}</td><td className="p-2 font-semibold">{taka(o.cost)}</td>
+                  <td className="p-2"><Button size="sm" variant={bk.inner.paperId === o.paper.id && (bk.arrangement ?? "cut") === o.arrangement && bk.packing === "repeat" ? "default" : "outline"} onClick={() => setBook({ packing: "repeat", arrangement: o.arrangement, inner: { paperId: o.paper.id, w: String(o.paper.w), h: String(o.paper.h), one: String(o.paper.one), two: String(o.paper.two) } as PaperIn })}>বাছুন</Button></td>
+                </tr>)}</tbody></table>
+            </div>}
             {bk.mode !== "bw" && <PaperPick label="কালার পাতার কাগজ ও রেট" papers={rates.papers} kinds={["offset", "art"]} value={bk.inner} onChange={(p) => setBook({ inner: p })} />}
             {bk.mode !== "color" && <div className="mt-3 flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
               <span className="w-full text-sm font-semibold text-foreground">সাদা-কালো / ফটোকপি রেট (প্রতি শিট)</span>
@@ -298,10 +314,13 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
                 </div><p className="mt-2 text-xs text-muted-foreground">কাগজের পুরুত্বে মাপ বদলাতে পারে। পিনের বইয়ে স্পাইন 0 রাখুন।</p>
               </details>
               <p className="text-sm font-semibold">{coverDescription}<br />কাটার বাড়তিসহ {sizeText(br.cover.printW)}×{sizeText(br.cover.printH)} ইঞ্চি</p>
+              {coverOpts.length > 0 && <div className="flex flex-wrap gap-2 text-xs">{coverOpts.map((o, i) => <button key={o.paper.id} type="button" onClick={() => setBook({ coverPaper: { paperId: o.paper.id, w: String(o.paper.w), h: String(o.paper.h), one: String(o.paper.one), two: String(o.paper.two) } as PaperIn })} className={`rounded-md border-2 px-2 py-1 text-left ${bk.coverPaper.paperId === o.paper.id ? "border-primary bg-primary/10" : "border-border"}`}>{o.paper.name} {o.paper.w}×{o.paper.h} · {o.ups}টা/শিট · {o.sheets} শিট · {taka(o.cost)}{i === 0 ? " · সবচেয়ে সস্তা" : ""}</button>)}</div>}
               <PaperPick label="মলাটের কাগজ" papers={rates.papers} kinds={["art", "offset"]} value={bk.coverPaper} onChange={(p) => setBook({ coverPaper: p })} />
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <select className="h-9 rounded-md border border-border bg-background px-2" value={bk.coverSides} onChange={(e) => setBook({ coverSides: e.target.value as "1" | "2" })}><option value="1">মলাট এক পিঠ</option><option value="2">মলাট দুই পিঠ</option></select>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={bk.lam} onChange={(e) => setBook({ lam: e.target.checked })} /> লেমিনেশন</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={!!bk.creaseOn} onChange={(e) => setBook({ creaseOn: e.target.checked })} /> স্পাইনে ক্রিজিং / ডাই কাটিং</label>
+                {bk.creaseOn && <label className="flex items-center gap-1">৳<Input className="h-9 w-20" inputMode="decimal" value={bk.creaseCost ?? "0"} onChange={(e) => setBook({ creaseCost: e.target.value })} /><select className="h-9 rounded-md border border-border bg-background px-2" value={bk.creasePer ?? "copy"} onChange={(e) => setBook({ creasePer: e.target.value as "copy" | "job" })}><option value="copy">প্রতি কপি</option><option value="job">পুরো কাজে একবার</option></select></label>}
                 {bk.lam && <label className="flex items-center gap-1">প্রতি শিট ৳<Input className="h-9 w-20" inputMode="decimal" value={bk.lamRate} onChange={(e) => setBook({ lamRate: e.target.value })} /></label>}
               </div>
             </div>}
@@ -320,7 +339,9 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
                 <p>প্রতি কপি <b>{br.leaves} পাতা</b> ({br.pages} পৃষ্ঠা){br.ups > 1 ? ` · এক শিটের এক পিঠে ${br.ups} পৃষ্ঠা — ছাপার পর কেটে সাজাতে হবে` : ""}</p>
                 {br.colorPages > 0 && <p>কালার: প্রতি কপি {br.colorSheetsEach} শিট · মোট {br.colorSheets} শিট</p>}
                 {br.bwPages > 0 && <p>সাদা-কালো: প্রতি কপি {br.bwSheetsEach} শিট · মোট {br.bwSheets} শিট</p>}
-                <p>ভেতরের মোট শিট: <b>{br.innerSheets}</b>{br.plan.blankPages > 0 ? ` · প্রতি কপিতে ${br.plan.blankPages} ফাঁকা পৃষ্ঠা` : ""}</p>
+                {br.rep && <p>ভেতরের পাতা: <b>{br.rep.forms.length}টা অংশ × {br.rep.perForm} শিট = {br.rep.sheets} শিট</b>{bk.duplex ? ", দুই পিঠ" : ""} · এক শিটে একই অংশ {br.rep.fit.ups} বার, ছাপার পর কেটে আলাদা</p>}
+                {br.crease > 0 && <p>স্পাইনে ক্রিজিং / ডাই কাটিং: {taka(br.crease)}</p>}
+                {!br.rep && <p>ভেতরের মোট শিট: <b>{br.innerSheets}</b>{br.plan.blankPages > 0 ? ` · প্রতি কপিতে ${br.plan.blankPages} ফাঁকা পৃষ্ঠা` : ""}</p>}
                 <p>ভেতরের পাতা: {taka(br.inner)}</p>
                 {bk.cover && <p>মলাট: {br.coverSheets} শিট ({br.coverUps}টা করে) = {taka(br.coverCost)}{br.lamCost ? ` + লেমিনেশন ${taka(br.lamCost)}` : ""}</p>}
                 {br.binding > 0 && <p>{bindName}: {taka(br.binding)}</p>}
