@@ -2,6 +2,7 @@
 
 ## Current: digital print (sq ft) mode
 - [x] Square-foot engine with inch/ft input, roll nesting, start/side/gap waste, joints, roll-width comparison; tests pass.
+- [x] Cloud save/open/delete, customer PDF and cost PDF, roll layout drawing, single "add another job" button.
 - [x] New Job card, media list in Settings with market sample rates, quotation hand-off and copy-to-WhatsApp; mobile checked.
 
 ## Current: restore market rates design
