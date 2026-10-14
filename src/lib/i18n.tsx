@@ -16,7 +16,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "nav.combo": { en: "Combo", bn: "কম্বো" },
   "nav.wastage": { en: "Wastage", bn: "ওয়েস্টেজ" },
   "nav.cost": { en: "Cost", bn: "কস্ট" },
-  "nav.quote": { en: "Quote", bn: "কোট" },
+  "nav.quote": { en: "Bill", bn: "বিল / মেমো" },
   "nav.about": { en: "About", bn: "পরিচিতি" },
   "nav.menu": { en: "Menu", bn: "মেনু" },
   "nav.more": { en: "More", bn: "আরও" },
@@ -42,7 +42,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.feat5.body": { en: "Compare sheet sizes side-by-side and see the lowest-waste choice, with kg saved estimate.", bn: "সব শিট সাইজ পাশাপাশি দেখো, সবচেয়ে কম ওয়েস্ট কোনটা — সাথে kg savings।" },
   "home.feat6.title": { en: "Cost Calculator", bn: "কস্ট ক্যালকুলেটর" },
   "home.feat6.body": { en: "Paper + plate + impression + finishing — full BDT cost with margin & VAT, per piece and per 1000.", bn: "কাগজ + প্লেট + ইম্প্রেশন + ফিনিশিং — মার্জিন ও VAT সহ পূর্ণ BDT খরচ।" },
-  "home.feat7.title": { en: "Quotation Generator", bn: "কোটেশন জেনারেটর" },
+  "home.feat7.title": { en: "Bill / Cash memo", bn: "বিল / ক্যাশ মেমো" },
   "home.feat7.body": { en: "Branded PDF quotations with logo, client block, itemized totals — auto-saved drafts and one-click import from Cost.", bn: "লোগো সহ ব্র্যান্ডেড PDF কোটেশন, draft auto-save, এক-ক্লিকে Cost থেকে import।" },
 
   "home.how1.title": { en: "1 · Tell us the job", bn: "1 · কাজের তথ্য দাও" },

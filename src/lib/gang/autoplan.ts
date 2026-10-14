@@ -16,7 +16,7 @@ export type OrderItem = {
   extras?: import("@/lib/gang/compute").ItemExtra[]; // this product's own costs
 };
 
-export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; /** Gap between products (inch); blank = 0. */ gap?: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
+export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; /** Gap between products (inch); blank = 0. */ gap?: string; /** Margin on all four sides (inch); blank = 0. */ margin?: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
 
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
@@ -71,7 +71,8 @@ function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn: boolean, pp: Return
   if (!pp.fits) return null;
   const grip = num(s.gripper);
   const lo = Math.min(pp.w, pp.h), hi = Math.max(pp.w, pp.h);
-  const W = turn ? hi : lo, H = (turn ? lo : hi) - grip;
+  const mg = num(s.margin ?? "");
+  const W = (turn ? hi : lo) - 2 * mg, H = (turn ? lo : hi) - grip - 2 * mg;
   if (W <= 0 || H <= 0) return null;
   for (const j of jobs) if (!((j.w <= W && j.h <= H) || (j.h <= W && j.w <= H))) return null;
   return {

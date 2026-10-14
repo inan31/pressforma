@@ -294,7 +294,7 @@ export default function Quotation() {
           </div>
           <div>
             <h1 className="font-display text-xl md:text-2xl font-bold tracking-tight leading-tight">
-              {bn ? "কোটেশন জেনারেটর" : "Quotation Generator"}
+              {bn ? "বিল / ক্যাশ মেমো" : "Bill / Cash memo"}
             </h1>
             <p className="text-[11px] md:text-xs text-muted-foreground">
               {BRAND_NAME} · {BRAND_PHONE}

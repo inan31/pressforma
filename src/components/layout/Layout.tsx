@@ -107,7 +107,7 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
-    { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
+    { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
     { to: "/orders", label: bn ? "অর্ডারের খাতা" : "Order book" },
     { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book" },
@@ -156,7 +156,7 @@ function MoreDrawer() {
     { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
     { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
     { to: "/recycle-bin", label: bn ? "রিসাইকেল বিন" : "Recycle bin", sub: bn ? "মুছে ফেলা কোটেশন" : "Deleted quotations", icon: Trash2 },
-    { to: "/memory-usage", label: bn ? "মেমোরি ব্যবহার" : "Storage usage", sub: bn ? "শিগগির আসছে" : "Coming soon", icon: HardDrive },
+    { to: "/memory-usage", label: bn ? "মেমোরি ব্যবহার" : "Storage usage", sub: bn ? "কত MB / GB ব্যবহার হচ্ছে" : "MB / GB used", icon: HardDrive },
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
@@ -243,7 +243,7 @@ function Footer() {
   const bn = lang === "bn";
   const links = [
     { to: "/job", label: bn ? "নতুন জব" : "New job" },
-    { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
+    { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     { to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" },

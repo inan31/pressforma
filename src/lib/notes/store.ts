@@ -72,7 +72,7 @@ async function uid(): Promise<string> {
 export async function listFolders(): Promise<NoteFolder[]> {
   const { data, error } = await supabase
     .from("note_folders")
-    .select("*")
+    .select("*").is("deleted_at", null)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
   if (error) throw error;
@@ -81,7 +81,7 @@ export async function listFolders(): Promise<NoteFolder[]> {
 
 export async function getFolder(id: string): Promise<NoteFolder | null> {
   const { data, error } = await supabase
-    .from("note_folders").select("*").eq("id", id).maybeSingle();
+    .from("note_folders").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
   if (error) throw error;
   return data ? toFolder(data as FolderRow) : null;
 }
@@ -104,15 +104,16 @@ export async function updateFolder(id: string, patch: { title?: string; subtitle
   if (error) throw error;
 }
 
+/** Moves the folder (with its notes, images and audio) to the recycle bin for 30 days. */
 export async function deleteFolder(id: string) {
-  // Remove the folder's images from storage first, then the rows (cascade).
-  const notes = await listNotes(id);
-  const paths = notes.map((n) => n.imagePath).filter(Boolean) as string[];
-  const audio = notes.map((n) => n.audioPath).filter(Boolean) as string[];
-  if (paths.length) await supabase.storage.from(IMAGE_BUCKET).remove(paths);
-  if (audio.length) await supabase.storage.from(AUDIO_BUCKET).remove(audio);
-  const { error } = await supabase.from("note_folders").delete().eq("id", id);
+  const { error } = await supabase.rpc("quotation_trash_action", { p_kind: "folder", p_action: "trash", p_id: id });
   if (error) throw error;
+}
+
+/** Removes stored note images/audio — used only when the bin item is deleted permanently. */
+export async function removeNoteMedia(images: string[], audio: string[]) {
+  if (images.length) await supabase.storage.from(IMAGE_BUCKET).remove(images);
+  if (audio.length) await supabase.storage.from(AUDIO_BUCKET).remove(audio);
 }
 
 export async function listGroups(): Promise<NoteGroup[]> {
@@ -147,7 +148,7 @@ export async function deleteGroup(id: string, name: string) {
 export async function listNotes(folderId: string): Promise<Note[]> {
   const { data, error } = await supabase
     .from("notes")
-    .select("*")
+    .select("*").is("deleted_at", null)
     .eq("folder_id", folderId)
     .order("sort_order", { ascending: false })
     .order("created_at", { ascending: false });
@@ -172,9 +173,7 @@ export async function updateNote(id: string, body: string, sortOrder?: number) {
 }
 
 export async function deleteNote(note: Note) {
-  if (note.imagePath) await supabase.storage.from(IMAGE_BUCKET).remove([note.imagePath]);
-  if (note.audioPath) await supabase.storage.from(AUDIO_BUCKET).remove([note.audioPath]);
-  const { error } = await supabase.from("notes").delete().eq("id", note.id);
+  const { error } = await supabase.rpc("quotation_trash_action", { p_kind: "note", p_action: "trash", p_id: note.id });
   if (error) throw error;
 }
 
