@@ -11,7 +11,7 @@ export type DigitalMedia = {
   sellRate: number;  // ৳ per sq ft (customer price)
 };
 
-export type DigitalItem = { id: string; name: string; w: string; h: string; unit: "in" | "ft"; qty: string };
+export type DigitalItem = { id: string; name: string; w: string; h: string; unit: "in" | "ft"; qty: string; joinLong?: boolean };
 
 export type DigitalWaste = {
   startFt: number;   // machine load waste at the start of the job
@@ -56,6 +56,9 @@ export type ItemPlan = {
   rows: number;          // rows down the roll
   turned: boolean;       // piece turned 90° on the roll
   panels: number;        // >1 when wider than the roll (joined)
+  segs: number;          // >1 when a piece is longer than one roll (joined lengthwise)
+  maxDownIn: number;     // longest single print the roll allows (roll − start waste)
+  needsJoin: boolean;    // longer than the roll and the shop has not yet allowed joining
   lengthIn: number;      // roll length used by this item (incl. gaps)
   fits: boolean;
 };
@@ -72,13 +75,14 @@ export type DigitalResult = {
   rolls: number;         // rolls needed (fractional rounded up)
   mediaCost: number;
   joints: boolean;
+  needsJoin: boolean;    // some piece is longer than the roll → ask before laying out
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Best way to lay `qty` pieces a×b (inches) on a roll with usable width U. */
-function layOut(a: number, b: number, qty: number, U: number, w: DigitalWaste) {
-  let best: { across: number; rows: number; turned: boolean; panels: number; lengthIn: number } | null = null;
+/** Best way to lay `qty` pieces a×b (inches) on a roll with usable width U and longest single print maxDown. */
+function layOut(a: number, b: number, qty: number, U: number, maxDown: number, w: DigitalWaste) {
+  let best: { across: number; rows: number; turned: boolean; panels: number; segs: number; lengthIn: number } | null = null;
   for (const [x, y, turned] of [[a, b, false], [b, a, true]] as const) {
     let across = Math.floor((U + w.gapIn) / (x + w.gapIn));
     let panels = 1;
@@ -89,11 +93,20 @@ function layOut(a: number, b: number, qty: number, U: number, w: DigitalWaste) {
       panels = Math.max(2, Math.ceil((x - w.overlapIn) / step));
       across = 1;
     }
+    let segs = 1;
+    if (y > maxDown + 1e-9) {
+      // Longer than one roll: split lengthwise, each piece overlaps at the joint.
+      const step = maxDown - w.overlapIn;
+      if (step <= 0) continue;
+      segs = Math.max(2, Math.ceil((y - w.overlapIn) / step - 1e-9));
+    }
     const rows = Math.ceil(qty / across) * panels;
-    const lengthIn = rows * (y + w.gapIn);
+    const lengthIn = rows * (y + (segs - 1) * w.overlapIn + segs * w.gapIn);
+    const joints = panels * segs;
+    const bestJoints = best ? best.panels * best.segs : Infinity;
     // A joint-free layout always wins; among equals the shorter roll length.
-    if (!best || panels < best.panels || (panels === best.panels && lengthIn < best.lengthIn - 1e-9))
-      best = { across, rows, turned, panels, lengthIn };
+    if (!best || joints < bestJoints || (joints === bestJoints && lengthIn < best.lengthIn - 1e-9))
+      best = { across, rows, turned, panels, segs, lengthIn };
   }
   return best;
 }
@@ -101,18 +114,22 @@ function layOut(a: number, b: number, qty: number, U: number, w: DigitalWaste) {
 export function computeDigital(items: DigitalItem[], media: Pick<DigitalMedia, "widthFt" | "lengthFt" | "buyRate">, sellRate: number, waste: DigitalWaste = DEFAULT_WASTE): DigitalResult {
   const W = media.widthFt * 12;
   const U = Math.max(0, W - 2 * waste.sideIn);
+  const rollIn = media.lengthFt * 12;
+  const maxDown = rollIn > 0 ? Math.max(0, rollIn - waste.startFt * 12) : Infinity;
   const plans: ItemPlan[] = [];
   for (const it of items) {
     const wIn = parseLength(it.w, it.unit), hIn = parseLength(it.h, it.unit), qty = Math.round(parseNum(it.qty));
     if (!(wIn > 0 && hIn > 0 && qty > 0)) continue;
     const sqftEach = (wIn * hIn) / 144;
     const sqft = sqftEach * qty;
-    const lay = U > 0 ? layOut(wIn, hIn, qty, U, waste) : null;
+    const lay = U > 0 ? layOut(wIn, hIn, qty, U, maxDown, waste) : null;
+    const needsJoin = !!lay && lay.segs > 1 && !it.joinLong;
     plans.push({
       id: it.id, name: it.name, wIn, hIn, qty,
       sqftEach: r2(sqftEach), sqft: r2(sqft), sell: r2(sqft * sellRate),
       across: lay?.across ?? 0, rows: lay?.rows ?? 0, turned: lay?.turned ?? false,
-      panels: lay?.panels ?? 0, lengthIn: lay?.lengthIn ?? 0, fits: !!lay,
+      panels: lay?.panels ?? 0, segs: lay?.segs ?? 0, maxDownIn: Number.isFinite(maxDown) ? maxDown : 0, needsJoin,
+      lengthIn: lay?.lengthIn ?? 0, fits: !!lay && !needsJoin,
     });
   }
   const totalSqft = plans.reduce((s, p) => s + p.sqft, 0);
@@ -120,7 +137,6 @@ export function computeDigital(items: DigitalItem[], media: Pick<DigitalMedia, "
   const usedLengthIn = plans.length ? itemLen + waste.startFt * 12 : 0;
   const mediaSqft = (usedLengthIn * W) / 144;
   const wasteSqft = Math.max(0, mediaSqft - totalSqft);
-  const rollIn = media.lengthFt * 12;
   return {
     items: plans,
     totalSqft: r2(totalSqft),
@@ -132,7 +148,8 @@ export function computeDigital(items: DigitalItem[], media: Pick<DigitalMedia, "
     wastePct: mediaSqft > 0 ? r2((wasteSqft / mediaSqft) * 100) : 0,
     rolls: rollIn > 0 && usedLengthIn > 0 ? Math.ceil(usedLengthIn / rollIn - 1e-9) : 0,
     mediaCost: r2(mediaSqft * media.buyRate),
-    joints: plans.some((p) => p.panels > 1),
+    joints: plans.some((p) => p.panels > 1 || p.segs > 1),
+    needsJoin: plans.some((p) => p.needsJoin),
   };
 }
 

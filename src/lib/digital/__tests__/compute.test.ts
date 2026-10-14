@@ -37,3 +37,14 @@ same(big.items[0].panels > 1, true);
 const w = computeDigital([{ id: "b", name: "B", w: "3", h: "5", unit: "ft", qty: "1" }], { widthFt: 3.25, lengthFt: 164, buyRate: 1 }, 1, { ...noWaste, startFt: 1 });
 same(w.usedLengthIn, 72);
 console.log("pass");
+
+// Piece longer than the 164 ft roll: blocked until joining is allowed.
+const longOne = { id: "L", name: "L", w: "3", h: "1000", unit: "ft" as const, qty: "1" };
+const blocked = computeDigital([longOne], { widthFt: 5.25, lengthFt: 164, buyRate: 0 }, 0, DEFAULT_WASTE);
+same(blocked.needsJoin, true, "1000 ft on 164 ft roll needs join");
+same(blocked.items[0].fits, false, "layout off until allowed");
+const joined = computeDigital([{ ...longOne, joinLong: true }], { widthFt: 5.25, lengthFt: 164, buyRate: 0 }, 0, DEFAULT_WASTE);
+same(joined.needsJoin, false, "allowed");
+same(joined.items[0].segs, 7, "1000 ft split into 7 pieces (163 ft max each)");
+// Exactly fits: 163 ft piece + 1 ft start waste on a 164 ft roll needs no join.
+same(computeDigital([{ ...longOne, h: "163" }], { widthFt: 5.25, lengthFt: 164, buyRate: 0 }, 0, DEFAULT_WASTE).needsJoin, false, "163 ft fits");

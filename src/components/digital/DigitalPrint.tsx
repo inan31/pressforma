@@ -85,6 +85,7 @@ export default function DigitalPrint() {
 
   const toQuotation = () => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
+    if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
     const lines = [
       ...r.items.map((i) => ({ id: nid(), description: `${i.name || "ডিজিটাল প্রিন্ট"} — ${mediaName} — ${lenText(i.wIn, true)} × ${lenText(i.hIn, true)} (${i.sqftEach} sq ft)`, qty: i.qty, unitPrice: Math.round(i.sqftEach * sellRate * 100) / 100, total: i.sell })),
       ...d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ id: nid(), description: e.label || "অন্যান্য", qty: 1, unitPrice: parseNum(e.amount) })),
@@ -104,6 +105,7 @@ export default function DigitalPrint() {
   const openList = async () => { try { setSaves(await listDigital()); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
   const pdf = async (showCost: boolean) => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
+    if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
     const doc = await buildDigitalPDF({ jobName: d.jobName, customer: d.customer, mediaName, widthFt: roll.widthFt, sellRate, r,
       extras: d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ label: e.label, amount: parseNum(e.amount) })), grand, showCost, mediaCost: r.mediaCost });
     doc.save(`Digital-${(d.jobName || d.customer || "quote").replace(/[^\w\u0980-\u09FF-]+/g, "_")}-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -199,13 +201,28 @@ export default function DigitalPrint() {
                 {p && (
                   <div className="mt-2 space-y-1 rounded-lg bg-muted/50 p-2 text-sm">
                     <p><b>{lenText(p.wIn, true)} × {lenText(p.hIn, true)}</b> = {p.sqftEach} sq ft প্রতি পিস · × {p.qty} = <b>{p.sqft} sq ft</b>{sellRate ? <> · <b className="text-primary">{taka(p.sell)}</b></> : null}</p>
-                    {p.fits ? (
+                    {p.needsJoin ? (
+                      <div className="mt-1 space-y-2 rounded-lg border-2 border-destructive bg-destructive/10 p-3">
+                        <p className="flex items-start gap-1 text-sm font-bold text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />এক টুকরায় কাজ হবে না — রোলের চেয়ে লম্বা</p>
+                        <p className="text-sm">রোল লম্বা {roll.lengthFt} ফুট, শুরুর নষ্ট বাদে এক টুকরায় সর্বোচ্চ {lenText(p.maxDownIn, true)} ছাপা যায়। এই কাজ {lenText(Math.max(p.wIn, p.hIn), true)} — তাই লে-আউট বন্ধ আছে।</p>
+                        <p className="text-sm font-semibold">জোড়া লাগিয়ে দিতে চান? তাহলে প্রতি পিস {p.segs} টুকরায় ছাপা হবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)।</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" onClick={() => setItem(it.id, { joinLong: true })}>হ্যাঁ, জোড়া লাগান</Button>
+                          <Button size="sm" variant="outline" onClick={() => toast("ঠিক আছে — মাপ বা রোলের লম্বা বদলে নিন")}>না, মাপ বদলাব</Button>
+                        </div>
+                      </div>
+                    ) : p.fits ? (
                       <p className="text-xs text-muted-foreground">
                         রোলে: পাশাপাশি {p.across} টা{p.turned ? " (ঘুরিয়ে)" : ""} · {p.rows} সারি · মিডিয়া লাগবে {lenText(p.lengthIn, true)}
                       </p>
                     ) : <p className="text-xs text-destructive">রোলের চওড়া লিখুন</p>}
                     {p.panels > 1 && (
-                      <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে বড় — প্রতি পিস {p.panels} টুকরায় জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)</p>
+                      <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে চওড়া — প্রতি পিস {p.panels} টুকরায় জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)</p>
+                    )}
+                    {p.segs > 1 && !p.needsJoin && (
+                      <p className="flex flex-wrap items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে লম্বা — লম্বায় {p.segs} টুকরা জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)
+                        <button type="button" className="ml-1 text-primary underline" onClick={() => setItem(it.id, { joinLong: false })}>জোড়া বাতিল</button>
+                      </p>
                     )}
                   </div>
                 )}
@@ -249,7 +266,13 @@ export default function DigitalPrint() {
             </div>
             <div>
               <p className="mb-2 text-sm font-bold">রোলে কাজগুলো কীভাবে বসবে (লে-আউট)</p>
-              <RollDrawing r={r} widthFt={roll.widthFt} waste={d.waste} />
+              {r.needsJoin ? (
+                <div className="space-y-2 rounded-xl border-[3px] border-destructive bg-destructive/10 p-4">
+                  <p className="flex items-center gap-1 font-bold text-destructive"><AlertTriangle className="h-5 w-5" />লে-আউট বন্ধ — কিছু কাজ রোলের ({roll.lengthFt} ফুট) চেয়ে লম্বা, এক টুকরায় হবে না</p>
+                  <p className="text-sm">জোড়া লাগিয়ে দিতে চান? না চাইলে কাজের মাপ বা রোলের লম্বা বদলে নিন।</p>
+                  <Button size="sm" onClick={() => set({ items: d.items.map((i) => (r.items.some((x) => x.id === i.id && x.needsJoin) ? { ...i, joinLong: true } : i)) })}>হ্যাঁ, সবগুলো জোড়া লাগান</Button>
+                </div>
+              ) : <RollDrawing r={r} widthFt={roll.widthFt} waste={d.waste} rollFt={roll.lengthFt} />}
             </div>
             {compare.length > 1 && (
               <div>
