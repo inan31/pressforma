@@ -107,7 +107,7 @@ function Header() {
   const nav = [
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
-    { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
+    { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/quotes", label: bn ? "সেভড" : "Saved" },
     { to: "/orders", label: bn ? "অর্ডারের খাতা" : "Order book" },
     { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book" },
@@ -243,7 +243,7 @@ function Footer() {
   const bn = lang === "bn";
   const links = [
     { to: "/job", label: bn ? "নতুন জব" : "New job" },
-    { to: "/quotation", label: bn ? "কোটেশন" : "Quotation" },
+    { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     { to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" },
