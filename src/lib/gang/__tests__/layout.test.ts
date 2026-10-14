@@ -76,13 +76,13 @@ console.log("Gang orientation and paired-layout cases passed");
   assert.equal(calcSides({ mode: "b2b", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).plates, 8);
   assert.equal(calcSides({ mode: "wt", front: 4, back: 4, pressSheets: 500, upsPerPiece: 2 }).plates, 4);
 
-  // Manual gang: only plate count typed (no colours) must still bill per 1000.
+  // Manual gang: runs/plates are always automatic; old hand-typed runs/plates/printCount are ignored.
   const g = emptyGang();
-  Object.assign(g, { sheetW: "13", sheetH: "19", runs: "2000", plates: "1", printRate: "250", printCount: "1" });
-  g.items = [{ id: "p", name: "p", size: "", w: "5", h: "8", need: "", ups: "1", rotate: true }];
+  Object.assign(g, { sheetW: "13", sheetH: "19", runs: "9999", plates: "7", printRate: "250", printCount: "1", front: "1" });
+  g.items = [{ id: "p", name: "p", size: "", w: "5", h: "8", need: "2000", ups: "1", rotate: true }];
   const gr = computeGang(g);
-  assert.equal(gr.cost.printing, 500, "manual gang 2000 sheets × 1 plate = ৳500 (old printCount ignored)");
-  const g4 = { ...g, runs: "500", plates: "", front: "4" };
+  assert.equal(gr.cost.printing, 500, "manual gang 2000 sheets × 1 plate = ৳500 (old runs/plates ignored)");
+  const g4 = { ...g, items: [{ ...g.items[0], need: "500" }], front: "4" };
   assert.equal(computeGang(g4).cost.printing, 1000, "manual gang 500 sheets 4 colour = ৳1000");
 }
 console.log("print-rule tests passed");
@@ -126,3 +126,15 @@ console.log("print-rule tests passed");
   }
 }
 console.log("gang spare-space cases passed");
+
+// Auto Gang: gap between products reduces how many cells fit.
+{
+  const base = { ...emptyAuto(), sheetW: "13", sheetH: "19", paperPrice: "5", gripper: "0" };
+  base.items = [{ id: "a", name: "a", size: "", w: "3", h: "2", qty: "1000", colors: "1", back: "", sides: "1" }];
+  const m = [{ id: "gto", name: "GTO", w: "13", h: "19", plateRate: "100", printRate: "250", enabled: true }] as never;
+  const p0 = autoPlans(base as never, m)[0];
+  const p1 = autoPlans({ ...base, gap: "0.5" } as never, m)[0];
+  if (!p0 || !p1) throw new Error("auto gap: no plan");
+  if (!(p1.groups[0].runs > p0.groups[0].runs)) throw new Error(`auto gap should need more runs: ${p0.groups[0].runs} vs ${p1.groups[0].runs}`);
+  console.log("auto gang gap ok");
+}
