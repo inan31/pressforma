@@ -8,7 +8,6 @@ export default function RollDrawing({ r, widthFt, waste, rollFt = 0 }: { r: Digi
   if (!(widthFt > 0) || !r.items.length) return null;
   const L = rollLayout(r, widthFt, waste, rollFt);
   const scale = 300 / L.widthIn; // px per inch, roll drawn 300px wide
-  const H = Math.max(40, L.lengthIn * scale);
   return (
     <div className="space-y-2">
       <div className="max-h-[520px] overflow-y-auto rounded-xl border-2 border-foreground/20 bg-muted/30 p-3">

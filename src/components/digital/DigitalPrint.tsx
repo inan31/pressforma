@@ -205,7 +205,7 @@ export default function DigitalPrint() {
                       <div className="mt-1 space-y-2 rounded-lg border-2 border-destructive bg-destructive/10 p-3">
                         <p className="flex items-start gap-1 text-sm font-bold text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />এক টুকরায় কাজ হবে না — রোলের চেয়ে লম্বা</p>
                         <p className="text-sm">রোল লম্বা {roll.lengthFt} ফুট, শুরুর নষ্ট বাদে এক টুকরায় সর্বোচ্চ {lenText(p.maxDownIn, true)} ছাপা যায়। এই কাজ {lenText(Math.max(p.wIn, p.hIn), true)} — তাই লে-আউট বন্ধ আছে।</p>
-                        <p className="text-sm font-semibold">জোড়া লাগিয়ে দিতে চান? তাহলে প্রতি পিস {p.segs} টুকরায় ছাপা হবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)।</p>
+                        <p className="text-sm font-semibold">জোড়া লাগিয়ে দিতে চান? তাহলে প্রতি পিস লম্বায় {p.segs} ভাগে জোড়া হবে, প্রতি জোড়ায় {d.waste.overlapIn} ইঞ্চি মিডিয়া বেশি লাগবে।</p>
                         <div className="flex flex-wrap gap-2">
                           <Button size="sm" onClick={() => setItem(it.id, { joinLong: true })}>হ্যাঁ, জোড়া লাগান</Button>
                           <Button size="sm" variant="outline" onClick={() => toast("ঠিক আছে — মাপ বা রোলের লম্বা বদলে নিন")}>না, মাপ বদলাব</Button>
