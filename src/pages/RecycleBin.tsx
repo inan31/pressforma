@@ -51,7 +51,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
     table = { head: [bn ? "অংশ" : "Part", bn ? "ধরন" : "Type"], rows: arr(data.segs).map((s) => [str(s.name) || str((s.seg as Rec | undefined)?.name), str(s.type)]) };
   } else if (kind === "digital") {
     info.push([bn ? "কাজের নাম" : "Job", str(d.job_name)], [bn ? "কাস্টমার" : "Customer", str(d.customer)]);
-    table = { head: [bn ? "কাজ" : "Item", bn ? "মাপ" : "Size", bn ? "কত" : "Qty"], rows: arr(data.items).map((it) => [str(it.name), `${str(it.w)}×${str(it.h)} ${str(it.unit)}`, str(it.qty)]) };
+    table = { head: [bn ? "কাজ" : "Item", bn ? "মাপ" : "Size", bn ? "কত" : "Qty"], rows: data.engine === "laser" ? (data.tab === "book" ? [[bn ? "বই" : "Book", `${str((data.book as Rec | undefined)?.pages)} ${bn ? "পৃষ্ঠা" : "pages"}`, str((data.book as Rec | undefined)?.copies)]] : arr((data.sheet as Rec | undefined)?.items).map((it) => [str(it.name), `${str(it.w)}×${str(it.h)}`, str(it.qty)])) : arr(data.items).map((it) => [str(it.name), `${str(it.w)}×${str(it.h)} ${str(it.unit)}`, str(it.qty)]) };
   } else if (kind === "folder") {
     info.push([bn ? "ফোল্ডার" : "Folder", str(d.title)], [bn ? "ভাগ" : "Group", str(d.group_label)]);
     table = { head: [bn ? "ধরন" : "Type", bn ? "লেখা" : "Text"], rows: arr(d.notes).map((n) => [n.kind === "image" ? (bn ? "ছবি" : "Image") : n.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text"), str(n.body)]) };

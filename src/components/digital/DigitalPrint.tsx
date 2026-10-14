@@ -107,10 +107,10 @@ export default function DigitalPrint() {
     setBusy(true);
     try {
       const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined }, grand);
-      set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); if (saves) setSaves(await listDigital());
+      set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); if (saves) setSaves(await listDigital("digital"));
     } catch { toast.error("সেভ হয়নি — ইন্টারনেট বা সদস্যপদ দেখুন"); } finally { setBusy(false); }
   };
-  const openList = async () => { try { setSaves(await listDigital()); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
+  const openList = async () => { try { setSaves(await listDigital("digital")); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
   const pdf = async (showCost: boolean) => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
     if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
