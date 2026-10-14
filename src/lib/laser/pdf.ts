@@ -2,6 +2,7 @@
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
+import { sizeText, type DrawingPlan } from "./geometry";
 
 const BRAND: [number, number, number] = [107, 36, 247];
 const INK: [number, number, number] = [24, 24, 34];
@@ -13,7 +14,7 @@ const money = (n: number) => `Tk ${n.toLocaleString("en-US", { maximumFractionDi
 
 export type PdfRow = { text: string; qty: string; amount: number; note?: string };
 
-export async function buildLaserPDF(o: { title: string; jobName: string; customer: string; rows: PdfRow[]; grand: number; showCost: boolean; costNote?: string; production: number }): Promise<jsPDF> {
+export async function buildLaserPDF(o: { title: string; jobName: string; customer: string; rows: PdfRow[]; grand: number; showCost: boolean; costNote?: string; production: number; layouts?: DrawingPlan[] }): Promise<jsPDF> {
   await ensureBnFont();
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
@@ -51,5 +52,24 @@ export async function buildLaserPDF(o: { title: string; jobName: string; custome
   T("সর্বমোট", m + 16, y + 27, { size: 11, bold: true, color: INK });
   T(money(o.grand), right - 4, y + 27, { size: 14, bold: true, color: BRAND, align: "right" });
   if (o.showCost) T(`উৎপাদন খরচ ${money(o.production)}${o.costNote ? ` · ${o.costNote}` : ""}`, m + 16, y + 50, { size: 8, color: MUTED });
+  if (o.showCost && o.layouts?.length) {
+    doc.addPage(); y = 50; T("লেআউট", m, y, { size: 15, bold: true, color: BRAND }); y += 25;
+    for (const plan of o.layouts) {
+      if (!(plan.W > 0 && plan.H > 0)) continue;
+      const scale = Math.min(260 / plan.W, 260 / plan.H), W = plan.W * scale, H = plan.H * scale;
+      const notes = splitText(doc, plan.note, cw, { size: 8 });
+      ensure(H + 65 + notes.length * 12);
+      T(plan.title, m, y, { size: 10, bold: true, color: INK }); y += 17;
+      T(`শিট ${sizeText(plan.W)}×${sizeText(plan.H)} ইঞ্চি`, m, y, { size: 8, color: MUTED }); y += 12;
+      doc.setDrawColor(...INK); doc.setFillColor(...WHITE); doc.rect(m, y, W, H, "FD");
+      for (const c of plan.cells) {
+        const x = m + c.x * scale, cy = y + c.y * scale, w = c.w * scale, h = c.h * scale;
+        doc.setDrawColor(...(c.color === false ? MUTED : BRAND)); doc.setFillColor(...(c.page === null ? WHITE : SOFT)); doc.rect(x, cy, w, h, "FD");
+        if (c.label && w > 12 && h > 12) T(c.label, x + w / 2, cy + h / 2 + 3, { size: Math.min(9, Math.max(5, Math.min(w, h) / 5)), align: "center", color: INK });
+        if (c.fold) { doc.setDrawColor(210, 35, 55); doc.setLineDashPattern([3, 2], 0); doc.line(c.turned ? x : x + w, c.turned ? cy + h : cy, x + w, cy + h); doc.setLineDashPattern([], 0); }
+      }
+      y += H + 14; notes.forEach(ln => { T(ln, m, y, { size: 8, color: MUTED }); y += 12; }); y += 20;
+    }
+  }
   return doc;
 }
