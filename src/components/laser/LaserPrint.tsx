@@ -69,7 +69,6 @@ function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; 
         <label className="flex flex-col gap-1">এক পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={value.one} onChange={(e) => onChange({ ...value, one: e.target.value })} /></label>
         <label className="flex flex-col gap-1">দুই পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={value.two} onChange={(e) => onChange({ ...value, two: e.target.value })} /></label>
       </div>
-      {ready && <LaserLayout plans={drawings} unknown={d.tab === "book" && br.plan.unknown} />}
     </div>
   );
 }

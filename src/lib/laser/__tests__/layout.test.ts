@@ -21,5 +21,5 @@ if (!drawing.cells.every(c => c.x + c.w <= 7.8 + 1e-8 && c.y + c.h <= 5.8 + 1e-8
 eq(bookPlan({ ...base, mode: "mixed" }).valid, false, "fold mixed needs page identities");
 eq(parsePageNumbers("১, ৩-৪", 4).numbers.size, 3, "Bangla page ranges");
 eq(parsePageNumbers("5", 4).valid, false, "invalid range");
-eq(computeBook({ ...base, arrangement: "cut", bookW: 5.83, bookH: 8.27, pages: 30, inner: { w: 8.27, h: 11.69, one: 10, two: 15 }, colorPageNumbers: "", margin: 0.001 }).innerEach, 0, "nonfitting margin rejected");
+eq(computeBook({ ...base, arrangement: "cut", bookW: 8.27, bookH: 11.69, pages: 30, inner: { w: 8.27, h: 11.69, one: 10, two: 15 }, colorPageNumbers: "", margin: 0.001 }).fits, false, "nonfitting margin rejected");
 console.log("laser layout pass");

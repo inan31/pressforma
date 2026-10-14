@@ -19,7 +19,7 @@ export function loadOrders(): OrderStore {
     const s = JSON.parse(localStorage.getItem(STORE) || "null") as OrderStore | null;
     if (s?.orders?.length && s.orders.some((o) => o.id === s.activeId)) {
       // Upgrade existing stores once, before switching modes can erase the old laser draft.
-      if (!s.orders.some(o => Object.hasOwn(o.data, "laser-draft-v1"))) {
+      if (!s.orders.some(o => Object.prototype.hasOwnProperty.call(o.data, "laser-draft-v1"))) {
         const draft = localStorage.getItem("laser-draft-v1");
         s.orders.forEach(o => { o.data["laser-draft-v1"] = null; });
         if (draft) s.orders.push({ id: crypto.randomUUID(), data: { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "laser", "laser-draft-v1": draft } });
