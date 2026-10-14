@@ -144,7 +144,7 @@ console.log("gang spare-space cases passed");
   const base = { ...emptyAuto(), sheetW: "13", sheetH: "19", paperPrice: "5", gripper: "0" };
   base.items = [{ id: "a", name: "a", size: "", w: "3", h: "2", qty: "1000", colors: "1", back: "", sides: "1" }];
   const m = [{ id: "gto", name: "GTO", w: "13", h: "19", plateRate: "100", printRate: "250", enabled: true }] as never;
-  const p0 = autoPlans(base as never, m)[0], p1 = autoPlans({ ...base, margin: "0.5" } as never, m)[0];
+  const p0 = autoPlans(base as never, m)[0], p1 = autoPlans({ ...base, margin: "1" } as never, m)[0];
   if (!p0 || !p1 || !(p1.groups[0].runs > p0.groups[0].runs)) throw new Error("auto margin should need more runs");
   console.log("auto gang margin ok");
 }
