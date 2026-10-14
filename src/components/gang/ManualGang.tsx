@@ -140,14 +140,11 @@ export default function ManualGang({ s, setS }: Props) {
         )}
         {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
         <details className="rounded-lg bg-muted/40 px-3 py-2">
-          <summary className="cursor-pointer text-sm text-muted-foreground">আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে রান/প্লেট) — দরকার না হলে খুলবেন না</summary>
+          <summary className="cursor-pointer text-sm text-muted-foreground">আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ) — দরকার না হলে খুলবেন না</summary>
           <div className="flex flex-wrap gap-3 mt-3">
             <Field label="গ্রিপার" value={s.gripper} onChange={(v) => set({ gripper: v })} placeholder="0" />
             <Field label="চারপাশে মার্জিন" value={s.margin} onChange={(v) => set({ margin: v })} placeholder="0" />
-            <Field label="কাজের মাঝে গ্যাপ" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
-            <Field label="কতবার ছাপা (রান)" value={s.runs} onChange={(v) => set({ runs: v })} placeholder={r.runs ? `অটো ${r.runs}` : "অটো"} w="w-28" />
-            <Field label="প্লেট সংখ্যা" value={s.plates} onChange={(v) => set({ plates: v })} placeholder={r.sides?.autoPlates ? `অটো ${r.sides.plates}` : "অটো"} w="w-24" />
-            <Field label="প্রতি প্লেট কত হাজার" value={s.printK ?? ""} onChange={(v) => set({ printK: v })} placeholder={`অটো ${r.sides?.blocks ?? 1}`} w="w-32" />
+            <Field label="প্রতিটা প্রোডাক্টের মাঝে গ্যাপ" w="w-44" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
           </div>
         </details>
         {!r.press.fits && <p className="text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
@@ -162,11 +159,6 @@ export default function ManualGang({ s, setS }: Props) {
             <PriceRow label="বাড়তি শিট (নষ্ট/মেকরেডি)" unit="কয়টা" value={s.spare} onChange={(v) => set({ spare: v })} calc="ঐচ্ছিক" />
             <PriceRow plates label="প্লেট" unit="প্রতি প্লেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট`} total={r.cost.plate} />
             <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি 1000" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
-            <div className="py-2">
-              <p className="mb-2 text-xs font-semibold text-muted-foreground">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
-              <CostLinesEditor lines={s.lines} onChange={(lines) => set({ lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
-                ctx={{ pieces: r.cost.shares.reduce((a, x) => a + x.pieces, 0), sheets: r.fullSheets, w: num(s.sheetW), h: num(s.sheetH) }} />
-            </div>
             <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
             <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => set({ extraPct: v })} calc="বিক্রি দামে যোগ হবে" />
           </div>
@@ -250,6 +242,11 @@ export default function ManualGang({ s, setS }: Props) {
           })}
         </div>
         <Button variant="outline" onClick={() => set({ items: [...s.items, newItem()] })}><Plus className="h-4 w-4" /> আরেকটা কাজ যোগ করুন</Button>
+        <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-4">
+          <p className="mb-2 text-sm font-bold text-primary">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
+          <CostLinesEditor lines={s.lines} onChange={(lines) => set({ lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
+            ctx={{ pieces: r.cost.shares.reduce((a, x) => a + x.pieces, 0), sheets: r.fullSheets, w: num(s.sheetW), h: num(s.sheetH) }} />
+        </div>
       </StepBox>
 
       {/* Step 3 */}

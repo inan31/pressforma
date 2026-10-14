@@ -98,7 +98,7 @@ export function orderLabel(o: Order, i: number): { title: string; sub: string } 
   try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
   const bn = typeof localStorage !== "undefined" && localStorage.getItem("pf.lang") === "bn";
   const modes: Record<string, string> = bn
-    ? { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অটো গ্যাং", magazine: "ম্যাগাজিন", diary: "ডাইরি / নোটবুক", calendar: "ক্যালেন্ডার", box: "বক্স / পেস্টিং", blank: "ব্ল্যাংক" }
+    ? { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অনেক কাজ — অটো লেআউট", magazine: "ম্যাগাজিন", diary: "ডাইরি / নোটবুক", calendar: "ক্যালেন্ডার", box: "বক্স / পেস্টিং", blank: "ব্ল্যাংক" }
     : { single: "Single job", many: "Many jobs on one sheet", auto: "Auto gang", magazine: "Magazine", diary: "Diary / notebook", calendar: "Calendar", box: "Box / pasting", blank: "Blank" };
   return {
     title: [customer, jobName].filter(Boolean).join(" — ") || `${bn ? "অর্ডার" : "Order"} ${i + 1}`,

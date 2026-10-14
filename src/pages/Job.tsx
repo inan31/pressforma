@@ -155,7 +155,7 @@ function jobTypes(bn: boolean) {
     { k: "digital" as const, icon: Printer, l: bn ? "ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার" : "Digital print — banner / sticker", d: bn ? "স্কয়ার ফিট হিসাব, রোলের মিডিয়া, নষ্ট ও জোড়া — ইঞ্চি বা ফুটে" : "Square-foot pricing on roll media, waste and joints" },
     { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
     { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
-    { k: "auto" as const, icon: Wand2, l: bn ? "অটো গ্যাং" : "Auto gang", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই সাজায়" : "Auto-arranged gang" },
+    { k: "auto" as const, icon: Wand2, l: bn ? "অনেক কাজ — অটো লেআউট" : "Many jobs — Auto layout", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই শিটে সাজিয়ে দেবে" : "Add jobs, the software arranges the sheet" },
     { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
     { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
     { k: "calendar" as const, icon: CalendarDays, l: bn ? "ক্যালেন্ডার" : "Calendar", d: bn ? "ওয়াল / ডেস্ক — পাতা, মাস, টপ শিট দিন; লে-আউট নিজে হবে" : "Wall / desk — leaves, months, top sheet; layout is automatic" },

@@ -21,6 +21,7 @@ import Parties from "@/pages/Parties";
 import Today from "@/pages/Today";
 import Quotation from "@/pages/Quotation";
 import About from "@/pages/About";
+import OurCustomers from "@/pages/OurCustomers";
 import Contact from "@/pages/Contact";
 import TermsPrivacy from "@/pages/TermsPrivacy";
 import RefundPolicy from "@/pages/RefundPolicy";
@@ -94,6 +95,7 @@ const App = () => (
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/market-rates" element={<MarketRates />} />
                 <Route path="/about" element={<About />} />
+                <Route path="/our-customers" element={<OurCustomers />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/terms-privacy" element={<TermsPrivacy />} />
                 <Route path="/refund-policy" element={<RefundPolicy />} />

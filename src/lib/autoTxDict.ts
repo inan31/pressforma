@@ -284,6 +284,8 @@ export const TX: Record<string, string> = {
   "প্রতি প্লেট ছাপে": "per plate prints",
   "বাড়িয়ে নিয়েছি": "added",
   "কাজের মাঝে গ্যাপ": "Gap between jobs",
+  "প্রতিটা প্রোডাক্টের মাঝে গ্যাপ": "Gap between products",
+  "অনেক কাজ — অটো লেআউট": "Many jobs — Auto layout",
   "টা ঘর শিটে বসেনি": "cells didn't fit on the sheet",
   "আগের মতো করে দিন": "Undo",
   "প্রতি প্লেট ছাপা": "Prints per plate",

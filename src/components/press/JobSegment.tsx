@@ -208,11 +208,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </div>
         </div>
         <details className="rounded-lg bg-muted/40 px-3 py-2">
-          <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, গ্যাপ, হাতে প্লেট/হাজার) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
+          <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ, হাতে প্লেট/হাজার) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Field label={bn ? `গ্রিপার (${u})` : `Gripper (${u})`}><UnitInput value={s.gripper} onChange={(v) => upd({ gripper: v })} /></Field>
             <Field label={bn ? `মার্জিন (${u})` : `Margin (${u})`}><UnitInput value={s.margin} onChange={(v) => upd({ margin: v })} /></Field>
-            <Field label={bn ? `গ্যাপ (${u})` : `Gap (${u})`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></Field>
+            <Field label={bn ? `প্রতিটা প্রোডাক্টের মাঝে গ্যাপ (${u})` : `Gap between products (${u})`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></Field>
             <Field label={bn ? `প্লেট সংখ্যা (অটো ${sides?.plates ?? 0})` : "Plates"}><NumInput value={s.plateCount} placeholder={autoPlate ? String(effPlateCount) : "অটো"} onChange={(v) => upd({ plateCount: v })} /></Field>
             <Field label={bn ? `প্রতি প্লেট কত হাজার (অটো ${autoBlocks})` : "Thousands per plate"}><NumInput value={s.printK ?? ""} placeholder={String(autoBlocks)} onChange={(v) => upd({ printK: v })} /></Field>
           </div>

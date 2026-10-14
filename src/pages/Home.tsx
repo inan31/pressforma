@@ -19,7 +19,7 @@ import pressformaLogo from "@/assets/brand-logo.png";
 const tools = [
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
   { icon: Layers3, to: "/job?mode=many", bn: "এক শিটে অনেক কাজ", en: "Many Jobs", tone: "bg-accent text-accent-foreground" },
-  { icon: LayoutGrid, to: "/job?mode=auto", bn: "অটো গ্যাং", en: "Auto Gang", tone: "bg-success text-primary-foreground" },
+  { icon: LayoutGrid, to: "/job?mode=auto", bn: "অনেক কাজ — অটো লেআউট", en: "Many jobs — Auto layout", tone: "bg-success text-primary-foreground" },
   { icon: BookOpen, to: "/job?mode=magazine", bn: "ম্যাগাজিন ও বই", en: "Magazine & Book", tone: "bg-warning text-accent-foreground" },
   { icon: NotebookTabs, to: "/job?mode=diary", bn: "নোটবুক ও ডায়েরি", en: "Notebook & Diary", tone: "bg-piece text-primary-foreground" },
   { icon: Users, to: "/parties", bn: "কর্মচারী ও অন্যান্য খাতা", en: "Staff & others ledger", tone: "bg-combo text-primary-foreground" },
@@ -55,7 +55,7 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
         <Carousel setApi={setApi} opts={{ align: "start", loop: true }}>
           <CarouselContent className="-ml-3">{banners.map((banner) => (
             <CarouselItem key={banner.title_en} className="basis-full pl-3 lg:basis-1/2">
-              <Link to={banner.link || "/job"} className="group relative block aspect-[2.55/1] overflow-hidden rounded-2xl border border-border shadow-[var(--shadow-card)]">
+              <div className="group relative block aspect-[2.55/1] overflow-hidden rounded-2xl border border-border shadow-[var(--shadow-card)]">
                 {banner.mode === 'image' ? <picture>{banner.mobile_image_url && <source media="(max-width: 639px)" srcSet={banner.mobile_image_url}/>}<img src={banner.image_url} alt={banner.title_bn} loading="lazy" width={1408} height={512} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /></picture> : <span className="absolute inset-0 bg-navbar"><Zap className="absolute right-8 top-1/4 h-20 w-20 text-accent"/></span>}
                 
                 {banner.mode === 'text' && <span className="absolute inset-y-0 left-0 flex w-[68%] flex-col justify-center p-5 text-navbar-foreground md:p-7">
@@ -63,7 +63,7 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
                   <span className="mt-2 hidden text-sm leading-5 text-navbar-foreground/80 sm:block">{bn ? banner.body_bn : banner.body_en}</span>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">{bn ? "এখনই শুরু করুন" : "Start now"}<ArrowRight className="h-3.5 w-3.5" /></span>
                 </span>}
-              </Link>
+              </div>
             </CarouselItem>
           ))}</CarouselContent>
         </Carousel>
@@ -118,6 +118,7 @@ export default function Home() {
       {customers.length > 0 && <section className="bg-customer-showcase py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">
         <SectionHeading eyebrow={bn ? "বিশ্বাস ও সম্পর্ক" : "Trust and relationships"} title={bn ? "যারা আমাদের সেবা নিয়েছে" : "People we have served"} body={bn ? "আমাদের সম্মানিত কাস্টমারদের একটি তালিকা যারা নিয়মিত আমাদের প্রিন্টিং সেবা গ্রহণ করছে বা করেছিল।" : "A selection of customers who use or have used our printing services."} />
         <Carousel opts={{ align: "start", loop: true }}><CarouselContent>{customers.map((customer, index) => <CarouselItem key={customer.id} className="basis-1/2 sm:basis-1/3 lg:basis-1/6"><div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-surface p-4 shadow-sm"><div className="text-center"><span className="mx-auto mb-3 grid h-20 w-20 place-items-center text-primary">{customer.image_url ? <img src={customer.image_url} alt={customer.title_bn} className="h-full w-full object-contain"/> : customer.title_bn.slice(0, 1)}</span><strong className="block text-sm text-foreground">{customer.title_bn}</strong></div></div></CarouselItem>)}</CarouselContent></Carousel>
+        <div className="mt-6 text-center"><Link to="/our-customers" className="inline-flex items-center gap-1 rounded-md bg-navbar px-5 py-2.5 text-sm font-bold text-navbar-foreground">{bn ? "সব কাস্টমার দেখুন" : "View all customers"}<ArrowRight className="h-4 w-4" /></Link></div>
         <div className="mt-5 flex justify-center gap-1.5">{customers.map((customer, index) => <span key={customer.id} className={cn("h-1.5 rounded-full", index === 0 ? "w-8 bg-navbar" : "w-4 bg-muted-foreground/40")} />)}</div>
       </div></section>}
 
