@@ -4,9 +4,9 @@ import type { DigitalResult, DigitalWaste } from "@/lib/digital/compute";
 const FILLS = ["var(--primary)", "var(--accent)", "var(--destructive)", "var(--secondary-foreground)", "var(--muted-foreground)"];
 
 /** Top-down drawing of the roll: start waste, then every piece row by row (presentation-only). */
-export default function RollDrawing({ r, widthFt, waste }: { r: DigitalResult; widthFt: number; waste: DigitalWaste }) {
+export default function RollDrawing({ r, widthFt, waste, rollFt = 0 }: { r: DigitalResult; widthFt: number; waste: DigitalWaste; rollFt?: number }) {
   if (!(widthFt > 0) || !r.items.length) return null;
-  const L = rollLayout(r, widthFt, waste);
+  const L = rollLayout(r, widthFt, waste, rollFt);
   const scale = 300 / L.widthIn; // px per inch, roll drawn 300px wide
   const H = Math.max(40, L.lengthIn * scale);
   return (
