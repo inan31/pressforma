@@ -181,7 +181,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
           <Button variant="outline" onClick={() => { rough.close(); setActivePart("print"); }} aria-current={activePart === "print" && !rough.activeId ? "true" : undefined} className={`h-full min-h-24 w-full flex-col items-start gap-1 whitespace-normal rounded-xl border-[3px] px-3 py-3 text-left ${activePart === "print" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card text-foreground hover:border-primary hover:bg-primary/5"}`}>
             <span className={`text-xs font-semibold ${activePart === "print" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>অংশ 1</span>
-            <span className="w-full break-words text-base font-bold">অটো গ্যাং — সব কাজ এক শিটে</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span>
+            <span className="w-full break-words text-base font-bold">অনেক কাজ — অটো লেআউট</span><span className="text-sm font-semibold">{taka((plan?.total ?? 0) + ownTotal + linesTotal)}</span>
             {activePart === "print" && <span className="mt-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-bold text-primary">খোলা আছে</span>}
           </Button>
           {parts.map((p, index) => (
@@ -230,6 +230,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <div className="flex flex-wrap gap-4 pb-2 text-xs">
             <label className="flex flex-col gap-1">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-8 w-40" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
             <label className="flex flex-col gap-1">গ্রিপার<Input className="h-8 w-20" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
+            <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<Input className="h-8 w-40" inputMode="decimal" placeholder="0" value={s.gap ?? ""} onChange={(e) => setS({ ...s, gap: e.target.value })} /></label>
           </div>
         </PaperMachineBox>
       </StepBox>

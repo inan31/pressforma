@@ -230,7 +230,9 @@ export function pressPieces(SW: number, SH: number, MW: number, MH: number, minW
 // ── Main ──────────────────────────────────────────────────────────────────
 
 /** Tries every machine-fit cut and keeps the one needing the fewest full sheets with all cells placed (ties: fewer parts). */
-export function computeGang(s: GangState): GangResult {
+export function computeGang(s0: GangState): GangResult {
+  // Runs, plates and thousands per plate are always automatic (fields removed); old hand-typed values are ignored.
+  const s: GangState = { ...s0, runs: "", plates: "", printK: "" };
   const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH), num(s.minW ?? ""), num(s.minH ?? ""));
   let best = computeGangOn(s, cands[0]);
   const complete = (r: GangResult) => !!r.layout && r.layout.placed.length > 0 && r.layout.missing === 0 && r.runs > 0;

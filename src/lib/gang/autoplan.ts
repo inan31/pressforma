@@ -16,7 +16,7 @@ export type OrderItem = {
   extras?: import("@/lib/gang/compute").ItemExtra[]; // this product's own costs
 };
 
-export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
+export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; /** Gap between products (inch); blank = 0. */ gap?: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
 
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
@@ -99,7 +99,7 @@ function bestPack(W: number, H: number, pieces: Piece[]): Layout | null {
   const masks = ids.length <= 5 ? 1 << ids.length : 2;
   for (const sort of SORTS) for (const sp of [true, false]) for (let mask = 0; mask < masks; mask++) {
     const directions = Object.fromEntries(ids.map((id, i) => [id, ids.length <= 5 ? !!(mask & (1 << i)) : mask === 1]));
-    const t = pack(W, H, [...pieces].sort(sort), 0, sp, directions);
+    const t = pack(W, H, [...pieces].sort(sort), num(s.gap ?? ""), sp, directions);
     if (!L || t.missing < L.missing) L = t;
   }
   return L && L.missing === 0 ? L : null;
@@ -113,7 +113,7 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
     const L = bestPack(c.W, c.H, pieces);
     return L ? { front: L, back: null } : null;
   }
-  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, 0, sharedBack);
+  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, num(s.gap ?? ""), sharedBack);
 }
 
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {
