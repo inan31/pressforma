@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CostPresetsBox from "@/components/press/CostPresetsBox";
 import DigitalMediaBox from "@/components/digital/DigitalMediaBox";
+import LaserRatesBox from "@/components/laser/LaserRatesBox";
 import CentralPanel from "@/components/CentralPanel";
 import { isCentral } from "@/lib/central";
 import UnitToggle from "@/components/UnitToggle";
@@ -138,8 +139,14 @@ export default function SettingsPage() {
         </StepBox>
       </div>
 
+      <div id="laser" className="scroll-mt-24">
+        <StepBox n={7} title="কালার লেজার / ফটোকপি রেট" hint="কাটা শিটের এক পিঠ / দুই পিঠ দাম, সাদা-কালো রেট, লেমিনেশন ও বাঁধাই — শুরুর দাম নমুনা, নিজের দাম বসান">
+          <LaserRatesBox />
+        </StepBox>
+      </div>
+
       {groups.map((g, gi) => (
-        <StepBox key={g.id} n={7 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
+        <StepBox key={g.id} n={8 + gi} title={g.title || "নতুন ভাগ"} hint="নিজের রাখা তথ্য — কোনো হিসাবে যায় না"
           right={<div className="flex gap-1">
             <Button size="icon" variant="outline" disabled={gi === 0} onClick={() => moveG(gi, -1)} aria-label="উপরে"><ArrowUp className="h-4 w-4" /></Button>
             <Button size="icon" variant="outline" disabled={gi === groups.length - 1} onClick={() => moveG(gi, 1)} aria-label="নিচে"><ArrowDown className="h-4 w-4" /></Button>
