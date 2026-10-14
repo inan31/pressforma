@@ -230,6 +230,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <div className="flex flex-wrap gap-4 pb-2 text-xs">
             <label className="flex flex-col gap-1">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-8 w-40" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
             <label className="flex flex-col gap-1">গ্রিপার<Input className="h-8 w-20" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
+            <label className="flex flex-col gap-1">চারপাশে মার্জিন<Input className="h-8 w-24" inputMode="decimal" placeholder="0" value={s.margin ?? ""} onChange={(e) => setS({ ...s, margin: e.target.value })} /></label>
             <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<Input className="h-8 w-40" inputMode="decimal" placeholder="0" value={s.gap ?? ""} onChange={(e) => setS({ ...s, gap: e.target.value })} /></label>
           </div>
         </PaperMachineBox>
