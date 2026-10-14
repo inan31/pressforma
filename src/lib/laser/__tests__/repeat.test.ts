@@ -1,5 +1,5 @@
-import { strict as assert } from "node:assert";
 import { repeatBook, computeBook, rankBookOptions } from "../compute";
+const assert = { equal: (a: unknown, b: unknown) => { if (a !== b) throw new Error(`${String(a)} != ${String(b)}`); } };
 const base: any = { pages: 32, bookW: 8.27, bookH: 11.69, copies: 10, duplex: true, mode: "color", colorPages: 0, inner: { w: 19, h: 25, one: 40, two: 60 }, bwOne: 2, bwTwo: 3, cover: null, bindingRate: 0, arrangement: "fold", packing: "repeat" };
 const r = repeatBook(base);
 assert.equal(r.forms.length, 8); // 32 pages fold duplex = 8 forms of 4 pages
