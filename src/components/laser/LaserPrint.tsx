@@ -32,7 +32,7 @@ function fresh(): Draft {
   const r = loadRates();
   const art = r.papers.find((p) => p.kind === "art" && p.w === 13 && p.h === 19) ?? r.papers[0];
   const a4 = r.papers.find((p) => p.kind === "offset") ?? r.papers[0];
-  const card = r.papers.find((p) => p.kind === "art") ?? r.papers[0];
+  const card = art;
   return {
     tab: "sheet", jobName: "", customer: "",
     sheet: { ...pin(art), items: [blank()], margin: "0.2", gap: "0", waste: "0" },
