@@ -12,7 +12,7 @@ export default function RollDrawing({ r, widthFt, waste, rollFt = 0 }: { r: Digi
   return (
     <div className="space-y-2">
       <div className="max-h-[520px] overflow-y-auto rounded-xl border-2 border-foreground/20 bg-muted/30 p-3">
-        <svg viewBox={`-30 -14 ${L.widthIn + 40} ${L.lengthIn + 20}`} width={300 + 40 * scale} height={H + 20 * scale} className="mx-auto block" role="img" aria-label="রোলের লে-আউট">
+        <svg viewBox={`-30 -14 ${L.widthIn + 40} ${L.lengthIn + 20}`} className="mx-auto block h-auto w-full max-w-[340px]" role="img" aria-label="রোলের লে-আউট">
           <rect x={0} y={0} width={L.widthIn} height={L.lengthIn} fill="hsl(var(--card))" stroke="hsl(var(--foreground) / 0.5)" strokeWidth={0.5 / scale} />
           <rect x={0} y={0} width={L.widthIn} height={L.startIn} fill="hsl(var(--destructive) / 0.15)" />
           {L.startIn > 0 && <text x={L.widthIn / 2} y={L.startIn / 2} fontSize={11 / scale} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--destructive))">শুরুর নষ্ট {waste.startFt} ফুট</text>}
