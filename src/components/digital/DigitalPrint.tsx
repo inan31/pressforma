@@ -62,7 +62,9 @@ export default function DigitalPrint() {
     const widths = Array.from(new Set(media.filter((m) => m.name.replace(/\s*[\d.]+\s*ফুট\s*$/, "").trim() === family).map((m) => m.widthFt).concat(roll.widthFt))).filter((w) => w > 0).sort((a, b) => a - b);
     return widths.map((w) => ({ w, res: computeDigital(d.items, { ...roll, widthFt: w }, sellRate, d.waste) }));
   }, [media, family, d.items, roll.widthFt, roll.lengthFt, roll.buyRate, sellRate, d.waste]); // eslint-disable-line react-hooks/exhaustive-deps
-  const okCompare = compare.filter((c) => c.res.items.length && c.res.items.every((i) => i.fits));
+  const fitting = compare.filter((c) => c.res.items.length && c.res.items.every((i) => i.fits));
+  // Joint-free rolls are preferred; joined layouts only win when nothing else fits.
+  const okCompare = fitting.some((c) => !c.res.joints) ? fitting.filter((c) => !c.res.joints) : fitting;
   const bestW = okCompare.length ? okCompare.reduce((a, b) => (b.res.mediaSqft < a.res.mediaSqft ? b : a)).w : 0;
 
   const summaryText = () => {
