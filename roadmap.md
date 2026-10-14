@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current: digital print (sq ft) mode
+- [x] Square-foot engine with inch/ft input, roll nesting, start/side/gap waste, joints, roll-width comparison; tests pass.
+- [x] New Job card, media list in Settings with market sample rates, quotation hand-off and copy-to-WhatsApp; mobile checked.
+
 ## Current: restore market rates design
 - [x] Restore earlier colorful bordered market-rate sections without changing prices or copy behavior; authenticated page screenshot checked, copy controls present, no runtime errors, preview build OK.
 
