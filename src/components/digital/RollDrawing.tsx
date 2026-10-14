@@ -21,6 +21,12 @@ export default function RollDrawing({ r, widthFt, waste, rollFt = 0 }: { r: Digi
               fill={`hsl(${FILLS[q.item % FILLS.length]} / 0.35)`} stroke={`hsl(${FILLS[q.item % FILLS.length]})`}
               strokeWidth={0.6 / scale} strokeDasharray={q.joint ? `${4 / scale} ${2 / scale}` : undefined} />
           ))}
+          {L.rollEnds.map((e, i) => (
+            <g key={`end${i}`}>
+              <line x1={-4} x2={L.widthIn + 4} y1={e} y2={e} stroke="hsl(var(--destructive))" strokeWidth={1.5 / scale} strokeDasharray={`${6 / scale} ${3 / scale}`} />
+              <text x={L.widthIn / 2} y={e - 3 / scale} fontSize={10 / scale} textAnchor="middle" fill="hsl(var(--destructive))">রোল {i + 1} শেষ ({rollFt} ফুট) — এরপর নতুন রোল</text>
+            </g>
+          ))}
           <text x={L.widthIn / 2} y={-4} fontSize={11 / scale} textAnchor="middle" fill="hsl(var(--foreground))">চওড়া {widthFt} ফুট</text>
           <text x={-6} y={L.lengthIn / 2} fontSize={11 / scale} textAnchor="middle" fill="hsl(var(--foreground))" transform={`rotate(-90 ${-6} ${L.lengthIn / 2})`}>লম্বা {r.usedLengthFt} ফুট</text>
         </svg>
@@ -29,7 +35,7 @@ export default function RollDrawing({ r, widthFt, waste, rollFt = 0 }: { r: Digi
         {r.items.map((it, k) => (
           <span key={it.id} className="flex items-center gap-1">
             <span className="inline-block h-3 w-3 rounded-sm border" style={{ background: `hsl(${FILLS[k % FILLS.length]} / 0.35)`, borderColor: `hsl(${FILLS[k % FILLS.length]})` }} />
-            {k + 1}. {it.name || "কাজ"}{it.panels > 1 ? " (দাগ = জোড়া)" : ""}
+            {k + 1}. {it.name || "কাজ"}{it.panels > 1 || it.segs > 1 ? " (দাগ = জোড়া)" : ""}
           </span>
         ))}
       </div>
