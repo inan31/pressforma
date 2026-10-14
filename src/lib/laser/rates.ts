@@ -39,7 +39,9 @@ export function defaultRates(): LaserRates {
 
 export function loadRates(): LaserRates {
   try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && Array.isArray(v.papers)) return { ...defaultRates(), ...v }; } catch { /* ignore */ }
-  return defaultRates();
+  const d = defaultRates();
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* ignore */ }
+  return d;
 }
 export function saveRates(r: LaserRates) { localStorage.setItem(KEY, JSON.stringify(r)); window.dispatchEvent(new Event("pf-laser-rates")); }
 export const newRateId = id;
