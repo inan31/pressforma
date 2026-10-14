@@ -99,6 +99,13 @@
       "when": 1791922323155,
       "tag": "0013_fix_market_history_expressions",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791961938637,
+      "tag": "0014_digital_jobs",
+      "breakpoints": true
     }
   ]
 }
