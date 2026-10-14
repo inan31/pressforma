@@ -40,6 +40,8 @@ import ResetPassword from "@/pages/ResetPassword";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
+import ToolLanding from "@/pages/ToolLanding";
+import { SEO_TOOLS } from "@/lib/seoTools";
 
 import { runMigrationIfNeeded } from "@/lib/settings/migrate";
 import { installDebugHelpers } from "@/lib/settings/debug";
@@ -70,13 +72,21 @@ const App = () => (
           <ScrollToTop />
            <WorkNavigation />
           <Routes>
-            {/* Only public route — everything else requires login first */}
+            {/* Public (indexable) pages; everything else requires login */}
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/admin" element={<Navigate to="/badmin" replace />} /></Route>
-              <Route element={<Layout />}>
-                <Route path="/" element={<Home />} />
+            </Route>
+            <Route element={<Layout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/our-customers" element={<OurCustomers />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/terms-privacy" element={<TermsPrivacy />} />
+              <Route path="/refund-policy" element={<RefundPolicy />} />
+              {SEO_TOOLS.map((t) => <Route key={t.slug} path={t.slug} element={<ToolLanding />} />)}
+              <Route element={<ProtectedRoute />}>
                 <Route path="/cutting" element={<PaperCutting />} />
                 <Route path="/spine" element={<Navigate to="/job?mode=spine" replace />} />
                 <Route path="/quotation" element={<Quotation />} />
@@ -96,17 +106,12 @@ const App = () => (
                 <Route path="/notes/:folderId" element={<Notes />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/market-rates" element={<MarketRates />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/our-customers" element={<OurCustomers />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/terms-privacy" element={<TermsPrivacy />} />
-                <Route path="/refund-policy" element={<RefundPolicy />} />
                 <Route path="/account" element={<Account />} />
                 {LEGACY_REDIRECTS.map((p) => (
                   <Route key={p} path={p} element={<Navigate to="/job" replace />} />
                 ))}
-                <Route path="*" element={<NotFound />} />
               </Route>
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
           </AuthProvider>

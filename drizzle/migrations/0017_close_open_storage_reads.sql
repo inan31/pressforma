@@ -1,0 +1,10 @@
+DROP POLICY IF EXISTS "Public read blog-images" ON storage.objects;
+DROP POLICY IF EXISTS "Public read course-images" ON storage.objects;
+DROP POLICY IF EXISTS "Public read institute-images" ON storage.objects;
+DROP POLICY IF EXISTS "Public read rpl-images" ON storage.objects;
+DROP POLICY IF EXISTS "Public read article-images" ON storage.objects;
+DROP POLICY IF EXISTS "Public read customer-showcases" ON storage.objects;
+DROP POLICY IF EXISTS "Public read product images" ON storage.objects;
+DROP POLICY IF EXISTS "Review images are publicly accessible" ON storage.objects;
+DROP POLICY IF EXISTS "Anyone can read seo-images" ON storage.objects;
+DROP POLICY IF EXISTS "Public read quick-media" ON storage.objects;

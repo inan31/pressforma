@@ -27,7 +27,10 @@ export default function SeoHead() {
   return <Helmet>
     <title>{title}</title>
     <meta name="description" content={description} />
-    {(row?.keywords || site?.keywords) && <meta name="keywords" content={row?.keywords || site?.keywords} />}
+    {(row?.keywords || def.keywords || site?.keywords) && <meta name="keywords" content={row?.keywords || def.keywords || site?.keywords} />}
+    <link rel="alternate" hrefLang="en" href={url} />
+    <link rel="alternate" hrefLang="bn" href={url} />
+    <link rel="alternate" hrefLang="x-default" href={url} />
     <meta name="robots" content={row?.noindex ? 'noindex, nofollow' : 'index, follow'} />
     <link rel="canonical" href={url} />
     <meta property="og:title" content={ogTitle} />
