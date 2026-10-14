@@ -1,10 +1,10 @@
 # Roadmap
 
 ## Current: settings, laser presentation and bill PDFs
-- [ ] Classify Settings into offset, digital media and laser/photocopy without changing stored rates.
-- [ ] Make laser layouts readable and put save/PDF actions last.
-- [ ] Put bill description first; secondary weight, bounded signature and safe PDF pagination.
-- [ ] Verify mobile/desktop, saved laser read-back and representative downloaded PDFs.
+- [x] Classify Settings into offset, digital media and laser/photocopy without changing stored rates.
+- [x] Make laser layouts readable and put save/PDF actions last.
+- [x] Put bill description first; secondary weight, bounded signature and safe PDF pagination.
+- [x] Verified mobile/desktop sections and no overflow, authenticated laser save/reopen, book cost PDF, wide/tall signature PDFs and six-page long-content bill; regression tests and preview build passed.
 
 ## Current: laser layouts and orders
 - [x] Shared sheet/book/cover plans, fold/cut page numbering and spine-aware costing with regression tests.
