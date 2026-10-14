@@ -44,6 +44,14 @@ export default function DigitalPrint() {
   const [showWaste, setShowWaste] = useState(false);
   const [saves, setSaves] = useState<DigitalSave[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // opened from the "সেভ করা কাজ" page
+  useEffect(() => {
+    const raw = sessionStorage.getItem("pf-open-digital");
+    if (!raw) return;
+    sessionStorage.removeItem("pf-open-digital");
+    try { const o = JSON.parse(raw) as { id: string; data: Draft }; setD({ ...fresh(), ...o.data, savedId: o.id }); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => { localStorage.setItem(DRAFT, JSON.stringify(d)); }, [d]);
   useEffect(() => { const on = () => setMedia(loadMedia()); window.addEventListener("pf-digital-media", on); return () => window.removeEventListener("pf-digital-media", on); }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));

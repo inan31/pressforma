@@ -62,6 +62,17 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
     setActivePart("print");
   }, [initial]);
 
+  // opened from the "সেভ করা কাজ" page
+  useEffect(() => {
+    const raw = sessionStorage.getItem("pf-open-auto");
+    if (!raw) return;
+    sessionStorage.removeItem("pf-open-auto");
+    try {
+      const o = JSON.parse(raw) as { id: string; data: { auto: AutoState; manual?: ManualGroup[] } };
+      setS(normalizeAutoState({ ...emptyAuto(), ...o.data.auto })); setFixed(""); setManual(o.data.manual ?? null); setSaveId(o.id); setPick(0);
+      toast.success("সেভ করা কাজ খোলা হয়েছে");
+    } catch { /* ignore */ }
+  }, []);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
   // own-cost edits must not reset the chosen layout
   const layoutKey = JSON.stringify({ ...s, parts: undefined, items: s.items.map(({ extras, ...rest }) => rest) });

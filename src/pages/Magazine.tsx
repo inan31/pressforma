@@ -598,6 +598,21 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
   const rough = useRoughParts(localStorage.getItem("job-orders-v1") ? JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current" : "current", "magazine");
   const [saveId, setSaveId] = useState<string | undefined>();
   const [saves, setSaves] = useState<MagSave[] | null>(null);
+  // opened from the "সেভ করা কাজ" page
+  useEffect(() => {
+    const raw = sessionStorage.getItem("pf-open-mag");
+    if (!raw) return;
+    sessionStorage.removeItem("pf-open-mag");
+    try {
+      const o = JSON.parse(raw) as { id: string; data: { name?: string; copies?: string; segs?: Seg[]; profitPct?: string; extraPct?: string } };
+      const d = o.data;
+      if (!d?.segs?.length) return;
+      setSt({ name: d.name || "", copies: d.copies || "", segs: d.segs, profitPct: d.profitPct, extraPct: d.extraPct });
+      onJobNameChange?.(d.name || "");
+      setSaveId(o.id); setActive(d.segs[0].id);
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);
   const copies = num(st.copies);
   const bookName = embedded ? (jobName ?? "") : st.name;
