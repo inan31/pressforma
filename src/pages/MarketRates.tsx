@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { markSeen } from "@/lib/central";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { loadMedia, saveMedia } from "@/lib/digital/media";
+import { loadRates, saveRates } from "@/lib/laser/rates";
+import type { DigitalMedia } from "@/lib/digital/compute";
+import type { LaserPaper } from "@/lib/laser/compute";
 import { ArrowLeft, Copy, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,6 +21,15 @@ type Item = { id: string; name: string; price?: string; qty?: number; w?: number
 /** Member view of the owner's live বাজারদর with copy-to-own buttons. */
 export default function MarketRates() {
   const [cache, setCache] = useState(loadCentralCache);
+  const location = useLocation(), navigate = useNavigate();
+  const [seg, part] = (location.hash.slice(1) || "offset").split("-");
+  const segment = seg === "digital" || seg === "laser" ? seg : "offset";
+  const offPart = ["papers", "plates", "sizes", "cost"].includes(part) ? part : "papers";
+  const go = (h: string) => navigate({ pathname: location.pathname, search: location.search, hash: `#${h}` }, { replace: true });
+  const [, bump] = useState(0);
+  const sameName = (a: string, b: string) => a.trim() === b.trim();
+  const copyMedia = (list: DigitalMedia[]) => { const own = loadMedia(); const add = list.filter((x) => !own.some((o) => sameName(o.name, x.name))).map((x) => ({ ...x, id: nid() })); saveMedia([...own, ...add]); bump((n) => n + 1); toast.success(add.length ? `${add.length}টি মিডিয়া কপি হয়েছে — সেটিংয়ে দেখুন` : "আগেই আপনার তালিকায় আছে"); };
+  const copyLaser = (list: LaserPaper[]) => { const r = loadRates(); const add = list.filter((x) => !r.papers.some((o) => sameName(o.name, x.name))).map((x) => ({ ...x, id: nid() })); saveRates({ ...r, papers: [...r.papers, ...add] }); bump((n) => n + 1); toast.success(add.length ? `${add.length}টি কাগজ কপি হয়েছে — সেটিংয়ে দেখুন` : "আগেই আপনার তালিকায় আছে"); };
   const [status, setStatus] = useState("আগের সংরক্ষিত দাম");
   const update = async () => { setStatus("নতুন তথ্য আসছে…"); const ok = await refreshCentral(); setStatus(ok ? "সর্বশেষ তথ্য পাওয়া গেছে" : "নতুন তথ্য আনা যায়নি · আগের সংরক্ষিত দাম"); return ok; };
   const { papers, plates, sizes } = usePresetLists();
@@ -69,7 +82,9 @@ export default function MarketRates() {
     );
   };
   const groups = (cache.data.costGroups as CostGroup[] | undefined) ?? [];
-  const empty = !["papers", "plates", "sizes", "costGroups"].some((k) => ((cache.data as Record<string, unknown[]>)[k] || []).length);
+  const media = ((cache.data.digitalMedia as DigitalMedia[] | undefined) ?? []).filter((x) => x.name?.trim());
+  const laser = ((cache.data.laserPapers as LaserPaper[] | undefined) ?? []).filter((x) => x.name?.trim());
+  const empty = !["papers", "plates", "sizes", "costGroups", "digitalMedia", "laserPapers"].some((k) => ((cache.data as Record<string, unknown[]>)[k] || []).length);
 
   return (
     <div className="container max-w-6xl space-y-5 py-6">
@@ -89,10 +104,21 @@ export default function MarketRates() {
         <div className="rounded-lg border-2 border-border bg-card p-3 sm:col-span-2"><p className="text-xs text-muted-foreground">সাম্প্রতিক দাম পরিবর্তন</p>{cache.history.length ? cache.history.slice(0, 3).map((h) => <p key={h.id} className="text-sm">• {h.name}: আগে {h.old_price} → এখন <b>{h.new_price}</b><span className="block text-xs text-muted-foreground">{dt(h.changed_at)}</span></p>) : <p className="text-sm text-muted-foreground">এখনো দাম পরিবর্তনের রেকর্ড নেই</p>}</div>
       </div>}
       {empty && <p className="rounded-lg border-2 border-dashed border-border p-8 text-center text-muted-foreground">এখনো কোনো বাজারদর পাওয়া যায়নি। মেয়াদ চালু থাকলে নতুন দাম এখানে আসবে।</p>}
-      {section("papers", "কাগজের দাম", "border-primary/60 bg-primary/5")}
-      {section("plates", "প্লেটের দাম", "border-accent/60 bg-accent/5")}
-      {section("sizes", "কাজের মাপ", "border-success/60 bg-success/5")}
-      {groups.length > 0 && (
+      <div className="grid gap-2 sm:grid-cols-3">{([["offset", "অফসেট সেকশন"], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া"], ["laser", "কালার লেজার / ফটোকপি"]] as const).map(([id, label]) => <Button key={id} variant={segment === id ? "default" : "outline"} aria-pressed={segment === id} className="h-auto min-h-14 whitespace-normal border-2 px-3 py-3 text-base" onClick={() => go(id)}>{label}</Button>)}</div>
+      {segment === "offset" && <div className="flex flex-wrap gap-2">{([["papers", "কাগজের দাম"], ["plates", "প্লেটের দাম"], ["sizes", "কাজের মাপ"], ["cost", "খরচের তালিকা"]] as const).map(([id, label]) => <Button key={id} size="sm" variant={offPart === id ? "default" : "outline"} aria-pressed={offPart === id} className="rounded-lg border-2 font-semibold" onClick={() => go(`offset-${id}`)}>{label}</Button>)}</div>}
+      {segment === "offset" && offPart === "papers" && (section("papers", "কাগজের দাম", "border-primary/60 bg-primary/5") ?? <Empty />)}
+      {segment === "offset" && offPart === "plates" && (section("plates", "প্লেটের দাম", "border-accent/60 bg-accent/5") ?? <Empty />)}
+      {segment === "offset" && offPart === "sizes" && (section("sizes", "কাজের মাপ", "border-success/60 bg-success/5") ?? <Empty />)}
+      {segment === "offset" && offPart === "cost" && !groups.length && <Empty />}
+      {segment === "digital" && (media.length ? <section className="space-y-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">ডিজিটাল প্রিন্ট মিডিয়া <span className="text-sm font-normal text-muted-foreground">({media.length}) · শেষ আপডেট {dt(cache.updated.digitalMedia)}</span></h2><Button size="sm" variant="outline" onClick={() => copyMedia(media)}><Copy className="h-4 w-4" /> সব কপি</Button></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.map((x) => { const mine = loadMedia().some((o) => sameName(o.name, x.name)); const t = trendOf(cache.history, x.id); return <div key={x.id} className="flex flex-col gap-2 rounded-xl border-2 border-border bg-card p-3"><p className="font-semibold leading-tight">{x.name}</p><p className="font-display text-2xl font-bold tabular-nums">৳{x.buyRate}<span className="text-sm font-normal text-muted-foreground"> / বর্গফুট</span></p><p className="text-sm text-muted-foreground">{x.kind} · চওড়া {x.widthFt} ফুট · রোল {x.lengthFt} ফুট</p>{t.dir !== 0 && <p className={`flex items-center gap-1 text-xs ${t.dir > 0 ? "text-destructive" : "text-success"}`}>{t.dir > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}আগে ৳{t.old} · {dt(t.at)}</p>}<Button size="sm" variant={mine ? "outline" : "default"} className="mt-auto" onClick={() => copyMedia([x])}><Copy className="h-4 w-4" /> {mine ? "আপনার তালিকায় আছে" : "নিজের তালিকায় কপি"}</Button></div>; })}</div>
+      </section> : <Empty />)}
+      {segment === "laser" && (laser.length ? <section className="space-y-3 rounded-2xl border-[3px] border-accent/60 bg-accent/5 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">কালার লেজার / ফটোকপি <span className="text-sm font-normal text-muted-foreground">({laser.length}) · শেষ আপডেট {dt(cache.updated.laserPapers)}</span></h2><Button size="sm" variant="outline" onClick={() => copyLaser(laser)}><Copy className="h-4 w-4" /> সব কপি</Button></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{laser.map((x) => { const mine = loadRates().papers.some((o) => sameName(o.name, x.name)); const t = trendOf(cache.history, x.id); return <div key={x.id} className="flex flex-col gap-2 rounded-xl border-2 border-border bg-card p-3"><p className="font-semibold leading-tight">{x.name}</p><p className="font-display text-xl font-bold tabular-nums">এক পিঠ ৳{x.one}{x.two > 0 && <> · দুই পিঠ ৳{x.two}</>}</p><p className="text-sm text-muted-foreground">{x.w} × {x.h} ইঞ্চি · প্রতি শিট</p>{t.dir !== 0 && <p className={`flex items-center gap-1 text-xs ${t.dir > 0 ? "text-destructive" : "text-success"}`}>{t.dir > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}আগে {t.old} · {dt(t.at)}</p>}<Button size="sm" variant={mine ? "outline" : "default"} className="mt-auto" onClick={() => copyLaser([x])}><Copy className="h-4 w-4" /> {mine ? "আপনার তালিকায় আছে" : "নিজের তালিকায় কপি"}</Button></div>; })}</div>
+      </section> : <Empty />)}
+      {segment === "offset" && offPart === "cost" && groups.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-xl font-bold">খরচের তালিকা <span className="text-sm font-normal text-muted-foreground">· শেষ আপডেট {dt(cache.updated.costGroups)}</span></h2>
           {groups.map((g, gi) => {
@@ -120,3 +146,5 @@ export default function MarketRates() {
     </div>
   );
 }
+
+function Empty() { return <p className="rounded-lg border-2 border-dashed border-border p-8 text-center text-muted-foreground">এই ভাগে এখনো কোনো বাজারদর দেওয়া হয়নি।</p>; }
