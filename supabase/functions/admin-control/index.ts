@@ -15,7 +15,9 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
  z.object({action:z.literal('audit'),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('reset-link'),id:z.string().uuid(),origin:z.string().url()}),
- z.object({action:z.literal('export'),id:z.string().uuid()})
+ z.object({action:z.literal('export'),id:z.string().uuid()}),
+ z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
+ z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
 ]);
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})}
 Deno.serve(async req=>{
@@ -49,7 +51,9 @@ Deno.serve(async req=>{
  const access=checked(await db.from('account_access').select('*').eq('user_id',p.id).single());const n=checked(await db.from('admin_customer_notes').select('note,payment_note,has_arrears,arrears_note').eq('user_id',p.id).maybeSingle());const {data}=await db.auth.admin.getUserById(p.id);
  return json({...target,access,...n,last_sign_in_at:data.user?.last_sign_in_at});
  }
- if(p.action==='payments'){return json({rows:checked(await db.from('subscription_payments').select('*').eq('user_id',p.id).order('paid_on',{ascending:false}).order('created_at',{ascending:false}))});}
+  if(p.action==='log-add'){if(!p.amount&&!p.note)return json({error:'টাকা বা লেখা দিন'},400);checked(await db.from('subscription_payments').insert({user_id:p.id,paid_on:p.day,amount:p.amount,note:p.note,days_added:0,created_by:user.id}));await audit('daily_log_added',p.id,{day:p.day,amount:p.amount});return json({ok:true});}
+  if(p.action==='log-delete'){checked(await db.from('subscription_payments').delete().eq('id',p.entry).eq('user_id',p.id));await audit('daily_log_deleted',p.id,{entry:p.entry});return json({ok:true});}
+  if(p.action==='payments'){return json({rows:checked(await db.from('subscription_payments').select('*').eq('user_id',p.id).order('paid_on',{ascending:false}).order('created_at',{ascending:false}))});}
  if(p.action==='extend'){
  return json(checked(await auth.rpc('admin_extend_membership',{p_user:p.id,p_days:p.days,p_amount:p.amount,p_note:p.note,p_request:p.request_id})));}
  if(p.action==='update'){if(p.subscription_start&&p.subscription_end&&p.subscription_start>p.subscription_end)return json({error:'মেয়াদের শুরু শেষের পরে হতে পারে না'},400);checked(await auth.rpc('admin_save_member',{p_user:p.id,p_profile:p.profile,p_notes:p.notes,p_started:p.started_at,p_start:p.subscription_start,p_end:p.subscription_end}));return json({ok:true});}
