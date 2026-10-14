@@ -19,7 +19,7 @@
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
 - Group tabs: Parties uses localStorage + group_label; private Notes uses cloud note_groups + note_folders.group_label and private note-images/note-audio media.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
-- Manual and Auto Gang reuse ProductLegendCard and JobPriceList for matching numbered, color-coded job entry and per-job price blocks, so presentation changes never alter gang calculations.
+- Manual/Auto Gang share ProductLegendCard and JobPriceList for numbered entries/prices; presentation never changes math.
 - Info pages never change costing/terms; Home uses enabled home-content; private media URLs are signed; admin-control validates roles server-side.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
@@ -27,7 +27,7 @@
 
 - Quotation trash uses owner-scoped RPCs and server-stamped deleted_at on four tables; active reads/updates exclude trash; daily expiry purge leaves orders/media untouched.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
-- Admin customer backup: admin-control "export" action (admin-only, audited) returns all 13 work tables for a user as JSON; Admin.tsx downloads it as backup-<email>-<date>.json. Never include passwords or auth data.
+- Admin backup: audited admin-control "export" returns 13 work tables as backup-<email>-<date>.json; never passwords/auth data.
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
@@ -37,3 +37,4 @@
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
+- Home disclaimer is presentation-only; sessionStorage acceptance survives navigation/reload without personal data or auth/cost changes.
