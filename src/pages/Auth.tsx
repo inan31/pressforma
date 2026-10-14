@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2 } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { LogIn, Loader2, Mail, MessageCircle, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { loginDestination } from "@/lib/accessNavigation";
 
 export default function Auth() {
   const { lang } = useI18n();
@@ -13,7 +14,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const fromState = (useLocation().state as { from?: string } | null)?.from;
-  const dest = fromState && fromState.startsWith("/") && !fromState.startsWith("//") ? fromState : "/account";
+  const dest = loginDestination(fromState);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,7 +87,13 @@ export default function Auth() {
           </Button>
         </form>
         <Button variant="link" onClick={forgot} disabled={busy} className="mt-3">পাসওয়ার্ড ভুলে গেছেন?</Button>
+        <div className="mt-5 space-y-3 border-t border-border pt-5">
+          <p className="text-sm leading-6">{bn ? 'PressForma ব্যবহার করতে সাবস্ক্রিপশন নিন। WhatsApp বা ইমেইলে যোগাযোগ করুন।' : 'Subscribe to use PressForma. Contact us on WhatsApp or by email.'}</p>
+          <Button asChild variant="outline" className="w-full"><a href="https://wa.me/8801850880083?text=PressForma%20subscription" target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp · +8801850880083</a></Button>
+          <a href="mailto:pressforma.online@gmail.com" className="flex items-center justify-center gap-2 break-all text-sm text-primary"><Mail className="h-4 w-4 shrink-0" />pressforma.online@gmail.com</a>
+        </div>
       </div>
+      <Button asChild variant="link" className="mt-4"><Link to="/"><ArrowLeft className="h-4 w-4" />{bn ? 'হোমে ফিরুন' : 'Back to home'}</Link></Button>
     </div>
   );
 }

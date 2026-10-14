@@ -4,7 +4,7 @@ import {
   ChevronLeft, ChevronRight, ArrowRight, BookOpen, Users, CheckCircle2, CirclePlay,
   History, Inbox, Layers3, LayoutGrid, NotebookTabs,
   ReceiptText, Scissors, ShieldCheck, Store,
-  TimerReset, WalletCards, Zap,
+  TimerReset, WalletCards, Zap, Printer, ScrollText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { youtubeId, type HomeContent } from "@/lib/admin";
@@ -22,6 +22,8 @@ const tools = [
   { icon: LayoutGrid, to: "/job?mode=auto", bn: "অনেক কাজ — অটো লেআউট", en: "Many jobs — Auto layout", tone: "bg-success text-primary-foreground" },
   { icon: BookOpen, to: "/job?mode=magazine", bn: "ম্যাগাজিন ও বই", en: "Magazine & Book", tone: "bg-warning text-accent-foreground" },
   { icon: NotebookTabs, to: "/job?mode=diary", bn: "নোটবুক ও ডায়েরি", en: "Notebook & Diary", tone: "bg-piece text-primary-foreground" },
+  { icon: ScrollText, to: "/job?mode=digital", bn: "ব্যানার / স্টিকার", en: "Digital Banner & Sticker", tone: "bg-success text-primary-foreground" },
+  { icon: Printer, to: "/job?mode=laser", bn: "কালার লেজার / ফটোকপি", en: "Colour Laser & Photocopy", tone: "bg-accent text-accent-foreground" },
   { icon: Users, to: "/parties", bn: "কর্মচারী ও অন্যান্য খাতা", en: "Staff & others ledger", tone: "bg-combo text-primary-foreground" },
   { icon: Scissors, to: "/cutting", bn: "পেপার কাটিং", en: "Paper Cutting", tone: "bg-rough text-primary-foreground" },
   { icon: ReceiptText, to: "/quotation", bn: "বিল / ক্যাশ মেমো", en: "Bill / Cash memo", tone: "bg-navbar-active text-navbar-foreground" },
@@ -93,8 +95,9 @@ export default function Home() {
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
           <img src={pressformaLogo} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
           <h1 className="text-4xl font-bold md:text-6xl"><span className="text-primary">Press</span><span className="text-accent">Forma</span></h1>
-          <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজের খাতা—সব এক জায়গায়" : "Costing, cutting, quotations and work ledgers — all in one place"}</p>
+          <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রিন্টিং প্রেসের হিসাব, কাটিং ও কোটেশন—সব এক জায়গায়" : "Printing press costing, cutting and quotations — all in one place"}</p>
           <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster with clarity."}</p>
+          <p className="mt-2 max-w-2xl text-xs leading-6 opacity-80" lang={bn ? 'en' : 'bn'}>{bn ? 'Printing cost calculator, sheet layout and quotation software for print shops in Bangladesh and worldwide.' : 'প্রিন্টিং প্রেসের হিসাব, ছাপার খরচ ও কোটেশন—বাংলাদেশ ও বিশ্বের প্রেসের জন্য PressForma।'}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-navbar-foreground/60 bg-navbar-foreground/5 text-navbar-foreground hover:bg-navbar-foreground hover:text-navbar"><Link to="/quotation"><ReceiptText />{bn ? "বিল / মেমো বানান" : "Make a bill"}</Link></Button></div>
         </div>
       </section>
@@ -107,7 +110,7 @@ export default function Home() {
 
       <section className="bg-surface-2 py-12 md:py-16"><div className="mx-auto max-w-[1400px] px-4 lg:px-8">
         <SectionHeading eyebrow={bn ? "এক সফটওয়্যারে পুরো প্রেস" : "Your press in one app"} title={bn ? "PressForma দিয়ে যা যা করতে পারবেন" : "Everything you can do with PressForma"} body={bn ? "হিসাবের ধরন বেছে সরাসরি কাজে যান। প্রতিটি অংশ বাস্তব প্রেসের কাজ অনুযায়ী সাজানো।" : "Choose a work type and get started. Every section follows real print-shop workflows."} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{tools.map((tool) => <Link key={tool.en} to={tool.to} className="group flex min-h-[128px] flex-col items-center justify-center rounded-xl border border-border bg-surface p-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"><span className={cn("mb-3 grid h-11 w-11 place-items-center rounded-full", tool.tone)}><tool.icon className="h-5 w-5" /></span><strong className="text-sm">{bn ? tool.bn : tool.en}</strong><span className="mt-1 text-xs text-muted-foreground">{bn ? tool.en : tool.bn}</span></Link>)}</div>
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-5 lg:gap-3">{tools.map((tool) => <Link key={tool.en} to={tool.to} className="group flex min-h-[156px] min-w-0 flex-col items-center justify-start rounded-xl border border-border bg-surface px-1.5 py-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-[var(--shadow-card)] sm:px-3"><span className={cn("mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-full", tool.tone)}><tool.icon className="h-5 w-5" /></span><strong className="w-full break-words text-xs leading-5 sm:text-sm">{bn ? tool.bn : tool.en}</strong><span className="mt-1 w-full break-words text-[11px] leading-4 text-muted-foreground sm:text-xs">{bn ? tool.en : tool.bn}</span></Link>)}</div>
       </div></section>
 
       <section className="bg-home-feature py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">
