@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current: Home disclaimer
+- [x] Add bilingual, scrollable notice with delayed opening and explicit entry acceptance scoped to the browser session.
+- [x] Rule tests and controlled-clock delay pass; 320/390/607/1280px notice, scroll, entry, Escape/outside blocking, return/reload suppression and fresh-tab reopening verified in light/dark with no runtime errors; preview build OK.
+
 ## Current: Bengali SEO and public home
 - [x] Restrict public content to four pages; preserve calculator modes after sign-in.
 - [x] Bilingual metadata, bounded admin editor and keyword defaults; private pages excluded from indexing and sitemap.

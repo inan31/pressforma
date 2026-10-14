@@ -15,6 +15,7 @@ import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "@/componen
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { cn } from "@/lib/utils";
 import pressformaLogo from "@/assets/brand-logo.png";
+import HomeDisclaimer from '@/components/home/HomeDisclaimer';
 
 const tools = [
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
@@ -90,6 +91,7 @@ export default function Home() {
   const whatsappMessage = encodeURIComponent(bn ? "PressForma ব্যবহার সম্পর্কে সহায়তা চাই।" : "I need help using PressForma.");
   return (
     <div className={bn ? "font-bn" : ""}>
+      <HomeDisclaimer />
       <section className="relative overflow-hidden bg-hero text-info-foreground">
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">

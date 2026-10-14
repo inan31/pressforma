@@ -1,0 +1,13 @@
+import { DISCLAIMER_DELAY_MS, disclaimerDue, disclaimerAccepted, acceptDisclaimer } from '../homeDisclaimer';
+const assert = (condition: boolean, message: string) => { if (!condition) throw new Error(message); };
+assert(DISCLAIMER_DELAY_MS === 2000, 'Notice delay must be 2 seconds');
+assert(!disclaimerDue(false, 1999), 'Must not show before 2 seconds');
+assert(disclaimerDue(false, 2000), 'Must show at 2 seconds');
+assert(!disclaimerDue(true, 5000), 'Acceptance suppresses notice');
+const entries = new Map<string, string>();
+const storage = { getItem: (key: string) => entries.get(key) ?? null, setItem: (key: string, value: string) => { entries.set(key, value); } };
+assert(!disclaimerAccepted(storage), 'Fresh visit requires acceptance');
+acceptDisclaimer(storage);
+assert(disclaimerAccepted(storage), 'Acceptance retained in same visit');
+assert(entries.size === 1 && [...entries.values()][0] === 'yes', 'Session stores acceptance only');
+console.log('Home disclaimer delay and session acceptance rules passed');
