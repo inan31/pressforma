@@ -91,7 +91,8 @@ function layOut(a: number, b: number, qty: number, U: number, w: DigitalWaste) {
     }
     const rows = Math.ceil(qty / across) * panels;
     const lengthIn = rows * (y + w.gapIn);
-    if (!best || lengthIn < best.lengthIn - 1e-9 || (Math.abs(lengthIn - best.lengthIn) < 1e-9 && panels < best.panels))
+    // A joint-free layout always wins; among equals the shorter roll length.
+    if (!best || panels < best.panels || (panels === best.panels && lengthIn < best.lengthIn - 1e-9))
       best = { across, rows, turned, panels, lengthIn };
   }
   return best;
