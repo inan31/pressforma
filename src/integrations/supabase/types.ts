@@ -191,6 +191,39 @@ export type Database = {
         }
         Relationships: []
       }
+      digital_jobs: {
+        Row: {
+          created_at: string
+          customer: string
+          data: Json
+          grand_total: number
+          id: string
+          job_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer?: string
+          data?: Json
+          grand_total?: number
+          id?: string
+          job_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          customer?: string
+          data?: Json
+          grand_total?: number
+          id?: string
+          job_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       gang_layouts: {
         Row: {
           created_at: string
