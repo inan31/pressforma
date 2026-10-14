@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox, StepGuide } from "@/components/press/StepUI";
-import { computeSheets, comparePapers, computeBook, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
+import { computeSheets, comparePapers, computeBook, rankBookOptions, rankCoverPapers, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
 import { loadRates } from "@/lib/laser/rates";
 import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
 import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
