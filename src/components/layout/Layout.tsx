@@ -85,7 +85,7 @@ function AuthControl() {
   }
   return (
     <div className="flex items-center gap-1.5">
-      <span className="hidden lg:inline max-w-[150px] truncate text-[11px] text-muted-foreground">
+      <span className="hidden 2xl:inline max-w-[110px] xl:max-w-[150px] truncate text-[11px] text-muted-foreground">
         {user.email}
       </span>
       <button
@@ -112,6 +112,8 @@ function Header() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     { to: "/contact", label: bn ? "যোগাযোগ" : "Contact" },
     { to: "/terms-privacy", label: bn ? "শর্ত ও রিফান্ড" : "Terms & refund" },
+    { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
+    { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
   return (
     <div className="sticky top-0 z-40">
@@ -131,7 +133,7 @@ function Header() {
               {n.label}
             </NavLink>
           ))}
-          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/account"><UserRound className="mr-2 h-4 w-4" />My Account</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <CentralSync /><AuthControl />

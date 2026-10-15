@@ -1,3 +1,4 @@
+import { jobTypes, workIconTone } from "@/lib/workTypes";
 import PaperCutting from "@/pages/PaperCutting";
 import DigitalPrint from "@/components/digital/DigitalPrint";
 import LaserPrint from "@/components/laser/LaserPrint";
@@ -36,7 +37,7 @@ import {
   loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
-import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, openLaserSaved, type OrderStore } from "@/lib/job/orders";
+import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, openLaserSaved, openDigitalSaved, type OrderStore } from "@/lib/job/orders";
 
 const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
@@ -44,7 +45,7 @@ const readMeta = (): { jobName?: string; customer?: string; savedId?: string | n
 
 export default function Job() {
   const { lang } = useI18n(); const bn = lang !== 'en';
-  return <><div className="container flex flex-wrap justify-end gap-2 border-b border-border py-3"><Button asChild size="sm" className="h-8 rounded-md"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'সেভ করা কাজ' : 'Saved work'}</Link></Button><Button asChild size="sm" variant="outline" className="h-8 rounded-md"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button></div><JobWorkspace /></>;
+  return <><div className="container flex flex-wrap justify-end gap-2 border-b border-border py-3"><Button asChild size="sm" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'সেভ করা কাজ' : 'Saved work'}</Link></Button><Button asChild size="sm" variant="outline" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button></div><JobWorkspace /></>;
 }
 
 function JobWorkspace() {
@@ -56,8 +57,9 @@ function JobWorkspace() {
   const [store, setStore] = useState<OrderStore>(() => {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
-    const cur = s.orders.find((o) => o.id === s.activeId)!;
-    return urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== "digital" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    const cur = s.orders.find((o) => o.id === s.activeId);
+    if (!cur) return s;
+    return urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
   });
   const [resetNonce, setResetNonce] = useState(0);
   // Same-page URL tweaks (tab switch, reset) replace the entry and keep the "came from landing" mark.
@@ -68,12 +70,12 @@ function JobWorkspace() {
     setParams(p, { replace: true, state: location.state });
   };
   const go = (fn: (s: OrderStore) => OrderStore) => { const n = fn(store); setStore(n); syncUrl(n); };
-  const curMode = orderMode(store.orders.find((o) => o.id === store.activeId)!);
+  const curMode = orderMode(store.orders.find((o) => o.id === store.activeId) ?? store.orders[0]);
   const urlMode = params.get("mode");
-  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== "digital" && urlMode !== curMode;
+  const modePending = !!urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== curMode;
   // Mode cards are real links, so the URL can change under us (link, Back/Forward, new tab).
   useEffect(() => {
-    if (modePending) setStore((s) => openMode(s, urlMode!));
+    if (modePending && urlMode) setStore((s) => openMode(s, urlMode));
   }, [modePending, urlMode]);
   const onBack = () => {
     if ((location.state as { fromLanding?: boolean } | null)?.fromLanding) navigate(-1);
@@ -127,7 +129,7 @@ function JobWorkspace() {
           {jobTypes(bn).map((t) => (
             <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
               className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className={`grid h-14 w-14 place-items-center rounded-full ${"red" in t && t.red ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}><t.icon className="h-7 w-7" /></span>
+              <span className={`grid h-14 w-14 place-items-center rounded-full ${workIconTone(t.k)}`}><t.icon className="h-7 w-7" /></span>
               <span className="block text-xl font-bold text-foreground">{t.l}</span>
               <span className="block text-sm text-muted-foreground">{t.d}</span>
             </Link>
@@ -136,18 +138,18 @@ function JobWorkspace() {
       </div>
     );
   }
-  if (urlMode === "laser" && modePending) return null;
+  if ((urlMode === "laser" || urlMode === "digital") && modePending) return null;
   if (urlMode === "spine" || urlMode === "cutting" || urlMode === "digital" || urlMode === "laser") {
     return (
       <div className={bn ? "font-bn" : ""}>
-        <div className={urlMode === "laser" ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>
+        <div className={(urlMode === "laser" || urlMode === "digital") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
             <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
           </button>
         </div>
-        {urlMode === "laser" && <div className={urlMode === "laser" ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>{tabs}</div>}
-        {urlMode === "cutting" ? <PaperCutting /> : urlMode === "digital" ? <DigitalPrint /> : urlMode === "laser" ? <LaserPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openLaserSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : <Spine />}
-        <div className={urlMode === "laser" ? "container" : "mx-auto max-w-3xl px-4"}>
+        {(urlMode === "laser" || urlMode === "digital") && <div className={(urlMode === "laser" || urlMode === "digital") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>{tabs}</div>}
+        {urlMode === "cutting" ? <PaperCutting /> : urlMode === "digital" ? <DigitalPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openDigitalSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : urlMode === "laser" ? <LaserPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openLaserSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : <Spine />}
+        <div className={(urlMode === "laser" || urlMode === "digital") ? "container" : "mx-auto max-w-3xl px-4"}>
           <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
       </div>
@@ -157,21 +159,6 @@ function JobWorkspace() {
   return <JobInner key={`${store.activeId}:${resetNonce}`} tabs={tabs} onBack={onBack} onReset={() => { const n = resetActive(store); localStorage.removeItem(`rough-parts-v1:${store.activeId}:${curMode}`); setStore(n); setResetNonce((v) => v + 1); setParams(new URLSearchParams({ mode: curMode }), { replace: true, state: location.state }); }} onMeta={() => setStore((s) => captureActive(s))} />;
 }
 
-function jobTypes(bn: boolean) {
-  return [
-    { k: "cutting" as const, red: true, icon: Scissors, l: bn ? "কাগজ কাটিং" : "Paper cutting", d: bn ? "বড় কাগজ থেকে কত পিস হবে, কীভাবে কাটবেন — ছবিসহ দেখুন" : "Pieces from a big sheet, with cutting diagram" },
-    { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
-    { k: "digital" as const, icon: Printer, l: bn ? "ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার" : "Digital print — banner / sticker", d: bn ? "স্কয়ার ফিট হিসাব, রোলের মিডিয়া, নষ্ট ও জোড়া — ইঞ্চি বা ফুটে" : "Square-foot pricing on roll media, waste and joints" },
-    { k: "laser" as const, icon: Printer, l: bn ? "কালার লেজার / ফটোকপি — শিট ও বই" : "Colour laser / photocopy — sheets & books", d: bn ? "প্লেট নেই — কাটা শিটের এক পিঠ / দুই পিঠ দাম; বইয়ের পৃষ্ঠা, মলাট, বাঁধাই" : "Per-sheet one/two-side pricing; book pages, cover, binding" },
-    { k: "single" as const, icon: Calculator, l: bn ? "একক জব" : "Single job", d: bn ? "ছাপার কাজের হিসাব — কভার, ভেতরের পাতা, লিফলেট" : "One printed job" },
-    { k: "many" as const, icon: LayoutGrid, l: bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet", d: bn ? "হাতে সাজানো গ্যাং — কাজগুলো নিজে লিখবেন" : "Hand-arranged gang" },
-    { k: "auto" as const, icon: Wand2, l: bn ? "অনেক কাজ — অটো লেআউট" : "Many jobs — Auto layout", d: bn ? "কাজগুলো দিন, সফটওয়্যার নিজেই শিটে সাজিয়ে দেবে" : "Add jobs, the software arranges the sheet" },
-    { k: "magazine" as const, icon: BookOpen, l: bn ? "ম্যাগাজিন / বই" : "Magazine / book", d: bn ? "পৃষ্ঠা দিন, ফর্মা ও মেশিন বাছুন" : "Pages, forma and machine" },
-    { k: "diary" as const, icon: BookMarked, l: bn ? "ডাইরি / নোটবুক" : "Diary / notebook", d: bn ? "একই ছাপার পাতা + আলাদা শুরুর পৃষ্ঠা" : "Same-print leaves + unique first pages" },
-    { k: "calendar" as const, icon: CalendarDays, l: bn ? "ক্যালেন্ডার" : "Calendar", d: bn ? "ওয়াল / ডেস্ক — পাতা, মাস, টপ শিট দিন; লে-আউট নিজে হবে" : "Wall / desk — leaves, months, top sheet; layout is automatic" },
-    { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
-  ];
-}
 
 function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onReset: () => void }) {
   const { lang } = useI18n();
