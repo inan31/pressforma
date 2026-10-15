@@ -2,7 +2,7 @@
 // Each order owns a snapshot of the working-draft keys; switching tabs swaps the
 // snapshot into those keys and remounts the calculators, so engines stay untouched.
 
-export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1", "laser-draft-v1"] as const;
+export const ORDER_KEYS = ["job-segments-v1", "job-mode-v1", "gang-auto-v1", "magazine-v2", "blank-sheets-v1", "job-meta-v1", "laser-draft-v1", "digital-draft-v1"] as const;
 const STORE = "job-orders-v1";
 
 export type Order = { id: string; data: Record<string, string | null> };
@@ -21,8 +21,14 @@ export function loadOrders(): OrderStore {
       // Upgrade existing stores once, before switching modes can erase the old laser draft.
       if (!s.orders.some(o => Object.prototype.hasOwnProperty.call(o.data, "laser-draft-v1"))) {
         const draft = localStorage.getItem("laser-draft-v1");
-        s.orders.forEach(o => { o.data["laser-draft-v1"] = null; });
+        s.orders.forEach(o => { o.data["laser-draft-v1", "digital-draft-v1"] = null; });
         if (draft) s.orders.push({ id: crypto.randomUUID(), data: { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "laser", "laser-draft-v1": draft } });
+        persist(s);
+      }
+      if (!s.orders.some(o => Object.prototype.hasOwnProperty.call(o.data, "digital-draft-v1"))) {
+        const draft = localStorage.getItem("digital-draft-v1");
+        s.orders.forEach(o => { o.data["digital-draft-v1"] = null; });
+        if (draft) s.orders.push({ id: crypto.randomUUID(), data: { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "digital", "digital-draft-v1": draft } });
         persist(s);
       }
       return s;
@@ -79,8 +85,12 @@ export function addOrder(s: OrderStore, copyActive = false): OrderStore {
       data["job-meta-v1"] = JSON.stringify({ ...m, savedId: null, jobName: m.jobName ? `${m.jobName} (কপি)` : "" });
     } catch { /* ignore */ }
     try {
-      const laser = JSON.parse(data["laser-draft-v1"] || "null");
-      if (laser) data["laser-draft-v1"] = JSON.stringify({ ...laser, savedId: null, jobName: laser.jobName ? `${laser.jobName} (কপি)` : "" });
+      const laser = JSON.parse(data["laser-draft-v1", "digital-draft-v1"] || "null");
+      if (laser) data["laser-draft-v1", "digital-draft-v1"] = JSON.stringify({ ...laser, savedId: null, jobName: laser.jobName ? `${laser.jobName} (কপি)` : "" });
+    } catch { /* ignore */ }
+    try {
+      const digital = JSON.parse(data["digital-draft-v1"] || "null");
+      if (digital) data["digital-draft-v1"] = JSON.stringify({ ...digital, savedId: null, jobName: digital.jobName ? `${digital.jobName} (কপি)` : "" });
     } catch { /* ignore */ }
   } else {
     data["job-mode-v1"] = base.data["job-mode-v1"] ?? null;
@@ -110,8 +120,8 @@ export function removeOrder(s: OrderStore, id: string): OrderStore {
 export function orderLabel(o: Order, i: number): { title: string; sub: string } {
   let jobName = "", customer = "";
   try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
-  if (orderMode(o) === "laser") {
-    try { const d = JSON.parse(o.data["laser-draft-v1"] || "{}"); jobName = d.jobName || ""; customer = d.customer || ""; } catch { /* ignore */ }
+  if (orderMode(o) === "laser" || orderMode(o) === "digital") {
+    try { const d = JSON.parse(o.data["laser-draft-v1", "digital-draft-v1"] || "{}"); jobName = d.jobName || ""; customer = d.customer || ""; } catch { /* ignore */ }
   }
   const bn = typeof localStorage !== "undefined" && localStorage.getItem("pf.lang") === "bn";
   const modes: Record<string, string> = bn
@@ -119,7 +129,7 @@ export function orderLabel(o: Order, i: number): { title: string; sub: string } 
     : { single: "Single job", many: "Many jobs on one sheet", auto: "Auto gang", magazine: "Magazine", diary: "Diary / notebook", calendar: "Calendar", box: "Box / pasting", blank: "Blank" };
   return {
     title: [customer, jobName].filter(Boolean).join(" — ") || `${bn ? "অর্ডার" : "Order"} ${i + 1}`,
-    sub: orderMode(o) === "laser" ? (bn ? "কালার লেজার / ফটোকপি" : "Colour laser / photocopy") : modes[o.data["job-mode-v1"] || "single"] || modes.single,
+    sub: orderMode(o) === "digital" ? (bn ? "ব্যানার / স্টিকার" : "Banner / sticker") : orderMode(o) === "laser" ? (bn ? "কালার লেজার / ফটোকপি" : "Colour laser / photocopy") : modes[o.data["job-mode-v1"] || "single"] || modes.single,
   };
 }
 
@@ -151,6 +161,15 @@ export function openLaserSaved(s: OrderStore, data: unknown, savedId: string): O
   const c = captureActive(s), id = crypto.randomUUID();
   const d = typeof data === "object" && data !== null ? data : {};
   const snapshot = { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "laser", "laser-draft-v1": JSON.stringify({ ...d, savedId }) };
+  const n = { activeId: id, orders: [...c.orders, { id, data: snapshot }] };
+  apply(snapshot); persist(n); return n;
+}
+
+/** Saved roll work opens independently of existing drafts. */
+export function openDigitalSaved(s: OrderStore, data: unknown, savedId: string): OrderStore {
+  const c = captureActive(s), id = crypto.randomUUID();
+  const d = typeof data === "object" && data !== null ? data : {};
+  const snapshot = { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "digital", "digital-draft-v1": JSON.stringify({ ...d, savedId }) };
   const n = { activeId: id, orders: [...c.orders, { id, data: snapshot }] };
   apply(snapshot); persist(n); return n;
 }
