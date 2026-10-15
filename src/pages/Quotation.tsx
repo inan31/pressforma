@@ -326,11 +326,11 @@ export default function Quotation() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[1fr_340px] gap-5">
-        <div className="space-y-4">
+      <div className="grid lg:grid-cols-[1fr_340px] gap-5 [&>*]:min-w-0">
+        <div className="space-y-4 min-w-0">
           {/* Meta */}
           <Section title={bn ? "কোটেশন তথ্য" : "Quotation Info"}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 [&>*]:min-w-0">
               <Field label={bn ? "নং" : "Number"}>
                 <input
                   className={inputCls}
@@ -426,13 +426,13 @@ export default function Quotation() {
                   type="file"
                   accept="image/*"
                   onChange={onLogoUpload}
-                  className="text-xs"
+                  className="w-full max-w-full text-xs"
                 />
               </Field>
               <div className="flex items-center gap-2">
                 <img
                   src={q.logoDataUrl || brandLogo}
-                  alt="logo"
+                  alt="PressForma logo"
                   className="h-12 w-12 object-contain rounded border border-border bg-white"
                 />
                 {q.logoDataUrl ? (
@@ -666,7 +666,7 @@ export default function Quotation() {
             </p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <Field label={bn ? "সইয়ের ছবি দিন" : "Signature image"}>
-                <input type="file" accept="image/*" onChange={onSigUpload} className="text-xs" />
+                <input type="file" accept="image/*" onChange={onSigUpload} className="w-full max-w-full text-xs" />
               </Field>
               {q.signatureDataUrl ? (
                 <div className="flex items-center gap-2">

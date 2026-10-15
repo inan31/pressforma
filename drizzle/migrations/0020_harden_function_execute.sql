@@ -1,0 +1,11 @@
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.audit_home_content() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.purge_expired_quotations() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.admin_members_list(text,text,text,integer) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.admin_extend_membership(uuid,integer,numeric,text,uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.admin_save_member(uuid,jsonb,jsonb,timestamptz,date,date) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.admin_publish_market(jsonb,jsonb) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.resolve_account_support(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.reorder_home_content(text,uuid[]) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.storage_usage(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.trash_item_detail(text,uuid) FROM PUBLIC, anon;
