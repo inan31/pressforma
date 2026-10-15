@@ -1,6 +1,18 @@
 // Extract quotation client fields (name/company/phone/email/address) from
 // screenshots and/or pasted text using Lovable AI Gateway (multimodal).
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+async function allowed(req: Request): Promise<boolean> {
+  const h = req.headers.get("Authorization");
+  const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!h?.startsWith("Bearer ") || !url || !anon) return false;
+  const c = createClient(url, anon, { global: { headers: { Authorization: h } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await c.auth.getUser();
+  if (error || !data.user) return false;
+  const { data: ok, error: e2 } = await c.rpc("account_is_active");
+  return !e2 && ok === true;
+}
 
 type Body = { images?: string[]; text?: string };
 
@@ -18,6 +30,7 @@ Respond with a compact JSON object only.`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  if (!(await allowed(req))) return json({ error: "Sign in with an active account." }, 401);
   try {
     const key = Deno.env.get("LOVABLE_API_KEY");
     if (!key) {
