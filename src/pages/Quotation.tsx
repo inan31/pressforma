@@ -426,7 +426,7 @@ export default function Quotation() {
                   type="file"
                   accept="image/*"
                   onChange={onLogoUpload}
-                  className="text-xs"
+                  className="w-full max-w-full text-xs"
                 />
               </Field>
               <div className="flex items-center gap-2">
@@ -666,7 +666,7 @@ export default function Quotation() {
             </p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <Field label={bn ? "সইয়ের ছবি দিন" : "Signature image"}>
-                <input type="file" accept="image/*" onChange={onSigUpload} className="text-xs" />
+                <input type="file" accept="image/*" onChange={onSigUpload} className="w-full max-w-full text-xs" />
               </Field>
               {q.signatureDataUrl ? (
                 <div className="flex items-center gap-2">
