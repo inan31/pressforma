@@ -1,10 +1,10 @@
 # Roadmap
 
 ## Current: mobile settings, home and explicit saves
-- [ ] Repair mobile settings and inspect all working pages at phone widths.
-- [ ] Home blank/saved shortcuts, clean sign-in contact and menu version.
-- [ ] Explicit saves/PDF reuse without layout autosaves; trash five approved test records.
-- [ ] Verify sitemap, rule tests, authenticated flows and mobile screenshots.
+- [x] Repair mobile settings; inspect 17 primary pages/modes at 320/360/384/390/430/1280px, with no offscreen controls or runtime errors after fixes.
+- [x] Home blank/saved shortcuts, clean sign-in contact and menu version; Bengali screenshots and blank sign-in gate verified.
+- [x] Explicit saves/PDF reuse without layout/preview autosaves; five approved records verified in trash. Laser save/PDF/list reopen and repeated banner PDF checked; temporary test saves trashed.
+- [x] Four-public-page sitemap and rule tests checked; latest preview build OK. Existing sunprinting.lovable.app hostname unchanged; final publishing-domain match remains unverified until publication.
 
 ## Current: Home disclaimer
 - [x] Add bilingual, scrollable notice with delayed opening and explicit entry acceptance scoped to the browser session.
