@@ -1,7 +1,7 @@
 import { mediaDimensions, PHOTO_TARGET_BYTES, smallerBlob, VIDEO_INPUT_MAX_BYTES, VIDEO_OUTPUT_MAX_BYTES } from './mediaRules';
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
-import Worker from '@ffmpeg/ffmpeg/worker?worker';
+import workerURL from '@ffmpeg/ffmpeg/worker?worker&url';
 
 export type PreparedMedia = { blob: Blob; originalBytes: number; name: string; kind: 'image' | 'video' };
 export async function preparePhoto(file: File): Promise<PreparedMedia> {
@@ -33,7 +33,6 @@ export async function prepareVideo(file: File, onProgress: (p: number) => void, 
   try {
     if (signal.aborted) throw new Error('বাতিল হয়েছে।');
     ffmpeg.on('progress', ({ progress }) => onProgress(Math.max(0, Math.min(99, Math.round(progress * 100)))));
-    const workerCode = new Blob([`import ${JSON.stringify(new URL('@ffmpeg/ffmpeg/worker', import.meta.url).href)}`], { type: 'text/javascript' });
     await ffmpeg.load({ coreURL, wasmURL, classWorkerURL: workerURL });
     await ffmpeg.writeFile('input', await fetchFile(file));
     const exit = await ffmpeg.exec(['-i', 'input', '-map', '0:v:0', '-map', '0:a?', '-vf', "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', 'output.mp4']);
