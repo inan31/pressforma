@@ -37,9 +37,12 @@ import {
   loadSegments, saveSegments, num, normalizeSegment,
   type SegmentState, type SegmentKind,
 } from "@/lib/press/segment";
-import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, openLaserSaved, openDigitalSaved, type OrderStore } from "@/lib/job/orders";
+import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive, orderLabel, openMode, orderMode, openLaserSaved, openDigitalSaved, openBlankSaved, type OrderStore } from "@/lib/job/orders";
+import { saveDigital } from "@/lib/digital/saves";
+import { blankRecord, blankGrandTotal } from "@/lib/press/blankSaves";
+import { loadBlank, type BlankSheet } from "@/lib/press/blank";
 
-const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string } => {
+const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string; blankStage?: "draft" | "final" } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
 };
 
@@ -77,6 +80,18 @@ function JobWorkspace() {
   useEffect(() => {
     if (modePending && urlMode) setStore((s) => openMode(s, urlMode));
   }, [modePending, urlMode]);
+  // A saved blank pad picked on the saved-work page opens in its own fresh tab.
+  useEffect(() => {
+    if (urlMode !== "blank" || modePending) return;
+    const raw = sessionStorage.getItem("pf-open-blank");
+    if (!raw) return;
+    sessionStorage.removeItem("pf-open-blank");
+    try {
+      const p = JSON.parse(raw) as { id: string; data: unknown; jobName?: string; customer?: string };
+      go((s) => openBlankSaved(s, p.data, p.id, p.jobName ?? "", p.customer ?? ""));
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlMode, modePending]);
   const onBack = () => {
     if ((location.state as { fromLanding?: boolean } | null)?.fromLanding) navigate(-1);
     else navigate("/job", { replace: true });
