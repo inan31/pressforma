@@ -21,7 +21,7 @@ export function loadOrders(): OrderStore {
       // Upgrade existing stores once, before switching modes can erase the old laser draft.
       if (!s.orders.some(o => Object.prototype.hasOwnProperty.call(o.data, "laser-draft-v1"))) {
         const draft = localStorage.getItem("laser-draft-v1");
-        s.orders.forEach(o => { o.data["laser-draft-v1", "digital-draft-v1"] = null; });
+        s.orders.forEach(o => { o.data["laser-draft-v1"] = null; });
         if (draft) s.orders.push({ id: crypto.randomUUID(), data: { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "laser", "laser-draft-v1": draft } });
         persist(s);
       }
@@ -85,8 +85,8 @@ export function addOrder(s: OrderStore, copyActive = false): OrderStore {
       data["job-meta-v1"] = JSON.stringify({ ...m, savedId: null, jobName: m.jobName ? `${m.jobName} (কপি)` : "" });
     } catch { /* ignore */ }
     try {
-      const laser = JSON.parse(data["laser-draft-v1", "digital-draft-v1"] || "null");
-      if (laser) data["laser-draft-v1", "digital-draft-v1"] = JSON.stringify({ ...laser, savedId: null, jobName: laser.jobName ? `${laser.jobName} (কপি)` : "" });
+      const laser = JSON.parse(data["laser-draft-v1"] || "null");
+      if (laser) data["laser-draft-v1"] = JSON.stringify({ ...laser, savedId: null, jobName: laser.jobName ? `${laser.jobName} (কপি)` : "" });
     } catch { /* ignore */ }
     try {
       const digital = JSON.parse(data["digital-draft-v1"] || "null");
@@ -121,7 +121,7 @@ export function orderLabel(o: Order, i: number): { title: string; sub: string } 
   let jobName = "", customer = "";
   try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
   if (orderMode(o) === "laser" || orderMode(o) === "digital") {
-    try { const d = JSON.parse(o.data["laser-draft-v1", "digital-draft-v1"] || "{}"); jobName = d.jobName || ""; customer = d.customer || ""; } catch { /* ignore */ }
+    try { const d = JSON.parse(o.data[orderMode(o) === "digital" ? "digital-draft-v1" : "laser-draft-v1"] || "{}"); jobName = d.jobName || ""; customer = d.customer || ""; } catch { /* ignore */ }
   }
   const bn = typeof localStorage !== "undefined" && localStorage.getItem("pf.lang") === "bn";
   const modes: Record<string, string> = bn
