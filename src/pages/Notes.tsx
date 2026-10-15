@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import ImageLightbox from "@/components/ui/image-lightbox";
 import VoiceNotes from "@/components/notes/VoiceNotes";
-import MediaUpload from '@/components/MediaUpload';
 import { preparePhoto } from '@/lib/mediaCompression';
 import { formatBytes } from '@/lib/usage';
 import {
