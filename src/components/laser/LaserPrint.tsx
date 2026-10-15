@@ -77,6 +77,7 @@ function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; 
 }
 
 export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?: () => void; onOpenSaved?: (data: unknown, id: string) => void; onReset?: () => void }) {
+  const openingSaved = useRef(false);
   const draftCallback = useRef(onDraft); draftCallback.current = onDraft;
   const navigate = useNavigate();
   const [d, setD] = useState<Draft>(loadDraft);
@@ -87,9 +88,9 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     const raw = sessionStorage.getItem("pf-open-laser");
     if (!raw) return;
     sessionStorage.removeItem("pf-open-laser");
-    try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) onOpenSaved(o.data, o.id); else setD(normalizeDraft({ ...o.data, savedId: o.id })); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
+    try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) { openingSaved.current = true; onOpenSaved(o.data, o.id); } else setD(normalizeDraft({ ...o.data, savedId: o.id })); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
   }, []);
-  useEffect(() => { localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
+  useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
   useEffect(() => { const on = () => setRates(loadRates()); window.addEventListener("pf-laser-rates", on); return () => window.removeEventListener("pf-laser-rates", on); }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const setSheet = (p: Partial<Draft["sheet"]>) => setD((x) => ({ ...x, sheet: { ...x.sheet, ...p } }));
