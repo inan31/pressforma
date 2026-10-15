@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Trash2, FileText, Copy, RotateCcw, AlertTriangle, Settings2, Save, FolderOpen, Download } from "lucide-react";
 import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
+import { digitalSaveNamed } from "@/lib/digital/saveRules";
 import { buildDigitalPDF } from "@/lib/digital/pdf";
 import RollDrawing from "@/components/digital/RollDrawing";
 import { toast } from "sonner";
@@ -103,6 +104,7 @@ export default function DigitalPrint() {
   };
 
   const save = async () => {
+    if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
     setBusy(true);
     try {
@@ -114,9 +116,17 @@ export default function DigitalPrint() {
   const pdf = async (showCost: boolean) => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
     if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
+    if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
+    setBusy(true);
+    try {
     const doc = await buildDigitalPDF({ jobName: d.jobName, customer: d.customer, mediaName, widthFt: roll.widthFt, sellRate, r,
       extras: d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ label: e.label, amount: parseNum(e.amount) })), grand, showCost, mediaCost: r.mediaCost });
+    const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined }, grand);
+    set({ savedId: id });
     doc.save(`Digital-${(d.jobName || d.customer || "quote").replace(/[^\w\u0980-\u09FF-]+/g, "_")}-${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast.success("PDF ডাউনলোড — হিসাব সেভ হয়েছে");
+    } catch { toast.error("PDF বা সেভ হয়নি — ইন্টারনেট ও সদস্যপদ দেখুন"); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -305,8 +315,8 @@ export default function DigitalPrint() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> {d.savedId ? "সেভ আপডেট" : "সেভ করুন"}</Button>
-              <Button variant="outline" onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
-              <Button variant="outline" onClick={() => pdf(true)}><Download className="h-4 w-4" /> খরচসহ PDF (নিজের জন্য)</Button>
+              <Button variant="outline" disabled={busy} onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
+              <Button variant="outline" disabled={busy} onClick={() => pdf(true)}><Download className="h-4 w-4" /> খরচসহ PDF (নিজের জন্য)</Button>
               <Button variant="outline" onClick={toQuotation}><FileText className="h-4 w-4" /> কোটেশনে পাঠান</Button>
               <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(summaryText()); toast.success("হিসাব কপি হয়েছে — WhatsApp-এ পেস্ট করুন"); }}><Copy className="h-4 w-4" /> হিসাব কপি</Button>
               <Button variant="ghost" onClick={() => window.confirm("সব মুছে নতুন হিসাব শুরু করবেন?") && setD(fresh())}><RotateCcw className="h-4 w-4" /> নতুন হিসাব</Button>

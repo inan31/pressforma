@@ -37,7 +37,7 @@ export default function UnitInput({ value, onChange, className, placeholder, ari
       inputMode="decimal"
       placeholder={placeholder}
       aria-label={ariaLabel}
-      className={className}
+      className={className ?? "w-full min-w-0 rounded-md border border-border bg-background px-2 py-2 text-base"}
       value={draft ?? shown}
       onFocus={(e) => { focused.current = true; setDraft(shown); if (selectOnFocus) e.currentTarget.select(); }}
       onBlur={() => { focused.current = false; setDraft(null); }}

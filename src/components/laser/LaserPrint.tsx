@@ -10,6 +10,7 @@ import { computeSheets, comparePapers, computeBook, rankBookOptions, rankCoverPa
 import { loadRates } from "@/lib/laser/rates";
 import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
 import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
+import { digitalSaveNamed } from "@/lib/digital/saveRules";
 import { stashJobBridge } from "@/lib/quotation/fromJob";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
@@ -139,9 +140,19 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const ready = d.tab === "sheet" ? sr.lines.length > 0 && sr.fits : br.pages > 0 && br.copies > 0 && br.fits;
   const pdf = async (showCost: boolean, showPreview = false) => {
     if (!ready) return toast.error("আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন");
-    const doc = await buildLaserPDF({ title: d.tab === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন", jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? drawings : undefined });
-    if (showPreview) setPreview(doc.output("arraybuffer"));
-    else doc.save(`${(d.jobName || "laser").replace(/\s+/g, "-")}${showCost ? "-cost" : ""}.pdf`);
+    if (!showPreview && !digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
+    setBusy(true);
+    try {
+      const doc = await buildLaserPDF({ title: d.tab === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন", jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? drawings : undefined });
+      if (showPreview) setPreview(doc.output("arraybuffer"));
+      else {
+        const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined, engine: "laser" }, grand);
+        set({ savedId: id });
+        doc.save(`${(d.jobName || d.customer || "laser").replace(/\s+/g, "-")}${showCost ? "-cost" : ""}.pdf`);
+        toast.success("PDF ডাউনলোড — হিসাব সেভ হয়েছে");
+      }
+    } catch { toast.error("PDF বা সেভ হয়নি — ইন্টারনেট ও সদস্যপদ দেখুন"); }
+    finally { setBusy(false); }
   };
   const toBill = () => {
     if (!ready) return toast.error("আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন");
@@ -150,7 +161,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     navigate("/quotation?from=job");
   };
   const save = async () => {
-    if (!d.jobName.trim() && !d.customer.trim()) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
+    if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     setBusy(true);
     try { const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined, engine: "laser" }, grand); set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); if (saves) setSaves(await listDigital("laser")); }
     catch { toast.error("সেভ করা যায়নি"); } finally { setBusy(false); }
@@ -376,9 +387,9 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         <div className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
           <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> {d.savedId ? "সেভ আপডেট" : "সেভ করুন"}</Button>
           <Button variant="outline" onClick={toBill}><FileText className="h-4 w-4" /> বিল / ক্যাশ মেমো বানান</Button>
-          <Button variant="outline" onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
-          <Button variant="outline" onClick={() => pdf(true)}><Download className="h-4 w-4" /> দোকানের হিসাব PDF</Button>
-          <Button variant="outline" disabled={!ready} onClick={() => pdf(true, true)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+          <Button variant="outline" disabled={busy} onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
+          <Button variant="outline" disabled={busy} onClick={() => pdf(true)}><Download className="h-4 w-4" /> দোকানের হিসাব PDF</Button>
+          <Button variant="outline" disabled={!ready} disabled={busy} onClick={() => pdf(true, true)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
         </div>
       </StepBox>
       {preview && <PdfPreview data={preview} fileName={`${d.jobName || "laser"}-cost.pdf`} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); pdf(true); }} />}
