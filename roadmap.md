@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current: Home work icons and job entry
+- [ ] Replace four work-list shortcuts with one green Job link; restore Home-only multicolour icons, keeping Job unchanged.
+- [ ] Verify light/dark mobile/desktop appearance and signed-out/authenticated Job navigation.
+
 ## Current: approved menus, work sequence, support requests and digital orders
 - [x] Shared Home/Job work sequence and icon colors, desktop menus and larger shortcuts.
 - [x] Password support requests with owner/admin permissions and audited resolution.

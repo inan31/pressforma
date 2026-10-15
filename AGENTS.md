@@ -31,7 +31,7 @@
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
 - Digital/laser use mode-scoped Job snapshots with legacy draft upgrades and saved-ID-free copies; layouts precede costs, engines unchanged.
-- Home/Job share workTypes for ordered cards; this prevents navigation drift.
+- Home/Job share workTypes order, not icon palettes, to avoid navigation drift.
 - Account support is owner-scoped with one pending request; admin-only resolve RPC audits actions and never handles passwords.
 
 - Settings sections use URL hashes, preserving preset storage.
