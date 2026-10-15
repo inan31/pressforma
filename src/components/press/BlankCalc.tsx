@@ -2,7 +2,7 @@ import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 // Blank cost pad — free-form lines (qty × rate), preset buttons, totals, PDF.
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, X, ChevronUp, ChevronDown, Download, Trash2 } from "lucide-react";
+import { Plus, X, ChevronUp, ChevronDown, Download, Trash2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import {
@@ -28,7 +28,9 @@ function NumInput({ value, onChange, className, placeholder }: {
   );
 }
 
-export default function BlankCalc({ bn, rough = false, sheets: controlled, onSheetsChange }: { bn: boolean; rough?: boolean; sheets?: BlankSheet[]; onSheetsChange?: (sheets: BlankSheet[]) => void }) {
+export default function BlankCalc({ bn, rough = false, sheets: controlled, onSheetsChange, onSave }: { bn: boolean; rough?: boolean; sheets?: BlankSheet[]; onSheetsChange?: (sheets: BlankSheet[]) => void; onSave?: (stage: "draft" | "final", sheets: BlankSheet[]) => Promise<unknown> }) {
+  const [saving, setSaving] = useState(false);
+  const runSave = async (stage: "draft" | "final") => { if (!onSave) return; setSaving(true); try { await onSave(stage, sheets); } finally { setSaving(false); } };
   const [localSheets, setLocalSheets] = useState<BlankSheet[]>(
     () => loadBlank() ?? [newSheet(bn ? "হিসাব 1" : "Sheet 1")]
   );
@@ -270,6 +272,18 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
           </div>
         )}
 
+        {onSave && !rough && (
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <button type="button" disabled={saving} onClick={() => void runSave("draft")}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted disabled:opacity-60">
+              <Save className="h-4 w-4" />{bn ? "সেভ (ড্রাফট)" : "Save (draft)"}
+            </button>
+            <button type="button" disabled={saving} onClick={() => void runSave("final")}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-success/40 bg-success/10 px-4 py-2.5 text-sm font-semibold text-success hover:bg-success/20 disabled:opacity-60">
+              <Save className="h-4 w-4" />{bn ? "সেভ (ফাইনাল)" : "Save (final)"}
+            </button>
+          </div>
+        )}
         <div className="mt-2 flex">{blankName.field}</div>
         {(
           <button type="button" onClick={downloadPdf}

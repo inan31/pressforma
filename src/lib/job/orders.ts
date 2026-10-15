@@ -165,6 +165,17 @@ export function openLaserSaved(s: OrderStore, data: unknown, savedId: string): O
   apply(snapshot); persist(n); return n;
 }
 
+/** Saved blank pads open into a new blank tab; the cloud record is never changed by opening. */
+export function openBlankSaved(s: OrderStore, data: unknown, savedId: string, jobName = "", customer = ""): OrderStore {
+  const c = captureActive(s), id = crypto.randomUUID();
+  const d = (typeof data === "object" && data !== null ? data : {}) as { sheets?: unknown; status?: string };
+  const snapshot = { ...Object.fromEntries(ORDER_KEYS.map(k => [k, null])), "job-mode-v1": "blank",
+    "blank-sheets-v1": Array.isArray(d.sheets) && d.sheets.length ? JSON.stringify(d.sheets) : null,
+    "job-meta-v1": JSON.stringify({ jobName, customer, savedId, blankStage: d.status === "final" ? "final" : "draft" }) };
+  const n = { activeId: id, orders: [...c.orders, { id, data: snapshot }] };
+  apply(snapshot); persist(n); return n;
+}
+
 /** Saved roll work opens independently of existing drafts. */
 export function openDigitalSaved(s: OrderStore, data: unknown, savedId: string): OrderStore {
   const c = captureActive(s), id = crypto.randomUUID();

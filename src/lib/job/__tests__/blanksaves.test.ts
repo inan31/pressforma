@@ -1,0 +1,22 @@
+import { blankRecord, blankStatus, isBlank, blankGrandTotal } from '../../press/blankSaves';
+import { isLaser } from '../../digital/saves';
+import { loadOrders, openBlankSaved } from '../orders';
+const values = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => values.set(k, v), removeItem: (k: string) => values.delete(k) }, configurable: true });
+function same(a: unknown, b: unknown) { if (a !== b) throw new Error(`${a} != ${b}`); }
+const sheets = [{ id: 's1', name: 'হিসাব 1', markupPct: '', pieces: '', lines: [{ id: 'l1', label: 'কাগজ', a: '10', b: '5', c: '', d: '', amount: '' }] }];
+const draft = blankRecord('draft', sheets);
+const final = blankRecord('final', sheets);
+same(isBlank(draft), true);
+same(isLaser(draft), false);
+same(isBlank({ engine: 'laser' }), false);
+same(blankStatus(draft), 'draft');
+same(blankStatus(final), 'final');
+same(blankGrandTotal(sheets), 50);
+values.set('job-orders-v1', JSON.stringify({ activeId: 'old', orders: [{ id: 'old', data: { 'job-mode-v1': 'single' } }] }));
+const store = openBlankSaved(loadOrders(), final, 'cloud-blank', 'Card', 'Rahim');
+same(JSON.parse(values.get('job-meta-v1')!).savedId, 'cloud-blank');
+same(JSON.parse(values.get('job-meta-v1')!).blankStage, 'final');
+same(JSON.parse(values.get('blank-sheets-v1')!)[0].lines[0].a, '10');
+same(store.orders.length, 2);
+console.log('Blank saves keep their type, stage and sheets');
