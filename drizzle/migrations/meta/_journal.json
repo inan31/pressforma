@@ -141,6 +141,13 @@
       "when": 1792068857295,
       "tag": "0019_account_password_support",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792077847767,
+      "tag": "0020_harden_function_execute",
+      "breakpoints": true
     }
   ]
 }
