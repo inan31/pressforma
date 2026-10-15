@@ -56,7 +56,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
     info.push([bn ? "ফোল্ডার" : "Folder", str(d.title)], [bn ? "ভাগ" : "Group", str(d.group_label)]);
     table = { head: [bn ? "ধরন" : "Type", bn ? "লেখা" : "Text"], rows: arr(d.notes).map((n) => [n.kind === "image" ? (bn ? "ছবি" : "Image") : n.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text"), str(n.body)]) };
   } else {
-    info.push([bn ? "ধরন" : "Type", d.kind === "image" ? (bn ? "ছবি" : "Image") : d.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text")]);
+    info.push([bn ? "ধরন" : "Type", d.kind === 'video' ? (bn ? 'ভিডিও' : 'Video') : d.kind === "image" ? (bn ? "ছবি" : "Image") : d.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text")]);
   }
   return <div className="space-y-4">
     <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">{info.filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt className="text-muted-foreground">{k}</dt><dd className="break-words font-semibold">{v}</dd></Fragment>)}</dl>

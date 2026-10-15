@@ -1,6 +1,8 @@
 // Shop orders, people (parties), supplier bills, tasks and money ledger (cloud, per user).
 // Balances are always computed from entries, never stored.
 import { supabase } from "@/integrations/supabase/client";
+import { mediaExtension, preparePhoto } from '@/lib/mediaCompression';
+import { isVideoPath } from '@/lib/mediaRules';
 
 export const DEFAULT_STEPS = ["ডিজাইন", "প্লেট", "ছাপা", "লেমিনেশন", "ডাই কাটিং", "বাইন্ডিং", "ডেলিভারি"];
 
@@ -202,28 +204,19 @@ export async function syncOrderFromQuotation(q: { id: string; customer: string; 
 
 /* ---------- images ---------- */
 const FILES = "order-files";
-async function shrink(file: Blob): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise<Blob>((r) => c.toBlob((b) => r(b ?? file), "image/jpeg", 0.85));
-  } catch { return file; }
-}
-export async function uploadOrderImage(orderId: string, file: Blob): Promise<string> {
+export async function uploadOrderImage(orderId: string, file: Blob, prepared = false): Promise<string> {
   const user_id = await uid();
-  const path = `${user_id}/${orderId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase.storage.from(FILES).upload(path, await shrink(file), { contentType: "image/jpeg" });
+  const blob = prepared ? file : (await preparePhoto(file instanceof File ? file : new File([file], 'photo', { type: file.type }))).blob;
+  const path = `${user_id}/${orderId}/${crypto.randomUUID()}.${mediaExtension(blob)}`;
+  const { error } = await supabase.storage.from(isVideoPath(path) ? 'work-videos' : FILES).upload(path, blob, { contentType: blob.type });
   if (error) throw error;
   return path;
 }
 export async function orderImageUrl(path: string): Promise<string | null> {
-  const { data } = await supabase.storage.from(FILES).createSignedUrl(path, 3600);
+  const { data } = await supabase.storage.from(isVideoPath(path) ? 'work-videos' : FILES).createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
 }
-export async function removeOrderImage(path: string) { await supabase.storage.from(FILES).remove([path]); }
+export async function removeOrderImage(path: string) { await supabase.storage.from(isVideoPath(path) ? 'work-videos' : FILES).remove([path]); }
 
 /* ---------- step presets (shop's own list) ---------- */
 const STEP_KEY = "sp_step_presets";

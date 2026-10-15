@@ -23,7 +23,7 @@ export default function SeoHead() {
   const ex = (row?.extra || {}) as Record<string, string>;
   const url = ex.canonical || SITE_URL + (pathname === '/' ? '/' : pathname);
   const ogTitle = ex.og_title || title, ogDesc = ex.og_description || description;
-  const image = row?.og_image || site?.og_image || '';
+  const image = row?.og_image || '';
   return <Helmet>
     <title>{title}</title>
     <meta name="description" content={description} />
