@@ -1,4 +1,4 @@
-import { mediaDimensions, PHOTO_TARGET_BYTES, smallerBlob, VIDEO_INPUT_MAX_BYTES, VIDEO_OUTPUT_MAX_BYTES } from './mediaRules';
+import { mediaDimensions, pickPhoto, shouldSkipPhoto, smallerBlob, VIDEO_INPUT_MAX_BYTES, VIDEO_OUTPUT_MAX_BYTES } from './mediaRules';
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
 import workerURL from '@ffmpeg/ffmpeg/worker?worker&url';
@@ -6,19 +6,19 @@ import workerURL from '@ffmpeg/ffmpeg/worker?worker&url';
 export type PreparedMedia = { blob: Blob; originalBytes: number; name: string; kind: 'image' | 'video' };
 export async function preparePhoto(file: File): Promise<PreparedMedia> {
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) throw new Error('JPG, PNG, WebP বা AVIF ছবি দিন।');
+  if (shouldSkipPhoto(file.size)) return { blob: file, originalBytes: file.size, name: file.name, kind: 'image' };
   const bitmap = await createImageBitmap(file);
   try {
     const { width, height } = mediaDimensions(bitmap.width, bitmap.height);
     const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('ছবি ছোট করা যায়নি।');
     ctx.drawImage(bitmap, 0, 0, width, height);
-    let blob: Blob = file;
-    for (const quality of [0.88, 0.82, 0.76]) {
+    const candidates: Blob[] = [];
+    for (const quality of [0.92, 0.88, 0.82, 0.76]) {
       const next = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('ছবি তৈরি হয়নি।')), 'image/webp', quality));
-      blob = smallerBlob(file, next);
-      if (blob.size <= PHOTO_TARGET_BYTES) break;
+      candidates.push(next);
     }
-    return { blob, originalBytes: file.size, name: file.name, kind: 'image' };
+    return { blob: pickPhoto<Blob>(file, candidates), originalBytes: file.size, name: file.name, kind: 'image' };
   } finally { bitmap.close(); }
 }
 
