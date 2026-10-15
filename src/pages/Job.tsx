@@ -199,10 +199,10 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   const [diaryProfit, setDiaryProfit] = useState(meta0.diaryProfit ?? "");
   const [diaryExtra, setDiaryExtra] = useState(meta0.diaryExtra ?? "");
   useEffect(() => {
-    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId, diaryProfit, diaryExtra }));
+    localStorage.setItem("job-meta-v1", JSON.stringify({ jobName, customer, savedId, diaryProfit, diaryExtra, ...(mode === "blank" ? { blankStage: savedStage } : {}) }));
     onMeta();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobName, customer, savedId, diaryProfit, diaryExtra]);
+  }, [jobName, customer, savedId, diaryProfit, diaryExtra, savedStage]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
   const rough = useRoughParts(JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current", mode, bn);
   const [segments, setSegments] = useState<SegmentState[]>(
