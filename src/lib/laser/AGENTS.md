@@ -4,3 +4,5 @@
 - Manual spine and bleed affect cover fit; GSM spine uses the existing estimate helper. Missing legacy fields default to cut layout and zero spine/bleed.
 
 - Book packing "repeat" steps one form per sheet (sheets/form = ceil(copies/ups)); missing packing = legacy sequential. Paper ranking is display-only until the user picks.
+
+- Digital/laser layouts and previews never save to cloud; explicit saves and PDF downloads require a job/customer name and reuse savedId to avoid duplicate records.
