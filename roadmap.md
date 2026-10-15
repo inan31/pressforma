@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current: shop-friendly laser and blank navigation
+- [ ] Remove redundant laser controls and reorganize book information, selected-plan counts, fit errors and mobile controls.
+- [ ] Keep the Job blank pad prominent on Home/Job and accessible from Saved Work; hide Box filter without losing records.
+- [ ] Run rule regressions and authenticated mobile/desktop flow checks.
+
 ## Current: mobile settings, home and explicit saves
 - [x] Repair mobile settings; inspect 17 primary pages/modes at 320/360/384/390/430/1280px, with no offscreen controls or runtime errors after fixes.
 - [x] Home blank/saved shortcuts, clean sign-in contact and menu version; Bengali screenshots and blank sign-in gate verified.
