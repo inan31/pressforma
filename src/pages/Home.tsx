@@ -18,7 +18,7 @@ import pressformaLogo from "@/assets/brand-logo.png";
 import HomeDisclaimer from '@/components/home/HomeDisclaimer';
 
 const tools = [
-  { icon: NotebookPen, to: "/job?mode=blank", bn: "খালি হিসাব", en: "Blank calculator", tone: "bg-rough text-rough-foreground" },
+  { icon: NotebookPen, to: "/job?mode=blank", bn: "ব্ল্যাংক হিসাব", en: "Blank calculator", tone: "bg-rough text-rough-foreground" },
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
   { icon: Layers3, to: "/job?mode=many", bn: "এক শিটে অনেক কাজ", en: "Many Jobs", tone: "bg-accent text-accent-foreground" },
   { icon: LayoutGrid, to: "/job?mode=auto", bn: "অনেক কাজ — অটো লেআউট", en: "Many jobs — Auto layout", tone: "bg-success text-primary-foreground" },
