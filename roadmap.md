@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current: mobile settings, home and explicit saves
+- [ ] Repair mobile settings and inspect all working pages at phone widths.
+- [ ] Home blank/saved shortcuts, clean sign-in contact and menu version.
+- [ ] Explicit saves/PDF reuse without layout autosaves; trash five approved test records.
+- [ ] Verify sitemap, rule tests, authenticated flows and mobile screenshots.
+
 ## Current: Home disclaimer
 - [x] Add bilingual, scrollable notice with delayed opening and explicit entry acceptance scoped to the browser session.
 - [x] Rule tests and controlled-clock delay pass; 320/390/607/1280px notice, scroll, entry, Escape/outside blocking, return/reload suppression and fresh-tab reopening verified in light/dark with no runtime errors; preview build OK.

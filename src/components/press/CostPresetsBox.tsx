@@ -22,16 +22,16 @@ export function CostGroupsEditor({ groups, onChange, admin = false }: { groups: 
     <div className="space-y-3">
       {groups.map((g, gi) => (
         <div key={g.id} className={`space-y-2 rounded-2xl border-[3px] p-3 ${GROUP_TONES[gi % GROUP_TONES.length]}`}>
-          <div className="flex items-center gap-1">
-            <Input value={g.name} onChange={(e) => patch(g.id, { name: e.target.value })} className={`h-10 bg-background text-base font-bold ${GROUP_TEXT[gi % GROUP_TEXT.length]}`} placeholder="ভাগের নাম, যেমন লেমিনেশন" />
+          <div className="flex flex-wrap items-center gap-1 [&>button]:shrink-0">
+            <Input value={g.name} onChange={(e) => patch(g.id, { name: e.target.value })} className={`h-10 min-w-0 basis-full sm:basis-0 sm:flex-1 bg-background text-base font-bold ${GROUP_TEXT[gi % GROUP_TEXT.length]}`} placeholder="ভাগের নাম, যেমন লেমিনেশন" />
             <Button size="icon" variant="ghost" aria-label="উপরে" onClick={() => onChange(mv(groups, gi, -1))}><ArrowUp className="h-4 w-4" /></Button>
             <Button size="icon" variant="ghost" aria-label="নিচে" onClick={() => onChange(mv(groups, gi, 1))}><ArrowDown className="h-4 w-4" /></Button>
             <Button size="icon" variant="ghost" className="text-destructive" aria-label="ভাগ মুছুন" onClick={() => { if (window.confirm("পুরো ভাগ মুছবেন?")) onChange(groups.filter((x) => x.id !== g.id)); }}><Trash2 className="h-4 w-4" /></Button>
           </div>
           {g.items.map((p, i) => (
             <div key={p.id} className="ml-2 space-y-2 rounded-lg border border-border bg-background p-2">
-              <div className="flex items-center gap-1">
-                <Input value={p.name} onChange={(e) => upItem(g, p.id, { name: e.target.value })} className="h-9" placeholder="যেমন ম্যাট লেমিনেশন" />
+              <div className="flex flex-wrap items-center gap-1 [&>button]:shrink-0">
+                <Input value={p.name} onChange={(e) => upItem(g, p.id, { name: e.target.value })} className="h-10 min-w-0 basis-full sm:basis-0 sm:flex-1" placeholder="যেমন ম্যাট লেমিনেশন" />
                 <Button size="icon" variant="ghost" aria-label="উপরে" onClick={() => patch(g.id, { items: mv(g.items, i, -1) })}><ArrowUp className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label="নিচে" onClick={() => patch(g.id, { items: mv(g.items, i, 1) })}><ArrowDown className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => patch(g.id, { items: g.items.filter((x) => x.id !== p.id) })}><Trash2 className="h-4 w-4" /></Button>

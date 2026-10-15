@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2, Mail, MessageCircle, ArrowLeft } from "lucide-react";
+import { LogIn, Loader2, Mail, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import pressformaLogo from "@/assets/brand-logo.png";
+import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { loginDestination } from "@/lib/accessNavigation";
 
 export default function Auth() {
@@ -39,19 +41,16 @@ export default function Auth() {
     navigate(dest, { replace: true });
   }
 
-  async function forgot() { if (!email.trim()) { toast.error('ইমেইল লিখুন'); return; } setBusy(true); const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+'/reset-password'}); setBusy(false); toast[error?'error':'success'](error?'লিংক পাঠানো যায়নি; পরে চেষ্টা করুন':'এই ইমেইলে অ্যাকাউন্ট থাকলে পুনর্নির্ধারণের লিংক পাবেন'); }
   return (
-    <div className={`container max-w-sm py-14 ${bn ? "font-bn" : ""}`}>
-      <div className="rounded-2xl border border-border bg-surface/60 p-6">
+    <div className={`container max-w-md py-8 sm:py-12 ${bn ? "font-bn" : ""}`}>
+      <div className="rounded-lg border-2 border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-7">
         <div className="mb-5 flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
-            <LogIn className="h-4 w-4" />
-          </span>
+          <img src={pressformaLogo} alt="PressForma" className="h-12 w-12 shrink-0 rounded-full object-contain" />
           <div>
             <h1 className="font-display text-lg font-bold leading-none">
               {bn ? "লগইন" : "Sign in"}
             </h1>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {bn ? "আপনার হিসাবগুলো আপনার একাউন্টে জমা থাকবে" : "Your quotes stay in your account"}
             </p>
           </div>
@@ -59,23 +58,23 @@ export default function Auth() {
 
         <form onSubmit={submit} className="space-y-3">
           <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
+            <span className="mb-1 block text-sm font-medium text-muted-foreground">
               {bn ? "ইমেইল" : "Email"}
             </span>
             <input
               type="email" required autoComplete="email" value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              className="w-full rounded-md border border-border bg-background h-12 px-3 py-2 text-base outline-none focus:border-primary"
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
+            <span className="mb-1 block text-sm font-medium text-muted-foreground">
               {bn ? "পাসওয়ার্ড" : "Password"}
             </span>
             <input
               type="password" required autoComplete="current-password" value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              className="w-full rounded-md border border-border bg-background h-12 px-3 py-2 text-base outline-none focus:border-primary"
             />
           </label>
           <Button
@@ -86,11 +85,11 @@ export default function Auth() {
             {bn ? "লগইন করুন" : "Sign in"}
           </Button>
         </form>
-        <Button variant="link" onClick={forgot} disabled={busy} className="mt-3">পাসওয়ার্ড ভুলে গেছেন?</Button>
-        <div className="mt-5 space-y-3 border-t border-border pt-5">
-          <p className="text-sm leading-6">{bn ? 'PressForma ব্যবহার করতে সাবস্ক্রিপশন নিন। WhatsApp বা ইমেইলে যোগাযোগ করুন।' : 'Subscribe to use PressForma. Contact us on WhatsApp or by email.'}</p>
-          <Button asChild variant="outline" className="w-full"><a href="https://wa.me/8801850880083?text=PressForma%20subscription" target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp · +8801850880083</a></Button>
-          <a href="mailto:pressforma.online@gmail.com" className="flex items-center justify-center gap-2 break-all text-sm text-primary"><Mail className="h-4 w-4 shrink-0" />pressforma.online@gmail.com</a>
+        <div className="mt-6 space-y-3 border-t-2 border-border pt-5">
+          <h2 className="text-base font-bold">{bn ? "সাবস্ক্রিপশন ও সহায়তা" : "Subscription & support"}</h2>
+          <p className="text-sm leading-7 text-muted-foreground">{bn ? "পাসওয়ার্ড ভুলে গেলে বা সাবস্ক্রিপশন নিতে WhatsApp অথবা ইমেইলে যোগাযোগ করুন।" : "Forgot your password or need a subscription? Contact us on WhatsApp or by email."}</p>
+          <Button asChild className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal bg-whatsapp px-3 py-3 text-social-foreground hover:bg-whatsapp/90"><a href="https://wa.me/8801850880083?text=PressForma%20subscription%20or%20password%20help" target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={26} className="shrink-0" /><span className="min-w-0 text-left"><span className="block text-sm font-semibold">WhatsApp</span><span className="block text-base">+8801850880083</span></span></a></Button>
+          <Button asChild variant="outline" className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal border-2 px-3 py-3"><a href="mailto:pressforma.online@gmail.com"><Mail className="h-6 w-6 shrink-0 text-primary" /><span className="min-w-0 text-left"><span className="block text-sm text-muted-foreground">{bn ? "ইমেইল" : "Email"}</span><span className="block break-all text-sm font-semibold">pressforma.online@gmail.com</span></span></a></Button>
         </div>
       </div>
       <Button asChild variant="link" className="mt-4"><Link to="/"><ArrowLeft className="h-4 w-4" />{bn ? 'হোমে ফিরুন' : 'Back to home'}</Link></Button>

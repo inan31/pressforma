@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ChevronLeft, ChevronRight, ArrowRight, BookOpen, Users, CheckCircle2, CirclePlay,
   History, Inbox, Layers3, LayoutGrid, NotebookTabs,
-  ReceiptText, Scissors, ShieldCheck, Store,
+  ReceiptText, Scissors, ShieldCheck, Store, NotebookPen,
   TimerReset, WalletCards, Zap, Printer, ScrollText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +18,7 @@ import pressformaLogo from "@/assets/brand-logo.png";
 import HomeDisclaimer from '@/components/home/HomeDisclaimer';
 
 const tools = [
+  { icon: NotebookPen, to: "/job?mode=blank", bn: "খালি হিসাব", en: "Blank calculator", tone: "bg-rough text-rough-foreground" },
   { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
   { icon: Layers3, to: "/job?mode=many", bn: "এক শিটে অনেক কাজ", en: "Many Jobs", tone: "bg-accent text-accent-foreground" },
   { icon: LayoutGrid, to: "/job?mode=auto", bn: "অনেক কাজ — অটো লেআউট", en: "Many jobs — Auto layout", tone: "bg-success text-primary-foreground" },
@@ -28,7 +29,7 @@ const tools = [
   { icon: Users, to: "/parties", bn: "কর্মচারী ও অন্যান্য খাতা", en: "Staff & others ledger", tone: "bg-combo text-primary-foreground" },
   { icon: Scissors, to: "/cutting", bn: "পেপার কাটিং", en: "Paper Cutting", tone: "bg-rough text-primary-foreground" },
   { icon: ReceiptText, to: "/quotation", bn: "বিল / ক্যাশ মেমো", en: "Bill / Cash memo", tone: "bg-navbar-active text-navbar-foreground" },
-  { icon: History, to: "/quotes", bn: "সেভড হিসাব", en: "Saved Work", tone: "bg-navbar text-navbar-foreground" },
+  { icon: History, to: "/quotes", bn: "সেভ করা কাজ", en: "Saved Work", tone: "bg-navbar text-navbar-foreground" },
   { icon: WalletCards, to: "/orders", bn: "অর্ডারের খাতা", en: "Work Ledger", tone: "bg-primary text-primary-foreground" },
 ];
 
