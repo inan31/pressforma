@@ -117,7 +117,7 @@ function Header() {
   return (
     <div className="sticky top-0 z-40">
     <header className="bg-navbar text-navbar-foreground shadow-lg">
-      <div className="mx-auto flex h-[52px] max-w-[1600px] items-center justify-between gap-3 px-4">
+      <div className="mx-auto flex h-[52px] max-w-[1600px] items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
         <Link to="/" className="flex items-center gap-2 group shrink-0">
           <img src={pressformaLogo} alt="PressForma" className="h-9 w-9 rounded-full object-contain" />
           <span className="flex flex-col leading-none">
@@ -134,7 +134,7 @@ function Header() {
           ))}
           <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
-        <div className="flex items-center gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
+        <div className="flex items-center gap-1 sm:gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <CentralSync /><AuthControl />
           <ThemeToggle />
           <LangToggle />

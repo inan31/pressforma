@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current: shop-friendly laser and blank navigation
+- [x] Remove redundant laser controls; reorganize book information, selected-plan screen/PDF counts and fit errors without changing pricing.
+- [x] Keep the Job blank pad prominent on Home/Job and accessible from Saved Work; hide Box filter with legacy URLs showing All and record reopen mapping untouched.
+- [x] Rule regressions pass; authenticated 32-page cut simplex/duplex and folded sections, PDF preview with zero cloud writes, Home/Saved Work blank links and 320/390/1280 widths checked with no runtime errors; preview build OK. Existing laser/box record reopen was not exercised because no matching records were available in this session; legacy engine/order tests pass.
+
 ## Current: mobile settings, home and explicit saves
 - [x] Repair mobile settings; inspect 17 primary pages/modes at 320/360/384/390/430/1280px, with no offscreen controls or runtime errors after fixes.
 - [x] Home blank/saved shortcuts, clean sign-in contact and menu version; Bengali screenshots and blank sign-in gate verified.

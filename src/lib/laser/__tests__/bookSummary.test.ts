@@ -1,0 +1,17 @@
+import { computeBook } from "../compute";
+import { bookSummary } from "../bookSummary";
+import type { BookInput } from "../compute";
+const equal = (a: unknown, b: unknown) => { if (a !== b) throw new Error(`${a} != ${b}`); };
+const base: BookInput = { pages: 32, bookW: 8.27, bookH: 11.69, copies: 10, duplex: true, mode: "color", colorPages: 0, inner: { w: 19, h: 25, one: 40, two: 60 }, bwOne: 2, bwTwo: 3, cover: null, bindingRate: 0, arrangement: "cut", packing: "repeat" };
+equal(bookSummary(computeBook(base), false, true).leaves, 16);
+equal(bookSummary(computeBook({ ...base, duplex: false }), false, false).leaves, 32);
+const folded = bookSummary(computeBook({ ...base, arrangement: "fold" }), true, true);
+equal(folded.sections, 8);
+equal(folded.sheets, 40);
+equal(folded.colorSheets, 40);
+const mixed = bookSummary(computeBook({ ...base, arrangement: "fold", mode: "mixed", colorPageNumbers: "1" }), true, true);
+equal(mixed.colorSheets, 5);
+equal(mixed.bwOnlySheets, 35);
+equal(mixed.colorSheets + mixed.bwOnlySheets, mixed.sheets);
+equal(computeBook({ ...base, packing: undefined }).rep, null);
+console.log("laser book summary rules passed");

@@ -1,15 +1,16 @@
 // Colour laser / photocopy page: sheet jobs + books. Own engine (src/lib/laser); saves in digital_jobs with engine "laser".
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, FileText, Save, FolderOpen, Download, BookOpen, Layers, Eye } from "lucide-react";
+import { Plus, Trash2, FileText, Save, Download, BookOpen, Layers, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox, StepGuide } from "@/components/press/StepUI";
 import { computeSheets, comparePapers, computeBook, rankBookOptions, rankCoverPapers, parseNum, type SheetItem, type LaserPaper } from "@/lib/laser/compute";
+import { bookSummary } from "@/lib/laser/bookSummary";
 import { loadRates } from "@/lib/laser/rates";
 import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
-import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
+import { saveDigital } from "@/lib/digital/saves";
 import { digitalSaveNamed } from "@/lib/digital/saveRules";
 import { stashJobBridge } from "@/lib/quotation/fromJob";
 import { sellingPrice } from "@/lib/press/selling";
@@ -62,14 +63,14 @@ function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; 
       <label className="flex flex-col gap-1 text-sm font-semibold">{label}
         <select className="h-10 rounded-md border-2 border-border bg-background px-2 text-sm" value={value.paperId} onChange={(e) => onChange(pin(papers.find((p) => p.id === e.target.value)))}>
           <option value="">নিজের মাপ/দাম</option>
-          {list.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.one}{p.two ? `/${p.two}` : ""} টাকা</option>)}
+          {list.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.w}×{p.h} ইঞ্চি</option>)}
         </select>
       </label>
-      <div className="flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
-        <label className="flex flex-col gap-1">চওড়া (ইঞ্চি)<Input className="h-9 w-20" inputMode="decimal" value={value.w} onChange={(e) => onChange({ ...value, paperId: "", w: e.target.value })} /></label>
-        <label className="flex flex-col gap-1">লম্বা (ইঞ্চি)<Input className="h-9 w-20" inputMode="decimal" value={value.h} onChange={(e) => onChange({ ...value, paperId: "", h: e.target.value })} /></label>
-        <label className="flex flex-col gap-1">এক পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={value.one} onChange={(e) => onChange({ ...value, one: e.target.value })} /></label>
-        <label className="flex flex-col gap-1">দুই পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={value.two} onChange={(e) => onChange({ ...value, two: e.target.value })} /></label>
+      <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground sm:grid-cols-4">
+        <label className="flex flex-col gap-1">চওড়া (ইঞ্চি)<Input className="h-11 w-full min-w-0" inputMode="decimal" value={value.w} onChange={(e) => onChange({ ...value, paperId: "", w: e.target.value })} /></label>
+        <label className="flex flex-col gap-1">লম্বা (ইঞ্চি)<Input className="h-11 w-full min-w-0" inputMode="decimal" value={value.h} onChange={(e) => onChange({ ...value, paperId: "", h: e.target.value })} /></label>
+        <label className="flex flex-col gap-1">শুধু সামনে / শিট ৳<Input className="h-11 w-full min-w-0" inputMode="decimal" value={value.one} onChange={(e) => onChange({ ...value, one: e.target.value })} /></label>
+        <label className="flex flex-col gap-1">সামনে-পেছনে / শিট ৳<Input className="h-11 w-full min-w-0" inputMode="decimal" value={value.two} onChange={(e) => onChange({ ...value, two: e.target.value })} /></label>
       </div>
     </div>
   );
@@ -80,7 +81,6 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const navigate = useNavigate();
   const [d, setD] = useState<Draft>(loadDraft);
   const [rates, setRates] = useState(loadRates);
-  const [saves, setSaves] = useState<DigitalSave[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<ArrayBuffer | null>(null);
   useEffect(() => {
@@ -127,7 +127,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       for (const l of sr.lines) out.push({ text: `${l.name || "কালার প্রিন্ট"} — ${l.w}×${l.h} ইঞ্চি, ${l.sides === 2 ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${l.qty} পিস`, amount: rp(l.cost), note: `${sheetPaper.w}×${sheetPaper.h} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}` });
     } else {
       const kind = bk.mode === "color" ? "কালার" : bk.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${br.colorPages} কালার, ${br.bwPages} সাদা-কালো)`;
-      out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${bk.bookW}×${bk.bookH} ইঞ্চি, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · কালার শিট ${br.colorSheets}, সাদা-কালো শিট ${br.bwSheets} · এক শিটে ${br.ups} পৃষ্ঠা` });
+      out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${bk.bookW}×${bk.bookH} ইঞ্চি, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · মোট ${bookSummary(br, bk.arrangement === "fold", bk.duplex).sheets} শিট · ${bk.arrangement === "fold" ? "ভাঁজের বই" : "কাটা পাতা"}` });
       if (bk.cover) out.push({ text: `${coverDescription} — ${bk.coverSides === "2" ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${br.coverSheets} শিট`, amount: rp(br.coverCost), note: `এক শিটে ${br.coverUps}টা মলাট` });
       if (br.lamCost) out.push({ text: "মলাটে লেমিনেশন", qty: `${br.coverSheets} শিট`, amount: rp(br.lamCost) });
       if (br.crease) out.push({ text: "স্পাইনে ক্রিজিং / ডাই কাটিং", qty: bk.creasePer === "job" ? "1" : `${br.copies} কপি`, amount: rp(br.crease) });
@@ -163,35 +163,17 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const save = async () => {
     if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     setBusy(true);
-    try { const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined, engine: "laser" }, grand); set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); if (saves) setSaves(await listDigital("laser")); }
+    try { const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined, engine: "laser" }, grand); set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); }
     catch { toast.error("সেভ করা যায়নি"); } finally { setBusy(false); }
   };
-  const openList = async () => { try { setSaves(await listDigital("laser")); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
+  const summary = bookSummary(br, bk.arrangement === "fold", bk.duplex);
+  const fitError = !br.plan.valid ? br.plan.error : (br.rep ? !br.rep.fit.ups : !br.plan.fit.ups)
+    ? (bk.arrangement === "fold" ? "ভাঁজের জন্য দুই পৃষ্ঠার খোলা অংশ এই শিটে বসছে না — বড় কাগজ বাছুন" : "বইয়ের এক পাতার মাপ এই শিটে বসছে না — বড় কাগজ বাছুন")
+    : bk.cover && !br.coverUps ? "খোলা মলাট এই কাগজে বসছে না — মলাটের বড় কাগজ বাছুন" : "";
 
   return (
     <div className="container space-y-8 py-6">
-      <div>
-        <h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1>
-        <p className="text-sm text-muted-foreground">প্লেট বা রং গুনতে হয় না — কাটা শিট ধরে দাম: এক পিঠ / দুই পিঠ। রেট বদলাতে সেটিং দেখুন।</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={openList}><FolderOpen className="h-4 w-4" /> আগের সেভ খুলুন</Button>
-        <Button variant="outline" size="sm" onClick={() => { if (window.confirm("এই অর্ডার নতুন করে শুরু করবেন?")) { if (onReset) onReset(); else setD(fresh()); } }}>নতুন হিসাব</Button>
-        <Button variant="outline" size="sm" onClick={() => navigate("/settings#laser")}>রেট বদলান</Button>
-      </div>
-      {saves && <div className="rounded-lg border-2 border-border bg-card p-3">
-        <div className="mb-2 flex items-center justify-between"><b>সেভ করা লেজার হিসাব</b><Button size="sm" variant="ghost" onClick={() => setSaves(null)}>বন্ধ</Button></div>
-        {!saves.length ? <p className="text-sm text-muted-foreground">কিছু নেই</p> : saves.map((x) => (
-          <div key={x.id} className="flex items-center gap-2 border-t border-border py-2 text-sm">
-            <button type="button" className="min-w-0 flex-1 text-left hover:text-primary" onClick={() => { if (onOpenSaved) onOpenSaved(x.data, x.id); else setD(normalizeDraft({ ...(x.data as Draft), savedId: x.id })); setSaves(null); toast.success("হিসাব খোলা হয়েছে"); }}>
-              <b>{x.jobName || x.customer || "নামহীন"}</b> <span className="text-muted-foreground">{x.customer} · {new Date(x.updatedAt).toLocaleDateString("en-GB")}</span>
-            </button>
-            <span className="font-semibold">{taka(x.grandTotal)}</span>
-            <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={async () => { if (!window.confirm("এই হিসাব রিসাইকেল বিনে যাবে। মুছবেন?")) return; try { await deleteDigital(x.id); setSaves(saves.filter((y) => y.id !== x.id)); if (d.savedId === x.id) set({ savedId: null }); } catch { toast.error("মুছা যায়নি"); } }}><Trash2 className="h-4 w-4" /></Button>
-          </div>
-        ))}
-      </div>}
-
+      <h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1>
       <StepGuide steps={d.tab === "sheet" ? ["কাজের তথ্য", "কাগজ", "কাজগুলো", "লেআউট", "খরচ ও দাম", "মোট ও সেভ"] : ["কাজের তথ্য", "বইয়ের তথ্য", "ভেতরের কাগজ", "মলাট ও বাঁধাই", "লেআউট", "খরচ ও দাম", "মোট ও সেভ"]} />
       <StepBox n={1} title="কাজের তথ্য">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -251,41 +233,47 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       ) : (
         <>
           <StepBox n={2} title="বইয়ের তথ্য">
-            <div className="flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
-              <label className="flex flex-col gap-1">পাতা সাজানো
-                <select aria-label="পাতা সাজানো" className="h-10 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={bk.arrangement ?? "cut"} onChange={e => setBook({ arrangement: e.target.value as "cut" | "fold" })}>
-                  <option value="cut">কেটে আলাদা পাতা</option><option value="fold">মাঝখানে ভাঁজের বই</option>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <label className="flex min-w-0 flex-col gap-1">ভেতরের মোট পৃষ্ঠা (মলাট বাদে)<Input aria-label="ভেতরের মোট পৃষ্ঠা" inputMode="numeric" value={bk.pages} onChange={e => setBook({ pages: e.target.value })} placeholder="যেমন 32" /></label>
+              <label className="flex min-w-0 flex-col gap-1">বইয়ের কপি সংখ্যা<Input aria-label="বইয়ের কপি সংখ্যা" inputMode="numeric" value={bk.copies} onChange={e => setBook({ copies: e.target.value })} /></label>
+              <label className="col-span-2 flex flex-col gap-1">বইয়ের শেষ মাপ
+                <select className="h-11 rounded-md border border-border bg-background px-2" value={BOOK_SIZES.find(s => String(s.w) === bk.bookW && String(s.h) === bk.bookH)?.l ?? ""} onChange={e => { const size = BOOK_SIZES.find(x => x.l === e.target.value); if (size) setBook({ bookW: String(size.w), bookH: String(size.h) }); }}>
+                  <option value="">নিজের মাপ</option>{BOOK_SIZES.map(size => <option key={size.l} value={size.l}>{size.l}</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1">মোট পৃষ্ঠা<Input className="h-10 w-24" inputMode="numeric" value={bk.pages} onChange={(e) => setBook({ pages: e.target.value })} placeholder="যেমন 30" /></label>
-              <label className="flex flex-col gap-1">কয় কপি<Input className="h-10 w-20" inputMode="numeric" value={bk.copies} onChange={(e) => setBook({ copies: e.target.value })} /></label>
-              <label className="flex flex-col gap-1">বইয়ের মাপ
-                <select className="h-10 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={BOOK_SIZES.find((s) => String(s.w) === bk.bookW && String(s.h) === bk.bookH)?.l ?? ""} onChange={(e) => { const s = BOOK_SIZES.find((x) => x.l === e.target.value); if (s) setBook({ bookW: String(s.w), bookH: String(s.h) }); }}>
-                  <option value="">নিজের মাপ</option>{BOOK_SIZES.map((s) => <option key={s.l} value={s.l}>{s.l}</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">চওড়া<Input className="h-10 w-16" inputMode="decimal" value={bk.bookW} onChange={(e) => setBook({ bookW: e.target.value })} /></label>
-              <label className="flex flex-col gap-1">লম্বা<Input className="h-10 w-16" inputMode="decimal" value={bk.bookH} onChange={(e) => setBook({ bookH: e.target.value })} /></label>
+              <label className="flex min-w-0 flex-col gap-1">চওড়া (ইঞ্চি)<Input inputMode="decimal" value={bk.bookW} onChange={e => setBook({ bookW: e.target.value })} /></label>
+              <label className="flex min-w-0 flex-col gap-1">লম্বা (ইঞ্চি)<Input inputMode="decimal" value={bk.bookH} onChange={e => setBook({ bookH: e.target.value })} /></label>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {([[true, "দুই পিঠে ছাপা"], [false, "এক পিঠে ছাপা"]] as const).map(([v, l]) => <button key={l} type="button" onClick={() => setBook({ duplex: v })} className={`rounded-full border-2 px-3 py-1 text-sm ${bk.duplex === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>)}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {([["color", "সব কালার"], ["bw", "সব সাদা-কালো / ফটোকপি"], ["mixed", "মিশ্র"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setBook({ mode: v })} className={`rounded-full border-2 px-3 py-1 text-sm ${bk.mode === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>)}
-              {bk.mode === "mixed" && <label className="flex items-center gap-2 text-sm">কালার পৃষ্ঠা কয়টা<Input className="h-9 w-20" inputMode="numeric" value={bk.colorPages} onChange={(e) => setBook({ colorPages: e.target.value })} /></label>}
-            </div>
-            {bk.mode === "mixed" && <label className="mt-3 flex flex-col gap-1 text-sm">কালার পৃষ্ঠার নম্বর<Input placeholder="যেমন 1, 4, 7-10" value={bk.colorPageNumbers ?? ""} onChange={e => setBook({ colorPageNumbers: e.target.value })} /></label>}
+            <fieldset className="mt-4"><legend className="mb-2 text-sm font-semibold">বই তৈরির ধরন</legend><div className="grid grid-cols-2 gap-2">
+              {([["cut", "কেটে আলাদা পাতা"], ["fold", "মাঝখানে ভাঁজ"]] as const).map(([v, label]) => <Button key={v} variant={(bk.arrangement ?? "cut") === v ? "default" : "outline"} aria-pressed={(bk.arrangement ?? "cut") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ arrangement: v })}>{label}</Button>)}
+            </div></fieldset>
+            <fieldset className="mt-4"><legend className="mb-2 text-sm font-semibold">ভেতরের ছাপা</legend><div className="grid grid-cols-2 gap-2">
+              {([[true, "সামনে-পেছনে"], [false, "শুধু সামনে"]] as const).map(([v, label]) => <Button key={label} variant={bk.duplex === v ? "default" : "outline"} aria-pressed={bk.duplex === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ duplex: v })}>{label}</Button>)}
+            </div></fieldset>
+            {br.pages > 0 && <div role="status" className="mt-3 border-l-4 border-primary bg-primary/5 px-3 py-3 text-sm">
+              {bk.arrangement === "fold" ? <p><b>{br.pages} পৃষ্ঠা = {summary.sections}টি {summary.pagesPerSection}-পৃষ্ঠার অংশ প্রতি বই</b></p> : <p><b>{br.pages} পৃষ্ঠা = {summary.leaves} পাতা প্রতি বই</b></p>}
+              {!bk.duplex && <p className="mt-1 text-destructive">পেছন ফাঁকা থাকবে{bk.arrangement === "fold" ? " — এটি সাধারণ সামনে-পেছনে ছাপা ভাঁজের বই নয়" : ""}।</p>}
+              {br.plan.blankPages > 0 && <p className="mt-1">শেষে {br.plan.blankPages}টি বাড়তি ফাঁকা পৃষ্ঠা।</p>}
+            </div>}
+            <fieldset className="mt-4"><legend className="mb-2 text-sm font-semibold">ছাপার রং</legend><div className="flex flex-wrap gap-2">
+              {([["color", "কালার"], ["bw", "সাদা-কালো / ফটোকপি"], ["mixed", "মিশ্র"]] as const).map(([v, label]) => <Button key={v} variant={bk.mode === v ? "default" : "outline"} aria-pressed={bk.mode === v} onClick={() => setBook({ mode: v })}>{label}</Button>)}
+            </div></fieldset>
+            {bk.mode === "mixed" && <div className="mt-3 space-y-2">
+              <label className="flex flex-col gap-1 text-sm">কালার পৃষ্ঠার নম্বর<Input placeholder="যেমন 1, 4, 7-10" value={bk.colorPageNumbers ?? ""} onChange={e => setBook({ colorPageNumbers: e.target.value })} /></label>
+              {bk.arrangement !== "fold" && !bk.colorPageNumbers?.trim() && <label className="flex flex-col gap-1 text-sm">নম্বর জানা না থাকলে কালার পৃষ্ঠা কয়টি<Input inputMode="numeric" value={bk.colorPages} onChange={e => setBook({ colorPages: e.target.value })} /></label>}
+              {!br.plan.valid && <p className="text-sm text-destructive">{br.plan.error}</p>}
+            </div>}
           </StepBox>
           <StepBox n={3} title="ভেতরের কাগজ">
-            <div className="mb-3 flex flex-wrap gap-2">
-              {([["repeat", "বড় শিটে একই অংশ বারবার বসিয়ে কাটা"], ["sequential", "আগের নিয়ম (এক কপি ধরে)"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setBook({ packing: v })} className={`rounded-full border-2 px-3 py-1 text-sm ${(bk.packing ?? "sequential") === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}</button>)}
-            </div>
+            <details className="mb-4"><summary className="cursor-pointer text-sm font-semibold text-primary">সাজানোর বিস্তারিত</summary><div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {([["repeat", "এক শিটে একই অংশ একাধিকবার"], ["sequential", "এক কপি ধরে সাজানো"]] as const).map(([v, label]) => <Button key={v} variant={(bk.packing ?? "sequential") === v ? "default" : "outline"} aria-pressed={(bk.packing ?? "sequential") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ packing: v })}>{label}</Button>)}
+            </div></details>
             {bookOpts.length > 0 && <div className="mb-4 overflow-x-auto rounded-lg border-2 border-border">
-              <p className="border-b-2 border-border bg-muted/40 px-3 py-2 text-sm font-bold">সবচেয়ে সস্তা কোনটা — নিজে দেখে নিল (চাপ দিলে বসবে)</p>
-              <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2">কাগজ</th><th className="p-2">সাজানো</th><th className="p-2">এক শিটে</th><th className="p-2">শিট</th><th className="p-2">দাম</th><th className="p-2"></th></tr></thead>
+              <p className="border-b-2 border-border bg-muted/40 px-3 py-2 text-sm font-bold">ভেতরের ছাপার খরচ তুলনা</p>
+              <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2">কাগজ</th><th className="p-2">সাজানো</th><th className="p-2">সেট / শিট</th><th className="p-2">মোট শিট</th><th className="p-2">ভেতরের খরচ</th><th className="p-2"></th></tr></thead>
                 <tbody>{bookOpts.map((o, i) => <tr key={o.paper.id + o.arrangement} className="border-t border-border">
                   <td className="p-2">{o.paper.name} {o.paper.w}×{o.paper.h}{i === 0 && <span className="ml-1 rounded bg-primary px-1.5 text-xs text-primary-foreground">সবচেয়ে সস্তা</span>}</td>
-                  <td className="p-2">{o.arrangement === "fold" ? "ভাঁজ" : "কাটা পাতা"}</td><td className="p-2">{o.ups} বার</td><td className="p-2">{o.sheets}</td><td className="p-2 font-semibold">{taka(o.cost)}</td>
+                  <td className="p-2">{o.arrangement === "fold" ? "ভাঁজ" : "কাটা পাতা"}</td><td className="p-2">{o.ups} সেট</td><td className="p-2">{o.sheets}</td><td className="p-2 font-semibold">{taka(o.cost)}</td>
                   <td className="p-2"><Button size="sm" variant={bk.inner.paperId === o.paper.id && (bk.arrangement ?? "cut") === o.arrangement && bk.packing === "repeat" ? "default" : "outline"} onClick={() => setBook({ packing: "repeat", arrangement: o.arrangement, inner: { paperId: o.paper.id, w: String(o.paper.w), h: String(o.paper.h), one: String(o.paper.one), two: String(o.paper.two) } as PaperIn })}>বাছুন</Button></td>
                 </tr>)}</tbody></table>
             </div>}
@@ -341,18 +329,19 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       )}
 
       <StepBox n={d.tab === "sheet" ? 4 : 5} title="লেআউট">
+        {!ready && d.tab === "book" && fitError && <p className="mb-3 text-sm font-semibold text-destructive">{fitError}</p>}
         {ready ? <LaserLayout plans={drawings} unknown={d.tab === "book" && br.plan.unknown} framed /> : <p className="text-sm text-muted-foreground">মাপ, সংখ্যা ও কাগজ ঠিক হলে লেআউট দেখা যাবে।</p>}
       </StepBox>
       <StepBox n={d.tab === "sheet" ? 5 : 6} title="খরচ ও দাম" tone="price">
         {d.tab === "sheet" ? <div className="divide-y divide-border">{sr.lines.map((l, i) => <div key={l.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm"><div><b>কাজ {i + 1}{l.name ? ` · ${l.name}` : ""}</b><p className="text-muted-foreground">এক শিটে {l.ups}টা{l.turned ? " (ঘুরিয়ে)" : ""} · {l.sheets} শিট{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</p></div><p>{l.sheets} × ৳{l.rate} = <b className="text-primary">{taka(l.cost)}</b></p></div>)}</div> : <>          {br.pages > 0 && (
             <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-sm space-y-1">
-              {!br.fits ? <p className="font-semibold text-destructive">{br.plan.error || "বইয়ের মাপ বা খোলা মলাট কাগজে বসে না — বড় কাগজ বাছুন"}</p> : <>
-                <p>প্রতি কপি <b>{br.leaves} পাতা</b> ({br.pages} পৃষ্ঠা){br.ups > 1 ? ` · এক শিটের এক পিঠে ${br.ups} পৃষ্ঠা — ছাপার পর কেটে সাজাতে হবে` : ""}</p>
-                {br.colorPages > 0 && <p>কালার: প্রতি কপি {br.colorSheetsEach} শিট · মোট {br.colorSheets} শিট</p>}
-                {br.bwPages > 0 && <p>সাদা-কালো: প্রতি কপি {br.bwSheetsEach} শিট · মোট {br.bwSheets} শিট</p>}
-                {br.rep && <p>ভেতরের পাতা: <b>{br.rep.forms.length}টা অংশ × {br.rep.perForm} শিট = {br.rep.sheets} শিট</b>{bk.duplex ? ", দুই পিঠ" : ""} · এক শিটে একই অংশ {br.rep.fit.ups} বার, ছাপার পর কেটে আলাদা</p>}
+              {!br.fits ? <p className="font-semibold text-destructive">{fitError}</p> : <>
+                <p>প্রতি বই <b>{br.pages} পৃষ্ঠা</b> · {bk.arrangement === "fold" ? `${summary.sections}টি ভাঁজের অংশ` : `${br.leaves} পাতা`} · {br.copies} কপি</p>
+                {br.rep ? <p><b>{br.rep.forms.length}টি অংশ × {br.rep.perForm} শিট = {summary.sheets} শিট</b> · এক শিটে একই অংশ {br.rep.fit.ups} সেট</p> : <p>ভেতরের মোট শিট: <b>{summary.sheets}</b></p>}
+                <p>{bk.duplex ? "ভেতরে সামনে-পেছনে ছাপা" : "ভেতরে শুধু সামনে ছাপা; পেছন ফাঁকা"}</p>
+                {summary.colorSheets > 0 && <p>কালার ছাপা আছে: {summary.colorSheets} শিট</p>}
+                {summary.bwOnlySheets > 0 && <p>শুধু সাদা-কালো: {summary.bwOnlySheets} শিট</p>}
                 {br.crease > 0 && <p>স্পাইনে ক্রিজিং / ডাই কাটিং: {taka(br.crease)}</p>}
-                {!br.rep && <p>ভেতরের মোট শিট: <b>{br.innerSheets}</b>{br.plan.blankPages > 0 ? ` · প্রতি কপিতে ${br.plan.blankPages} ফাঁকা পৃষ্ঠা` : ""}</p>}
                 <p>ভেতরের পাতা: {taka(br.inner)}</p>
                 {bk.cover && <p>মলাট: {br.coverSheets} শিট ({br.coverUps}টা করে) = {taka(br.coverCost)}{br.lamCost ? ` + লেমিনেশন ${taka(br.lamCost)}` : ""}</p>}
                 {br.binding > 0 && <p>{bindName}: {taka(br.binding)}</p>}

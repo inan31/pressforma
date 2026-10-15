@@ -1,7 +1,7 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus, NotebookPen } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -163,7 +163,7 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 type WorkType = "single" | "many" | "auto" | "magazine" | "diary" | "calendar" | "box" | "digital" | "laser";
 type WorkItem = { key: string; id: string; src: "job" | "gang" | "magazine" | "digital"; type: WorkType; title: string; customer: string; total: number; status?: "draft" | "final"; email?: string; updatedAt: string; data?: unknown; parts?: number };
-const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "box", "digital", "laser"];
+const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "digital", "laser"];
 const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary" };
 function workLabel(t: WorkType, bn: boolean) {
   const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল ব্যানার / স্টিকার", "Digital banner / sticker"], laser: ["কালার লেজার / ফটোকপি", "Colour laser / photocopy"] };
@@ -183,7 +183,8 @@ function jobType(segs: SavedJob["segments"]): WorkType {
 // ─────────────────────────────────────────────────────────────────────────────
 function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
   const [params, setParams] = useSearchParams();
-  const type = (params.get("type") as WorkType | "all") || "all";
+  const requestedType = params.get("type");
+  const type: WorkType | "all" = WORK_TYPES.includes(requestedType as WorkType) ? requestedType as WorkType : "all";
   const setType = (t: WorkType | "all") => { if (t === "all") params.delete("type"); else params.set("type", t); setParams(params, { replace: true }); };
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
@@ -229,6 +230,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
 
   return (
     <>
+      <Button asChild variant="outline" className="border-2"><Link to="/job?mode=blank"><NotebookPen className="h-4 w-4" />{bn ? "ব্ল্যাংক হিসাব খুলুন" : "Open blank calculator"}</Link></Button>
       <div className="rounded-xl border border-border bg-surface/40 p-3">
         <div className="mb-3 flex flex-wrap gap-1.5">
           {(["all", ...WORK_TYPES] as const).map((t) => (
