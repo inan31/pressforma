@@ -389,7 +389,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           <Button variant="outline" onClick={toBill}><FileText className="h-4 w-4" /> বিল / ক্যাশ মেমো বানান</Button>
           <Button variant="outline" disabled={busy} onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
           <Button variant="outline" disabled={busy} onClick={() => pdf(true)}><Download className="h-4 w-4" /> দোকানের হিসাব PDF</Button>
-          <Button variant="outline" disabled={!ready} disabled={busy} onClick={() => pdf(true, true)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
+          <Button variant="outline" disabled={!ready || busy} onClick={() => pdf(true, true)}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
         </div>
       </StepBox>
       {preview && <PdfPreview data={preview} fileName={`${d.jobName || "laser"}-cost.pdf`} bn onClose={() => setPreview(null)} onDownload={() => { setPreview(null); pdf(true); }} />}
