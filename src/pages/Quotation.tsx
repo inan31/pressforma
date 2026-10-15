@@ -432,7 +432,7 @@ export default function Quotation() {
               <div className="flex items-center gap-2">
                 <img
                   src={q.logoDataUrl || brandLogo}
-                  alt="logo"
+                  alt="PressForma logo"
                   className="h-12 w-12 object-contain rounded border border-border bg-white"
                 />
                 {q.logoDataUrl ? (
