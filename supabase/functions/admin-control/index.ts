@@ -12,7 +12,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('update'),id:z.string().uuid(),profile,notes,started_at:z.string().datetime(),subscription_start:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),subscription_end:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null)}),
  z.object({action:z.literal('status'),id:z.string().uuid(),status:z.enum(['active','hold']),reason:z.string().max(2000).default('')}),
  z.object({action:z.literal('work'),id:z.string().uuid(),table:z.enum(['job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','shop_orders','parties','party_notes','notes','note_folders','note_groups','shop_tasks']),page:z.number().int().min(1).default(1)}),
- z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
+ z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
  z.object({action:z.literal('audit'),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('reset-link'),id:z.string().uuid(),origin:z.string().url()}),
  z.object({action:z.literal('export'),id:z.string().uuid()}),

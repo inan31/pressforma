@@ -1,6 +1,5 @@
 - /job owns all modes; /gang redirects to auto; gang packing stays separate from Job costing.
-- Magazine rules and explicit B2B/Jury costing live in src/lib/magazine/AGENTS.md.
-- Diary rules live in src/lib/diary/AGENTS.md.
+- Magazine/Diary rules: read src/lib/magazine/AGENTS.md and src/lib/diary/AGENTS.md before edits.
 - Job orders, landing, gang/box/paste segment rules live in src/lib/job/AGENTS.md (subdirectories have their own AGENTS.md; read before changing files there).
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
