@@ -108,11 +108,10 @@ function Header() {
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
     { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
-    { to: "/quotes", label: bn ? "সেভড" : "Saved" },
-    { to: "/orders", label: bn ? "অর্ডারের খাতা" : "Order book" },
-    { to: "/parties", label: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book" },
-    { to: "/notes", label: bn ? "নোট" : "Notes" },
-    { to: "/settings", label: bn ? "সেটিং" : "Settings" },
+    { to: "/books", label: bn ? "হিসাবের খাতা ও নোট" : "Books & notes" },
+    { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
+    { to: "/contact", label: bn ? "যোগাযোগ" : "Contact" },
+    { to: "/terms-privacy", label: bn ? "শর্ত ও রিফান্ড" : "Terms & refund" },
   ];
   return (
     <div className="sticky top-0 z-40">
@@ -127,7 +126,7 @@ function Header() {
         <nav className="hidden lg:flex items-center gap-0.5 ml-auto">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"}
-              className={({ isActive }) => cn("whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium transition",
+              className={({ isActive }) => cn("whitespace-nowrap rounded-md px-1.5 xl:px-2 py-1.5 text-xs font-medium transition",
                 isActive ? "bg-navbar-active text-navbar-foreground shadow-md" : "text-navbar-foreground/75 hover:bg-navbar-foreground/10 hover:text-navbar-foreground")}>
               {n.label}
             </NavLink>

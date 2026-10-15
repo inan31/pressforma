@@ -82,7 +82,7 @@ const App = () => (
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/terms-privacy" element={<TermsPrivacy />} />
-              <Route path="/refund-policy" element={<RefundPolicy />} />
+              <Route path="/refund-policy" element={<Navigate to="/terms-privacy#refund" replace />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/our-customers" element={<OurCustomers />} />
                 <Route path="/contact" element={<Contact />} />

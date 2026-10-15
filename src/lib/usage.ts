@@ -30,11 +30,12 @@ export function groupUsage(u: Usage): { groups: UsageGroup[]; total: number } {
   const g: Record<string, UsageGroup> = {
     photos: { key: "photos", bn: "ছবি (নোট, অর্ডার, কর্মচারী)", en: "Photos", bytes: 0, count: 0 },
     audio: { key: "audio", bn: "ভয়েস নোট", en: "Voice notes", bytes: 0, count: 0 },
+    video: { key: 'video', bn: 'ভিডিও (নোট ও অর্ডার)', en: 'Videos', bytes: 0, count: 0 },
     work: { key: "work", bn: "সেভ করা কাজ ও বিল", en: "Saved work & bills", bytes: 0, count: 0 },
     orders: { key: "orders", bn: "অর্ডার ও খাতা", en: "Orders & ledgers", bytes: 0, count: 0 },
     notes: { key: "notes", bn: "নোটের লেখা", en: "Note text", bytes: 0, count: 0 },
   };
-  for (const f of u.files) { const k = f.bucket === "note-audio" ? "audio" : "photos"; g[k].bytes += f.bytes; g[k].count += f.count; }
+  for (const f of u.files) { const k = f.bucket === "note-audio" ? "audio" : f.bucket === "work-videos" ? "video" : "photos"; g[k].bytes += f.bytes; g[k].count += f.count; }
   for (const r of u.rows) { const k = ROW_GROUPS[r.table]; if (k) { g[k].bytes += r.bytes; g[k].count += r.count; } }
   const groups = Object.values(g);
   return { groups, total: groups.reduce((a, x) => a + x.bytes, 0) };

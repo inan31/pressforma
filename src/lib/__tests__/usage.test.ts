@@ -11,3 +11,7 @@ eq(g.total, 460, "total");
 eq(g.groups.find((x) => x.key === "audio")?.bytes, 100, "audio");
 eq(g.groups.find((x) => x.key === "photos")?.count, 3, "photos count");
 console.log("usage pass");
+const video = groupUsage({ files: [{ bucket: 'work-videos', count: 1, bytes: 1024 }], rows: [], trash_bytes: 0 });
+eq(video.groups.find(x => x.key === 'video')?.bytes, 1024, 'video bytes');
+eq(video.groups.find(x => x.key === 'photos')?.bytes, 0, 'video not counted as photo');
+eq(video.total, 1024, 'video included exactly once');

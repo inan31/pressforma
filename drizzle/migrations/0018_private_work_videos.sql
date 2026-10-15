@@ -1,0 +1,6 @@
+CREATE POLICY work_videos_owner_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id='work-videos' AND (storage.foldername(name))[1]=auth.uid()::text);
+CREATE POLICY work_videos_owner_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='work-videos' AND (storage.foldername(name))[1]=auth.uid()::text AND public.account_is_active());
+CREATE POLICY work_videos_owner_delete ON storage.objects FOR DELETE TO authenticated USING (bucket_id='work-videos' AND (storage.foldername(name))[1]=auth.uid()::text AND public.account_is_active());
+CREATE POLICY work_videos_admin_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id='work-videos' AND public.has_role(auth.uid(),'admin'));
+CREATE OR REPLACE FUNCTION public.admin_customer_owns_media(_user uuid,_bucket text,_path text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT public.has_role(auth.uid(),'admin') AND _bucket IN ('note-images','note-audio','work-videos','order-files','quotation-files','quick-media') AND EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id=_bucket AND name=_path AND owner_id=_user::text) $$;
+REVOKE ALL ON FUNCTION public.admin_customer_owns_media(uuid,text,text) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.admin_customer_owns_media(uuid,text,text) TO authenticated;

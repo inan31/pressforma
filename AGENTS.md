@@ -1,4 +1,4 @@
-- /job is the calculator with all modes; /gang redirects to auto, while gang engines keep a separate packer so they never break Job costing.
+- /job owns all modes; /gang redirects to auto; gang packing stays separate from Job costing.
 - Magazine rules and explicit B2B/Jury costing live in src/lib/magazine/AGENTS.md.
 - Diary rules live in src/lib/diary/AGENTS.md.
 - Job orders, landing, gang/box/paste segment rules live in src/lib/job/AGENTS.md (subdirectories have their own AGENTS.md; read before changing files there).
@@ -15,12 +15,12 @@
 - Cutting fit: enabled machines, 3mm bleed, 10mm gripper.
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
 - QtyCompare: display-only.
-- Job mode cards: Links; in-page URL replace.
+- Job links replace in-page URLs; shared wrapper adds saved/settings shortcuts without autosaving.
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
-- Group tabs: Parties uses localStorage + group_label; private Notes uses cloud note_groups + note_folders.group_label and private note-images/note-audio media.
+- Groups: Parties localStorage/group_label; Notes cloud groups. Shared media preparation reviews sizes; cancellable lazy ffmpeg handles video. MP4 in image_path/order images uses private work-videos; other media retains old buckets.
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual/Auto Gang share ProductLegendCard and JobPriceList for numbered entries/prices; presentation never changes math.
-- Info pages never change costing/terms; Home uses enabled home-content; private media URLs are signed; admin-control validates roles server-side.
+- Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 - Job mode "cutting" only wraps the PaperCutting page (presentation-only); cutting math stays in its own page.

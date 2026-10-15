@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current: media compression and simple navigation
+- [ ] Quality-first image preparation and private note/order video compression, preview and download.
+- [ ] Desktop navigation, shared Job shortcuts, combined policies and page-specific supplied OG image.
+- [ ] Rule tests, authenticated media read-back/download, access denial and desktop/mobile checks.
+
 ## Current: shop-friendly laser and blank navigation
 - [x] Remove redundant laser controls; reorganize book information, selected-plan screen/PDF counts and fit errors without changing pricing.
 - [x] Keep the Job blank pad prominent on Home/Job and accessible from Saved Work; hide Box filter with legacy URLs showing All and record reopen mapping untouched.

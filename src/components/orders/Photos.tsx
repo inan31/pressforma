@@ -4,12 +4,17 @@ import { Camera, ImageIcon, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { orderImageUrl, removeOrderImage, uploadOrderImage } from "@/lib/orders/store";
+import MediaUpload from '@/components/MediaUpload';
+import { Button } from '@/components/ui/button';
+import { isVideoPath } from '@/lib/mediaRules';
+import { preparePhoto } from '@/lib/mediaCompression';
+import { formatBytes } from '@/lib/usage';
 
 export function Thumb({ path, onOpen }: { path: string; onOpen: (u: string) => void }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => { let a = true; orderImageUrl(path).then((u) => a && setUrl(u)); return () => { a = false; }; }, [path]);
   return url
-    ? <img src={url} alt="" onClick={() => onOpen(url)} className="h-20 w-20 rounded-md object-cover border-2 border-border cursor-zoom-in" />
+    ? isVideoPath(path) ? <Button variant="outline" className="h-20 w-20 p-0" onClick={() => onOpen(url)} aria-label="Open video"><video src={url} preload="metadata" className="h-full w-full rounded-md object-cover" /></Button> : <img src={url} alt="" onClick={() => onOpen(url)} className="h-20 w-20 rounded-md object-cover border-2 border-border cursor-zoom-in" />
     : <div className="h-20 w-20 rounded-md bg-muted grid place-items-center"><ImageIcon className="h-4 w-4 opacity-50" /></div>;
 }
 
@@ -17,7 +22,7 @@ export function Zoom({ url, onClose }: { url: string | null; onClose: () => void
   if (!url) return null;
   return (
     <div className="fixed inset-0 z-50 bg-background/95 grid place-items-center p-4" onClick={onClose}>
-      <img src={url} alt="" className="max-h-full max-w-full rounded-lg" />
+      <div onClick={e => e.stopPropagation()} className="max-h-full max-w-full space-y-2">{url.split('?')[0].endsWith('.mp4') ? <video src={url} controls className="max-h-[80dvh] max-w-full rounded-lg" /> : <img src={url} alt="" className="max-h-[80dvh] max-w-full rounded-lg" />}<Button variant="outline" onClick={async () => { const blob = await (await fetch(url)).blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = blob.type.startsWith('video/') ? 'video.mp4' : 'photo'; a.click(); URL.revokeObjectURL(a.href); }}>Download</Button></div>
     </div>
   );
 }
@@ -30,7 +35,7 @@ export function PhotoBox({ images, onChange, folder, bn, pasteActive = false }: 
   const [zoom, setZoom] = useState<string | null>(null);
   const add = async (files: File[]) => {
     setBusy(true);
-    try { const paths = await Promise.all(files.map((f) => uploadOrderImage(folder, f))); onChange([...images, ...paths]); }
+    try { const paths = []; for (const f of files) { const m = await preparePhoto(f); paths.push(await uploadOrderImage(folder, m.blob, true)); toast.success(`${formatBytes(m.originalBytes)} → ${formatBytes(m.blob.size)}`); } onChange([...images, ...paths]); }
     catch { toast.error(bn ? "ছবি দেওয়া গেল না" : "Could not add photo"); }
     setBusy(false);
   };
@@ -56,11 +61,7 @@ export function PhotoBox({ images, onChange, folder, bn, pasteActive = false }: 
           ))}
         </div>
       )}
-      <label className={cn("inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-primary px-3 py-2 text-sm font-medium text-primary cursor-pointer", busy && "opacity-50")}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}{bn ? "ছবি / স্ক্রিনশট দিন" : "Add photo / screenshot"}
-        <input type="file" accept="image/*" multiple className="hidden" disabled={busy}
-          onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) add(f); }} />
-      </label>
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MediaUpload bn={bn} onUpload={async m => { const path = await uploadOrderImage(folder, m.blob, true); onChange([...images, path]); }} />}
       <Zoom url={zoom} onClose={() => setZoom(null)} />
     </div>
   );

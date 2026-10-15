@@ -17,7 +17,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Scissors, Package, CalendarDays, Printer } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Scissors, Package, CalendarDays, Printer, Settings } from "lucide-react";
 import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
@@ -43,6 +43,11 @@ const readMeta = (): { jobName?: string; customer?: string; savedId?: string | n
 };
 
 export default function Job() {
+  const { lang } = useI18n(); const bn = lang !== 'en';
+  return <><div className="container flex flex-wrap justify-end gap-2 border-b border-border py-3"><Button asChild size="sm" className="h-8 rounded-md"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'সেভ করা কাজ' : 'Saved work'}</Link></Button><Button asChild size="sm" variant="outline" className="h-8 rounded-md"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button></div><JobWorkspace /></>;
+}
+
+function JobWorkspace() {
   const { lang } = useI18n();
   const bn = lang !== "en";
   const [params, setParams] = useSearchParams();

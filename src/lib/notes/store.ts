@@ -1,5 +1,7 @@
 // Private notes: cloud groups, text, images and audio, all scoped to the signed-in user.
 import { supabase } from "@/integrations/supabase/client";
+import { preparePhoto, mediaExtension } from '@/lib/mediaCompression';
+import { isVideoPath } from '@/lib/mediaRules';
 
 export type NoteFolder = {
   id: string;
@@ -13,7 +15,7 @@ export type NoteFolder = {
 export type Note = {
   id: string;
   folderId: string;
-  kind: "text" | "image" | "audio";
+  kind: "text" | "image" | "audio" | "video";
   body: string;
   imagePath: string | null;
   audioPath: string | null;
@@ -50,7 +52,7 @@ const toFolder = (r: FolderRow): NoteFolder => ({
 const toNote = (r: NoteRow): Note => ({
   id: r.id,
   folderId: r.folder_id,
-  kind: r.kind === "image" ? "image" : r.kind === "audio" ? "audio" : "text",
+  kind: r.kind === "image" ? "image" : r.kind === "audio" ? "audio" : r.kind === "video" ? "video" : "text",
   body: r.body ?? "",
   imagePath: r.image_path,
   audioPath: r.audio_path,
@@ -112,7 +114,9 @@ export async function deleteFolder(id: string) {
 
 /** Removes stored note images/audio — used only when the bin item is deleted permanently. */
 export async function removeNoteMedia(images: string[], audio: string[]) {
-  if (images.length) await supabase.storage.from(IMAGE_BUCKET).remove(images);
+  const photos = images.filter(p => !isVideoPath(p)), videos = images.filter(isVideoPath);
+  if (photos.length) await supabase.storage.from(IMAGE_BUCKET).remove(photos);
+  if (videos.length) await supabase.storage.from('work-videos').remove(videos);
   if (audio.length) await supabase.storage.from(AUDIO_BUCKET).remove(audio);
 }
 
@@ -179,27 +183,30 @@ export async function deleteNote(note: Note) {
 
 /* ---------------- images ---------------- */
 
-export async function uploadImage(folderId: string, file: File, caption = ""): Promise<Note> {
+export async function uploadImage(folderId: string, file: File | Blob, caption = "", prepared = false): Promise<Note> {
   const user_id = await uid();
-  const ext = (file.name.split(".").pop() || "png").toLowerCase().slice(0, 5);
+  const blob = prepared ? file : (await preparePhoto(file instanceof File ? file : new File([file], 'photo', { type: file.type }))).blob;
+  const ext = mediaExtension(blob);
+  const video = blob.type === 'video/mp4';
+  const bucket = video ? 'work-videos' : IMAGE_BUCKET;
   const path = `${user_id}/${folderId}/${crypto.randomUUID()}.${ext}`;
-  const up = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, {
-    contentType: file.type || "image/png",
+  const up = await supabase.storage.from(bucket).upload(path, blob, {
+    contentType: blob.type,
     upsert: false,
   });
   if (up.error) throw up.error;
 
   const { data, error } = await supabase
     .from("notes")
-    .insert({ user_id, folder_id: folderId, kind: "image", body: caption, image_path: path, sort_order: Date.now() % 2_000_000_000 })
+    .insert({ user_id, folder_id: folderId, kind: video ? "video" : "image", body: caption, image_path: path, media_type: blob.type, sort_order: Date.now() % 2_000_000_000 })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) { await supabase.storage.from(bucket).remove([path]); throw error; }
   return toNote(data as NoteRow);
 }
 
 export async function signedUrl(path: string, seconds = 3600): Promise<string | null> {
-  const { data } = await supabase.storage.from(IMAGE_BUCKET).createSignedUrl(path, seconds);
+  const { data } = await supabase.storage.from(isVideoPath(path) ? 'work-videos' : IMAGE_BUCKET).createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
 }
 
