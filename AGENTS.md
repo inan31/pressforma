@@ -1,12 +1,12 @@
 - /job owns all modes; /gang redirects to auto; gang packing stays separate from Job costing.
 - Magazine/Diary rules: read src/lib/magazine/AGENTS.md and src/lib/diary/AGENTS.md before edits.
-- Job orders, landing, gang/box/paste segment rules live in src/lib/job/AGENTS.md (subdirectories have their own AGENTS.md; read before changing files there).
+- Job orders/landing/gang/box/paste: read src/lib/job/AGENTS.md. Subdirectories have AGENTS.md; read before edits.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Spine is size-only (/job?mode=spine), no orders/pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
-- Display all numbers (counts, dimensions, prices, step labels, PDF) with English digits; keep Bengali-digit parsing for user input and legacy data.
+- Use English digits for all displayed numbers, including PDFs; parse Bengali digits in inputs and legacy data.
 - Selling price percentages are presentation-only: profit on production cost, then optional VAT/extra percent on the post-profit price; production totals and press engines never include them, and printable cost sheets distinguish the selling price.
 - Rough blank calculations use order-scoped local drafts via RoughParts in Job, Auto Gang, and Magazine — never priced segments, so they stay out of totals, saved quotes, and PDFs; the standalone blank pad is unchanged.
 
