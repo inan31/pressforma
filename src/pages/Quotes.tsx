@@ -1,7 +1,7 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus, NotebookPen } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { formatBDT } from "@/lib/job/cost";
 import { listGang, deleteGang, isAutoSave } from "@/lib/gang/saves";
 import { listMag, deleteMag } from "@/lib/magazine/saves";
 import { listDigital, deleteDigital, isLaser } from "@/lib/digital/saves";
+import { isBlank, blankStatus } from "@/lib/press/blankSaves";
 import { openOrderForQuotation } from "@/lib/orders/store";
 import { Button } from "@/components/ui/button";
 
@@ -161,12 +162,12 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Saved job cost sheets
 // ─────────────────────────────────────────────────────────────────────────────
-type WorkType = "single" | "many" | "auto" | "magazine" | "diary" | "calendar" | "box" | "digital" | "laser";
+type WorkType = "single" | "many" | "auto" | "magazine" | "diary" | "calendar" | "box" | "digital" | "laser" | "blank";
 type WorkItem = { key: string; id: string; src: "job" | "gang" | "magazine" | "digital"; type: WorkType; title: string; customer: string; total: number; status?: "draft" | "final"; email?: string; updatedAt: string; data?: unknown; parts?: number };
-const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "digital", "laser"];
-const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary" };
+const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "digital", "laser", "blank"];
+const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary", blank: "bg-success/15 text-success" };
 function workLabel(t: WorkType, bn: boolean) {
-  const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল ব্যানার / স্টিকার", "Digital banner / sticker"], laser: ["কালার লেজার / ফটোকপি", "Colour laser / photocopy"] };
+  const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল ব্যানার / স্টিকার", "Digital banner / sticker"], laser: ["কালার লেজার / ফটোকপি", "Colour laser / photocopy"], blank: ["ব্ল্যাংক হিসাব", "Blank calculation"] };
   return bn ? m[t][0] : m[t][1];
 }
 /** Work type of a saved Job record, from its parts. */
@@ -197,7 +198,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
     if (res[0].status === "fulfilled") for (const q of res[0].value) out.push({ key: "j" + q.id, id: q.id, src: "job", type: jobType(q.segments), title: q.jobName, customer: q.customer, total: q.grandTotal, status: q.status, email: q.createdByEmail, updatedAt: q.updatedAt, parts: q.segments.length });
     if (res[1].status === "fulfilled") for (const g of res[1].value) out.push({ key: "g" + g.id, id: g.id, src: "gang", type: isAutoSave(g.data) ? "auto" : "many", title: g.name, customer: g.customer, total: g.grandTotal, status: g.status, email: g.createdByEmail, updatedAt: g.updatedAt, data: g.data });
     if (res[2].status === "fulfilled") for (const m of res[2].value) out.push({ key: "m" + m.id, id: m.id, src: "magazine", type: "magazine", title: m.name, customer: "", total: m.grandTotal, status: m.status, email: m.createdByEmail, updatedAt: m.updatedAt, data: m.data });
-    if (res[3].status === "fulfilled") for (const d of res[3].value) out.push({ key: "d" + d.id, id: d.id, src: "digital", type: isLaser(d.data) ? "laser" : "digital", title: d.jobName, customer: d.customer, total: d.grandTotal, updatedAt: d.updatedAt, data: d.data });
+    if (res[3].status === "fulfilled") for (const d of res[3].value) out.push({ key: "d" + d.id, id: d.id, src: "digital", type: isBlank(d.data) ? "blank" : isLaser(d.data) ? "laser" : "digital", title: d.jobName, customer: d.customer, total: d.grandTotal, status: isBlank(d.data) ? blankStatus(d.data) : undefined, updatedAt: d.updatedAt, data: d.data });
     setItems(out.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
   }, [bn]);
 
@@ -208,6 +209,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
     if (q.src === "gang" && q.type === "auto") { sessionStorage.setItem("pf-open-auto", JSON.stringify({ id: q.id, data: q.data })); return navigate("/job?mode=auto"); }
     if (q.src === "gang") { sessionStorage.setItem("job-import-gang", JSON.stringify(q.data)); return navigate("/job?mode=many"); }
     if (q.src === "magazine") { sessionStorage.setItem("pf-open-mag", JSON.stringify({ id: q.id, data: q.data })); return navigate("/job?mode=magazine"); }
+    if (q.type === "blank") { sessionStorage.setItem("pf-open-blank", JSON.stringify({ id: q.id, data: q.data, jobName: q.title, customer: q.customer })); return navigate("/job?mode=blank"); }
     if (q.type === "laser") { sessionStorage.setItem("pf-open-laser", JSON.stringify({ id: q.id, data: q.data })); return navigate("/job?mode=laser"); }
     sessionStorage.setItem("pf-open-digital", JSON.stringify({ id: q.id, data: q.data })); navigate("/job?mode=digital");
   };
@@ -230,7 +232,6 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
 
   return (
     <>
-      <Button asChild variant="outline" className="border-2"><Link to="/job?mode=blank"><NotebookPen className="h-4 w-4" />{bn ? "ব্ল্যাংক হিসাব খুলুন" : "Open blank calculator"}</Link></Button>
       <div className="rounded-xl border border-border bg-surface/40 p-3">
         <div className="mb-3 flex flex-wrap gap-1.5">
           {(["all", ...WORK_TYPES] as const).map((t) => (
