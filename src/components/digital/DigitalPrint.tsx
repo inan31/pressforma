@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, FileText, Copy, RotateCcw, AlertTriangle, Settings2, Save, FolderOpen, Download } from "lucide-react";
-import { saveDigital, listDigital, deleteDigital, type DigitalSave } from "@/lib/digital/saves";
+import { Plus, Trash2, FileText, Copy, RotateCcw, AlertTriangle, Save, Download } from "lucide-react";
+import { saveDigital } from "@/lib/digital/saves";
 import { digitalSaveNamed } from "@/lib/digital/saveRules";
 import { buildDigitalPDF } from "@/lib/digital/pdf";
 import RollDrawing from "@/components/digital/RollDrawing";
@@ -38,22 +38,23 @@ function loadDraft(): Draft {
   return fresh();
 }
 
-export default function DigitalPrint() {
+export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraft?: () => void; onOpenSaved?: (data: unknown, id: string) => void; onReset?: () => void }) {
+  const openingSaved = useRef(false);
+  const draftCallback = useRef(onDraft); draftCallback.current = onDraft;
   const navigate = useNavigate();
   const [d, setD] = useState<Draft>(loadDraft);
   const [media, setMedia] = useState(loadMedia);
   const [showWaste, setShowWaste] = useState(false);
-  const [saves, setSaves] = useState<DigitalSave[] | null>(null);
   const [busy, setBusy] = useState(false);
   // opened from the "সেভ করা কাজ" page
   useEffect(() => {
     const raw = sessionStorage.getItem("pf-open-digital");
     if (!raw) return;
     sessionStorage.removeItem("pf-open-digital");
-    try { const o = JSON.parse(raw) as { id: string; data: Draft }; setD({ ...fresh(), ...o.data, savedId: o.id }); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
+    try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) { openingSaved.current = true; onOpenSaved(o.data, o.id); } else setD({ ...fresh(), ...o.data, savedId: o.id }); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { localStorage.setItem(DRAFT, JSON.stringify(d)); }, [d]);
+  useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
   useEffect(() => { const on = () => setMedia(loadMedia()); window.addEventListener("pf-digital-media", on); return () => window.removeEventListener("pf-digital-media", on); }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const setItem = (id: string, p: Partial<DigitalItem>) => set({ items: d.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
@@ -109,10 +110,9 @@ export default function DigitalPrint() {
     setBusy(true);
     try {
       const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined }, grand);
-      set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); if (saves) setSaves(await listDigital("digital"));
+      set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); 
     } catch { toast.error("সেভ হয়নি — ইন্টারনেট বা সদস্যপদ দেখুন"); } finally { setBusy(false); }
   };
-  const openList = async () => { try { setSaves(await listDigital("digital")); } catch { toast.error("সেভ করা হিসাব আনা যায়নি"); } };
   const pdf = async (showCost: boolean) => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
     if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
@@ -130,30 +130,11 @@ export default function DigitalPrint() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 font-bn">
+    <div className="container space-y-6 py-6 font-bn">
       <div>
         <h1 className="font-display text-2xl font-bold">ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার</h1>
         <p className="text-sm text-muted-foreground">স্কয়ার ফিট হিসাব · মাপ ইঞ্চি বা ফুটে লিখুন · রোলে কতটুকু মিডিয়া লাগবে নিজে বের হবে</p>
       </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={openList}><FolderOpen className="h-4 w-4" /> আগের সেভ খুলুন</Button>
-        {d.savedId && <span className="self-center rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">সেভ করা হিসাব খোলা আছে</span>}
-      </div>
-      {saves && (
-        <div className="rounded-2xl border-[3px] border-foreground/30 bg-card p-3">
-          <div className="mb-2 flex items-center justify-between"><b>সেভ করা ডিজিটাল হিসাব</b><Button size="sm" variant="ghost" onClick={() => setSaves(null)}>বন্ধ</Button></div>
-          {saves.length ? saves.map((x) => (
-            <div key={x.id} className="flex items-center gap-2 border-b border-foreground/10 py-2 text-sm">
-              <button type="button" className="min-w-0 flex-1 text-left hover:text-primary" onClick={() => { setD({ ...fresh(), ...(x.data as Draft), savedId: x.id }); setSaves(null); toast.success("হিসাব খোলা হয়েছে"); }}>
-                <b className="block truncate">{x.jobName || "নাম নেই"}{x.customer ? ` · ${x.customer}` : ""}</b>
-                <span className="text-xs text-muted-foreground">{new Date(x.updatedAt).toLocaleDateString("en-GB")} · {taka(x.grandTotal)}</span>
-              </button>
-              <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={async () => { if (!window.confirm("এই হিসাব মুছবেন?")) return; try { await deleteDigital(x.id); setSaves(saves.filter((y) => y.id !== x.id)); if (d.savedId === x.id) set({ savedId: null }); } catch { toast.error("মোছা যায়নি"); } }}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          )) : <p className="text-sm text-muted-foreground">এখনো কিছু সেভ করা নেই।</p>}
-        </div>
-      )}
 
       <StepBox n={1} title="কাজের নাম ও কাস্টমার">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -162,8 +143,7 @@ export default function DigitalPrint() {
         </div>
       </StepBox>
 
-      <StepBox n={2} title="মিডিয়া ও রেট" hint="তালিকা থেকে বাছুন অথবা নিজে চওড়া ও দাম লিখুন"
-        right={<Button variant="outline" size="sm" onClick={() => navigate("/settings#digital")}><Settings2 className="h-4 w-4" /> তালিকা বদলান</Button>}>
+      <StepBox n={2} title="মিডিয়া ও রেট">
         <div className="space-y-3">
           <select value={d.mediaId} onChange={(e) => pickMedia(e.target.value)} aria-label="মিডিয়া বাছুন"
             className="h-11 w-full rounded-md border-2 border-input bg-background px-3 text-base">
@@ -251,37 +231,7 @@ export default function DigitalPrint() {
         </div>
       </StepBox>
 
-      <StepBox n={4} title="অন্যান্য খরচ" hint="আইলেট/রিং, স্ট্যান্ড, ল্যামিনেশন, কাটিং, ডিজাইন…">
-        <div className="space-y-2">
-          {d.extras.map((e) => (
-            <div key={e.id} className="flex items-center gap-2">
-              <Input value={e.label} onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, label: v.target.value } : x)) })} placeholder="নাম" className="h-10" />
-              <Input inputMode="decimal" value={e.amount} onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, amount: v.target.value } : x)) })} placeholder="৳" className="h-10 w-32" />
-              <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => set({ extras: d.extras.filter((x) => x.id !== e.id) })}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          ))}
-          <Button variant="outline" onClick={() => set({ extras: [...d.extras, { id: nid(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> খরচ যোগ</Button>
-        </div>
-      </StepBox>
-
-      <StepBox n={5} title="ফলাফল" tone="price">
-        {r.items.length ? (
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border-[3px] border-primary bg-primary/10 p-4">
-                <p className="text-sm font-bold">কাস্টমারের দাম</p>
-                <p className="text-3xl font-bold text-primary">{taka(grand)}</p>
-                <p className="text-sm">মোট {r.totalSqft} sq ft × ৳{sellRate || 0}{extrasTotal ? ` + অন্যান্য ${taka(extrasTotal)}` : ""}</p>
-                {!sellRate && <p className="mt-1 text-xs font-semibold text-destructive">কাস্টমারের রেট লিখুন</p>}
-              </div>
-              <div className="rounded-xl border-2 border-foreground/25 p-4">
-                <p className="text-sm font-bold">আমার মিডিয়া খরচ</p>
-                <p className="text-2xl font-bold">{roll.buyRate ? taka(r.mediaCost) : "—"}</p>
-                <p className="text-sm">রোল থেকে লাগবে {lenText(r.usedLengthIn, true)} ({r.usedLengthFt} ফুট) × {roll.widthFt} ফুট = {r.mediaSqft} sq ft</p>
-                <p className="text-sm text-muted-foreground">নষ্ট {r.wasteSqft} sq ft ({r.wastePct}%) · {r.rolls > 1 ? `${r.rolls} টা রোল লাগবে` : "এক রোলেই হবে"}</p>
-                {roll.buyRate && sellRate ? <p className="mt-1 text-sm font-semibold">মিডিয়া বাদে থাকে: {taka(Math.round((grand - r.mediaCost) * 100) / 100)}</p> : null}
-              </div>
-            </div>
+      <StepBox n={4} title="রোলে সাজানোর ছবি">{r.items.length ? <div className="space-y-4">
             <div>
               <p className="mb-2 text-sm font-bold">রোলে কাজগুলো কীভাবে বসবে (লে-আউট)</p>
               {r.needsJoin ? (
@@ -313,17 +263,54 @@ export default function DigitalPrint() {
                 </div>
               </div>
             )}
+
+      </div> : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখুন।</p>}</StepBox>
+
+      <StepBox n={5} title="অন্যান্য খরচ" hint="আইলেট/রিং, স্ট্যান্ড, ল্যামিনেশন, কাটিং, ডিজাইন…">
+        <div className="space-y-2">
+          {d.extras.map((e) => (
+            <div key={e.id} className="flex items-center gap-2">
+              <Input value={e.label} onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, label: v.target.value } : x)) })} placeholder="নাম" className="h-10" />
+              <Input inputMode="decimal" value={e.amount} onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, amount: v.target.value } : x)) })} placeholder="৳" className="h-10 w-32" />
+              <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => set({ extras: d.extras.filter((x) => x.id !== e.id) })}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+          <Button variant="outline" onClick={() => set({ extras: [...d.extras, { id: nid(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> খরচ যোগ</Button>
+        </div>
+      </StepBox>
+
+      <StepBox n={6} title="খরচ ও দাম" tone="price">
+        {r.items.length ? (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border-[3px] border-primary bg-primary/10 p-4">
+                <p className="text-sm font-bold">কাস্টমারের দাম</p>
+                <p className="text-3xl font-bold text-primary">{taka(grand)}</p>
+                <p className="text-sm">মোট {r.totalSqft} sq ft × ৳{sellRate || 0}{extrasTotal ? ` + অন্যান্য ${taka(extrasTotal)}` : ""}</p>
+                {!sellRate && <p className="mt-1 text-xs font-semibold text-destructive">কাস্টমারের রেট লিখুন</p>}
+              </div>
+              <div className="rounded-xl border-2 border-foreground/25 p-4">
+                <p className="text-sm font-bold">আমার মিডিয়া খরচ</p>
+                <p className="text-2xl font-bold">{roll.buyRate ? taka(r.mediaCost) : "—"}</p>
+                <p className="text-sm">রোল থেকে লাগবে {lenText(r.usedLengthIn, true)} ({r.usedLengthFt} ফুট) × {roll.widthFt} ফুট = {r.mediaSqft} sq ft</p>
+                <p className="text-sm text-muted-foreground">নষ্ট {r.wasteSqft} sq ft ({r.wastePct}%) · {r.rolls > 1 ? `${r.rolls} টা রোল লাগবে` : "এক রোলেই হবে"}</p>
+                {roll.buyRate && sellRate ? <p className="mt-1 text-sm font-semibold">মিডিয়া বাদে থাকে: {taka(Math.round((grand - r.mediaCost) * 100) / 100)}</p> : null}
+              </div>
+            </div>
+
+          </div>
+        ) : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখলে এখানে স্কয়ার ফিট ও দাম দেখাবে।</p>}
+      </StepBox>
+      {r.items.length > 0 && <StepBox n={7} title="মোট দাম ও সেভ" tone="price"><p className="mb-4 text-3xl font-bold text-primary">{taka(grand)}</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> {d.savedId ? "সেভ আপডেট" : "সেভ করুন"}</Button>
               <Button variant="outline" disabled={busy} onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
               <Button variant="outline" disabled={busy} onClick={() => pdf(true)}><Download className="h-4 w-4" /> খরচসহ PDF (নিজের জন্য)</Button>
               <Button variant="outline" onClick={toQuotation}><FileText className="h-4 w-4" /> কোটেশনে পাঠান</Button>
               <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(summaryText()); toast.success("হিসাব কপি হয়েছে — WhatsApp-এ পেস্ট করুন"); }}><Copy className="h-4 w-4" /> হিসাব কপি</Button>
-              <Button variant="ghost" onClick={() => window.confirm("সব মুছে নতুন হিসাব শুরু করবেন?") && setD(fresh())}><RotateCcw className="h-4 w-4" /> নতুন হিসাব</Button>
+              <Button variant="ghost" onClick={() => window.confirm("সব মুছে নতুন হিসাব শুরু করবেন?") && (onReset ? onReset() : setD(fresh()))}><RotateCcw className="h-4 w-4" /> নতুন হিসাব</Button>
             </div>
-          </div>
-        ) : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখলে এখানে স্কয়ার ফিট ও দাম দেখাবে।</p>}
-      </StepBox>
+      </StepBox>}
     </div>
   );
 }

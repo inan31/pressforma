@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current: approved menus, work sequence, support requests and digital orders
+- [x] Shared Home/Job work sequence and icon colors, desktop menus and larger shortcuts.
+- [x] Password support requests with owner/admin permissions and audited resolution.
+- [x] Independent digital orders and layout-before-cost presentation, legacy drafts preserved.
+- [x] Authenticated desktop/mobile flows and rule tests.
+
 ## Current: media compression and simple navigation
 - [x] Quality-first image preparation and private note/order video compression, preview and download; sample image 86% smaller, video 22% smaller, stored video fully decoded with audio.
 - [x] Desktop navigation, shared Job shortcuts, combined policies and page-specific supplied OG image.

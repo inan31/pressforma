@@ -7,7 +7,7 @@
 - Spine is size-only (/job?mode=spine), no orders/pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - Use English digits for all displayed numbers, including PDFs; parse Bengali digits in inputs and legacy data.
-- Selling price percentages are presentation-only: profit on production cost, then optional VAT/extra percent on the post-profit price; production totals and press engines never include them, and printable cost sheets distinguish the selling price.
+- Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
 - Rough blank calculations use order-scoped local drafts via RoughParts in Job, Auto Gang, and Magazine — never priced segments, so they stay out of totals, saved quotes, and PDFs; the standalone blank pad is unchanged.
 
 - Paper presets: sheet price = price/qty; legacy ream/sheet = 500/1.
@@ -30,10 +30,12 @@
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
-- Laser layouts/cost PDFs share inch-based plans and a read-only selected-plan summary; mode-scoped orders preserve independent drafts, without a second pricing engine.
+- Digital/laser use mode-scoped Job snapshots with legacy draft upgrades and saved-ID-free copies; layouts precede costs, engines unchanged.
+- Home/Job share workTypes for ordered cards; this prevents navigation drift.
+- Account support is owner-scoped with one pending request; admin-only resolve RPC audits actions and never handles passwords.
 
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
-- Home disclaimer is presentation-only; sessionStorage acceptance survives navigation/reload without personal data or auth/cost changes.
+- Home notice uses session-only acceptance; never changes auth or costs.

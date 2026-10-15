@@ -44,6 +44,36 @@ export type Database = {
         }
         Relationships: []
       }
+      account_support_requests: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_audit: {
         Row: {
           action: string
@@ -1055,6 +1085,7 @@ export type Database = {
         Args: { _ids: string[]; _kind: string }
         Returns: undefined
       }
+      resolve_account_support: { Args: { p_id: string }; Returns: undefined }
       storage_usage: { Args: { p_user?: string }; Returns: Json }
       trash_item_detail: {
         Args: { p_id: string; p_kind: string }

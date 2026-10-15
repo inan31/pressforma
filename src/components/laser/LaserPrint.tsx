@@ -77,6 +77,7 @@ function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; 
 }
 
 export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?: () => void; onOpenSaved?: (data: unknown, id: string) => void; onReset?: () => void }) {
+  const openingSaved = useRef(false);
   const draftCallback = useRef(onDraft); draftCallback.current = onDraft;
   const navigate = useNavigate();
   const [d, setD] = useState<Draft>(loadDraft);
@@ -87,9 +88,9 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     const raw = sessionStorage.getItem("pf-open-laser");
     if (!raw) return;
     sessionStorage.removeItem("pf-open-laser");
-    try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) onOpenSaved(o.data, o.id); else setD(normalizeDraft({ ...o.data, savedId: o.id })); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
+    try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) { openingSaved.current = true; onOpenSaved(o.data, o.id); } else setD(normalizeDraft({ ...o.data, savedId: o.id })); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
   }, []);
-  useEffect(() => { localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
+  useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
   useEffect(() => { const on = () => setRates(loadRates()); window.addEventListener("pf-laser-rates", on); return () => window.removeEventListener("pf-laser-rates", on); }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const setSheet = (p: Partial<Draft["sheet"]>) => setD((x) => ({ ...x, sheet: { ...x.sheet, ...p } }));
@@ -127,7 +128,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       for (const l of sr.lines) out.push({ text: `${l.name || "কালার প্রিন্ট"} — ${l.w}×${l.h} ইঞ্চি, ${l.sides === 2 ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${l.qty} পিস`, amount: rp(l.cost), note: `${sheetPaper.w}×${sheetPaper.h} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}` });
     } else {
       const kind = bk.mode === "color" ? "কালার" : bk.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${br.colorPages} কালার, ${br.bwPages} সাদা-কালো)`;
-      out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${bk.bookW}×${bk.bookH} ইঞ্চি, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · মোট ${bookSummary(br, bk.arrangement === "fold", bk.duplex).sheets} শিট · ${bk.arrangement === "fold" ? "ভাঁজের বই" : "কাটা পাতা"}` });
+      out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${bk.bookW}×${bk.bookH} ইঞ্চি, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · মোট ${bookSummary(br, bk.arrangement === "fold", bk.duplex).sheets} শিট · ${bk.arrangement === "fold" ? "ভাঁজের বই" : "ভাঁজ ছাড়া আলাদা পাতা"}` });
       if (bk.cover) out.push({ text: `${coverDescription} — ${bk.coverSides === "2" ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${br.coverSheets} শিট`, amount: rp(br.coverCost), note: `এক শিটে ${br.coverUps}টা মলাট` });
       if (br.lamCost) out.push({ text: "মলাটে লেমিনেশন", qty: `${br.coverSheets} শিট`, amount: rp(br.lamCost) });
       if (br.crease) out.push({ text: "স্পাইনে ক্রিজিং / ডাই কাটিং", qty: bk.creasePer === "job" ? "1" : `${br.copies} কপি`, amount: rp(br.crease) });
@@ -244,8 +245,8 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
               <label className="flex min-w-0 flex-col gap-1">চওড়া (ইঞ্চি)<Input inputMode="decimal" value={bk.bookW} onChange={e => setBook({ bookW: e.target.value })} /></label>
               <label className="flex min-w-0 flex-col gap-1">লম্বা (ইঞ্চি)<Input inputMode="decimal" value={bk.bookH} onChange={e => setBook({ bookH: e.target.value })} /></label>
             </div>
-            <fieldset className="mt-4"><legend className="mb-2 text-sm font-semibold">বই তৈরির ধরন</legend><div className="grid grid-cols-2 gap-2">
-              {([["cut", "কেটে আলাদা পাতা"], ["fold", "মাঝখানে ভাঁজ"]] as const).map(([v, label]) => <Button key={v} variant={(bk.arrangement ?? "cut") === v ? "default" : "outline"} aria-pressed={(bk.arrangement ?? "cut") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ arrangement: v })}>{label}</Button>)}
+            <fieldset className="mt-4"><legend className="mb-2 text-sm font-semibold">বইয়ের পাতা কীভাবে তৈরি করবেন?</legend><div className="grid grid-cols-2 gap-2">
+              {([["cut", "ভাঁজ ছাড়া আলাদা পাতা"], ["fold", "মাঝে ভাঁজ করা বই"]] as const).map(([v, label]) => <Button key={v} variant={(bk.arrangement ?? "cut") === v ? "default" : "outline"} aria-pressed={(bk.arrangement ?? "cut") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ arrangement: v })}>{label}</Button>)}
             </div></fieldset>
             <fieldset className="mt-4"><legend className="mb-2 text-sm font-semibold">ভেতরের ছাপা</legend><div className="grid grid-cols-2 gap-2">
               {([[true, "সামনে-পেছনে"], [false, "শুধু সামনে"]] as const).map(([v, label]) => <Button key={label} variant={bk.duplex === v ? "default" : "outline"} aria-pressed={bk.duplex === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ duplex: v })}>{label}</Button>)}
@@ -266,14 +267,14 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           </StepBox>
           <StepBox n={3} title="ভেতরের কাগজ">
             <details className="mb-4"><summary className="cursor-pointer text-sm font-semibold text-primary">সাজানোর বিস্তারিত</summary><div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {([["repeat", "এক শিটে একই অংশ একাধিকবার"], ["sequential", "এক কপি ধরে সাজানো"]] as const).map(([v, label]) => <Button key={v} variant={(bk.packing ?? "sequential") === v ? "default" : "outline"} aria-pressed={(bk.packing ?? "sequential") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ packing: v })}>{label}</Button>)}
+              {([["repeat", "একই পৃষ্ঠার সেট শিটে বারবার"], ["sequential", "পরপর পৃষ্ঠা ধরে সাজানো"]] as const).map(([v, label]) => <Button key={v} variant={(bk.packing ?? "sequential") === v ? "default" : "outline"} aria-pressed={(bk.packing ?? "sequential") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ packing: v })}>{label}</Button>)}
             </div></details>
             {bookOpts.length > 0 && <div className="mb-4 overflow-x-auto rounded-lg border-2 border-border">
               <p className="border-b-2 border-border bg-muted/40 px-3 py-2 text-sm font-bold">ভেতরের ছাপার খরচ তুলনা</p>
               <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2">কাগজ</th><th className="p-2">সাজানো</th><th className="p-2">সেট / শিট</th><th className="p-2">মোট শিট</th><th className="p-2">ভেতরের খরচ</th><th className="p-2"></th></tr></thead>
                 <tbody>{bookOpts.map((o, i) => <tr key={o.paper.id + o.arrangement} className="border-t border-border">
                   <td className="p-2">{o.paper.name} {o.paper.w}×{o.paper.h}{i === 0 && <span className="ml-1 rounded bg-primary px-1.5 text-xs text-primary-foreground">সবচেয়ে সস্তা</span>}</td>
-                  <td className="p-2">{o.arrangement === "fold" ? "ভাঁজ" : "কাটা পাতা"}</td><td className="p-2">{o.ups} সেট</td><td className="p-2">{o.sheets}</td><td className="p-2 font-semibold">{taka(o.cost)}</td>
+                  <td className="p-2">{o.arrangement === "fold" ? "ভাঁজ" : "ভাঁজ ছাড়া আলাদা পাতা"}</td><td className="p-2">{o.ups} সেট</td><td className="p-2">{o.sheets}</td><td className="p-2 font-semibold">{taka(o.cost)}</td>
                   <td className="p-2"><Button size="sm" variant={bk.inner.paperId === o.paper.id && (bk.arrangement ?? "cut") === o.arrangement && bk.packing === "repeat" ? "default" : "outline"} onClick={() => setBook({ packing: "repeat", arrangement: o.arrangement, inner: { paperId: o.paper.id, w: String(o.paper.w), h: String(o.paper.h), one: String(o.paper.one), two: String(o.paper.two) } as PaperIn })}>বাছুন</Button></td>
                 </tr>)}</tbody></table>
             </div>}

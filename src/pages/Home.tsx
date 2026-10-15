@@ -1,3 +1,4 @@
+import { jobTypes, workIconTone } from "@/lib/workTypes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -17,17 +18,8 @@ import { cn } from "@/lib/utils";
 import pressformaLogo from "@/assets/brand-logo.png";
 import HomeDisclaimer from '@/components/home/HomeDisclaimer';
 
-const tools = [
-  { icon: NotebookPen, to: "/job?mode=blank", bn: "ব্ল্যাংক হিসাব", en: "Blank calculator", tone: "bg-rough text-rough-foreground" },
-  { icon: Inbox, to: "/job?mode=single", bn: "একক জব", en: "Single Job", tone: "bg-primary text-primary-foreground" },
-  { icon: Layers3, to: "/job?mode=many", bn: "এক শিটে অনেক কাজ", en: "Many Jobs", tone: "bg-accent text-accent-foreground" },
-  { icon: LayoutGrid, to: "/job?mode=auto", bn: "অনেক কাজ — অটো লেআউট", en: "Many jobs — Auto layout", tone: "bg-success text-primary-foreground" },
-  { icon: BookOpen, to: "/job?mode=magazine", bn: "ম্যাগাজিন ও বই", en: "Magazine & Book", tone: "bg-warning text-accent-foreground" },
-  { icon: NotebookTabs, to: "/job?mode=diary", bn: "নোটবুক ও ডায়েরি", en: "Notebook & Diary", tone: "bg-piece text-primary-foreground" },
-  { icon: ScrollText, to: "/job?mode=digital", bn: "ব্যানার / স্টিকার", en: "Digital Banner & Sticker", tone: "bg-success text-primary-foreground" },
-  { icon: Printer, to: "/job?mode=laser", bn: "কালার লেজার / ফটোকপি", en: "Colour Laser & Photocopy", tone: "bg-accent text-accent-foreground" },
+const shortcuts = [
   { icon: Users, to: "/parties", bn: "কর্মচারী ও অন্যান্য খাতা", en: "Staff & others ledger", tone: "bg-combo text-primary-foreground" },
-  { icon: Scissors, to: "/cutting", bn: "পেপার কাটিং", en: "Paper Cutting", tone: "bg-rough text-primary-foreground" },
   { icon: ReceiptText, to: "/quotation", bn: "বিল / ক্যাশ মেমো", en: "Bill / Cash memo", tone: "bg-navbar-active text-navbar-foreground" },
   { icon: History, to: "/quotes", bn: "সেভ করা কাজ", en: "Saved Work", tone: "bg-navbar text-navbar-foreground" },
   { icon: WalletCards, to: "/orders", bn: "অর্ডারের খাতা", en: "Work Ledger", tone: "bg-primary text-primary-foreground" },
@@ -80,6 +72,7 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
 export default function Home() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const tools = jobTypes(bn).map(t => ({ icon: t.icon, to: `/job?mode=${t.k}`, bn: jobTypes(true).find(x => x.k === t.k)?.l ?? t.l, en: jobTypes(false).find(x => x.k === t.k)?.l ?? t.l, tone: workIconTone(t.k) }));
   const [content, setContent] = useState<HomeContent[]>([]);
   const [contentError, setContentError] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -113,7 +106,7 @@ export default function Home() {
 
       <section className="bg-surface-2 py-12 md:py-16"><div className="mx-auto max-w-[1400px] px-4 lg:px-8">
         <SectionHeading eyebrow={bn ? "এক সফটওয়্যারে পুরো প্রেস" : "Your press in one app"} title={bn ? "PressForma দিয়ে যা যা করতে পারবেন" : "Everything you can do with PressForma"} body={bn ? "হিসাবের ধরন বেছে সরাসরি কাজে যান। প্রতিটি অংশ বাস্তব প্রেসের কাজ অনুযায়ী সাজানো।" : "Choose a work type and get started. Every section follows real print-shop workflows."} />
-        <div className="grid grid-cols-3 gap-2 lg:grid-cols-5 lg:gap-3">{tools.map((tool) => <Link key={tool.en} to={tool.to} className="group flex min-h-[156px] min-w-0 flex-col items-center justify-start rounded-xl border border-border bg-surface px-1.5 py-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-[var(--shadow-card)] sm:px-3"><span className={cn("mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-full", tool.tone)}><tool.icon className="h-5 w-5" /></span><strong className="w-full break-words text-xs leading-5 sm:text-sm">{bn ? tool.bn : tool.en}</strong><span className="mt-1 w-full break-words text-[11px] leading-4 text-muted-foreground sm:text-xs">{bn ? tool.en : tool.bn}</span></Link>)}</div>
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-5 lg:gap-3">{tools.map((tool) => <Link key={tool.en} to={tool.to} className="group flex min-h-[156px] min-w-0 flex-col items-center justify-start rounded-xl border border-border bg-surface px-1.5 py-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-[var(--shadow-card)] sm:px-3"><span className={cn("mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-full", tool.tone)}><tool.icon className="h-5 w-5" /></span><strong className="w-full break-words text-xs leading-5 sm:text-sm">{bn ? tool.bn : tool.en}</strong><span className="mt-1 w-full break-words text-[11px] leading-4 text-muted-foreground sm:text-xs">{bn ? tool.en : tool.bn}</span></Link>)}</div><div className="mt-5 flex flex-wrap justify-center gap-2">{shortcuts.map(t => <Button key={t.to} asChild variant="outline"><Link to={t.to}><t.icon className="h-4 w-4"/>{bn ? t.bn : t.en}</Link></Button>)}</div>
       </div></section>
 
       <section className="bg-home-feature py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">

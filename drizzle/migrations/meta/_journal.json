@@ -134,6 +134,13 @@
       "when": 1792064155354,
       "tag": "0018_private_work_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792068857295,
+      "tag": "0019_account_password_support",
+      "breakpoints": true
     }
   ]
 }

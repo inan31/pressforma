@@ -1,0 +1,12 @@
+CREATE TABLE public.account_support_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL DEFAULT auth.uid(), kind text NOT NULL DEFAULT 'password' CHECK(kind='password'), status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','resolved')), created_at timestamptz NOT NULL DEFAULT now(), resolved_at timestamptz, resolved_by uuid);
+GRANT SELECT, INSERT ON public.account_support_requests TO authenticated;
+GRANT ALL ON public.account_support_requests TO service_role;
+ALTER TABLE public.account_support_requests ENABLE ROW LEVEL SECURITY;
+CREATE POLICY support_read ON public.account_support_requests FOR SELECT TO authenticated USING(user_id=auth.uid() OR public.has_role(auth.uid(),'admin'));
+CREATE POLICY support_create ON public.account_support_requests FOR INSERT TO authenticated WITH CHECK(user_id=auth.uid() AND status='pending' AND resolved_at IS NULL AND resolved_by IS NULL);
+CREATE UNIQUE INDEX support_one_pending ON public.account_support_requests(user_id,kind) WHERE status='pending';
+CREATE FUNCTION public.resolve_account_support(p_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE target uuid; BEGIN IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'Not permitted' USING ERRCODE='42501'; END IF; UPDATE public.account_support_requests SET status='resolved',resolved_at=now(),resolved_by=auth.uid() WHERE id=p_id AND status='pending' RETURNING user_id INTO target; IF target IS NOT NULL THEN INSERT INTO public.admin_audit(actor_id,target_id,action,details) VALUES(auth.uid(),target,'support-resolve',jsonb_build_object('request_id',p_id)); END IF; END $$;
+REVOKE ALL ON FUNCTION public.resolve_account_support(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.resolve_account_support(uuid) TO authenticated,service_role;
+CREATE FUNCTION public.stamp_account_support() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN NEW.user_id=auth.uid(); NEW.created_at=now(); NEW.status='pending'; NEW.resolved_at=NULL; NEW.resolved_by=NULL; RETURN NEW; END $$;
+CREATE TRIGGER stamp_support BEFORE INSERT ON public.account_support_requests FOR EACH ROW EXECUTE FUNCTION public.stamp_account_support();
