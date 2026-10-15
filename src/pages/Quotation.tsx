@@ -326,11 +326,11 @@ export default function Quotation() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[1fr_340px] gap-5">
-        <div className="space-y-4">
+      <div className="grid lg:grid-cols-[1fr_340px] gap-5 [&>*]:min-w-0">
+        <div className="space-y-4 min-w-0">
           {/* Meta */}
           <Section title={bn ? "কোটেশন তথ্য" : "Quotation Info"}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 [&>*]:min-w-0">
               <Field label={bn ? "নং" : "Number"}>
                 <input
                   className={inputCls}
