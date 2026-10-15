@@ -41,7 +41,7 @@ export default function DigitalMediaBox() {
       <div className="space-y-2">
         {list.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
-            <Input value={m.name} onChange={(e) => patch(m.id, { name: e.target.value })} className="h-10 w-52" placeholder="নাম (যেমন চায়না সাদা PVC)" aria-label="মিডিয়ার নাম" />
+            <Input value={m.name} onChange={(e) => patch(m.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-52" placeholder="নাম (যেমন চায়না সাদা PVC)" aria-label="মিডিয়ার নাম" />
             <label className="flex items-center gap-1 text-xs">চওড়া<Input inputMode="decimal" value={String(m.widthFt)} onChange={(e) => patch(m.id, { widthFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
             <label className="flex items-center gap-1 text-xs">লম্বা<Input inputMode="decimal" value={String(m.lengthFt)} onChange={(e) => patch(m.id, { lengthFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
             <label className="flex items-center gap-1 text-xs">কেনা ৳<Input inputMode="decimal" value={String(m.buyRate || "")} onChange={(e) => patch(m.id, { buyRate: n(e.target.value) })} className="h-10 w-20" /></label>

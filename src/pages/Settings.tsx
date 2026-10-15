@@ -63,7 +63,7 @@ export default function SettingsPage() {
         <div className="space-y-2">
           {sizes.filter((x) => !isCentral(x)).map((x) => (
             <div key={x.id} className="flex flex-wrap items-center gap-2">
-              <Input value={x.name} onChange={(e) => upS(x.id, { name: e.target.value })} className="h-10 w-44" placeholder="নাম" />
+              <Input value={x.name} onChange={(e) => upS(x.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-44" placeholder="নাম" />
               <UnitInput value={x.w ? String(x.w) : ""} onChange={(v) => upS(x.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
               <span>×</span>
               <UnitInput value={x.h ? String(x.h) : ""} onChange={(v) => upS(x.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
@@ -79,7 +79,7 @@ export default function SettingsPage() {
         <div className="space-y-2">
           {ms.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center gap-2">
-              <Input value={m.name} onChange={(e) => upM(m.id, { name: e.target.value })} className="h-10 w-36" />
+              <Input value={m.name} onChange={(e) => upM(m.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-36" />
               <UnitInput value={m.w ? String(m.w) : ""} onChange={(v) => upM(m.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
               <span>×</span>
               <UnitInput value={m.h ? String(m.h) : ""} onChange={(v) => upM(m.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
@@ -105,7 +105,7 @@ export default function SettingsPage() {
             return (
             <div key={p.id} className="space-y-2 rounded-lg border-2 border-border p-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-10 w-56" placeholder="যেমন অফসেট 80 গ্রাম / সুইডিশ বোর্ড / ফোম" />
+                <Input value={p.name} onChange={(e) => upP(p.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-56" placeholder="যেমন অফসেট 80 গ্রাম / সুইডিশ বোর্ড / ফোম" />
                 <UnitInput value={p.w ? String(p.w) : ""} onChange={(v) => upP(p.id, { w: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="চওড়া" />
                 <span>×</span>
                 <UnitInput value={p.h ? String(p.h) : ""} onChange={(v) => upP(p.id, { h: n(v) })} className="h-10 w-20 rounded-md border border-border bg-background px-2 text-sm" ariaLabel="লম্বা" />
@@ -134,7 +134,7 @@ export default function SettingsPage() {
         <div className="space-y-2">
           {plates.filter((p) => !isCentral(p)).map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2">
-              <Input value={p.name} onChange={(e) => upPl(p.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম" />
+              <Input value={p.name} onChange={(e) => upPl(p.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-48" placeholder="নাম" />
               <Input inputMode="decimal" value={p.price} placeholder="দাম ৳" onChange={(e) => upPl(p.id, { price: e.target.value.replace(/[^\d.]/g, "") })} className="h-10 w-28" />
               <span className="text-xs text-muted-foreground">প্রতি প্লেট</span>
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => savePlates(plates.filter((y) => y.id !== p.id)))}><Trash2 className="h-4 w-4" /></Button>
@@ -170,9 +170,9 @@ export default function SettingsPage() {
             <Input value={g.title} onChange={(e) => patchG(g.id, { title: e.target.value })} className="h-11 text-base font-bold" placeholder="ভাগের নাম (যেমন লেমিনেশন)" />
             {g.rows.map((x) => (
               <div key={x.id} className="flex flex-wrap items-center gap-2">
-                <Input value={x.name} onChange={(e) => upRow(g, x.id, { name: e.target.value })} className="h-10 w-48" placeholder="নাম (যেমন ম্যাট)" />
+                <Input value={x.name} onChange={(e) => upRow(g, x.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-48" placeholder="নাম (যেমন ম্যাট)" />
                 <Input value={x.value} onChange={(e) => upRow(g, x.id, { value: e.target.value })} className="h-10 w-28" placeholder="মান / দাম" />
-                <Input value={x.note} onChange={(e) => upRow(g, x.id, { note: e.target.value })} className="h-10 min-w-0 flex-1" placeholder="নোট (যেমন প্রতি বর্গইঞ্চি)" />
+                <Input value={x.note} onChange={(e) => upRow(g, x.id, { note: e.target.value })} className="h-11 min-w-0 basis-full sm:basis-0 sm:flex-1" placeholder="নোট (যেমন প্রতি বর্গইঞ্চি)" />
                 <Button size="icon" variant="ghost" className="text-destructive" onClick={() => patchG(g.id, { rows: g.rows.filter((y) => y.id !== x.id) })}><Trash2 className="h-4 w-4" /></Button>
               </div>
             ))}

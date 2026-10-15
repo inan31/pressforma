@@ -9,9 +9,9 @@ const money = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDi
 export function Step({ n, title, hint, right }: { n: number; title: string; hint?: string; right?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 max-w-full items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-[0_2px_8px_-2px_hsl(var(--primary)/0.5)]">{n}</span>
-        <div>
+        <div className="min-w-0 break-words">
           <h2 className="text-lg font-bold leading-tight">{title}</h2>
           {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>

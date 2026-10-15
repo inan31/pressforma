@@ -191,7 +191,7 @@ function MoreDrawer() {
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
         {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
         <div className="mt-6 flex justify-center"><SocialLinks size="sm" /></div>
-        <p className="mt-5 text-center text-xs text-muted-foreground">PressForma</p>
+        <div className="mt-5 text-center"><p className="text-base font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>
       </SheetContent>
     </Sheet>
   );
