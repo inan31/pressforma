@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Current: media compression and simple navigation
-- [ ] Quality-first image preparation and private note/order video compression, preview and download.
-- [ ] Desktop navigation, shared Job shortcuts, combined policies and page-specific supplied OG image.
-- [ ] Rule tests, authenticated media read-back/download, access denial and desktop/mobile checks.
+- [x] Quality-first image preparation and private note/order video compression, preview and download; sample image 86% smaller, video 22% smaller, stored video fully decoded with audio.
+- [x] Desktop navigation, shared Job shortcuts, combined policies and page-specific supplied OG image.
+- [x] Rule tests, authenticated image/video read-back/download, unsigned access denial and 320/390/1280px width checks.
+- [ ] In-browser MP4 playback confirmation: sandbox Chromium lacks H.264 support (both original and compressed samples fail); requires a browser with MP4 playback support.
 
 ## Current: shop-friendly laser and blank navigation
 - [x] Remove redundant laser controls; reorganize book information, selected-plan screen/PDF counts and fit errors without changing pricing.

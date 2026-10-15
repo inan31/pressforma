@@ -35,7 +35,7 @@ export async function prepareVideo(file: File, onProgress: (p: number) => void, 
     ffmpeg.on('progress', ({ progress }) => onProgress(Math.max(0, Math.min(99, Math.round(progress * 100)))));
     await ffmpeg.load({ coreURL, wasmURL, classWorkerURL: workerURL });
     await ffmpeg.writeFile('input', await fetchFile(file));
-    const exit = await ffmpeg.exec(['-i', 'input', '-map', '0:v:0', '-map', '0:a?', '-vf', "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', 'output.mp4']);
+    const exit = await ffmpeg.exec(['-i', 'input', '-map', '0:v:0', '-map', '0:a?', '-vf', "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', 'output.mp4']);
     if (exit !== 0) throw new Error('ভিডিও ছোট করা যায়নি।');
     const data = await ffmpeg.readFile('output.mp4');
     if (typeof data === 'string' || !data.length) throw new Error('ভিডিও তৈরি হয়নি।');

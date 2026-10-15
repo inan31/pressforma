@@ -1,6 +1,8 @@
 import { CalendarClock, CreditCard, Database, FileCheck2, History, LockKeyhole, Mail, Scale, Shield } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import RefundPolicy from "./RefundPolicy";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 
 const sections = [
   { icon: FileCheck2, titleBn: "সফটওয়্যার ব্যবহারের শর্ত", titleEn: "Use of the service", bn: ["PressForma বৈধ প্রিন্টিং ও ব্যবসায়িক কাজে ব্যবহার করুন।", "সফটওয়্যারের কনটেন্ট, ডিজাইন ও হিসাবের ব্যবস্থা অনুমতি ছাড়া নকল বা বিক্রি করা যাবে না।", "সেবার স্থিতিশীলতা ও নিরাপত্তা নষ্ট করে এমন ব্যবহার নিষিদ্ধ।"], en: ["Use PressForma only for lawful printing and business work.", "The service's content, design and calculation system may not be copied or resold without permission.", "Use that harms service stability or security is prohibited."] },
@@ -15,6 +17,12 @@ const sections = [
 
 export default function TermsPrivacy() {
   const { lang } = useI18n();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#refund') return;
+    const frame = requestAnimationFrame(() => document.getElementById('refund')?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
   const bn = lang === "bn";
   return <div className="info-dark-page text-info-foreground">
     <section className="info-policy-hero"><div className="mx-auto max-w-5xl px-4 py-14 text-center md:py-20"><span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-info-foreground/20 bg-info-foreground/10"><Shield className="h-8 w-8 text-primary" /></span><h1 className="mt-4 text-3xl font-bold md:text-5xl">{bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, Privacy & Refund Policy"}</h1><p className="mt-2 text-info-muted">Terms & Privacy Policy</p><p className="mt-3 text-xs text-info-muted">{bn ? "কার্যকর: 12 October 2026" : "Effective: 12 October 2026"}</p></div></section>
