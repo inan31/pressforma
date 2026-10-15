@@ -193,7 +193,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   );
   const meta0 = useMemo(readMeta, []);
   const [savedId, setSavedId] = useState<string | null>(loadId ?? meta0.savedId ?? null);
-  const [savedStage, setSavedStage] = useState<"draft" | "final">("draft");
+  const [savedStage, setSavedStage] = useState<"draft" | "final">(meta0.blankStage === "final" ? "final" : "draft");
   const [jobName, setJobName] = useState(meta0.jobName ?? "");
   const [customer, setCustomer] = useState(meta0.customer ?? "");
   const [diaryProfit, setDiaryProfit] = useState(meta0.diaryProfit ?? "");
@@ -355,6 +355,20 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     if (!lines.length) { toast.error(bn ? "কোটেশনে পাঠানোর মতো দাম নেই" : "Nothing priced yet"); return; }
     stashJobBridge({ source: "job", jobName: jobName.trim(), paperLabel: "", variantLabel: "", lines, customer: customer ? { name: customer } : undefined });
     navigate("/quotation?from=job");
+  }
+
+  /** Blank pads save only when a Save button is pressed — never while typing. */
+  async function handleBlankSave(stage: "draft" | "final", sheets: BlankSheet[] = loadBlank() ?? []) {
+    try {
+      const id = await saveDigital(savedId, jobName.trim(), customer.trim(), blankRecord(stage, sheets), blankGrandTotal(sheets));
+      setSavedId(id);
+      setSavedStage(stage);
+      toast.success(stage === "final" ? (bn ? "ফাইনাল সেভ হয়েছে" : "Final saved") : (bn ? "ড্রাফট সেভ হয়েছে" : "Draft saved"));
+      return true;
+    } catch {
+      toast.error(bn ? "সেভ করা গেল না" : "Could not save");
+      return false;
+    }
   }
 
   async function handleSave(stage: "draft" | "final", silent = false) {
@@ -583,6 +597,12 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
           <div className="flex flex-wrap gap-2">
+            {mode === "blank" && (
+              <button type="button" onClick={async () => { if (await handleBlankSave(savedStage)) navigate("/quotes?type=blank"); }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
+                <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
+              </button>
+            )}
             {(mode === "single" || mode === "many" || (mode === "diary" || mode === "calendar") || mode === "box") && (
               <button type="button" onClick={async () => { if (await handleSave("draft")) navigate("/quotes"); }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
@@ -619,7 +639,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       ) : mode === "auto" ? (
         <AutoGang />
       ) : mode === "blank" ? (
-        <BlankCalc bn={bn} />
+        <BlankCalc bn={bn} onSave={(stage, sheets) => handleBlankSave(stage, sheets)} />
       ) : (
       <>
       {/* Segment picker */}
