@@ -155,6 +155,13 @@
       "when": 1792128568569,
       "tag": "0021_classified_trash_list",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792136822324,
+      "tag": "0022_app_defaults",
+      "breakpoints": true
     }
   ]
 }

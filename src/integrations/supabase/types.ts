@@ -125,6 +125,24 @@ export type Database = {
         }
         Relationships: []
       }
+      app_defaults: {
+        Row: {
+          data: Json
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          data?: Json
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       central_presets: {
         Row: {
           data: Json
