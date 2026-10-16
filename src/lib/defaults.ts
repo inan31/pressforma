@@ -67,6 +67,10 @@ export function stopEditingDefaults(s: Store = localStorage) {
   if (backup && typeof backup === "object") applySnapshot(backup, s);
   s.removeItem(BACKUP_KEY); s.removeItem(EDITING_KEY);
 }
+/** Safety: if the app opens anywhere except the admin defaults page while editing, give the admin back their own settings. */
+export function recoverOwnSettings(url: string, s: Store = localStorage) {
+  try { if (isEditingDefaults(s) && !/^\/badmin\?(.*&)?tab=defaults(&|$)/.test(url)) stopEditingDefaults(s); } catch { /* ignore */ }
+}
 export const editedSnapshot = (s: Store = localStorage) => withSamples(snapshot(s));
 
 /** First visit on this device: copy defaults only when the member has no own settings yet. Never overwrites. */
