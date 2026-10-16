@@ -1,7 +1,7 @@
 // Shared "কাগজ ও মেশিন" box — Magazine, Diary, Many-on-one-sheet and Auto Gang all use exactly this.
 // Machine list + rates come from settings (useMachines); editing here saves back to the same list.
 // `single`: pick exactly one machine (manual gang) instead of tick-to-compare.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -19,6 +19,9 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
   onSheet: (p: Partial<Sheet>) => void; noRate?: string[]; single?: Single; machineOnly?: boolean; children?: React.ReactNode;
 }) {
   const { unit } = useUnit();
+  const missingRates = noRate.length > 0;
+  const [settingsOpen, setSettingsOpen] = useState(missingRates);
+  useEffect(() => { if (missingRates) setSettingsOpen(true); }, [missingRates]);
   const ms = useMachines();
   const { papers } = usePresetLists();
   const setMs = (n: Machine[]) => saveMachines(n);
@@ -55,7 +58,7 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
           );
         })}
       </div>
-      <details open={noRate.length > 0 || undefined} className="rounded-lg bg-muted/40 p-3 space-y-2">
+      <details open={settingsOpen} onToggle={(e) => setSettingsOpen(e.currentTarget.open)} className="rounded-lg bg-muted/40 p-3 space-y-2">
         <summary className="cursor-pointer text-xs font-semibold">মেশিন আর রেট (আরও সেটিং)</summary>
         {children}
         <div className="overflow-x-auto">

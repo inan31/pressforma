@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Trash2, RotateCcw, Search, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { removeNoteMedia } from "@/lib/notes/store";
 import { formatBDT } from "@/lib/job/cost";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { WORK_TYPES, workLabel, type WorkType } from "@/lib/savedWork";
 
 type Rec = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
@@ -54,7 +55,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
     table = { head: [bn ? "কাজ" : "Item", bn ? "মাপ" : "Size", bn ? "কত" : "Qty"], rows: data.engine === "laser" ? (data.tab === "book" ? [[bn ? "বই" : "Book", `${str((data.book as Rec | undefined)?.pages)} ${bn ? "পৃষ্ঠা" : "pages"}`, str((data.book as Rec | undefined)?.copies)]] : arr((data.sheet as Rec | undefined)?.items).map((it) => [str(it.name), `${str(it.w)}×${str(it.h)}`, str(it.qty)])) : arr(data.items).map((it) => [str(it.name), `${str(it.w)}×${str(it.h)} ${str(it.unit)}`, str(it.qty)]) };
   } else if (kind === "folder") {
     info.push([bn ? "ফোল্ডার" : "Folder", str(d.title)], [bn ? "ভাগ" : "Group", str(d.group_label)]);
-    table = { head: [bn ? "ধরন" : "Type", bn ? "লেখা" : "Text"], rows: arr(d.notes).map((n) => [n.kind === "image" ? (bn ? "ছবি" : "Image") : n.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text"), str(n.body)]) };
+    table = { head: [bn ? "ধরন" : "Type", bn ? "লেখা" : "Text"], rows: arr(d.notes).map((n) => [n.kind === "video" ? (bn ? "ভিডিও" : "Video") : n.kind === "image" ? (bn ? "ছবি" : "Image") : n.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text"), str(n.body)]) };
   } else {
     info.push([bn ? "ধরন" : "Type", d.kind === 'video' ? (bn ? 'ভিডিও' : 'Video') : d.kind === "image" ? (bn ? "ছবি" : "Image") : d.kind === "audio" ? (bn ? "ভয়েস" : "Voice") : (bn ? "লেখা" : "Text")]);
   }
@@ -71,8 +72,12 @@ export default function RecycleBin() {
   const { lang } = useI18n(); const bn = lang !== "en";
   const [items,setItems] = useState<TrashItem[]>([]);
   const [loading,setLoading] = useState(true); const [error,setError] = useState(false);
-  const [busy,setBusy] = useState(false); const [query,setQuery] = useState("");
-  const [kindFilter,setKindFilter] = useState<TrashKind | "all">("all");
+  const [busy,setBusy] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "custom" ? "custom" : params.get("tab") === "notes" ? "notes" : "job";
+  const query = params.get("q") ?? "";
+  const kindFilter = params.get("type") ?? "all";
+  const changeParam = (key: string, value: string) => { const next = new URLSearchParams(params); if (value === "all" || !value) next.delete(key); else next.set(key, value); if (key === "tab") next.delete("type"); setParams(next, { replace: true }); };
   const [confirm,setConfirm] = useState<TrashItem | "all" | null>(null);
   const [view,setView] = useState<{ item: TrashItem; data: Rec | null; loading: boolean } | null>(null);
   const [loadedAt,setLoadedAt] = useState(Date.now());
@@ -111,19 +116,23 @@ export default function RecycleBin() {
     } catch { toast.error(bn ? "পুরো কাজ সম্পন্ন হয়নি। তালিকা দেখে আবার চেষ্টা করুন।" : "Action incomplete. Refresh and retry."); }
     finally { setConfirm(null); setView(null); await refresh(); setBusy(false); }
   }
-  const present = TRASH_KINDS.filter((k) => items.some((i) => i.kind === k));
-  const filtered=items.filter(i => (kindFilter === "all" || i.kind === kindFilter) && `${i.title} ${i.customer} ${labels[i.kind]}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const noteLabels: Record<string,string> = { folder: bn ? "ফোল্ডার" : "Folders", text: bn ? "লেখা" : "Text", image: bn ? "ছবি" : "Images", video: bn ? "ভিডিও" : "Video", audio: bn ? "ভয়েস" : "Voice" };
+  const itemLabel = (item: TrashItem) => item.kind === "custom" ? labels.custom : item.kind === "note" || item.kind === "folder" ? noteLabels[item.subtype] ?? labels[item.kind] : workLabel(item.subtype as WorkType, bn);
+  const inTab = items.filter(i => tab === "custom" ? i.kind === "custom" : tab === "notes" ? i.kind === "note" || i.kind === "folder" : i.kind !== "custom" && i.kind !== "note" && i.kind !== "folder");
+  const filters = tab === "job" ? WORK_TYPES : tab === "notes" ? Object.keys(noteLabels) : [];
+  const filtered=inTab.filter(i => (kindFilter === "all" || i.subtype === kindFilter) && `${i.title} ${i.customer} ${itemLabel(i)}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <div className="container max-w-5xl py-6">
     <Button asChild variant="outline"><Link to="/quotes"><ArrowLeft />{bn ? "সেভ করা কাজে ফিরুন" : "Back to saved work"}</Link></Button>
     <div className="my-6 flex flex-wrap items-center justify-between gap-4"><h1 className="flex items-center gap-3 text-2xl font-bold"><Trash2 className="text-primary" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</h1><Button variant="destructive" disabled={busy || loading || error || !items.length} onClick={() => setConfirm("all")}><Trash2 />{bn ? "বিন খালি করুন" : "Empty bin"}</Button></div>
     <p className="mb-5 text-sm text-muted-foreground">{bn ? "মুছে ফেলা কাজ, বিল আর নোট 30 দিনের মধ্যে ফেরত আনতে পারবেন। কোনোটাতে চাপ দিলে ভেতরে কী ছিল দেখা যাবে।" : "Deleted work, bills and notes can be restored within 30 days. Tap one to see inside."}</p>
-    <div className="relative mb-3"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label={bn ? "বিনে খুঁজুন" : "Search bin"} placeholder={bn ? "নাম বা কাস্টমার দিয়ে খুঁজুন" : "Search name or customer"} value={query} onChange={e=>setQuery(e.target.value)} className="pl-10" /></div>
-    {present.length > 0 && <div className="mb-6 flex flex-wrap gap-2">{(["all", ...present] as const).map((k) => <Button key={k} size="sm" className="h-auto rounded-md border-2 px-3 py-1.5" variant={kindFilter === k ? "default" : "outline"} onClick={() => setKindFilter(k)}>{k === "all" ? (bn ? "সব" : "All") : labels[k]} <span className="ml-1 rounded bg-background/30 px-1.5 text-xs">{k === "all" ? items.length : items.filter(i => i.kind === k).length}</span></Button>)}</div>}
+    <div className="mb-4 flex flex-wrap gap-1 border-b border-border">{(["job", "custom", "notes"] as const).map(t => <Button key={t} variant="ghost" aria-pressed={tab === t} className={cn("rounded-none border-b-2", tab === t ? "border-primary text-primary" : "border-transparent")} onClick={() => changeParam("tab", t)}>{t === "job" ? (bn ? "হিসাবের কাজ" : "Calculations") : t === "custom" ? labels.custom : (bn ? "নোট" : "Notes")}</Button>)}</div>
+    {filters.length > 0 && <div className="mb-3 flex flex-wrap gap-1.5">{["all", ...filters].map(k => <Button key={k} size="sm" className="h-auto whitespace-normal rounded-lg border-2 px-3 py-1.5 text-xs" variant={kindFilter === k ? "default" : "outline"} onClick={() => changeParam("type", k)}>{k === "all" ? (bn ? "সব" : "All") : tab === "notes" ? noteLabels[k] : workLabel(k as WorkType,bn)} <span className="opacity-70">({k === "all" ? inTab.length : inTab.filter(i => i.subtype === k).length})</span></Button>)}</div>}
+    <div className="relative mb-3"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label={bn ? "বিনে খুঁজুন" : "Search bin"} placeholder={bn ? "নাম বা কাস্টমার দিয়ে খুঁজুন" : "Search name or customer"} value={query} onChange={e=>changeParam("q",e.target.value)} className="pl-10" /></div>
     {loading ? <p role="status">{bn ? "তালিকা আসছে…" : "Loading…"}</p> : error ? <div role="alert"><p>{bn ? "তালিকা আনা যায়নি" : "Could not load"}</p><Button variant="outline" onClick={refresh}>{bn ? "আবার চেষ্টা করুন" : "Retry"}</Button></div> : !filtered.length ? <div className="py-12 text-center text-muted-foreground">{bn ? (query ? "কিছু পাওয়া যায়নি" : "রিসাইকেল বিন খালি") : "No items found"}</div> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{filtered.map(item => {
       const now=Date.parse(item.server_now) + Date.now() - loadedAt; const available=canRestore(item.deleted_at,now);
       return <article key={`${item.kind}-${item.id}`} className="flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-3 transition hover:border-primary/50">
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => open(item)}>
-          <p className="text-xs font-semibold text-primary">{labels[item.kind]}</p>
+          <p className="text-xs font-semibold text-primary">{itemLabel(item)}</p>
           <h2 className="break-words text-base font-bold">{item.title || item.customer || labels[item.kind]}</h2>
           {item.customer && <p className="break-words text-sm text-muted-foreground">{item.customer}</p>}
           <p className="mt-2 text-xs text-muted-foreground">{bn ? "মুছে ফেলা: " : "Deleted: "}{new Date(item.deleted_at).toLocaleDateString("en-GB")} · <span className={cn(!available && "text-destructive")}>{available ? `${remainingDays(item.deleted_at,now)} ${bn ? "দিন বাকি" : "days left"}` : (bn ? "সময় শেষ" : "Expired")}</span></p>

@@ -1,0 +1,11 @@
+CREATE OR REPLACE FUNCTION public.list_classified_trash() RETURNS TABLE(id uuid,kind text,title text,customer text,grand_total numeric,deleted_at timestamptz,server_now timestamptz,subtype text) LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$
+SELECT j.id,'job',j.job_name,j.customer,j.grand_total,j.deleted_at,now(), CASE WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(j.segments) s WHERE s->>'kind'='gang') THEN 'many' WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(j.segments) s WHERE s->>'kind'='box') THEN 'box' WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(j.segments) s WHERE s->>'kind'='diary' AND COALESCE(s->'diary'->>'calendar','') NOT IN ('','null','false')) THEN 'calendar' WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(j.segments) s WHERE s->>'kind'='diary') THEN 'diary' ELSE 'single' END FROM public.job_quotations j WHERE j.user_id=auth.uid() AND j.deleted_at IS NOT NULL
+UNION ALL SELECT id,'custom',number,client_name,grand_total,deleted_at,now(),'custom' FROM public.custom_quotations WHERE user_id=auth.uid() AND deleted_at IS NOT NULL
+UNION ALL SELECT id,'gang',name,customer,grand_total,deleted_at,now(),CASE WHEN data->>'kind'='auto' THEN 'auto' ELSE 'many' END FROM public.gang_layouts WHERE user_id=auth.uid() AND deleted_at IS NOT NULL
+UNION ALL SELECT id,'magazine',name,'',grand_total,deleted_at,now(),'magazine' FROM public.magazine_plans WHERE user_id=auth.uid() AND deleted_at IS NOT NULL
+UNION ALL SELECT id,'digital',job_name,customer,grand_total,deleted_at,now(),CASE WHEN data->>'engine'='blank' THEN 'blank' WHEN data->>'engine'='laser' THEN 'laser' ELSE 'digital' END FROM public.digital_jobs WHERE user_id=auth.uid() AND deleted_at IS NOT NULL
+UNION ALL SELECT id,'folder',title,subtitle,0,deleted_at,now(),'folder' FROM public.note_folders WHERE user_id=auth.uid() AND deleted_at IS NOT NULL
+UNION ALL SELECT n.id,'note',left(n.body,80),f.title,0,n.deleted_at,now(),n.kind FROM public.notes n JOIN public.note_folders f ON f.id=n.folder_id WHERE n.user_id=auth.uid() AND f.user_id=auth.uid() AND n.deleted_at IS NOT NULL AND f.deleted_at IS NULL;
+$$;
+REVOKE ALL ON FUNCTION public.list_classified_trash() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.list_classified_trash() TO authenticated,service_role;

@@ -2,6 +2,7 @@ import { jobTypes, workIconTone } from "@/lib/workTypes";
 import PaperCutting from "@/pages/PaperCutting";
 import DigitalPrint from "@/components/digital/DigitalPrint";
 import LaserPrint from "@/components/laser/LaserPrint";
+import UnitToggle from "@/components/UnitToggle";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
 import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, isBookMode, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
@@ -573,7 +574,8 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
 
 
-  const curType = jobTypes(bn).find((t) => t.k === mode)!;
+  const curType = jobTypes(bn).find((t) => t.k === mode);
+  if (!curType) return null;
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -592,6 +594,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         </div>
       </div>
 
+      {mode !== "magazine" && mode !== "blank" && <UnitToggle className="mb-5" />}
       {tabs}
       <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

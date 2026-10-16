@@ -1064,6 +1064,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      list_classified_trash: {
+        Args: never
+        Returns: {
+          customer: string
+          deleted_at: string
+          grand_total: number
+          id: string
+          kind: string
+          server_now: string
+          subtype: string
+          title: string
+        }[]
+      }
       list_quotation_trash: {
         Args: never
         Returns: {

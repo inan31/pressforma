@@ -18,6 +18,7 @@ import { listDigital, deleteDigital, isLaser } from "@/lib/digital/saves";
 import { isBlank, blankStatus } from "@/lib/press/blankSaves";
 import { openOrderForQuotation } from "@/lib/orders/store";
 import { Button } from "@/components/ui/button";
+import { WORK_TYPES, workLabel, jobType, savedStage, type WorkType } from "@/lib/savedWork";
 
 type TabId = "job" | "custom";
 type StageFilter = "all" | "draft" | "final";
@@ -162,22 +163,8 @@ export default function Quotes() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Saved job cost sheets
 // ─────────────────────────────────────────────────────────────────────────────
-type WorkType = "single" | "many" | "auto" | "magazine" | "diary" | "calendar" | "box" | "digital" | "laser" | "blank";
 type WorkItem = { key: string; id: string; src: "job" | "gang" | "magazine" | "digital"; type: WorkType; title: string; customer: string; total: number; status?: "draft" | "final"; email?: string; updatedAt: string; data?: unknown; parts?: number };
-const WORK_TYPES: WorkType[] = ["single", "many", "auto", "magazine", "diary", "calendar", "digital", "laser", "blank"];
 const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary", blank: "bg-success/15 text-success" };
-function workLabel(t: WorkType, bn: boolean) {
-  const m: Record<WorkType, [string, string]> = { single: ["একক জব", "Single job"], many: ["এক শিটে অনেক কাজ", "Many on one sheet"], auto: ["অনেক কাজ — অটো লেআউট", "Auto layout"], magazine: ["ম্যাগাজিন / বই", "Magazine / book"], diary: ["ডাইরি / নোটবুক", "Diary / notebook"], calendar: ["ক্যালেন্ডার", "Calendar"], box: ["বক্স", "Box"], digital: ["ডিজিটাল ব্যানার / স্টিকার", "Digital banner / sticker"], laser: ["কালার লেজার / ফটোকপি", "Colour laser / photocopy"], blank: ["ব্ল্যাংক হিসাব", "Blank calculation"] };
-  return bn ? m[t][0] : m[t][1];
-}
-/** Work type of a saved Job record, from its parts. */
-function jobType(segs: SavedJob["segments"]): WorkType {
-  if (segs.some((s) => s.kind === "gang")) return "many";
-  if (segs.some((s) => s.kind === "box")) return "box";
-  const d = segs.find((s) => s.kind === "diary");
-  if (d) return (d.diary as { calendar?: unknown } | undefined)?.calendar ? "calendar" : "diary";
-  return "single";
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // All saved calculations (Job, auto layout, magazine, digital) with work-type tabs
@@ -198,7 +185,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
     if (res[0].status === "fulfilled") for (const q of res[0].value) out.push({ key: "j" + q.id, id: q.id, src: "job", type: jobType(q.segments), title: q.jobName, customer: q.customer, total: q.grandTotal, status: q.status, email: q.createdByEmail, updatedAt: q.updatedAt, parts: q.segments.length });
     if (res[1].status === "fulfilled") for (const g of res[1].value) out.push({ key: "g" + g.id, id: g.id, src: "gang", type: isAutoSave(g.data) ? "auto" : "many", title: g.name, customer: g.customer, total: g.grandTotal, status: g.status, email: g.createdByEmail, updatedAt: g.updatedAt, data: g.data });
     if (res[2].status === "fulfilled") for (const m of res[2].value) out.push({ key: "m" + m.id, id: m.id, src: "magazine", type: "magazine", title: m.name, customer: "", total: m.grandTotal, status: m.status, email: m.createdByEmail, updatedAt: m.updatedAt, data: m.data });
-    if (res[3].status === "fulfilled") for (const d of res[3].value) out.push({ key: "d" + d.id, id: d.id, src: "digital", type: isBlank(d.data) ? "blank" : isLaser(d.data) ? "laser" : "digital", title: d.jobName, customer: d.customer, total: d.grandTotal, status: isBlank(d.data) ? blankStatus(d.data) : undefined, updatedAt: d.updatedAt, data: d.data });
+    if (res[3].status === "fulfilled") for (const d of res[3].value) out.push({ key: "d" + d.id, id: d.id, src: "digital", type: isBlank(d.data) ? "blank" : isLaser(d.data) ? "laser" : "digital", title: d.jobName, customer: d.customer, total: d.grandTotal, status: savedStage(d.data), updatedAt: d.updatedAt, data: d.data });
     setItems(out.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
   }, [bn]);
 

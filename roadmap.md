@@ -183,3 +183,9 @@
 ## Current: pre-publish security + SEO
 - [x] Closed open storage read rules; security scan clean except intended public SEO read.
 - [x] Public home/info/11 calculator intro pages with own title/description/keywords; private pages noindex; sitemap/robots; JSON-LD; production build strips console and source maps.
+
+## Current: classified trash, units and simple saves
+- [x] Shared saved-work/trash classification and notes groups; note, folder, laser and banner restore flows verified.
+- [x] Unit selectors and legacy-safe dimension display in all requested modes; mm/cm/inch input round trips verified.
+- [x] Laser/banner Draft/Final/customer PDF; stable machine settings disclosure.
+- [x] Rule tests and authenticated mobile/desktop verification.

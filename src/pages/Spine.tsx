@@ -1,3 +1,7 @@
+import UnitToggle from "@/components/UnitToggle";
+import StoredUnitInput from "@/components/StoredUnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatInWithUnit, UNIT_LABEL } from "@/lib/units";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import NumField from "@/components/ui/NumField";
@@ -24,10 +28,11 @@ export default function Spine() {
   const [pages, setPages] = useState(64);
   const [gsm, setGsm] = useState(120);
   const [extra, setExtra] = useState(1);
-  const [unit, setUnit] = useState<"in" | "mm">("in");
+  const { unit } = useUnit();
+  const both = (mm: number) => formatInWithUnit(mm / 25.4, unit);
   const [pw, setPw] = useState(0);
   const [ph, setPh] = useState(0);
-  const k = unit === "in" ? MM_PER_IN : 1;
+  const k = MM_PER_IN;
   const r = calcSpine({ pages, gsm, extraMm: extra, pageWmm: pw * k, pageHmm: ph * k });
 
 
@@ -35,30 +40,22 @@ export default function Spine() {
     <div className="mx-auto max-w-3xl space-y-6 p-4">
       <h1 className="text-2xl font-bold">{bn ? "স্পাইন / বইয়ের কভার" : "Spine / Book cover"}</h1>
 
+      <UnitToggle />
       <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
         <Step n={1} title={bn ? "বইয়ের ভেতরের তথ্য" : "Inside of the book"} />
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={bn ? "ভেতরের পৃষ্ঠা" : "Inside pages"} v={pages} set={setPages} />
           <Field label={bn ? "কাগজের জিএসএম" : "Paper GSM"} v={gsm} set={setGsm} />
-          <Field label={bn ? "বাড়তি (মিলি)" : "Extra (mm)"} v={extra} set={setExtra} />
+          <label>{bn ? "বাড়তি" : "Extra"} ({UNIT_LABEL[unit]})<StoredUnitInput inchesPerUnit={1/25.4} value={String(extra)} onChange={v => setExtra(Number(v))} /></label>
         </div>
       </section>
 
       <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
         <Step n={2} title={bn ? "1 পাতার মাপ (ইচ্ছা হলে)" : "One page size (optional)"}
-          right={
-            <div className="flex gap-1">
-              {(["in", "mm"] as const).map((u) => (
-                <button key={u} onClick={() => setUnit(u)}
-                  className={`rounded-md border px-3 py-1 text-sm ${unit === u ? "bg-primary text-primary-foreground" : "bg-surface"}`}>
-                  {u === "in" ? (bn ? "ইঞ্চি" : "inch") : (bn ? "মিলি" : "mm")}
-                </button>
-              ))}
-            </div>
-          } />
+ />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={bn ? "চওড়া" : "Width"} v={pw} set={setPw} />
-          <Field label={bn ? "লম্বা" : "Height"} v={ph} set={setPh} />
+          <label>{bn ? "চওড়া" : "Width"} ({UNIT_LABEL[unit]})<StoredUnitInput value={String(pw)} onChange={v => setPw(Number(v))} /></label>
+          <label>{bn ? "লম্বা" : "Height"} ({UNIT_LABEL[unit]})<StoredUnitInput value={String(ph)} onChange={v => setPh(Number(v))} /></label>
         </div>
       </section>
 

@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import UnitToggle from "@/components/UnitToggle";
+import { useUnit } from "@/lib/useUnit";
+import { UNIT_LABEL } from "@/lib/units";
 import { Scissors, RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -23,6 +26,7 @@ const inputCls =
 export default function PaperCutting() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const { unit } = useUnit();
 
   const [w, setW] = useState("23");
   const [h, setH] = useState("36");
@@ -79,13 +83,14 @@ export default function PaperCutting() {
           <RefreshCw className="h-3.5 w-3.5" /> {bn ? "রিসেট" : "Reset"}
         </button>
       </header>
+      <UnitToggle />
 
       {/* Input panel */}
       <div className="rounded-xl border border-border bg-surface/60 p-4 md:p-5 space-y-4">
         {/* Sheet size */}
         <div>
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-            {bn ? "শিটের সাইজ (ইঞ্চি)" : "Sheet size (inches)"}
+            {bn ? "শিটের সাইজ" : "Sheet size"} ({UNIT_LABEL[unit]})
           </div>
           <PresetSelect
             label={bn ? "প্রচলিত মাপ" : "Common sizes"}

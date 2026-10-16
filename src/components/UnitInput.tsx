@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, parseBn, toInStr } from "@/lib/units";
+import { cn } from "@/lib/utils";
 
 type Props = {
   /** Stored value in INCHES (string, "" = empty). */
@@ -37,7 +38,7 @@ export default function UnitInput({ value, onChange, className, placeholder, ari
       inputMode="decimal"
       placeholder={placeholder}
       aria-label={ariaLabel}
-      className={className ?? "w-full min-w-0 rounded-md border border-border bg-background px-2 py-2 text-base"}
+      className={cn("w-full min-w-0 rounded-md border border-border bg-background px-2 py-2 text-base", className)}
       value={draft ?? shown}
       onFocus={(e) => { focused.current = true; setDraft(shown); if (selectOnFocus) e.currentTarget.select(); }}
       onBlur={() => { focused.current = false; setDraft(null); }}
