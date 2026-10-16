@@ -28,7 +28,7 @@ const int = (v: number) => Math.round(v).toLocaleString("en-US");
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
 /** Number box that keeps exactly what is typed (e.g. "6." or "6.40") while focused. */
 function DraftNum({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
-  const [draft, setDraft] = React.useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
   return <input className={className} inputMode="decimal" value={draft ?? value}
     onFocus={() => setDraft(value)} onBlur={() => setDraft(null)}
     onChange={(ev) => { const v = clean(ev.target.value); setDraft(v); onChange(v); }} />;

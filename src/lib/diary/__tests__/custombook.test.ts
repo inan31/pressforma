@@ -87,3 +87,12 @@ eq(cardLines(shotPick).reduce((a, l) => a + l.fullSheets, 0) > 0, true, "book ca
 eq(computeDiarySegment({ diary: shot, extras: [] } as any, ms4 as any).cost!.grandTotal, shotPick.total, "book card total = saved/quoted total (no double counting)");
 eq(shotCards.filter((c) => c.ok).every((c) => shotPick.total <= c.total), true, "cheapest card picked by default");
 eq(shotPick.parts!.length, 2, "both parts priced on the card");
+
+// 100-leaf spiral notebook, 1 colour, same design every page = 1 plate.
+{
+  const nb = { ...emptyDiary(), pageW: "8.5", pageH: "6", copies: "200", binding: "loose", innerOnly: true, unit: "pages",
+    sheetW: "23", sheetH: "36", sheetPrice: "6.4", innerFront: "1", innerBack: "1", designMode: "same",
+    book: [{ pages: "100", unit: "leaves", paper: -1 }] } as any;
+  const card: any = compareDiary(applyBook(nb), ms as any)[0];
+  eq(card.inner.lines[0].plates, 1, "1-colour same-design notebook uses 1 plate");
+}
