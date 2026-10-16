@@ -4,7 +4,7 @@
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
-- Spine is size-only (/job?mode=spine), no orders/pricing.
+- Spine: size-only, no pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - Display English digits, including PDFs; parse Bengali input/legacy digits.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
@@ -22,7 +22,7 @@
 - Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
-- Cutting mode wraps PaperCutting; separate math.
+- Cutting: PaperCutting.
 
 - Trash: owner RPCs/server deleted_at; active reads/updates exclude it; expiry leaves orders/media. Saved Work/bin share savedWork taxonomy and subtype metadata for parity.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
@@ -38,6 +38,7 @@
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
-- Home acceptance: session-only.
+
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
+- Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.

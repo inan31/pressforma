@@ -594,7 +594,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         </div>
       </div>
 
-      {mode !== "magazine" && mode !== "blank" && <UnitToggle className="mb-5" />}
+      {mode !== "magazine" && mode !== "blank" && mode !== "diary" && <UnitToggle className="mb-5" />}
       {tabs}
       <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -606,16 +606,16 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
                 <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
               </button>
             )}
-            {(mode === "single" || mode === "many" || (mode === "diary" || mode === "calendar") || mode === "box") && (
+            {(mode === "single" || mode === "many" || mode === "calendar" || mode === "box") && (
               <button type="button" onClick={async () => { if (await handleSave("draft")) navigate("/quotes"); }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
                 <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
               </button>
             )}
-            <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>
+            {mode !== "diary" && <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>}
           </div>
         </div>
-        <div className={`grid gap-3 ${mode === "single" || mode === "many" || (mode === "diary" || mode === "calendar") || mode === "box" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className={`grid gap-3 ${mode === "single" || mode === "many" || mode === "calendar" || mode === "box" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -626,7 +626,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
             value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
         </label>
-        {(mode === "single" || mode === "many" || (mode === "diary" || mode === "calendar") || mode === "box") && (
+        {(mode === "single" || mode === "many" || mode === "calendar" || mode === "box") && (
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">{bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Copies (optional)"}</span>
             <input type="text" inputMode="decimal" className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -636,7 +636,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         </div>
       </section>
 
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">2</span>{bn ? "হিসাব করুন" : "Calculate"}</h2>{mode === "diary" && <UnitToggle />}</div>
       {mode === "magazine" ? (
         <Magazine jobName={jobName} onJobNameChange={setJobName} embedded />
       ) : mode === "auto" ? (

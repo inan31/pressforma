@@ -21,7 +21,7 @@ export type Payment = {
   details: string; images: string[];
 };
 export type PartyKind = "customer" | "supplier" | "staff";
-export type Party = { id: string; kind: PartyKind; name: string; phone: string; role: string; note: string; group_label?: string; sort_order?: number; favorite?: boolean; images?: string[] };
+export type Party = { id: string; kind: PartyKind; name: string; phone: string; role: string; note: string; group_label?: string; sort_order?: number; favorite?: boolean; images?: string[]; phones?: string[] };
 export type Bill = { id: string; party_id: string | null; order_id: string | null; step: string; amount: number; note: string; billed_on: string };
 export type Task = { id: string; title: string; order_id: string | null; party_id: string | null; due_date: string | null; done: boolean };
 

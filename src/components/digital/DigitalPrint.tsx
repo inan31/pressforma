@@ -140,9 +140,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
         <h1 className="font-display text-2xl font-bold">ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার</h1>
         <p className="text-sm text-muted-foreground">স্কয়ার ফিট হিসাব</p>
       </div>
-      <UnitToggle />
-
-      <StepBox n={1} title="কাজের নাম ও কাস্টমার">
+      <StepBox n={1} title="কাস্টমারের জন্য — কাজের নাম ও কাস্টমার">
         <div className="grid gap-3 sm:grid-cols-2">
           <Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="কাজের নাম (যেমন দোকানের ব্যানার)" className="h-11" />
           <Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} placeholder="কাস্টমারের নাম" className="h-11" />
@@ -162,6 +160,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
             <label className="text-xs font-semibold text-muted-foreground">মিডিয়া কেনা ৳ / sq ft<Input inputMode="decimal" value={d.buyRate} onChange={(e) => set({ buyRate: e.target.value })} placeholder="যেমন 7.20" className="mt-1 h-11 text-base" /></label>
             <label className="text-xs font-bold text-primary">কাস্টমারের রেট ৳ / sq ft<Input inputMode="decimal" value={d.sellRate} onChange={(e) => set({ sellRate: e.target.value })} placeholder="যেমন 18" className="mt-1 h-11 border-primary text-base" /></label>
           </div>
+          {!(roll.widthFt > 0) && <p className="text-sm font-semibold text-destructive">রোলের চওড়া লিখুন — তাহলে রোলে সাজানোর হিসাব আসবে</p>}
           {roll.widthFt > 0 && <p className="text-xs text-muted-foreground">পুরো রোল: {roll.widthFt} × {roll.lengthFt} = {rollSqft(roll)} sq ft{roll.buyRate ? ` · রোলের দাম প্রায় ${taka(Math.round(rollSqft(roll) * roll.buyRate))}` : ""}</p>}
           <button type="button" onClick={() => setShowWaste((v) => !v)} className="text-sm font-semibold text-primary hover:underline">
             {showWaste ? "নষ্টের হিসাব লুকান" : `নষ্টের হিসাব: শুরুতে ${d.waste.startFt} ফুট · কিনারা ${d.waste.sideIn}" · ফাঁক ${d.waste.gapIn}" · জোড়া ${d.waste.overlapIn}" (বদলাতে চাপুন)`}
@@ -178,7 +177,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
         </div>
       </StepBox>
 
-      <StepBox n={3} title="কাজের তালিকা">
+      <StepBox n={3} title="কাজের তালিকা" right={<UnitToggle />}>
         <div className="space-y-3">
           {d.items.map((it, k) => {
             const p = r.items.find((x) => x.id === it.id);
@@ -211,7 +210,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
                       <p className="text-xs text-muted-foreground">
                         রোলে: পাশাপাশি {p.across} টা{p.turned ? " (ঘুরিয়ে)" : ""} · {p.rows} সারি · মিডিয়া লাগবে {lenText(p.lengthIn, true)}
                       </p>
-                    ) : <p className="text-xs text-destructive">রোলের চওড়া লিখুন</p>}
+                    ) : null}
                     {p.panels > 1 && (
                       <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" />রোলের চেয়ে চওড়া — প্রতি পিস {p.panels} টুকরায় জোড়া লাগবে (প্রতি জোড়ায় {d.waste.overlapIn}" বাড়তি)</p>
                     )}

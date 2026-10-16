@@ -143,6 +143,27 @@ export type Database = {
         }
         Relationships: []
       }
+      app_locks: {
+        Row: {
+          locks: Json
+          pin_hash: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          locks?: Json
+          pin_hash?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          locks?: Json
+          pin_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       central_presets: {
         Row: {
           data: Json
@@ -651,6 +672,7 @@ export type Database = {
           name: string
           note: string
           phone: string
+          phones: Json
           role: string
           sort_order: number
           updated_at: string
@@ -666,6 +688,7 @@ export type Database = {
           name?: string
           note?: string
           phone?: string
+          phones?: Json
           role?: string
           sort_order?: number
           updated_at?: string
@@ -681,6 +704,7 @@ export type Database = {
           name?: string
           note?: string
           phone?: string
+          phones?: Json
           role?: string
           sort_order?: number
           updated_at?: string
@@ -1075,6 +1099,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      check_app_pin: { Args: { p_pin: string }; Returns: boolean }
+      get_app_locks: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1116,7 +1142,12 @@ export type Database = {
         Args: { _ids: string[]; _kind: string }
         Returns: undefined
       }
+      reset_app_pin: { Args: never; Returns: undefined }
       resolve_account_support: { Args: { p_id: string }; Returns: undefined }
+      set_app_locks: {
+        Args: { p_locks: Json; p_new: string; p_old: string }
+        Returns: undefined
+      }
       storage_usage: { Args: { p_user?: string }; Returns: Json }
       trash_item_detail: {
         Args: { p_id: string; p_kind: string }

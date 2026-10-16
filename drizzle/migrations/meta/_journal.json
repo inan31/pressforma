@@ -162,6 +162,20 @@
       "when": 1792136822324,
       "tag": "0022_app_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792176991742,
+      "tag": "0023_party_phones_and_app_locks",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792177017906,
+      "tag": "0024_reset_app_pin",
+      "breakpoints": true
     }
   ]
 }

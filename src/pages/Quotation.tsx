@@ -739,7 +739,7 @@ export default function Quotation() {
             onClick={makeOrder}
             className="mt-2 w-full rounded-lg border-2 border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
           >
-            {bn ? "টাকার হিসাব — এই কাজে কত দিলাম/পেলাম" : "Money ledger for this job"}
+            {bn ? "অর্ডারের খাতায় পাঠান — কত টাকা পেলাম/দিলাম" : "Send to order book — money received/paid"}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { SHOW_CUSTOMERS } from "@/lib/features";
+import PinGate from "@/components/PinGate";
 import { HelmetProvider } from 'react-helmet-async';
 import SeoHead from '@/components/SeoHead';
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -98,14 +99,14 @@ const App = () => (
                 <Route path="/books" element={<Books />} />
                 <Route path="/recycle-bin" element={<RecycleBin />} />
                 <Route path="/memory-usage" element={<MemoryUsage />} />
-                <Route path="/orders" element={<Orders />} />
-                <Route path="/parties" element={<Parties />} />
-                <Route path="/parties/:partyId" element={<Parties />} />
+                <Route path="/orders" element={<PinGate area="orders"><Orders /></PinGate>} />
+                <Route path="/parties" element={<PinGate area="parties"><Parties /></PinGate>} />
+                <Route path="/parties/:partyId" element={<PinGate area="parties"><Parties /></PinGate>} />
                 <Route path="/today" element={<Today />} />
-                <Route path="/orders/:orderId" element={<Orders />} />
-                <Route path="/notes" element={<Notes />} />
-                <Route path="/notes/:folderId" element={<Notes />} />
-                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/orders/:orderId" element={<PinGate area="orders"><Orders /></PinGate>} />
+                <Route path="/notes" element={<PinGate area="notes"><Notes /></PinGate>} />
+                <Route path="/notes/:folderId" element={<PinGate area="notes"><Notes /></PinGate>} />
+                <Route path="/settings" element={<PinGate area="settings"><SettingsPage /></PinGate>} />
                 <Route path="/market-rates" element={<MarketRates />} />
                 <Route path="/account" element={<Account />} />
                 {LEGACY_REDIRECTS.map((p) => (
