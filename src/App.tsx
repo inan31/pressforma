@@ -1,3 +1,4 @@
+import { SHOW_CUSTOMERS } from "@/lib/features";
 import { HelmetProvider } from 'react-helmet-async';
 import SeoHead from '@/components/SeoHead';
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -84,7 +85,7 @@ const App = () => (
               <Route path="/terms-privacy" element={<TermsPrivacy />} />
               <Route path="/refund-policy" element={<Navigate to="/terms-privacy#refund" replace />} />
               <Route element={<ProtectedRoute />}>
-                <Route path="/our-customers" element={<OurCustomers />} />
+                <Route path="/our-customers" element={SHOW_CUSTOMERS ? <OurCustomers /> : <Navigate to="/" replace />} />
                 <Route path="/contact" element={<Contact />} />
                 {SEO_TOOLS.map((t) => <Route key={t.slug} path={t.slug} element={<ToolLanding />} />)}
                 <Route path="/cutting" element={<PaperCutting />} />

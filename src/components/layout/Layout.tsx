@@ -1,3 +1,4 @@
+import { SHOW_CUSTOMERS } from "@/lib/features";
 import { refreshCentral } from "@/lib/central";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -161,7 +162,7 @@ function MoreDrawer() {
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
-    { to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info },
+    ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801850880083", icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্তাবলী ও গোপনীয়তা" : "Terms & privacy", sub: "Terms & Privacy", icon: FileLock2 },
     { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy", sub: "Refund Policy", icon: ShieldCheck },
@@ -247,7 +248,7 @@ function Footer() {
     { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
-    { to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" },
+    ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
     { to: "/terms-privacy", label: bn ? "শর্ত ও গোপনীয়তা" : "Terms & privacy" },
     { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy" },
