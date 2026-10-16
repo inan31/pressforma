@@ -80,7 +80,7 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
                 </span>
                 <Input placeholder="প্লেট রেট" inputMode="decimal" value={m.plateRate} onChange={(e) => setM(m.id, { plateRate: e.target.value })} className={`h-7 text-xs ${m.enabled && !(num(m.plateRate) > 0) ? "border-destructive" : ""}`} />
                 <Input placeholder="ছাপা /1000" inputMode="decimal" value={m.printRate} onChange={(e) => setM(m.id, { printRate: e.target.value })} className={`h-7 text-xs ${m.enabled && !(num(m.printRate) > 0) ? "border-destructive" : ""}`} />
-                {!m.builtin ? <button onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) setMs(ms.filter((x) => x.id !== m.id)); }} aria-label="মেশিন মুছুন" className="rounded border border-border px-1.5 py-1"><X className="h-3 w-3" /></button> : <span />}
+                {!m.builtin ? <button onClick={() => { if (window.confirm("মেশিনটা মুছবেন?")) setMs(ms.filter((x) => x.id !== m.id)); }} aria-label="মেশিন মুছুন" className="justify-self-start rounded border border-border px-1.5 py-1"><X className="h-3 w-3" /></button> : <span />}
               </div>
             ))}
           </div>
