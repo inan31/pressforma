@@ -13,7 +13,7 @@
 - Paper presets: sheet price = price/qty; legacy ream/sheet = 500/1.
 - Cutting fit: enabled machines, 3mm bleed, 10mm gripper.
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
-- QtyCompare: display-only.
+
 - Job uses page links and saved/settings shortcuts, no autosave.
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
 - Groups: Parties localStorage/group_label; Notes cloud groups. Shared media preparation reviews sizes; cancellable lazy ffmpeg handles video. MP4 in image_path/order images uses private work-videos; other media retains old buckets.
@@ -40,4 +40,4 @@
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
 - Home acceptance is session-only, not auth/cost logic.
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
-- app_defaults copied once to brand-new members; admin edits it inside /badmin?tab=defaults via embedded Settings in swap mode, restored on leave or app start.
+- app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap, restored on leave).
