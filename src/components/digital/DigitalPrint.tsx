@@ -299,13 +299,13 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
           </div>
         ) : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখলে এখানে স্কয়ার ফিট ও দাম দেখাবে।</p>}
       </StepBox>
-      {r.items.length > 0 && <StepBox n={7} title="মোট দাম ও সেভ" tone="price"><p className="mb-4 text-3xl font-bold text-primary">{taka(grand)}</p>
+      <StepBox n={7} title="মোট দাম ও সেভ" tone="price">{r.items.length ? <p className="mb-4 text-3xl font-bold text-primary">{taka(grand)}</p> : <p className="mb-4 text-sm font-semibold text-muted-foreground">আগে কাজের মাপ লিখুন, তারপর সেভ বা PDF করুন</p>}
             <div className="grid gap-2 sm:grid-cols-2">
-              <Button variant="outline" onClick={() => save("draft")} disabled={busy}><Save /> সেভ কোটেশন (ড্রাফট)</Button>
-              <Button variant="outline" className="border-success text-success" onClick={() => save("final")} disabled={busy}><Save /> সেভ কোটেশন (ফাইনাল)</Button>
-              <Button className="sm:col-span-2" disabled={busy} onClick={pdf}><Download /> PDF ডাউনলোড করুন</Button>
+              <Button variant="outline" onClick={() => save("draft")} disabled={busy || !r.items.length}><Save /> সেভ কোটেশন (ড্রাফট)</Button>
+              <Button variant="outline" className="border-success text-success" onClick={() => save("final")} disabled={busy || !r.items.length}><Save /> সেভ কোটেশন (ফাইনাল)</Button>
+              <Button className="sm:col-span-2" disabled={busy || !r.items.length} onClick={pdf}><Download /> PDF ডাউনলোড করুন</Button>
             </div>
-      </StepBox>}
+      </StepBox>
     </div>
   );
 }
