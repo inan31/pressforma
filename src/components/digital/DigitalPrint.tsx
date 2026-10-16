@@ -19,7 +19,7 @@ type Extra = { id: string; label: string; amount: string };
 type Draft = {
   jobName: string; customer: string; mediaId: string;
   widthFt: string; lengthFt: string; buyRate: string; sellRate: string;
-  items: DigitalItem[]; extras: Extra[]; waste: DigitalWaste; savedId?: string | null;
+  items: DigitalItem[]; extras: Extra[]; waste: DigitalWaste; status?: "draft" | "final"; savedId?: string | null;
 };
 const nid = () => Math.random().toString(36).slice(2, 10);
 const blankItem = (unit: "in" | "ft" = "ft"): DigitalItem => ({ id: nid(), name: "", w: "", h: "", unit, qty: "1" });
@@ -104,25 +104,25 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
     navigate("/quotation?from=job");
   };
 
-  const save = async () => {
+  const save = async (status: "draft" | "final") => {
     if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
     setBusy(true);
     try {
-      const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined }, grand);
-      set({ savedId: id }); toast.success("হিসাব সেভ হয়েছে"); 
+      const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status, savedId: undefined }, grand);
+      set({ savedId: id, status }); toast.success("হিসাব সেভ হয়েছে"); 
     } catch { toast.error("সেভ হয়নি — ইন্টারনেট বা সদস্যপদ দেখুন"); } finally { setBusy(false); }
   };
-  const pdf = async (showCost: boolean) => {
+  const pdf = async () => {
     if (!r.items.length) return toast.error("আগে কাজের মাপ ও সংখ্যা লিখুন");
     if (r.needsJoin) return toast.error("কাজ রোলের চেয়ে লম্বা — আগে জোড়া লাগানোর অনুমতি দিন বা মাপ বদলান");
     if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     setBusy(true);
     try {
     const doc = await buildDigitalPDF({ jobName: d.jobName, customer: d.customer, mediaName, widthFt: roll.widthFt, sellRate, r,
-      extras: d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ label: e.label, amount: parseNum(e.amount) })), grand, showCost, mediaCost: r.mediaCost });
-    const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, savedId: undefined }, grand);
-    set({ savedId: id });
+      extras: d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ label: e.label, amount: parseNum(e.amount) })), grand, showCost: false, mediaCost: r.mediaCost });
+    const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status: "final", savedId: undefined }, grand);
+    set({ savedId: id, status: "final" });
     doc.save(`Digital-${(d.jobName || d.customer || "quote").replace(/[^\w\u0980-\u09FF-]+/g, "_")}-${new Date().toISOString().slice(0, 10)}.pdf`);
     toast.success("PDF ডাউনলোড — হিসাব সেভ হয়েছে");
     } catch { toast.error("PDF বা সেভ হয়নি — ইন্টারনেট ও সদস্যপদ দেখুন"); }
@@ -302,13 +302,10 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
         ) : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখলে এখানে স্কয়ার ফিট ও দাম দেখাবে।</p>}
       </StepBox>
       {r.items.length > 0 && <StepBox n={7} title="মোট দাম ও সেভ" tone="price"><p className="mb-4 text-3xl font-bold text-primary">{taka(grand)}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> {d.savedId ? "সেভ আপডেট" : "সেভ করুন"}</Button>
-              <Button variant="outline" disabled={busy} onClick={() => pdf(false)}><Download className="h-4 w-4" /> কাস্টমারের PDF</Button>
-              <Button variant="outline" disabled={busy} onClick={() => pdf(true)}><Download className="h-4 w-4" /> খরচসহ PDF (নিজের জন্য)</Button>
-              <Button variant="outline" onClick={toQuotation}><FileText className="h-4 w-4" /> কোটেশনে পাঠান</Button>
-              <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(summaryText()); toast.success("হিসাব কপি হয়েছে — WhatsApp-এ পেস্ট করুন"); }}><Copy className="h-4 w-4" /> হিসাব কপি</Button>
-              <Button variant="ghost" onClick={() => window.confirm("সব মুছে নতুন হিসাব শুরু করবেন?") && (onReset ? onReset() : setD(fresh()))}><RotateCcw className="h-4 w-4" /> নতুন হিসাব</Button>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button variant="outline" onClick={() => save("draft")} disabled={busy}><Save /> সেভ কোটেশন (ড্রাফট)</Button>
+              <Button variant="outline" className="border-success text-success" onClick={() => save("final")} disabled={busy}><Save /> সেভ কোটেশন (ফাইনাল)</Button>
+              <Button className="sm:col-span-2" disabled={busy} onClick={pdf}><Download /> PDF ডাউনলোড করুন</Button>
             </div>
       </StepBox>}
     </div>
