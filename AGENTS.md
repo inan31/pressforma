@@ -4,7 +4,7 @@
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Job, Magazine and Gang share ProductionSummary and StepUI for one shop-friendly presentation.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
-- Spine is size-only (/job?mode=spine), no orders/pricing.
+- Spine: size-only, no pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - Display English digits, including PDFs; parse Bengali input/legacy digits.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
@@ -41,4 +41,4 @@
 
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
-- Area PIN locks (Settings/Orders/Parties/Notes) live in app_locks via get/set/check RPCs and PinGate; it only deters staff sharing one login, never replaces RLS.
+- Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
