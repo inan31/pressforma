@@ -19,7 +19,7 @@ export function suggestQtys(base: number): number[] {
 }
 const toNum = (v: string) => {
   const n = parseFloat(v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))));
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) ? Math.floor(n) : 0;
 };
 
 export default function QtyCompare({ baseQty, costAt, profit, extra }: {
@@ -38,7 +38,7 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
       const c = costAt(q);
       const all = typeof c === "number" ? c : c.total;
       const ex = typeof c === "number" ? 0 : c.extras;
-      const typed = q !== baseQty && own[q] !== undefined && own[q].trim() !== "" ? toNum(own[q]) : null;
+      const typed = q !== baseQty && own[q] !== undefined && own[q].trim() !== "" ? (parseFloat(own[q].replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) || 0) : null;
       const exUsed = typed ?? ex;
       const press = all - ex;
       const total = sellingPrice(press + exUsed, profit, extra);
