@@ -323,8 +323,11 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   );
 
   const activeIdx = Math.max(0, segments.findIndex((s) => s.id === activeId));
-  const active = segments[activeIdx];
-  const activeResult = results[activeIdx];
+  // Only show a part that belongs to this work type (old orders may hold e.g. a diary part in single mode).
+  const fitsMode = (k: SegmentKind | undefined) => mode === "many" ? k === "gang" || k === "material" || k === "cost" : mode === "single" ? k !== "gang" && k !== "diary" && k !== "box" : (k !== "diary" || mode === "diary" || mode === "calendar") && (k !== "box" || mode === "box");
+  const shownIdx = fitsMode(segments[activeIdx]?.kind) ? activeIdx : segments.findIndex((x) => fitsMode(x.kind));
+  const active = shownIdx >= 0 ? segments[shownIdx] : undefined;
+  const activeResult = shownIdx >= 0 ? results[shownIdx] : undefined;
 
   const upd = (patch: Partial<SegmentState>) =>
     setSegments((ss) => ss.map((s) => (s.id === active.id ? { ...s, ...patch } : s)));
