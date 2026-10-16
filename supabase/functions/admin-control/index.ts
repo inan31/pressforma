@@ -15,6 +15,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
  z.object({action:z.literal('audit'),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('reset-link'),id:z.string().uuid(),origin:z.string().url()}),
+ z.object({action:z.literal('set-password'),id:z.string().uuid(),password:z.string().min(8).max(128)}),
  z.object({action:z.literal('export'),id:z.string().uuid()}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
@@ -68,9 +69,10 @@ Deno.serve(async req=>{
  const signed=checked(await db.storage.from(p.bucket).createSignedUrl(p.path,300));return json({url:signed.signedUrl});
  }
  if(p.action==='reset-link'){
- const origin=new URL(p.origin).origin;const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
+ const origin=new URL(p.origin).origin;const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
  const {error}=await auth.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error)return json({error:'লিংক পাঠানো যায়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);await audit('password_reset_requested',p.id);return json({ok:true});
  }
+ if(p.action==='set-password'){const {error}=await db.auth.admin.updateUserById(p.id,{password:p.password});if(error)return json({error:'পাসওয়ার্ড বসানো যায়নি'},400);await audit('password_set_by_admin',p.id);return json({ok:true});}
  if(p.action==='export'){
   const tables=['job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','shop_orders','shop_tasks','parties','party_notes','party_bills','order_payments','notes','note_folders','note_groups'] as const;
   const data:Record<string,unknown>={};
