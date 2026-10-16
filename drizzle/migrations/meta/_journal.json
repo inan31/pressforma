@@ -148,6 +148,13 @@
       "when": 1792077847767,
       "tag": "0020_harden_function_execute",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792128568569,
+      "tag": "0021_classified_trash_list",
+      "breakpoints": true
     }
   ]
 }
