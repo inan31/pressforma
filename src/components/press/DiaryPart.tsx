@@ -26,6 +26,13 @@ type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => 
 const money = (v: number) => `৳${(Math.round(v * 100) / 100).toLocaleString("en-US")}`;
 const int = (v: number) => Math.round(v).toLocaleString("en-US");
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
+/** Number box that keeps exactly what is typed (e.g. "6." or "6.40") while focused. */
+function DraftNum({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+  const [draft, setDraft] = React.useState<string | null>(null);
+  return <input className={className} inputMode="decimal" value={draft ?? value}
+    onFocus={() => setDraft(value)} onBlur={() => setDraft(null)}
+    onChange={(ev) => { const v = clean(ev.target.value); setDraft(v); onChange(v); }} />;
+}
 const methodL = (m: DLine["method"], cal = false) =>
   cal ? (m === "forma" ? "এক শিটে কয়েকটা আলাদা পাতা একসাথে, তারপর কেটে আলাদা" : "প্রতিটা পাতা আলাদা ছাপা (এক শিটে একই পাতার কয়েক কপি)")
   : m === "loose" ? "পাতা কেটে আলাদা — এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা"
