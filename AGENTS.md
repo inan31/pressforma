@@ -38,6 +38,6 @@
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
-- Home acceptance is session-only, not auth/cost logic.
+- Home acceptance: session-only.
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
