@@ -1,16 +1,20 @@
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL } from "@/lib/units";
 import type { DrawingPlan } from "@/lib/laser/geometry";
 import { sizeText } from "@/lib/laser/geometry";
 
 export function LaserDrawing({ plan }: { plan: DrawingPlan }) {
+  const { unit } = useUnit();
+  const dimension = (n: number) => formatIn(n, unit);
   if (!(plan.W > 0 && plan.H > 0)) return null;
   const scale = 420 / Math.max(plan.W, plan.H), pad = 32;
   const W = plan.W * scale, H = plan.H * scale;
   return <figure className="min-w-0 overflow-hidden rounded-lg border-2 border-border">
-    <figcaption className="border-b-2 border-border bg-muted/40 px-4 py-3 text-base font-bold">{plan.title}<span className="mt-1 block text-xs font-normal text-muted-foreground">শিট {sizeText(plan.W)}×{sizeText(plan.H)} ইঞ্চি</span></figcaption>
+    <figcaption className="border-b-2 border-border bg-muted/40 px-4 py-3 text-base font-bold">{plan.title}<span className="mt-1 block text-xs font-normal text-muted-foreground">শিট {dimension(plan.W)}×{dimension(plan.H)} {UNIT_LABEL[unit]}</span></figcaption>
     <div className="grid min-w-0 items-center gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-    <svg viewBox={`0 0 ${W + pad * 2} ${H + pad * 2}`} className="mx-auto h-auto w-full max-w-lg" role="img" aria-label={`${plan.title}, শিট ${sizeText(plan.W)}×${sizeText(plan.H)} ইঞ্চি`}>
-      <text x={pad + W / 2} y={17} textAnchor="middle" className="fill-foreground text-[11px]">{sizeText(plan.W)} ইঞ্চি</text>
-      <text transform={`translate(14 ${pad + H / 2}) rotate(-90)`} textAnchor="middle" className="fill-foreground text-[11px]">{sizeText(plan.H)} ইঞ্চি</text>
+    <svg viewBox={`0 0 ${W + pad * 2} ${H + pad * 2}`} className="mx-auto h-auto w-full max-w-lg" role="img" aria-label={`${plan.title}, শিট ${dimension(plan.W)}×${dimension(plan.H)} ${UNIT_LABEL[unit]}`}>
+      <text x={pad + W / 2} y={17} textAnchor="middle" className="fill-foreground text-[11px]">{dimension(plan.W)} {UNIT_LABEL[unit]}</text>
+      <text transform={`translate(14 ${pad + H / 2}) rotate(-90)`} textAnchor="middle" className="fill-foreground text-[11px]">{dimension(plan.H)} {UNIT_LABEL[unit]}</text>
       <rect x={pad} y={pad} width={W} height={H} className="fill-muted stroke-foreground" strokeWidth="1.3" />
       {plan.cells.map((c, i) => {
         const x = pad + c.x * scale, y = pad + c.y * scale, w = c.w * scale, h = c.h * scale;

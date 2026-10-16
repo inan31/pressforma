@@ -1,3 +1,6 @@
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatIn, UNIT_LABEL } from "@/lib/units";
 import { costLineCalc } from "@/lib/press/costLine";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
@@ -40,6 +43,7 @@ export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGrou
 
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
   const [s, setS] = useState<AutoState>(() => { try { return normalizeAutoState({ ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }); } catch { return emptyAuto(); } });
+  const { unit } = useUnit();
   const machines = useMachines();
   const { sizes } = usePresetLists();
   const [fixed, setFixed] = useState("");
@@ -240,9 +244,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           noRate={machines.filter((m) => m.enabled && !hasRates(m)).map((m) => m.id)}>
           <div className="flex flex-wrap gap-4 pb-2 text-xs">
             <label className="flex flex-col gap-1">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-8 w-40" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
-            <label className="flex flex-col gap-1">গ্রিপার<Input className="h-8 w-20" value={s.gripper} onChange={(e) => setS({ ...s, gripper: e.target.value })} /></label>
-            <label className="flex flex-col gap-1">চারপাশে মার্জিন<Input className="h-8 w-24" inputMode="decimal" placeholder="0" value={s.margin ?? ""} onChange={(e) => setS({ ...s, margin: e.target.value })} /></label>
-            <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<Input className="h-8 w-40" inputMode="decimal" placeholder="0" value={s.gap ?? ""} onChange={(e) => setS({ ...s, gap: e.target.value })} /></label>
+            <label className="flex flex-col gap-1">গ্রিপার<UnitInput className="h-8 w-20" value={s.gripper ?? ""} onChange={(v) => setS({ ...s, gripper: v })} /></label>
+            <label className="flex flex-col gap-1">চারপাশে মার্জিন<UnitInput className="h-8 w-24" placeholder="0" value={s.margin ?? ""} onChange={(v) => setS({ ...s, margin: v })} /></label>
+            <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<UnitInput className="h-8 w-40" placeholder="0" value={s.gap ?? ""} onChange={(v) => setS({ ...s, gap: v })} /></label>
           </div>
         </PaperMachineBox>
       </StepBox>
@@ -284,14 +288,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   else upd(it.id, { size: "", w: dimensions.w, h: dimensions.h });
                 }}>
                   <option value="">নিজের মাপ</option>
-                  {sizes.map((a) => <option key={a.id} value={a.name}>{a.name} ({a.w}×{a.h})</option>)}
+                  {sizes.map((a) => <option key={a.id} value={a.name}>{a.name} ({formatIn(a.w, unit)}×{formatIn(a.h, unit)})</option>)}
                 </select>
               </label>
-               <label className="flex flex-col gap-1 text-sm font-medium">চওড়া (ইঞ্চি)
-                 <Input className="h-11 w-full text-foreground" inputMode="decimal" value={dimensions.w} onChange={(e) => updateDimension(it, "w", e.target.value)} />
+               <label className="flex flex-col gap-1 text-sm font-medium">চওড়া ({UNIT_LABEL[unit]})
+                 <UnitInput className="h-11 w-full rounded-md border border-border bg-background px-3 text-foreground" value={dimensions.w} onChange={(v) => updateDimension(it, "w", v)} />
               </label>
-               <label className="flex flex-col gap-1 text-sm font-medium">লম্বা (ইঞ্চি)
-                 <Input className="h-11 w-full text-foreground" inputMode="decimal" value={dimensions.h} onChange={(e) => updateDimension(it, "h", e.target.value)} />
+               <label className="flex flex-col gap-1 text-sm font-medium">লম্বা ({UNIT_LABEL[unit]})
+                 <UnitInput className="h-11 w-full rounded-md border border-border bg-background px-3 text-foreground" value={dimensions.h} onChange={(v) => updateDimension(it, "h", v)} />
               </label>
                <label className="flex flex-col gap-1 text-sm font-medium">মোট পিস
                  <Input className="h-11 w-full text-foreground" inputMode="numeric" value={it.qty} onChange={(e) => upd(it.id, { qty: e.target.value })} />
