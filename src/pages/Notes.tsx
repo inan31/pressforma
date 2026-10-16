@@ -12,7 +12,7 @@ import { preparePhoto } from '@/lib/mediaCompression';
 import { formatBytes } from '@/lib/usage';
 import {
   listFolders, getFolder, createFolder, updateFolder, deleteFolder, listGroups, createGroup, renameGroup, deleteGroup,
-  listNotes, createTextNote, updateNote, deleteNote, uploadImage, signedUrl,
+  listNotes, createTextNote, updateNote, deleteNote, uploadImage, signedUrl, moveNotes,
   type NoteFolder, type Note, type NoteGroup,
 } from "@/lib/notes/store";
 
