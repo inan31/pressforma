@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { isVideoPath } from '@/lib/mediaRules';
 import { preparePhoto } from '@/lib/mediaCompression';
 import { formatBytes } from '@/lib/usage';
+import ImageLightbox from '@/components/ui/image-lightbox';
 
 export function Thumb({ path, onOpen }: { path: string; onOpen: (u: string) => void }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -20,11 +21,12 @@ export function Thumb({ path, onOpen }: { path: string; onOpen: (u: string) => v
 
 export function Zoom({ url, onClose }: { url: string | null; onClose: () => void }) {
   if (!url) return null;
-  return (
+  if (url.split('?')[0].endsWith('.mp4')) return (
     <div className="fixed inset-0 z-50 bg-background/95 grid place-items-center p-4" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} className="max-h-full max-w-full space-y-2">{url.split('?')[0].endsWith('.mp4') ? <video src={url} controls className="max-h-[80dvh] max-w-full rounded-lg" /> : <img src={url} alt="" className="max-h-[80dvh] max-w-full rounded-lg" />}<Button variant="outline" onClick={async () => { const blob = await (await fetch(url)).blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = blob.type.startsWith('video/') ? 'video.mp4' : 'photo'; a.click(); URL.revokeObjectURL(a.href); }}>Download</Button></div>
+      <video src={url} controls autoPlay onClick={e => e.stopPropagation()} className="max-h-[80dvh] max-w-full rounded-lg" />
     </div>
   );
+  return <ImageLightbox images={[url]} currentIndex={0} isOpen onClose={onClose} showFileActions />;
 }
 
 /** Photo strip with remove buttons and an add button. `folder` scopes storage paths. Paste works while `pasteActive`. */
