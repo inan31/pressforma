@@ -141,6 +141,8 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
+  const [dateQ, setDateQ] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
   const navigate = useNavigate();
   const ptName = usePdfName(joinName(p?.name || "History", bn ? "খাতা" : "Khata", todayTag()), bn);
 
@@ -217,6 +219,8 @@ ${rows || "<p style='color:#888'>—</p>"}
           <Input className="text-lg font-bold" defaultValue={p.name} placeholder={bn ? "নাম" : "Name"} onBlur={(e) => patch({ name: e.target.value })} />
           <Input inputMode="tel" defaultValue={p.phone} placeholder={bn ? "ফোন নম্বর" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
         </div>
+        {(p.phones ?? []).map((ph, k) => <div key={k} className="flex gap-2"><Input inputMode="tel" defaultValue={ph} placeholder={bn ? `আরেকটা নম্বর ${k + 2}` : `Phone ${k + 2}`} onBlur={(e) => { const next = [...(p.phones ?? [])]; next[k] = e.target.value; patch({ phones: next }); }} /><Button variant="ghost" size="sm" className="text-destructive" onClick={() => patch({ phones: (p.phones ?? []).filter((_, i) => i !== k) })}>✕</Button></div>)}
+        <Button variant="outline" size="sm" onClick={() => patch({ phones: [...(p.phones ?? []), ""] })}><Plus className="h-4 w-4 mr-1" />{bn ? "আরেকটা নম্বর" : "Add another number"}</Button>
         <label className="flex items-center gap-2 text-sm"><span className="shrink-0 font-semibold">{bn ? "ভাগ:" : "Group:"}</span>
           <select className="h-10 flex-1 rounded-md border-2 border-input bg-background px-2" value={p.group_label ?? ""} onChange={(e) => {
             let v = e.target.value;
@@ -254,19 +258,26 @@ ${rows || "<p style='color:#888'>—</p>"}
         </div>
       )}
 
-      <div className="grid gap-2 lg:grid-cols-2">
-        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6 lg:col-span-2">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
-        {notes.map((n) => (
-          <div key={n.id} className="rounded-xl border-2 border-border bg-card p-3 space-y-2">
-            <div className="flex justify-between gap-2">
-              <b>{fmtDate(n.on_date)}{n.at_time ? <span className="font-normal text-muted-foreground"> · {n.at_time}</span> : null}</b>
+      {notes.length > 0 && <label className="flex items-center gap-2 text-sm"><span className="shrink-0 font-semibold">{bn ? "তারিখ দিয়ে খুঁজুন:" : "Find by date:"}</span>
+        <Input type="date" className="w-auto" value={dateQ} onChange={(e) => setDateQ(e.target.value)} />
+        {dateQ && <button className="text-xs text-primary underline" onClick={() => setDateQ("")}>{bn ? "সব দেখুন" : "Show all"}</button>}</label>}
+      <div className="overflow-hidden rounded-xl border-2 border-border bg-card divide-y divide-border">
+        {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
+        {[...notes].filter((n) => !dateQ || n.on_date === dateQ).sort((x, y) => (y.on_date + (y.at_time ?? "")).localeCompare(x.on_date + (x.at_time ?? ""))).map((n) => (
+          <div key={n.id} className="text-sm">
+            <button type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setOpenId(openId === n.id ? null : n.id)}>
+              <b className="shrink-0 tabular-nums">{fmtDate(n.on_date)}{n.at_time ? <span className="font-normal text-muted-foreground"> · {n.at_time}</span> : null}</b>
+              <span className="min-w-0 flex-1 truncate">{n.details || "—"}</span>
+              {n.images.length > 0 && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs">{bn ? `${n.images.length}টা ছবি` : `${n.images.length} photos`}</span>}
+            </button>
+            {openId === n.id && <div className="space-y-2 bg-muted/30 px-3 pb-3 pt-1">
+              {n.details && <p className="whitespace-pre-line">{n.details}</p>}
+              {n.images.length > 0 && <div className="flex flex-wrap gap-2">{n.images.map((x) => <Thumb key={x} path={x} onOpen={setZoom} />)}</div>}
               <span className="flex gap-3 text-xs">
                 <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, at_time: n.at_time ?? "", details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>
                 <button className="text-destructive underline" onClick={async () => { if (window.confirm(bn ? "মুছবেন?" : "Delete?")) { n.images.forEach(removeOrderImage); await deletePartyNote(n.id); refresh(); } }}>{bn ? "মুছুন" : "Delete"}</button>
               </span>
-            </div>
-            {n.details && <p className="text-sm whitespace-pre-line">{n.details}</p>}
-            {n.images.length > 0 && <div className="flex flex-wrap gap-2">{n.images.map((x) => <Thumb key={x} path={x} onOpen={setZoom} />)}</div>}
+            </div>}
           </div>
         ))}
       </div>
