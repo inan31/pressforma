@@ -594,7 +594,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         </div>
       </div>
 
-      {mode !== "magazine" && mode !== "blank" && mode !== "diary" && <UnitToggle className="mb-5" />}
+      {mode !== "magazine" && mode !== "diary" && <UnitToggle className="mb-5" />}
       {tabs}
       <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
