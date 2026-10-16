@@ -12,6 +12,7 @@ import LaserRatesBox from "@/components/laser/LaserRatesBox";
 import CentralPanel from "@/components/CentralPanel";
 import { isCentral } from "@/lib/central";
 import UnitToggle from "@/components/UnitToggle";
+import { PinSettings } from "@/components/PinGate";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
@@ -57,6 +58,7 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
       {!embedded && <CentralPanel />}
+      {!editingDefaults && <PinSettings />}
 
       <nav aria-label="প্রিন্টিং বিভাগ" className="grid grid-cols-3 gap-2">
         {([["offset", "অফসেট সেকশন"], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া"], ["laser", "কালার লেজার প্রিন্টার / ফটোকপি"]] as const).map(([id, label]) => (
