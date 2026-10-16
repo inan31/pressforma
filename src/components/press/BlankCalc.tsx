@@ -108,7 +108,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
   }
 
   return (
-    <div className={`space-y-4 ${rough ? "[&_section]:border-2 [&_section]:border-rough/70 [&_input]:border-2 [&_input]:border-rough/60" : ""}`}>
+    <div className={`${rough ? "space-y-4" : "space-y-12"} ${rough ? "[&_section]:border-2 [&_section]:border-rough/70 [&_input]:border-2 [&_input]:border-rough/60" : ""}`}>
       {/* sheet tabs */}
       <div className="flex flex-wrap items-center gap-1.5">
         {sheets.map((s) => {
