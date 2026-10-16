@@ -31,8 +31,8 @@ const benefits = [
   { icon: Store, tone: "border-warning text-warning", bn: "দোকান গুছিয়ে রাখুন", en: "Stay organised", bodyBn: "কোটেশন, হিসাব, কাজের খাতা, নোট ও ইতিহাস সহজে খুঁজুন।", bodyEn: "Find quotations, costs, ledgers, notes and history quickly." },
 ];
 
-function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
-  return <div className="mx-auto mb-8 max-w-2xl text-center"><p className="mb-1 text-xs font-semibold text-muted-foreground">{eyebrow}</p><h2 className="text-2xl font-bold md:text-3xl">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p></div>;
+function SectionHeading({ eyebrow, title, body }: { eyebrow?: string; title: string; body: string }) {
+  return <div className="mx-auto mb-8 max-w-2xl text-center">{eyebrow && <p className="mb-1 text-xs font-semibold text-muted-foreground">{eyebrow}</p>}<h2 className="text-2xl font-bold md:text-3xl">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p></div>;
 }
 
 function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] }) {
@@ -105,7 +105,7 @@ export default function Home() {
       {banners.length > 0 && <PromoCarousel bn={bn} banners={banners} />}{contentError && <p className="container py-3 text-sm text-muted-foreground">ব্যানার ও অন্যান্য বিষয়বস্তু এখন লোড হয়নি।</p>}
 
       <section className="bg-surface-2 py-12 md:py-16"><div className="mx-auto max-w-[1400px] px-4 lg:px-8">
-        <SectionHeading eyebrow={bn ? "এক সফটওয়্যারে পুরো প্রেস" : "Your press in one app"} title={bn ? "PressForma দিয়ে যা যা করতে পারবেন" : "Everything you can do with PressForma"} body={bn ? "হিসাবের ধরন বেছে সরাসরি কাজে যান। প্রতিটি অংশ বাস্তব প্রেসের কাজ অনুযায়ী সাজানো।" : "Choose a work type and get started. Every section follows real print-shop workflows."} />
+        <SectionHeading title={bn ? "PressForma দিয়ে যা যা করতে পারবেন" : "Everything you can do with PressForma"} body={bn ? "হিসাবের ধরন বেছে সরাসরি কাজে যান। প্রতিটি অংশ বাস্তব প্রেসের কাজ অনুযায়ী সাজানো।" : "Choose a work type and get started. Every section follows real print-shop workflows."} />
         <div className="grid grid-cols-3 gap-2 lg:grid-cols-5 lg:gap-3">{tools.map((tool) => <Link key={tool.en} to={tool.to} className="group flex min-h-[156px] min-w-0 flex-col items-center justify-start rounded-xl border border-border bg-surface px-1.5 py-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-[var(--shadow-card)] sm:px-3"><span className={cn("home-work-icon mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-full", tool.tone)}><tool.icon className="h-5 w-5" /></span><strong className="w-full break-words text-xs leading-5 sm:text-sm">{bn ? tool.bn : tool.en}</strong><span className="mt-1 w-full break-words text-[11px] leading-4 text-muted-foreground sm:text-xs">{bn ? tool.en : tool.bn}</span></Link>)}</div>
         <div className="mt-6 flex justify-center"><Button asChild variant="ghost" size="lg" className="home-job-button h-11 max-w-full rounded-full px-6 text-sm motion-reduce:transition-none"><Link to="/job">{bn ? "পুরো জব পাতা দেখুন" : "View all job types"}<ArrowRight className="h-4 w-4" /></Link></Button></div>
       </div></section>
