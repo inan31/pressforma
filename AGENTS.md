@@ -22,7 +22,7 @@
 - Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
-- Cutting mode wraps PaperCutting; math stays separate.
+- Cutting mode wraps PaperCutting; separate math.
 
 - Trash: owner RPCs/server deleted_at; active reads/updates exclude it; expiry leaves orders/media. Saved Work/bin share savedWork taxonomy and subtype metadata for parity.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
@@ -40,4 +40,4 @@
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
 - Home acceptance is session-only, not auth/cost logic.
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
-- app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap, restored on leave).
+- app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
