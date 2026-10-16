@@ -31,8 +31,8 @@ const benefits = [
   { icon: Store, tone: "border-warning text-warning", bn: "দোকান গুছিয়ে রাখুন", en: "Stay organised", bodyBn: "কোটেশন, হিসাব, কাজের খাতা, নোট ও ইতিহাস সহজে খুঁজুন।", bodyEn: "Find quotations, costs, ledgers, notes and history quickly." },
 ];
 
-function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
-  return <div className="mx-auto mb-8 max-w-2xl text-center"><p className="mb-1 text-xs font-semibold text-muted-foreground">{eyebrow}</p><h2 className="text-2xl font-bold md:text-3xl">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p></div>;
+function SectionHeading({ eyebrow, title, body }: { eyebrow?: string; title: string; body: string }) {
+  return <div className="mx-auto mb-8 max-w-2xl text-center">{eyebrow && <p className="mb-1 text-xs font-semibold text-muted-foreground">{eyebrow}</p>}<h2 className="text-2xl font-bold md:text-3xl">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p></div>;
 }
 
 function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] }) {
