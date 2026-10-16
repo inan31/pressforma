@@ -1142,6 +1142,7 @@ export type Database = {
         Args: { _ids: string[]; _kind: string }
         Returns: undefined
       }
+      reset_app_pin: { Args: never; Returns: undefined }
       resolve_account_support: { Args: { p_id: string }; Returns: undefined }
       set_app_locks: {
         Args: { p_locks: Json; p_new: string; p_old: string }
