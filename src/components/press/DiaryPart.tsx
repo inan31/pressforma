@@ -14,7 +14,7 @@ import SheetPlan from "@/components/press/SheetPlan";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
-import ProductionSummary from "@/components/press/ProductionSummary";
+import DetailedSummary from "@/components/press/DetailedSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
@@ -578,13 +578,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
             {extras.filter((e) => e.card).map((e, i) => (
               <div key={i} className="flex justify-between text-sm"><span>+ {cal ? `টপ শিট (${e.ins.name}, ${e.card!.label})` : `${e.ins.name} (${e.ins.pages} পৃষ্ঠা, ${e.card!.label})`}</span><b>{money(e.total)}</b></div>
             ))}
-            <div className="space-y-2 rounded-lg border-2 border-dashed border-foreground/25 p-3">
-              <div className="flex items-center justify-between">
-                <div><div className="text-sm font-bold">{bn ? "বাড়তি খরচ (ঐচ্ছিক)" : "Extra costs (optional)"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার, টিনিং…" : "lamination, binding, wiro, hanger, tinning…"}</div></div>
-              </div>
-              <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
-              {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>{bn ? "বাড়তি খরচ মোট" : "Extras total"}</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
-            </div>
             {(extraTotal > 0 || extrasAdded > 0) && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
                 <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal + extrasAdded) / Math.max(1, f.copies))}</span>
@@ -610,7 +603,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           </label>
         );
         return (
-          <StepBox n={6} title="টপ শিট" hint="ক্যালেন্ডারের সবার উপরের 1টা পাতা — নিজের কাগজ ও দামে আলাদা হিসাব">
+          <StepBox n={7} title="টপ শিট" hint="ক্যালেন্ডারের সবার উপরের 1টা পাতা — নিজের কাগজ ও দামে আলাদা হিসাব">
             <div className="space-y-3 rounded-xl border-2 border-accent/60 p-3">
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রচলিত কাগজ
@@ -643,7 +636,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         );
       })()}
       {ready && !cal && !hasBook && (
-        <StepBox n={6} title="বইয়ের মাঝে অন্য কাগজের পাতা" hint="যেমন অফসেটের মাঝে আর্ট পেপারের পাতা — প্রতিটা কাগজ আলাদা হিসাব, সস্তা মেশিনে">
+        <StepBox n={7} title="বইয়ের মাঝে অন্য কাগজের পাতা" hint="যেমন অফসেটের মাঝে আর্ট পেপারের পাতা — প্রতিটা কাগজ আলাদা হিসাব, সস্তা মেশিনে">
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">উপরের "ভেতরের পৃষ্ঠা"-তে শুধু মূল কাগজের পৃষ্ঠা লিখুন (যেমন অফসেট 40 + 30 = 70)। একই অন্য কাগজ কয়েক জায়গায় থাকলে একটা লাইনেই মোট পৃষ্ঠা দিন (যেমন আর্ট 4 + 4 = 8), আর "কোথায় বসবে"-তে লিখুন "40, 74 পৃষ্ঠার পরে"।</p>
             {inserts.map((ins, i) => {
