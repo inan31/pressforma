@@ -28,7 +28,7 @@ export function StepBox({ n, title, hint, right, children, className, tone = "pl
 }) {
   return (
     <section className={cn(
-      "overflow-hidden rounded-2xl border-[3px] bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]",
+      "overflow-hidden rounded-2xl border-[3px] bg-card shadow-[0_2px_6px_hsl(var(--foreground)/0.08)] !mt-14 first:!mt-0",
       tone === "price" ? "border-primary/70" : "border-foreground/35",
       className,
     )}>
