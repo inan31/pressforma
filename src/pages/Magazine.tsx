@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import JobSegment from "@/components/press/JobSegment";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
-import ProductionSummary from "@/components/press/ProductionSummary";
+import DetailedSummary from "@/components/press/DetailedSummary";
 import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
@@ -470,35 +470,6 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
             );})}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Stat t="মোট ফর্মা" v={int(plan.formas)} />
-              <Stat t="মোট প্লেট" v={int(fin.plates)} />
-              <Stat t="মোট ছাপ" v={int(fin.impr)} />
-              <Stat t="কেনা ফুল শিট" v={int(plan.fullSheets)} sub={`${(plan.fullSheets / REAM).toFixed(2)} রিম`} />
-              <Stat t="কাগজের দাম" v={taka(plan.paper)} />
-              <Stat t="প্লেট খরচ" v={taka(fin.plateCost)} />
-              <Stat t="ছাপা খরচ" v={taka(fin.printCost)} />
-              <Stat t="ভিতরের মোট" v={taka(fin.total)} />
-            </div>
-            <ProductionSummary
-              title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
-              instruction={plan.lines.map((l) => `ফুল শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)} → ${l.machineName || "মেশিন"}-এ যাবে`).join(" · ")}
-              note={plan.lines.some((l) => l.piece.trimmed) ? trimPaperNote(bn) : undefined}
-              stats={[
-                { label: "মোট ফর্মা", value: int(plan.formas) },
-                { label: "মেশিনে ছাপার শিট", value: int(plan.pressSheets) },
-                { label: "মেশিনে মোট চলবে", value: int(fin.impr), sub: "সামনে + পিছনে" },
-                { label: "প্রয়োজনীয় ফুল শিট", value: int(plan.fullSheets) },
-                { label: "অতিরিক্ত ফুল শিট", value: "0", sub: "ম্যাগাজিনে আলাদা অতিরিক্ত ঘর নেই" },
-                { label: "কিনতে হবে মোট", value: `${int(plan.fullSheets)} শিট`, sub: `${(plan.fullSheets / REAM).toFixed(2)} রিম` },
-                { label: "মোট প্লেট", value: int(fin.plates) },
-                { label: "কাগজ / প্লেট / ছাপা", value: `${taka(plan.paper)} / ${taka(fin.plateCost)} / ${taka(fin.printCost)}` },
-              ]}
-              summary={`${int(plan.formas)} ফর্মা · ${int(fin.plates)} প্লেট · ${int(fin.impr)} ছাপ · ${int(plan.fullSheets)} ফুল শিট · ${taka(fin.total)}`}
-            />
-            <p className="rounded-lg bg-primary/10 px-3 py-2 font-semibold">
-              {int(plan.formas)} ফর্মা · {int(fin.plates)} প্লেট · {int(fin.impr)} ছাপ · {(plan.fullSheets / REAM).toFixed(2)} রিম কাগজ
-            </p>
             <div className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
               <p className="text-[11px] text-muted-foreground">সব ফর্মা 1 + 1 রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন। ছাপা = প্লেট × হাজার × রেট (1000-এর কম হলেও পুরো 1000)।</p>
@@ -539,28 +510,45 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             </div>
           </StepBox>
 
-          <StepBox n={5} tone="price" title="দামের তালিকা" hint="যেকোনো দাম বদলালে সব হিসাব সাথে সাথে বদলাবে" className="text-sm">
-            <div className="divide-y divide-border">
-              <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })}
-                calc={`${int(plan.fullSheets)} শিট`} total={plan.paper} />
-              <div className="space-y-1 py-2">
-                <div className="font-bold">প্লেট · মোট {int(fin.plates)}টি <span className="float-right tabular-nums">{taka(fin.plateCost)}</span></div>
-                {machineCosts.map((g) => <PriceRow key={`plate-${g.id}`} plates label={`${g.name} · ${int(g.plates)} প্লেট`} unit="প্রতি প্লেটের দাম"
-                  value={g.id === "manual" ? s.plateRate : ms.find((m) => m.id === g.id)?.plateRate || s.plateRate}
-                  onChange={(v) => setMachineRate(g.id, "plateRate", v)} calc={`${int(g.plates)} প্লেট × রেট`} total={g.plateCost} />)}
-              </div>
-              <div className="space-y-1 py-2">
-                <div className="font-bold">ছাপা · মোট {int(fin.impr)} ছাপ <span className="float-right tabular-nums">{taka(fin.printCost)}</span></div>
-                {machineCosts.map((g) => <PriceRow key={`print-${g.id}`} label={`${g.name} · ${int(g.impressions)} ছাপ`} unit="প্রতি প্লেট প্রতি 1000 ছাপার রেট"
-                  value={g.id === "manual" ? s.printRate : ms.find((m) => m.id === g.id)?.printRate || s.printRate}
-                  onChange={(v) => setMachineRate(g.id, "printRate", v)}
-                  calc={`${int(g.billed)} বিলযোগ্য প্লেট-হাজার × রেট (প্রতি প্লেটে অন্তত 1000)`} total={g.printCost} />)}
-              </div>
-            </div>
+          <StepBox n={5} title="সব কাজের জন্য খরচ" hint="কাটিং, ভাঁজ, বাইন্ডিং… — কাগজ, প্লেট আর ছাপার রেট ধাপ 2-এর মেশিন থেকে আসে" className="text-sm">
             <CostLinesEditor addLabel="খরচ যোগ (কাটিং, ভাঁজ, বাইন্ডিং...)"
               ctx={{ pieces: copies, sheets: plan?.fullSheets ?? 0, w: num(s.pageW), h: num(s.pageH) }}
               lines={extras.map((e) => ({ ...e, label: e.name }))}
               onChange={(ls) => upd({ extras: ls.map(({ label, ...r }) => ({ ...r, name: label })) })} />
+          </StepBox>
+
+          <StepBox n={6} tone="price" title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ" hint="কোন মেশিনে কী, কত প্লেট, কত কাগজ — সব এক জায়গায়" className="text-sm">
+            <DetailedSummary title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
+              machines={machineCosts.map((g) => {
+                const ls = plan.lines.filter((l) => (l.machineId ?? "manual") === g.id);
+                return { name: g.name, parts: ls.reduce((a, l) => a + l.count, 0), plates: g.plates, sheets: ls.reduce((a, l) => a + l.pressSheets, 0), plateCost: g.plateCost, printCost: g.printCost };
+              })}
+              parts={(() => { let start = 1; return plan.lines.map((l) => {
+                const from = start, to = start + l.count - 1; start = to + 1;
+                const rows = fin.rows.filter((r) => r.no >= from && r.no <= to);
+                return {
+                  title: `ফর্মা ${from}${to > from ? `–${to}` : ""} · ${l.size} পৃষ্ঠার ফর্মা × ${l.count} · ${l.machineName || "মেশিন"}${l.machineW ? ` (${l.machineW}×${l.machineH})` : ""}`,
+                  lines: [
+                    `ফুল শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)}`,
+                    `কেনা ফুল শিট ${int(l.fullSheets)} · মেশিনে ছাপার শিট ${int(l.pressSheets)}`,
+                    `মোট ছাপ ${int(l.realImpressions)} (সামনে + পিছনে)`,
+                    `প্লেট ${int(rows.reduce((a, r) => a + r.plates, 0))}টা · প্লেট ${taka(rows.reduce((a, r) => a + r.plateCost, 0))} · ছাপা ${taka(rows.reduce((a, r) => a + r.printCost, 0))}`,
+                    `কাগজের দাম ${taka(l.paper)}`,
+                    ...(l.style ? [`ছাপার ধরন: ${formaStyleLabel(l.style)}`] : []),
+                  ],
+                };
+              }); })()}
+              note={plan.lines.some((l) => l.piece.trimmed) ? trimPaperNote(bn) : undefined}
+              totals={[
+                { label: "মোট ফর্মা", value: int(plan.formas) },
+                { label: "মোট প্লেট", value: int(fin.plates) },
+                { label: "মোট ছাপ", value: int(fin.impr) },
+                { label: "কিনতে হবে ফুল শিট", value: `${int(plan.fullSheets)} (${(plan.fullSheets / REAM).toFixed(2)} রিম)` },
+                { label: "কাগজ", value: taka(plan.paper) },
+                { label: "প্লেট", value: taka(fin.plateCost) },
+                { label: "ছাপা", value: taka(fin.printCost) },
+              ]} />
+
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
               <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
               <div className="text-right"><div className="text-xs">প্রতি কপি</div><div className="text-lg font-bold tabular-nums">{taka(copies > 0 ? fin.total / copies : 0)}</div></div>
