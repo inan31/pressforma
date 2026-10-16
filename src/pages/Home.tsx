@@ -1,3 +1,4 @@
+import { SHOW_CUSTOMERS } from "@/lib/features";
 import { jobTypes } from "@/lib/workTypes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -5,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, ArrowRight, BookOpen, Users, CheckCircle2, CirclePlay,
   History, Inbox, Layers3, LayoutGrid, NotebookTabs,
   ReceiptText, Scissors, ShieldCheck, Store, NotebookPen,
-  TimerReset, WalletCards, Zap, Printer, ScrollText,
+  TimerReset, WalletCards, Zap, Printer, ScrollText, Calculator, FileText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { youtubeId, type HomeContent } from "@/lib/admin";
@@ -115,18 +116,26 @@ export default function Home() {
         <div className="grid grid-cols-3 gap-2 md:gap-4">{benefits.map((item) => <article key={item.en} className={cn("rounded-lg border-t-4 bg-surface px-2 py-4 text-center shadow-[var(--shadow-card)] md:rounded-xl md:p-7", item.tone)}><span className="mx-auto mb-3 grid h-9 w-9 place-items-center rounded-full bg-muted md:mb-5 md:h-12 md:w-12"><item.icon className="h-5 w-5 md:h-6 md:w-6" /></span><h3 className="text-sm font-bold leading-5 text-foreground md:text-lg">{bn ? item.bn : item.en}</h3><p className="mt-2 text-[11px] leading-4 text-muted-foreground md:text-sm md:leading-6">{bn ? item.bodyBn : item.bodyEn}</p></article>)}</div>
       </div></section>
 
-      <section className="bg-surface py-12 md:py-16"><div className="mx-auto max-w-[1100px] px-4 lg:px-8">
-        <div className="mx-auto mb-8 max-w-3xl text-center"><h2 className="text-2xl font-bold md:text-3xl">Printing Press Cost Calculator &amp; Quotation Software</h2><p className="mt-1 text-lg font-semibold text-primary" lang="bn">প্রেসের খরচ ও কোটেশন ক্যালকুলেটর</p>
-          <p className="mt-4 text-sm leading-7 text-muted-foreground" lang="bn">PressForma দিয়ে প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা ও কাটিংয়ের খরচ মিনিটেই হিসাব করুন। ইম্পোজিশন ও লেআউট, বই ছাপার খরচ, বক্স ছাপার খরচ, প্যাকেজিং ও লিফলেটের হিসাব করে এক ক্লিকে কোটেশন PDF বানান।</p>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground" lang="en">PressForma is a printing press cost calculator and printing shop quotation software. Calculate paper, plate, printing and cutting costs, plan imposition layouts, estimate book and box printing costs, and generate professional quotations for printing and packaging work in Bangladesh.</p></div>
-        <div className="grid gap-4 md:grid-cols-3">{[
-          { t: "Printing Job Costing", bn: "কাগজ, প্লেট, ছাপা ও বাড়তি খরচ মিলিয়ে সঠিক দাম।", en: "Accurate offset printing job costing in one place." },
-          { t: "Paper Cutting & Imposition", bn: "কাগজ কাটিং হিসাব ও শিট লেআউট সহজে।", en: "Paper cutting calculator and printing imposition layout." },
-          { t: "Quotation Generator", bn: "হিসাব থেকে সরাসরি প্রিন্টিং কোটেশন ও PDF।", en: "Turn costs into ready-to-send printing quotations." },
-        ].map(c => <article key={c.t} className="rounded-xl border border-border bg-surface-2 p-5 shadow-sm"><h3 className="text-lg font-bold text-foreground">{c.t}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground" lang="bn">{c.bn}</p><p className="mt-1 text-sm leading-6 text-muted-foreground" lang="en">{c.en}</p></article>)}</div>
+      <section className="bg-navbar py-14 text-navbar-foreground md:py-20"><div className="mx-auto max-w-[1150px] px-4 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-block rounded-full border border-accent/40 bg-accent/15 px-4 py-1 text-xs font-bold tracking-wide text-accent">PressForma</span>
+          <h2 className="mt-4 text-2xl font-extrabold leading-tight md:text-4xl">Printing Press Cost Calculator &amp; Quotation Software</h2>
+          <p className="mt-2 text-lg font-bold text-navbar-amber md:text-xl" lang="bn">প্রেসের খরচ ও কোটেশন ক্যালকুলেটর</p>
+          <div className="mx-auto mt-4 flex w-32 overflow-hidden rounded-full"><span className="h-1.5 flex-1 bg-accent"/><span className="h-1.5 flex-1 bg-navbar-active"/><span className="h-1.5 flex-1 bg-navbar-amber"/><span className="h-1.5 flex-1 bg-navbar-foreground"/></div>
+        </div>
+        <div className="mt-8 grid gap-6 rounded-2xl border border-navbar-foreground/15 bg-navbar-foreground/5 p-5 md:grid-cols-2 md:gap-0 md:p-8">
+          <p className="text-sm leading-7 text-navbar-foreground/85 md:pr-8" lang="bn">PressForma দিয়ে প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা ও কাটিংয়ের খরচ মিনিটেই হিসাব করুন। ইম্পোজিশন ও লেআউট, বই ছাপার খরচ, বক্স ছাপার খরচ, প্যাকেজিং ও লিফলেটের হিসাব করে এক ক্লিকে কোটেশন PDF বানান।</p>
+          <p className="border-t border-navbar-foreground/15 pt-6 text-sm leading-7 text-navbar-foreground/85 md:border-l md:border-t-0 md:pl-8 md:pt-0" lang="en">PressForma is a printing press cost calculator and printing shop quotation software. Calculate paper, plate, printing and cutting costs, plan imposition layouts, estimate book and box printing costs, and generate professional quotations for printing and packaging work in Bangladesh.</p>
+        </div>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">{[
+          { t: "Printing Job Costing", icon: Calculator, bar: "bg-accent", tone: "text-accent", bn: "কাগজ, প্লেট, ছাপা ও বাড়তি খরচ মিলিয়ে সঠিক দাম।", en: "Accurate offset printing job costing in one place." },
+          { t: "Paper Cutting & Imposition", icon: Scissors, bar: "bg-navbar-active", tone: "text-navbar-active", bn: "কাগজ কাটিং হিসাব ও শিট লেআউট সহজে।", en: "Paper cutting calculator and printing imposition layout." },
+          { t: "Quotation Generator", icon: FileText, bar: "bg-navbar-amber", tone: "text-navbar-amber", bn: "হিসাব থেকে সরাসরি প্রিন্টিং কোটেশন ও PDF।", en: "Turn costs into ready-to-send printing quotations." },
+        ].map(c => <article key={c.t} className="overflow-hidden rounded-xl bg-surface text-foreground shadow-[var(--shadow-card)] transition-transform duration-200 hover:-translate-y-1"><span className={cn("block h-1.5", c.bar)} /><div className="p-5"><span className={cn("grid h-11 w-11 place-items-center rounded-full bg-muted", c.tone)}><c.icon className="h-5 w-5" /></span><h3 className="mt-3 text-lg font-bold">{c.t}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground" lang="bn">{c.bn}</p><p className="mt-1 text-sm leading-6 text-muted-foreground" lang="en">{c.en}</p></div></article>)}</div>
+        <div className="mt-8 flex flex-wrap justify-center gap-2">{["Offset Printing", "Book Printing Cost", "Box Printing Cost", "Paper Cutting", "Imposition", "Packaging"].map(k => <span key={k} className="rounded-full border border-navbar-foreground/20 bg-navbar-foreground/10 px-3 py-1 text-xs font-semibold">{k}</span>)}</div>
       </div></section>
 
-      {customers.length > 0 && <section className="bg-customer-showcase py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">
+      {SHOW_CUSTOMERS && customers.length > 0 && <section className="bg-customer-showcase py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">
         <SectionHeading eyebrow={bn ? "বিশ্বাস ও সম্পর্ক" : "Trust and relationships"} title={bn ? "যারা আমাদের সেবা নিয়েছে" : "People we have served"} body={bn ? "আমাদের সম্মানিত কাস্টমারদের একটি তালিকা যারা নিয়মিত আমাদের প্রিন্টিং সেবা গ্রহণ করছে বা করেছিল।" : "A selection of customers who use or have used our printing services."} />
         <Carousel opts={{ align: "start", loop: true }}><CarouselContent>{customers.map((customer, index) => <CarouselItem key={customer.id} className="basis-1/2 sm:basis-1/3 lg:basis-1/6"><div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-surface p-4 shadow-sm"><div className="text-center"><span className="mx-auto mb-3 grid h-20 w-20 place-items-center text-primary">{customer.image_url ? <img src={customer.image_url} alt={customer.title_bn} className="h-full w-full object-contain"/> : customer.title_bn.slice(0, 1)}</span><strong className="block text-sm text-foreground">{customer.title_bn}</strong></div></div></CarouselItem>)}</CarouselContent></Carousel>
         <div className="mt-6 text-center"><Link to="/our-customers" className="inline-flex items-center gap-1 rounded-md bg-navbar px-5 py-2.5 text-sm font-bold text-navbar-foreground">{bn ? "সব কাস্টমার দেখুন" : "View all customers"}<ArrowRight className="h-4 w-4" /></Link></div>
