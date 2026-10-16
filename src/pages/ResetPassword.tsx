@@ -1,11 +1,58 @@
-import { useEffect,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-export default function ResetPassword(){const [ready,setReady]=useState(false),[pass,setPass]=useState(''),[confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(false);
- useEffect(()=>{const recovery=new URLSearchParams(window.location.hash.slice(1)).get('type')==='recovery';const {data}=supabase.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY')setReady(true);});if(recovery)supabase.auth.getSession().then(({data})=>setReady(Boolean(data.session)));return()=>data.subscription.unsubscribe();},[]);
- async function submit(e:React.FormEvent){e.preventDefault();if(pass!==confirm){toast.error('দুই পাসওয়ার্ড মিলছে না');return;}setBusy(true);const {error}=await supabase.auth.updateUser({password:pass});setBusy(false);if(error)toast.error('পাসওয়ার্ড বদলায়নি; নতুন লিংক নিন');else{setPass('');setConfirm('');setDone(true);}}
- return <main className="container max-w-md py-16 space-y-5"><h1 className="text-2xl font-bold">নতুন পাসওয়ার্ড</h1>{done?<><p>পাসওয়ার্ড পরিবর্তিত হয়েছে।</p><Button asChild><Link to="/account">আমার অ্যাকাউন্ট</Link></Button></>:ready?<form className="space-y-4" onSubmit={submit}><label className="block">নতুন পাসওয়ার্ড<Input required type="password" minLength={8} maxLength={128} autoComplete="new-password" value={pass} onChange={e=>setPass(e.target.value)}/></label><label className="block">আবার দিন<Input required type="password" minLength={8} maxLength={128} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label><Button disabled={busy}>পাসওয়ার্ড সংরক্ষণ</Button></form>:<><p>ইমেইলের পাসওয়ার্ড পুনর্নির্ধারণের লিংক দিয়ে এই পাতা খুলুন।</p><Button asChild variant="outline"><Link to="/auth">প্রবেশের পাতায় ফিরুন</Link></Button></>}</main>;
+
+/** Works with both link styles (?code=… and #access_token…&type=recovery). */
+export default function ResetPassword() {
+  const navigate = useNavigate();
+  const [state, setState] = useState<'checking' | 'ready' | 'bad'>('checking');
+  const [pass, setPass] = useState(''), [confirm, setConfirm] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let done = false;
+    const ok = () => { done = true; setState('ready'); };
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'PASSWORD_RECOVERY' || (s && e === 'SIGNED_IN')) ok(); });
+    (async () => {
+      const url = new URL(window.location.href);
+      const err = url.searchParams.get('error_description') || new URLSearchParams(url.hash.slice(1)).get('error_description');
+      if (err) { setState('bad'); return; }
+      const code = url.searchParams.get('code');
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        window.history.replaceState(null, '', '/reset-password');
+        if (!error) { ok(); return; }
+      }
+      // Give the auth client a moment to read a #token link.
+      for (let i = 0; i < 15 && !done; i++) {
+        const { data: s } = await supabase.auth.getSession();
+        if (s.session) { ok(); return; }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      if (!done) setState('bad');
+    })();
+    return () => data.subscription.unsubscribe();
+  }, []);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pass.length < 8) { toast.error('অন্তত ৮ অক্ষরের পাসওয়ার্ড দিন'); return; }
+    if (pass !== confirm) { toast.error('দুই পাসওয়ার্ড মিলছে না'); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pass });
+    setBusy(false);
+    if (error) { toast.error(/same|different/i.test(error.message) ? 'আগের পাসওয়ার্ড থেকে আলাদা পাসওয়ার্ড দিন' : 'পাসওয়ার্ড বদলায়নি; নতুন লিংক নিন'); return; }
+    toast.success('পাসওয়ার্ড বদলানো হয়েছে');
+    navigate('/', { replace: true });
+  }
+  return <main className="container max-w-md py-16 space-y-5">
+    <h1 className="text-2xl font-bold">নতুন পাসওয়ার্ড দিন</h1>
+    {state === 'checking' ? <p className="text-muted-foreground">লিংক যাচাই হচ্ছে…</p>
+      : state === 'ready' ? <form className="space-y-4" onSubmit={submit}>
+        <label className="block space-y-1"><span className="text-sm">নতুন পাসওয়ার্ড</span><Input required type="password" minLength={8} maxLength={128} autoComplete="new-password" value={pass} onChange={e => setPass(e.target.value)} /></label>
+        <label className="block space-y-1"><span className="text-sm">আবার দিন</span><Input required type="password" minLength={8} maxLength={128} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
+        <Button className="w-full" disabled={busy}>পাসওয়ার্ড সেভ করুন</Button>
+      </form>
+      : <><p>লিংকটা পুরোনো বা ভুল। লগইন পাতা থেকে "পাসওয়ার্ড ভুলে গেছেন?" চেপে নতুন লিংক নিন।</p><Button asChild variant="outline"><Link to="/auth">লগইন পাতায় যান</Link></Button></>}
+  </main>;
 }

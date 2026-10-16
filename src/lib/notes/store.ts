@@ -100,8 +100,8 @@ export async function createFolder(title: string, subtitle = "", groupLabel = ""
 }
 
 export async function updateFolder(id: string, patch: { title?: string; subtitle?: string; groupLabel?: string }) {
-  const row = { ...patch, ...(patch.groupLabel !== undefined ? { group_label: patch.groupLabel } : {}) };
-  delete (row as { groupLabel?: string }).groupLabel;
+  const { groupLabel, ...rest } = patch;
+  const row = { ...rest, ...(groupLabel !== undefined ? { group_label: groupLabel } : {}) };
   const { error } = await supabase.from("note_folders").update(row).eq("id", id);
   if (error) throw error;
 }

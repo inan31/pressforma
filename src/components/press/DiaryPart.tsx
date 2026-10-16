@@ -3,7 +3,7 @@ import { costLineAmount } from "@/lib/press/costLine";
 import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
@@ -189,19 +189,12 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 {one(k)}
               </div>
             ))}
-            {n > 2 && (
-              <details className="rounded-lg border border-border p-2">
-                <summary className="cursor-pointer text-xs font-bold text-primary">বাকি {n - 2}টা ফর্মা দেখুন</summary>
-                <div className="mt-2 space-y-2">
-                  {Array.from({ length: n - 2 }, (_, k) => (
-                    <div key={k} className="space-y-1 rounded-lg border border-border p-2">
-                      <p className="text-xs font-bold">{label(k + 2)}</p>
-                      {one(k + 2)}
-                    </div>
-                  ))}
-                </div>
-              </details>
-            )}
+            {n > 2 && <MoreFormas total={n - 2} render={(k) => (
+              <div key={k} className="space-y-1 rounded-lg border border-border p-2">
+                <p className="text-xs font-bold">{label(k + 2)}</p>
+                {one(k + 2)}
+              </div>
+            )} />}
           </div>
         );
       }
@@ -699,4 +692,16 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       )}
     </div>
   );
+}
+
+/** Draws hidden formas only when asked, 10 at a time, so 300+ page books don't freeze phones. */
+function MoreFormas({ total, render }: { total: number; render: (k: number) => ReactNode }) {
+  const [shown, setShown] = useState(0);
+  return <div className="space-y-2">
+    {Array.from({ length: Math.min(shown, total) }, (_, k) => render(k))}
+    {shown < total && <button type="button" onClick={() => setShown((v) => v + 10)} className="w-full rounded-lg border border-border p-2 text-xs font-bold text-primary">
+      {shown === 0 ? `বাকি ${total}টা ফর্মা দেখুন` : `আরও ${Math.min(10, total - shown)}টা দেখুন (বাকি ${total - shown})`}
+    </button>}
+    {shown > 0 && <button type="button" onClick={() => setShown(0)} className="text-xs text-muted-foreground underline">লুকান</button>}
+  </div>;
 }
