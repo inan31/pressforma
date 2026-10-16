@@ -40,4 +40,4 @@
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
 - Home acceptance is session-only, not auth/cost logic.
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
-- app_defaults copied once; edited in Settings swap mode.
+- app_defaults copied once to brand-new members; admin edits it inside /badmin?tab=defaults via embedded Settings in swap mode, restored on leave or app start.
