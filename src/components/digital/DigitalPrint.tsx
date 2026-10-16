@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState, useRef } from "react";
+import UnitToggle from "@/components/UnitToggle";
+import UnitInput from "@/components/UnitInput";
+import { useUnit } from "@/lib/useUnit";
+import { formatInWithUnit, UNIT_LABEL } from "@/lib/units";
 import { useNavigate } from "react-router-dom";
 import { Plus, Trash2, FileText, Copy, RotateCcw, AlertTriangle, Save, Download } from "lucide-react";
 import { saveDigital } from "@/lib/digital/saves";
@@ -9,7 +13,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox } from "@/components/press/StepUI";
-import { computeDigital, lenText, parseNum, rollSqft, type DigitalItem, type DigitalWaste } from "@/lib/digital/compute";
+import { computeDigital, lenText, parseLength, parseNum, rollSqft, type DigitalItem, type DigitalWaste } from "@/lib/digital/compute";
 import { loadMedia, loadWaste } from "@/lib/digital/media";
 import { stashJobBridge } from "@/lib/quotation/fromJob";
 import { taka } from "@/lib/press/engine";
@@ -39,6 +43,7 @@ function loadDraft(): Draft {
 }
 
 export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraft?: () => void; onOpenSaved?: (data: unknown, id: string) => void; onReset?: () => void }) {
+  const { unit } = useUnit();
   const openingSaved = useRef(false);
   const draftCallback = useRef(onDraft); draftCallback.current = onDraft;
   const navigate = useNavigate();
@@ -133,8 +138,9 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
     <div className="container space-y-6 py-6 font-bn">
       <div>
         <h1 className="font-display text-2xl font-bold">ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার</h1>
-        <p className="text-sm text-muted-foreground">স্কয়ার ফিট হিসাব · মাপ ইঞ্চি বা ফুটে লিখুন · রোলে কতটুকু মিডিয়া লাগবে নিজে বের হবে</p>
+        <p className="text-sm text-muted-foreground">স্কয়ার ফিট হিসাব</p>
       </div>
+      <UnitToggle />
 
       <StepBox n={1} title="কাজের নাম ও কাস্টমার">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -172,7 +178,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
         </div>
       </StepBox>
 
-      <StepBox n={3} title="কাজের তালিকা" hint={`মাপ যেকোনো ভাবে: 4 (ফুট/ইঞ্চি বাছুন), 3'6, ৩ ফুট ৬ ইঞ্চি, 24"`}>
+      <StepBox n={3} title="কাজের তালিকা">
         <div className="space-y-3">
           {d.items.map((it, k) => {
             const p = r.items.find((x) => x.id === it.id);
@@ -183,22 +189,14 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
                   <Input value={it.name} onChange={(e) => setItem(it.id, { name: e.target.value })} placeholder="নাম (যেমন ব্যানার, লোগো স্টিকার)" className="h-10" />
                   <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" disabled={d.items.length === 1} onClick={() => set({ items: d.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto_1fr]">
-                  <label className="text-xs font-semibold text-muted-foreground">চওড়া<Input value={it.w} onChange={(e) => setItem(it.id, { w: e.target.value })} className="mt-1 h-11 text-base" /></label>
-                  <label className="text-xs font-semibold text-muted-foreground">লম্বা<Input value={it.h} onChange={(e) => setItem(it.id, { h: e.target.value })} className="mt-1 h-11 text-base" /></label>
-                  <div className="text-xs font-semibold text-muted-foreground">একক
-                    <div className="mt-1 flex h-11 overflow-hidden rounded-md border-2 border-input">
-                      {(["ft", "in"] as const).map((u) => (
-                        <button key={u} type="button" onClick={() => setItem(it.id, { unit: u })}
-                          className={`px-3 text-sm font-bold ${it.unit === u ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>{u === "ft" ? "ফুট" : "ইঞ্চি"}</button>
-                      ))}
-                    </div>
-                  </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <label className="text-xs font-semibold text-muted-foreground">চওড়া ({UNIT_LABEL[unit]})<UnitInput value={it.w === "" ? "" : String(parseLength(it.w,it.unit))} onChange={v => setItem(it.id, { w: v === "" ? "" : String(Number(v) / (it.unit === "ft" ? 12 : 1)) })} className="mt-1 h-11 text-base" /></label>
+                  <label className="text-xs font-semibold text-muted-foreground">লম্বা ({UNIT_LABEL[unit]})<UnitInput value={it.h === "" ? "" : String(parseLength(it.h,it.unit))} onChange={v => setItem(it.id, { h: v === "" ? "" : String(Number(v) / (it.unit === "ft" ? 12 : 1)) })} className="mt-1 h-11 text-base" /></label>
                   <label className="text-xs font-semibold text-muted-foreground">কয়টা<Input inputMode="numeric" value={it.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} className="mt-1 h-11 text-base" /></label>
                 </div>
                 {p && (
                   <div className="mt-2 space-y-1 rounded-lg bg-muted/50 p-2 text-sm">
-                    <p><b>{lenText(p.wIn, true)} × {lenText(p.hIn, true)}</b> = {p.sqftEach} sq ft প্রতি পিস · × {p.qty} = <b>{p.sqft} sq ft</b>{sellRate ? <> · <b className="text-primary">{taka(p.sell)}</b></> : null}</p>
+                    <p><b>{formatInWithUnit(p.wIn, unit)} × {formatInWithUnit(p.hIn, unit)}</b> = {p.sqftEach} sq ft প্রতি পিস · × {p.qty} = <b>{p.sqft} sq ft</b>{sellRate ? <> · <b className="text-primary">{taka(p.sell)}</b></> : null}</p>
                     {p.needsJoin ? (
                       <div className="mt-1 space-y-2 rounded-lg border-2 border-destructive bg-destructive/10 p-3">
                         <p className="flex items-start gap-1 text-sm font-bold text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />এক টুকরায় কাজ হবে না — রোলের চেয়ে লম্বা</p>
