@@ -19,12 +19,13 @@ export function suggestQtys(base: number): number[] {
 }
 const toNum = (v: string) => {
   const n = parseFloat(v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))));
-  return Number.isFinite(n) ? Math.floor(n) : 0;
+  return Number.isFinite(n) ? n : 0;
 };
 
 export default function QtyCompare({ baseQty, costAt, profit, extra }: {
-  baseQty: number; costAt: (q: number) => number; profit?: string; extra?: string;
+  baseQty: number; costAt: (q: number) => number | { total: number; extras: number }; profit?: string; extra?: string;
 }) {
+  const [own, setOwn] = useState<Record<number, string>>({});
   const { lang } = useI18n();
   const bn = lang !== "en";
   const [custom, setCustom] = useState<string[] | null>(null);
@@ -34,10 +35,17 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
     if (!open || baseQty <= 0) return [];
     const list = [...new Set([baseQty, ...qtys.map(toNum).filter((q) => q > 0)])].sort((a, b) => a - b);
     return list.map((q) => {
-      const total = sellingPrice(costAt(q), profit, extra);
-      return { q, total, per: q > 0 ? total / q : 0 };
+      const c = costAt(q);
+      const all = typeof c === "number" ? c : c.total;
+      const ex = typeof c === "number" ? 0 : c.extras;
+      const typed = q !== baseQty && own[q] !== undefined && own[q].trim() !== "" ? toNum(own[q]) : null;
+      const exUsed = typed ?? ex;
+      const press = all - ex;
+      const total = sellingPrice(press + exUsed, profit, extra);
+      return { q, total, per: q > 0 ? total / q : 0, press, ex, typed };
     });
-  }, [open, baseQty, qtys.join(","), costAt, profit, extra]);
+  }, [open, baseQty, qtys.join(","), costAt, profit, extra, JSON.stringify(own)]);
+  const hasExtras = rows.some((r) => r.ex > 0);
   if (baseQty <= 0) return null;
   const basePer = rows.find((r) => r.q === baseQty)?.per ?? 0;
   const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -57,6 +65,10 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
           ))}
           {custom && <button type="button" className="underline" onClick={() => setCustom(null)}>{bn ? "আগের মতো" : "Default"}</button>}
         </div>
+        {hasExtras && <div className="rounded-lg border-2 border-accent bg-accent/15 p-2 text-xs font-semibold">
+          {bn ? "সাবধান: বাইন্ডিং, ল্যামিনেশন ইত্যাদি অতিরিক্ত খরচ কপি বদলালে বদলাতে পারে। সঠিক দাম পেতে প্রতিটা কপির জন্য অতিরিক্ত খরচ নিজে বসান।"
+            : "Careful: binding, lamination and other extra costs may change with quantity. Enter the extra cost for each quantity for an accurate price."}
+        </div>}
         <div className="grid gap-2">
           {rows.map((r) => {
             const mine = r.q === baseQty;
@@ -69,6 +81,17 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
                 <div className="text-right text-xs sm:text-left">{mine ? "—" : diff === 0 ? (bn ? "একই" : "Same") : diff > 0
                   ? <span className="text-destructive">{bn ? `প্রতি কপি ${taka(diff)} বেশি` : `${taka(diff)} more per copy`}</span>
                   : <span className="text-primary">{bn ? `প্রতি কপি ${taka(-diff)} কম` : `${taka(-diff)} less per copy`}</span>}</div>
+                {hasExtras && <div className="col-span-2 flex flex-wrap items-center gap-2 border-t border-border pt-1 text-xs sm:col-span-4">
+                  <span>{bn ? "কাগজ+প্লেট+ছাপা " : "Paper+plate+print "}<b className="tabular-nums">{taka(r2(r.press))}</b></span>
+                  <span className="text-muted-foreground">·</span>
+                  <span>{bn ? "অতিরিক্ত খরচ" : "Extra cost"}</span>
+                  {mine ? <b className="tabular-nums">{taka(r2(r.ex))}</b>
+                    : <input inputMode="decimal" placeholder={String(r2(r.ex))} value={own[r.q] ?? ""}
+                      onChange={(e) => setOwn((o) => ({ ...o, [r.q]: e.target.value }))}
+                      className="w-24 rounded-md border-2 border-border bg-background px-2 py-1 text-sm tabular-nums" />}
+                  {!mine && <span className={r.typed !== null ? "font-semibold text-primary" : "text-destructive"}>
+                    {r.typed !== null ? (bn ? "আপনার বসানো" : "Your entry") : (bn ? "আন্দাজ — যাচাই করুন" : "Estimate — check it")}</span>}
+                </div>}
               </div>
             );
           })}
