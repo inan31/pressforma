@@ -14,7 +14,7 @@ import SheetPlan from "@/components/press/SheetPlan";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
-import ProductionSummary from "@/components/press/ProductionSummary";
+import DetailedSummary from "@/components/press/DetailedSummary";
 import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
@@ -531,36 +531,46 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 <div className="mt-2 max-w-sm">{chosen.alt.lines[0] && picture(chosen.alt.lines[0], true)}</div>
               </button>
             )}
-            <ProductionSummary
-              title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
-              instruction={allLines.map((l) => cal && l.part === "unique" ? calendarCutText(d, l, true) : diaryCutText(lineState(l), l, lang === "bn")).join(" · ")}
-              note={allLines.some((l) => (l.wtForma?.piece ?? l.forma?.piece)?.trimmed) ? trimPaperNote(lang === "bn") : undefined}
-              stats={[
-                { label: "মেশিনে ছাপার শিট", value: int(sumL((l) => l.pressSheets)) },
-                { label: "মেশিনে মোট চলবে", value: int(sumL((l) => l.pressSheets * (calOne ? 1 : 2))), sub: calOne ? "শুধু সামনে" : "সামনে + পিছনে" },
-                { label: "প্রয়োজনীয় ফুল শিট", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
-                { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
-                { label: "কাগজ / প্লেট / ছাপা", value: `${money(sumL((l) => l.paper))} / ${money(sumL((l) => l.plateCost))} / ${money(sumL((l) => l.printCost))}` },
-                { label: "মোট", value: money(chosen.total) },
-              ]}
-              summary={`${int(sumL((l) => l.plates))} প্লেট · ${int(sumL((l) => l.fullSheets))} ফুল শিট · ${money(chosen.total)}`}
-            />
           </div>
         </StepBox>
       )}
 
       {chosen && (
-        <StepBox n={5} title="খরচের হিসাব" hint={`বাছাই: ${chosen.label}`} tone="price">
+        <StepBox n={5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
+          <div className="space-y-2">
+            <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
+            {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>বাড়তি খরচ মোট</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
+          </div>
+        </StepBox>
+      )}
+
+      {chosen && (
+        <StepBox n={6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
-            {partBlock(chosen.unique, cal ? `ক্যালেন্ডারের ${f.uniqueLeaves} পাতা` : `শুরুর আলাদা ${f.uniquePages} পৃষ্ঠা`)}
-            {partBlock(chosen.inner, `ভেতরের ${f.innerPages} পৃষ্ঠা · ${diaryDesignLabel(d, true)}`)}
-            {bookParts.map((p, i) => (
-              <div key={`bc-${i}`} className="space-y-2">
-                {partBlock(p.card.unique, `অংশ ${i + 1}: ${p.name} (${p.pages} পৃষ্ঠা${p.at ? `, ${p.at}` : ""}) · প্রতিটি পৃষ্ঠা আলাদা`, p.state)}
-                {partBlock(p.card.inner, `অংশ ${i + 1}: ${p.name} (${p.pages} পৃষ্ঠা${p.at ? `, ${p.at}` : ""}) · ${diaryDesignLabel(p.state, true)}`, p.state)}
-                <p className="text-right text-sm font-bold">অংশ {i + 1} মোট: {money(p.card.total)}</p>
-              </div>
-            ))}
+            <DetailedSummary partWord="ভাগ"
+              title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
+              machines={Array.from(allLines.reduce((m, l) => {
+                const k = l.machine?.name || "মেশিন"; const g = m.get(k) ?? { name: `${k}${l.machine?.w ? ` (${l.machine.w}×${l.machine.h})` : ""}`, parts: 0, plates: 0, sheets: 0, plateCost: 0, printCost: 0 };
+                g.parts += 1; g.plates += l.plates; g.sheets! += l.pressSheets; g.plateCost! += l.plateCost; g.printCost! += l.printCost; m.set(k, g); return m;
+              }, new Map<string, { name: string; parts: number; plates: number; sheets?: number; plateCost?: number; printCost?: number }>()).values())}
+              parts={allLines.map((l) => ({
+                title: `${l.label} · ${l.machine?.name || "মেশিন"}`,
+                lines: [
+                  cal && l.part === "unique" ? calendarCutText(d, l, true) : diaryCutText(lineState(l), l, lang === "bn"),
+                  `কেনা ফুল শিট ${int(l.fullSheets)} · মেশিনে ছাপার শিট ${int(l.pressSheets)}`,
+                  `প্লেট ${int(l.plates)}টা · প্লেট ${money(l.plateCost)} · ছাপা ${money(l.printCost)}`,
+                  `কাগজের দাম ${money(l.paper)} · এই ভাগের মোট ${money(l.total)}`,
+                ],
+              }))}
+              note={allLines.some((l) => (l.wtForma?.piece ?? l.forma?.piece)?.trimmed) ? trimPaperNote(lang === "bn") : undefined}
+              totals={[
+                { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
+                { label: "কিনতে হবে ফুল শিট", value: `${int(sumL((l) => l.fullSheets))} (${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম)` },
+                { label: "কাগজ", value: money(sumL((l) => l.paper)) },
+                { label: "প্লেট", value: money(sumL((l) => l.plateCost)) },
+                { label: "ছাপা", value: money(sumL((l) => l.printCost)) },
+              ]} />
+            {bookParts.map((p, i) => <p key={`bc-${i}`} className="text-right text-sm font-bold">অংশ {i + 1} ({p.name}) মোট: {money(p.card.total)}</p>)}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
               <span className="text-sm text-muted-foreground">{cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(chosen.total / Math.max(1, f.copies))}</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
@@ -568,13 +578,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
             {extras.filter((e) => e.card).map((e, i) => (
               <div key={i} className="flex justify-between text-sm"><span>+ {cal ? `টপ শিট (${e.ins.name}, ${e.card!.label})` : `${e.ins.name} (${e.ins.pages} পৃষ্ঠা, ${e.card!.label})`}</span><b>{money(e.total)}</b></div>
             ))}
-            <div className="space-y-2 rounded-lg border-2 border-dashed border-foreground/25 p-3">
-              <div className="flex items-center justify-between">
-                <div><div className="text-sm font-bold">{bn ? "বাড়তি খরচ (ঐচ্ছিক)" : "Extra costs (optional)"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার, টিনিং…" : "lamination, binding, wiro, hanger, tinning…"}</div></div>
-              </div>
-              <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
-              {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>{bn ? "বাড়তি খরচ মোট" : "Extras total"}</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
-            </div>
             {(extraTotal > 0 || extrasAdded > 0) && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
                 <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal + extrasAdded) / Math.max(1, f.copies))}</span>
@@ -600,7 +603,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           </label>
         );
         return (
-          <StepBox n={6} title="টপ শিট" hint="ক্যালেন্ডারের সবার উপরের 1টা পাতা — নিজের কাগজ ও দামে আলাদা হিসাব">
+          <StepBox n={7} title="টপ শিট" hint="ক্যালেন্ডারের সবার উপরের 1টা পাতা — নিজের কাগজ ও দামে আলাদা হিসাব">
             <div className="space-y-3 rounded-xl border-2 border-accent/60 p-3">
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রচলিত কাগজ
@@ -633,7 +636,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         );
       })()}
       {ready && !cal && !hasBook && (
-        <StepBox n={6} title="বইয়ের মাঝে অন্য কাগজের পাতা" hint="যেমন অফসেটের মাঝে আর্ট পেপারের পাতা — প্রতিটা কাগজ আলাদা হিসাব, সস্তা মেশিনে">
+        <StepBox n={7} title="বইয়ের মাঝে অন্য কাগজের পাতা" hint="যেমন অফসেটের মাঝে আর্ট পেপারের পাতা — প্রতিটা কাগজ আলাদা হিসাব, সস্তা মেশিনে">
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">উপরের "ভেতরের পৃষ্ঠা"-তে শুধু মূল কাগজের পৃষ্ঠা লিখুন (যেমন অফসেট 40 + 30 = 70)। একই অন্য কাগজ কয়েক জায়গায় থাকলে একটা লাইনেই মোট পৃষ্ঠা দিন (যেমন আর্ট 4 + 4 = 8), আর "কোথায় বসবে"-তে লিখুন "40, 74 পৃষ্ঠার পরে"।</p>
             {inserts.map((ins, i) => {
