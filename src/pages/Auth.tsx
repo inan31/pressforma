@@ -20,6 +20,15 @@ export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  async function sendReset() {
+    if (!email.trim()) { toast.error(bn ? "আগে উপরে ইমেইল লিখুন" : "Enter your email first"); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+    setBusy(false);
+    if (error) toast.error(bn ? "লিংক পাঠানো যায়নি; কিছুক্ষণ পরে আবার চেষ্টা করুন" : "Could not send link; try later");
+    else { setForgot(true); toast.success(bn ? "ইমেইলে পাসওয়ার্ড বদলের লিংক পাঠানো হয়েছে" : "Reset link sent to your email"); }
+  }
 
   useEffect(() => {
     if (!loading && user) navigate(dest, { replace: true });
@@ -84,6 +93,10 @@ export default function Auth() {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
             {bn ? "লগইন করুন" : "Sign in"}
           </Button>
+          <button type="button" disabled={busy} onClick={sendReset} className="w-full text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            {bn ? "পাসওয়ার্ড ভুলে গেছেন? ইমেইলে লিংক নিন" : "Forgot password? Get a link by email"}
+          </button>
+          {forgot && <p className="text-center text-sm text-muted-foreground">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
         </form>
         <div className="mt-6 space-y-3 border-t-2 border-border pt-5">
           <h2 className="text-base font-bold">{bn ? "সাবস্ক্রিপশন ও সহায়তা" : "Subscription & support"}</h2>
