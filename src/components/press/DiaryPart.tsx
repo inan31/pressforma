@@ -26,6 +26,13 @@ type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => 
 const money = (v: number) => `৳${(Math.round(v * 100) / 100).toLocaleString("en-US")}`;
 const int = (v: number) => Math.round(v).toLocaleString("en-US");
 const clean = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
+/** Number box that keeps exactly what is typed (e.g. "6." or "6.40") while focused. */
+function DraftNum({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return <input className={className} inputMode="decimal" value={draft ?? value}
+    onFocus={() => setDraft(value)} onBlur={() => setDraft(null)}
+    onChange={(ev) => { const v = clean(ev.target.value); setDraft(v); onChange(v); }} />;
+}
 const methodL = (m: DLine["method"], cal = false) =>
   cal ? (m === "forma" ? "এক শিটে কয়েকটা আলাদা পাতা একসাথে, তারপর কেটে আলাদা" : "প্রতিটা পাতা আলাদা ছাপা (এক শিটে একই পাতার কয়েক কপি)")
   : m === "loose" ? "পাতা কেটে আলাদা — এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা"
@@ -396,7 +403,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               <div className="space-y-3">
                 {book.map((b, j) => {
                   const sameAs = b.designId ? book.slice(0, j).findIndex((x) => x.designId === b.designId) : -1;
-                  const modeValue = b.designMode === "cycle" ? `cycle${b.cycleCount ?? 2}` : b.designMode ?? "same";
+                  // Without its own choice a main-paper part follows the notebook's stored design, so show that real one.
+                  const baseMode = b.paper >= 0 ? (inserts[b.paper]?.distinct ? "unique" : "same")
+                    : d.pageNumbers || d.designMode === "unique" ? "unique" : d.designMode === "pair" ? "cycle2" : d.designMode === "cycle" ? `cycle${d.cycleCount ?? 2}` : "same";
+                  const modeValue = b.designMode === "cycle" ? `cycle${b.cycleCount ?? 2}` : b.designMode ?? baseMode;
                   const partFront = b.front?.trim() || d.innerFront || "1";
                   const partBack = b.back?.trim() || d.innerBack || "1";
                   const partSameColour = modeValue === "same" ? sameArtworkColour(partFront, partBack) : null;
@@ -420,7 +430,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     <div className="grid grid-cols-3 gap-2">
                       <label className="text-xs text-muted-foreground">কাগজ চওড়া<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetW} onChange={(value) => setPartPaper(j, { sheetW: value })} /></label>
                       <label className="text-xs text-muted-foreground">কাগজ লম্বা<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetH} onChange={(value) => setPartPaper(j, { sheetH: value })} /></label>
-                      <label className="text-xs text-muted-foreground">দাম ৳/শিট<input className={`${inp} mt-1 w-full text-foreground`} inputMode="decimal" value={paperOf(b.paper).sheetPrice} onChange={(ev) => setPartPaper(j, { sheetPrice: clean(ev.target.value) })} /></label>
+                      <label className="text-xs text-muted-foreground">দাম ৳/শিট<DraftNum className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetPrice} onChange={(v) => setPartPaper(j, { sheetPrice: v })} /></label>
                     </div>
                     <div><p className="mb-1 text-xs text-muted-foreground">ডিজাইন কেমন</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       {([{ value: "same", label: "সব পৃষ্ঠায় একই ডিজাইন" }, { value: "cycle2", label: "2টি ডিজাইন পালা করে", count: 2 }, { value: "cycle3", label: "3টি ডিজাইন পালা করে", count: 3 }, { value: "cycle4", label: "4টি ডিজাইন পালা করে", count: 4 }, { value: "unique", label: "প্রতিটি পৃষ্ঠা আলাদা" }] as const).map((choice) => <button key={choice.value} type="button" className={chip(modeValue === choice.value)} onClick={() => {
