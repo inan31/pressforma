@@ -40,4 +40,4 @@
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
 - Home acceptance is session-only, not auth/cost logic.
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
-- Admin defaults (app_defaults row 1) snapshot settings localStorage keys from src/lib/defaults.ts; copied once per user/device only when no own settings exist, so members' edits are never overwritten.
+- Admin defaults: app_defaults snapshots settings keys (src/lib/defaults.ts), copied once per user/device only if no own settings, so edits survive.
