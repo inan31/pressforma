@@ -176,6 +176,12 @@ export async function updateNote(id: string, body: string, sortOrder?: number) {
   if (error) throw error;
 }
 
+/** Moves notes (media stays where it is stored) into another own folder. */
+export async function moveNotes(ids: string[], folderId: string) {
+  const { error } = await supabase.from("notes").update({ folder_id: folderId }).in("id", ids);
+  if (error) throw error;
+}
+
 export async function deleteNote(note: Note) {
   const { error } = await supabase.rpc("quotation_trash_action", { p_kind: "note", p_action: "trash", p_id: note.id });
   if (error) throw error;

@@ -173,13 +173,15 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
         </div>
 
         <div className="space-y-2">
-          {sheet.lines.map((l) => {
+          {sheet.lines.map((l, li) => {
+            const tone = ["border-l-primary bg-primary/5", "border-l-accent bg-accent/10", "border-l-success bg-success/5", "border-l-warning bg-warning/10"][li % 4];
             const boxCls =
               "rounded-md border border-border bg-background px-2 py-1.5 text-sm text-right outline-none focus:border-primary";
             const manual = (l.amount ?? "").trim() !== "";
             return (
             <div key={l.id}
-              className="grid grid-cols-2 sm:grid-cols-[1fr,72px,72px,72px,72px,110px,64px] gap-2 items-center rounded-lg border border-border/70 bg-background p-2">
+              className={`relative grid grid-cols-2 sm:grid-cols-[1fr,72px,72px,72px,72px,110px,64px] gap-2 items-center rounded-lg border border-border/70 border-l-4 p-2 ${tone}`}>
+              <span className="col-span-2 sm:hidden text-xs font-bold text-muted-foreground">#{li + 1}</span>
               <input
                 className="col-span-2 sm:col-span-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-primary"
                 value={l.label}

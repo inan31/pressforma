@@ -15,6 +15,8 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
  z.object({action:z.literal('audit'),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('reset-link'),id:z.string().uuid(),origin:z.string().url()}),
+ z.object({action:z.literal('recovery-link'),id:z.string().uuid(),origin:z.string().url()}),
+ z.object({action:z.literal('notes-tree'),id:z.string().uuid()}),
  z.object({action:z.literal('set-password'),id:z.string().uuid(),password:z.string().min(8).max(128)}),
  z.object({action:z.literal('export'),id:z.string().uuid()}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
@@ -71,6 +73,21 @@ Deno.serve(async req=>{
  if(p.action==='reset-link'){
  const origin=new URL(p.origin).origin;const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
  const {error}=await auth.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error)return json({error:'লিংক পাঠানো যায়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);await audit('password_reset_requested',p.id);return json({ok:true});
+ }
+ if(p.action==='recovery-link'){
+ const origin=new URL(p.origin).origin;const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
+ const {data,error}=await db.auth.admin.generateLink({type:'recovery',email:target.email,options:{redirectTo:origin+'/reset-password'}});
+ if(error||!data?.properties?.action_link)return json({error:'লিংক তৈরি হয়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);
+ await audit('password_link_copied',p.id);return json({link:data.properties.action_link});
+ }
+ if(p.action==='notes-tree'){
+ const folders=checked(await db.from('note_folders').select('id,title,subtitle,group_label,deleted_at,created_at').eq('user_id',p.id).order('sort_order'));
+ const notes=checked(await db.from('notes').select('id,folder_id,kind,body,image_path,audio_path,deleted_at,created_at').eq('user_id',p.id).order('sort_order',{ascending:false})) as {image_path:string|null;audio_path:string|null;url?:string}[];
+ const sign=async(bucket:string,paths:string[])=>{if(!paths.length)return new Map<string,string>();const r=await db.storage.from(bucket).createSignedUrls(paths,3600);return new Map((r.data??[]).filter(x=>x.signedUrl).map(x=>[x.path as string,x.signedUrl]));};
+ const imgs=notes.map(n=>n.image_path).filter((x):x is string=>!!x);
+ const maps=[await sign('note-images',imgs.filter(x=>!x.endsWith('.mp4'))),await sign('work-videos',imgs.filter(x=>x.endsWith('.mp4'))),await sign('note-audio',notes.map(n=>n.audio_path).filter((x):x is string=>!!x))];
+ for(const n of notes){const k=n.image_path||n.audio_path;if(k)n.url=maps.map(m=>m.get(k)).find(Boolean);}
+ await audit('notes_viewed',p.id);return json({folders,notes});
  }
  if(p.action==='set-password'){const {error}=await db.auth.admin.updateUserById(p.id,{password:p.password});if(error)return json({error:'পাসওয়ার্ড বসানো যায়নি'},400);await audit('password_set_by_admin',p.id);return json({ok:true});}
  if(p.action==='export'){
