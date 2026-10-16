@@ -58,9 +58,9 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
       {!embedded && <CentralPanel />}
 
-      <nav aria-label="প্রিন্টিং বিভাগ" className="grid gap-2 sm:grid-cols-3">
+      <nav aria-label="প্রিন্টিং বিভাগ" className="grid grid-cols-3 gap-2">
         {([["offset", "অফসেট সেকশন"], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া"], ["laser", "কালার লেজার প্রিন্টার / ফটোকপি"]] as const).map(([id, label]) => (
-          <Button key={id} variant={section === id ? "default" : "outline"} className="h-auto min-h-14 whitespace-normal border-2 px-3 py-3 text-base" aria-pressed={section === id} onClick={() => embedded ? setLocalSection(id) : navigate({ pathname: location.pathname, hash: `#${id}` }, { replace: true })}>{label}</Button>
+          <Button key={id} variant={section === id ? "default" : "outline"} className="h-auto min-h-12 whitespace-normal border-2 px-2 py-2 text-sm sm:min-h-14 sm:px-3 sm:py-3 sm:text-base" aria-pressed={section === id} onClick={() => embedded ? setLocalSection(id) : navigate({ pathname: location.pathname, hash: `#${id}` }, { replace: true })}>{label}</Button>
         ))}
       </nav>
       <div hidden={section !== "offset"} className="space-y-8" aria-label="অফসেট সেকশন">
