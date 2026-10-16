@@ -798,14 +798,15 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const firstPrint = segments.find((x) => (x.kind ?? "print") === "print");
           const bSeg = segments.find((x) => x.kind === "box");
           const base = mode === "box" ? num(bSeg?.box?.qty ?? "") : (mode === "diary" || mode === "calendar") ? num(dSeg?.diary?.copies ?? "") : num(firstPrint?.qty ?? "");
-          const costAt = (q: number) => segments.reduce((a, sg) => {
+          const costAt = (q: number) => segments.reduce((a: { total: number; extras: number }, sg) => {
             const k = sg.kind ?? "print";
             let c = sg;
             if (k === "box" && sg.box) c = { ...sg, box: { ...sg.box, qty: String(q) } };
             else if (k === "diary" && sg.diary) c = { ...sg, diary: { ...sg.diary, copies: String(q) } };
             else if (k !== "cost" && base > 0) c = { ...sg, qty: String(Math.round(num(sg.qty) * q / base)) };
-            return a + (computeSegment(c).cost?.grandTotal ?? 0);
-          }, 0);
+            const r = computeSegment(c).cost;
+            return { total: a.total + (r?.grandTotal ?? 0), extras: a.extras + (r?.extrasTotal ?? 0) + (r?.chargesTotal ?? 0) };
+          }, { total: 0, extras: 0 });
           return <QtyCompare baseQty={base} costAt={costAt}
             profit={(mode === "diary" || mode === "calendar") || mode === "box" ? diaryProfit : firstPrint?.profitPct} extra={(mode === "diary" || mode === "calendar") || mode === "box" ? diaryExtra : firstPrint?.extraPct} />;
         })()}
