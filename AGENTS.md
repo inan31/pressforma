@@ -13,7 +13,7 @@
 - Paper presets: sheet price = price/qty; legacy ream/sheet = 500/1.
 - Cutting fit: enabled machines, 3mm bleed, 10mm gripper.
 - Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
-- QtyCompare: display-only.
+
 - Job uses page links and saved/settings shortcuts, no autosave.
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.
 - Groups: Parties localStorage/group_label; Notes cloud groups. Shared media preparation reviews sizes; cancellable lazy ffmpeg handles video. MP4 in image_path/order images uses private work-videos; other media retains old buckets.
@@ -22,7 +22,7 @@
 - Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
-- Cutting mode wraps PaperCutting; math stays separate.
+- Cutting mode wraps PaperCutting; separate math.
 
 - Trash: owner RPCs/server deleted_at; active reads/updates exclude it; expiry leaves orders/media. Saved Work/bin share savedWork taxonomy and subtype metadata for parity.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
@@ -38,6 +38,6 @@
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
 - PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
-- Home acceptance is session-only, not auth/cost logic.
+- Home acceptance: session-only.
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
-- app_defaults copied once; edited in Settings swap mode.
+- app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).

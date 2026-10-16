@@ -20,3 +20,15 @@ if (d.m.get("pf.presets.papers.v1") !== "[\"mine\"]" || d.m.has("pf.presets.plat
 const e = mk(); startEditingDefaults({ "pf.presets.papers.v1": "[\"pub\"]" }, e); if (e.m.get("pf.presets.papers.v1") !== "[\"pub\"]") throw new Error("reopen published");
 if (withSamples({ "pf.presets.costs.v1": "[]" })["pf.presets.costGroups.v1"]) throw new Error("legacy flat costs kept");
 console.log("defaults ok");
+
+// Leaving the defaults page (app opened elsewhere) restores the admin's own settings.
+{
+  const { recoverOwnSettings } = await import("../defaults");
+  const m = new Map<string, string>(); const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  st.setItem("pf.presets.papers.v1", "[\"own\"]");
+  startEditingDefaults({ "pf.presets.papers.v1": "[\"def\"]" }, st);
+  recoverOwnSettings("/badmin?tab=defaults", st);
+  if (st.getItem("pf.presets.papers.v1") !== "[\"def\"]") throw new Error("stays on defaults page");
+  recoverOwnSettings("/job", st);
+  if (st.getItem("pf.presets.papers.v1") !== "[\"own\"]" || isEditingDefaults(st)) throw new Error("own settings restored");
+}

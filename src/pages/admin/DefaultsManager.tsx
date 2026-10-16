@@ -2,52 +2,71 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { fetchDefaults, publishDefaults, snapshot, withSamples, isEditingDefaults, startEditingDefaults, type DefaultsSnapshot } from "@/lib/defaults";
+import SettingsPage from "@/pages/Settings";
+import { fetchDefaults, publishDefaults, editedSnapshot, startEditingDefaults, stopEditingDefaults, type DefaultsSnapshot } from "@/lib/defaults";
 
-const LABELS: [string, string][] = [["pf.presets.papers.v1", "কাগজ"], ["pf.presets.plates.v1", "প্লেট"], ["pf.presets.sizes.v1", "কাজের মাপ"], ["mag-machines-v1", "মেশিন ও ছাপার রেট"], ["pf.presets.costGroups.v1", "অন্যান্য খরচ (ভাগ)"], ["pf.laser.rates.v1", "কালার লেজার কাগজ"], ["pf.digital.media.v1", "ব্যানার/স্টিকার মিডিয়া"]];
-const count = (v?: string) => { try { const p = JSON.parse(v || "null"); return Array.isArray(p) ? p.length : p?.papers?.length ?? (p ? 1 : 0); } catch { return 0; } };
-
-export default function DefaultsManager() {
+/** Admin edits the new-member defaults right here; admin's own settings are backed up and restored on leave. */
+export default function DefaultsManager({ onDirty }: { onDirty?: (d: boolean) => void }) {
   const [cur, setCur] = useState<{ data: DefaultsSnapshot; updated_at: string } | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const load = () => fetchDefaults().then(setCur).catch(() => toast.error("শুরুর সেটিং আনা যায়নি")).finally(() => setLoaded(true));
-  useEffect(() => { void load(); }, []);
-  const editing = isEditingDefaults();
-  const has = !!cur && Object.keys(cur.data).length > 0;
-  const shown = withSamples(has ? cur!.data : {});
+  const [dirty, setDirty] = useState(false);
+  const [ver, setVer] = useState(0);
 
-  function arrange() {
-    if (!editing) startEditingDefaults(has ? cur!.data : null);
-    window.location.assign("/settings");
-  }
-  async function publishMine() {
+  useEffect(() => {
+    let alive = true;
+    fetchDefaults().catch(() => null).then((d) => {
+      if (!alive) return;
+      setCur(d);
+      startEditingDefaults(d && Object.keys(d.data).length ? d.data : null);
+      setReady(true);
+    });
+    return () => { alive = false; stopEditingDefaults(); onDirty?.(false); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!ready) return;
+    const mark = () => { setDirty(true); onDirty?.(true); };
+    const t = setTimeout(() => window.addEventListener("pf:settings-changed", mark), 300);
+    const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", warn);
+    return () => { clearTimeout(t); window.removeEventListener("pf:settings-changed", mark); window.removeEventListener("beforeunload", warn); };
+  }, [ready, dirty, onDirty]);
+
+  async function save() {
     setBusy(true);
-    try { await publishDefaults(withSamples(snapshot())); toast.success("শুরুর সেটিং সেভ হয়েছে"); await load(); } catch { toast.error("সেভ হয়নি, আবার চেষ্টা করুন"); } finally { setBusy(false); }
+    try {
+      const snap = editedSnapshot();
+      await publishDefaults(snap);
+      setCur({ data: snap, updated_at: new Date().toISOString() });
+      setDirty(false); onDirty?.(false);
+      toast.success("শুরুর সেটিং সেভ হয়েছে — নতুন ব্যবহারকারীরা এটাই পাবে");
+    } catch { toast.error("সেভ হয়নি, ইন্টারনেট দেখে আবার চাপুন"); }
+    finally { setBusy(false); }
   }
+  function discard() {
+    stopEditingDefaults();
+    startEditingDefaults(cur && Object.keys(cur.data).length ? cur.data : null);
+    setDirty(false); onDirty?.(false); setVer((v) => v + 1);
+  }
+
+  const saveBtn = <Button size="lg" className="h-12 text-base" disabled={!ready || busy} onClick={save}>{busy ? "সেভ হচ্ছে…" : "সেভ করুন"}</Button>;
 
   return <div className="space-y-5">
-    <div className="rounded-lg border-2 border-border p-4 space-y-2">
-      <h2 className="text-xl font-bold">শুরুর সেটিং (নতুন ব্যবহারকারীর জন্য)</h2>
-      <p className="text-sm text-muted-foreground">নতুন কেউ প্রথমবার ঢুকলে এখানকার কাগজ, প্লেট, মাপ, মেশিন, ছাপার রেট ও খরচ তার নিজের সেটিং-এ বসে যাবে। পরে সে নিজে বদলাতে বা মুছতে পারবে।</p>
-    </div>
-
-    <div className="rounded-lg border-2 border-primary p-4 space-y-3">
-      <h3 className="font-semibold">নতুনরা এখন যা পাবে</h3>
-      {!loaded ? <p className="text-sm text-muted-foreground">আনা হচ্ছে…</p> : <>
-        <div className="grid gap-1 sm:grid-cols-2">{LABELS.map(([k, l]) => <p key={k} className="text-sm">{l}: <b>{count(shown[k])}</b>টা</p>)}</div>
-        <p className="text-xs text-muted-foreground">{has ? `শেষ সেভ: ${new Date(cur!.updated_at).toLocaleString("en-GB")}` : "এখনো সেভ করা হয়নি — তাই আগের নমুনা জিনিসগুলোই যাবে।"}</p>
-      </>}
-      <Button size="lg" className="h-14 w-full text-lg sm:w-auto" disabled={!loaded} onClick={arrange}>{editing ? "সাজানো চালিয়ে যান" : "শুরুর সেটিং সাজান"}</Button>
-      <p className="text-sm">চাপলে সেটিং পাতা খুলবে, সেখানে আগের সব নমুনা থাকবে। যা খুশি কাটুন, মুছুন, যোগ করুন, তারপর উপরে "সেভ করুন" চাপুন। আপনার নিজের সেটিং বদলাবে না।</p>
-    </div>
-
-    <details className="rounded-lg border border-border p-3">
-      <summary className="cursor-pointer text-sm font-semibold">আরও</summary>
-      <div className="mt-3 space-y-2">
-        <p className="text-sm text-muted-foreground">চাইলে আপনার নিজের এখনকার সেটিং সরাসরি শুরুর সেটিং হিসেবে রাখতে পারেন।</p>
-        <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" disabled={busy || editing}>আমার নিজের সেটিং শুরুর সেটিং হিসেবে রাখুন</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>শুরুর সেটিং বদলাবেন?</AlertDialogTitle><AlertDialogDescription>এখন থেকে নতুন ব্যবহারকারীরা আপনার নিজের এখনকার সেটিং পাবে। যারা আগে থেকে আছে তাদের সেটিং বদলাবে না।</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না</AlertDialogCancel><AlertDialogAction onClick={publishMine}>হ্যাঁ, রাখুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <div className="sticky top-2 z-40 space-y-2 rounded-lg border-2 border-accent bg-card p-4 shadow-lg">
+      <p className="text-base font-bold">এটা নতুন ব্যবহারকারীদের শুরুর সেটিং — আপনার নিজের সেটিং নয়</p>
+      <p className="text-sm text-muted-foreground">নিচে কাগজ, প্লেট, মাপ, মেশিন ও ছাপার রেট, খরচ, লেজার আর ব্যানারের রেট যা খুশি বদলান, মুছুন বা যোগ করুন। "সেভ করুন" চাপলে একদম নতুন ব্যবহারকারীরা প্রথম ঢুকেই এগুলো পাবে। আপনার নিজের সেটিং আর পুরোনো ব্যবহারকারীদের সেটিং বদলাবে না।</p>
+      <p className="text-xs text-muted-foreground">{cur?.updated_at ? `শেষ সেভ: ${new Date(cur.updated_at).toLocaleString("en-GB")}` : "এখনো সেভ হয়নি — আগের নমুনাগুলো দেখানো হচ্ছে।"}{dirty ? " · সেভ না করা বদল আছে" : ""}</p>
+      <div className="flex flex-wrap gap-2">
+        {saveBtn}
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="outline" size="lg" className="h-12" disabled={!dirty || busy}>বদল বাতিল</Button></AlertDialogTrigger>
+          <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>বদল বাতিল করবেন?</AlertDialogTitle><AlertDialogDescription>শেষবার সেভ করা শুরুর সেটিং আবার দেখাবে।</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>না</AlertDialogCancel><AlertDialogAction onClick={discard}>হ্যাঁ, বাতিল</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        </AlertDialog>
       </div>
-    </details>
+    </div>
+    {!ready ? <p className="text-muted-foreground">আনা হচ্ছে…</p> : <SettingsPage key={ver} embedded />}
+    {ready && <div className="flex justify-end">{saveBtn}</div>}
   </div>;
 }
