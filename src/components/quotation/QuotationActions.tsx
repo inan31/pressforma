@@ -1,11 +1,11 @@
 // Stage 5 — Save (draft/final) / WhatsApp / PDF action group for /quotation page.
-import { Download, MessageCircle, FileCheck2, FileClock } from "lucide-react";
+import { Download, FileCheck2, FileClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Props {
   onSaveDraft: () => void;
   onSaveFinal: () => void;
-  onWhatsApp: () => void;
+  onWhatsApp?: () => void;
   onDownloadPdf: () => void;
   isUpdate: boolean;
   bn: boolean;
@@ -56,19 +56,6 @@ export default function QuotationActions({
           {bn ? "সেভ করা কোটেশনটিই আপডেট হবে" : "Updates the saved quotation"}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onWhatsApp}
-        disabled={disabled}
-        className={cn(
-          base,
-          "bg-emerald-600 text-white hover:bg-emerald-700",
-          disabled && "opacity-50 cursor-not-allowed",
-        )}
-      >
-        <MessageCircle className="h-4 w-4" />
-        {bn ? "WhatsApp শেয়ার" : "WhatsApp Share"}
-      </button>
       <button
         type="button"
         onClick={onDownloadPdf}
