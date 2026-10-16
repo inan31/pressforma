@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 import type { CutPlan } from "@/lib/cutting/splitter";
 import type { Machine } from "@/lib/magazine/machines";
 import CutDiagram from "./CutDiagram";
+import { useUnit } from "@/lib/useUnit";
+import { formatInWithUnit } from "@/lib/units";
 
 type Props = {
   plan: CutPlan;
@@ -17,6 +19,7 @@ const MM_PER_IN = 25.4;
 
 export default function CutResultCard({ plan, machines, lang }: Props) {
   const bn = lang === "bn";
+  const { unit } = useUnit();
 
   // Title
   const kindLabel =
@@ -59,7 +62,7 @@ export default function CutResultCard({ plan, machines, lang }: Props) {
           )}
         </div>
         <div className="text-xs font-mono font-semibold text-primary">
-          {fmt(plan.pieceW)}″ × {fmt(plan.pieceH)}″
+          {formatInWithUnit(plan.pieceW,unit)} × {formatInWithUnit(plan.pieceH,unit)}
         </div>
       </div>
 
