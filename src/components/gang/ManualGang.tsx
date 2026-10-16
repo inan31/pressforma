@@ -145,24 +145,13 @@ export default function ManualGang({ s, setS }: Props) {
             <Field label="গ্রিপার" value={s.gripper} onChange={(v) => set({ gripper: v })} placeholder="0" />
             <Field label="চারপাশে মার্জিন" value={s.margin} onChange={(v) => set({ margin: v })} placeholder="0" />
             <Field label="প্রতিটা প্রোডাক্টের মাঝে গ্যাপ" w="w-44" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
+            <Field label="মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট" w="w-52" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
           </div>
         </details>
         {!r.press.fits && <p className="text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
         {r.press.fits && r.press.cut && (
           <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")।</p>
         )}
-        {/* Price list (moved up so prices are set first) */}
-        <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-          <h3 className="font-semibold">দামের তালিকা — এখানে যেকোনো দাম বদলান, সব হিসাব সাথে সাথে বদলাবে</h3>
-          <div className="mt-3 divide-y divide-border text-sm">
-            <PriceRow label="কাগজ" unit="প্রতি ফুল শিট" value={s.paperPrice} onChange={(v) => set({ paperPrice: v })} calc={`${r.fullSheets} শিট`} total={r.cost.paper} />
-            <PriceRow label="বাড়তি শিট (নষ্ট/মেকরেডি)" unit="কয়টা" value={s.spare} onChange={(v) => set({ spare: v })} calc="ঐচ্ছিক" />
-            <PriceRow plates label="প্লেট" unit="প্রতি প্লেট" value={s.plateRate} onChange={(v) => set({ plateRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট`} total={r.cost.plate} />
-            <PriceRow label="ছাপা" unit="প্রতি রং, প্রতি 1000" value={s.printRate} onChange={(v) => set({ printRate: v })} calc={`${r.sides?.plates ?? 0} প্লেট × ${r.sides?.blocks ?? 0} হাজার`} total={r.cost.printing} />
-            <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
-            <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => set({ extraPct: v })} calc="বিক্রি দামে যোগ হবে" />
-          </div>
-        </div>
       </StepBox>
 
       {/* Step 2 */}
@@ -337,7 +326,11 @@ export default function ManualGang({ s, setS }: Props) {
         })} />
 
         <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-          <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — দাম বদলাতে উপরে ধাপ 1-এর "দামের তালিকা" দেখুন</div>
+          <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — রেট বদলাতে ধাপ 1-এর মেশিন দেখুন</div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 text-sm divide-y divide-border">
+            <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
+            <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => set({ extraPct: v })} calc="বিক্রি দামে যোগ হবে" />
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
             <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম</div><div className="text-xl font-bold">{money(r.cost.sell)}</div></div>
