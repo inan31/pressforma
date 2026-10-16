@@ -198,26 +198,27 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               w={s.sheetW} h={s.sheetH}
               onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; upd({ sheetW: String(o.w), sheetH: String(o.h), pickedKey: null, ...(pr ? { sheetPrice: pr } : {}) }); }}
               onW={(v) => upd({ sheetW: v, pickedKey: null })} onH={(v) => upd({ sheetH: v, pickedKey: null })} />
+            <div className="mt-3 w-40"><Field label={bn ? "শিটের দাম (প্রতি ফুল শিট)" : "Sheet price"}><NumInput value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} /></Field></div>
           </div>
           <div className="rounded-xl border-2 border-foreground/30 bg-card p-4">
             <PresetSelect label={bn ? "মেশিন — প্রচলিত মাপ" : "Machine"} options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
               w={s.machineW} h={s.machineH}
               onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, minW: m?.minW ? String(m.minW) : "", minH: m?.minH ? String(m.minH) : "", ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
               onW={(v) => upd({ machineW: v, pickedKey: null })} onH={(v) => upd({ machineH: v, pickedKey: null })} />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Field label={bn ? "প্লেট রেট" : "Plate rate"}><NumInput value={s.plateRate} onChange={(v) => upd({ plateRate: v })} /></Field>
+              <Field label={bn ? "ছাপা /1000" : "Print /1000"}><NumInput value={s.printRate} onChange={(v) => upd({ printRate: v })} /></Field>
+            </div>
           </div>
         </div>
         <details className="rounded-lg bg-muted/40 px-3 py-2">
-          <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ, হাতে প্লেট/হাজার) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
+          <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Field label={bn ? `গ্রিপার (${u})` : `Gripper (${u})`}><UnitInput value={s.gripper} onChange={(v) => upd({ gripper: v })} /></Field>
             <Field label={bn ? `মার্জিন (${u})` : `Margin (${u})`}><UnitInput value={s.margin} onChange={(v) => upd({ margin: v })} /></Field>
             <Field label={bn ? `প্রতিটা প্রোডাক্টের মাঝে গ্যাপ (${u})` : `Gap between products (${u})`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></Field>
-            <Field label={bn ? `প্লেট সংখ্যা (অটো ${sides?.plates ?? 0})` : "Plates"}><NumInput value={s.plateCount} placeholder={autoPlate ? String(effPlateCount) : "অটো"} onChange={(v) => upd({ plateCount: v })} /></Field>
-            <Field label={bn ? `প্রতি প্লেট কত হাজার (অটো ${autoBlocks})` : "Thousands per plate"}><NumInput value={s.printK ?? ""} placeholder={String(autoBlocks)} onChange={(v) => upd({ printK: v })} /></Field>
+            <Field label={bn ? "কাটিং (মোট টাকা)" : "Cutting"}><NumInput value={s.cutting} onChange={(v) => upd({ cutting: v })} /></Field>
           </div>
-          {(!autoPlate || !autoImp) && (
-            <button type="button" onClick={() => upd({ plateCount: "", printK: "" })} className="mt-2 text-xs font-semibold text-primary hover:underline">{bn ? "সব অটোতে ফিরুন" : "Back to auto"}</button>
-          )}
         </details>
       </StepBox>
       </div>
@@ -319,12 +320,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           />
 
           <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-            <h3 className="font-semibold">{bn ? "দামের তালিকা — যেকোনো দাম বদলান, হিসাব সাথে সাথে বদলাবে" : "Price list — edit any rate"}</h3>
+            <h3 className="font-semibold">{bn ? "হিসাব ও দাম — পেস্টিং ও সব কাজের জন্য খরচ" : "Paste & other costs"}</h3>
             <div className="mt-3 divide-y divide-border text-sm">
-              <PriceRow label={bn ? "কাগজ" : "Paper"} unit={bn ? "প্রতি ফুল শিট" : "per full sheet"} value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} calc={`${totalSheets} ${bn ? "শিট" : "sheets"}`} total={cost.paper} />
-              <PriceRow plates label={bn ? "প্লেট" : "Plate"} unit={bn ? "প্রতি প্লেট" : "per plate"} value={s.plateRate} onChange={(v) => upd({ plateRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"}`} total={num(s.plateRate) * effPlateCount} />
-              <PriceRow label={bn ? "ছাপা" : "Printing"} unit={bn ? "প্রতি রং, প্রতি 1000" : "per colour per 1000"} value={s.printRate} onChange={(v) => upd({ printRate: v })} calc={`${effPlateCount} ${bn ? "প্লেট" : "plates"} × ${effBlocks} ${bn ? "হাজার" : "k"}`} total={num(s.printRate) * effImpressions} />
-              <PriceRow label={bn ? "কাটিং" : "Cutting"} unit={bn ? "মোট টাকা" : "total"} value={s.cutting} onChange={(v) => upd({ cutting: v })} total={num(s.cutting)} />
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
