@@ -338,9 +338,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               </div>
             ))}
           </div>
-          <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, lang === "bn")}</p>
-          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, lang === "bn", calendarLineMethod(l))}</p>}
-          <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
         </div>
       );
     }
@@ -349,11 +346,54 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         <p className="font-bold">{T(`ক্যালেন্ডারের ${leaves} পাতা, ${calOne ? "শুধু সামনে" : "সামনে-পিছনে"} = ${sides} ডিজাইন`, `${leaves} calendar leaves, ${calOne ? "front only" : "front and back"} = ${sides} designs`)}</p>
         <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold">{head}</p>
         {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
-        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, lang === "bn")}</p>
-        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, lang === "bn", calendarLineMethod(l))}</p>}
         <p className="text-xs text-muted-foreground">{calOne ? T("ছবিতে প্রতিটি ঘর একই পাতার সামনের নকশা; পিছন খালি থাকবে।", "Each cell is the front design of a leaf; the back stays blank.") : T("ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।", "Each cell shows the month in large text and the leaf number below. A leaf’s front and back share the same leaf number.")}</p>
         <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
-        <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
+      </div>
+    );
+  };
+  const calExplain = (lines: DLine[]) => {
+    const B = lang === "bn", T = (bn: string, en: string) => B ? bn : en;
+    const desk = d.calendar?.kind === "desk";
+    const finish = calOne
+      ? T(`কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`, `Cut into leaves → arrange in month order and ${desk ? "ring-bind" : "bind"}. The back stays blank.`)
+      : desk ? T("কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।", "Cut, arrange in sheet order → ring-bind and fit on the stand.")
+      : T("কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই করুন।", "Cut into leaves → arrange in month order and bind.");
+    const Item = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
+      <li className="flex gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
+        <div className="min-w-0 space-y-1 pt-0.5"><p className="text-sm font-bold">{title}</p><div className="text-sm leading-relaxed text-muted-foreground break-words">{children}</div></div>
+      </li>
+    );
+    return (
+      <div className="space-y-5">
+        {lines.map((l, i) => {
+          const per = l.forma ? l.forma.size / 2 : (l.perSheet ?? l.pick?.upsPerSheet ?? 0);
+          let n = 0;
+          return (
+            <div key={i} className="space-y-4 rounded-xl border-2 border-border p-4">
+              {lines.length > 1 && <p className="text-base font-extrabold text-primary">{T("ভাগ", "Part")} {i + 1}: {l.label}</p>}
+              <ol className="space-y-4">
+                <Item n={++n} title={T("কাগজ ও কাটিং", "Paper & cutting")}>
+                  <p>{calendarCutText(d, l, B)}</p>
+                  <p>{T(`কিনতে হবে ফুল শিট: ${int(l.fullSheets)}টা`, `Full sheets to buy: ${int(l.fullSheets)}`)}</p>
+                </Item>
+                <Item n={++n} title={T("মেশিন", "Machine")}>
+                  <p>{l.machine?.name}{l.machine?.w ? ` (${l.machine.w}×${l.machine.h})` : ""} · {T(`এক শিটে ${per}টা পাতা`, `${per} leaves per sheet`)} · {T(`মেশিনে চালানো শিট ${int(l.pressSheets)}`, `${int(l.pressSheets)} machine sheets`)}</p>
+                </Item>
+                <Item n={++n} title={T("প্লেট", "Plates")}>
+                  <p>{T(`মোট ${int(l.plates)}টা প্লেট`, `${int(l.plates)} plates in total`)} · {money(l.plateCost)}</p>
+                  {!calOne && <p>{calendarLineMethod(l) === "back-to-back" ? T("ব্যাক টু ব্যাক: সামনে আর পিছনের নকশা একই প্লেটে; তাই প্লেট কম লাগে।", "Back to back: front and back designs share one plate, so fewer plates.") : T("জুরি: সামনের জন্য আলাদা প্লেট, পিছনের জন্য আলাদা প্লেট।", "Juri: separate plates for the front and for the back.")}</p>}
+                </Item>
+                <Item n={++n} title={T("ছাপা", "Printing")}>
+                  {calOne ? <p>{T("শুধু সামনে ছাপুন।", "Print the front only.")}</p> : <p>{calendarPressGuide(d.calendar, B, calendarLineMethod(l))}</p>}
+                  <p>{T(`ছাপার খরচ ${money(l.printCost)}`, `Printing cost ${money(l.printCost)}`)}</p>
+                </Item>
+                <Item n={++n} title={T("কাটা ও সাজানো", "Cutting & arranging")}><p>{finish}</p></Item>
+              </ol>
+            </div>
+          );
+        })}
+        {d.calendar?.top === "other" && <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm">{T("টপ শিট আলাদা কাগজে — তার হিসাব ও নির্দেশ নিচের টপ শিট ঘরে।", "The top sheet is on other paper — see the top-sheet box below.")}</p>}
       </div>
     );
   };
@@ -536,10 +576,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 </div>
               );
             })}
-            {chosen.alt && chosen.unique && (
+            {!cal && chosen.alt && chosen.unique && (
               <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
-                <p className="font-semibold">{cal ? `অন্য উপায়: ${methodL(chosen.alt.method, true)}` : `আলাদা পৃষ্ঠা অন্যভাবে: ${methodL(chosen.alt.method)}`}</p>
+                <p className="font-semibold">{`আলাদা পৃষ্ঠা অন্যভাবে: ${methodL(chosen.alt.method)}`}</p>
                 <p>{money(chosen.alt.total)} — {Math.abs(chosen.alt.total - chosen.unique.total) < 0.5 ? <span>একই দাম</span> : chosen.alt.total > chosen.unique.total
                   ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি</span>
                   : <span className="text-primary">{money(chosen.unique.total - chosen.alt.total)} কম</span>}
@@ -551,8 +591,35 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         </StepBox>
       )}
 
+      {chosen && cal && calendarLines.length > 0 && (
+        <StepBox n={5} title={lang === "bn" ? "কাজটা কীভাবে হবে — বিস্তারিত" : "How the job is done — details"} hint={lang === "bn" ? "ধাপে ধাপে: কাগজ → মেশিন → প্লেট → ছাপা → কাটা ও সাজানো" : "Step by step: paper → machine → plates → print → cut & arrange"}>
+          {calExplain(calendarLines)}
+        </StepBox>
+      )}
+
+      {chosen && cal && chosen.alt && chosen.unique && (() => {
+        const alt = chosen.alt, diff = alt.total - chosen.unique.total, B = lang === "bn";
+        return (
+          <StepBox n={6} title={B ? "অন্য উপায়" : "Other way"} hint={B ? "শুধু তুলনার জন্য — চাইলে এই উপায়ে করতে পারেন" : "For comparison — you can switch to it"}>
+            <div className="space-y-3 rounded-xl border-2 border-dashed border-border p-4">
+              <p className="text-base font-bold">{methodL(alt.method, true)}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-border bg-background p-2.5"><div className="text-[11px] text-muted-foreground">{B ? "দাম" : "Cost"}</div><div className="font-bold tabular-nums">{money(alt.total)}</div></div>
+                <div className="rounded-lg border border-border bg-background p-2.5"><div className="text-[11px] text-muted-foreground">{B ? "তুলনা" : "Difference"}</div><div className={`font-bold ${Math.abs(diff) < 0.5 ? "" : diff > 0 ? "text-destructive" : "text-primary"}`}>{Math.abs(diff) < 0.5 ? (B ? "একই দাম" : "Same") : `${money(Math.abs(diff))} ${diff > 0 ? (B ? "বেশি" : "more") : (B ? "কম" : "less")}`}</div></div>
+                <div className="rounded-lg border border-border bg-background p-2.5"><div className="text-[11px] text-muted-foreground">{B ? "প্লেট" : "Plates"}</div><div className="font-bold tabular-nums">{int(alt.lines.reduce((x, l) => x + l.plates, 0))}</div></div>
+              </div>
+              {alt.lines[0] && <details className="rounded-lg border border-border p-2"><summary className="cursor-pointer text-sm font-semibold">{B ? "ছবি দেখুন" : "Show picture"}</summary><div className="mt-2 max-w-sm">{picture(alt.lines[0], true)}</div></details>}
+              <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (alt.method as "forma" | "leaflet") })}
+                className="rounded-lg border-2 border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">
+                {d.uniMethod ? (B ? "সস্তা উপায়ে ফিরুন" : "Back to cheaper way") : (B ? "এই উপায়ে করুন" : "Use this way")}
+              </button>
+            </div>
+          </StepBox>
+        );
+      })()}
+
       {chosen && (
-        <StepBox n={5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
+        <StepBox n={cal ? 7 : 5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
           <div className="space-y-2">
             <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
             {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>বাড়তি খরচ মোট</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
@@ -561,7 +628,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       )}
 
       {chosen && (
-        <StepBox n={6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
+        <StepBox n={cal ? 8 : 6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
             <DetailedSummary partWord="ভাগ"
               title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
