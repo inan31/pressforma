@@ -338,9 +338,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               </div>
             ))}
           </div>
-          <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, lang === "bn")}</p>
-          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, lang === "bn", calendarLineMethod(l))}</p>}
-          <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
         </div>
       );
     }
@@ -349,11 +346,54 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         <p className="font-bold">{T(`ক্যালেন্ডারের ${leaves} পাতা, ${calOne ? "শুধু সামনে" : "সামনে-পিছনে"} = ${sides} ডিজাইন`, `${leaves} calendar leaves, ${calOne ? "front only" : "front and back"} = ${sides} designs`)}</p>
         <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold">{head}</p>
         {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
-        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, lang === "bn")}</p>
-        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, lang === "bn", calendarLineMethod(l))}</p>}
         <p className="text-xs text-muted-foreground">{calOne ? T("ছবিতে প্রতিটি ঘর একই পাতার সামনের নকশা; পিছন খালি থাকবে।", "Each cell is the front design of a leaf; the back stays blank.") : T("ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।", "Each cell shows the month in large text and the leaf number below. A leaf’s front and back share the same leaf number.")}</p>
         <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
-        <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
+      </div>
+    );
+  };
+  const calExplain = (lines: DLine[]) => {
+    const B = lang === "bn", T = (bn: string, en: string) => B ? bn : en;
+    const desk = d.calendar?.kind === "desk";
+    const finish = calOne
+      ? T(`কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`, `Cut into leaves → arrange in month order and ${desk ? "ring-bind" : "bind"}. The back stays blank.`)
+      : desk ? T("কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।", "Cut, arrange in sheet order → ring-bind and fit on the stand.")
+      : T("কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই করুন।", "Cut into leaves → arrange in month order and bind.");
+    const Item = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
+      <li className="flex gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
+        <div className="min-w-0 space-y-1 pt-0.5"><p className="text-sm font-bold">{title}</p><div className="text-sm leading-relaxed text-muted-foreground break-words">{children}</div></div>
+      </li>
+    );
+    return (
+      <div className="space-y-5">
+        {lines.map((l, i) => {
+          const per = l.forma ? l.forma.size / 2 : (l.perSheet ?? l.pick?.upsPerSheet ?? 0);
+          let n = 0;
+          return (
+            <div key={i} className="space-y-4 rounded-xl border-2 border-border p-4">
+              {lines.length > 1 && <p className="text-base font-extrabold text-primary">{T("ভাগ", "Part")} {i + 1}: {l.label}</p>}
+              <ol className="space-y-4">
+                <Item n={++n} title={T("কাগজ ও কাটিং", "Paper & cutting")}>
+                  <p>{calendarCutText(d, l, B)}</p>
+                  <p>{T(`কিনতে হবে ফুল শিট: ${int(l.fullSheets)}টা`, `Full sheets to buy: ${int(l.fullSheets)}`)}</p>
+                </Item>
+                <Item n={++n} title={T("মেশিন", "Machine")}>
+                  <p>{l.machine?.name}{l.machine?.w ? ` (${l.machine.w}×${l.machine.h})` : ""} · {T(`এক শিটে ${per}টা পাতা`, `${per} leaves per sheet`)} · {T(`মেশিনে চালানো শিট ${int(l.pressSheets)}`, `${int(l.pressSheets)} machine sheets`)}</p>
+                </Item>
+                <Item n={++n} title={T("প্লেট", "Plates")}>
+                  <p>{T(`মোট ${int(l.plates)}টা প্লেট`, `${int(l.plates)} plates in total`)} · {money(l.plateCost)}</p>
+                  {!calOne && <p>{calendarLineMethod(l) === "back-to-back" ? T("ব্যাক টু ব্যাক: সামনে আর পিছনের নকশা একই প্লেটে; তাই প্লেট কম লাগে।", "Back to back: front and back designs share one plate, so fewer plates.") : T("জুরি: সামনের জন্য আলাদা প্লেট, পিছনের জন্য আলাদা প্লেট।", "Juri: separate plates for the front and for the back.")}</p>}
+                </Item>
+                <Item n={++n} title={T("ছাপা", "Printing")}>
+                  {calOne ? <p>{T("শুধু সামনে ছাপুন।", "Print the front only.")}</p> : <p>{calendarPressGuide(d.calendar, B, calendarLineMethod(l))}</p>}
+                  <p>{T(`ছাপার খরচ ${money(l.printCost)}`, `Printing cost ${money(l.printCost)}`)}</p>
+                </Item>
+                <Item n={++n} title={T("কাটা ও সাজানো", "Cutting & arranging")}><p>{finish}</p></Item>
+              </ol>
+            </div>
+          );
+        })}
+        {d.calendar?.top === "other" && <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm">{T("টপ শিট আলাদা কাগজে — তার হিসাব ও নির্দেশ নিচের টপ শিট ঘরে।", "The top sheet is on other paper — see the top-sheet box below.")}</p>}
       </div>
     );
   };
