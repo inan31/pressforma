@@ -76,7 +76,6 @@ function PeopleList({ bn }: { bn: boolean }) {
     const i = same.findIndex((x) => x.id === p.id);
     if (!same[i + dir]) return;
     [same[i], same[i + dir]] = [same[i + dir], same[i]];
-    if (!!same[i].favorite !== !!same[i + dir].favorite) { same[i].favorite = !!same[i + dir].favorite; }
     await Promise.all(same.map((x, k) => (x.sort_order === k ? null : updateParty(x.id, { sort_order: k }))));
     reload();
   };
