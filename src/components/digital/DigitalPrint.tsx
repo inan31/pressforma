@@ -42,8 +42,24 @@ function loadDraft(): Draft {
   return fresh();
 }
 
+type DU = "ft" | "in" | "cm";
+const DU_F: Record<DU, number> = { ft: 12, in: 1, cm: 1 / 2.54 };
+const DU_LABEL: Record<DU, string> = { ft: "ফুট", in: "ইঞ্চি", cm: "সেমি" };
+const r3 = (n: number) => String(Math.round(n * 1000) / 1000);
+const fmtDU = (inch: number, u: DU) => `${r3(inch / DU_F[u])} ${u}`;
+function LenInput({ du, inches, onChange }: { du: DU; inches: number | null; onChange: (inch: number | null) => void }) {
+  const shown = inches === null ? "" : r3(inches / DU_F[du]);
+  const [txt, setTxt] = useState(shown);
+  const last = useRef(shown);
+  if (last.current !== shown && parseFloat(txt) !== parseFloat(shown)) { last.current = shown; setTxt(shown); }
+  return <Input inputMode="decimal" value={txt} className="mt-1 h-11 text-base" onChange={(e) => {
+    const v = e.target.value.replace(/[^\d.]/g, ""); setTxt(v); last.current = v;
+    onChange(v === "" || isNaN(parseFloat(v)) ? null : parseFloat(v) * DU_F[du]);
+  }} />;
+}
+
 export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraft?: () => void; onOpenSaved?: (data: unknown, id: string) => void; onReset?: () => void }) {
-  const { unit } = useUnit();
+  const [du, setDu] = useState<DU>("ft");
   const openingSaved = useRef(false);
   const draftCallback = useRef(onDraft); draftCallback.current = onDraft;
   const navigate = useNavigate();
@@ -140,6 +156,12 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
         <h1 className="font-display text-2xl font-bold">ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার</h1>
         <p className="text-sm text-muted-foreground">স্কয়ার ফিট হিসাব</p>
       </div>
+      <div role="group" aria-label="মাপের একক" className="inline-flex gap-1 rounded-lg border-2 border-primary/30 bg-card p-1">
+        {(["ft", "in", "cm"] as DU[]).map((u) => (
+          <button key={u} type="button" onClick={() => setDu(u)} aria-pressed={du === u}
+            className={`rounded-md px-4 py-1.5 text-sm font-bold uppercase ${du === u ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>{u === "ft" ? "Foot" : u === "in" ? "Inch" : "CM"}</button>
+        ))}
+      </div>
       <StepBox n={1} title="কাস্টমারের জন্য — কাজের নাম ও কাস্টমার">
         <div className="grid gap-3 sm:grid-cols-2">
           <Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="কাজের নাম (যেমন দোকানের ব্যানার)" className="h-11" />
@@ -177,7 +199,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
         </div>
       </StepBox>
 
-      <StepBox n={3} title="কাজের তালিকা" right={<UnitToggle />}>
+      <StepBox n={3} title="কাজের তালিকা">
         <div className="space-y-3">
           {d.items.map((it, k) => {
             const p = r.items.find((x) => x.id === it.id);
@@ -189,13 +211,13 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
                   <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" disabled={d.items.length === 1} onClick={() => set({ items: d.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <label className="text-xs font-semibold text-muted-foreground">চওড়া ({UNIT_LABEL[unit]})<UnitInput value={it.w === "" ? "" : String(parseLength(it.w,it.unit))} onChange={v => setItem(it.id, { w: v === "" ? "" : String(Number(v) / (it.unit === "ft" ? 12 : 1)) })} className="mt-1 h-11 text-base" /></label>
-                  <label className="text-xs font-semibold text-muted-foreground">লম্বা ({UNIT_LABEL[unit]})<UnitInput value={it.h === "" ? "" : String(parseLength(it.h,it.unit))} onChange={v => setItem(it.id, { h: v === "" ? "" : String(Number(v) / (it.unit === "ft" ? 12 : 1)) })} className="mt-1 h-11 text-base" /></label>
+                  <label className="text-xs font-semibold text-muted-foreground">চওড়া ({DU_LABEL[du]})<LenInput du={du} inches={it.w === "" ? null : parseLength(it.w, it.unit)} onChange={(inch) => setItem(it.id, { w: inch === null ? "" : String(inch / (it.unit === "ft" ? 12 : 1)) })} /></label>
+                  <label className="text-xs font-semibold text-muted-foreground">লম্বা ({DU_LABEL[du]})<LenInput du={du} inches={it.h === "" ? null : parseLength(it.h, it.unit)} onChange={(inch) => setItem(it.id, { h: inch === null ? "" : String(inch / (it.unit === "ft" ? 12 : 1)) })} /></label>
                   <label className="text-xs font-semibold text-muted-foreground">কয়টা<Input inputMode="numeric" value={it.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} className="mt-1 h-11 text-base" /></label>
                 </div>
                 {p && (
                   <div className="mt-2 space-y-1 rounded-lg bg-muted/50 p-2 text-sm">
-                    <p><b>{formatInWithUnit(p.wIn, unit)} × {formatInWithUnit(p.hIn, unit)}</b> = {p.sqftEach} sq ft প্রতি পিস · × {p.qty} = <b>{p.sqft} sq ft</b>{sellRate ? <> · <b className="text-primary">{taka(p.sell)}</b></> : null}</p>
+                    <p><b>{fmtDU(p.wIn, du)} × {fmtDU(p.hIn, du)}</b> = {p.sqftEach} sq ft প্রতি পিস · × {p.qty} = <b>{p.sqft} sq ft</b>{sellRate ? <> · <b className="text-primary">{taka(p.sell)}</b></> : null}</p>
                     {p.needsJoin ? (
                       <div className="mt-1 space-y-2 rounded-lg border-2 border-destructive bg-destructive/10 p-3">
                         <p className="flex items-start gap-1 text-sm font-bold text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />এক টুকরায় কাজ হবে না — রোলের চেয়ে লম্বা</p>
