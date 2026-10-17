@@ -457,7 +457,7 @@ export default function Quotation() {
             action={
               <button
                 onClick={() => setAiOpen(true)}
-                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
+                className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 transition"
               >
                 <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
               </button>
@@ -518,13 +518,13 @@ export default function Quotation() {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setAiLinesOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-md border border-primary/30 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/10 transition"
+                  className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 transition"
                 >
                   <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
                 </button>
                 <button
                   onClick={addLine}
-                  className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition"
+                  className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 transition"
                 >
                   <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
                 </button>
