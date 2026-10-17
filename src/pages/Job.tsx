@@ -49,7 +49,15 @@ const readMeta = (): { jobName?: string; customer?: string; savedId?: string | n
 
 export default function Job() {
   const { lang } = useI18n(); const bn = lang !== 'en';
-  return <><div className="container flex flex-wrap justify-end gap-2 border-b border-border py-3"><Button asChild size="sm" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'আগের সেভ করা কাজ' : 'Previous saved work'}</Link></Button><Button asChild size="sm" variant="outline" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button></div><JobWorkspace /></>;
+  const [sp] = useSearchParams(); const loc = useLocation(); const nav = useNavigate();
+  const hasMode = !!sp.get("mode");
+  const back = () => { if ((loc.state as { fromLanding?: boolean } | null)?.fromLanding) nav(-1); else nav("/job", { replace: true }); };
+  return <><div className="container pt-4"><div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-primary/20 bg-primary/5 p-2 shadow-sm">
+    {hasMode && <Button type="button" onClick={back} className="h-11 w-full rounded-lg font-bold sm:w-auto"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</Button>}
+    <div className="flex flex-1 gap-2 sm:justify-end">
+      <Button asChild className="h-11 flex-1 rounded-lg border-0 bg-success font-bold text-primary-foreground hover:bg-success/90 sm:flex-none sm:min-w-48"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'আগের সেভ করা কাজ' : 'Previous saved work'}</Link></Button>
+      <Button asChild variant="outline" className="h-11 flex-1 rounded-lg border-2 border-primary bg-card font-bold text-primary hover:bg-primary/10 sm:flex-none sm:min-w-48"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button>
+    </div></div></div><JobWorkspace /></>;
 }
 
 function JobWorkspace() {
@@ -158,11 +166,6 @@ function JobWorkspace() {
   if (urlMode === "spine" || urlMode === "cutting" || urlMode === "digital" || urlMode === "laser") {
     return (
       <div className={bn ? "font-bn" : ""}>
-        <div className={(urlMode === "laser" || urlMode === "digital" || urlMode === "cutting") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>
-          <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
-            <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
-          </button>
-        </div>
         {(urlMode === "laser" || urlMode === "digital") && <div className={(urlMode === "laser" || urlMode === "digital") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>{tabs}</div>}
         {urlMode === "cutting" ? <PaperCutting /> : urlMode === "digital" ? <DigitalPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openDigitalSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : urlMode === "laser" ? <LaserPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openLaserSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : <Spine />}
         {urlMode !== "cutting" && <div className={(urlMode === "laser" || urlMode === "digital") ? "container" : "mx-auto max-w-3xl px-4"}>
@@ -581,9 +584,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
-          <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
-        </button>
+        <span />
         <ResetButton onReset={onReset} />
       </div>
       <div className="flex items-center gap-2 mb-5">
