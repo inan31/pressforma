@@ -576,10 +576,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 </div>
               );
             })}
-            {chosen.alt && chosen.unique && (
+            {!cal && chosen.alt && chosen.unique && (
               <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
-                <p className="font-semibold">{cal ? `অন্য উপায়: ${methodL(chosen.alt.method, true)}` : `আলাদা পৃষ্ঠা অন্যভাবে: ${methodL(chosen.alt.method)}`}</p>
+                <p className="font-semibold">{`আলাদা পৃষ্ঠা অন্যভাবে: ${methodL(chosen.alt.method)}`}</p>
                 <p>{money(chosen.alt.total)} — {Math.abs(chosen.alt.total - chosen.unique.total) < 0.5 ? <span>একই দাম</span> : chosen.alt.total > chosen.unique.total
                   ? <span className="text-destructive">{money(chosen.alt.total - chosen.unique.total)} বেশি</span>
                   : <span className="text-primary">{money(chosen.unique.total - chosen.alt.total)} কম</span>}
@@ -591,8 +591,35 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         </StepBox>
       )}
 
+      {chosen && cal && calendarLines.length > 0 && (
+        <StepBox n={5} title={lang === "bn" ? "কাজটা কীভাবে হবে — বিস্তারিত" : "How the job is done — details"} hint={lang === "bn" ? "ধাপে ধাপে: কাগজ → মেশিন → প্লেট → ছাপা → কাটা ও সাজানো" : "Step by step: paper → machine → plates → print → cut & arrange"}>
+          {calExplain(calendarLines)}
+        </StepBox>
+      )}
+
+      {chosen && cal && chosen.alt && chosen.unique && (() => {
+        const alt = chosen.alt, diff = alt.total - chosen.unique.total, B = lang === "bn";
+        return (
+          <StepBox n={6} title={B ? "অন্য উপায়" : "Other way"} hint={B ? "শুধু তুলনার জন্য — চাইলে এই উপায়ে করতে পারেন" : "For comparison — you can switch to it"}>
+            <div className="space-y-3 rounded-xl border-2 border-dashed border-border p-4">
+              <p className="text-base font-bold">{methodL(alt.method, true)}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-border bg-background p-2.5"><div className="text-[11px] text-muted-foreground">{B ? "দাম" : "Cost"}</div><div className="font-bold tabular-nums">{money(alt.total)}</div></div>
+                <div className="rounded-lg border border-border bg-background p-2.5"><div className="text-[11px] text-muted-foreground">{B ? "তুলনা" : "Difference"}</div><div className={`font-bold ${Math.abs(diff) < 0.5 ? "" : diff > 0 ? "text-destructive" : "text-primary"}`}>{Math.abs(diff) < 0.5 ? (B ? "একই দাম" : "Same") : `${money(Math.abs(diff))} ${diff > 0 ? (B ? "বেশি" : "more") : (B ? "কম" : "less")}`}</div></div>
+                <div className="rounded-lg border border-border bg-background p-2.5"><div className="text-[11px] text-muted-foreground">{B ? "প্লেট" : "Plates"}</div><div className="font-bold tabular-nums">{int(alt.lines.reduce((x, l) => x + l.plates, 0))}</div></div>
+              </div>
+              {alt.lines[0] && <details className="rounded-lg border border-border p-2"><summary className="cursor-pointer text-sm font-semibold">{B ? "ছবি দেখুন" : "Show picture"}</summary><div className="mt-2 max-w-sm">{picture(alt.lines[0], true)}</div></details>}
+              <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (alt.method as "forma" | "leaflet") })}
+                className="rounded-lg border-2 border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">
+                {d.uniMethod ? (B ? "সস্তা উপায়ে ফিরুন" : "Back to cheaper way") : (B ? "এই উপায়ে করুন" : "Use this way")}
+              </button>
+            </div>
+          </StepBox>
+        );
+      })()}
+
       {chosen && (
-        <StepBox n={5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
+        <StepBox n={cal ? 7 : 5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
           <div className="space-y-2">
             <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
             {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>বাড়তি খরচ মোট</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
@@ -601,7 +628,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       )}
 
       {chosen && (
-        <StepBox n={6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
+        <StepBox n={cal ? 8 : 6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
             <DetailedSummary partWord="ভাগ"
               title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
