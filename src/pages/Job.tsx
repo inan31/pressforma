@@ -166,7 +166,6 @@ function JobWorkspace() {
         {(urlMode === "laser" || urlMode === "digital") && <div className={(urlMode === "laser" || urlMode === "digital") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>{tabs}</div>}
         {urlMode === "cutting" ? <PaperCutting /> : urlMode === "digital" ? <DigitalPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openDigitalSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : urlMode === "laser" ? <LaserPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openLaserSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : <Spine />}
         {urlMode !== "cutting" && <div className={(urlMode === "laser" || urlMode === "digital") ? "container" : "mx-auto max-w-3xl px-4"}>
-          <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>}
       </div>
     );
@@ -837,13 +836,11 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             {bn ? "PDF ডাউনলোড করুন" : "Download PDF"}
           </button>
         </div>
-        <button type="button" onClick={onBack} className="mt-5 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
 
       </section>
       </>
       )}
-      {(mode === "magazine" || mode === "auto" || mode === "blank") && <Button type="button" variant="outline" className="mt-6" onClick={onBack}><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</Button>}
 
       {previewData && (
         <PdfPreview
