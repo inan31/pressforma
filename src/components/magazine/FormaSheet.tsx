@@ -5,11 +5,7 @@ import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition
 
 type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** repeat these real calendar sides into otherwise empty cells */ repeatPages?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean; calendarMethod?: "back-to-back" | "juri" };
 
-/** shrink label font so the longest line stays inside its cell */
-function fit(lines: string[], cellW: number, base: number) {
-  const longest = Math.max(1, ...lines.map((l) => l.length));
-  return Math.min(base / (lines.length > 1 ? 1.15 : 1), (cellW * 0.9) / (longest * 0.58));
-}
+import { fitText, wrap2 } from "@/lib/magazine/cellText";
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
 function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, repeatStart = 1, cellLabel, subLabel, pressMarks }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; repeatPages?: number; repeatStart?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string; pressMarks?: boolean }) {
@@ -28,21 +24,28 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
     const shownPage = repeatPages && lastPage !== undefined && cell.page > lastPage ? repeatStart + ((cell.page - repeatStart) % repeatPages) : cell.page;
     const blank = lastPage !== undefined && shownPage > lastPage;
     const label = blank ? (bnUI ? "খালি" : "Blank") : String(cellLabel?.(shownPage) ?? shownPage);
-    const lines = label.length > 9 && /[–\- ]/.test(label) ? label.split(/(?<=[–\-])|\s+/).filter(Boolean) : [label];
+    const lines = wrap2(label);
+    const showSub = !small && !blank;
+    // label zone: top part of the cell when a sub-label sits below, else the whole cell
+    const zoneY = showSub ? 0.34 : 0.5, zoneH = block.cellH * (showSub ? 0.52 : 0.8);
+    const labelSize = fitText(lines, block.cellW, zoneH, Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.24));
+    const subText = showSub ? String(subLabel ? subLabel(shownPage) : arrow[cell.head]) : "";
+    const subSize = fitText([subText], block.cellW, block.cellH * 0.26, Math.min(block.cellW, block.cellH) * 0.2);
+    const lx = ox + (c + 0.5) * block.cellW;
     const split = jury && c === Math.floor(block.cols / 2);
     cells.push(
       <g key={`${r}-${c}`}>
         <rect x={ox + c * block.cellW} y={oy + r * block.cellH} width={block.cellW} height={block.cellH}
           className={blank ? "fill-muted stroke-foreground" : "fill-primary/10 stroke-foreground"} strokeWidth={W * 0.006} />
         {split && <line x1={ox + c * block.cellW} y1={oy} x2={ox + c * block.cellW} y2={oy + block.h} className="stroke-accent" strokeWidth={W * 0.018} strokeDasharray={`${W * 0.02} ${W * 0.012}`} />}
-        <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + (small ? 0.5 : 0.42)) * block.cellH} textAnchor="middle" dominantBaseline="middle"
-          className="fill-foreground font-semibold" fontSize={fit(lines, block.cellW, Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.22))}>
-          {lines.length === 1 ? lines[0] : lines.map((t, i) => <tspan key={i} x={ox + (c + 0.5) * block.cellW} dy={i === 0 ? "-0.55em" : "1.1em"}>{t}</tspan>)}
+        <text x={lx} y={oy + (r + zoneY) * block.cellH} textAnchor="middle" dominantBaseline="middle"
+          className="fill-foreground font-semibold" fontSize={labelSize}>
+          {lines.length === 1 ? lines[0] : lines.map((t, i) => <tspan key={i} x={lx} dy={i === 0 ? "-0.6em" : "1.2em"}>{t}</tspan>)}
         </text>
-        {!small && !blank && (
-          <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + 0.68) * block.cellH} textAnchor="middle" dominantBaseline="middle"
-            className="fill-primary font-bold" fontSize={Math.min(block.cellW, block.cellH) * 0.2}>
-            {subLabel ? subLabel(shownPage) : arrow[cell.head]}
+        {showSub && (
+          <text x={lx} y={oy + (r + 0.79) * block.cellH} textAnchor="middle" dominantBaseline="middle"
+            className="fill-primary font-bold" fontSize={subSize}>
+            {subText}
           </text>
         )}
       </g>,
