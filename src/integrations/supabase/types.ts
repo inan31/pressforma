@@ -1088,6 +1088,7 @@ export type Database = {
         Args: { p_data: Json; p_expected: Json }
         Returns: number
       }
+      admin_reset_app_pin: { Args: { p_user: string }; Returns: undefined }
       admin_save_member: {
         Args: {
           p_end: string
