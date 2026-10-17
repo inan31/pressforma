@@ -71,11 +71,12 @@ function PeopleList({ bn }: { bn: boolean }) {
     : view === "recent" ? [...shown].sort((x, y) => String((y as Party & { created_at?: string }).created_at ?? "").localeCompare(String((x as Party & { created_at?: string }).created_at ?? "")))
     : shown;
   const move = async (p: Party, dir: -1 | 1) => {
-    const same = list.filter((x) => (x.group_label || "") === (p.group_label || ""));
+    // Swap with the neighbour actually shown on screen, then renumber that shown list.
+    const same = [...shown];
     const i = same.findIndex((x) => x.id === p.id);
     if (!same[i + dir]) return;
     [same[i], same[i + dir]] = [same[i + dir], same[i]];
-    // Renumber the whole group so equal/blank orders still move.
+    if (!!same[i].favorite !== !!same[i + dir].favorite) { same[i].favorite = !!same[i + dir].favorite; }
     await Promise.all(same.map((x, k) => (x.sort_order === k ? null : updateParty(x.id, { sort_order: k }))));
     reload();
   };

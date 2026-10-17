@@ -65,7 +65,7 @@ function FolderDetail({ bn, folderId }: { bn: boolean; folderId: string }) {
   const images = notes.filter((n) => n.kind === "image"); const imageUrls = images.map((n) => urls[n.id]).filter(Boolean); const voices = notes.filter((n) => n.kind === "audio"); const texts = notes.filter((n) => n.kind === "text");
   const videos = notes.filter(n => n.kind === "video");
   const remove = async (note: Note) => { if (!confirm(bn ? "মুছে ফেলবেন?" : "Delete this?")) return; await deleteNote(note); await refresh(); };
-  const move = async (note: Note, direction: 1 | -1) => { const index = texts.findIndex((x) => x.id === note.id); const other = texts[index + direction]; if (!other) return; const a = note.sortOrder || Date.now(), b = other.sortOrder || Date.now() - direction; await Promise.all([updateNote(note.id, note.body, b), updateNote(other.id, other.body, a)]); await refresh(); };
+  const move = async (note: Note, direction: 1 | -1) => { const list = [...texts]; const index = list.findIndex((x) => x.id === note.id); if (!list[index + direction]) return; [list[index], list[index + direction]] = [list[index + direction], list[index]]; const top = list.length; await Promise.all(list.map((x, k) => (x.sortOrder === top - k ? null : updateNote(x.id, x.body, top - k)))); await refresh(); };
   const shareText = async (text: string) => { if (navigator.share) { try { await navigator.share({ text }); return; } catch { return; } } await navigator.clipboard.writeText(text); toast.success(bn ? "কপি হয়েছে" : "Copied"); };
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const picked = [...images, ...videos].filter(n => sel.has(n.id));
