@@ -836,13 +836,11 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             {bn ? "PDF ডাউনলোড করুন" : "Download PDF"}
           </button>
         </div>
-        <button type="button" onClick={onBack} className="mt-5 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
 
       </section>
       </>
       )}
-      {(mode === "magazine" || mode === "auto" || mode === "blank") && <Button type="button" variant="outline" className="mt-6" onClick={onBack}><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</Button>}
 
       {previewData && (
         <PdfPreview
