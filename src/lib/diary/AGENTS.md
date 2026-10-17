@@ -19,3 +19,4 @@
 - Notebook uses one book-part list; each part accepts pages/leaves, paper size/price and artwork reuse; old saves auto-convert.
 - Custom-book parts (isBookMode) are priced inside every machine card (Card.parts, cardLines) plus one per-part-cheapest "mix-book" card, bound with the book's binding; screen, segment total and PDF read card.parts and never add computeInserts again, so cards/layout never show ৳0 or double totals.
 - Unique (every-page-different) diary parts render every forma's layout like Magazine (first two open, rest behind "বাকি ফর্মা দেখুন"); same/cycle parts keep one picture. The diary PDF lists each unique forma's page range.
+- BookPart.sides "front" forces back colour "0" in partKey, so front-only leaves price as single-side runs via the existing back-0 path; absent sides = both (old saves unchanged).
