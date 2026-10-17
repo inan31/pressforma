@@ -109,7 +109,9 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
                 </p>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">{bn ? "পিস আর শিটের সাইজ দিন।" : "Enter piece and sheet size."}</p>
+              <p className="text-sm text-muted-foreground">{num(s.prodW) > 0 && num(s.prodH) > 0 && sw > 0 && sh > 0
+                ? (bn ? "পিসটা বড় শিটের চেয়ে বড় — শিটে বসছে না। মাপ আর একক (MM/CM/INCH) মিলিয়ে দেখুন।" : "The piece is bigger than the sheet — check sizes and unit.")
+                : (bn ? `যা বাকি: ${[!(num(s.prodW) > 0) && "পিসের চওড়া", !(num(s.prodH) > 0) && "পিসের লম্বা", !(sw > 0 && sh > 0) && "বড় শিটের মাপ"].filter(Boolean).join(", ")}` : "Enter piece and sheet size.")}</p>
             )}
           </section>
         )}
