@@ -46,8 +46,6 @@ export function LayersBox({ layers, pasteRate, onLayers, onPaste }: { layers: La
       ))}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onLayers([...layers, newLayer()])} className="inline-flex items-center gap-1 rounded-md border-2 border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary"><Plus className="h-4 w-4" /> স্তর যোগ</button>
-        {layers.length === 0 && (
-        )}
       </div>
       {layers.length > 0 && (
         <div className="grid grid-cols-2 gap-2 items-end">
