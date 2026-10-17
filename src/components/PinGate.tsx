@@ -62,6 +62,16 @@ export function PinSettings() {
     if (error) { toast.error(error.message.includes("Wrong") ? "পুরোনো পিন ভুল" : "সেভ হয়নি"); return; }
     toast.success("সেভ হয়েছে"); setNewPin(""); void load();
   };
+  // Each switch saves at once; an existing PIN is asked for first.
+  const toggle = async (a: LockArea, v: boolean) => {
+    if (!info.has_pin) { toast.error("আগে উপরে 4 সংখ্যার পিন দিয়ে সেভ করুন"); return; }
+    const p = window.prompt("পিন দিন") ?? "";
+    if (!p) return;
+    const next = { ...locks, [a]: v };
+    const { error } = await rpc("set_app_locks", { p_old: p, p_new: null, p_locks: next });
+    if (error) { toast.error(error.message.includes("Wrong") ? "পিন ভুল" : "সেভ হয়নি"); return; }
+    setLocks(next); toast.success(v ? "তালা চালু হয়েছে" : "তালা বন্ধ হয়েছে");
+  };
   const forgot = async () => {
     const pw = window.prompt("পিন ভুলে গেছেন? আপনার লগইন পাসওয়ার্ড দিন — পিন মুছে যাবে, পরে নতুন পিন দিন।");
     if (!pw) return;
@@ -82,7 +92,7 @@ export function PinSettings() {
       <div className="grid gap-2 sm:grid-cols-2">
         {LOCK_AREAS.map(([a, l]) => (
           <label key={a} className="flex items-center justify-between rounded-lg border-2 border-border px-3 py-2 text-sm font-semibold">{l}
-            <Switch checked={!!locks[a]} onCheckedChange={v => setLocks({ ...locks, [a]: v })} /></label>
+            <Switch checked={!!locks[a]} onCheckedChange={v => void toggle(a, v)} /></label>
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
