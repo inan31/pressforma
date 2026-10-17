@@ -257,8 +257,8 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       : desk
         ? "সামনে ছাপুন → কাগজ উল্টে উল্টো দিকের নকশা ছাপুন → কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।"
         : "সামনে ছাপুন → কাগজ উল্টে পিছনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই।";
-    const calLabel = (p: number) => calendarSideLabel(d, p, true);
-    const leafLabel = (p: number) => `পাতা ${Math.ceil(p / 2)}`;
+    const calLabel = (p: number) => calendarSideLabel(d, p, lang === "bn");
+    const leafLabel = (p: number) => `${lang === "bn" ? "পাতা" : "Leaf"} ${Math.ceil(p / 2)}`;
     let head = "", list: string[] = [], pics: React.ReactNode = null;
     if (l.forma) {
       const fl = l.forma, size = fl.size, per = size / 2, start = l.startPage ?? 1;
@@ -286,7 +286,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       const firstBatch = calendarLines.slice(0, Math.max(0, calendarLines.indexOf(l))).reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const totalBatches = calendarLines.reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const copies = int(f.copies);
-      const months = (pages: number[]) => pages.length ? pages.map((p) => calendarSideLabel(d, p, true)).join(", ") : "পিছন খালি";
+      const months = (pages: number[]) => pages.length ? [...new Set(pages.map((p) => calendarSideLabel(d, p, lang === "bn")))].join(", ") : "পিছন খালি";
       const formaPiece = l.wtForma?.piece ?? l.forma?.piece;
       const fullSheet = formaPiece
         ? <CalendarFullSheet sheetW={num(d.sheetW)} sheetH={num(d.sheetH)} cutsX={formaPiece.cutsX} cutsY={formaPiece.cutsY} pieceW={formaPiece.rawW ?? formaPiece.pieceW} pieceH={formaPiece.rawH ?? formaPiece.pieceH} />
