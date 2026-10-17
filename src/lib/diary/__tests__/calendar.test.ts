@@ -160,3 +160,23 @@ for (const leaves of [1, 3, 4, 6, 12, 17]) for (const sides of ["one", "both"] a
 }
 
 console.log("Calendar wall/desk layout matrix passed");
+
+// Picture-cell labels: short names, at most two lines, never a lone "/" line.
+import("../../magazine/cellText").then(({ wrap2, fitText }) => {
+  for (const months of [1, 2, 3, 4, 6]) {
+    const sides = deskCalendarSides({ kind: "desk", leaves: "", sides: "both", top: "none", deskMonths: months } as any);
+    for (const side of sides) {
+      for (const label of [side.shortBn ?? side.bn, side.shortEn ?? side.en]) {
+        if (label.length > 13) throw new Error(`cell label too long: ${label}`);
+        const lines = wrap2(label);
+        if (lines.length > 2 || lines.some((l) => l.trim() === "/")) throw new Error(`bad wrap: ${label} -> ${lines.join("|")}`);
+      }
+    }
+  }
+  eq(sideCheck(), "পরের বছর", "year side picture name is short");
+  eq(wrap2("শেষ / পরের বছরের ক্যালেন্ডার").length, 2, "long name wraps into 2 lines only");
+  const size = fitText(["সেপ্টে–", "অক্টো"], 10, 4, 5);
+  eq(size * 2 * 1.2 <= 4 + 1e-9, true, "two lines fit the label zone height");
+  console.log("pass cell label checks");
+});
+function sideCheck() { const s = deskCalendarSides({ kind: "desk", leaves: "", sides: "both", top: "none", deskMonths: 2 } as any); return s[s.length - 1].shortBn; }
