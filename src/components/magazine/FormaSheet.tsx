@@ -5,9 +5,15 @@ import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition
 
 type Props = { size: number; block: Block; piece: Piece; small?: boolean; startPage?: number; style?: FormaStyle; /** pages above this are printed blank (diary) */ lastPage?: number; /** repeat these real calendar sides into otherwise empty cells */ repeatPages?: number; /** work & turn: both sides on one plate, side by side */ wt?: boolean; cellLabel?: (page: number) => string; /** second line instead of the head arrow */ subLabel?: (page: number) => string; /** loose calendar leaves: no head arrows / fold wording */ calendar?: boolean; /** calendar front-only: show an explicit blank back instead of an imposed side */ hideBack?: boolean; calendarMethod?: "back-to-back" | "juri" };
 
+/** shrink label font so the longest line stays inside its cell */
+function fit(lines: string[], cellW: number, base: number) {
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  return Math.min(base / (lines.length > 1 ? 1.15 : 1), (cellW * 0.9) / (longest * 0.58));
+}
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
 function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, repeatStart = 1, cellLabel, subLabel, pressMarks }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; repeatPages?: number; repeatStart?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string; pressMarks?: boolean }) {
+  const bnUI = useI18n().lang === "bn";
   // orient the piece like the block (landscape block → landscape piece)
   const land = block.w >= block.h;
   const pw = land ? Math.max(piece.pieceW, piece.pieceH) : Math.min(piece.pieceW, piece.pieceH);
@@ -21,6 +27,8 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
     if (!cell) continue;
     const shownPage = repeatPages && lastPage !== undefined && cell.page > lastPage ? repeatStart + ((cell.page - repeatStart) % repeatPages) : cell.page;
     const blank = lastPage !== undefined && shownPage > lastPage;
+    const label = blank ? (bnUI ? "খালি" : "Blank") : String(cellLabel?.(shownPage) ?? shownPage);
+    const lines = label.length > 9 && /[–\- ]/.test(label) ? label.split(/(?<=[–\-])|\s+/).filter(Boolean) : [label];
     const split = jury && c === Math.floor(block.cols / 2);
     cells.push(
       <g key={`${r}-${c}`}>
@@ -28,8 +36,8 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
           className={blank ? "fill-muted stroke-foreground" : "fill-primary/10 stroke-foreground"} strokeWidth={W * 0.006} />
         {split && <line x1={ox + c * block.cellW} y1={oy} x2={ox + c * block.cellW} y2={oy + block.h} className="stroke-accent" strokeWidth={W * 0.018} strokeDasharray={`${W * 0.02} ${W * 0.012}`} />}
         <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + (small ? 0.5 : 0.42)) * block.cellH} textAnchor="middle" dominantBaseline="middle"
-          className="fill-foreground font-semibold" fontSize={Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.22)}>
-          {blank ? "খালি" : cellLabel?.(shownPage) ?? shownPage}
+          className="fill-foreground font-semibold" fontSize={fit(lines, block.cellW, Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.22))}>
+          {lines.length === 1 ? lines[0] : lines.map((t, i) => <tspan key={i} x={ox + (c + 0.5) * block.cellW} dy={i === 0 ? "-0.55em" : "1.1em"}>{t}</tspan>)}
         </text>
         {!small && !blank && (
           <text x={ox + (c + 0.5) * block.cellW} y={oy + (r + 0.68) * block.cellH} textAnchor="middle" dominantBaseline="middle"
