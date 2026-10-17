@@ -19,7 +19,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   const machines = [...new Set(plan.lines.map((l) => l.machineName ? `${l.machineName} ${f(l.machineW)}x${f(l.machineH)} ${U}` : `${f(l.machineW)}x${f(l.machineH)} ${U}`))];
   T(`বেছে নেওয়া ফর্মা ভাগ: ${plan.label}   ·   মেশিন: ${machines.join(" + ")}`, x, cy + 10, { size: 9.5, bold: true, color: BRAND });
   cy += 20;
-  T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপ ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
+  T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপা ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
   cy += 18;
   if (style !== "back-to-back" && style !== "auto") {
     T(`${formaStyleLabel(style)} · ${isSamePlateStyle(style) ? "একই প্লেট, একই গ্রিপার রেখে কাগজ ঘুরিয়ে দ্বিতীয় ছাপ" : "সামনে ও পিছনের আলাদা প্লেট-সেট"}`, x, cy + 8, { size: 8.5, bold: true, color: BRAND });

@@ -86,7 +86,7 @@ export default function PaperCutting() {
       <UnitToggle />
 
       {/* Input panel */}
-      <div className="rounded-xl border border-border bg-surface/60 p-4 md:p-5 space-y-4">
+      <div className="rounded-xl border-2 border-foreground/30 bg-surface/60 p-4 md:p-5 space-y-4">
         {/* Sheet size */}
         <div>
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">

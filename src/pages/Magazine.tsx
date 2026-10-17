@@ -531,7 +531,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   lines: [
                     `ফুল শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)}`,
                     `কেনা ফুল শিট ${int(l.fullSheets)} · মেশিনে ছাপার শিট ${int(l.pressSheets)}`,
-                    `মোট ছাপ ${int(l.realImpressions)} (সামনে + পিছনে)`,
+                    `মোট ছাপা ${int(l.realImpressions)} (সামনে + পিছনে)`,
                     `প্লেট ${int(rows.reduce((a, r) => a + r.plates, 0))}টা · প্লেট ${taka(rows.reduce((a, r) => a + r.plateCost, 0))} · ছাপা ${taka(rows.reduce((a, r) => a + r.printCost, 0))}`,
                     `কাগজের দাম ${taka(l.paper)}`,
                     ...(l.style ? [`ছাপার ধরন: ${formaStyleLabel(l.style)}`] : []),
@@ -542,7 +542,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
               totals={[
                 { label: "মোট ফর্মা", value: int(plan.formas) },
                 { label: "মোট প্লেট", value: int(fin.plates) },
-                { label: "মোট ছাপ", value: int(fin.impr) },
+                { label: "মোট ছাপা", value: int(fin.impr) },
                 { label: "কিনতে হবে ফুল শিট", value: `${int(plan.fullSheets)} (${(plan.fullSheets / REAM).toFixed(2)} রিম)` },
                 { label: "কাগজ", value: taka(plan.paper) },
                 { label: "প্লেট", value: taka(fin.plateCost) },
@@ -792,13 +792,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
           <button onClick={() => doSave("final")} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
             <Save className="h-4 w-4" /> ফাইনাল সেভ
           </button>
-          <button onClick={openList} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
-            <FolderOpen className="h-4 w-4" /> সেভ করা হিসাব
-          </button>
           {magName.field}
-          <button onClick={pdfPreview} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
-            <Eye className="h-4 w-4" /> PDF দেখুন
-          </button>
           <button onClick={pdf} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" /> PDF ডাউনলোড
           </button>

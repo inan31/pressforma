@@ -254,10 +254,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
       {/* 2. Jobs */}
       <StepBox n={2} title="কাজগুলো লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
         right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
-        <div className="flex flex-wrap gap-2 mb-3">
-          <Input className="w-44 h-9" placeholder="কাজের নাম" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
-          <Input className="w-44 h-9" placeholder="কাস্টমার" value={s.customer} onChange={(e) => setS({ ...s, customer: e.target.value })} />
-        </div>
         {paste !== null && (
           <div className="mb-3 space-y-2">
             <textarea className="w-full min-h-40 rounded-md border border-input bg-background p-2 text-sm" placeholder={"1. Letterhead\nSize: A4\nQuantity: 10,000"} value={paste} onChange={(e) => setPaste(e.target.value)} />

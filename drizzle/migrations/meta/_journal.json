@@ -176,6 +176,13 @@
       "when": 1792177017906,
       "tag": "0024_reset_app_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792223947427,
+      "tag": "0025_admin_reset_app_pin",
+      "breakpoints": true
     }
   ]
 }

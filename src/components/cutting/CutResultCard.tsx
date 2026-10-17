@@ -43,7 +43,7 @@ export default function CutResultCard({ plan, machines, lang }: Props) {
   const smallestFit = fits.find((f) => f.fits);
 
   return (
-    <div className="rounded-xl border border-border bg-surface/60 overflow-hidden shadow-sm">
+    <div className="rounded-xl border-2 border-foreground/30 bg-surface/60 overflow-hidden shadow-sm">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-bold text-foreground">

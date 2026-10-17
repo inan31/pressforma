@@ -12,7 +12,6 @@ import LaserRatesBox from "@/components/laser/LaserRatesBox";
 import CentralPanel from "@/components/CentralPanel";
 import { isCentral } from "@/lib/central";
 import UnitToggle from "@/components/UnitToggle";
-import { PinSettings } from "@/components/PinGate";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
@@ -51,14 +50,13 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
     <div className={embedded ? "space-y-8" : "mx-auto max-w-4xl space-y-8 px-3 py-6"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {!embedded && <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ ও ম্যাটেরিয়াল, প্লেট</h1>}
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <UnitToggle />
           {!editingDefaults && <><AlertDialog><AlertDialogTrigger asChild><Button variant="outline">শুরুর সেটিং আনুন</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>শুরুর সেটিং আনবেন?</AlertDialogTitle><AlertDialogDescription>আপনার এখনকার কাগজ, প্লেট, মেশিন, ছাপার রেট ও খরচের জায়গায় অ্যাডমিনের দেওয়া শুরুর সেটিং বসবে। সেভ করা কাজ বদলাবে না।</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না</AlertDialogCancel><AlertDialogAction onClick={async () => { try { if (await resetToDefaults()) { toast.success("শুরুর সেটিং আনা হয়েছে"); setTimeout(() => window.location.reload(), 400); } else toast.error("এখনো কোনো শুরুর সেটিং রাখা হয়নি"); } catch { toast.error("আনা যায়নি, ইন্টারনেট দেখুন"); } }}>হ্যাঁ, আনুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog><AlertDialog><AlertDialogTrigger asChild><Button variant="outline" className="border-destructive text-destructive">রিসেট</Button></AlertDialogTrigger><AlertDialogContent className="border-2 border-destructive"><AlertDialogHeader><AlertDialogTitle className="text-destructive">সাবধান! সব মুছে যাবে</AlertDialogTitle><AlertDialogDescription className="space-y-2 text-base text-foreground"><span className="block">আপনার নিজের যোগ করা সব কাগজ, প্লেট, কাজের মাপ ও মেশিন মুছে যাবে, শুধু শুরুর তালিকা ফিরে আসবে। এটা আর ফেরত আনা যাবে না।</span><span className="block text-muted-foreground">সেভ করা কাজ, অর্ডার ও বিল মুছবে না।</span><span className="block font-semibold">আপনি কি সত্যিই মুছে ফেলতে চান?</span></AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না, রাখুন</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); }}>হ্যাঁ, সব মুছে শুরু করুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>}
         </div>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
       {!embedded && <CentralPanel />}
-      {!editingDefaults && <PinSettings />}
 
       <nav aria-label="প্রিন্টিং বিভাগ" className="grid grid-cols-3 gap-2">
         {([["offset", "অফসেট সেকশন"], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া"], ["laser", "কালার লেজার প্রিন্টার / ফটোকপি"]] as const).map(([id, label]) => (
