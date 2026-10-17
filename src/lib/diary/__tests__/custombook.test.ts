@@ -96,3 +96,11 @@ eq(shotPick.parts!.length, 2, "both parts priced on the card");
   const card: any = compareDiary(applyBook(nb), ms as any)[0];
   eq(card.inner.lines[0].plates, 1, "1-colour same-design notebook uses 1 plate");
 }
+
+// Front-only part: 3 hard leaves printed on front only → back forced blank, single-side.
+{
+  const fo = applyBook({ ...base, binding: "spiral", book: [{ pages: "100", unit: "leaves", paper: -1, designMode: "same", front: "1", back: "1" }, { pages: "3", unit: "leaves", paper: -1, designMode: "same", front: "1", sides: "front", designId: "hard" }] } as any);
+  const hard = fo.inserts!.find((i) => i.back === "0");
+  eq(!!hard, true, "front-only part: back colour is 0");
+  eq(hard!.front, "1", "front-only part keeps front colour");
+}

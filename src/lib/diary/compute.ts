@@ -848,13 +848,15 @@ export type BookPart = {
   designMode?: "same" | "pair" | "cycle" | "unique"; cycleCount?: 2 | 3 | 4;
   /** Equal ids deliberately reuse plates; different ids never merge. */
   designId?: string;
+  /** "front" = only the front of each leaf is printed (back blank, single-side run). */
+  sides?: "both" | "front";
 };
 
 type PartKey = { paper: number; front: string; back: string; design: string; mode?: BookPart["designMode"]; cycle?: 2 | 3 | 4 };
 const t = (v?: string) => (v ?? "").trim();
 export const bookPartPages = (x: BookPart) => Math.max(0, Math.floor(n(x.pages))) * (x.unit === "leaves" ? 2 : 1);
 function partKey(d: DiaryState, x: BookPart): PartKey | null {
-  const custom = t(x.front) !== "" || t(x.back) !== "" || !!x.designMode || t(x.designId) !== "";
+  const custom = t(x.front) !== "" || t(x.back) !== "" || !!x.designMode || t(x.designId) !== "" || x.sides === "front";
   if (!custom) return null;
   const ins = x.paper >= 0 ? d.inserts?.[x.paper] : undefined;
   if (x.paper >= 0 && !ins) return null;
@@ -863,7 +865,7 @@ function partKey(d: DiaryState, x: BookPart): PartKey | null {
   const rawMode = x.paper < 0 ? (d.designMode === "sections" ? "same" : d.designMode ?? "same") : ins!.distinct ? "unique" : "same";
   const baseMode = rawMode === "pair" ? "cycle" : rawMode;
   const baseCycle = rawMode === "pair" ? 2 : x.paper < 0 && rawMode === "cycle" ? d.cycleCount ?? 2 : undefined;
-  const front = t(x.front) || baseF, back = t(x.back) || baseB;
+  const front = t(x.front) || baseF, back = x.sides === "front" ? "0" : t(x.back) || baseB;
   const mode = x.designMode ?? baseMode;
   const cycle = mode === "cycle" ? x.cycleCount ?? baseCycle ?? 2 : undefined;
   const identity = t(x.designId);
