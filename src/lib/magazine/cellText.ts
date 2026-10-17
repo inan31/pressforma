@@ -1,12 +1,14 @@
 // Picture-cell text: at most two balanced lines, sized by both width and height so it never leaves its zone.
 
-/** Approximate printed width in em: Bengali vowel signs/hasanta take no own slot, Bengali letters are wider. */
+/** Approximate printed width in em: Bengali below/above marks take no slot, side vowel signs take a narrow slot. */
 export function textEm(s: string): number {
   let w = 0;
   for (const ch of s) {
     const c = ch.codePointAt(0)!;
-    if ((c >= 0x0981 && c <= 0x0983) || (c >= 0x09bc && c <= 0x09d7) || c === 0x200c || c === 0x200d) continue;
-    w += c >= 0x0980 && c <= 0x09ff ? 0.7 : 0.6;
+    if (c === 0x0981 || c === 0x09bc || (c >= 0x09c1 && c <= 0x09c4) || c === 0x09d7 || c === 0x200c || c === 0x200d) continue;
+    if (c === 0x09cd) { w += 0.3; continue; } // hasanta: conjunct partly overlaps
+    if ((c >= 0x09be && c <= 0x09c0) || (c >= 0x09c7 && c <= 0x09cc) || c === 0x0982 || c === 0x0983) { w += 0.45; continue; }
+    w += c >= 0x0980 && c <= 0x09ff ? 0.75 : c === 0x20 ? 0.3 : 0.6;
   }
   return Math.max(0.6, w);
 }
