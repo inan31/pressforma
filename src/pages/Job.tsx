@@ -264,16 +264,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, hasGang]);
 
-  // নতুন কাজে "বাড়তি খরচ" অংশ আগে থেকেই থাকবে (পুরোনো সেভ/ড্রাফটে যোগ হয় না)।
-  const hasCost = segments.some((s) => s.kind === "cost");
-  useEffect(() => {
-    if (true || mode === "blank" || hasCost || savedId || loadId) return; // বাড়তি খরচ আর নিজে থেকে যোগ হয় না
-    const untouched = segments.every((s) => !s.qty && !s.prodW && !(s.extras ?? []).length);
-    if (!untouched) return;
-    const c = newSegment(bn ? "বাড়তি খরচ" : "Extra costs", undefined, "cost");
-    setSegments((ss) => [...ss, c]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, hasCost, savedId, loadId]);
   useEffect(() => {
     if (mode !== "many") return;
     if (segments.some((s) => s.id === activeId && (s.kind === "material" || s.kind === "cost"))) return;
