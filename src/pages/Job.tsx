@@ -49,7 +49,7 @@ const readMeta = (): { jobName?: string; customer?: string; savedId?: string | n
 
 export default function Job() {
   const { lang } = useI18n(); const bn = lang !== 'en';
-  return <><div className="container flex flex-wrap justify-end gap-2 border-b border-border py-3"><Button asChild size="sm" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'সেভ করা কাজ' : 'Saved work'}</Link></Button><Button asChild size="sm" variant="outline" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button></div><JobWorkspace /></>;
+  return <><div className="container flex flex-wrap justify-end gap-2 border-b border-border py-3"><Button asChild size="sm" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/quotes"><FolderOpen className="h-4 w-4" />{bn ? 'আগের সেভ করা কাজ' : 'Previous saved work'}</Link></Button><Button asChild size="sm" variant="outline" className="h-11 flex-1 rounded-md sm:flex-none sm:min-w-48"><Link to="/settings"><Settings className="h-4 w-4" />{bn ? 'সেটিং' : 'Settings'}</Link></Button></div><JobWorkspace /></>;
 }
 
 function JobWorkspace() {
@@ -158,16 +158,16 @@ function JobWorkspace() {
   if (urlMode === "spine" || urlMode === "cutting" || urlMode === "digital" || urlMode === "laser") {
     return (
       <div className={bn ? "font-bn" : ""}>
-        <div className={(urlMode === "laser" || urlMode === "digital") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>
+        <div className={(urlMode === "laser" || urlMode === "digital" || urlMode === "cutting") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold hover:border-primary">
             <ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}
           </button>
         </div>
         {(urlMode === "laser" || urlMode === "digital") && <div className={(urlMode === "laser" || urlMode === "digital") ? "container pt-4" : "mx-auto max-w-3xl px-4 pt-4"}>{tabs}</div>}
         {urlMode === "cutting" ? <PaperCutting /> : urlMode === "digital" ? <DigitalPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openDigitalSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : urlMode === "laser" ? <LaserPrint key={`${store.activeId}:${resetNonce}`} onDraft={() => setStore(s => captureActive(s))} onOpenSaved={(data, id) => go(s => openLaserSaved(s, data, id))} onReset={() => { setStore(s => resetActive(s)); setResetNonce(n => n + 1); }} /> : <Spine />}
-        <div className={(urlMode === "laser" || urlMode === "digital") ? "container" : "mx-auto max-w-3xl px-4"}>
+        {urlMode !== "cutting" && <div className={(urlMode === "laser" || urlMode === "digital") ? "container" : "mx-auto max-w-3xl px-4"}>
           <button type="button" onClick={onBack} className="mt-2 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
-        </div>
+        </div>}
       </div>
     );
   }
@@ -615,7 +615,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
                 <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
               </button>
             )}
-            {mode !== "diary" && <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>}
+            {mode !== "diary" && mode !== "auto" && <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>}
           </div>
         </div>
         <div className={`grid gap-3 ${mode === "single" || mode === "many" || mode === "calendar" || mode === "box" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -837,16 +837,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             {bn ? "PDF ডাউনলোড করুন" : "Download PDF"}
           </button>
         </div>
-        <button onClick={sendToQuotation}
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted">
-          <FileText className="h-4 w-4" />
-          {bn ? "কোটেশনে পাঠান (প্রতিটা কাজ আলাদা লাইনে)" : "Send to quotation"}
-        </button>
-        <Link to="/quotes"
-          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
-          <FileText className="h-3.5 w-3.5" />
-          {bn ? "সেভ করা কোটেশনগুলো দেখুন" : "See saved quotations"}
-        </Link>
         <button type="button" onClick={onBack} className="mt-5 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{bn ? "কাজের ধরন বাছাইয়ে ফিরুন" : "Back to work types"}</button>
         </div>
 
