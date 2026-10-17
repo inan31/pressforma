@@ -638,7 +638,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
       const base = [...st.segs].reverse().find((x) => x.type === "inner") as Inner | undefined;
       s = newInner(base);
     } else {
-      const seg = newSegment(kind === "cover" ? "কভার" : kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ", undefined, kind === "cover" ? "print" : kind);
+      const seg = newSegment(kind === "cover" ? "কভার" : kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "বাড়তি খরচ", undefined, kind === "cover" ? "print" : kind);
       seg.qty = st.copies;
       s = { id: seg.id, type: "job", seg };
     }
@@ -654,7 +654,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
     setSegs((ss) => ss.filter((s) => s.id !== id));
     if (id === active) setActive(st.segs.find((s) => s.id !== id)!.id);
   };
-  const label = (s: Seg) => s.type === "inner" ? (s.name || "ভিতরের পৃষ্ঠা") : (s.seg.name || (s.seg.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : s.seg.kind === "cost" ? "বাড়তি খরচ" : "কভার"));
+  const label = (s: Seg) => s.type === "inner" ? (s.name || "ভিতরের পৃষ্ঠা") : (s.seg.name || (s.seg.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : s.seg.kind === "cost" ? "বাড়তি খরচ" : "কভার"));
 
   async function buildDoc() {
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
@@ -746,7 +746,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
             {([
               ["inner", "ভিতরের পৃষ্ঠা", "বইয়ের ভেতরের পাতা"],
               ["cover", "কভার", "বইয়ের বাইরের মলাট"],
-               ["material", "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব", "শিটে কত পিস কাটবে ও কাগজ/মালের দাম"],
+               ["material", "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)", "শিটে কত পিস কাটবে ও কাগজ/মালের দাম"],
                ["cost", "বাড়তি খরচ", "বাঁধাই ও অন্য খরচ"],
             ] as const).map(([kind, name, hint]) => (
               <Button key={kind} type="button" variant="outline" onClick={() => add(kind)}

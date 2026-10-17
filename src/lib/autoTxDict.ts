@@ -104,7 +104,7 @@ export const TX: Record<string, string> = {
   "নাম, প্রচলিত মাপ বা নিজের মাপ, কত পিস লাগবে": "Name, common or custom size, how many pieces",
   "এক প্লেটে সামনে-পিছন, কাগজ উল্টে দুবার ছাপা": "Front and back on one plate, paper turned and printed twice",
   "মোট পৃষ্ঠা আর কপি দিলেই ফর্মার হিসাব আসবে": "Enter total pages and copies to get the forma calculation",
-  "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব": "Paper/material cutting (no printing)",
+  "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)": "Paper/material cutting, no printing (box, carton, foam etc.)",
   "তাই এটা বাদ দিয়ে বাকিগুলো সাজানো হয়েছে": "so it was left out and the rest arranged",
   "ফুল শিট, কাটিং, ছাপা ও প্রতিটা কাজের দাম": "Full sheet, cutting, printing and each job's price",
   "পাতার মাপ, মোট পৃষ্ঠা, কপি আর বাঁধাই দিন": "Enter page size, total pages, copies and binding",

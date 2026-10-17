@@ -267,7 +267,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   // নতুন কাজে "বাড়তি খরচ" অংশ আগে থেকেই থাকবে (পুরোনো সেভ/ড্রাফটে যোগ হয় না)।
   const hasCost = segments.some((s) => s.kind === "cost");
   useEffect(() => {
-    if (mode === "blank" || hasCost || savedId || loadId) return;
+    if (true || mode === "blank" || hasCost || savedId || loadId) return; // বাড়তি খরচ আর নিজে থেকে যোগ হয় না
     const untouched = segments.every((s) => !s.qty && !s.prodW && !(s.extras ?? []).length);
     if (!untouched) return;
     const c = newSegment(bn ? "বাড়তি খরচ" : "Extra costs", undefined, "cost");
@@ -349,7 +349,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       const q = num(sg.qty);
       if (!c || c.grandTotal <= 0 || (sg.kind !== "cost" && q <= 0)) return [];
       const lineQty = sg.kind === "cost" ? 1 : q;
-      const label = sg.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)")
+      const label = sg.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)")
         : sg.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : sg.kind === "diary" ? jobName || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : sg.kind === "box" ? jobName || (bn ? "বক্স" : "Box") : jobName || (bn ? "ছাপার কাজ" : "Print job");
       const diary = sg.kind === "diary" && sg.diary ? ({ ...emptyDiary(), ...sg.diary } as DiaryState) : undefined;
       const calendarDescription = diary?.calendar?.kind === "desk"
@@ -524,7 +524,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         }
         return [{
         kind: s.kind ?? "print",
-        name: s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : (bn ? "ছাপার অংশ" : "Print part")),
+        name: s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : (bn ? "ছাপার অংশ" : "Print part")),
         qty: num(s.qty),
         prodW: num(s.prodW), prodH: num(s.prodH),
         sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
@@ -602,23 +602,8 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       <section className="mb-8 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">1</span>{bn ? "কাজের তথ্য" : "Job details"}</h2>
-          <div className="flex flex-wrap gap-2">
-            {mode === "blank" && (
-              <button type="button" onClick={async () => { if (await handleBlankSave(savedStage)) navigate("/quotes?type=blank"); }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
-                <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
-              </button>
-            )}
-            {(mode === "single" || mode === "many" || mode === "calendar" || mode === "box") && (
-              <button type="button" onClick={async () => { if (await handleSave("draft")) navigate("/quotes"); }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">
-                <Save className="h-4 w-4" />{bn ? "সেভ করুন" : "Save"}
-              </button>
-            )}
-            {mode !== "diary" && mode !== "auto" && <button type="button" onClick={() => navigate("/quotes")} className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-semibold hover:border-primary"><FolderOpen className="h-4 w-4" />{bn ? "আগের সেভ খুলুন" : "Open saved"}</button>}
-          </div>
         </div>
-        <div className={`grid gap-3 ${mode === "single" || mode === "many" || mode === "calendar" || mode === "box" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className={"grid gap-3 sm:grid-cols-2"}>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">{bn ? "কাস্টমার" : "Customer"}</span>
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
@@ -629,13 +614,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <input className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
             value={jobName} placeholder={bn ? "যেমন: ভিজিটিং কার্ড" : "e.g. Visiting card"} onChange={(e) => setJobName(e.target.value)} />
         </label>
-        {(mode === "single" || mode === "many" || mode === "calendar" || mode === "box") && (
-          <label className="block">
-            <span className="mb-1 block text-sm font-semibold">{bn ? "কপি সংখ্যা (ঐচ্ছিক)" : "Copies (optional)"}</span>
-            <input type="text" inputMode="decimal" className="w-full rounded-md border-2 border-border bg-background px-2.5 py-2 text-base outline-none focus:border-primary"
-              value={copies} placeholder={bn ? "যেমন: 1000" : "e.g. 1000"} onChange={(e) => setCopies(e.target.value.replace(/[^\d.]/g, ""))} />
-          </label>
-        )}
         </div>
       </section>
 
@@ -659,7 +637,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" && s.kind !== "diary" && s.kind !== "box" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : (mode === "diary" || mode === "calendar") ? Number(b.s.kind === "diary") - Number(a.s.kind === "diary") : mode === "box" ? Number(b.s.kind === "box") - Number(a.s.kind === "box") : 0).map(({ s, i }, displayIndex) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
-            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : s.kind === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"));
+            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : s.kind === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"));
             return (
               <div key={s.id} className="relative">
                 <button type="button" onClick={() => { rough.close(); setActiveId(s.id); }} aria-current={isActive ? "true" : undefined}
@@ -698,7 +676,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ...(mode === "many" ? [["gang", bn ? "ছাপার অংশ" : "Print part", bn ? "এক শিটে অনেক কাজ সাজিয়ে ছাপা" : "Print many jobs on one sheet"]] : [["print", bn ? "ছাপার অংশ" : "Print part", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
-              ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
+              ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
               ["cost", bn ? "বাড়তি খরচ" : "Extra costs", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
             ] as [SegmentKind, string, string][]).map(([k, l, d]) => (
               <button key={k} type="button" onClick={() => addSegment(k)}
@@ -751,7 +729,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "Paper/material cutting (no printing)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : k === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : k === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"); })()}</td>
+                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : k === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : k === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
