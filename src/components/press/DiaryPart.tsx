@@ -40,12 +40,13 @@ const methodL = (m: DLine["method"], cal = false) =>
 
 function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { sheetW: number; sheetH: number; cutsX: number; cutsY: number; pieceW: number; pieceH: number }) {
   const { unit } = useUnit();
+  const bn = useI18n().lang === "bn";
   const u = UNIT_LABEL_SHORT[unit];
   const scale = 220 / Math.max(sheetW, sheetH, 1);
   const sw = sheetW * scale, sh = sheetH * scale, pw = pieceW * scale, ph = pieceH * scale;
   return (
     <figure className="rounded-lg border-2 border-border bg-background p-3">
-      <p className="mb-2 text-sm font-bold">1. ফুল শিট কত ভাগে কাটবেন</p>
+      <p className="mb-2 text-sm font-bold">{bn ? "1. ফুল শিট কত ভাগে কাটবেন" : "1. How to cut the full sheet"}</p>
       <svg viewBox={`-18 -18 ${sw + 28} ${sh + 28}`} className="mx-auto w-full max-w-lg">
         <rect width={sw} height={sh} className="fill-muted/40 stroke-foreground" strokeWidth="1" />
         {Array.from({ length: Math.min(cutsX * cutsY, 36) }, (_, i) => {
@@ -55,7 +56,7 @@ function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { s
         <text x={sw / 2} y={-6} textAnchor="middle" fontSize="7" className="fill-foreground">{formatIn(sheetW, unit)} {u}</text>
         <text x={-7} y={sh / 2} textAnchor="middle" fontSize="7" className="fill-foreground" transform={`rotate(-90 -7 ${sh / 2})`}>{formatIn(sheetH, unit)} {u}</text>
       </svg>
-      <figcaption className="mt-2 text-center text-xs font-semibold">ফুল শিট {formatIn(sheetW, unit)}×{formatIn(sheetH, unit)} {u} → {cutsX * cutsY} টুকরা → প্রতি টুকরা {formatIn(pieceW, unit)}×{formatIn(pieceH, unit)} {u}</figcaption>
+      <figcaption className="mt-2 text-center text-xs font-semibold">{bn ? "ফুল শিট" : "Full sheet"} {formatIn(sheetW, unit)}×{formatIn(sheetH, unit)} {u} → {cutsX * cutsY} {bn ? "টুকরা → প্রতি টুকরা" : "pieces → each piece"} {formatIn(pieceW, unit)}×{formatIn(pieceH, unit)} {u}</figcaption>
     </figure>
   );
 }
@@ -252,33 +253,34 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     const desk = d.calendar?.kind === "desk";
     const deskSides = desk && d.calendar ? deskCalendarSides(d.calendar) : [];
     const deskCustom = desk && d.calendar ? deskMonthsPerSide(d.calendar) === 0 : false;
+    const B = lang === "bn", T = (bn: string, en: string) => B ? bn : en;
     const steps = calOne
-      ? `সামনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`
+      ? T(`সামনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`, `Print the front → cut into leaves → arrange in month order and ${desk ? "ring-bind" : "bind"}. The back stays blank.`)
       : desk
-        ? "সামনে ছাপুন → কাগজ উল্টে উল্টো দিকের নকশা ছাপুন → কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।"
-        : "সামনে ছাপুন → কাগজ উল্টে পিছনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই।";
+        ? T("সামনে ছাপুন → কাগজ উল্টে উল্টো দিকের নকশা ছাপুন → কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।", "Print the front → turn the sheet and print the reverse design → cut and arrange in sheet order → ring-bind and fit on the stand.")
+        : T("সামনে ছাপুন → কাগজ উল্টে পিছনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই।", "Print the front → turn the sheet and print the back → cut into leaves → arrange in month order and bind.");
     const calLabel = (p: number) => calendarSideLabel(d, p, lang === "bn");
     const leafLabel = (p: number) => `${lang === "bn" ? "পাতা" : "Leaf"} ${Math.ceil(p / 2)}`;
     let head = "", list: string[] = [], pics: React.ReactNode = null;
     if (l.forma) {
       const fl = l.forma, size = fl.size, per = size / 2, start = l.startPage ?? 1;
       const real = l.realPages ?? f.uniquePages;
-      head = `এক শিটে ${per}টা পাতা বসবে → ${fl.count} রকম শিট, প্রতি রকমে আলাদা প্লেট।`;
+      head = T(`এক শিটে ${per}টা পাতা বসবে → ${fl.count} রকম শিট, প্রতি রকমে আলাদা প্লেট।`, `${per} leaves per sheet → ${fl.count} sheet kinds, separate plates for each kind.`);
       list = Array.from({ length: fl.count }, (_, k) => {
         const a = start + k * size, b = Math.min(real, a + size - 1);
         const la = Math.ceil(a / 2), lb = Math.ceil(b / 2);
-        return `শিট ${k + 1}: পাতা ${la}–${lb} (মাস ${a}–${Math.min(b, calMonths)}${b > calMonths ? " + টপ শিট" : ""})`;
+        return T(`শিট ${k + 1}: পাতা ${la}–${lb} (মাস ${a}–${Math.min(b, calMonths)}${b > calMonths ? " + টপ শিট" : ""})`, `Sheet ${k + 1}: leaves ${la}–${lb} (months ${a}–${Math.min(b, calMonths)}${b > calMonths ? " + top sheet" : ""})`);
       });
       pics = Array.from({ length: fl.count }, (_, k) => (
         <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
-          <p className="text-sm font-bold">শিট {k + 1}</p>
-          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।</p>}
+          <p className="text-sm font-bold">{T("শিট", "Sheet")} {k + 1}</p>
+          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">{T("ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।", "Back to back: one plate — front months on the left half, back months on the right; print, turn the sheet and print again on the same plate.")}</p>}
           <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} repeatPages={l.calendarRepeatPages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarLineMethod(l)} />
         </div>
       ));
     } else {
       const per = l.perSheet ?? l.pick?.upsPerSheet ?? 0;
-      head = `প্রতিটা পাতা আলাদা ছাপা: এক শিটে একই পাতার ${per} কপি → এভাবে ${leaves}টা পাতা ${leaves} বার আলাদা ছাপা।`;
+      head = T(`প্রতিটা পাতা আলাদা ছাপা: এক শিটে একই পাতার ${per} কপি → এভাবে ${leaves}টা পাতা ${leaves} বার আলাদা ছাপা।`, `Each leaf printed separately: ${per} copies of the same leaf per sheet → ${leaves} leaves, ${leaves} separate runs.`);
       pics = picture(l);
     }
     if (desk) {
@@ -286,7 +288,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       const firstBatch = calendarLines.slice(0, Math.max(0, calendarLines.indexOf(l))).reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const totalBatches = calendarLines.reduce((sum, line) => sum + calendarPrintBatches(d, line).length, 0);
       const copies = int(f.copies);
-      const months = (pages: number[]) => pages.length ? [...new Set(pages.map((p) => calendarSideLabel(d, p, lang === "bn")))].join(", ") : "পিছন খালি";
+      const months = (pages: number[]) => pages.length ? [...new Set(pages.map((p) => calendarSideLabel(d, p, lang === "bn")))].join(", ") : T("পিছন খালি", "Back blank");
       const formaPiece = l.wtForma?.piece ?? l.forma?.piece;
       const fullSheet = formaPiece
         ? <CalendarFullSheet sheetW={num(d.sheetW)} sheetH={num(d.sheetH)} cutsX={formaPiece.cutsX} cutsY={formaPiece.cutsY} pieceW={formaPiece.rawW ?? formaPiece.pieceW} pieceH={formaPiece.rawH ?? formaPiece.pieceH} />
@@ -294,40 +296,40 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       return (
         <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
           {firstBatch === 0 && <>
-            <p className="text-lg font-extrabold">{deskCustom ? `${leaves} শিটের ডেস্ক ক্যালেন্ডার → প্রতিটি শিটের সামনে-পিছনে ছাপা` : `ডেস্ক ক্যালেন্ডার: ${d.calendar ? deskCalendarTitle(d.calendar, true) : ""} → ১২ মাস দুই দিকেই দেখা যাবে`} → মোট {leaves}টি আসল শিট</p>
+            <p className="text-lg font-extrabold">{deskCustom ? T(`${leaves} শিটের ডেস্ক ক্যালেন্ডার → প্রতিটি শিটের সামনে-পিছনে ছাপা`, `${leaves}-sheet desk calendar → every sheet printed front and back`) : T(`ডেস্ক ক্যালেন্ডার: ${d.calendar ? deskCalendarTitle(d.calendar, true) : ""} → ১২ মাস দুই দিকেই দেখা যাবে`, `Desk calendar: ${d.calendar ? deskCalendarTitle(d.calendar, false) : ""} → all 12 months visible from both sides`)} → {T(`মোট ${leaves}টি আসল শিট`, `Total ${leaves} real sheets`)}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {Array.from({ length: leaves }, (_, sheet) => {
                 const front = deskSides[sheet * 2];
                 const back = deskSides[sheet * 2 + 1];
                 return <div key={sheet} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
-                  <p className="bg-primary/10 px-3 py-2 text-sm font-extrabold">আসল শিট {sheet + 1}</p>
+                  <p className="bg-primary/10 px-3 py-2 text-sm font-extrabold">{T("আসল শিট", "Real sheet")} {sheet + 1}</p>
                   <div className="grid grid-cols-2 gap-2 p-2 text-center text-xs font-bold">
-                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>সামনে{!deskCustom && <><br />{front?.bn ?? "খালি"}</>}</span></div>
-                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">পিছনে{!deskCustom && <><br />{back?.bn ?? "খালি"}</>}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-primary/5 p-2"><span>{T("সামনে", "Front")}{!deskCustom && <><br />{(B ? front?.bn : front?.en) ?? T("খালি", "Blank")}</>}</span></div>
+                    <div className="flex min-h-20 items-center justify-center rounded border-2 border-border bg-accent/10 p-2"><span className="rotate-180">{T("পিছনে", "Back")}{!deskCustom && <><br />{(B ? back?.bn : back?.en) ?? T("খালি", "Blank")}</>}</span></div>
                   </div>
-                  <p className="px-2 pb-2 text-center text-[11px] text-muted-foreground">পেছনের নকশা ১৮০° উল্টো বসবে; রিং করার পর সোজা দেখা যাবে</p>
+                  <p className="px-2 pb-2 text-center text-[11px] text-muted-foreground">{T("পেছনের নকশা ১৮০° উল্টো বসবে; রিং করার পর সোজা দেখা যাবে", "The back design is placed 180° upside down; it reads upright after ring binding")}</p>
                 </div>;
               })}
             </div>
           </>}
           <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-bold">
-            প্রতিটি রকম শিট {copies} কপি করে বানাবেন। নিচে মেশিনে কত শিট চালাবেন দেওয়া আছে।
+            {T(`প্রতিটি রকম শিট ${copies} কপি করে বানাবেন। নিচে মেশিনে কত শিট চালাবেন দেওয়া আছে।`, `Make ${copies} copies of each sheet kind. Machine sheets to run are shown below.`)}
           </p>
           <div className="space-y-2">
             {fullSheet}
-            <p className="text-center text-sm font-bold">2. প্রতিটি টুকরায় মাস যেভাবে বসবে</p>
+            <p className="text-center text-sm font-bold">{T("2. প্রতিটি টুকরায় মাস যেভাবে বসবে", "2. How months sit on each piece")}</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {batches.map((batch, k) => (
               <div key={batch.number} className="overflow-hidden rounded-lg border-2 border-primary/50 bg-background">
                 <div className="flex flex-wrap items-center justify-between gap-1 bg-primary/10 px-3 py-2">
-                  <b>শিট {firstBatch + batch.number}</b>
-                  <b className="text-primary">মেশিনে {int(batch.pressSheets)} শিট</b>
+                  <b>{T("শিট", "Sheet")} {firstBatch + batch.number}</b>
+                  <b className="text-primary">{T(`মেশিনে ${int(batch.pressSheets)} শিট`, `${int(batch.pressSheets)} machine sheets`)}</b>
                 </div>
                 <div className="space-y-1 px-3 py-2 text-sm">
-                  <p className="font-semibold">এই শিট {copies} ক্যালেন্ডারের জন্য মেশিনে {int(batch.pressSheets)} বার চলবে</p>
-                  <p><b>সামনের নকশা:</b> {months(batch.front)}</p>
-                  <p><b>পিছনের নকশা:</b> {months(batch.back)}</p>
+                  <p className="font-semibold">{T(`এই শিট ${copies} ক্যালেন্ডারের জন্য মেশিনে ${int(batch.pressSheets)} বার চলবে`, `This sheet runs ${int(batch.pressSheets)} times on the machine for ${copies} calendars`)}</p>
+                  <p><b>{T("সামনের নকশা:", "Front designs:")}</b> {months(batch.front)}</p>
+                  <p><b>{T("পিছনের নকশা:", "Back designs:")}</b> {months(batch.back)}</p>
                 </div>
                 {l.forma && <div className="border-t-2 border-border p-2">
                   <FormaSheet size={l.forma.size} block={l.forma.block} piece={l.forma.piece} startPage={(l.startPage ?? 1) + k * l.forma.size} lastPage={l.realPages ?? f.uniquePages} repeatPages={l.calendarRepeatPages} wt={!calOne && !!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar hideBack={calOne} calendarMethod={calendarLineMethod(l)} />
@@ -336,20 +338,20 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               </div>
             ))}
           </div>
-          <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
-          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true, calendarLineMethod(l))}</p>}
+          <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, lang === "bn")}</p>
+          {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, lang === "bn", calendarLineMethod(l))}</p>}
           <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
         </div>
       );
     }
     return (
       <div key={`${l.part}-${l.label}`} className="space-y-3 rounded-xl border-2 border-border p-3">
-        <p className="font-bold">ক্যালেন্ডারের {leaves} পাতা, {calOne ? "শুধু সামনে" : "সামনে-পিছনে"} = {sides} ডিজাইন</p>
+        <p className="font-bold">{T(`ক্যালেন্ডারের ${leaves} পাতা, ${calOne ? "শুধু সামনে" : "সামনে-পিছনে"} = ${sides} ডিজাইন`, `${leaves} calendar leaves, ${calOne ? "front only" : "front and back"} = ${sides} designs`)}</p>
         <p className="rounded-lg border-2 border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold">{head}</p>
         {list.length > 0 && <ul className="space-y-0.5 text-sm">{list.map((t) => <li key={t}>• {t}</li>)}</ul>}
-        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, true)}</p>
-        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, true, calendarLineMethod(l))}</p>}
-        <p className="text-xs text-muted-foreground">{calOne ? "ছবিতে প্রতিটি ঘর একই পাতার সামনের নকশা; পিছন খালি থাকবে।" : "ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।"}</p>
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold break-words">{calendarCutText(d, l, lang === "bn")}</p>
+        {!calOne && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold">{calendarPressGuide(d.calendar, lang === "bn", calendarLineMethod(l))}</p>}
+        <p className="text-xs text-muted-foreground">{calOne ? T("ছবিতে প্রতিটি ঘর একই পাতার সামনের নকশা; পিছন খালি থাকবে।", "Each cell is the front design of a leaf; the back stays blank.") : T("ছবিতে প্রতিটা ঘরে বড় করে মাস, নিচে কোন পাতা। একই পাতার সামনে আর পিছনের মাস একই পাতা নম্বরে থাকে।", "Each cell shows the month in large text and the leaf number below. A leaf’s front and back share the same leaf number.")}</p>
         <div className="mx-auto max-w-3xl space-y-3 overflow-hidden">{pics}</div>
         <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm font-semibold">{steps}</p>
       </div>
@@ -570,7 +572,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               parts={allLines.map((l) => ({
                 title: `${l.label} · ${l.machine?.name || "মেশিন"}`,
                 lines: [
-                  cal && l.part === "unique" ? calendarCutText(d, l, true) : diaryCutText(lineState(l), l, lang === "bn"),
+                  cal && l.part === "unique" ? calendarCutText(d, l, lang === "bn") : diaryCutText(lineState(l), l, lang === "bn"),
                   `কেনা ফুল শিট ${int(l.fullSheets)} · মেশিনে ছাপার শিট ${int(l.pressSheets)}`,
                   `প্লেট ${int(l.plates)}টা · প্লেট ${money(l.plateCost)} · ছাপা ${money(l.printCost)}`,
                   `কাগজের দাম ${money(l.paper)} · এই ভাগের মোট ${money(l.total)}`,
