@@ -27,10 +27,10 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
     const lines = wrap2(label);
     const showSub = !small && !blank;
     // label zone: top part of the cell when a sub-label sits below, else the whole cell
-    const zoneY = showSub ? 0.34 : 0.5, zoneH = block.cellH * (showSub ? 0.52 : 0.8);
-    const labelSize = fitText(lines, block.cellW, zoneH, Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.24));
+    const zoneY = showSub ? 0.38 : 0.5, zoneH = block.cellH * (showSub ? 0.62 : 0.86);
+    const labelSize = fitText(lines, block.cellW * 1.06, zoneH, Math.min(block.cellW, block.cellH) * (small ? 0.34 : 0.3));
     const subText = showSub ? String(subLabel ? subLabel(shownPage) : arrow[cell.head]) : "";
-    const subSize = fitText([subText], block.cellW, block.cellH * 0.26, Math.min(block.cellW, block.cellH) * 0.2);
+    const subSize = fitText([subText], block.cellW, block.cellH * 0.18, Math.min(block.cellW, block.cellH) * 0.16);
     const lx = ox + (c + 0.5) * block.cellW;
     const split = jury && c === Math.floor(block.cols / 2);
     cells.push(
