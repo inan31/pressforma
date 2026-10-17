@@ -27,10 +27,10 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
     const lines = wrap2(label);
     const showSub = !small && !blank;
     // label zone: top part of the cell when a sub-label sits below, else the whole cell
-    const zoneY = showSub ? 0.34 : 0.5, zoneH = block.cellH * (showSub ? 0.52 : 0.8);
-    const labelSize = fitText(lines, block.cellW, zoneH, Math.min(block.cellW, block.cellH) * (small ? 0.3 : 0.24));
+    const zoneY = showSub ? 0.38 : 0.5, zoneH = block.cellH * (showSub ? 0.62 : 0.86);
+    const labelSize = fitText(lines, block.cellW * 1.06, zoneH, Math.min(block.cellW, block.cellH) * (small ? 0.34 : 0.3));
     const subText = showSub ? String(subLabel ? subLabel(shownPage) : arrow[cell.head]) : "";
-    const subSize = fitText([subText], block.cellW, block.cellH * 0.26, Math.min(block.cellW, block.cellH) * 0.2);
+    const subSize = fitText([subText], block.cellW, block.cellH * 0.18, Math.min(block.cellW, block.cellH) * 0.16);
     const lx = ox + (c + 0.5) * block.cellW;
     const split = jury && c === Math.floor(block.cols / 2);
     cells.push(
@@ -87,7 +87,7 @@ export default function FormaSheet({ size, block, piece, small, startPage = 1, s
       {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
       {!small && !calendar && style !== "back-to-back" && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">{samePlate ? `একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · কাগজ ${joined?.turn === "end" ? "মাথা-পা দিক থেকে" : "পাশ থেকে"} ঘুরিয়ে দ্বিতীয় ছাপ` : "সামনে ও পিছনের আলাদা প্লেট-সেট · রেজিস্ট্রেশন মিলিয়ে ছাপ"}{styleNote(style) ? <div className="font-normal text-muted-foreground">{styleNote(style)}</div> : null}</div>}
       {wt && !small && !calendar && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
-      <div className={`flex items-start ${wt || samePlate ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
+      <div className={`flex ${calendar && !small ? "flex-col sm:flex-row items-stretch sm:items-start" : "items-start"} ${wt || samePlate ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
         <Side title={samePlate ? (bn ? "একই প্লেটের সেটআপ" : "One plate setup") : calendarMethod === "juri" ? (bn ? "সামনের প্লেট" : "Front plates") : wt ? (bn ? "প্রথম ছাপ · সামনে" : "First pass · Front") : (bn ? "সামনে" : "Front")} block={block} piece={piece} small={small} pages={joined?.plate ?? imposed.front} jury={jury} lastPage={lastPage} repeatPages={repeatPages} repeatStart={startPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} />
         {hideBack
           ? <div className="flex min-h-24 flex-1 items-center justify-center border-2 border-dashed border-border bg-muted/40 text-sm font-bold text-muted-foreground">{bn ? "পিছন খালি" : "Back blank"}</div>
