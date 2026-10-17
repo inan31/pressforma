@@ -524,7 +524,7 @@ export default function Quotation() {
                 </button>
                 <button
                   onClick={addLine}
-                  className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 transition"
+                  className="inline-flex items-center gap-1 rounded-md bg-success px-2 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-success/90 transition"
                 >
                   <Plus className="h-3 w-3" /> {bn ? "যোগ" : "Add"}
                 </button>
