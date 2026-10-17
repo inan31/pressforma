@@ -207,7 +207,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     const cost = extraCosts[index]?.cost;
     if (!cost) continue;
     if (y + 48 > pageH - 50) { doc.addPage(); header(); y = 80; }
-    T(part.name || (part.kind === "print" ? "ছাপার অংশ" : part.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিংয়ের হিসাব" : "বাড়তি খরচ"), m, y, { size: 10, bold: true, color: INK });
+    T(part.name || (part.kind === "print" ? "ছাপার অংশ" : part.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "বাড়তি খরচ"), m, y, { size: 10, bold: true, color: INK });
     T(money(cost.grandTotal), m + cw, y, { size: 10, bold: true, color: INK, align: "right" });
     y += 16;
     for (const step of cost.steps.filter((st) => st.key !== "total")) {
