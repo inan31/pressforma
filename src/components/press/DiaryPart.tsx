@@ -19,7 +19,7 @@ import { useMachines } from "@/lib/magazine/machines";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { newId, num, type SegmentState } from "@/lib/press/segment";
 import { trimPaperNote } from "@/lib/magazine/forma";
-import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, cardLines, isBookMode, type CardPart, emptyInsert, insertState, applyBook, bookPartPages, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSections, diaryPageDesign, sameArtworkColour, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
+import { calendarApply, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, calendarCellLabel, deskCalendarSides, deskCalendarTitle, deskMonthsPerSide, compareDiary, diaryFacts, diaryReady, emptyDiary, pickedCard, diaryCutText, computeInserts, cardLines, isBookMode, type CardPart, emptyInsert, insertState, applyBook, bookPartPages, bookRanges, diaryDesignMode, diaryDesignLabel, diaryDesignSections, diaryPageDesign, sameArtworkColour, type BookPart, type DiaryInsert, type DiaryState, type PartResult, type DLine } from "@/lib/diary/compute";
 
 type Props = { s: SegmentState; bn: boolean; upd: (p: Partial<SegmentState>) => void; onCopies?: (c: string) => void };
 
@@ -259,7 +259,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       : desk
         ? T("সামনে ছাপুন → কাগজ উল্টে উল্টো দিকের নকশা ছাপুন → কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।", "Print the front → turn the sheet and print the reverse design → cut and arrange in sheet order → ring-bind and fit on the stand.")
         : T("সামনে ছাপুন → কাগজ উল্টে পিছনে ছাপুন → কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই।", "Print the front → turn the sheet and print the back → cut into leaves → arrange in month order and bind.");
-    const calLabel = (p: number) => calendarSideLabel(d, p, lang === "bn");
+    const calLabel = (p: number) => calendarCellLabel(d, p, lang === "bn");
     const leafLabel = (p: number) => `${lang === "bn" ? "পাতা" : "Leaf"} ${Math.ceil(p / 2)}`;
     let head = "", list: string[] = [], pics: React.ReactNode = null;
     if (l.forma) {

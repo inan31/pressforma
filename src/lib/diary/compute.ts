@@ -75,7 +75,10 @@ export const calendarPressGuide = (c: CalendarOpts | undefined, bn = true, metho
     : "Back-to-back: impose front and back head-to-head on one plate -> print -> turn side-to-side while keeping the same gripper edge -> print again with the same plates -> align registration marks and cut.";
 };
 
-export type DeskCalendarSide = { key: string; bn: string; en: string; kind: "cover" | "month" | "year" };
+/** bn/en = full name (lists, PDF); shortBn/shortEn = picture-cell name that fits a small cell */
+export type DeskCalendarSide = { key: string; bn: string; en: string; shortBn?: string; shortEn?: string; kind: "cover" | "month" | "year" };
+const MONTHS_SHORT_BN = ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
+const MONTHS_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -95,8 +98,8 @@ export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
   if (m === 0) {
     const out: DeskCalendarSide[] = [];
     for (let i = 1; i <= Math.max(0, Math.floor(n(c.deskSheets))); i++) {
-      out.push({ key: `s${i}-front`, bn: `শিট ${i} — সামনে`, en: `Sheet ${i} — front`, kind: "month" });
-      out.push({ key: `s${i}-back`, bn: `শিট ${i} — পিছনে`, en: `Sheet ${i} — back`, kind: "month" });
+      out.push({ key: `s${i}-front`, bn: `শিট ${i} — সামনে`, en: `Sheet ${i} — front`, shortBn: `শিট ${i} সামনে`, shortEn: `Sheet ${i} front`, kind: "month" });
+      out.push({ key: `s${i}-back`, bn: `শিট ${i} — পিছনে`, en: `Sheet ${i} — back`, shortBn: `শিট ${i} পিছনে`, shortEn: `Sheet ${i} back`, kind: "month" });
     }
     return out;
   }
@@ -105,13 +108,13 @@ export function deskCalendarSides(c: CalendarOpts): DeskCalendarSide[] {
     const a = g * m, b = Math.min(12, a + m) - 1;
     const key = m === 1 ? `month-${g + 1}` : m === 2 ? `pair-${g + 1}` : `group-${g + 1}`;
     return a === b
-      ? { key, bn: MONTHS_BN[a], en: MONTHS_EN[a], kind: "month" as const }
-      : { key, bn: `${MONTHS_BN[a]}–${MONTHS_BN[b]}`, en: `${MONTHS_EN[a]}–${MONTHS_EN[b]}`, kind: "month" as const };
+      ? { key, bn: MONTHS_BN[a], en: MONTHS_EN[a], shortBn: MONTHS_BN[a], shortEn: MONTHS_SHORT_EN[a], kind: "month" as const }
+      : { key, bn: `${MONTHS_BN[a]}–${MONTHS_BN[b]}`, en: `${MONTHS_EN[a]}–${MONTHS_EN[b]}`, shortBn: `${MONTHS_SHORT_BN[a]}–${MONTHS_SHORT_BN[b]}`, shortEn: `${MONTHS_SHORT_EN[a]}–${MONTHS_SHORT_EN[b]}`, kind: "month" as const };
   });
   const out: DeskCalendarSide[] = [];
-  if (c.deskCover !== false) out.push({ key: "cover", bn: "টপ / কভার", en: "Top / cover", kind: "cover" });
+  if (c.deskCover !== false) out.push({ key: "cover", bn: "টপ / কভার", en: "Top / cover", shortBn: "কভার", shortEn: "Cover", kind: "cover" });
   for (const design of designs) out.push(design, design);
-  if (c.deskYear !== false) out.push({ key: "year", bn: "শেষ / পরের বছরের ক্যালেন্ডার", en: "Back / next-year calendar", kind: "year" });
+  if (c.deskYear !== false) out.push({ key: "year", bn: "শেষ / পরের বছরের ক্যালেন্ডার", en: "Back / next-year calendar", shortBn: "পরের বছর", shortEn: "Next year", kind: "year" });
   return out;
 }
 
@@ -138,6 +141,17 @@ export function calendarSideLabel(d: DiaryState, page: number, bn = true): strin
     return side ? (bn ? side.bn : side.en) : (bn ? "খালি" : "Blank");
   }
   return bn ? `মাস ${page}` : `Month ${page}`;
+}
+
+/** Short name for a picture cell (full name stays in lists/PDF via calendarSideLabel). */
+export function calendarCellLabel(d: DiaryState, page: number, bn = true): string {
+  const c = d.calendar;
+  if (c?.kind === "desk") {
+    const side = deskCalendarSides(c)[page - 1];
+    if (!side) return bn ? "খালি" : "Blank";
+    return (bn ? side.shortBn ?? side.bn : side.shortEn ?? side.en);
+  }
+  return calendarSideLabel(d, page, bn);
 }
 
 /** Calendar → ordinary diary state: every printed side is its own design, loose leaves, no binding forma. */
