@@ -39,6 +39,8 @@ const sh = (c: any) => c.unique.lines.reduce((x: number, l: any) => x + l.fullSh
 const kinds = k0.unique!.lines.reduce((x, l) => x + ((l.wtForma ?? l.forma)?.count ?? 1), 0);
 eq(sh(ks) - sh(k0), 5 * kinds, "calendar: spare per sheet kind");
 const wall = { ...cal, pageW: "11", pageH: "17", calendar: { kind: "wall", leaves: "6", sides: "front", top: "none" } } as any;
-const w0 = compareDiary(wall, ms as any)[0], wg = compareDiary({ ...wall, gap: "1" }, ms as any)[0];
-console.log("wall", w0?.total, wg?.total, w0?.unique?.lines.map((l) => l.perSheet ?? l.forma?.piece.ups));
+const w0 = compareDiary(wall, ms as any)[0], wg = compareDiary({ ...wall, pageW: "11.5", pageH: "18", gap: "3" }, ms as any)[0];
+const wn = compareDiary({ ...wall, pageW: "11.5", pageH: "18" }, ms as any)[0];
+eq(!!w0 && !!wn, true, "wall calendar priced");
+eq(!wg?.ok || wg.total > wn.total, true, "wall calendar: big gap costs more (fewer leaves per sheet)");
 console.log("calendar pass");
