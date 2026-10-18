@@ -1,4 +1,5 @@
 import PaperMachineBox from "@/components/press/PaperMachineBox";
+import PressExtrasRow from "@/components/press/PressExtrasRow";
 import JobPriceList from "@/components/gang/JobPriceList";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { useEffect, useMemo, useState } from "react";
@@ -114,7 +115,9 @@ export default function ManualGang({ s, setS }: Props) {
         <PaperMachineBox sheetW={s.sheetW} sheetH={s.sheetH} sheetPrice={s.paperPrice}
           onSheet={(p) => set({ ...(p.sheetW !== undefined ? { sheetW: p.sheetW } : {}), ...(p.sheetH !== undefined ? { sheetH: p.sheetH } : {}), ...(p.sheetPrice !== undefined ? { paperPrice: p.sheetPrice } : {}) })}
           noRate={selM && !(num(selM.plateRate) > 0 && num(selM.printRate) > 0) ? [selM.id] : []}
-          single={{ selectedId: selM?.id ?? null, onSelect: pickM, onEdit: pickM }} />
+          single={{ selectedId: selM?.id ?? null, onSelect: pickM, onEdit: pickM }}>
+          <PressExtrasRow spare={s.spare} gripper={s.gripper} margin={s.margin} gap={s.gap} onChange={(p) => set(p as Partial<GangState>)} />
+        </PaperMachineBox>
         {selM && !(num(selM.plateRate) > 0 && num(selM.printRate) > 0) && (
           <p className="rounded-md border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name || "এই মেশিন"}</b>-এর প্লেট/ছাপার রেট দিন।</p>
         )}
@@ -139,15 +142,6 @@ export default function ManualGang({ s, setS }: Props) {
           </label>
         )}
         {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
-        <details className="rounded-lg bg-muted/40 px-3 py-2">
-          <summary className="cursor-pointer text-sm text-muted-foreground">আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ) — দরকার না হলে খুলবেন না</summary>
-          <div className="flex flex-wrap gap-3 mt-3">
-            <Field label="গ্রিপার" value={s.gripper} onChange={(v) => set({ gripper: v })} placeholder="0" />
-            <Field label="চারপাশে মার্জিন" value={s.margin} onChange={(v) => set({ margin: v })} placeholder="0" />
-            <Field label="প্রতিটা প্রোডাক্টের মাঝে গ্যাপ" w="w-44" value={s.gap} onChange={(v) => set({ gap: v })} placeholder="0" />
-            <Field label="মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট" w="w-52" value={s.spare} onChange={(v) => set({ spare: v })} placeholder="0" />
-          </div>
-        </details>
         {!r.press.fits && <p className="text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
         {r.press.fits && r.press.cut && (
           <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")।</p>

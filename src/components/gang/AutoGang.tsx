@@ -3,6 +3,7 @@ import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL } from "@/lib/units";
 import { costLineCalc } from "@/lib/press/costLine";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
+import PressExtrasRow from "@/components/press/PressExtrasRow";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
 import JobPriceList from "@/components/gang/JobPriceList";
@@ -242,12 +243,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <PaperMachineBox sheetW={s.sheetW} sheetH={s.sheetH} sheetPrice={s.paperPrice}
           onSheet={(p) => setS({ ...s, ...(p.sheetW !== undefined ? { sheetW: p.sheetW } : {}), ...(p.sheetH !== undefined ? { sheetH: p.sheetH } : {}), ...(p.sheetPrice !== undefined ? { paperPrice: p.sheetPrice } : {}) })}
           noRate={machines.filter((m) => m.enabled && !hasRates(m)).map((m) => m.id)}>
-          <div className="flex flex-wrap gap-4 pb-2 text-xs">
-            <label className="flex flex-col gap-1">মেকরেডি/নষ্টের অতিরিক্ত ফুল শিট (ঐচ্ছিক)<Input className="h-8 w-40" value={s.spare} onChange={(e) => setS({ ...s, spare: e.target.value })} /></label>
-            <label className="flex flex-col gap-1">গ্রিপার<UnitInput className="h-8 w-20" value={s.gripper ?? ""} onChange={(v) => setS({ ...s, gripper: v })} /></label>
-            <label className="flex flex-col gap-1">চারপাশে মার্জিন<UnitInput className="h-8 w-24" placeholder="0" value={s.margin ?? ""} onChange={(v) => setS({ ...s, margin: v })} /></label>
-            <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<UnitInput className="h-8 w-40" placeholder="0" value={s.gap ?? ""} onChange={(v) => setS({ ...s, gap: v })} /></label>
-          </div>
+          <PressExtrasRow spare={s.spare} gripper={s.gripper} margin={s.margin} gap={s.gap} onChange={(p) => setS({ ...s, ...p })} />
         </PaperMachineBox>
       </StepBox>
 
