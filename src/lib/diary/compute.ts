@@ -11,6 +11,8 @@ import { loadMachines, type Machine } from "@/lib/magazine/machines";
 import { formaImposition } from "@/lib/magazine/imposition";
 
 export type DiaryState = {
+  /** Press settings — extra full sheets per printed part/forma, gripper, margin, gap (gap only for cut leaves). Missing = 0. */
+  spare?: string; gripper?: string; margin?: string; gap?: string;
   pageW: string; pageH: string; unit: "pages" | "leaves"; total: string; copies: string;
   binding: "loose" | "forma"; unique: string;
   innerFront: string; innerBack: string; uniFront: string; uniBack: string;
@@ -406,6 +408,7 @@ function wtSeg(d: DiaryState, m: Machine, qty: number, front: number, back: numb
   s.colorsFront = String(front || 1); s.colorsBack = frontOnly ? "" : String(back || front || 1);
   s.sheetW = d.sheetW; s.sheetH = d.sheetH; s.sheetPrice = d.sheetPrice;
   s.machineW = String(m.w); s.machineH = String(m.h); s.plateRate = m.plateRate; s.printRate = m.printRate;
+  s.gripper = d.gripper ?? ""; s.margin = d.margin ?? ""; s.gap = d.gap ?? "";
   return s;
 }
 
@@ -415,6 +418,9 @@ function magIn(d: DiaryState, m: Machine, pages: number, copies: number, front: 
     sheetW: n(d.sheetW), sheetH: n(d.sheetH), sheetPrice: n(d.sheetPrice),
     machineW: m.w, machineH: m.h, front: front || 1, back: back || front || 1,
     plateRate: n(m.plateRate), printRate: n(m.printRate), minImpr: 1000,
+    gripper: n(d.gripper ?? ""), margin: n(d.margin ?? ""),
+    // Calendar leaves are cut apart, so a gap works; a folded forma never gets one.
+    gap: d.calendar ? n(d.gap ?? "") : 0,
   };
 }
 
@@ -698,6 +704,20 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
   return out.sort((a, b) => Number(b.ok) - Number(a.ok) || a.total - b.total);
 }
 
+/** Make-ready/spoilage sheets: added to every forma (forma lines × count) or every loose printed line. */
+function withSpare(d: DiaryState, p: PartResult): PartResult {
+  const k = Math.max(0, Math.round(n(d.spare ?? "")));
+  if (!p || !k) return p;
+  const price = n(d.sheetPrice);
+  const lines = p.lines.map((l) => {
+    if (l.forma && !l.wtForma) return l; // forma lines already carry spare from costLine
+    const add = k * (l.wtForma ? l.wtForma.count : 1);
+    const paper = r2(l.paper + add * price);
+    return { ...l, fullSheets: l.fullSheets + add, paper, total: r2(l.total + add * price) };
+  });
+  return { ...p, lines, total: r2(lines.reduce((a, l) => a + l.total, 0)) };
+}
+
 /** Price every machine with the calendar's stored method (or ordinary diary rules). */
 export function compareDiaryRaw(d0: DiaryState, machines: Machine[]): Card[] {
   const d = applyBook(d0);
@@ -705,8 +725,9 @@ export function compareDiaryRaw(d0: DiaryState, machines: Machine[]): Card[] {
   const f = diaryFacts(d);
   const needI = f.innerPages > 0, needU = f.uniquePages > 0;
   const cards: Card[] = machines.filter((m) => m.enabled && m.w > 0 && m.h > 0).map((m) => {
-    const inner = d.binding === "forma" ? innerForma(d, f, m) : innerLoose(d, f, m);
-    const u = uniqueOn(d, f, m);
+    const inner = withSpare(d, d.binding === "forma" ? innerForma(d, f, m) : innerLoose(d, f, m));
+    const u0 = uniqueOn(d, f, m);
+    const u = { ...u0, best: withSpare(d, u0.best), alt: withSpare(d, u0.alt ?? null) ?? undefined };
     const ok = (!needI || !!inner) && (!needU || !!u.best);
     return { key: m.id, label: m.name, inner, unique: u.best, alt: u.alt, ok, total: r2((inner?.total ?? 0) + (u.best?.total ?? 0)) };
   });
