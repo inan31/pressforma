@@ -48,7 +48,7 @@ export function NoticeBell() {
       <PopoverTrigger asChild>
         <button aria-label={bn ? "নোটিশ" : "Notices"} className="relative inline-flex h-[30px] w-[30px] items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-muted">
           <Bell className="h-4 w-4" />
-          {unread > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unread}</span>}
+          {unread > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full !bg-destructive px-1 text-[10px] font-bold !text-destructive-foreground">{unread}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-h-[70vh] overflow-y-auto p-2">

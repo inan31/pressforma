@@ -12,6 +12,9 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { NoticeBell, NoticeBanners, DeviceHeartbeat } from "@/components/NoticeCenter";
+import { DeletePinHost } from "@/lib/deletePin";
+function UserBell() { const { user } = useAuth(); return user ? <NoticeBell /> : null; }
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -137,7 +140,7 @@ function Header() {
           <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/account"><UserRound className="mr-2 h-4 w-4" />My Account</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
-          <CentralSync /><AuthControl />
+          <CentralSync /><DeviceHeartbeat /><UserBell /><AuthControl />
           <ThemeToggle />
           <LangToggle />
         </div>
@@ -282,8 +285,10 @@ export default function Layout() {
             <Link to="/books" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-3 py-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />ফিরে যান</Link>
           </div>
         )}
+        <NoticeBanners />
         <Outlet />
       </main>
+      <DeletePinHost />
       <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>
       <MobileNav />
     </div>
