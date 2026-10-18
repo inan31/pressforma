@@ -7,3 +7,5 @@
 - bookSummary derives screen/PDF sheet counts from the selected plan; mixed sheets belong to color once, never to both count groups, so presentation cannot contradict repeat packing.
 
 - Digital/laser layouts and previews never save to cloud; explicit saves and PDF downloads require a job/customer name and reuse savedId to avoid duplicate records.
+
+- Digital/laser: mode snapshots, legacy upgrades, ID-free copies; layouts first, engines unchanged. data.status defaults draft; PDF finalizes/reuses ID to prevent duplicates.
