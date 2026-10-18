@@ -37,8 +37,8 @@ function Card({ label, row, set, site }: { label: string; row: SeoRow; set: (r: 
     {!site && <div className="rounded-lg border border-border bg-background p-3">
       <p className="text-xs text-muted-foreground">Google-এ যেমন দেখাবে</p>
       <p className="text-xs text-muted-foreground break-all">{SITE_URL}{row.route === '/' ? '' : row.route}</p>
-      <p className="text-primary font-semibold">{row.title || '—'}</p>
-      <p className="text-sm text-muted-foreground">{row.description || '—'}</p>
+      <p data-no-tx className="text-primary font-semibold">{row.title || '—'}</p>
+      <p data-no-tx className="text-sm text-muted-foreground">{row.description || '—'}</p>
     </div>}
     {warn.length > 0 && <ul className="text-sm text-destructive list-disc pl-5">{warn.map(w => <li key={w}>{w}</li>)}</ul>}
     <Button onClick={save} disabled={busy}>সেভ করুন</Button>
@@ -94,8 +94,8 @@ function EditDialog({ label, row, onClose, onSaved }: { label: string; row: SeoR
         <div className="rounded-lg border border-border bg-background p-3">
           <p className="text-xs text-muted-foreground">Google-এ যেমন দেখাবে</p>
           <p className="text-xs text-muted-foreground break-all">{ex.canonical || SITE_URL + (r.route === '/' ? '' : r.route)}</p>
-          <p className="text-primary font-semibold">{r.title || '—'}</p>
-          <p className="text-sm text-muted-foreground">{r.description || '—'}</p>
+          <p data-no-tx className="text-primary font-semibold">{r.title || '—'}</p>
+          <p data-no-tx className="text-sm text-muted-foreground">{r.description || '—'}</p>
         </div>
         <div className="flex justify-end gap-3 border-t border-border pt-4"><Button variant="outline" onClick={onClose}>বাতিল</Button><Button onClick={save} disabled={busy}>সংরক্ষণ করুন</Button></div>
       </div>
@@ -135,8 +135,8 @@ export default function SeoManager() {
       <div className="mt-4 hidden md:grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem] gap-4 border-b border-border px-2 pb-3 text-sm text-muted-foreground"><span>পেজ</span><span>মেটা টাইটেল</span><span>মেটা ডেসক্রিপশন</span><span className="text-right">অ্যাকশন</span></div>
       <div className="divide-y divide-border">{pageRoutes.map(route => { const r = rows[route] || empty(route); return <div key={route} className="grid gap-2 px-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem] md:items-center md:gap-4">
         <div className="flex items-center gap-3"><Globe className="h-5 w-5 shrink-0 text-muted-foreground" /><div className="min-w-0"><p className="font-semibold truncate">{labelOf(route)}</p><p className="text-xs text-muted-foreground">{route} · {isPublicRoute(route) ? 'খোলা পাতা' : 'লগইন লাগে'}</p></div></div>
-        <p className="truncate text-sm">{r.title || '—'}</p>
-        <p className="truncate text-sm text-muted-foreground">{r.description || '—'}</p>
+        <p data-no-tx className="truncate text-sm">{r.title || '—'}</p>
+        <p data-no-tx className="truncate text-sm text-muted-foreground">{r.description || '—'}</p>
         <div className="md:text-right"><Button size="sm" variant="ghost" onClick={() => setEdit(route)}><Pencil />সম্পাদনা</Button></div>
       </div>; })}</div>
     </section>
