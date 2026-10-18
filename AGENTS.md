@@ -12,7 +12,7 @@
 
 - Paper presets: sheet price = price/qty; legacy ream/sheet = 500/1.
 - Cutting fit: enabled machines, 3mm bleed, 10mm gripper.
-- Bangla-only labels get English via src/lib/autoTxDict.ts (full match).
+- autoTx: full strings first; user text uses data-no-tx.
 
 - Job uses page links and saved/settings shortcuts, no autosave.
 - Orders are task-only: products in `shop_orders.items` (note, photos, localStorage step list); money tables hidden. Staff use dated `party_notes` + printable history.

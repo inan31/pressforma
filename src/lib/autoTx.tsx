@@ -35,13 +35,19 @@ function trRun(run: string): string | null {
 
 export function txText(s: string): string {
   if (!s || !BN.test(s)) return s;
+  const key = s.trim().normalize("NFC");
+  const exact = RAW[key] ?? TX[key];
+  if (exact !== undefined && !exact.startsWith("~")) {
+    return s.slice(0, s.length - s.trimStart().length) + exact + s.slice(s.trimEnd().length);
+  }
   return s.replace(RUN, (run, offset: number, all: string) => {
-    const nrun = run.normalize("NFC");
+    const nrun = run.trim().normalize("NFC");
+    const trailing = run.slice(run.trimEnd().length);
     const r = nrun in TX ? TX[nrun] : nrun.replace(/।$/, "") in TX ? TX[nrun.replace(/।$/, "")] + "." : trRun(nrun.replace(/।/g, "। ").replace(/\s+/g, " ").trim());
     if (r === null) return run;
     const eatsHyphen = (nrun in TX && TX[nrun].startsWith("~")) || r === "";
     if (eatsHyphen && all[offset - 1] === "-") return "\u0000" + r.replace(/^~\s?/, "");
-    return r.replace(/^~\s?/, "");
+    return r.replace(/^~\s?/, "") + trailing;
   }).replace(/-\u0000/g, "").replace(/\u0000/g, "").replace(/([^\u0980-\u09FF\s])\s?।/g, "$1.").replace(/PDF See\b/g, "View PDF");
 }
 
