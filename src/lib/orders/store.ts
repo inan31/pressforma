@@ -12,6 +12,7 @@ export type ShopOrder = {
   id: string; customer: string; customer_id: string | null; phone: string; title: string; price: number;
   due_date: string | null; status: string; steps: OrderStep[]; note: string; source: string;
   quotation_id?: string | null; created_at: string; items: OrderItem[]; favorite?: boolean; sort_order?: number;
+  phones?: string[]; confirmed_on?: string | null; images?: string[];
 };
 export type ItemStep = { name: string; done: boolean };
 export type OrderItem = { id: string; name: string; note: string; images: string[]; steps: ItemStep[] };
@@ -43,7 +44,8 @@ const norm = (o: any): ShopOrder => {
   let items: OrderItem[] = Array.isArray(o.items) ? o.items : [];
   // Old orders: one product from the title, carrying over its ticked steps.
   if (!items.length) items = [{ ...newItem(o.title || "কাজ"), id: "legacy", note: o.note || "", steps: steps.map((x: ItemStep) => ({ name: x.name, done: !!x.done })) }];
-  return { ...o, price: Number(o.price) || 0, steps, items };
+  const phones: string[] = Array.isArray(o.phones) && o.phones.length ? o.phones.map(String) : o.phone ? [o.phone] : [];
+  return { ...o, price: Number(o.price) || 0, steps, items, phones, images: Array.isArray(o.images) ? o.images : [] };
 };
 
 /* ---------- orders ---------- */

@@ -46,7 +46,7 @@ function OrderList({ bn }: { bn: boolean }) {
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
     return orders.filter((o) => (sec === "done") === (o.status === "done")).filter(match[filter] ?? match.all)
-      .filter((o) => !s || o.customer.toLowerCase().includes(s) || o.items.some((i) => i.name.toLowerCase().includes(s)) || o.phone.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "\u0000"));
+      .filter((o) => !s || o.customer.toLowerCase().includes(s) || o.items.some((i) => i.name.toLowerCase().includes(s)) || (o.phones?.length ? o.phones : [o.phone]).some((p) => p.replace(/\D/g, "").includes(s.replace(/\D/g, "") || "\u0000")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, filter, q, sec]);
   const inSec = orders.filter((o) => (sec === "done") === (o.status === "done"));
@@ -54,7 +54,7 @@ function OrderList({ bn }: { bn: boolean }) {
   const runN = orders.filter((o) => o.status !== "done").length, doneN = orders.length - runN;
 
   const addNew = async () => {
-    try { const o = await createOrder({ customer: "", steps: [], items: [newItem("")] } as Partial<ShopOrder>); navigate(`/orders/${o.id}`); }
+    try { const o = await createOrder({ customer: "", steps: [], items: [newItem("")], confirmed_on: todayStr() } as Partial<ShopOrder>); navigate(`/orders/${o.id}`); }
     catch { toast.error(bn ? "বানানো গেল না" : "Could not create"); }
   };
 
@@ -94,16 +94,14 @@ function OrderList({ bn }: { bn: boolean }) {
           refresh();
         };
         const row = (o: ShopOrder, i: number) => {
-            const steps = o.items.flatMap((it) => it.steps);
-            const done = steps.filter((x) => x.done).length;
             const st = state(o);
             const badges: Badge[] = [
               st === "done" ? { text: bn ? "শেষ" : "Done", tone: "ok" } : st === "late" ? { text: bn ? "দেরি" : "Late", tone: "danger" } : st === "soon" ? { text: bn ? "শীঘ্রই ডেলিভারি" : "Due soon", tone: "warn" } : { text: bn ? "চলছে" : "Running", tone: "info" },
-              ...(steps.length ? [{ text: `${done}/${steps.length} ✓`, tone: "muted" as const }] : []),
+              ...o.items.filter((it) => it.steps.length).map((it) => ({ text: `${(it.name || "—").slice(0, 18)} ${it.steps.filter((x) => x.done).length}/${it.steps.length}`, tone: (it.steps.every((x) => x.done) ? "ok" : "muted") as Badge["tone"] })),
             ];
             return (
               <ListRow key={o.id} rank={i + 1} to={`/orders/${o.id}`} icon={<FileText className="h-5 w-5" />}
-                title={o.customer || (bn ? "নাম নেই" : "No name")} sub={o.phone}
+                title={o.customer || (bn ? "নাম নেই" : "No name")} sub={(o.phones?.length ? o.phones : [o.phone]).filter(Boolean).join(", ")}
                 col1={<span className="line-clamp-2">{o.items.map((it) => it.name || "—").join(", ")}<span className="block text-xs text-muted-foreground">{o.items.length} {bn ? "প্রোডাক্ট" : "items"}</span></span>}
                 col2={o.due_date ? <span className={cn(st === "late" && "font-semibold text-destructive")}>{fmtDate(o.due_date)}</span> : <span className="text-muted-foreground">—</span>}
                 badges={badges} favorite={!!o.favorite}
@@ -173,9 +171,19 @@ function StepPicker({ bn, have, onAdd, onClose }: { bn: boolean; have: string[];
   );
 }
 
+function QuickSteps({ bn, have, onAdd }: { bn: boolean; have: string[]; onAdd: (n: string) => void }) {
+  const left = loadStepPresets().filter((n) => !have.includes(n));
+  if (!left.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {left.map((n) => <button key={n} className="rounded-full border border-dashed border-primary/60 px-2.5 py-1 text-xs text-primary hover:bg-primary/10" onClick={() => onAdd(n)}>+ {n}</button>)}
+    </div>
+  );
+}
+
 const CARD_TONES = ["border-primary", "border-rough", "border-foreground/80"];
 const NUM_TONES = ["bg-primary text-primary-foreground", "bg-rough text-rough-foreground", "bg-foreground text-background"];
-function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: OrderItem; idx?: number; bn: boolean; folder: string; onChange: (i: OrderItem) => void; onRemove: () => void }) {
+function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: OrderItem; idx?: number; bn: boolean; folder: string; onChange: (p: Partial<OrderItem>) => void; onRemove: () => void }) {
   const [pick, setPick] = useState(false);
   const [note, setNote] = useState(item.note);
   const [focus, setFocus] = useState(false);
@@ -183,41 +191,46 @@ function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: Ord
   const setNoteLater = (v: string) => {
     setNote(v);
     window.clearTimeout(t.current);
-    t.current = window.setTimeout(() => onChange({ ...item, note: v }), 700);
+    t.current = window.setTimeout(() => onChange({ note: v }), 700);
   };
   return (
     <div className={`relative mt-6 rounded-xl border-[3px] border-l-[10px] bg-card p-4 pt-5 space-y-3 shadow-md ${CARD_TONES[idx % 3]}`} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}>
       <span className={`absolute -top-3.5 left-3 rounded-full px-3 py-0.5 text-sm font-bold ${NUM_TONES[idx % 3]}`}>{bn ? "প্রোডাক্ট" : "Product"} {idx + 1}</span>
       <div className="flex gap-2 items-center">
         <Input className="font-semibold text-base border-0 border-b-2 rounded-none px-0 focus-visible:ring-0" defaultValue={item.name}
-          placeholder={bn ? "প্রোডাক্টের নাম" : "Product name"} onBlur={(e) => e.target.value !== item.name && onChange({ ...item, name: e.target.value })} />
+          placeholder={bn ? "প্রোডাক্টের নাম" : "Product name"} onBlur={(e) => e.target.value !== item.name && onChange({ name: e.target.value })} />
         <button aria-label="delete" onClick={onRemove}><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
       </div>
 
       <div className="space-y-2">
-        <div className="text-sm text-muted-foreground">{bn ? "কাজের ধাপ — হলে চাপ দিন" : "Work steps — tap when done"}</div>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">{bn ? "কাজের ধাপ — যে কাজ লাগবে নিচ থেকে চাপুন, কাজ হলে আবার চাপুন" : "Work steps — add what's needed, tap again when done"}</span>
+          {item.steps.length > 0 && <span className="shrink-0 font-semibold text-primary">{item.steps.filter((x) => x.done).length}/{item.steps.length} {bn ? "শেষ" : "done"}</span>}
+        </div>
+        {item.steps.length > 0 && <div className="h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full bg-success transition-all" style={{ width: `${(item.steps.filter((x) => x.done).length / item.steps.length) * 100}%` }} /></div>}
+        <QuickSteps bn={bn} have={item.steps.map((x) => x.name)} onAdd={(n) => onChange({ steps: [...item.steps, { name: n, done: false }] })} />
         <div className="flex flex-wrap gap-2">
           {item.steps.map((s, i) => (
             <span key={i} className={cn("inline-flex items-center rounded-full border-2 text-sm", s.done ? "border-primary bg-primary/10 text-primary" : "border-border")}>
               <button className={cn("px-3 py-1.5 inline-flex items-center gap-1", s.done && "line-through")}
-                onClick={() => onChange({ ...item, steps: item.steps.map((x, j) => (j === i ? { ...x, done: !x.done } : x)) })}>
+                onClick={() => onChange({ steps: item.steps.map((x, j) => (j === i ? { ...x, done: !x.done } : x)) })}>
                 {s.done && <Check className="h-4 w-4 no-underline" />}{s.name}
               </button>
-              <button className="pr-2 opacity-50" aria-label="remove" onClick={() => onChange({ ...item, steps: item.steps.filter((_, j) => j !== i) })}>×</button>
+              <button className="pr-2 opacity-50" aria-label="remove" onClick={() => onChange({ steps: item.steps.filter((_, j) => j !== i) })}>×</button>
             </span>
           ))}
-          {!pick && <button className="rounded-full border-2 border-dashed border-primary px-3 py-1.5 text-sm text-primary" onClick={() => setPick(true)}>+ {bn ? "ধাপ" : "Step"}</button>}
+          {!pick && <button className="rounded-full border-2 border-dashed border-primary px-3 py-1.5 text-sm text-primary" onClick={() => setPick(true)}>+ {bn ? "নিজের ধাপ" : "Own step"}</button>}
         </div>
         {pick && <StepPicker bn={bn} have={item.steps.map((s) => s.name)} onClose={() => setPick(false)}
-          onAdd={(n) => onChange({ ...item, steps: [...item.steps, { name: n, done: false }] })} />}
+          onAdd={(n) => onChange({ steps: [...item.steps, { name: n, done: false }] })} />}
       </div>
 
       <div className="space-y-1">
         <div className="text-sm text-muted-foreground">{bn ? "বিবরণ — যা খুশি লিখুন" : "Details — write anything"}</div>
-        <Textarea rows={5} value={note} onChange={(e) => setNoteLater(e.target.value)} onBlur={() => note !== item.note && onChange({ ...item, note })}
+        <Textarea rows={5} value={note} onChange={(e) => setNoteLater(e.target.value)} onBlur={() => { window.clearTimeout(t.current); if (note !== item.note) onChange({ note }); }}
           placeholder={bn ? "যেমন: কাগজ এসেছে, প্লেট করিমের কাছে, কাস্টমার রং বদলাতে বলেছে..." : "Anything about this product..."} />
       </div>
-      <PhotoBox images={item.images} folder={folder} bn={bn} pasteActive={focus} onChange={(images) => onChange({ ...item, images })} />
+      <PhotoBox images={item.images} folder={folder} bn={bn} pasteActive={focus} onChange={(images) => onChange({ images })} />
     </div>
   );
 }
@@ -288,11 +301,28 @@ function QuoteSummary({ qid, orderId, bn }: { qid: string; orderId: string; bn: 
   );
 }
 
+function PhoneList({ bn, phones, onSave }: { bn: boolean; phones: string[]; onSave: (p: string[]) => void }) {
+  const [list, setList] = useState<string[]>(phones.length ? phones : [""]);
+  const commit = (l: string[]) => onSave(l.map((x) => x.trim()).filter(Boolean));
+  return (
+    <div className="space-y-1.5">
+      {list.map((p, i) => (
+        <div key={i} className="flex gap-1">
+          <Input inputMode="tel" value={p} placeholder={bn ? "ফোন" : "Phone"} onChange={(e) => setList(list.map((x, j) => (j === i ? e.target.value : x)))} onBlur={() => commit(list)} />
+          {list.length > 1 && <button aria-label="remove" className="px-2 text-muted-foreground" onClick={() => { const l = list.filter((_, j) => j !== i); setList(l); commit(l); }}><X className="h-4 w-4" /></button>}
+        </div>
+      ))}
+      <button className="text-sm text-primary underline" onClick={() => setList([...list, ""])}>+ {bn ? "আরেকটা নম্বর" : "Another number"}</button>
+    </div>
+  );
+}
+
 function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
   const [order, setOrder] = useState<ShopOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const ref = useRef<ShopOrder | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     getOrder(id).then((o) => { setOrder(o); ref.current = o; }).catch(() => toast.error(bn ? "আনা গেল না" : "Could not load")).finally(() => setLoading(false));
@@ -302,9 +332,10 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
     if (!ref.current) return;
     const next = { ...ref.current, ...p };
     ref.current = next; setOrder(next);
-    try { await updateOrder(id, p); } catch { toast.error(bn ? "সেভ হলো না" : "Could not save"); }
+    queue.current = queue.current.then(() => updateOrder(id, p)).catch(() => { toast.error(bn ? "সেভ হলো না" : "Could not save"); });
+    await queue.current;
   }, [id, bn]);
-  const setItem = (it: OrderItem) => patch({ items: ref.current!.items.map((x) => (x.id === it.id ? it : x)) });
+  const setItem = (itemId: string, p: Partial<OrderItem>) => patch({ items: ref.current!.items.map((x) => (x.id === itemId ? { ...x, ...p } : x)) });
 
   if (loading) return <Loader2 className="h-6 w-6 animate-spin mx-auto my-10" />;
   if (!order) return <p className="text-center py-10">{bn ? "পাওয়া যায়নি" : "Not found"}</p>;
@@ -321,25 +352,39 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
         <div className="text-xs text-muted-foreground">{done ? (bn ? "শেষ হওয়া অর্ডার" : "Completed order") : (bn ? "অর্ডার" : "Order")}</div>
         <div className="grid sm:grid-cols-2 gap-2">
           <Input className="text-lg font-bold" defaultValue={order.customer} placeholder={bn ? "কাস্টমারের নাম" : "Customer name"} onBlur={(e) => patch({ customer: e.target.value })} />
-          <Input inputMode="tel" defaultValue={order.phone} placeholder={bn ? "ফোন" : "Phone"} onBlur={(e) => patch({ phone: e.target.value })} />
+          <PhoneList bn={bn} phones={order.phones ?? []} onSave={(phones) => patch({ phones, phone: phones[0] ?? "" })} />
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <span className="shrink-0">{bn ? "ডেলিভারি:" : "Delivery:"}</span>
-          <Input type="date" className="w-auto" defaultValue={order.due_date ?? ""} onChange={(e) => patch({ due_date: e.target.value || null })} />
-        </label>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <label className="flex items-center gap-2 text-sm">
+            <span className="shrink-0">{bn ? "অর্ডার নেওয়ার তারিখ:" : "Order date:"}</span>
+            <Input type="date" className="w-auto" defaultValue={order.confirmed_on ?? ""} onChange={(e) => patch({ confirmed_on: e.target.value || null })} />
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <span className="shrink-0">{bn ? "ডেলিভারি:" : "Delivery:"}</span>
+            <Input type="date" className="w-auto" defaultValue={order.due_date ?? ""} onChange={(e) => patch({ due_date: e.target.value || null })} />
+          </label>
+        </div>
+        <div className="space-y-1">
+          <div className="text-sm text-muted-foreground">{bn ? "অর্ডারের বিবরণ — কাস্টমার, কবে কত টাকা দিল, অন্যান্য তথ্য" : "Order details — customer, payments, anything else"}</div>
+          <Textarea rows={4} defaultValue={order.note} onBlur={(e) => e.target.value !== ref.current?.note && patch({ note: e.target.value })} />
+        </div>
+        <PhotoBox images={order.images ?? []} folder={order.id} bn={bn} onChange={(images) => patch({ images })} />
       </div>
 
       {order.items.map((it, i) => (
-        <ItemCard key={it.id} idx={i} item={it} bn={bn} folder={order.id} onChange={setItem}
-          onRemove={() => { if (window.confirm(bn ? "এই প্রোডাক্ট মুছবেন?" : "Remove this product?")) { it.images.forEach(removeOrderImage); patch({ items: order.items.filter((x) => x.id !== it.id) }); } }} />
+        <ItemCard key={it.id} idx={i} item={it} bn={bn} folder={order.id} onChange={(p) => setItem(it.id, p)}
+          onRemove={() => { if (window.confirm(bn ? "এই প্রোডাক্ট মুছবেন?" : "Remove this product?")) { it.images.forEach(removeOrderImage); patch({ items: ref.current!.items.filter((x) => x.id !== it.id) }); } }} />
       ))}
-      <Button variant="outline" className="w-full border-dashed border-2" onClick={() => patch({ items: [...order.items, newItem("")] })}>
+      <Button variant="outline" className="w-full border-dashed border-2" onClick={() => patch({ items: [...ref.current!.items, newItem("")] })}>
         <Plus className="h-4 w-4 mr-1" />{bn ? "আরেকটা প্রোডাক্ট" : "Add product"}
       </Button>
 
+      <div className="pt-10 space-y-2">
+      <p className="text-center text-sm text-muted-foreground">{bn ? "এই অর্ডারের সব কাজ শেষ হলে চাপুন" : "Tap when all work in this order is finished"}</p>
       <Button size="lg" className="w-full h-14 text-base" variant={done ? "outline" : "default"} onClick={() => { patch({ status: done ? "running" : "done" }); toast.success(done ? (bn ? "আবার চলমানে গেল" : "Back to running") : (bn ? "অর্ডার শেষ — \"শেষ\" ভাগে গেল" : "Order done")); }}>
         {done ? (bn ? "আবার চালু করুন" : "Reopen") : <><Check className="h-5 w-5 mr-1" />{bn ? "অর্ডার শেষ" : "Order done"}</>}
       </Button>
+      </div>
 
       <div className="pt-4 text-center">
         <button className="text-xs text-muted-foreground underline" onClick={async () => {

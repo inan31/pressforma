@@ -917,15 +917,18 @@ export type Database = {
       }
       shop_orders: {
         Row: {
+          confirmed_on: string | null
           created_at: string
           customer: string
           customer_id: string | null
           due_date: string | null
           favorite: boolean
           id: string
+          images: string[]
           items: Json
           note: string
           phone: string
+          phones: Json
           price: number
           quotation_id: string | null
           sort_order: number
@@ -937,15 +940,18 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          confirmed_on?: string | null
           created_at?: string
           customer?: string
           customer_id?: string | null
           due_date?: string | null
           favorite?: boolean
           id?: string
+          images?: string[]
           items?: Json
           note?: string
           phone?: string
+          phones?: Json
           price?: number
           quotation_id?: string | null
           sort_order?: number
@@ -957,15 +963,18 @@ export type Database = {
           user_id: string
         }
         Update: {
+          confirmed_on?: string | null
           created_at?: string
           customer?: string
           customer_id?: string | null
           due_date?: string | null
           favorite?: boolean
           id?: string
+          images?: string[]
           items?: Json
           note?: string
           phone?: string
+          phones?: Json
           price?: number
           quotation_id?: string | null
           sort_order?: number
