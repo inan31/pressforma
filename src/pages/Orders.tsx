@@ -203,12 +203,7 @@ function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: Ord
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="text-muted-foreground">{bn ? "কাজের ধাপ — যে কাজ লাগবে নিচ থেকে চাপুন, কাজ হলে আবার চাপুন" : "Work steps — add what's needed, tap again when done"}</span>
-          {item.steps.length > 0 && <span className="shrink-0 font-semibold text-primary">{item.steps.filter((x) => x.done).length}/{item.steps.length} {bn ? "শেষ" : "done"}</span>}
-        </div>
-        {item.steps.length > 0 && <div className="h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full bg-success transition-all" style={{ width: `${(item.steps.filter((x) => x.done).length / item.steps.length) * 100}%` }} /></div>}
-        <QuickSteps bn={bn} have={item.steps.map((x) => x.name)} onAdd={(n) => onChange({ steps: [...item.steps, { name: n, done: false }] })} />
+        <div className="text-sm text-muted-foreground">{bn ? "কাজের ধাপ" : "Work steps"}</div>
         <div className="flex flex-wrap gap-2">
           {item.steps.map((s, i) => (
             <span key={i} className={cn("inline-flex items-center rounded-full border-2 text-sm", s.done ? "border-primary bg-primary/10 text-primary" : "border-border")}>
@@ -219,7 +214,7 @@ function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: Ord
               <button className="pr-2 opacity-50" aria-label="remove" onClick={() => onChange({ steps: item.steps.filter((_, j) => j !== i) })}>×</button>
             </span>
           ))}
-          {!pick && <button className="rounded-full border-2 border-dashed border-primary px-3 py-1.5 text-sm text-primary" onClick={() => setPick(true)}>+ {bn ? "নিজের ধাপ" : "Own step"}</button>}
+          {!pick && <button className="rounded-full border-2 border-dashed border-primary px-3 py-1.5 text-sm text-primary" onClick={() => setPick(true)}>+ {bn ? "ধাপ" : "Step"}</button>}
         </div>
         {pick && <StepPicker bn={bn} have={item.steps.map((s) => s.name)} onClose={() => setPick(false)}
           onAdd={(n) => onChange({ steps: [...item.steps, { name: n, done: false }] })} />}
@@ -381,17 +376,17 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
 
       <div className="pt-10 space-y-2">
       <p className="text-center text-sm text-muted-foreground">{bn ? "এই অর্ডারের সব কাজ শেষ হলে চাপুন" : "Tap when all work in this order is finished"}</p>
-      <Button size="lg" className="w-full h-14 text-base" variant={done ? "outline" : "default"} onClick={() => { patch({ status: done ? "running" : "done" }); toast.success(done ? (bn ? "আবার চলমানে গেল" : "Back to running") : (bn ? "অর্ডার শেষ — \"শেষ\" ভাগে গেল" : "Order done")); }}>
-        {done ? (bn ? "আবার চালু করুন" : "Reopen") : <><Check className="h-5 w-5 mr-1" />{bn ? "অর্ডার শেষ" : "Order done"}</>}
-      </Button>
+      <div className="grid grid-cols-2 gap-3">
+        <Button size="lg" variant="outline" className="h-14 text-base border-2" onClick={async () => {
+          (document.activeElement as HTMLElement | null)?.blur();
+          await new Promise((r) => setTimeout(r, 50));
+          await queue.current;
+          toast.success(bn ? "সেভ হয়েছে" : "Saved");
+        }}>{bn ? "সেভ করুন" : "Save"}</Button>
+        <Button size="lg" className="h-14 text-base" variant={done ? "outline" : "default"} onClick={() => { patch({ status: done ? "running" : "done" }); toast.success(done ? (bn ? "আবার চলমানে গেল" : "Back to running") : (bn ? "অর্ডার শেষ — \"শেষ\" ভাগে গেল" : "Order done")); }}>
+          {done ? (bn ? "আবার চালু করুন" : "Reopen") : <><Check className="h-5 w-5 mr-1" />{bn ? "অর্ডার শেষ" : "Order done"}</>}
+        </Button>
       </div>
-
-      <div className="pt-4 text-center">
-        <button className="text-xs text-muted-foreground underline" onClick={async () => {
-          if (!window.confirm(bn ? "এই অর্ডার মুছে যাবে। কোটেশন থাকবে। নিশ্চিত?" : "Delete this order? The quotation stays.")) return;
-          order.items.forEach((i) => i.images.forEach(removeOrderImage));
-          await deleteOrder(order.id); navigate("/orders", { replace: true });
-        }}>{bn ? "অর্ডার মুছুন" : "Delete order"}</button>
       </div>
     </div>
   );
