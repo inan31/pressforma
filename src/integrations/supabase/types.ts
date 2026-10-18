@@ -296,6 +296,21 @@ export type Database = {
         }
         Relationships: []
       }
+      forced_signouts: {
+        Row: {
+          at: string
+          user_id: string
+        }
+        Insert: {
+          at?: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       gang_layouts: {
         Row: {
           created_at: string
@@ -592,8 +607,35 @@ export type Database = {
           },
         ]
       }
+      notice_reads: {
+        Row: {
+          notice_id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          notice_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          notice_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_reads_notice_id_fkey"
+            columns: ["notice_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notices: {
         Row: {
+          audience: string
           body_bn: string
           body_en: string
           created_at: string
@@ -602,10 +644,12 @@ export type Database = {
           id: string
           level: string
           starts_on: string | null
+          target_ids: string[]
           title_bn: string
           title_en: string
         }
         Insert: {
+          audience?: string
           body_bn?: string
           body_en?: string
           created_at?: string
@@ -614,10 +658,12 @@ export type Database = {
           id?: string
           level?: string
           starts_on?: string | null
+          target_ids?: string[]
           title_bn?: string
           title_en?: string
         }
         Update: {
+          audience?: string
           body_bn?: string
           body_en?: string
           created_at?: string
@@ -626,6 +672,7 @@ export type Database = {
           id?: string
           level?: string
           starts_on?: string | null
+          target_ids?: string[]
           title_bn?: string
           title_en?: string
         }
@@ -1147,6 +1194,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_force_signout: { Args: { p_user: string }; Returns: undefined }
       admin_members_list: {
         Args: {
           p_filter?: string
@@ -1205,6 +1253,10 @@ export type Database = {
           server_now: string
           title: string
         }[]
+      }
+      notice_visible: {
+        Args: { p_audience: string; p_targets: string[] }
+        Returns: boolean
       }
       purge_expired_quotations: { Args: never; Returns: undefined }
       quotation_trash_action: {
