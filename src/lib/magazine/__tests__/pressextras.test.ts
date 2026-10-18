@@ -44,3 +44,7 @@ const wn = compareDiary({ ...wall, pageW: "11.5", pageH: "18" }, ms as any)[0];
 eq(!!w0 && !!wn, true, "wall calendar priced");
 eq(!wg?.ok || wg.total > wn.total, true, "wall calendar: big gap costs more (fewer leaves per sheet)");
 console.log("calendar pass");
+// One-sided wall calendar printed as separate leaves: every leaf is its own plate run → spare per leaf.
+const w1 = { ...cal, pageW: "11", pageH: "17", calendar: { kind: "wall", leaves: "6", sides: "one", top: "none" } } as any;
+const a1 = compareDiary(w1, ms as any)[0], b1 = compareDiary({ ...w1, spare: "5" }, ms as any).find((c) => c.key === a1.key)!;
+eq(sh(b1) - sh(a1), 30, "wall 6 one-sided: 6 leaves × 5 spare = 30 sheets");

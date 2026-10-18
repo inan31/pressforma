@@ -322,6 +322,8 @@ export type DLine = {
   wtForma?: FormaLine;
   /** Calendar-only: real sides repeated into otherwise empty cells of a partial final forma. */
   calendarRepeatPages?: number;
+  /** Separate plate runs inside one line (leaflet: one run per unique leaf) — spare sheets go to each. */
+  runs?: number;
   /** layout data for pictures (screen + PDF) */
   seg?: SegmentState; pick?: import("@/lib/press/engine").SplitOption; startPage?: number; realPages?: number;
 };
@@ -621,7 +623,7 @@ function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   const c = r.cost, k = f.uniqueLeaves;
   return sumPart([{
     seg, pick: r.picked,
-    part: "unique", method: "leaflet", machine: m, label: `${k} × ${f.copies}`,
+    part: "unique", method: "leaflet", machine: m, label: `${k} × ${f.copies}`, runs: k,
     plates: r.effPlateCount * k, pressSheets: r.cutPieces * k, fullSheets: r.totalSheets * k,
     plateCost: c.plate * k, printCost: c.printing * k, paper: c.paper * k, total: r2((c.plate + c.printing + c.paper) * k),
     perSheet: r.effectiveUpsPerPiece * r.picked.parts,
@@ -629,9 +631,10 @@ function uniqueLeaflet(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 }
 
 function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult; alt: PartResult } {
-  const fo = uniqueForma(d, f, m);
+  // Spare sheets are added before comparing, so the cheaper method is chosen on the real price.
+  const fo = withSpare(d, uniqueForma(d, f, m));
   if (d.binding === "forma" && fo) return { best: fo, alt: null };
-  const le = uniqueLeaflet(d, f, m);
+  const le = withSpare(d, uniqueLeaflet(d, f, m));
   const opts = [fo, le].filter(Boolean) as NonNullable<PartResult>[];
   const forced = d.uniMethod ? opts.find((o) => o.method === d.uniMethod) : undefined; // set by tapping the "other way" card
   const sorted = opts.sort((a, b) => a.total - b.total);
@@ -711,7 +714,7 @@ function withSpare(d: DiaryState, p: PartResult): PartResult {
   const price = n(d.sheetPrice);
   const lines = p.lines.map((l) => {
     const fl = l.wtForma ?? l.forma;
-    const add = k * (fl ? fl.count : 1);
+    const add = k * (fl ? fl.count : l.runs ?? 1);
     const paper = r2(l.paper + add * price);
     return { ...l, fullSheets: l.fullSheets + add, paper, total: r2(l.total + add * price) };
   });
@@ -726,8 +729,7 @@ export function compareDiaryRaw(d0: DiaryState, machines: Machine[]): Card[] {
   const needI = f.innerPages > 0, needU = f.uniquePages > 0;
   const cards: Card[] = machines.filter((m) => m.enabled && m.w > 0 && m.h > 0).map((m) => {
     const inner = withSpare(d, d.binding === "forma" ? innerForma(d, f, m) : innerLoose(d, f, m));
-    const u0 = uniqueOn(d, f, m);
-    const u = { ...u0, best: withSpare(d, u0.best), alt: withSpare(d, u0.alt ?? null) ?? undefined };
+    const u = uniqueOn(d, f, m);
     const ok = (!needI || !!inner) && (!needU || !!u.best);
     return { key: m.id, label: m.name, inner, unique: u.best, alt: u.alt, ok, total: r2((inner?.total ?? 0) + (u.best?.total ?? 0)) };
   });

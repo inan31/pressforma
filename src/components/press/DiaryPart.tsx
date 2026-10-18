@@ -623,7 +623,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       })()}
 
       {chosen && (
-        <StepBox n={cal ? 7 : 5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
+        <StepBox n={cal ? (chosen?.alt && chosen?.unique ? 7 : 6) : 5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
           <div className="space-y-2">
             <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
             {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>বাড়তি খরচ মোট</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
@@ -632,7 +632,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       )}
 
       {chosen && (
-        <StepBox n={cal ? 8 : 6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
+        <StepBox n={cal ? (chosen?.alt && chosen?.unique ? 8 : 7) : 6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
             <DetailedSummary partWord="ভাগ"
               title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
