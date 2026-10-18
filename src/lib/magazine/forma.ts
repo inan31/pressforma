@@ -22,6 +22,10 @@ export type MagInput = {
   forma?: number;
   /** Optional physical production method. Missing keeps old saved calculations unchanged. */
   formaStyle?: FormaStyle;
+  /** Press settings (inches / sheets). Missing = 0 so old saves keep their price. */
+  gripper?: number; margin?: number; spare?: number;
+  /** Gap between pages — only for cut (calendar) leaves; forma folding ignores it. */
+  gap?: number;
 };
 
 export type Piece = { cutsX: number; cutsY: number; parts: number; pieceW: number; pieceH: number; ups?: number;
@@ -54,11 +58,12 @@ export function pieces(i: MagInput): Piece[] {
 }
 
 /** Forma block: pages joined together, grid always as shop draws it. Tries upright and sideways pages. */
-export function formaBlock(size: number, pageW: number, pageH: number, p: Piece): Block | null {
+export function formaBlock(size: number, pageW: number, pageH: number, p: Piece, gap = 0): Block | null {
   const [c, r] = GRID[size];
+  const g = gap > 0 ? gap : 0;
   const tries: Block[] = [
-    { cols: c, rows: r, cellW: pageW, cellH: pageH, w: c * pageW, h: r * pageH },
-    { cols: c, rows: r, cellW: pageH, cellH: pageW, w: c * pageH, h: r * pageW },
+    { cols: c, rows: r, cellW: pageW, cellH: pageH, w: c * pageW + (c - 1) * g, h: r * pageH + (r - 1) * g },
+    { cols: c, rows: r, cellW: pageH, cellH: pageW, w: c * pageH + (c - 1) * g, h: r * pageW + (r - 1) * g },
   ];
   return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
 }
@@ -75,7 +80,7 @@ function methodBlock(i: MagInput, size: number, p: Piece): Block | null {
     ];
     return tries.find((b) => fit(b.w, b.h, p.pieceW, p.pieceH)) ?? null;
   }
-  return formaBlock(size, i.pageW, i.pageH, p);
+  return formaBlock(size, i.pageW, i.pageH, p, i.gap ?? 0);
 }
 
 /** How many forma blocks sit side by side on one piece. */
@@ -93,12 +98,21 @@ export function pieceFor(i: MagInput, size: number): { piece: Piece; block: Bloc
   }
   let best: { piece: Piece; block: Block } | null = null;
   let score = 0;
+  const g = Math.max(0, i.gripper ?? 0), m = Math.max(0, i.margin ?? 0);
   for (const p of pieces(i)) {
-    const b = methodBlock(i, size, p);
-    if (!b) continue;
-    const ups = upsOn(b, p);
-    const sc = ups * p.parts;
-    if (sc > score) { score = sc; best = { piece: { ...p, ups }, block: b }; }
+    // Printable area: margin all round, gripper on one edge (try both edges).
+    const areas = g > 0 || m > 0
+      ? [[p.pieceW - 2 * m, p.pieceH - 2 * m - g], [p.pieceW - 2 * m - g, p.pieceH - 2 * m]]
+      : [[p.pieceW, p.pieceH]];
+    for (const [aw, ah] of areas) {
+      if (aw <= 0 || ah <= 0) continue;
+      const pu = { ...p, pieceW: aw, pieceH: ah };
+      const b = methodBlock(i, size, pu);
+      if (!b) continue;
+      const ups = upsOn(b, pu);
+      const sc = ups * p.parts;
+      if (sc > score) { score = sc; best = { piece: { ...p, ups }, block: b }; }
+    }
   }
   return best;
 }
@@ -160,7 +174,8 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
     ? printCharge(platesPer, printBlocks(perForma * 2, i.minImpr || 1000), i.printRate)
     : printCharge(platesPer, printBlocks(perForma, i.minImpr || 1000), i.printRate);
   const pressSheets = perForma * count;
-  const fullSheets = Math.ceil(pressSheets / pf.piece.parts);
+  // Make-ready / spoilage: the shop's extra full sheets are added once for every forma printed.
+  const fullSheets = Math.ceil(pressSheets / pf.piece.parts) + Math.max(0, Math.round(i.spare ?? 0)) * count;
   const plateCost = platesPer * count * i.plateRate;
   const printCost = printPer * count;
   const paper = fullSheets * i.sheetPrice;
