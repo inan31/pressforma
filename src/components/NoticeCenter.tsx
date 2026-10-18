@@ -14,19 +14,29 @@ const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
 const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
 const putSet = (k: string, s: Set<string>) => localStorage.setItem(k, JSON.stringify([...s].slice(-200)));
 
+/** Admin-chosen expiry warning days live in app_defaults row 2 (row 1 is the member settings snapshot). */
+export async function fetchWarnDays(): Promise<number> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (supabase as any).from("app_defaults").select("data").eq("id", 2).maybeSingle();
+  const n = Number(data?.data?.expiry_warn_days);
+  return n > 0 ? n : DEFAULT_WARN_DAYS;
+}
+
 function useItems() {
   const { user, access, isAdmin } = useAuth();
   const { lang } = useI18n(); const bn = lang === "bn";
   const [rows, setRows] = useState<Notice[]>([]);
+  const [warn, setWarn] = useState(DEFAULT_WARN_DAYS);
   useEffect(() => {
     if (!user) { setRows([]); return; }
+    void fetchWarnDays().then(setWarn).catch(() => {});
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const load = () => (supabase as any).from("notices").select("id,title_bn,body_bn,title_en,body_en,level,created_at").eq("enabled", true).order("created_at", { ascending: false }).limit(30).then(({ data }: { data: Notice[] | null }) => setRows(data ?? []));
     load(); const t = window.setInterval(load, 120000); return () => clearInterval(t);
   }, [user]);
   return useMemo<Item[]>(() => {
     const out: Item[] = [];
-    const ex = !isAdmin && access ? expiryNotice(access.subscription_end) : null;
+    const ex = !isAdmin && access ? expiryNotice(access.subscription_end, undefined, warn) : null;
     if (access && !isAdmin && access.status === "hold") out.push({ id: "hold", level: "danger", title: bn ? "সেবা স্থগিত" : "Service on hold", body: bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। চালু করতে যোগাযোগ করুন: +8801850880083" : "You can view and download old work; new saving is off. Contact +8801850880083." });
     else if (ex) out.push({ id: `exp-${access?.subscription_end}-${ex.days}`, level: ex.expired ? "danger" : "warn",
       title: ex.expired ? (bn ? "মেয়াদ শেষ" : "Membership expired") : (bn ? `আপনার সেবার মেয়াদ ${ex.days} দিন বাকি` : `${ex.days} day(s) left in your membership`),
