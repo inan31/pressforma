@@ -87,9 +87,9 @@ function PeopleList({ bn }: { bn: boolean }) {
         <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button className={chip(!tab)} onClick={() => setTab("")}>{bn ? "সব" : "All"} ({list.length})</button>
+        <button data-ro-ok className={chip(!tab)} onClick={() => setTab("")}>{bn ? "সব" : "All"} ({list.length})</button>
         {tabs.map((g) => (
-          <button key={g} className={chip(tab === g)} onClick={() => setTab(g)}>{g} ({list.filter((p) => (p.group_label || "").trim() === g).length})</button>
+          <button data-ro-ok key={g} className={chip(tab === g)} onClick={() => setTab(g)}>{g} ({list.filter((p) => (p.group_label || "").trim() === g).length})</button>
         ))}
         <button className="rounded-lg border-2 border-dashed border-primary px-3 py-1.5 text-sm font-semibold text-primary" onClick={addGroup}>+ {bn ? "নতুন ভাগ" : "New group"}</button>
       </div>
@@ -210,7 +210,7 @@ ${rows || "<p style='color:#888'>—</p>"}
         <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
         <Button onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => toast.success(bn ? "সেভ হয়েছে" : "Saved"), 50); }}><Check className="h-4 w-4 mr-1" />{bn ? "সেভ করুন" : "Save"}</Button>
         {ptName.field}
-        <Button variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
+        <Button data-ro-ok variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
         {p.phone && <Button variant="outline" asChild><a href={`tel:${p.phone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "ফোন" : "Call"}</a></Button>}
       </div>
 
@@ -265,7 +265,7 @@ ${rows || "<p style='color:#888'>—</p>"}
         {notes.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{bn ? "এখনো কিছু লেখা হয়নি" : "Nothing yet"}</p>}
         {[...notes].filter((n) => !dateQ || n.on_date === dateQ).sort((x, y) => (y.on_date + (y.at_time ?? "")).localeCompare(x.on_date + (x.at_time ?? ""))).map((n) => (
           <div key={n.id} className="text-sm">
-            <button type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setOpenId(openId === n.id ? null : n.id)}>
+            <button data-ro-ok type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setOpenId(openId === n.id ? null : n.id)}>
               <b className="shrink-0 tabular-nums">{fmtDate(n.on_date)}{n.at_time ? <span className="font-normal text-muted-foreground"> · {n.at_time}</span> : null}</b>
               <span className="min-w-0 flex-1 truncate">{n.details || "—"}</span>
               {n.images.length > 0 && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs">{bn ? `${n.images.length}টা ছবি` : `${n.images.length} photos`}</span>}

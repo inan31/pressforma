@@ -78,7 +78,6 @@ function loadDraft(): QuotationData {
 export default function Quotation() {
   const { lang } = useI18n();
   const bn = lang === "bn";
-  const { readOnly } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -178,7 +177,7 @@ export default function Quotation() {
     setSearchParams(searchParams, { replace: true });
   };
 
-  const { user } = useAuth();
+  const { user, readOnly } = useAuth();
   const sigKey = user ? `pf.quotation.signature:${user.id}` : null;
   // Each account keeps its own signature on this device; new quotations pick it up.
   useEffect(() => {

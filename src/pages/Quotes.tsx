@@ -1,7 +1,8 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, FileText, Trash2, ArrowLeft, Plus } from "lucide-react";
+import { Search, FileText, Trash2, ArrowLeft, Plus, Lock } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -170,6 +171,7 @@ const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primar
 // All saved calculations (Job, auto layout, magazine, digital) with work-type tabs
 // ─────────────────────────────────────────────────────────────────────────────
 function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<typeof useNavigate> }) {
+  const { readOnly } = useAuth();
   const [params, setParams] = useSearchParams();
   const requestedType = params.get("type");
   const type: WorkType | "all" = WORK_TYPES.includes(requestedType as WorkType) ? requestedType as WorkType : "all";
