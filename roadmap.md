@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current: language switching
+- [ ] Translate Account/PIN and missed fixed labels on member/admin pages; preserve user text and calculations.
+- [ ] Verify signed-in English/Bangla switching and page coverage.
+
 ## Current: Home work icons and job entry
 - [x] Replace four work-list shortcuts with one green Job link; restore Home-only multicolour icons, keeping Job unchanged.
 - [x] Bengali/English light/dark Home at 320/390/1280px checked with no overflow or runtime errors; signed-out gate, login return and authenticated Job navigation verified; preview build OK.
