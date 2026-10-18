@@ -192,6 +192,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
   useEffect(() => { void refresh(); }, [refresh]);
 
   const open = (q: WorkItem) => {
+    if (readOnly) { toast.info(bn ? "সেবা স্থগিত — হিসাবের কাজ এখন খোলা যাবে না। ক্যাশ মেমো দেখা যাবে।" : "Service paused — calculations can't be opened. Cash memos can be viewed."); return; }
     if (q.src === "job") return navigate(`/job?mode=${q.type}&load=${q.id}`);
     if (q.src === "gang" && q.type === "auto") { sessionStorage.setItem("pf-open-auto", JSON.stringify({ id: q.id, data: q.data })); return navigate("/job?mode=auto"); }
     if (q.src === "gang") { sessionStorage.setItem("job-import-gang", JSON.stringify(q.data)); return navigate("/job?mode=many"); }
@@ -247,6 +248,7 @@ function JobQuotesTab({ bn, navigate }: { bn: boolean; navigate: ReturnType<type
                     <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", WORK_TONE[q.type])}>{workLabel(q.type, bn)}</span>
                     <h3 className="text-sm font-semibold truncate group-hover:text-primary transition">{q.title || q.customer || (bn ? "নামহীন হিসাব" : "Untitled")}</h3>
                     {q.status && <StageBadge stage={q.status} bn={bn} />}
+                    {readOnly && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="locked" />}
                     {q.email && <ByBadge email={q.email} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
