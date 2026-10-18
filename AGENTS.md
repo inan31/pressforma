@@ -21,6 +21,7 @@
 - Manual/Auto Gang share ProductLegendCard and JobPriceList for numbered entries/prices; presentation never changes math.
 - Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
 - Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
+- Paused members: readOnlyRules allow-list (saved cash memo via ?id) + ReadOnlyZone blocks edit taps (mark safe view/download buttons data-ro-ok); server RLS stays the real guard.
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 - Cutting: PaperCutting.
 
