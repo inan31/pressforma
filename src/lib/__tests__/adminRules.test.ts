@@ -1,3 +1,4 @@
+import { expiryNotice, isOnline } from '../adminRules';
 import { accountDays, accountEnabled, subscriptionExpired, extendEnd, subscriptionState, hasNoPayment, hasArrears, validMembershipDates, newWithin30Days } from '../adminRules';
 function same(actual: unknown, expected: unknown) {
   if (actual !== expected) throw new Error(`Expected ${expected}, got ${actual}`);
@@ -32,3 +33,10 @@ same(validMembershipDates('2026-10-14', '2026-10-13'), false);
 same(validMembershipDates('', ''), true);
 same(newWithin30Days('2026-09-13T00:00:00Z', Date.parse('2026-10-13T00:00:00Z')), true);
 same(newWithin30Days('2026-09-12T23:59:59Z', Date.parse('2026-10-13T00:00:00Z')), false);
+
+same(JSON.stringify(expiryNotice('2026-10-23', '2026-10-18')), JSON.stringify({ days: 5, expired: false })); // 5 days left: warn
+same(expiryNotice('2026-10-24', '2026-10-18'), null); // 6 days: no warning
+same(JSON.stringify(expiryNotice('2026-10-17', '2026-10-18')), JSON.stringify({ days: 0, expired: true }));
+same(accountEnabled('active', false, '2026-01-01'), false); // expired cannot write
+{ const n = Date.parse('2026-10-18T10:00:00Z'); same(isOnline('2026-10-18T09:58:00Z', n), true); same(isOnline('2026-10-18T09:56:00Z', n), false); }
+console.log('Expiry notice tests passed');

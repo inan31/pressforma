@@ -1,8 +1,10 @@
+import { requireDeletePin } from "@/lib/deletePin";
 import { supabase } from "@/integrations/supabase/client";
 export type TrashKind = "job" | "custom" | "gang" | "magazine" | "digital" | "folder" | "note";
 export const TRASH_KINDS: TrashKind[] = ["job", "custom", "gang", "magazine", "digital", "folder", "note"];
 export type TrashItem = { id: string; kind: TrashKind; subtype: string; title: string; customer: string; grand_total: number; deleted_at: string; server_now: string };
 export async function trashAction(kind: TrashKind, action: "trash" | "restore" | "delete" | "empty", id?: string) {
+  if (action !== "restore") await requireDeletePin();
   const { error } = await supabase.rpc("quotation_trash_action", { p_kind: kind, p_action: action, ...(id ? { p_id: id } : {}) });
   if (error) throw error;
 }

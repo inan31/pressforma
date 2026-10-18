@@ -1,3 +1,4 @@
+import { requireDeletePin } from "@/lib/deletePin";
 // Private notes: cloud groups, text, images and audio, all scoped to the signed-in user.
 import { supabase } from "@/integrations/supabase/client";
 import { preparePhoto, mediaExtension } from '@/lib/mediaCompression';
@@ -107,7 +108,7 @@ export async function updateFolder(id: string, patch: { title?: string; subtitle
 }
 
 /** Moves the folder (with its notes, images and audio) to the recycle bin for 30 days. */
-export async function deleteFolder(id: string) {
+export async function deleteFolder(id: string) { await requireDeletePin();
   const { error } = await supabase.rpc("quotation_trash_action", { p_kind: "folder", p_action: "trash", p_id: id });
   if (error) throw error;
 }
@@ -140,7 +141,7 @@ export async function renameGroup(id: string, oldName: string, name: string) {
   if (moved.error) throw moved.error;
 }
 
-export async function deleteGroup(id: string, name: string) {
+export async function deleteGroup(id: string, name: string) { await requireDeletePin();
   const moved = await supabase.from("note_folders").update({ group_label: "" }).eq("group_label", name);
   if (moved.error) throw moved.error;
   const { error } = await supabase.from("note_groups").delete().eq("id", id);
@@ -182,7 +183,7 @@ export async function moveNotes(ids: string[], folderId: string) {
   if (error) throw error;
 }
 
-export async function deleteNote(note: Note) {
+export async function deleteNote(note: Note) { await requireDeletePin();
   const { error } = await supabase.rpc("quotation_trash_action", { p_kind: "note", p_action: "trash", p_id: note.id });
   if (error) throw error;
 }

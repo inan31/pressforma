@@ -592,6 +592,45 @@ export type Database = {
           },
         ]
       }
+      notices: {
+        Row: {
+          body_bn: string
+          body_en: string
+          created_at: string
+          enabled: boolean
+          ends_on: string | null
+          id: string
+          level: string
+          starts_on: string | null
+          title_bn: string
+          title_en: string
+        }
+        Insert: {
+          body_bn?: string
+          body_en?: string
+          created_at?: string
+          enabled?: boolean
+          ends_on?: string | null
+          id?: string
+          level?: string
+          starts_on?: string | null
+          title_bn?: string
+          title_en?: string
+        }
+        Update: {
+          body_bn?: string
+          body_en?: string
+          created_at?: string
+          enabled?: boolean
+          ends_on?: string | null
+          id?: string
+          level?: string
+          starts_on?: string | null
+          title_bn?: string
+          title_en?: string
+        }
+        Relationships: []
+      }
       order_payments: {
         Row: {
           amount: number
@@ -1030,6 +1069,30 @@ export type Database = {
           note?: string
           paid_on?: string
           request_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_devices: {
+        Row: {
+          device_id: string
+          first_seen: string
+          label: string
+          last_seen: string
+          user_id: string
+        }
+        Insert: {
+          device_id: string
+          first_seen?: string
+          label?: string
+          last_seen?: string
+          user_id: string
+        }
+        Update: {
+          device_id?: string
+          first_seen?: string
+          label?: string
+          last_seen?: string
           user_id?: string
         }
         Relationships: []

@@ -1,3 +1,4 @@
+import { requireDeletePin } from "@/lib/deletePin";
 // Shop orders, people (parties), supplier bills, tasks and money ledger (cloud, per user).
 // Balances are always computed from entries, never stored.
 import { supabase } from "@/integrations/supabase/client";
@@ -59,7 +60,7 @@ export async function createOrder(o: Partial<ShopOrder>): Promise<ShopOrder> {
   return norm(chk(await db.from("shop_orders").insert({ ...o, steps, user_id }).select("*").single()));
 }
 export async function updateOrder(id: string, patch: Partial<ShopOrder>) { chk(await db.from("shop_orders").update(patch).eq("id", id)); }
-export async function deleteOrder(id: string) { chk(await db.from("shop_orders").delete().eq("id", id)); }
+export async function deleteOrder(id: string) { await requireDeletePin(); chk(await db.from("shop_orders").delete().eq("id", id)); }
 
 /* ---------- payments ---------- */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -74,7 +75,7 @@ export async function addPayment(p: Partial<Omit<Payment, "id">> & { amount: num
   chk(await db.from("order_payments").insert({ ...p, user_id }));
 }
 export async function updatePayment(id: string, patch: Partial<Payment>) { chk(await db.from("order_payments").update(patch).eq("id", id)); }
-export async function deletePayment(id: string) { chk(await db.from("order_payments").delete().eq("id", id)); }
+export async function deletePayment(id: string) { await requireDeletePin(); chk(await db.from("order_payments").delete().eq("id", id)); }
 
 /* ---------- parties ---------- */
 export async function listParties(): Promise<Party[]> {
@@ -85,7 +86,7 @@ export async function createParty(p: Partial<Party>): Promise<Party> {
   return chk(await db.from("parties").insert({ ...p, user_id }).select("*").single());
 }
 export async function updateParty(id: string, patch: Partial<Party>) { chk(await db.from("parties").update(patch).eq("id", id)); }
-export async function deleteParty(id: string) { chk(await db.from("parties").delete().eq("id", id)); }
+export async function deleteParty(id: string) { await requireDeletePin(); chk(await db.from("parties").delete().eq("id", id)); }
 
 export const normName = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 /** Find a party by exact (normalized) name, or create one of the given kind. Empty name → null. */
@@ -112,7 +113,7 @@ export async function addBill(b: Partial<Omit<Bill, "id">> & { amount: number })
   const user_id = await uid();
   chk(await db.from("party_bills").insert({ ...b, user_id }));
 }
-export async function deleteBill(id: string) { chk(await db.from("party_bills").delete().eq("id", id)); }
+export async function deleteBill(id: string) { await requireDeletePin(); chk(await db.from("party_bills").delete().eq("id", id)); }
 
 /* ---------- tasks ---------- */
 export async function listTasks(orderId?: string): Promise<Task[]> {
@@ -125,7 +126,7 @@ export async function addTask(t: Partial<Omit<Task, "id">>) {
   chk(await db.from("shop_tasks").insert({ ...t, user_id }));
 }
 export async function updateTask(id: string, patch: Partial<Task>) { chk(await db.from("shop_tasks").update(patch).eq("id", id)); }
-export async function deleteTask(id: string) { chk(await db.from("shop_tasks").delete().eq("id", id)); }
+export async function deleteTask(id: string) { await requireDeletePin(); chk(await db.from("shop_tasks").delete().eq("id", id)); }
 
 /* ---------- maths ---------- */
 export function balance(order: ShopOrder, pays: Payment[], bills: Bill[] = []) {
@@ -236,4 +237,4 @@ export async function listPartyNotes(partyId: string): Promise<PartyNote[]> {
 }
 export async function addPartyNote(n: Omit<PartyNote, "id" | "created_at">) { const user_id = await uid(); chk(await db.from("party_notes").insert({ ...n, user_id })); }
 export async function updatePartyNote(id: string, patch: Partial<PartyNote>) { chk(await db.from("party_notes").update(patch).eq("id", id)); }
-export async function deletePartyNote(id: string) { chk(await db.from("party_notes").delete().eq("id", id)); }
+export async function deletePartyNote(id: string) { await requireDeletePin(); chk(await db.from("party_notes").delete().eq("id", id)); }

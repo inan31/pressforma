@@ -1,0 +1,95 @@
+// Member notices: admin-written notices + own membership expiry warning, shown as a bell list and top banners.
+import { useEffect, useMemo, useState } from "react";
+import { Bell, X, AlertTriangle, Info } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useI18n } from "@/lib/i18n";
+import { expiryNotice } from "@/lib/adminRules";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string };
+type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger" };
+const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
+const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
+const putSet = (k: string, s: Set<string>) => localStorage.setItem(k, JSON.stringify([...s].slice(-200)));
+
+function useItems() {
+  const { user, access, isAdmin } = useAuth();
+  const { lang } = useI18n(); const bn = lang === "bn";
+  const [rows, setRows] = useState<Notice[]>([]);
+  useEffect(() => {
+    if (!user) { setRows([]); return; }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const load = () => (supabase as any).from("notices").select("id,title_bn,body_bn,title_en,body_en,level,created_at").eq("enabled", true).order("created_at", { ascending: false }).limit(30).then(({ data }: { data: Notice[] | null }) => setRows(data ?? []));
+    load(); const t = window.setInterval(load, 120000); return () => clearInterval(t);
+  }, [user]);
+  return useMemo<Item[]>(() => {
+    const out: Item[] = [];
+    const ex = !isAdmin && access ? expiryNotice(access.subscription_end) : null;
+    if (access && !isAdmin && access.status === "hold") out.push({ id: "hold", level: "danger", title: bn ? "সেবা স্থগিত" : "Service on hold", body: bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। চালু করতে যোগাযোগ করুন: +8801850880083" : "You can view and download old work; new saving is off. Contact +8801850880083." });
+    else if (ex) out.push({ id: `exp-${access?.subscription_end}-${ex.days}`, level: ex.expired ? "danger" : "warn",
+      title: ex.expired ? (bn ? "মেয়াদ শেষ" : "Membership expired") : (bn ? `আপনার সেবার মেয়াদ ${ex.days} দিন বাকি` : `${ex.days} day(s) left in your membership`),
+      body: ex.expired ? (bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Old work stays viewable and downloadable; new saving is off. Renew: +8801850880083")
+        : (bn ? "নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Contact +8801850880083 to renew.") });
+    for (const r of rows) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
+    return out;
+  }, [rows, access, isAdmin, bn]);
+}
+
+const tone = (l: Item["level"]) => l === "info" ? "border-primary/40 bg-primary/10 text-foreground" : l === "warn" ? "border-warning/60 bg-warning/15 text-foreground" : "border-destructive/60 bg-destructive/10 text-foreground";
+
+export function NoticeBell() {
+  const items = useItems(); const { lang } = useI18n(); const bn = lang === "bn";
+  const [read, setRead] = useState(() => getSet(READ));
+  const unread = items.filter(i => !read.has(i.id)).length;
+  return (
+    <Popover onOpenChange={o => { if (o) { const s = new Set([...read, ...items.map(i => i.id)]); putSet(READ, s); setRead(s); } }}>
+      <PopoverTrigger asChild>
+        <button aria-label={bn ? "নোটিশ" : "Notices"} className="relative inline-flex h-[30px] w-[30px] items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-muted">
+          <Bell className="h-4 w-4" />
+          {unread > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full !bg-destructive px-1 text-[10px] font-bold !text-destructive-foreground">{unread}</span>}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 max-h-[70vh] overflow-y-auto p-2">
+        <p className="px-2 py-1 text-sm font-bold">{bn ? "নোটিশ বোর্ড" : "Notice board"}</p>
+        {items.length === 0 ? <p className="px-2 py-6 text-center text-sm text-muted-foreground">{bn ? "কোনো নোটিশ নেই" : "No notices"}</p>
+          : items.map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="mt-1 whitespace-pre-line text-xs">{i.body}</p>}</div>)}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function NoticeBanners() {
+  const items = useItems();
+  const [hidden, setHidden] = useState(() => getSet(HIDE));
+  const show = items.filter(i => i.level !== "info" && !hidden.has(i.id));
+  if (!show.length) return null;
+  return <div className="container space-y-2 pt-3">{show.map(i => (
+    <div key={i.id} className={cn("flex items-start gap-2 rounded-xl border-2 px-3 py-2", tone(i.level))}>
+      {i.level === "urgent" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
+      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="text-xs">{i.body}</p>}</div>
+      <button aria-label="close" onClick={() => { const s = new Set(hidden); s.add(i.id); putSet(HIDE, s); setHidden(s); }}><X className="h-4 w-4" /></button>
+    </div>))}</div>;
+}
+
+/** Reports this device as online once a minute while signed in. */
+export function DeviceHeartbeat() {
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user) return;
+    let id = localStorage.getItem("pf.device");
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem("pf.device", id); }
+    const ua = navigator.userAgent;
+    const kind = /Mobi|Android|iPhone/i.test(ua) ? "মোবাইল" : /iPad|Tablet/i.test(ua) ? "ট্যাব" : "কম্পিউটার";
+    const br = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+    const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
+    const beat = () => { if (document.visibilityState !== "visible") return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      void (supabase as any).from("user_devices").upsert({ user_id: user.id, device_id: id, label: `${kind} · ${os} · ${br}`.slice(0, 120), last_seen: new Date().toISOString() }); };
+    beat(); const t = window.setInterval(beat, 60000);
+    document.addEventListener("visibilitychange", beat);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", beat); };
+  }, [user]);
+  return null;
+}
