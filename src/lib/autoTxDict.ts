@@ -3,7 +3,7 @@
 // A value starting with "~" also removes a hyphen right before the phrase
 // (Bangla suffixes like "Demai-এ").
 export const TX: Record<string, string> = {
-  "যা এখানে লিখবেন, Job, Gang, Magazine-এর \"প্রচলিত মাপ\" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।": "Common sizes entered here appear in Job, Gang and Magazine. You can edit them in each job. Use the unit selector above; sizes are stored in inches.",
+  "এখানে যা লিখবেন, Job, Gang, Magazine-এর \"প্রচলিত মাপ\" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।": "Common sizes entered here appear in Job, Gang and Magazine. You can edit them in each job. Use the unit selector above; sizes are stored in inches.",
   "গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ": "Gripper, margins, gap between products",
   "মিডিয়া কেনা ৳ / sq ft": "Media purchase ৳ / sq ft",
   "কাস্টমারের রেট ৳ / sq ft": "Customer rate ৳ / sq ft",
