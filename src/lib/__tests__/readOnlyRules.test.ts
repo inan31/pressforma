@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { readOnlyAllowed, readOnlyGuarded } from "../readOnlyRules";
 describe("paused member pages", () => {
   it("opens a saved cash memo", () => expect(readOnlyAllowed("/quotation", "?id=abc")).toBe(true));
