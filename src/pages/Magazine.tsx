@@ -26,6 +26,7 @@ import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import PresetSelect from "@/components/press/PresetSelect";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
+import PressExtrasRow from "@/components/press/PressExtrasRow";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import { PRESETS_EVENT } from "@/lib/settings/presets";
@@ -37,7 +38,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
-  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv"] as const;
+  "front", "back", "plateRate", "printRate", "minImpr", "wastePct", "forma", "platesOv", "imprOv", "spare", "gripper", "margin", "gap"] as const;
 type IK = (typeof IF)[number];
 type Extra = CostFields & { id: string; name: string; amount: string };
 type Inner = { id: string; type: "inner"; name: string; wt: boolean; formaStyle?: FormaStyle; extras?: Extra[]; fc?: Record<string, { f: string; b: string }>; mach?: string; lm?: Record<string, string> } & Record<IK, string>;
@@ -73,6 +74,7 @@ function innerCalc(s: Inner, copies: number) {
     front: colors(s.front), back: colors(s.back), plateRate: num(s.plateRate), printRate: num(s.printRate),
     minImpr: 1000, forma: legacy,
     formaStyle: s.formaStyle,
+    spare: num(s.spare ?? ""), gripper: num(s.gripper ?? ""), margin: num(s.margin ?? ""),
   };
   const mi = (m: Machine): MachineIn => ({
     id: m.id, name: m.name, w: m.w, h: m.h,
@@ -321,6 +323,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
       </StepBox>
       <StepBox n={2} title="কাগজ ও মেশিন" hint="ফুল শিটের মাপ দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
         <PaperMachineBox sheetW={s.sheetW} sheetH={s.sheetH} sheetPrice={s.sheetPrice} onSheet={(p) => upd(p)} noRate={noRate}>
+          <PressExtrasRow spare={s.spare} gripper={s.gripper} margin={s.margin} gap={s.gap} onChange={(p) => upd(p as Partial<Inner>)} gapOff="ফর্মায় গ্যাপ লাগে না — এটা হিসাবে কাজ করবে না" />
           {manual && <p className="text-xs">পুরনো সেভ: শুধু {s.machineW}×{s.machineH} মেশিনের হিসাব। <button onClick={() => upd({ machineW: "", machineH: "" })} className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted">সব মেশিনে তুলনা করুন</button></p>}
         </PaperMachineBox>
         {copies <= 0 && <p className="text-xs text-destructive">উপরে বইয়ের কপি দিন।</p>}

@@ -21,3 +21,4 @@
 - Unique (every-page-different) diary parts render every forma's layout like Magazine (first two open, rest behind "বাকি ফর্মা দেখুন"); same/cycle parts keep one picture. The diary PDF lists each unique forma's page range.
 - BookPart.sides "front" forces back colour "0" in partKey, so front-only leaves price as single-side runs via the existing back-0 path; absent sides = both (old saves unchanged).
 - Calendar picture cells use calendarCellLabel (short names) and src/lib/magazine/cellText.ts (max 2 lines, width+height fit); full names stay in lists/PDF via calendarSideLabel.
+- DiaryState spare/gripper/margin/gap: withSpare adds spare per forma (count) or per loose line in compareDiaryRaw; gripper/margin/gap flow to wtSeg, forma ignores gap except calendar. UI uses shared PressExtrasRow, same as Gang.
