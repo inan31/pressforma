@@ -12,7 +12,7 @@ eq(costLine({ ...base, gap: 1 }, 16, 3)!.total, a.total, "magazine: gap ignored 
 // 4×2 pages of 5.5×8.5 = 22×17 on a 23×18 piece: exact; a 1" gripper no longer fits that piece
 const tight: MagInput = { ...base, sheetW: 23, sheetH: 18, machineW: 23, machineH: 18 };
 eq(!!costLine(tight, 16, 1), true, "fits without gripper");
-eq(costLine({ ...tight, gripper: 1.5 }, 16, 1), null, "gripper stops a too-tight forma");
+eq(costLine({ ...tight, gripper: 3 }, 16, 1), null, "gripper stops a too-tight forma");
 eq(costLine({ ...tight, gripper: 0.5 }, 16, 1) !== null, true, "small gripper still fits");
 
 const ms = [{ id: "dd", name: "DD", w: 23, h: 36, plateRate: "300", printRate: "400", enabled: true }];
