@@ -1,35 +1,69 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Trash2, MessageCircle, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { fetchWarnDays } from "@/components/NoticeCenter";
 
-type Row = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; starts_on: string | null; ends_on: string | null; enabled: boolean; created_at: string };
-const empty = { title_bn: "", body_bn: "", title_en: "", body_en: "", level: "info", starts_on: "", ends_on: "" };
+type Row = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; starts_on: string | null; ends_on: string | null; enabled: boolean; created_at: string; audience: string; target_ids: string[] };
+type Member = { id: string; email: string; full_name: string; phone: string; phones: string[] | null };
+const empty = { title_bn: "", body_bn: "", title_en: "", body_en: "", level: "info", starts_on: "", ends_on: "", audience: "all" };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const t = () => (supabase as any).from("notices");
+const db = (t: string) => (supabase as any).from(t);
+const t = () => db("notices");
+const AUD: [string, string][] = [["all", "সবাই"], ["selected", "বাছাই করা সদস্য"], ["expired", "মেয়াদ শেষ যাদের"], ["hold", "হোল্ড করা সদস্য"]];
+const audLabel = (a: string, n: number) => a === "selected" ? `${n} জন বাছাই করা` : (AUD.find(x => x[0] === a)?.[1] ?? "সবাই");
+const today = () => new Date().toISOString().slice(0, 10);
 
-export default function NoticeManager() {
-  const [rows, setRows] = useState<Row[]>([]); const [f, setF] = useState(empty); const [busy, setBusy] = useState(false);
-  const load = async () => { const { data } = await t().select("*").order("created_at", { ascending: false }); setRows(data ?? []); };
+function useMembers() {
+  const [m, setM] = useState<Member[]>([]);
+  useEffect(() => { void db("profiles").select("id,email,full_name,phone,phones").order("full_name").then(({ data }: { data: Member[] | null }) => setM(data ?? [])); }, []);
+  return m;
+}
+
+export default function NoticeManager({ presetTarget }: { presetTarget?: string } = {}) {
+  const [rows, setRows] = useState<Row[]>([]); const [f, setF] = useState(presetTarget ? { ...empty, audience: "selected" } : empty);
+  const [targets, setTargets] = useState<string[]>(presetTarget ? [presetTarget] : []);
+  const [reads, setReads] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false); const [q, setQ] = useState("");
+  const members = useMembers();
+  const load = async () => {
+    const { data } = await t().select("*").order("created_at", { ascending: false }); setRows(data ?? []);
+    const { data: r } = await db("notice_reads").select("notice_id");
+    const c: Record<string, number> = {}; for (const x of (r ?? []) as { notice_id: string }[]) c[x.notice_id] = (c[x.notice_id] || 0) + 1; setReads(c);
+  };
   useEffect(() => { void load(); }, []);
+  const shown = useMemo(() => { const s = q.trim().toLowerCase(); return members.filter(m => !s || `${m.full_name} ${m.email} ${m.phone}`.toLowerCase().includes(s)).slice(0, 50); }, [members, q]);
   const add = async () => {
     if (!f.title_bn.trim()) { toast.error("বাংলা শিরোনাম দিন"); return; }
     if (f.starts_on && f.ends_on && f.starts_on > f.ends_on) { toast.error("শুরু শেষের পরে হতে পারে না"); return; }
+    if (f.audience === "selected" && !targets.length) { toast.error("অন্তত একজন সদস্য বাছুন"); return; }
     setBusy(true);
-    const { error } = await t().insert({ ...f, starts_on: f.starts_on || null, ends_on: f.ends_on || null });
+    const { error } = await t().insert({ ...f, target_ids: f.audience === "selected" ? targets : [], starts_on: f.starts_on || null, ends_on: f.ends_on || null });
     setBusy(false);
     if (error) { toast.error("সেভ হয়নি"); return; }
-    toast.success("নোটিশ সবার কাছে গেছে"); setF(empty); void load();
+    toast.success("নোটিশ পাঠানো হয়েছে"); setF(presetTarget ? { ...empty, audience: "selected" } : empty); if (!presetTarget) setTargets([]); void load();
   };
-  const today = new Date().toISOString().slice(0, 10);
+  const td = today();
+  const list = presetTarget ? rows.filter(r => r.audience === "all" || r.target_ids?.includes(presetTarget)) : rows;
   return (
     <div className="space-y-6">
+      {!presetTarget && <WarnDaysBox />}
+      {!presetTarget && <RenewReminders members={members} />}
       <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
-        <h2 className="text-lg font-bold">নতুন নোটিশ</h2>
+        <h2 className="text-lg font-bold">{presetTarget ? "এই সদস্যকে নোটিশ" : "নতুন নোটিশ"}</h2>
+        {!presetTarget && <div className="text-sm font-semibold">কাকে পাঠাবেন
+          <div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-4">{AUD.map(([k, l]) => <Button key={k} type="button" size="sm" variant={f.audience === k ? "default" : "outline"} onClick={() => setF({ ...f, audience: k })}>{l}</Button>)}</div></div>}
+        {!presetTarget && f.audience === "selected" && <div className="space-y-2 rounded-lg border-2 border-border p-2">
+          <Input placeholder="নাম, ইমেইল বা ফোন দিয়ে খুঁজুন" value={q} onChange={e => setQ(e.target.value)} />
+          <p className="text-xs text-muted-foreground">বাছাই হয়েছে: {targets.length} জন</p>
+          <div className="max-h-52 space-y-1 overflow-y-auto">{shown.map(m => <label key={m.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted">
+            <input type="checkbox" checked={targets.includes(m.id)} onChange={e => setTargets(e.target.checked ? [...targets, m.id] : targets.filter(x => x !== m.id))} />
+            <span data-no-tx className="font-semibold">{m.full_name || m.email}</span><span data-no-tx className="text-xs text-muted-foreground">{m.phone || m.email}</span></label>)}</div>
+        </div>}
         <Input placeholder="শিরোনাম (বাংলা) — যেমন: আজ রাত ১২টায় মেইনটেন্যান্স" value={f.title_bn} maxLength={200} onChange={e => setF({ ...f, title_bn: e.target.value })} />
         <Textarea placeholder="বিস্তারিত (বাংলা, ঐচ্ছিক)" value={f.body_bn} maxLength={2000} onChange={e => setF({ ...f, body_bn: e.target.value })} />
         <Input placeholder="Title (English, optional)" value={f.title_en} maxLength={200} onChange={e => setF({ ...f, title_en: e.target.value })} />
@@ -40,19 +74,19 @@ export default function NoticeManager() {
           <label className="text-sm font-semibold">শুরু (ঐচ্ছিক)<Input type="date" className="mt-1" value={f.starts_on} onChange={e => setF({ ...f, starts_on: e.target.value })} /></label>
           <label className="text-sm font-semibold">শেষ (ঐচ্ছিক)<Input type="date" className="mt-1" value={f.ends_on} onChange={e => setF({ ...f, ends_on: e.target.value })} /></label>
         </div>
-        <p className="text-xs text-muted-foreground">সাধারণ নোটিশ শুধু ঘণ্টা আইকনে দেখাবে; জরুরি নোটিশ সবার স্ক্রিনের উপরে ব্যানারেও আসবে।</p>
+        <p className="text-xs text-muted-foreground">সাধারণ নোটিশ শুধু ঘণ্টা আইকনে দেখাবে; জরুরি নোটিশ স্ক্রিনের উপরে ব্যানারেও আসবে। শুরু-শেষ তারিখের বাইরে নোটিশ দেখাবে না।</p>
         <Button disabled={busy} onClick={add}>নোটিশ পাঠান</Button>
       </section>
       <section className="space-y-2">
-        <h2 className="text-lg font-bold">সব নোটিশ</h2>
-        {rows.length === 0 && <p className="py-6 text-center text-muted-foreground">এখনো কোনো নোটিশ নেই।</p>}
-        {rows.map(r => {
-          const live = r.enabled && (!r.starts_on || r.starts_on <= today) && (!r.ends_on || r.ends_on >= today);
+        <h2 className="text-lg font-bold">{presetTarget ? "এই সদস্যের কাছে যাওয়া নোটিশ" : "সব নোটিশ"}</h2>
+        {list.length === 0 && <p className="py-6 text-center text-muted-foreground">এখনো কোনো নোটিশ নেই।</p>}
+        {list.map(r => {
+          const live = r.enabled && (!r.starts_on || r.starts_on <= td) && (!r.ends_on || r.ends_on >= td);
           return <article key={r.id} className="flex items-start gap-3 rounded-lg border-2 border-border bg-card p-3">
             <div className="min-w-0 flex-1">
-              <p className="font-bold">{r.title_bn} <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${r.level === "urgent" ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary"}`}>{r.level === "urgent" ? "জরুরি" : "সাধারণ"}</span> <span className="text-xs text-muted-foreground">{live ? "· এখন দেখাচ্ছে" : "· দেখাচ্ছে না"}</span></p>
-              {r.body_bn && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{r.body_bn}</p>}
-              <p className="mt-1 text-xs text-muted-foreground">{r.created_at.slice(0, 10)}{r.starts_on ? ` · শুরু ${r.starts_on}` : ""}{r.ends_on ? ` · শেষ ${r.ends_on}` : ""}</p>
+              <p className="font-bold"><span data-no-tx>{r.title_bn}</span> <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${r.level === "urgent" ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary"}`}>{r.level === "urgent" ? "জরুরি" : "সাধারণ"}</span> <span className="text-xs text-muted-foreground">{live ? "· এখন দেখাচ্ছে" : "· দেখাচ্ছে না"}</span></p>
+              {r.body_bn && <p data-no-tx className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{r.body_bn}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">{r.created_at.slice(0, 10)} · কাকে: {audLabel(r.audience, r.target_ids?.length ?? 0)} · পড়েছে: {reads[r.id] || 0} জন{r.starts_on ? ` · শুরু ${r.starts_on}` : ""}{r.ends_on ? ` · শেষ ${r.ends_on}` : ""}</p>
             </div>
             <Switch aria-label="চালু" checked={r.enabled} onCheckedChange={async enabled => { await t().update({ enabled }).eq("id", r.id); void load(); }} />
             <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={async () => { if (!window.confirm("নোটিশটি মুছবেন?")) return; await t().delete().eq("id", r.id); void load(); }}><Trash2 className="h-4 w-4" /></Button>
@@ -63,13 +97,59 @@ export default function NoticeManager() {
   );
 }
 
+function WarnDaysBox() {
+  const [d, setD] = useState<number | null>(null);
+  useEffect(() => { void fetchWarnDays().then(setD); }, []);
+  const save = async (n: number) => {
+    const { error } = await db("app_defaults").upsert({ id: 2, data: { expiry_warn_days: n }, updated_at: new Date().toISOString() });
+    if (error) { toast.error("সেভ হয়নি"); return; } setD(n); toast.success(`মেয়াদ শেষের ${n} দিন আগে থেকে সতর্কতা যাবে`);
+  };
+  return <section className="max-w-3xl space-y-2 rounded-2xl border-2 border-border bg-card p-4">
+    <h2 className="text-lg font-bold">মেয়াদের সতর্কতা কত দিন আগে</h2>
+    <div className="grid grid-cols-3 gap-2">{[3, 5, 7].map(n => <Button key={n} variant={d === n ? "default" : "outline"} onClick={() => save(n)}>{n} দিন</Button>)}</div>
+    <p className="text-xs text-muted-foreground">সদস্যের স্ক্রিনে নিজে থেকেই হলুদ সতর্কতা আসবে; আপনাকে আলাদা করে পাঠাতে হবে না।</p>
+  </section>;
+}
+
+function RenewReminders({ members }: { members: Member[] }) {
+  const [rows, setRows] = useState<{ user_id: string; subscription_end: string }[]>([]);
+  useEffect(() => {
+    const end = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    void db("account_access").select("user_id,subscription_end").not("subscription_end", "is", null).lte("subscription_end", end).order("subscription_end").then(({ data }: { data: typeof rows | null }) => setRows(data ?? []));
+  }, []);
+  const byId = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
+  const td = today();
+  const list = rows.map(r => ({ ...r, m: byId.get(r.user_id) })).filter(r => r.m);
+  return <section className="max-w-3xl space-y-2 rounded-2xl border-2 border-border bg-card p-4">
+    <h2 className="text-lg font-bold">যাদের মেয়াদ শেষ বা ৭ দিনের মধ্যে শেষ হবে</h2>
+    {list.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : list.map(({ m, subscription_end }) => {
+      const days = Math.round((Date.parse(subscription_end) - Date.parse(td)) / 86400000);
+      const phone = (m!.phones?.[0] || m!.phone || "").replace(/\D/g, "");
+      const wa = phone ? (phone.startsWith("880") ? phone : "88" + phone) : "";
+      const msg = days < 0 ? `আসসালামু আলাইকুম, আপনার PressForma সেবার মেয়াদ ${subscription_end} তারিখে শেষ হয়েছে। নবায়ন করতে যোগাযোগ করুন: +8801850880083` : `আসসালামু আলাইকুম, আপনার PressForma সেবার মেয়াদ আর ${days} দিন বাকি (${subscription_end})। নবায়ন করতে যোগাযোগ করুন: +8801850880083`;
+      return <div key={m!.id} className="flex items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
+        <div className="min-w-0 flex-1"><p data-no-tx className="font-semibold">{m!.full_name || m!.email}</p>
+          <p className={`text-xs ${days < 0 ? "text-destructive" : "text-muted-foreground"}`}>{days < 0 ? `মেয়াদ শেষ: ${subscription_end}` : `${days} দিন বাকি · ${subscription_end}`}</p></div>
+        <Button size="sm" disabled={!wa} onClick={() => window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank")}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
+      </div>;
+    })}
+  </section>;
+}
+
 export type Device = { device_id: string; label: string; first_seen: string; last_seen: string };
 export function MemberDevices({ id }: { id: string }) {
   const [rows, setRows] = useState<Device[] | null>(null);
-  useEffect(() => { void t; // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (supabase as any).from("user_devices").select("device_id,label,first_seen,last_seen").eq("user_id", id).order("last_seen", { ascending: false }).then(({ data }: { data: Device[] | null }) => setRows(data ?? [])); }, [id]);
+  const load = () => db("user_devices").select("device_id,label,first_seen,last_seen").eq("user_id", id).order("last_seen", { ascending: false }).then(({ data }: { data: Device[] | null }) => setRows(data ?? []));
+  useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   if (!rows) return null;
   const online = (d: Device) => Date.now() - Date.parse(d.last_seen) < 3 * 60000;
+  const signout = async () => {
+    if (!window.confirm("এই সদস্যকে সব ডিভাইস থেকে বের করে দেবেন? আবার ঢুকতে পাসওয়ার্ড লাগবে।")) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (supabase as any).rpc("admin_force_signout", { p_user: id });
+    if (error) { toast.error("হয়নি"); return; } toast.success("এক-দুই মিনিটের মধ্যে সব ডিভাইস থেকে বের হয়ে যাবে"); void load();
+  };
   return <div className="space-y-2">
     <p className="text-sm font-semibold">মোট ডিভাইস: {rows.length} · এখন অনলাইন: {rows.filter(online).length}</p>
     {rows.length === 0 ? <p className="text-sm text-muted-foreground">এখনো কোনো ডিভাইসের তথ্য নেই।</p> : rows.map(d => <div key={d.device_id} className="flex items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
@@ -77,5 +157,7 @@ export function MemberDevices({ id }: { id: string }) {
       <span className="flex-1 font-semibold">{d.label || "ডিভাইস"}</span>
       <span className="text-xs text-muted-foreground">{online(d) ? "এখন অনলাইন" : `শেষ দেখা: ${new Date(d.last_seen).toLocaleString("en-GB")}`}</span>
     </div>)}
+    <Button variant="outline" size="sm" className="text-destructive" onClick={signout}><LogOut className="mr-1 h-4 w-4" />সব ডিভাইস থেকে বের করে দিন</Button>
+    <div className="pt-3"><NoticeManager presetTarget={id} /></div>
   </div>;
 }
