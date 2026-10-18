@@ -710,8 +710,8 @@ function withSpare(d: DiaryState, p: PartResult): PartResult {
   if (!p || !k) return p;
   const price = n(d.sheetPrice);
   const lines = p.lines.map((l) => {
-    if (l.forma && !l.wtForma) return l; // forma lines already carry spare from costLine
-    const add = k * (l.wtForma ? l.wtForma.count : 1);
+    const fl = l.wtForma ?? l.forma;
+    const add = k * (fl ? fl.count : 1);
     const paper = r2(l.paper + add * price);
     return { ...l, fullSheets: l.fullSheets + add, paper, total: r2(l.total + add * price) };
   });
