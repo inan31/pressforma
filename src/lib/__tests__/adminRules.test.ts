@@ -1,4 +1,4 @@
-import { expiryNotice, isOnline } from '../adminRules';
+import { expiryNotice, isOnline, mustSignOut } from '../adminRules';
 import { accountDays, accountEnabled, subscriptionExpired, extendEnd, subscriptionState, hasNoPayment, hasArrears, validMembershipDates, newWithin30Days } from '../adminRules';
 function same(actual: unknown, expected: unknown) {
   if (actual !== expected) throw new Error(`Expected ${expected}, got ${actual}`);
@@ -39,4 +39,8 @@ same(expiryNotice('2026-10-24', '2026-10-18'), null); // 6 days: no warning
 same(JSON.stringify(expiryNotice('2026-10-17', '2026-10-18')), JSON.stringify({ days: 0, expired: true }));
 same(accountEnabled('active', false, '2026-01-01'), false); // expired cannot write
 { const n = Date.parse('2026-10-18T10:00:00Z'); same(isOnline('2026-10-18T09:58:00Z', n), true); same(isOnline('2026-10-18T09:56:00Z', n), false); }
+same(JSON.stringify(expiryNotice('2026-10-21', '2026-10-18', 3)), JSON.stringify({ days: 3, expired: false })); // admin chose 3: warn at 3
+same(expiryNotice('2026-10-22', '2026-10-18', 3), null); // 4 days with 3-day setting: no warning
+same(mustSignOut('2026-10-18T10:00:00Z', '2026-10-18T09:00:00Z'), true);
+same(mustSignOut('2026-10-18T08:00:00Z', '2026-10-18T09:00:00Z'), false); // signed in again after force
 console.log('Expiry notice tests passed');
