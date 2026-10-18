@@ -190,6 +190,13 @@
       "when": 1792312199600,
       "tag": "0026_notices_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792321858096,
+      "tag": "0027_order_extra_fields",
+      "breakpoints": true
     }
   ]
 }
