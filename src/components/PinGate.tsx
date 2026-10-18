@@ -6,9 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { forgetDeleteLock } from "@/lib/deletePin";
 
-export type LockArea = "settings" | "orders" | "parties" | "notes";
-export const LOCK_AREAS: [LockArea, string][] = [["settings", "সেটিং পাতা"], ["orders", "অর্ডারের খাতা"], ["parties", "কর্মচারীর খাতা"], ["notes", "নোট"]];
+export type LockArea = "settings" | "orders" | "parties" | "notes" | "delete";
+export const LOCK_AREAS: [LockArea, string][] = [["settings", "সেটিং পাতা"], ["orders", "অর্ডারের খাতা"], ["parties", "কর্মচারীর খাতা"], ["notes", "নোট"], ["delete", "কিছু মুছতে পিন চাইবে"]];
 type LockInfo = { has_pin: boolean; locks: Partial<Record<LockArea, boolean>> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as any).rpc(fn, args);
@@ -70,7 +71,7 @@ export function PinSettings() {
     const next = { ...locks, [a]: v };
     const { error } = await rpc("set_app_locks", { p_old: p, p_new: null, p_locks: next });
     if (error) { toast.error(error.message.includes("Wrong") ? "পিন ভুল" : "সেভ হয়নি"); return; }
-    setLocks(next); toast.success(v ? "তালা চালু হয়েছে" : "তালা বন্ধ হয়েছে");
+    forgetDeleteLock(); setLocks(next); toast.success(v ? "তালা চালু হয়েছে" : "তালা বন্ধ হয়েছে");
   };
   const forgot = async () => {
     const pw = window.prompt("পিন ভুলে গেছেন? আপনার লগইন পাসওয়ার্ড দিন — পিন মুছে যাবে, পরে নতুন পিন দিন।");
