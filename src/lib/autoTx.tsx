@@ -35,6 +35,11 @@ function trRun(run: string): string | null {
 
 export function txText(s: string): string {
   if (!s || !BN.test(s)) return s;
+  const key = s.trim().normalize("NFC");
+  const exact = RAW[key] ?? TX[key];
+  if (exact !== undefined && !exact.startsWith("~")) {
+    return s.slice(0, s.length - s.trimStart().length) + exact + s.slice(s.trimEnd().length);
+  }
   return s.replace(RUN, (run, offset: number, all: string) => {
     const nrun = run.normalize("NFC");
     const r = nrun in TX ? TX[nrun] : nrun.replace(/।$/, "") in TX ? TX[nrun.replace(/।$/, "")] + "." : trRun(nrun.replace(/।/g, "। ").replace(/\s+/g, " ").trim());
