@@ -27,13 +27,16 @@ export const hasArrears = (marked: boolean | undefined) => marked === true;
 export const validMembershipDates = (start: string, end: string) => !start || !end || start <= end;
 export const newWithin30Days = (created: string, now: number) => Date.parse(created) >= now - 30 * 86400000 && Date.parse(created) <= now;
 
-const EXPIRY_WARN_DAYS = 5;
-/** Membership warning shown to the member: from 5 days before the end date, and after it has passed. */
-export function expiryNotice(end: string | null | undefined, today = new Date().toISOString().slice(0, 10)) {
+export const DEFAULT_WARN_DAYS = 5;
+/** Membership warning shown to the member: from `warnDays` (admin-chosen, default 5) before the end date, and after it has passed. */
+export function expiryNotice(end: string | null | undefined, today = new Date().toISOString().slice(0, 10), warnDays = DEFAULT_WARN_DAYS) {
   if (!end) return null;
   const days = Math.round((day(end) - day(today)) / 86400000);
   if (days < 0) return { days: 0, expired: true };
-  return days <= EXPIRY_WARN_DAYS ? { days, expired: false } : null;
+  return days <= warnDays ? { days, expired: false } : null;
 }
+/** A device must sign out when the admin forced a sign-out after this session started. */
+export const mustSignOut = (forcedAt: string | null | undefined, signedInAt: string | null | undefined) =>
+  Boolean(forcedAt && signedInAt && Date.parse(forcedAt) > Date.parse(signedInAt));
 /** Online if this device reported within the last 3 minutes. */
 export const isOnline = (lastSeen: string | null | undefined, now = Date.now()) => Boolean(lastSeen) && now - Date.parse(String(lastSeen)) < 3 * 60000;
