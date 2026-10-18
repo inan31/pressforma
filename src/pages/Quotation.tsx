@@ -177,7 +177,7 @@ export default function Quotation() {
     setSearchParams(searchParams, { replace: true });
   };
 
-  const { user } = useAuth();
+  const { user, readOnly } = useAuth();
   const sigKey = user ? `pf.quotation.signature:${user.id}` : null;
   // Each account keeps its own signature on this device; new quotations pick it up.
   useEffect(() => {
@@ -317,12 +317,12 @@ export default function Quotation() {
                 : bn ? "ড্রাফট" : "Draft"}
             </span>
           )}
-          <button
+          {!readOnly && <button
             onClick={newDraft}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
           >
             <RefreshCw className="h-3.5 w-3.5" /> {bn ? "নতুন" : "New"}
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -725,6 +725,11 @@ export default function Quotation() {
             {bn ? "অটো-সেভড লোকালি" : "Auto-saved locally"}
           </p>
           <div className="mb-2 flex">{qName.field}</div>
+          {readOnly ? (
+            <button type="button" data-ro-ok onClick={handleDownload} className="w-full rounded-lg bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">
+              {bn ? "PDF ডাউনলোড" : "Download PDF"}
+            </button>
+          ) : <>
           <QuotationActions
             onSaveDraft={() => handleSave("draft")}
             onSaveFinal={() => handleSave("final")}
@@ -741,6 +746,7 @@ export default function Quotation() {
           >
             {bn ? "অর্ডারের খাতায় পাঠান — কত টাকা পেলাম/দিলাম" : "Send to order book — money received/paid"}
           </button>
+          </>}
         </div>
       </div>
 

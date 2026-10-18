@@ -20,7 +20,7 @@
 - Diary ordered parts own page/leaf count, paper, colours and artwork; old unequal colours stay explicit and design IDs control reuse.
 - Manual/Auto Gang share ProductLegendCard and JobPriceList for numbered entries/prices; presentation never changes math.
 - Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
-- Account access is manual: account_access.status plus optional subscription_start/subscription_end; account_is_active() (status active and not expired, admin bypass) guards only writes via restrictive INSERT/UPDATE/DELETE policies, so held or expired users keep read access to their old work.
+- Account access is manual (status + optional subscription dates); account_is_active() guards only writes via restrictive RLS, so paused users keep read access. UI: readOnlyRules allow-list + ReadOnlyZone blocks edit taps (safe buttons use data-ro-ok).
 - Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 - Cutting: PaperCutting.
 
@@ -30,7 +30,6 @@
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
-- Digital/laser: mode snapshots, legacy upgrades, ID-free copies; layouts first, engines unchanged. data.status defaults draft; PDF finalizes/reuses ID to prevent duplicates.
 - Home/Job share workTypes order, not icon palettes, to avoid navigation drift.
 - Account support is owner-scoped with one pending request; admin-only resolve RPC audits actions and never handles passwords.
 

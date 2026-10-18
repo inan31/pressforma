@@ -39,7 +39,7 @@ function AudioRow({ note, bn, onChange }: { note: Note; bn: boolean; onChange: (
   };
   return <div className="rounded-lg border-2 border-border bg-background p-3 space-y-2">
     <div className="flex items-center gap-2">
-      <Button type="button" size="icon" variant="outline" disabled={!url} aria-label={playing ? "Pause" : "Play"} onClick={() => { const a = audioRef.current; if (!a) return; if (a.paused) void a.play(); else a.pause(); }}>
+      <Button data-ro-ok type="button" size="icon" variant="outline" disabled={!url} aria-label={playing ? "Pause" : "Play"} onClick={() => { const a = audioRef.current; if (!a) return; if (a.paused) void a.play(); else a.pause(); }}>
         {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </Button>
       <Input defaultValue={note.body} aria-label={bn ? "ভয়েসের নাম" : "Voice name"} className="min-w-0 flex-1 font-semibold" onBlur={(e) => { if (e.target.value !== note.body) void updateNote(note.id, e.target.value); }} />
@@ -47,8 +47,8 @@ function AudioRow({ note, bn, onChange }: { note: Note; bn: boolean; onChange: (
     </div>
     {url && <audio ref={audioRef} src={url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} className="hidden" />}
     <div className="flex justify-end gap-1 border-t border-border pt-2">
-      <Button type="button" size="icon" variant="ghost" onClick={share} aria-label={bn ? "শেয়ার" : "Share"}><Share2 className="h-4 w-4" /></Button>
-      <Button type="button" size="icon" variant="ghost" onClick={download} aria-label={bn ? "ডাউনলোড" : "Download"}><Download className="h-4 w-4" /></Button>
+      <Button type="button" size="icon" variant="ghost" data-ro-ok onClick={share} aria-label={bn ? "শেয়ার" : "Share"}><Share2 className="h-4 w-4" /></Button>
+      <Button type="button" size="icon" variant="ghost" data-ro-ok onClick={download} aria-label={bn ? "ডাউনলোড" : "Download"}><Download className="h-4 w-4" /></Button>
       <Button type="button" size="icon" variant="ghost" className="text-destructive" onClick={async () => { if (!confirm(bn ? "ভয়েসটি মুছবেন?" : "Delete this voice note?")) return; await deleteNote(note); onChange(); }} aria-label={bn ? "মুছুন" : "Delete"}><Trash2 className="h-4 w-4" /></Button>
     </div>
   </div>;

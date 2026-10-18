@@ -198,3 +198,7 @@
   .home-job-button { background: var(--home-action); color: hsl(var(--home-action-foreground)); box-shadow: var(--home-action-shadow); }
   .home-job-button:hover { background: var(--home-action-hover); color: hsl(var(--home-action-foreground)); }
 }
+
+/* View-only pages for paused members: edit controls look inactive. */
+.ro-zone button:not([data-ro-ok]):not([data-ro-ok] *):not([aria-label="Play"]):not([aria-label="Pause"]) { opacity: .45; }
+.ro-zone input:not([type=search]):not([data-ro-ok]), .ro-zone textarea { caret-color: transparent; }
