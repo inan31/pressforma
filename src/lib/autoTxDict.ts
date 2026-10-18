@@ -64,6 +64,7 @@ export const TX: Record<string, string> = {
   "এখন অনলাইন": "Online now",
   "এই মাসে নতুন সদস্য": "New members this month",
   "এই মাসে পেয়েছেন": "Received this month",
+  "এই মাসে পেয়েছেন ৳": "Received this month ৳",
   "সদস্যপদ": "Membership",
   "অবস্থা": "Status",
   "দিন": "days",

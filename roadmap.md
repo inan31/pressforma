@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Current: language switching
-- [ ] Translate Account/PIN and missed fixed labels on member/admin pages; preserve user text and calculations.
-- [ ] Verify signed-in English/Bangla switching and page coverage.
+- [x] Translate Account/PIN and missed fixed labels on member/admin pages; preserve user text and calculations.
+- [x] Verified signed-in English/Bangla switching, unchanged Bengali input and member/admin page coverage; public bilingual subtitles and editable quotation terms retained.
 
 ## Current: Home work icons and job entry
 - [x] Replace four work-list shortcuts with one green Job link; restore Home-only multicolour icons, keeping Job unchanged.
