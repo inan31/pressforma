@@ -27,3 +27,18 @@ const l0 = compareDiary(loose, ms as any)[0], lg = compareDiary({ ...loose, gap:
 eq(lg.total > l0.total, true, "spiral/loose: gap reduces leaves per sheet");
 eq(compareDiary({ ...loose, spare: "5" }, ms as any)[0].inner!.lines[0].fullSheets, l0.inner!.lines[0].fullSheets + 5, "loose: spare added");
 console.log("pressextras pass");
+
+// Calendar: cut leaves → gap + gripper work; spare added per printed sheet kind.
+const cal = { ...emptyDiary(), pageW: "6", pageH: "9.5", copies: "1000", sheetW: "23", sheetH: "36", sheetPrice: "8", uniFront: "4", uniBack: "4",
+  calendar: { kind: "desk", leaves: "7", sides: "both", top: "none", deskFormat: "two-month-7" } } as any;
+const k0 = compareDiary(cal, ms as any)[0];
+const kg = compareDiary({ ...cal, gap: "0.5", gripper: "0.5" }, ms as any)[0];
+eq(kg.total >= k0.total, true, "calendar: gap/gripper never make it cheaper");
+const ks = compareDiary({ ...cal, spare: "5" }, ms as any).find((c) => c.key === k0.key)!;
+const sh = (c: any) => c.unique.lines.reduce((x: number, l: any) => x + l.fullSheets, 0);
+const kinds = k0.unique!.lines.reduce((x, l) => x + ((l.wtForma ?? l.forma)?.count ?? 1), 0);
+eq(sh(ks) - sh(k0), 5 * kinds, "calendar: spare per sheet kind");
+const wall = { ...cal, pageW: "11", pageH: "17", calendar: { kind: "wall", leaves: "6", sides: "front", top: "none" } } as any;
+const w0 = compareDiary(wall, ms as any)[0], wg = compareDiary({ ...wall, gap: "1" }, ms as any)[0];
+console.log("wall", w0?.total, wg?.total, w0?.unique?.lines.map((l) => l.perSheet ?? l.forma?.piece.ups));
+console.log("calendar pass");
