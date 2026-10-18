@@ -26,3 +26,14 @@ export const hasNoPayment = (lastPaid: string | null | undefined) => !lastPaid;
 export const hasArrears = (marked: boolean | undefined) => marked === true;
 export const validMembershipDates = (start: string, end: string) => !start || !end || start <= end;
 export const newWithin30Days = (created: string, now: number) => Date.parse(created) >= now - 30 * 86400000 && Date.parse(created) <= now;
+
+const EXPIRY_WARN_DAYS = 5;
+/** Membership warning shown to the member: from 5 days before the end date, and after it has passed. */
+export function expiryNotice(end: string | null | undefined, today = new Date().toISOString().slice(0, 10)) {
+  if (!end) return null;
+  const days = Math.round((day(end) - day(today)) / 86400000);
+  if (days < 0) return { days: 0, expired: true };
+  return days <= EXPIRY_WARN_DAYS ? { days, expired: false } : null;
+}
+/** Online if this device reported within the last 3 minutes. */
+export const isOnline = (lastSeen: string | null | undefined, now = Date.now()) => Boolean(lastSeen) && now - Date.parse(String(lastSeen)) < 3 * 60000;

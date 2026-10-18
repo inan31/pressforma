@@ -32,3 +32,12 @@ same(validMembershipDates('2026-10-14', '2026-10-13'), false);
 same(validMembershipDates('', ''), true);
 same(newWithin30Days('2026-09-13T00:00:00Z', Date.parse('2026-10-13T00:00:00Z')), true);
 same(newWithin30Days('2026-09-12T23:59:59Z', Date.parse('2026-10-13T00:00:00Z')), false);
+
+import { expiryNotice, isOnline } from '../adminRules';
+describe('expiry notice', () => {
+  it('warns 5 days before end', () => expect(expiryNotice('2026-10-23', '2026-10-18')).toEqual({ days: 5, expired: false }));
+  it('no warning at 6 days', () => expect(expiryNotice('2026-10-24', '2026-10-18')).toBeNull());
+  it('expired after end date', () => expect(expiryNotice('2026-10-17', '2026-10-18')).toEqual({ days: 0, expired: true }));
+  it('expired member cannot write', () => expect(accountEnabled('active', false, '2026-01-01')).toBe(false));
+  it('online within 3 minutes only', () => { const n = Date.parse('2026-10-18T10:00:00Z'); expect(isOnline('2026-10-18T09:58:00Z', n)).toBe(true); expect(isOnline('2026-10-18T09:56:00Z', n)).toBe(false); });
+});
