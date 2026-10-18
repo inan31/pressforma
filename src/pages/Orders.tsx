@@ -376,9 +376,14 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
 
       <div className="pt-10 space-y-2">
       <div className="grid grid-cols-2 gap-3">
-...
-        <Button size="lg" variant={done ? "outline" : "destructive"} className="h-auto min-h-14 px-3 py-3 text-base whitespace-normal leading-snug text-center" onClick={() => { patch({ status: done ? "running" : "done" }); toast.success(done ? (bn ? "আবার চলমানে গেল" : "Back to running") : (bn ? "অর্ডার শেষ — \"শেষ\" ভাগে গেল" : "Order done")); }}>
-          {done ? (bn ? "আবার চালু করুন" : "Reopen") : <><Check className="h-5 w-5 mr-1 shrink-0" />{bn ? "এই অর্ডারের সব কাজ শেষ" : "All work in this order is done"}</>}
+        <Button size="lg" variant="outline" className="h-auto min-h-14 whitespace-normal px-3 py-3 text-base leading-snug border-2" onClick={async () => {
+            (document.activeElement as HTMLElement | null)?.blur();
+            await new Promise((r) => setTimeout(r, 50));
+            await queue.current;
+            toast.success(bn ? "সেভ হয়েছে" : "Saved");
+          }}>{bn ? "সেভ করুন" : "Save"}</Button>
+          <Button size="lg" variant={done ? "outline" : "destructive"} className="h-auto min-h-14 px-3 py-3 text-base whitespace-normal leading-snug text-center" onClick={() => { patch({ status: done ? "running" : "done" }); toast.success(done ? (bn ? "আবার চলমানে গেল" : "Back to running") : (bn ? "অর্ডার শেষ — \"শেষ\" ভাগে গেল" : "Order done")); }}>
+          {done ? (bn ? "আবার চালু করুন" : "Reopen") : <><Check className="h-5 w-5 mr-1 shrink-0" /><span className="text-sm font-semibold leading-snug">{bn ? "এই অর্ডারের সব কাজ শেষ টিক দিলে শেষ হওয়া কাজের বক্সে যাবে" : "Tick when all work in this order is done — it moves to the Done box"}</span></>}
         </Button>
       </div>
       </div>
