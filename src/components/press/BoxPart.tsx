@@ -68,7 +68,7 @@ export default function BoxPart({ s, upd, onCopies }: Props) {
       <Step n={2} t="কত পিস আর খোলা মাপ (সব স্তরে একই)">
         <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
           <label className="text-xs text-muted-foreground">কত পিস বক্স<input className={inp} inputMode="decimal" value={b.qty} onChange={(e) => set({ qty: clean(e.target.value) })} placeholder="যেমন 1000" /></label>
-          <PresetSelect label="খোলা মাপ (ইঞ্চি) — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
+          <PresetSelect label="খোলা মাপ — প্রচলিত মাপ" options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={b.w} h={b.h} onPick={(o) => set({ w: String(o.w), h: String(o.h) })} onW={(v) => set({ w: clean(v) })} onH={(v) => set({ h: clean(v) })} />
         </div>
       </Step>
