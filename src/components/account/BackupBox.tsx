@@ -14,7 +14,7 @@ function save(blob: Blob, name: string) {
 }
 
 export default function BackupBox() {
-  const { user, readOnly } = useAuth() as { user: { id: string } | null; readOnly?: boolean };
+  const { user, readOnly } = useAuth();
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState<{ blob: Blob; name: string; count: number } | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -34,7 +34,7 @@ export default function BackupBox() {
       const n = await restoreBackup(b, user.id);
       toast.success(n ? `${n}টা জিনিস ফেরত এসেছে` : "সব আগে থেকেই আছে, নতুন কিছু লাগেনি");
     } catch (e) {
-      if ((e as Error)?.name === "DeleteCancelled") return;
+      if ((e as Error)?.message === "delete-cancelled") return;
       toast.error("এই ফাইল থেকে ফেরত আনা যায়নি");
     } finally { setBusy(false); if (file.current) file.current.value = ""; }
   };
