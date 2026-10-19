@@ -459,18 +459,24 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 title={`দল ${gi + 1} — শিট, কাটিং ও ছাপা`}
                 instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে${g.trimmed ? ` (পোলারে ${trimOffText(g.rawW, g.rawH, g.pieceW, g.pieceH)} কেটে)` : ""}`}
                 note={g.trimmed ? trimPaperNote(true) : undefined}
-                stats={[
-                  { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${g.parts} টুকরা` },
-                  { label: "প্রতি প্রেস শিটে কাজ", value: `${g.layout.placed.length} ঘর` },
-                  { label: "মেশিনে ছাপার শিট", value: g.runs.toLocaleString("en-US") },
-                  { label: "মেশিনে মোট চলবে", value: g.passes.toLocaleString("en-US"), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
-                  { label: "প্রয়োজনীয় ফুল শিট", value: g.requiredFullSheets.toLocaleString("en-US") },
-                  { label: "অতিরিক্ত ফুল শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
-                  { label: "কিনতে হবে মোট", value: `${g.fullSheets.toLocaleString("en-US")} শিট`, sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
-                  { label: "প্লেট × হাজার ছাপা", value: `${g.plates} × ${Math.round(g.impressions / Math.max(1, g.plates))}` },
-                  { label: "কাগজ / প্লেট / ছাপা", value: `${tk(g.paper)} / ${tk(g.plate)} / ${tk(g.printing)}` },
+                steps={[
+                  `কাগজ আনা: বড় শিট ${s.sheetW}×${s.sheetH}" — মোট ${g.fullSheets.toLocaleString("en-US")}টা (${(g.fullSheets / 500).toFixed(2)} রিম)`,
+                  `কাটিং: ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ — প্রতিটা কাটা কাগজ ${fmt(g.pieceW)}×${fmt(g.pieceH)}"`,
+                  `মেশিন: ${g.machine.name} — কাটা কাগজে ${g.layout.placed.length}টা প্রোডাক্ট`,
+                  `ছাপার ধরন: ${g.mode === "single" ? "শুধু সামনে (1 পাশ)" : g.mode === "b2b" ? "জুড়ি — সামনে-পিছনে আলাদা প্লেট" : "ব্যাক টু ব্যাক — একই প্লেটে দুই পাশ"}`,
                 ]}
-                summary={`${g.plates} প্লেট × ${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা · ${g.fullSheets.toLocaleString("en-US")} ফুল শিট · ${tk(g.total)}`}
+                stats={[
+                  { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${g.parts} টুকরা` },
+                  { label: "কাটা কাগজে কয়টা প্রোডাক্ট বসবে", value: `${g.layout.placed.length} ঘর` },
+                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${fmt(g.pieceW)}×${fmt(g.pieceH)}"`, sub: "লেমিনেশনের জন্য" },
+                  { label: "মেশিনে ছাপার কাগজ", value: g.runs.toLocaleString("en-US") },
+                  { label: "মেশিনে মোট ছাপা", value: passText(g.runs, g.passes), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
+                  { label: "মোট বড় শিট কিনতে হবে", value: g.fullSheets.toLocaleString("en-US"), sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
+                  { label: "অতিরিক্ত বড় শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
+                  { label: "মোট প্লেট", value: g.plates, sub: `${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা প্রতি প্লেট` },
+                ]}
+                prices={[{ label: "কাগজ", amount: g.paper }, { label: "প্লেট", amount: g.plate }, { label: "ছাপা", amount: g.printing }]}
+                total={g.total}
               />              <details className="rounded-md border border-border px-2 py-1">
                 <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
               <ul className="mt-1 space-y-0.5">
