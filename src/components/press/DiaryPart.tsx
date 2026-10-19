@@ -71,6 +71,7 @@ const Item = ({ n, title, children }: { n: number; title: string; children: Reac
 );
 
 export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
+  const { unit } = useUnit();
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
     const nd = { ...d, ...patch };
