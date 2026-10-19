@@ -19,6 +19,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('notes-tree'),id:z.string().uuid()}),
  z.object({action:z.literal('set-password'),id:z.string().uuid(),password:z.string().min(8).max(128)}),
  z.object({action:z.literal('export'),id:z.string().uuid()}),
+ z.object({action:z.literal('delete-member'),id:z.string().uuid(),email:z.string().max(254),pin:z.string().max(8).default('')}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
 ]);
@@ -90,6 +91,23 @@ Deno.serve(async req=>{
  await audit('notes_viewed',p.id);return json({folders,notes});
  }
  if(p.action==='set-password'){const {error}=await db.auth.admin.updateUserById(p.id,{password:p.password});if(error)return json({error:'পাসওয়ার্ড বসানো যায়নি'},400);await audit('password_set_by_admin',p.id);return json({ok:true});}
+
+ if(p.action==='delete-member'){
+  if(p.id===user.id)return json({error:'নিজের অ্যাকাউন্ট মোছা যাবে না'},400);
+  const {data:isAdm}=await db.rpc('has_role',{_user_id:p.id,_role:'admin'});if(isAdm)return json({error:'অ্যাডমিনকে মোছা যাবে না'},400);
+  if(String(target.email||'').toLowerCase()!==p.email.trim().toLowerCase())return json({error:'ইমেইল মেলেনি'},400);
+  const {data:lk}=await auth.rpc('get_app_locks');
+  if(lk?.has_pin&&lk?.locks?.member_delete){const {data:ok}=await auth.rpc('check_app_pin',{p_pin:p.pin});if(!ok)return json({error:'পিন ভুল'},403);}
+  for(const b of ['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']){
+   const walk=async(prefix:string):Promise<string[]>=>{const {data}=await db.storage.from(b).list(prefix,{limit:1000});const out:string[]=[];for(const f of data??[]){const path=prefix?`${prefix}/${f.name}`:f.name;if(f.id)out.push(path);else out.push(...await walk(path));}return out;};
+   try{const files=await walk(p.id);for(let i=0;i<files.length;i+=100)await db.storage.from(b).remove(files.slice(i,i+100));}catch{/* ignore */}
+  }
+  for(const t of ['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','notice_reads','user_devices','forced_signouts','app_locks','account_support_requests','subscription_payments','admin_customer_notes','account_access'])
+   await db.from(t).delete().eq('user_id',p.id);
+  const {error}=await db.auth.admin.deleteUser(p.id);if(error)return json({error:'অ্যাকাউন্ট মোছা যায়নি'},400);
+  await db.from('profiles').delete().eq('id',p.id);
+  await audit('member_deleted',p.id,{email:target.email});return json({ok:true});
+ }
  if(p.action==='export'){
   const tables=['job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','shop_orders','shop_tasks','parties','party_notes','party_bills','order_payments','notes','note_folders','note_groups'] as const;
   const data:Record<string,unknown>={};

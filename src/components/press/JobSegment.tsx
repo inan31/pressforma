@@ -211,13 +211,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             </div>
           </div>
         </div>
-        <details className="rounded-lg bg-muted/40 px-3 py-2">
-          <summary className="cursor-pointer text-sm text-muted-foreground">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
+        <details className="rounded-xl border-[3px] border-primary bg-primary/5 px-3 py-2 shadow-sm">
+          <summary className="cursor-pointer py-1 text-base font-bold text-primary">{bn ? "আরও সেটিং (গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Field label={bn ? `গ্রিপার (${u})` : `Gripper (${u})`}><UnitInput value={s.gripper} onChange={(v) => upd({ gripper: v })} /></Field>
             <Field label={bn ? `মার্জিন (${u})` : `Margin (${u})`}><UnitInput value={s.margin} onChange={(v) => upd({ margin: v })} /></Field>
             <Field label={bn ? `প্রতিটা প্রোডাক্টের মাঝে গ্যাপ (${u})` : `Gap between products (${u})`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></Field>
-            <Field label={bn ? "কাটিং (মোট টাকা)" : "Cutting"}><NumInput value={s.cutting} onChange={(v) => upd({ cutting: v })} /></Field>
           </div>
         </details>
       </StepBox>
@@ -308,7 +307,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
 
-              <div className="mt-2 space-y-2 rounded-lg border-2 border-primary/40 bg-card p-3">
+              <div className="mt-2 mb-5 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
                 <div className="flex items-center justify-between">
                   <div><div className="text-base font-bold">{bn ? "অন্যান্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, ফয়েল, ডাই, বাইন্ডিং…" : "lamination, foil, die, binding…"}</div></div>
                 </div>

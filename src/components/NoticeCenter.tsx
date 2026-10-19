@@ -103,7 +103,7 @@ export function DeviceHeartbeat() {
         if (mustSignOut(data?.at, user.last_sign_in_at)) void supabase.auth.signOut();
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      void (supabase as any).from("user_devices").upsert({ user_id: user.id, device_id: id, label: `${kind} · ${os} · ${br}`.slice(0, 120), last_seen: new Date().toISOString() }); };
+      void (supabase as any).from("user_devices").upsert({ user_id: user.id, device_id: id, label: `${kind} · ${os} · ${br}`.slice(0, 120), last_seen: new Date().toISOString() }).then(() => {}); };
     beat(); const t = window.setInterval(beat, 60000);
     document.addEventListener("visibilitychange", beat);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", beat); };
