@@ -520,14 +520,14 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       </StepBox>
       )}
 
-      <StepBox n={2} title="মেশিন" hint="টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে">
+      <StepBox n={2} title={d.calendar ? "কাগজ ও মেশিন" : "মেশিন"} hint={d.calendar ? "বড় শিটের মাপ ও দাম দিন; টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে" : "টিক দেওয়া সব মেশিনে হিসাব করে সস্তাটা বাছা হবে"}>
         <PaperMachineBox sheetW={d.sheetW} sheetH={d.sheetH} sheetPrice={d.sheetPrice} noRate={noRate}
-          machineOnly
+          machineOnly={!d.calendar}
           onSheet={(p) => set(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, clean(String(v))])) as Partial<DiaryState>)}>
           <PressExtrasRow spare={d.spare} gripper={d.gripper} margin={d.margin} gap={d.gap} onChange={(p) => set(p as Partial<DiaryState>)}
             gapOff={!d.calendar && d.binding === "forma" ? "ফর্মায় গ্যাপ লাগে না — এটা হিসাবে কাজ করবে না (স্পাইরাল/খোলা পাতায় কাজ করে)" : undefined} />
         </PaperMachineBox>
-        {!ready && <p className="mt-2 text-sm text-muted-foreground">পাতার মাপ, কপি এবং প্রতিটি অংশের পৃষ্ঠা ও কাগজ দিলেই নিচে মেশিনের তুলনা আসবে।</p>}
+        {!ready && <p className="mt-2 text-sm text-muted-foreground">{d.calendar ? "পাতার মাপ, কপি আর বড় শিটের মাপ ও দাম দিলেই নিচে মেশিনের তুলনা আসবে।" : "পাতার মাপ, কপি এবং প্রতিটি অংশের পৃষ্ঠা ও কাগজ দিলেই নিচে মেশিনের তুলনা আসবে।"}</p>}
       </StepBox>
 
       {ready && (
