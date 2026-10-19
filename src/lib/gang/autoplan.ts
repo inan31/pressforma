@@ -173,7 +173,18 @@ function groupCostOnPiece(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode
 }
 
 /** Best plan for one group on one machine; two-sided groups try both methods and keep the other as `alt`. */
+// Exact memo: identical inputs (whole state + jobs + machine + method) always give the identical answer,
+// so a repeated call returns the stored answer instead of redoing the same work.
+const GC_MEMO = new Map<string, GroupPlan | null>();
 function groupCost(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): GroupPlan | null {
+  const key = JSON.stringify([s, jobs, m, force ?? ""]);
+  if (GC_MEMO.has(key)) return GC_MEMO.get(key)!;
+  const r = groupCostRaw(jobs, m, s, force);
+  if (GC_MEMO.size > 3000) GC_MEMO.clear();
+  GC_MEMO.set(key, r);
+  return r;
+}
+function groupCostRaw(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): GroupPlan | null {
   const sides = Math.max(...jobs.map((j) => j.sides));
   if (sides === 1) return groupCostMode(jobs, m, s, "single");
   const b2b = !force || force === "b2b" ? groupCostMode(jobs, m, s, "b2b") : null;
