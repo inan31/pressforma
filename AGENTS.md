@@ -26,7 +26,7 @@
 
 - Trash: owner RPCs/server deleted_at; active reads/updates exclude it; expiry leaves orders/media. Saved Work/bin share savedWork taxonomy and subtype metadata for parity.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
-- Admin backup: audited admin-control "export" returns 13 work tables as backup-<email>-<date>.json; never passwords/auth data.
+- Admin backup: audited admin-control "export" (13 work tables, no auth data); members self-backup via lib/backup.ts zip (JSON restores missing ids only, CSV for reading).
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.

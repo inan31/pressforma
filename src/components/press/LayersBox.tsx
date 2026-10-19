@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { layerSheetPrice, layersPerSheet, layerCount, round2, type Layer, type Backing, newPasteLayer, pasteLayerPrice, type Paste, type PasteLayer } from "@/lib/press/pasting";
 import { taka } from "@/lib/press/engine";
+import UnitInput from "@/components/UnitInput";
 
 const inp = "w-full min-w-0 rounded-md border-2 border-border bg-background px-2 py-2 text-sm outline-none focus:border-primary";
 const clean = (v: string) => v.replace(/[^\d.]/g, "");
@@ -124,8 +125,8 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
                   )}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <L t="নাম"><input className={inp} value={l.name} onChange={(e) => up(l.id, { name: e.target.value })} placeholder="৮ আউন্স বোর্ড" /></L>
-                    <L t="ফুল শিট চওড়া (খালি = একই)"><input className={inp} inputMode="decimal" value={l.sheetW} onChange={(e) => up(l.id, { sheetW: clean(e.target.value) })} /></L>
-                    <L t="ফুল শিট লম্বা (খালি = একই)"><input className={inp} inputMode="decimal" value={l.sheetH} onChange={(e) => up(l.id, { sheetH: clean(e.target.value) })} /></L>
+                    <L t="ফুল শিট চওড়া (খালি = একই)"><UnitInput className={inp} value={l.sheetW} onChange={(v) => up(l.id, { sheetW: v })} /></L>
+                    <L t="ফুল শিট লম্বা (খালি = একই)"><UnitInput className={inp} value={l.sheetH} onChange={(v) => up(l.id, { sheetH: v })} /></L>
                     <L t="প্রতি শিট ৳"><input className={inp} inputMode="decimal" value={l.sheetPrice} onChange={(e) => up(l.id, { sheetPrice: clean(e.target.value) })} /></L>
                     <L t="বা গাট্টির দাম ৳"><input className={inp} inputMode="decimal" value={l.packPrice} onChange={(e) => up(l.id, { packPrice: clean(e.target.value), sheetPrice: "" })} placeholder="1250" /></L>
                     <L t="গাট্টিতে কয়টা"><input className={inp} inputMode="decimal" value={l.packQty} onChange={(e) => up(l.id, { packQty: clean(e.target.value), sheetPrice: "" })} placeholder="45" /></L>
