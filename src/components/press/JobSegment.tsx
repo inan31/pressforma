@@ -21,7 +21,7 @@ import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
-import ProductionSummary from "@/components/press/ProductionSummary";
+import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
   num,

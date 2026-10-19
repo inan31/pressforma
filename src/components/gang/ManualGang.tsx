@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
 import { StepBox, StepGuide, PriceRow, PlatePick, ProductLegendCard, ResetButton } from "@/components/press/StepUI";
-import ProductionSummary from "@/components/press/ProductionSummary";
+import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
 import { useI18n } from "@/lib/i18n";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
