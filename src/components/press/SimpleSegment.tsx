@@ -71,7 +71,7 @@ export default function SimpleSegment({ s, r, bn, upd }: Props) {
                   onW={(v) => upd({ sheetW: v })} onH={(v) => upd({ sheetH: v })} />
               </div>
               <F label={bn ? "প্রতি শিটের দাম (৳)" : "Price per sheet (৳)"}><N value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} /></F>
-              <F label={bn ? `কাটার গ্যাপ (${u}, ঐচ্ছিক)` : `Cut gap (${u}, optional)`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></F>
+              <F label={bn ? `প্রতিটা প্রোডাক্টের মাঝে গ্যাপ (${u}, ঐচ্ছিক)` : `Gap between products (${u}, optional)`}><UnitInput value={s.gap} onChange={(v) => upd({ gap: v })} /></F>
             </div>
           </section>
         )}
