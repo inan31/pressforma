@@ -646,7 +646,8 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 title: `${l.label} · ${l.machine?.name || "মেশিন"}`,
                 lines: [
                   cal && l.part === "unique" ? calendarCutText(d, l, lang === "bn") : diaryCutText(lineState(l), l, lang === "bn"),
-                  `কেনা ফুল শিট ${int(l.fullSheets)} · মেশিনে ছাপার শিট ${int(l.pressSheets)}`,
+                  `মোট বড় শিট কিনতে হবে ${int(l.fullSheets)} · মেশিনে ছাপার কাগজ ${int(l.pressSheets)}`,
+                  ...((l.wtForma?.piece ?? l.forma?.piece) ? [`প্রতিটা বড় শিট থেকে ${(l.wtForma?.piece ?? l.forma?.piece)!.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${(l.wtForma?.piece ?? l.forma?.piece)!.pieceW}×${(l.wtForma?.piece ?? l.forma?.piece)!.pieceH}" (লেমিনেশনের জন্য)`] : []),
                   `প্লেট ${int(l.plates)}টা · প্লেট ${money(l.plateCost)} · ছাপা ${money(l.printCost)}`,
                   `কাগজের দাম ${money(l.paper)} · এই ভাগের মোট ${money(l.total)}`,
                 ],
@@ -654,10 +655,12 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               note={allLines.some((l) => (l.wtForma?.piece ?? l.forma?.piece)?.trimmed) ? trimPaperNote(lang === "bn") : undefined}
               totals={[
                 { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
-                { label: "কিনতে হবে ফুল শিট", value: `${int(sumL((l) => l.fullSheets))} (${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম)` },
+                { label: "মোট বড় শিট কিনতে হবে", value: `${int(sumL((l) => l.fullSheets))} (${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম)` },
                 { label: "কাগজ", value: money(sumL((l) => l.paper)) },
                 { label: "প্লেট", value: money(sumL((l) => l.plateCost)) },
                 { label: "ছাপা", value: money(sumL((l) => l.printCost)) },
+                ...(Math.abs(chosen.total - sumL((l) => l.paper + l.plateCost + l.printCost)) > 0.01 ? [{ label: "অন্যান্য খরচ", value: money(chosen.total - sumL((l) => l.paper + l.plateCost + l.printCost)) }] : []),
+                { label: "মোট", value: money(chosen.total), strong: true },
               ]} />
             {bookParts.map((p, i) => <p key={`bc-${i}`} className="text-right text-sm font-bold">অংশ {i + 1} ({p.name}) মোট: {money(p.card.total)}</p>)}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">

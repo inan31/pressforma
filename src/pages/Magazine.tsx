@@ -577,8 +577,9 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   title: `ফর্মা ${from}${to > from ? `–${to}` : ""} · ${l.size} পৃষ্ঠার ফর্মা × ${l.count} · ${l.machineName || "মেশিন"}${l.machineW ? ` (${l.machineW}×${l.machineH})` : ""}`,
                   lines: [
                     `ফুল শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)}`,
-                    `কেনা ফুল শিট ${int(l.fullSheets)} · মেশিনে ছাপার শিট ${int(l.pressSheets)}`,
-                    `মোট ছাপা ${int(l.realImpressions)} (সামনে + পিছনে)`,
+                    `প্রতিটা বড় শিট থেকে ${l.piece.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn(l.piece.pieceW, unit)}×${formatIn(l.piece.pieceH, unit)} ${u} (লেমিনেশনের জন্য)`,
+                    `মোট বড় শিট কিনতে হবে ${int(l.fullSheets)} · মেশিনে ছাপার কাগজ ${int(l.pressSheets)}`,
+                    `মেশিনে মোট ছাপা ${l.pressSheets > 0 && l.realImpressions === l.pressSheets * 2 ? `(${int(l.pressSheets)} + ${int(l.pressSheets)}) = ` : ""}${int(l.realImpressions)} (সামনে + পিছনে)`,
                     `প্লেট ${int(rows.reduce((a, r) => a + r.plates, 0))}টা · প্লেট ${taka(rows.reduce((a, r) => a + r.plateCost, 0))} · ছাপা ${taka(rows.reduce((a, r) => a + r.printCost, 0))}`,
                     `কাগজের দাম ${taka(l.paper)}`,
                     ...(l.style ? [`ছাপার ধরন: ${formaStyleLabel(l.style)}`] : []),
@@ -589,11 +590,13 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
               totals={[
                 { label: "মোট ফর্মা", value: int(plan.formas) },
                 { label: "মোট প্লেট", value: int(fin.plates) },
-                { label: "মোট ছাপা", value: int(fin.impr) },
-                { label: "কিনতে হবে ফুল শিট", value: `${int(plan.fullSheets)} (${(plan.fullSheets / REAM).toFixed(2)} রিম)` },
+                { label: "মেশিনে মোট ছাপা", value: int(fin.impr) },
+                { label: "মোট বড় শিট কিনতে হবে", value: `${int(plan.fullSheets)} (${(plan.fullSheets / REAM).toFixed(2)} রিম)` },
                 { label: "কাগজ", value: taka(plan.paper) },
                 { label: "প্লেট", value: taka(fin.plateCost) },
                 { label: "ছাপা", value: taka(fin.printCost) },
+                ...(Math.abs(fin.total - plan.paper - fin.plateCost - fin.printCost) > 0.01 ? [{ label: "অন্যান্য খরচ (ধাপ 5)", value: taka(Math.round((fin.total - plan.paper - fin.plateCost - fin.printCost) * 100) / 100) }] : []),
+                { label: "মোট", value: taka(fin.total), strong: true },
               ]} />
 
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">

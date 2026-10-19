@@ -2,3 +2,4 @@
 - Work-and-turn sellable cells use effectiveUpsForMode(mode, ups, cols, rows): an odd middle column maps onto itself when turned and is waste, matching the SheetPlan drawing.
 - Work-and-turn sellable cells use effectiveUpsForMode(mode, ups, cols, rows): an odd middle column maps onto itself when turned and is waste, matching the SheetPlan drawing.
 - splitOptions adds a turned "~t" option when a cut's columns are odd, so back-to-back can pick even A/B columns; original option ids stay for old saves.
+- Production summaries (ProductionSummary/DetailedSummary) are presentation-only: plain steps, shared shop wording, machine sheet size, "(a + b) = c" passes, and one price list ending in the existing total — they never compute cost; costs/pasting inputs come before the summary.
