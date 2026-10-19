@@ -8,6 +8,7 @@ import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
 import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
+import { useAutoCalc } from "@/lib/gang/useAutoCalc";
 import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -84,26 +85,16 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setPick(0); setManual(null); }, [layoutKey, fixed, machines]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const plans = useMemo(() => autoPlans(s, machines, fixed || undefined), [layoutKey, machines, fixed]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const machineCompare = useMemo(() => {
-    const rows = machines.filter((m) => m.enabled).map((m) => {
-      const ok = hasRates(m);
-      const p = ok ? autoPlans(s, machines, m.id)[0] : undefined;
-      return { id: m.id, name: m.name, ok, p };
-    });
-    const mixed = autoPlans(s, machines)[0];
-    const mixedIds = mixed ? new Set(mixed.groups.map((g) => g.machine.id)) : new Set<string>();
-    return { rows, mixed: mixed && mixedIds.size > 1 ? mixed : undefined };
-  }, [layoutKey, machines]);
+  const calc = useAutoCalc(s, machines, fixed, layoutKey);
+  const plans = calc.plans;
+  const machineCompare = calc.compare;
   const cheapestTotal = Math.min(...[...machineCompare.rows.map((r) => r.p?.total ?? Infinity), machineCompare.mixed?.total ?? Infinity]);
   const autoPlan = plans[pick];
   const manualPlan = useMemo(() => (manual ? buildManualPlan(s, machines, manual) : null), [manual, s, machines]);
   const plan = manual ? manualPlan : autoPlan;
   const single = plans.filter((p) => p.groups.length === 1 || new Set(p.groups.map((g) => g.machine.id)).size === 1)[0];
   const skipped = usableMachines(machines, fixed || undefined).skipped;
-  const unfit = useMemo(() => unfitJobs(s, machines, fixed || undefined), [s, machines, fixed]);
+  const unfit = calc.unfit;
 
   const upd = (id: string, p: Partial<OrderItem>) => setS({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const dimensionValues = (it: OrderItem) => {
@@ -353,7 +344,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             </table>
           </div>
         )}
-        {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
+        {calc.busy && <p className="text-primary text-sm font-semibold animate-pulse">হিসাব হচ্ছে... একটু অপেক্ষা করুন</p>}
+        {!calc.busy && !plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
         {!manual && plans.length > 0 && (
            <div className="grid gap-4 sm:grid-cols-3">
             {plans.map((p, i) => (
