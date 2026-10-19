@@ -21,7 +21,7 @@ export function AuthProvider({children}:{children:ReactNode}){
   setAdmin(roles?.some(r=>r.role==='admin')??false);setAccess(a);setAccessUserId(id);
  }
  useEffect(()=>{const {data:sub}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setLoading(false);});supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});return()=>sub.subscription.unsubscribe();},[]);
- useEffect(()=>{if(loading)return;void refreshAccess();const timer=window.setInterval(()=>void refreshAccess(),15000);const focus=()=>void refreshAccess();window.addEventListener('focus',focus);return()=>{clearInterval(timer);window.removeEventListener('focus',focus)};},[uid,loading]);
+ useEffect(()=>{if(loading)return;void refreshAccess();const timer=window.setInterval(()=>void refreshAccess(),90000);const focus=()=>void refreshAccess();window.addEventListener('focus',focus);return()=>{clearInterval(timer);window.removeEventListener('focus',focus)};},[uid,loading]);
  useEffect(()=>{if(uid)void runFirstDefaults(uid);},[uid]);
  const accessLoading=loading||accessUserId!==uid;
  return <AuthCtx.Provider value={{session,user:session?.user??null,loading,accessLoading,isAdmin:accessLoading?false:isAdmin,access:accessLoading?null:access,readOnly:!accessLoading&&!!session&&!accountEnabled(access?.status,isAdmin,access?.subscription_end),refreshAccess,signOut:async()=>{await supabase.auth.signOut();}}}>{children}</AuthCtx.Provider>;
