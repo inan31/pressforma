@@ -302,12 +302,13 @@ export default function ManualGang({ s, setS }: Props) {
           instruction={`ফুল শিট ${formatIn(num(s.sheetW) || 0, unit)}×${formatIn(num(s.sheetH) || 0, unit)} ${u} → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn, unit)}` : ""} → ${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u} মেশিনে যাবে`}
           note={r.press.trimmed ? trimPaperNote(bn) : undefined}
           stats={[
-            { label: "প্রতি ফুল শিটে প্রেস শিট", value: `${r.press.parts} টুকরা` },
-            { label: "মেশিনে ছাপার শিট", value: r.runs.toLocaleString("en-US") },
-            { label: "মেশিনে মোট চলবে", value: (r.sides?.passes ?? r.runs).toLocaleString("en-US"), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
-            { label: "কিনতে হবে", value: `${r.fullSheets.toLocaleString("en-US")} ফুল শিট`, sub: `${(r.fullSheets / 500).toFixed(2)} রিম${num(s.spare) ? ` (${num(s.spare)} বাড়তি সহ)` : ""}` },
-            { label: "মোট প্লেট", value: r.sides?.plates ?? 0 },
-            { label: "প্রতি প্লেট ছাপা", value: `${r.sides?.blocks ?? 0} হাজার`, sub: "1000-এর কম হলেও পুরো 1000" },
+            { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${r.press.parts} টুকরা` },
+            { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`, sub: "লেমিনেশনের জন্য" },
+            { label: "মেশিনে ছাপার কাগজ", value: r.runs.toLocaleString("en-US") },
+            { label: "মেশিনে মোট ছাপা", value: passText(r.runs, r.sides?.passes ?? r.runs), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
+            { label: "মোট বড় শিট কিনতে হবে", value: r.fullSheets.toLocaleString("en-US"), sub: `${(r.fullSheets / 500).toFixed(2)} রিম` },
+            { label: "অতিরিক্ত বড় শিট", value: num(s.spare) || 0, sub: "মেকরেডি/নষ্ট" },
+            { label: "মোট প্লেট", value: r.sides?.plates ?? 0, sub: `${r.sides?.blocks ?? 0} হাজার ছাপা প্রতি প্লেট` },
           ]}
         />
         <JobPriceList rows={r.cost.shares.map((sh) => {

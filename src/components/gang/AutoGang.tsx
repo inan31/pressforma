@@ -19,7 +19,7 @@ import { A_SERIES } from "@/lib/cutting/aseries";
 import { usePresetLists } from "@/lib/settings/presets";
 import GangSheet from "@/components/gang/GangSheet";
 import PdfPreview from "@/components/press/PdfPreview";
-import ProductionSummary from "@/components/press/ProductionSummary";
+import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
 import { StepBox, StepGuide, PlatePick, PriceRow, ProductLegendCard } from "@/components/press/StepUI";
 import { sellingPrice } from "@/lib/press/selling";
 import { saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
