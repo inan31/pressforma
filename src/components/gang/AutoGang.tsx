@@ -344,7 +344,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             </table>
           </div>
         )}
-        {!plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
+        {calc.busy && <p className="text-primary text-sm font-semibold animate-pulse">হিসাব হচ্ছে... একটু অপেক্ষা করুন</p>}
+        {!calc.busy && !plans.length && <p className="text-destructive text-sm">সাজানো যাচ্ছে না — কাজের সাইজ, কপি আর কাগজের মাপ দিন। কোনো কাজ কোনো মেশিনেই না ধরলে মেশিন চালু করুন।</p>}
         {!manual && plans.length > 0 && (
            <div className="grid gap-4 sm:grid-cols-3">
             {plans.map((p, i) => (
