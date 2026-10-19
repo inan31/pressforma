@@ -41,3 +41,5 @@
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
+- Speed work may only reuse identical results (exact-input memo of pure engines, chunked/deferred side hints, lazy pictures/pages); never prune or approximate. magazine/__tests__/speed-golden.test.ts must stay green.
+- Layout keys only the page (Suspense around Outlet) so header, notices and sync don't remount and refetch on every route; pages are React.lazy and preloaded in the background.
