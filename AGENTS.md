@@ -8,7 +8,7 @@
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - Display English digits, including PDFs; parse Bengali input/legacy digits.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
-- Rough blank calculations use order-scoped local drafts via RoughParts in Job, Auto Gang, and Magazine — never priced segments, so they stay out of totals, saved quotes, and PDFs; the standalone blank pad is unchanged.
+- Rough blank calculations are order-scoped RoughParts drafts (Job, Auto Gang, Magazine), never priced segments, so they stay out of totals, saves and PDFs.
 
 - Paper presets: sheet price = price/qty; legacy ream/sheet = 500/1.
 - Cutting fit: enabled machines, 3mm bleed, 10mm gripper.
@@ -36,8 +36,10 @@
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
-- PUBLIC_PAGES allowlists public content; other content stays in ProtectedRoute. Auth/recovery are public utilities. Login returns keep validated paths/query/hash to preserve modes.
+- PUBLIC_PAGES allowlists public content; the rest is ProtectedRoute. Auth/recovery are public; login returns keep validated path/query/hash.
 
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
+- Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
+- Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.

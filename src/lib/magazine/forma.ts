@@ -90,8 +90,21 @@ function upsOn(b: Block, p: Piece) {
   return Math.max(1, a, c);
 }
 
+// Speed only: pieceFor is a pure function of the fields below, so an identical question
+// gets the identical earlier answer. Nothing is skipped or approximated.
+const PIECE_MEMO = new Map<string, { piece: Piece; block: Block } | null>();
+
 /** Piece that gives the most formas per full sheet (small pages → several formas on one piece). */
 export function pieceFor(i: MagInput, size: number): { piece: Piece; block: Block } | null {
+  const key = [size, i.formaStyle ?? "", i.sheetW, i.sheetH, i.machineW, i.machineH, i.pageW, i.pageH, i.gap ?? 0, i.gripper ?? 0, i.margin ?? 0].join("|");
+  if (PIECE_MEMO.has(key)) return PIECE_MEMO.get(key) ?? null;
+  const r = pieceForRaw(i, size);
+  if (PIECE_MEMO.size > 20000) PIECE_MEMO.clear();
+  PIECE_MEMO.set(key, r);
+  return r;
+}
+
+function pieceForRaw(i: MagInput, size: number): { piece: Piece; block: Block } | null {
   if (i.formaStyle === "auto") {
     for (const st of autoStyles(size)) { const r = pieceFor({ ...i, formaStyle: st }, size); if (r) return r; }
     return null;
@@ -188,8 +201,15 @@ export function costLine(i: MagInput, size: number, count: number, cache?: Map<n
   };
 }
 
-export function buildPlanFromParts(i: MagInput, parts: { size: number; count: number }[], cache?: Map<number, PF>): MagPlan | null {
-  const lines = parts.map((p) => costLine(i, p.size, p.count, cache));
+export function buildPlanFromParts(i: MagInput, parts: { size: number; count: number }[], cache?: Map<number, PF>, lineMemo?: Map<string, FormaLine | null>): MagPlan | null {
+  // lineMemo (same input i only): a size×count line is costed once and reused — identical result.
+  const one = (p: { size: number; count: number }) => {
+    if (!lineMemo) return costLine(i, p.size, p.count, cache);
+    const k = `${p.size}:${p.count}`;
+    if (!lineMemo.has(k)) lineMemo.set(k, costLine(i, p.size, p.count, cache));
+    return lineMemo.get(k) ?? null;
+  };
+  const lines = parts.map(one);
   if (!lines.length || lines.some((l) => !l)) return null;
   return combineLines(lines as FormaLine[]);
 }
@@ -217,7 +237,19 @@ export function buildPlan(i: MagInput, main: number, pages = i.pages): MagPlan |
 }
 
 /** Every way to make `pages` from the given forma sizes (big first), e.g. 24 → 16+8, 8×3, 8×2+4×2, 4×6. */
+// Speed only: the list of splits depends only on pages and sizes; repeat questions reuse it (read-only).
+const SPLIT_MEMO = new Map<string, { size: number; count: number }[][]>();
 export function allSplits(pages: number, sizes: number[]): { size: number; count: number }[][] {
+  const key = `${roundPages(pages)}|${[...sizes].sort((a, b) => b - a).join(",")}`;
+  const hit = SPLIT_MEMO.get(key);
+  if (hit) return hit;
+  const r = allSplitsRaw(pages, sizes);
+  if (SPLIT_MEMO.size > 60) SPLIT_MEMO.clear();
+  SPLIT_MEMO.set(key, r);
+  return r;
+}
+
+function allSplitsRaw(pages: number, sizes: number[]): { size: number; count: number }[][] {
   const s = [...sizes].sort((a, b) => b - a);
   const out: { size: number; count: number }[][] = [];
   const go = (k: number, left: number, acc: { size: number; count: number }[]) => {
@@ -239,10 +271,15 @@ export function magazinePlans(i: MagInput, chosen?: string) {
   const fits = candidates.filter((s) => { const p = pieceFor(i, s); cache.set(s, p); return !!p; });
   const auto = fits[0] ?? 0;
   const ok = i.pages > 0 && i.copies > 0;
-  const plans = ok
-    ? allSplits(i.pages, fits as number[]).map((p) => buildPlanFromParts(i, p, cache)).filter((p): p is MagPlan => !!p)
-        .sort((a, b) => a.total - b.total || a.formas - b.formas).slice(0, 12)
-    : [];
+  const lineMemo = new Map<string, FormaLine | null>();
+  const line = (p: { size: number; count: number }) => {
+    const k = `${p.size}:${p.count}`;
+    if (!lineMemo.has(k)) lineMemo.set(k, costLine(i, p.size, p.count, cache));
+    return lineMemo.get(k) ?? null;
+  };
+  // Same ranking as building every plan and sorting (stable sort, same total/formas maths),
+  // but only the 12 kept plans are assembled — the other splits only need their total.
+  const plans = ok ? topPlans(allSplits(i.pages, fits as number[]).map((sp) => sp.map(line)), (a, b) => a.total - b.total || a.formas - b.formas) : [];
   const byOld = i.forma ? plans.find((p) => p.key === splitPages(i.pages, i.forma!).map((x) => `${x.size}×${x.count}`).join(" + ")) : undefined;
   const plan = plans.find((p) => p.key === chosen) ?? byOld ?? plans[0];
   return { fits: fits as number[], auto, max: plan?.size ?? auto, plans, plan };
@@ -281,16 +318,26 @@ export function mixedPlans(i: MagInput, ms: MachineIn[]): MagPlan[] {
     return b;
   };
   const sizes = FORMA_SIZES.filter((s) => ms.some((m) => pieceFor(onMachine(i, m), s)));
-  const out = new Map<string, MagPlan>();
+  const sets: (FormaLine | null)[][] = [];
   for (const sp of allSplits(i.pages, sizes as number[])) {
     const ls = sp.map((p) => cheapest(p.size, p.count));
     if (ls.some((l) => !l)) continue;
-    const fl = ls as FormaLine[];
-    if (new Set(fl.map((l) => l.machineId)).size < 2) continue;
-    const p = combineLines(fl);
-    out.set(p.key, p);
+    if (new Set((ls as FormaLine[]).map((l) => l.machineId)).size < 2) continue;
+    sets.push(ls);
   }
-  return [...out.values()].sort((a, b) => a.total - b.total).slice(0, 12);
+  // Every split is unique, so plan keys never collide; ranking is identical to sorting all plans.
+  return topPlans(sets, (a, b) => a.total - b.total);
+}
+
+/** Cheapest 12 complete line sets as plans, ranked exactly like a stable sort of all combined plans. */
+function topPlans(sets: (FormaLine | null)[][], cmp: (a: { total: number; formas: number }, b: { total: number; formas: number }) => number): MagPlan[] {
+  const rows: { ls: FormaLine[]; total: number; formas: number }[] = [];
+  for (const ls of sets) {
+    if (!ls.length || ls.some((l) => !l)) continue;
+    const fl = ls as FormaLine[];
+    rows.push({ ls: fl, total: r2(fl.reduce((a, l) => a + l.total, 0)), formas: fl.reduce((a, l) => a + l.count, 0) });
+  }
+  return rows.sort(cmp).slice(0, 12).map((r) => combineLines(r.ls));
 }
 
 /** Plain "how much to cut off" wording: `3" ও 1" কেটে` / `trim 3" and 1" off`. */

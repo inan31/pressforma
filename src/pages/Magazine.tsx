@@ -58,13 +58,25 @@ const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
 const int = (v: number) => v.toLocaleString("en-US");
 
 let MS: Machine[] = loadMachines();
+// Speed only: identical inputs (same fields, copies and machines) reuse the earlier identical result.
+const CALC_MEMO = new Map<string, ReturnType<typeof innerCalcRaw>>();
 // keep the calc cache in sync when machines change on /settings or other pages
-window.addEventListener(PRESETS_EVENT, () => { MS = loadMachines(); });
-window.addEventListener("storage", () => { MS = loadMachines(); });
+window.addEventListener(PRESETS_EVENT, () => { MS = loadMachines(); CALC_MEMO.clear(); });
+window.addEventListener("storage", () => { MS = loadMachines(); CALC_MEMO.clear(); });
 
 export type MOpt = { id: string; name: string; plan: MagPlan; m?: Machine; mixed?: boolean; plans: MagPlan[]; why?: string };
 
 function innerCalc(s: Inner, copies: number) {
+  const key = JSON.stringify([IF.map((k) => s[k] ?? ""), s.formaStyle ?? null, s.mach ?? "", s.lm && Object.keys(s.lm).length ? s.lm : null, copies]);
+  const hit = CALC_MEMO.get(key);
+  if (hit) return hit;
+  const r = innerCalcRaw(s, copies);
+  if (CALC_MEMO.size > 300) CALC_MEMO.clear();
+  CALC_MEMO.set(key, r);
+  return r;
+}
+
+function innerCalcRaw(s: Inner, copies: number) {
   const legacy = /^\d+$/.test(s.forma ?? "") ? num(s.forma) : undefined;
   const manual = num(s.machineW) > 0 && num(s.machineH) > 0;
   const base: MagInput = {
@@ -143,10 +155,11 @@ function innerCalc(s: Inner, copies: number) {
 }
 
 /** Where the cheapest machine changes as copies grow. */
-function machineHint(s: Inner): string {
+const HINT_COPIES = [100, 200, 300, 500, 1000, 2000, 5000, 10000];
+const hintName = (s: Inner, c: number) => { const o = innerCalc({ ...s, mach: "", forma: "", lm: {} }, c).options[0]; return o ? (o.mixed ? "মিশ্র মেশিন" : o.m!.name) : ""; };
+function hintText(s: Inner, names: string[]): string {
   if (num(s.machineW) > 0 && num(s.machineH) > 0) return "";
-  const cs = [100, 200, 300, 500, 1000, 2000, 5000, 10000];
-  const w = cs.map((c) => { const o = innerCalc({ ...s, mach: "", forma: "", lm: {} }, c).options[0]; return { c, n: o ? (o.mixed ? "মিশ্র মেশিন" : o.m!.name) : "" }; }).filter((x) => x.n);
+  const w = HINT_COPIES.map((c, k) => ({ c, n: names[k] })).filter((x) => x.n);
   if (w.length < 2) return "";
   if (w.every((x) => x.n === w[0].n)) return `সব পরিমাণে (${int(w[0].c)}–${int(w[w.length - 1].c)} কপি) ${w[0].n} সস্তা।`;
   const parts: string[] = [];
@@ -221,6 +234,13 @@ function innerCost(s: Inner, copies: number): CostResult {
   };
 }
 
+/** The value once it has stopped changing for a short moment (typing paused). */
+function useSettled<T>(v: T, ms = 450): T {
+  const [x, setX] = useState(v);
+  useEffect(() => { if (x === v) return; const t = window.setTimeout(() => setX(v), ms); return () => clearTimeout(t); }, [v, x, ms]);
+  return x;
+}
+
 function F({ label, v, on, w = "w-20" }: { label: string; v: string; on: (v: string) => void; w?: string }) {
   return (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -251,10 +271,34 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? plans : plans.slice(0, 6);
   const rawPages = num(s.pages);
-  const lower = rawPages % 4 !== 0 && rawPages > 4 ? innerFinal({ ...s, pages: String(Math.floor(rawPages / 4) * 4), forma: "" }, copies) : null;
-  const perCopy = [500, 1000, 2000].map((c) => { const x = innerFinal(s, c); const b = manual ? undefined : innerCalc({ ...s, mach: "", forma: "", lm: {} }, c).options[0]; return { c, v: c > 0 ? x.total / c : 0, best: b?.mixed ? "মিশ্র" : b?.m?.name }; });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const hint = useMemo(() => machineHint(s), [s, ms]);
+  // Side hints (other copy counts, 4-page rounding, machine hint) wait until typing pauses,
+  // so each keystroke only works out the main price. Same calculation, just a moment later.
+  const sLater = useSettled(s), copiesLater = useSettled(copies);
+  const rawLater = num(sLater.pages);
+  const manualLater = num(sLater.machineW) > 0 && num(sLater.machineH) > 0;
+  // Worked out one small step at a time so the screen never freezes, even for very big books.
+  const [side, setSide] = useState<{ lower: ReturnType<typeof innerFinal> | null; perCopy: { c: number; v: number; best?: string }[]; hint: string } | null>(null);
+  useEffect(() => {
+    let alive = true, timer = 0;
+    const out: { lower: ReturnType<typeof innerFinal> | null; perCopy: { c: number; v: number; best?: string }[]; names: string[] } = { lower: null, perCopy: [], names: [] };
+    const jobs: (() => void)[] = [
+      () => { out.lower = rawLater % 4 !== 0 && rawLater > 4 ? innerFinal({ ...sLater, pages: String(Math.floor(rawLater / 4) * 4), forma: "" }, copiesLater) : null; },
+      ...[500, 1000, 2000].map((c) => () => { const x = innerFinal(sLater, c); const b = manualLater ? undefined : innerCalc({ ...sLater, mach: "", forma: "", lm: {} }, c).options[0]; out.perCopy.push({ c, v: c > 0 ? x.total / c : 0, best: b?.mixed ? "মিশ্র" : b?.m?.name }); }),
+      ...(manualLater ? [] : HINT_COPIES.map((c) => () => { out.names.push(hintName(sLater, c)); })),
+    ];
+    const step = (k: number) => {
+      if (!alive) return;
+      if (k >= jobs.length) { setSide({ lower: out.lower, perCopy: out.perCopy, hint: manualLater ? "" : hintText(sLater, out.names) }); return; }
+      jobs[k]();
+      timer = window.setTimeout(() => step(k + 1), 0);
+    };
+    timer = window.setTimeout(() => step(0), 0);
+    return () => { alive = false; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sLater, copiesLater, manualLater, ms]);
+  const lower = side?.lower ?? null;
+  const perCopy = side?.perCopy ?? [];
+  const hint = side?.hint ?? "";
   const extras = s.extras ?? [];
   const setEx = (id: string, p: Partial<Extra>) => upd({ extras: extras.map((e) => (e.id === id ? { ...e, ...p } : e)) });
   const actualImpressions = fin.rows.reduce((a, r) => a + r.impr, 0);
@@ -314,7 +358,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
           <div className="rounded-lg border-2 border-destructive/50 bg-destructive/5 p-3 text-sm space-y-2">
             <p><b>{rawPages} পৃষ্ঠা হবে না</b> — ফর্মায় পৃষ্ঠা 4 করে বসে। কাছের সংখ্যা নিন:</p>
             <div className="flex flex-wrap gap-2">
-              {down4 >= 4 && <button onClick={() => upd({ pages: String(down4), forma: "", fc: {} })} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted">{down4} পৃষ্ঠা{lower?.plan ? ` · ${taka(lower.total)}` : ""}</button>}
+              {down4 >= 4 && <button onClick={() => upd({ pages: String(down4), forma: "", fc: {} })} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted">{down4} পৃষ্ঠা{lower?.plan && rawLater === rawPages ? ` · ${taka(lower.total)}` : ""}</button>}
               <button onClick={() => upd({ pages: String(up4), forma: "", fc: {} })} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted">{up4} পৃষ্ঠা{fin.plan ? ` · ${taka(fin.total)}` : ""}</button>
             </div>
             <p className="text-xs text-muted-foreground">না বাছলে {up4} পৃষ্ঠা ধরে হিসাব হবে ({up4 - rawPages} পৃষ্ঠা খালি থাকবে)।</p>

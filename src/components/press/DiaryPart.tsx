@@ -62,6 +62,14 @@ function CalendarFullSheet({ sheetW, sheetH, cutsX, cutsY, pieceW, pieceH }: { s
   );
 }
 
+/** Numbered step row (kept outside the screen so its pictures are not rebuilt on every keystroke). */
+const Item = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
+  <li className="flex gap-3">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
+    <div className="min-w-0 space-y-1 pt-0.5"><p className="text-sm font-bold">{title}</p><div className="text-sm leading-relaxed text-muted-foreground break-words">{children}</div></div>
+  </li>
+);
+
 export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
@@ -359,12 +367,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       ? T(`কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে ${desk ? "রিং করুন" : "বাঁধাই করুন"}। পিছন খালি থাকবে।`, `Cut into leaves → arrange in month order and ${desk ? "ring-bind" : "bind"}. The back stays blank.`)
       : desk ? T("কেটে শিটের ক্রমে সাজান → রিং করে স্ট্যান্ডে বসান।", "Cut, arrange in sheet order → ring-bind and fit on the stand.")
       : T("কেটে আলাদা পাতা করুন → মাসের ক্রমে সাজিয়ে বাঁধাই করুন।", "Cut into leaves → arrange in month order and bind.");
-    const Item = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
-      <li className="flex gap-3">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
-        <div className="min-w-0 space-y-1 pt-0.5"><p className="text-sm font-bold">{title}</p><div className="text-sm leading-relaxed text-muted-foreground break-words">{children}</div></div>
-      </li>
-    );
     return (
       <div className="space-y-5">
         {lines.map((l, i) => {
