@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/useAuth";
 // 4-digit PIN gate for Settings / Orders / Staff book / Notes, so shop staff sharing one login cannot open them.
 import { useEffect, useState } from "react";
 import { Lock, Loader2 } from "lucide-react";
@@ -52,6 +53,7 @@ export default function PinGate({ area, children }: { area: LockArea; children: 
 export function PinSettings() {
   const [info, setInfo] = useState<LockInfo | null>(null);
   const [oldPin, setOldPin] = useState(""); const [newPin, setNewPin] = useState("");
+  const { isAdmin } = useAuth();
   const [locks, setLocks] = useState<Partial<Record<LockArea, boolean>>>({});
   const load = () => getLocks().then(l => { setInfo(l); setLocks(l.locks ?? {}); }).catch(() => setInfo({ has_pin: false, locks: {} }));
   useEffect(() => { void load(); }, []);
@@ -91,7 +93,7 @@ export function PinSettings() {
         <label className="text-sm font-semibold">{info.has_pin ? "নতুন পিন (বদলাতে চাইলে)" : "পিন কোড সেট করুন (4 সংখ্যা)"}<Input inputMode="numeric" type="password" maxLength={4} value={newPin} onChange={e => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-1" /></label>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        {LOCK_AREAS.map(([a, l]) => (
+        {[...LOCK_AREAS, ...(isAdmin ? [["member_delete", "সদস্য মুছতে পিন চাইবে (অ্যাডমিন)"] as [LockArea, string]] : [])].map(([a, l]) => (
           <label key={a} className="flex items-center justify-between rounded-lg border-2 border-border px-3 py-2 text-sm font-semibold">{l}
             <Switch checked={!!locks[a]} onCheckedChange={v => void toggle(a, v)} /></label>
         ))}
