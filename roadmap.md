@@ -193,3 +193,4 @@
 - [x] Unit selectors and legacy-safe dimension display in all requested modes; mm/cm/inch input round trips verified.
 - [x] Laser/banner Draft/Final/customer PDF; stable machine settings disclosure.
 - [x] Rule tests and authenticated mobile/desktop verification.
+- [x] Mobile hang: Auto Layout calculation moved to background, waits for typing pause, repeats reused; results verified identical. Magazine measured (300 pages ~0.15s/machine) — left unchanged.
