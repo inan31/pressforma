@@ -6,3 +6,4 @@
 - Same-plate B2B (b2b-8/b2b-16) yields 2 copies per press sheet (cut down the middle): costLine divides copies by ups×2; equal totals prefer Jury.
 - Pinned legacy formaStyle that no machine can take (e.g. b2b-16 with 9×12 pages) must not dead-end: Magazine innerCalc falls back to formaStyle "auto" when the pinned style yields zero plans, shows a "পদ্ধতি ধরে না — সব উপায়ে তুলনা" note with a one-tap keep, and the "nothing fits" error only appears when even auto finds no 4-page forma.
 - Magazine/Diary press extras (MagInput spare/gripper/margin/gap): spare full sheets per forma, gripper (either edge) + margin shrink the forma area, gap only for cut calendar leaves — missing = 0 so old saves keep prices. Test: __tests__/pressextras.test.ts.
+- forma.ts memoizes pieceFor/allSplits and per-call size×count lines, and ranks only the kept 12 plans with the same stable sort; __tests__/speed-golden.test.ts fingerprints magazine/diary/calendar results and must stay green.
