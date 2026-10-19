@@ -474,6 +474,7 @@ export function calcCost(i: CostInput): CostResult {
   };
 }
 
-export const taka = (n: number) =>
-  `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+// One shared formatter: same text as n.toLocaleString("en-US", { maximumFractionDigits: 2 }), much faster.
+const TAKA_FMT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+export const taka = (n: number) => `৳${TAKA_FMT.format(n)}`;
 

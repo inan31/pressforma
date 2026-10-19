@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n";
+import WhenVisible from "@/components/WhenVisible";
 // Forma picture: real front/back page pairs shared with the PDF.
 import type { Block, Piece } from "@/lib/magazine/forma";
 import { formaImposition, formaStyleLabel, isSamePlateStyle, samePlateImposition, styleNote, type FormaStyle, type ImpositionSide } from "@/lib/magazine/imposition";
@@ -69,7 +70,12 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
   );
 }
 
-export default function FormaSheet({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, repeatPages, wt, cellLabel, subLabel, calendar, hideBack, calendarMethod }: Props) {
+/** Drawn when near the screen, so long books and calendars stay smooth while typing. */
+export default function FormaSheet(props: Props) {
+  return <WhenVisible minHeight={props.small ? 120 : 220}><FormaSheetNow {...props} /></WhenVisible>;
+}
+
+function FormaSheetNow({ size, block, piece, small, startPage = 1, style = "back-to-back", lastPage, repeatPages, wt, cellLabel, subLabel, calendar, hideBack, calendarMethod }: Props) {
   const { lang } = useI18n(); const bn = lang === "bn";
   const imposed = formaImposition(size, startPage, style);
   const endPage = startPage + size - 1;

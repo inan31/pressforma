@@ -1,6 +1,6 @@
 import { SHOW_CUSTOMERS } from "@/lib/features";
 import { refreshCentral } from "@/lib/central";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Home, Info, Languages, CircleDollarSign,
@@ -277,7 +277,7 @@ function Footer() {
 export default function Layout() {
   const loc = useLocation();
   return (
-    <div key={loc.pathname} className="min-h-dvh flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <Header />
       <main className="flex-1 pb-16 lg:pb-0">
         {["/orders", "/parties", "/notes"].includes(loc.pathname.replace(/\/+$/, "")) && (
@@ -286,7 +286,8 @@ export default function Layout() {
           </div>
         )}
         <NoticeBanners />
-        <Outlet />
+        {/* Only the page restarts on a new address; header, notices and sync stay put (no repeat server calls). */}
+        <Suspense key={loc.pathname} fallback={<div className="min-h-[50vh]" aria-busy="true" />}><Outlet /></Suspense>
       </main>
       <DeletePinHost />
       <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>

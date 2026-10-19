@@ -7,6 +7,13 @@ import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
 import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, isBookMode, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
 import { loadMachines } from "@/lib/magazine/machines";
+import { PRESETS_EVENT } from "@/lib/settings/presets";
+
+let RESULT_MEMO = new WeakMap<SegmentState, ReturnType<typeof computeSegment>>();
+if (typeof window !== "undefined") {
+  const reset = () => { RESULT_MEMO = new WeakMap(); };
+  window.addEventListener(PRESETS_EVENT, reset); window.addEventListener("storage", reset);
+}
 import { useRoughParts } from "@/components/press/RoughParts";
 import type { JobPdfSegment } from "@/lib/press/jobPdf";
 import { ResetButton } from "@/components/press/StepUI";
@@ -308,7 +315,14 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
 
 
-  const results = useMemo(() => segments.map(computeSegment), [segments]);
+  // A part that did not change keeps its earlier (identical) result; cleared when shop settings change.
+  const results = useMemo(() => segments.map((sg) => {
+    const hit = RESULT_MEMO.get(sg);
+    if (hit) return hit;
+    const r = computeSegment(sg);
+    RESULT_MEMO.set(sg, r);
+    return r;
+  }), [segments]);
   const totals = useMemo(
     () => grandTotals(segments, results, num(copies)),
     [segments, results, copies]

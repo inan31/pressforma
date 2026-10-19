@@ -15,34 +15,51 @@ import Layout from "@/components/layout/Layout";
 import ScrollToTop from "@/components/ScrollToTop";
 import WorkNavigation from '@/components/WorkNavigation';
 import Home from "@/pages/Home";
-import Job from "@/pages/Job";
-import Gang from "@/pages/Gang";
-import Quotes from "@/pages/Quotes";
-import Notes from "@/pages/Notes";
-import Orders from "@/pages/Orders";
-import Parties from "@/pages/Parties";
-import Today from "@/pages/Today";
-import Quotation from "@/pages/Quotation";
-import About from "@/pages/About";
-import OurCustomers from "@/pages/OurCustomers";
-import Contact from "@/pages/Contact";
-import TermsPrivacy from "@/pages/TermsPrivacy";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
+
+// Pages load on first use so the app opens fast; all of them are fetched quietly
+// in the background right after start-up, so later taps open instantly.
+const LOADERS: (() => Promise<unknown>)[] = [];
+function page<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) { LOADERS.push(load); return lazy(load); }
+const Job = page(() => import("@/pages/Job"));
+const Gang = page(() => import("@/pages/Gang"));
+const Quotes = page(() => import("@/pages/Quotes"));
+const Notes = page(() => import("@/pages/Notes"));
+const Orders = page(() => import("@/pages/Orders"));
+const Parties = page(() => import("@/pages/Parties"));
+const Today = page(() => import("@/pages/Today"));
+const Quotation = page(() => import("@/pages/Quotation"));
+const About = page(() => import("@/pages/About"));
+const OurCustomers = page(() => import("@/pages/OurCustomers"));
+const Contact = page(() => import("@/pages/Contact"));
+const TermsPrivacy = page(() => import("@/pages/TermsPrivacy"));
+const Account = page(() => import("@/pages/Account"));
+const PaperCutting = page(() => import("@/pages/PaperCutting"));
+const SettingsPage = page(() => import("@/pages/Settings"));
+const MarketRates = page(() => import("@/pages/MarketRates"));
+const AuthPage = page(() => import("@/pages/Auth"));
+const Books = page(() => import("@/pages/Books"));
+const RecycleBin = page(() => import("@/pages/RecycleBin"));
+const MemoryUsage = page(() => import("@/pages/MemoryUsage"));
+const Admin = page(() => import("@/pages/admin/Admin"));
+const ResetPassword = page(() => import("@/pages/ResetPassword"));
+const NotFound = page(() => import("@/pages/NotFound"));
+const ToolLanding = page(() => import("@/pages/ToolLanding"));
+function PreloadPages() {
+  useEffect(() => {
+    const run = () => LOADERS.forEach((l, i) => window.setTimeout(() => { void l().catch(() => {}); }, i * 120));
+    const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
+    const t = w.requestIdleCallback ? w.requestIdleCallback(run) : window.setTimeout(run, 1500);
+    return () => { if (!w.requestIdleCallback) clearTimeout(t); };
+  }, []);
+  return null;
+}
+const PageWait = () => <div className="min-h-[50vh]" aria-busy="true" />;
+
 import RefundPolicy from "@/pages/RefundPolicy";
-import Account from "@/pages/Account";
-import PaperCutting from "@/pages/PaperCutting";
-import SettingsPage from "@/pages/Settings";
-import MarketRates from "@/pages/MarketRates";
-import AuthPage from "@/pages/Auth";
-import Books from "@/pages/Books";
-import RecycleBin from "@/pages/RecycleBin";
-import MemoryUsage from "@/pages/MemoryUsage";
-import Admin from "@/pages/admin/Admin";
 import AdminRoute from "@/components/AdminRoute";
-import ResetPassword from "@/pages/ResetPassword";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";
-import NotFound from "@/pages/NotFound";
-import ToolLanding from "@/pages/ToolLanding";
 import { SEO_TOOLS } from "@/lib/seoTools";
 
 import { runMigrationIfNeeded } from "@/lib/settings/migrate";
@@ -73,6 +90,8 @@ const App = () => (
           <AuthProvider>
           <ScrollToTop />
            <WorkNavigation />
+          <PreloadPages />
+          <Suspense fallback={<PageWait />}>
           <Routes>
             {/* Public (indexable) pages; everything else requires login */}
             <Route path="/reset-password" element={<ResetPassword />} />
@@ -116,6 +135,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
+          </Suspense>
           </AuthProvider>
         </BrowserRouter></HelmetProvider>
       </TooltipProvider>
