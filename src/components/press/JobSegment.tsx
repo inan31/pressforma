@@ -288,20 +288,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       {/* Step 4 */}
       {picked && cost && (
         <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
-          <ProductionSummary
-            note={num(s.sheetW) - picked.cutsX * picked.pieceW > 0.05 || num(s.sheetH) - picked.cutsY * picked.pieceH > 0.05 ? trimPaperNote(bn) : undefined}
-            stats={[
-              { label: bn ? "প্রতি প্রেস শিটে পিস" : "Pieces per press sheet", value: effectiveUpsPerPiece },
-              { label: bn ? "মেশিনে ছাপার শিট" : "Press sheets", value: cutPieces.toLocaleString("en-US") },
-              { label: bn ? "মেশিনে মোট চলবে" : "Press passes", value: (sides?.passes ?? cutPieces).toLocaleString("en-US"), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
-              { label: bn ? "কিনতে হবে" : "Buy", value: `${totalSheets.toLocaleString("en-US")} ${bn ? "ফুল শিট" : "sheets"}`, sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
-              { label: bn ? "মোট প্লেট" : "Plates", value: effPlateCount },
-              { label: bn ? "প্রতি প্লেট ছাপা" : "Per plate", value: `${effBlocks} ${bn ? "হাজার" : "k"}`, sub: bn ? "1000-এর কম হলেও পুরো 1000" : "under 1000 = 1000" },
-            ]}
-          />
-
           <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-            <h3 className="font-semibold">{bn ? "হিসাব ও দাম — পেস্টিং ও সব কাজের জন্য খরচ" : "Paste & other costs"}</h3>
+            <h3 className="font-semibold">{bn ? "খরচ — পেস্টিং ও সব কাজের জন্য খরচ" : "Paste & other costs"}</h3>
             <div className="mt-3 divide-y divide-border text-sm">
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
@@ -314,6 +302,57 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 <CostLinesEditor lines={costLines} onChange={(extras) => upd({ charges: [], extras })} ctx={segCostCtx(s, totalSheets)} />
               </div>
             </div>
+
+            {(() => {
+              const passes = sides?.passes ?? cutPieces;
+              const parts = picked.cutsX * picked.cutsY;
+              const pressW = picked.pieceW, pressH = picked.pieceH;
+              const machine = machines.find((m) => (m.w >= pressW && m.h >= pressH) || (m.w >= pressH && m.h >= pressW));
+              const listed = [
+                ...cost.chargeTotals.map((c) => ({ label: c.label || (bn ? "নিজের খরচ" : "Own cost"), amount: c.amount })),
+                ...cost.extraTotals.map((c) => ({ label: c.label || (bn ? "অন্যান্য খরচ" : "Other cost"), amount: c.amount })),
+                ...(cost.cutting ? [{ label: bn ? "কাটিং" : "Cutting", amount: cost.cutting }] : []),
+              ];
+              const known = cost.paper + cost.plate + cost.printing + listed.reduce((a, b) => a + b.amount, 0);
+              const rest = Math.round((cost.grandTotal - known) * 100) / 100;
+              const styleTxt = mode === "single" ? (bn ? "শুধু সামনে (1 পাশ)" : "Front only (1 side)") : modeLabel(mode, bn);
+              return (
+                <ProductionSummary
+                  className="mt-4"
+                  note={num(s.sheetW) - picked.cutsX * picked.pieceW > 0.05 || num(s.sheetH) - picked.cutsY * picked.pieceH > 0.05 ? trimPaperNote(bn) : undefined}
+                  steps={bn ? [
+                    `কাগজ আনা: বড় শিট ${s.sheetW}×${s.sheetH}" — মোট ${totalSheets.toLocaleString("en-US")}টা (${(totalSheets / 500).toFixed(2)} রিম)`,
+                    `কাটিং: ${picked.cutsX}×${picked.cutsY} = ${parts} ভাগ — প্রতিটা কাটা কাগজ ${pressW}×${pressH}"`,
+                    `মেশিন: ${machine ? machine.name : "—"} — কাটা কাগজে ${effectiveUpsPerPiece}টা প্রোডাক্ট`,
+                    `ছাপার ধরন: ${styleTxt}`,
+                  ] : [
+                    `Paper: big sheet ${s.sheetW}×${s.sheetH}" — ${totalSheets.toLocaleString("en-US")} sheets`,
+                    `Cutting: ${picked.cutsX}×${picked.cutsY} = ${parts} parts — each ${pressW}×${pressH}"`,
+                    `Machine: ${machine ? machine.name : "—"} — ${effectiveUpsPerPiece} products per cut sheet`,
+                    `Print style: ${styleTxt}`,
+                  ]}
+                  stats={[
+                    { label: bn ? "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়" : "Cut sheets per big sheet", value: parts },
+                    { label: bn ? "কাটা কাগজে কয়টা প্রোডাক্ট বসবে" : "Products per cut sheet", value: effectiveUpsPerPiece },
+                    { label: bn ? "মেশিনে যাওয়া কাগজের মাপ" : "Sheet size on machine", value: `${pressW}×${pressH}"`, sub: bn ? "লেমিনেশনের জন্য" : "for lamination" },
+                    { label: bn ? "মেশিনে ছাপার কাগজ" : "Sheets on machine", value: cutPieces.toLocaleString("en-US") },
+                    { label: bn ? "মেশিনে মোট ছাপা" : "Total impressions", value: passText(cutPieces, passes), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
+                    { label: bn ? "মোট বড় শিট কিনতে হবে" : "Big sheets to buy", value: totalSheets.toLocaleString("en-US"), sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
+                    { label: bn ? "অতিরিক্ত বড় শিট" : "Extra big sheets", value: Math.max(0, totalSheets - Math.ceil(cutPieces / Math.max(1, parts))), sub: bn ? "মেকরেডি/নষ্ট" : "make-ready/waste" },
+                    { label: bn ? "মোট প্লেট" : "Plates", value: effPlateCount, sub: `${effBlocks} ${bn ? "হাজার ছাপা প্রতি প্লেট" : "k per plate"}` },
+                  ]}
+                  prices={[
+                    { label: bn ? "কাগজ" : "Paper", amount: cost.paper },
+                    { label: bn ? "প্লেট" : "Plates", amount: cost.plate },
+                    { label: bn ? "ছাপা" : "Printing", amount: cost.printing },
+                    ...listed,
+                    ...(Math.abs(rest) > 0.01 ? [{ label: bn ? "পেস্টিং ও অন্যান্য" : "Pasting & other", amount: rest }] : []),
+                  ]}
+                  total={cost.grandTotal}
+                  perPiece={cost.perPiece}
+                />
+              );
+            })()}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
               <div className="text-right"><div className="text-xs opacity-80">{bn ? "প্রতি পিস" : "Per piece"}</div><div className="text-xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
