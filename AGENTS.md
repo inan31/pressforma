@@ -41,3 +41,4 @@
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
+- Auto Layout heavy planning runs in src/lib/gang/autoplan.worker.ts via useAutoCalc (debounced); engine stays pure and identical, guarded by autoplan-golden.test.ts — keeps phones from freezing.
