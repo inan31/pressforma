@@ -301,7 +301,14 @@ export default function ManualGang({ s, setS }: Props) {
         <ProductionSummary
           instruction={`ফুল শিট ${formatIn(num(s.sheetW) || 0, unit)}×${formatIn(num(s.sheetH) || 0, unit)} ${u} → ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ${r.press.trimmed ? ` → পোলারে ${trimOffText(r.press.rawW ?? 0, r.press.rawH ?? 0, r.press.w, r.press.h, bn, unit)}` : ""} → ${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u} মেশিনে যাবে`}
           note={r.press.trimmed ? trimPaperNote(bn) : undefined}
+          steps={[
+            `কাগজ আনা: বড় শিট ${formatIn(num(s.sheetW) || 0, unit)}×${formatIn(num(s.sheetH) || 0, unit)} ${u} — মোট ${r.fullSheets.toLocaleString("en-US")}টা (${(r.fullSheets / 500).toFixed(2)} রিম)`,
+            `কাটিং: ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ — প্রতিটা কাটা কাগজ ${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`,
+            `মেশিন: কাটা কাগজে ${r.layout?.placed?.length ?? "—"}টা প্রোডাক্ট বসছে`,
+            `ছাপার ধরন: ${r.mode === "single" ? "শুধু সামনে (1 পাশ)" : r.mode === "b2b" ? "জুড়ি — সামনে-পিছনে আলাদা প্লেট" : "ব্যাক টু ব্যাক — একই প্লেটে দুই পাশ"}`,
+          ]}
           stats={[
+            { label: "কাটা কাগজে কয়টা প্রোডাক্ট বসবে", value: r.layout?.placed?.length ?? "—" },
             { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${r.press.parts} টুকরা` },
             { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`, sub: "লেমিনেশনের জন্য" },
             { label: "মেশিনে ছাপার কাগজ", value: r.runs.toLocaleString("en-US") },
