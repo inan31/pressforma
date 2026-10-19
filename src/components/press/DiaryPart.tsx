@@ -71,6 +71,7 @@ const Item = ({ n, title, children }: { n: number; title: string; children: Reac
 );
 
 export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
+  const { unit } = useUnit();
   const d: DiaryState = { ...emptyDiary(), ...(s.diary ?? {}) };
   const set = (patch: Partial<DiaryState>) => {
     const nd = { ...d, ...patch };
@@ -638,6 +639,31 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           <div className="space-y-4">
             <DetailedSummary partWord="ভাগ"
               title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
+              perLabel={cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"}
+              steps={[
+                `কাগজ আনা: মোট বড় শিট ${int(sumL((l) => l.fullSheets))}টা (${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম)`,
+                `কাটিং ও মেশিন: ${Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map<string, number>())).map(([k, c]) => `${k}-এ ${c} ভাগ`).join(" + ")} — মেশিনে ছাপার কাগজ ${int(sumL((l) => l.pressSheets))}`,
+                `ছাপার ধরন: প্রতিটা ভাগের নিচে আলাদা লেখা আছে`,
+              ]}
+              stats={[
+                { label: "মোট বড় শিট কিনতে হবে", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
+                { label: "অতিরিক্ত বড় শিট", value: int(num(d.spare ?? "") * allLines.length), sub: num(d.spare ?? "") ? `প্রতি ভাগ ${int(num(d.spare ?? ""))} × ${allLines.length}` : "মেকরেডি/নষ্ট" },
+                { label: "মেশিনে ছাপার কাগজ", value: int(sumL((l) => l.pressSheets)) },
+                { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
+                { label: "মোট ভাগ", value: allLines.length },
+              ]}
+              prices={(() => {
+                const base = sumL((l) => l.paper + l.plateCost + l.printCost);
+                const rest = Math.round((chosen.total - base) * 100) / 100;
+                return [
+                  { label: "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
+                  ...(Math.abs(rest) > 0.01 ? [{ label: "বাঁধাই ও অন্যান্য (ভাগের ভেতরে)", amount: rest }] : []),
+                  ...extras.filter((e) => e.total > 0).map((e, k) => ({ label: (e as { name?: string }).name || `ইনসার্ট ${k + 1}`, amount: e.total })),
+                  ...s.extras.map((e) => ({ label: e.label || "বাড়তি খরচ", amount: costLineAmount(e, costCtx) })),
+                ];
+              })()}
+              total={chosen.total + extraTotal + extrasAdded}
+              perPiece={f.copies > 0 ? Math.round(((chosen.total + extraTotal + extrasAdded) / f.copies) * 100) / 100 : undefined}
               machines={Array.from(allLines.reduce((m, l) => {
                 const k = l.machine?.name || "মেশিন"; const g = m.get(k) ?? { name: `${k}${l.machine?.w ? ` (${l.machine.w}×${l.machine.h})` : ""}`, parts: 0, plates: 0, sheets: 0, plateCost: 0, printCost: 0 };
                 g.parts += 1; g.plates += l.plates; g.sheets! += l.pressSheets; g.plateCost! += l.plateCost; g.printCost! += l.printCost; m.set(k, g); return m;
@@ -647,7 +673,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 lines: [
                   cal && l.part === "unique" ? calendarCutText(d, l, lang === "bn") : diaryCutText(lineState(l), l, lang === "bn"),
                   `মোট বড় শিট কিনতে হবে ${int(l.fullSheets)} · মেশিনে ছাপার কাগজ ${int(l.pressSheets)}`,
-                  ...((l.wtForma?.piece ?? l.forma?.piece) ? [`প্রতিটা বড় শিট থেকে ${(l.wtForma?.piece ?? l.forma?.piece)!.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${(l.wtForma?.piece ?? l.forma?.piece)!.pieceW}×${(l.wtForma?.piece ?? l.forma?.piece)!.pieceH}" (লেমিনেশনের জন্য)`] : []),
+                  ...((l.wtForma?.piece ?? l.forma?.piece) ? [`প্রতিটা বড় শিট থেকে ${(l.wtForma?.piece ?? l.forma?.piece)!.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn((l.wtForma?.piece ?? l.forma?.piece)!.pieceW, unit)}×${formatIn((l.wtForma?.piece ?? l.forma?.piece)!.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]} (লেমিনেশনের জন্য)`] : []),
                   `প্লেট ${int(l.plates)}টা · প্লেট ${money(l.plateCost)} · ছাপা ${money(l.printCost)}`,
                   `কাগজের দাম ${money(l.paper)} · এই ভাগের মোট ${money(l.total)}`,
                 ],

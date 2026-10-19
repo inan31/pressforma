@@ -1,3 +1,4 @@
+import { passText } from "@/components/press/ProductionSummary";
 import { costLineAmount, type CostFields } from "@/lib/press/costLine";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
@@ -566,6 +567,37 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
 
           <StepBox n={6} tone="price" title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ" hint="কোন মেশিনে কী, কত প্লেট, কত কাগজ — সব এক জায়গায়" className="text-sm">
             <DetailedSummary title="পুরো বইয়ের শিট, কাটিং ও ছাপার সারাংশ"
+              steps={(() => {
+                const press = plan.lines.reduce((a, l) => a + l.pressSheets, 0);
+                const styles = Array.from(new Set(plan.lines.map((l) => l.style ? formaStyleLabel(l.style) : "সামনে-পিছনে আলাদা প্লেট")));
+                return [
+                  `কাগজ আনা: বড় শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} — মোট ${int(plan.fullSheets)}টা (${(plan.fullSheets / REAM).toFixed(2)} রিম)`,
+                  `কাটিং ও মেশিন: ${machineCosts.map((g) => `${g.name}-এ ${plan.lines.filter((l) => (l.machineId ?? "manual") === g.id).reduce((a, l) => a + l.count, 0)} ফর্মা`).join(" + ")} — মেশিনে ছাপার কাগজ ${int(press)}`,
+                  `ছাপার ধরন: ${styles.join(" / ")}`,
+                ];
+              })()}
+              stats={(() => {
+                const press = plan.lines.reduce((a, l) => a + l.pressSheets, 0);
+                const sp = num(s.spare ?? "");
+                return [
+                  { label: "মোট বড় শিট কিনতে হবে", value: int(plan.fullSheets), sub: `${(plan.fullSheets / REAM).toFixed(2)} রিম` },
+                  { label: "অতিরিক্ত বড় শিট", value: int(sp * plan.formas), sub: sp ? `প্রতি ফর্মা ${int(sp)} × ${int(plan.formas)}` : "মেকরেডি/নষ্ট" },
+                  { label: "মেশিনে ছাপার কাগজ", value: int(press) },
+                  { label: "মেশিনে মোট ছাপা", value: passText(press, fin.impr), sub: "সামনে + পিছনে" },
+                  { label: "মোট প্লেট", value: int(fin.plates) },
+                  { label: "মোট ফর্মা", value: int(plan.formas) },
+                ];
+              })()}
+              prices={(() => {
+                const ctx = { pieces: copies, sheets: plan?.fullSheets ?? 0, w: num(s.pageW), h: num(s.pageH) };
+                const ex = extras.map((e) => ({ label: e.name || "অন্যান্য খরচ", amount: costLineAmount(e, ctx) }));
+                const known = plan.paper + fin.plateCost + fin.printCost + ex.reduce((a, b) => a + b.amount, 0);
+                const rest = Math.round((fin.total - known) * 100) / 100;
+                return [{ label: "কাগজ", amount: plan.paper }, { label: "প্লেট", amount: fin.plateCost }, { label: "ছাপা", amount: fin.printCost }, ...ex,
+                  ...(Math.abs(rest) > 0.01 ? [{ label: "অন্যান্য", amount: rest }] : [])];
+              })()}
+              total={fin.total}
+              perPiece={copies > 0 ? Math.round((fin.total / copies) * 100) / 100 : undefined}
               machines={machineCosts.map((g) => {
                 const ls = plan.lines.filter((l) => (l.machineId ?? "manual") === g.id);
                 return { name: g.name, parts: ls.reduce((a, l) => a + l.count, 0), plates: g.plates, sheets: ls.reduce((a, l) => a + l.pressSheets, 0), plateCost: g.plateCost, printCost: g.printCost };
@@ -576,7 +608,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 return {
                   title: `ফর্মা ${from}${to > from ? `–${to}` : ""} · ${l.size} পৃষ্ঠার ফর্মা × ${l.count} · ${l.machineName || "মেশিন"}${l.machineW ? ` (${l.machineW}×${l.machineH})` : ""}`,
                   lines: [
-                    `ফুল শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)}`,
+                    `বড় শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)}`,
                     `প্রতিটা বড় শিট থেকে ${l.piece.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn(l.piece.pieceW, unit)}×${formatIn(l.piece.pieceH, unit)} ${u} (লেমিনেশনের জন্য)`,
                     `মোট বড় শিট কিনতে হবে ${int(l.fullSheets)} · মেশিনে ছাপার কাগজ ${int(l.pressSheets)}`,
                     `মেশিনে মোট ছাপা ${l.pressSheets > 0 && l.realImpressions === l.pressSheets * 2 ? `(${int(l.pressSheets)} + ${int(l.pressSheets)}) = ` : ""}${int(l.realImpressions)} (সামনে + পিছনে)`,
