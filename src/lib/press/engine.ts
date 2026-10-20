@@ -280,7 +280,7 @@ export function splitOptions(i: SplitInput): SplitOption[] {
         wastePct: sheetArea > 0 ? Math.max(0, ((sheetArea - used) / sheetArea) * 100) : 100,
       });
     });
-  });
+  }
 
   // A press cannot feed thin slivers (e.g. 2×16" on GTO). Drop pieces smaller than
   // the machine's minimum feed size (default: half the machine), unless nothing else fits.
