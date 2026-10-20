@@ -9,6 +9,7 @@ import { pieceCutText, costLine, roundPages, splitPages, type FormaLine, type Ma
 import { printBlocks, printCharge } from "@/lib/press/sides";
 import { loadMachines, type Machine } from "@/lib/magazine/machines";
 import { formaImposition } from "@/lib/magazine/imposition";
+import { formatIn, readUnit, UNIT_LABEL_SHORT } from "@/lib/units";
 
 export type DiaryState = {
   /** Press settings — extra full sheets per printed part/forma, gripper, margin, gap (gap only for cut leaves). Missing = 0. */
@@ -837,15 +838,15 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
         ? (bn ? "প্রতিটি পৃষ্ঠা আলাদা প্লেট-লে-আউট" : "unique plate layout for every page")
         : (bn ? `${diaryDesignLabel(d, true)}, সামনে-পিছন আলাদা প্লেট` : `${diaryDesignLabel(d, false)}, separate front/back plates`);
     return bn
-      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (back-to-back)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (Juri: separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+      ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+      : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (back-to-back)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (Juri: separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
-  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${F(p.pieceW)}${x}${F(p.pieceH)} ${U})` : `${p.parts} parts (${F(p.pieceW)}${x}${F(p.pieceH)} ${U})`) : (bn ? "না কেটে পুরোটা" : "no cut");
   return bn
-    ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${per} পাতা${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-    : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} leaves per sheet${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+    ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}এক ফুল শিটে ${per} পাতা${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+    : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${per} leaves per full sheet${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
 }
 
 /** Extra paper inside the book (e.g. art paper leaves between offset pages). Priced on its own paper; main diary untouched. */
