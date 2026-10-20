@@ -72,6 +72,8 @@ export type SplitInput = {
   /** Smallest piece the press can feed; default = half the machine size. */
   minPieceW?: number;
   minPieceH?: number;
+  /** User's own cut size: only this piece (either way round) is tried. */
+  forcePiece?: { w: number; h: number };
 };
 
 function fitsMachine(w: number, h: number, mw: number, mh: number) {
@@ -206,8 +208,11 @@ export function splitOptions(i: SplitInput): SplitOption[] {
   const seen = new Set<string>();
   const out: SplitOption[] = [];
 
-  dimsW.forEach((pw) => {
-    dimsH.forEach((ph) => {
+  const pairs: [number, number][] = [];
+  if (i.forcePiece) pairs.push([i.forcePiece.w, i.forcePiece.h], [i.forcePiece.h, i.forcePiece.w]);
+  else dimsW.forEach((pw) => dimsH.forEach((ph) => pairs.push([pw, ph])));
+  {
+    pairs.forEach(([pw, ph]) => {
       if (pw <= 0 || ph <= 0) return;
       if (!fitsMachine(pw, ph, i.machineW, i.machineH)) return;
       const cutsX = Math.floor((i.sheetW + 1e-6) / pw);
