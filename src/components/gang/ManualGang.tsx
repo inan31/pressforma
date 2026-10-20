@@ -146,7 +146,7 @@ export default function ManualGang({ s, setS }: Props) {
         {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
         {!r.press.fits && <p className="text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
         {r.press.fits && r.press.cut && (
-          <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")।</p>
+          <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({formatIn(r.press.w, unit)}×{formatIn(r.press.h, unit)} {u})।</p>
         )}
         {(r.cutChoices?.length ?? 0) > 1 && !(s.cutW || s.cutH) && (
           <details>
@@ -157,7 +157,7 @@ export default function ManualGang({ s, setS }: Props) {
                 return (
                   <button key={c.key} type="button" onClick={() => set({ cutKey: idx === 0 ? undefined : c.key })}
                     className={`rounded-md border px-2.5 py-1.5 text-left text-xs leading-tight ${on ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
-                    <span className="font-semibold">{c.parts} ভাগ · {fmt(c.w)}×{fmt(c.h)}"</span>
+                    <span className="font-semibold">{c.parts} ভাগ · {formatIn(c.w, unit)}×{formatIn(c.h, unit)} {u}</span>
                     {idx === 0 && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] font-bold text-primary">সেরা</span>}
                     <span className="block text-[11px] text-muted-foreground">{c.full} ফুল শিট · ৳{Math.round(c.paper).toLocaleString("en-US")}</span>
                   </button>
@@ -256,7 +256,7 @@ export default function ManualGang({ s, setS }: Props) {
       </StepBox>
 
       {/* Step 3 */}
-      <StepBox n={3} title={`শিটের ছবি${SW > 0 ? ` (${fmt(SW)}×${fmt(SH)}")` : ""}`} hint="কোন কাজ কোথায় বসলো — ঘরে টোকা দিলে ঘুরে যায়"
+      <StepBox n={3} title={`শিটের ছবি${SW > 0 ? ` (${formatIn(SW, unit)}×${formatIn(SH, unit)} ${u})` : ""}`} hint="কোন কাজ কোথায় বসলো — ঘরে টোকা দিলে ঘুরে যায়"
         right={layout && !blocked ? <span className="text-sm">{layout.placed.length} ঘর বসেছে · কাজে লাগে <b>{layout.util.toFixed(0)}%</b> · নষ্ট <b>{(100 - layout.util).toFixed(0)}%</b></span> : null}>
         {!r.press.fits ? (
           <div className="rounded-md bg-destructive/10 text-destructive text-sm px-3 py-6 font-medium text-center">কাগজ মেশিনে ঢুকবে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। মেশিন বা শিটের মাপ বদলান।</div>
@@ -293,7 +293,7 @@ export default function ManualGang({ s, setS }: Props) {
               <div className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm space-y-0.5">
                 {layout.free.filter((f) => f.w * f.h >= 4).slice(0, 3).map((f, i) => {
                   const fits = sizesToTry.map((z) => ({ ...z, n: fitCount(f, z.w, z.h, num(s.gap)) })).filter((z) => z.n > 0).slice(0, 3);
-                  return <div key={i}>খালি <b>{fmt(f.w)}×{fmt(f.h)}"</b> — {fits.length ? `বসে: ${fits.map((z) => `${z.label} ${z.n}টা`).join(" / ")}` : "কিছু বসে না"}</div>;
+                  return <div key={i}>খালি <b>{formatIn(f.w, unit)}×{formatIn(f.h, unit)} {u}</b> — {fits.length ? `বসে: ${fits.map((z) => `${z.label} ${z.n}টা`).join(" / ")}` : "কিছু বসে না"}</div>;
                 })}
               </div>
             )}
