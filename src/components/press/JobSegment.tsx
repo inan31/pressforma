@@ -15,6 +15,7 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { trimPaperNote } from "@/lib/magazine/forma";
 import { taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
+import OwnCutBox from "@/components/press/OwnCutBox";
 import UnitInput from "@/components/UnitInput";
 import UnitToggle from "@/components/UnitToggle";
 import { useUnit } from "@/lib/useUnit";
@@ -279,6 +280,13 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 )}
               </details>
             )}
+            <OwnCutBox bn={bn} u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.customCut} extra={r.customCut === "ok" && r.autoBestPaper != null ? totalSheets * num(s.sheetPrice) - r.autoBestPaper : 0}
+              onChange={(cutW, cutH) => upd({ cutW, cutH, pickedKey: null })} />
+          </>
+        )}
+        {!picked && (s.cutW || s.cutH) && (
+          <>
+            <OwnCutBox bn={bn} u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.customCut} extra={0} onChange={(cutW, cutH) => upd({ cutW, cutH, pickedKey: null })} />
           </>
         )}
       </StepBox>

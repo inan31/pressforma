@@ -60,6 +60,9 @@ export type SegmentState = {
   cutting: string;
   extras: ExtraRow[];
   pickedKey: string | null;
+  /** User's own cut-piece size (inches); blank = software picks. */
+  cutW?: string;
+  cutH?: string;
   /** Optional profit % shown as a selling price; cost totals stay unchanged. */
   profitPct?: string;
   /** Extra percentage on the selling price after profit; never changes production cost. */
@@ -189,6 +192,10 @@ export type SegmentResult = {
   autoBlocks: number;
   effectiveUpsPerPiece: number;
   wtImpossible: boolean;
+  /** Own cut size status: "ok", or a reason it cannot be used (then the best cut is used). */
+  customCut?: "ok" | "machine" | "sheet" | "product";
+  /** Paper cost of the software's best cut, for comparison with the own size. */
+  autoBestPaper?: number;
   /** kind "gang" only. */
   gang?: GangResult;
 };
@@ -253,17 +260,31 @@ export function computeSegment(s: SegmentState): SegmentResult {
   return computePrint(s);
 }
 
+/** Checks a user-typed cut size; when usable returns the only cut options for it. */
+export function ownCutStatus(i: Parameters<typeof splitOptions>[0], cw: number, ch: number): { status: "ok" | "machine" | "sheet" | "product"; options: SplitOption[] } {
+  const fitsM = i.machineW <= 0 || i.machineH <= 0 || (cw <= i.machineW + 1e-6 && ch <= i.machineH + 1e-6) || (ch <= i.machineW + 1e-6 && cw <= i.machineH + 1e-6);
+  if (!fitsM) return { status: "machine", options: [] };
+  const fitsS = (cw <= i.sheetW + 1e-6 && ch <= i.sheetH + 1e-6) || (ch <= i.sheetW + 1e-6 && cw <= i.sheetH + 1e-6);
+  if (!fitsS) return { status: "sheet", options: [] };
+  const options = splitOptions({ ...i, forcePiece: { w: cw, h: ch } });
+  return options.length ? { status: "ok", options } : { status: "product", options: [] };
+}
+
 function computePrint(s: SegmentState): SegmentResult {
   const w = num(s.prodW);
   const h = num(s.prodH);
 
-  const options = splitOptions({
+  const splitIn = {
     sheetW: num(s.sheetW), sheetH: num(s.sheetH),
     machineW: num(s.machineW), machineH: num(s.machineH),
     prodW: w, prodH: h,
     gripper: num(s.gripper), margin: num(s.margin), gap: num(s.gap),
     minPieceW: num(s.minW ?? ""), minPieceH: num(s.minH ?? ""),
-  });
+  };
+  const autoOptions = splitOptions(splitIn);
+  const cw = num(s.cutW ?? ""), ch = num(s.cutH ?? "");
+  const own = cw > 0 && ch > 0 ? ownCutStatus(splitIn, cw, ch) : null;
+  const options = own?.status === "ok" ? own.options : autoOptions;
 
   const q = num(s.qty);
   const sp = num(s.sheetPrice);
@@ -377,7 +398,12 @@ function computePrint(s: SegmentState): SegmentResult {
     topPlans.splice(3);
   }
 
-  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, topPlans, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible };
+  let autoBestPaper: number | undefined;
+  if (own?.status === "ok") {
+    const best = autoOptions.map((o) => { const e = effUps(mode, o); return e > 0 && o.parts > 0 ? Math.ceil(Math.ceil(q / e) / o.parts) * sp : Infinity; }).sort((a, b) => a - b)[0];
+    if (Number.isFinite(best)) autoBestPaper = best;
+  }
+  return { options, ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, topPlans, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible, customCut: own?.status, autoBestPaper };
 }
 
 // ── Grand totals across every segment ─────────────────────────────────────

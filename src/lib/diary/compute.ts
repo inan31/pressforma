@@ -13,6 +13,8 @@ import { formaImposition } from "@/lib/magazine/imposition";
 export type DiaryState = {
   /** Press settings — extra full sheets per printed part/forma, gripper, margin, gap (gap only for cut leaves). Missing = 0. */
   spare?: string; gripper?: string; margin?: string; gap?: string;
+  /** Own cut-piece size for loose (non-forma) leaves; blank = software picks. */
+  cutW?: string; cutH?: string;
   pageW: string; pageH: string; unit: "pages" | "leaves"; total: string; copies: string;
   binding: "loose" | "forma"; unique: string;
   innerFront: string; innerBack: string; uniFront: string; uniBack: string;
@@ -411,6 +413,7 @@ function wtSeg(d: DiaryState, m: Machine, qty: number, front: number, back: numb
   s.sheetW = d.sheetW; s.sheetH = d.sheetH; s.sheetPrice = d.sheetPrice;
   s.machineW = String(m.w); s.machineH = String(m.h); s.plateRate = m.plateRate; s.printRate = m.printRate;
   s.gripper = d.gripper ?? ""; s.margin = d.margin ?? ""; s.gap = d.gap ?? "";
+  if (d.cutW && d.cutH) { s.cutW = d.cutW; s.cutH = d.cutH; }
   return s;
 }
 

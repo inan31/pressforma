@@ -16,7 +16,7 @@ export type OrderItem = {
   extras?: import("@/lib/gang/compute").ItemExtra[]; // this product's own costs
 };
 
-export type AutoState = { name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; /** Gap between products (inch); blank = 0. */ gap?: string; /** Margin on all four sides (inch); blank = 0. */ margin?: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
+export type AutoState = { /** Own press-piece size (inch); blank = software picks per machine. */ cutW?: string; cutH?: string; name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; /** Gap between products (inch); blank = 0. */ gap?: string; /** Margin on all four sides (inch); blank = 0. */ margin?: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
 
 
 export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
@@ -135,9 +135,23 @@ function groupCostMode(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode): 
   return !a ? b : !b ? a : b.total < a.total - 0.01 ? b : a;
 }
 
+/** Own cut size when it fits this machine and sheet; otherwise the normal cut list. */
+function piecesFor(s: AutoState, m: Machine): ReturnType<typeof pressPieces> {
+  const SW = num(s.sheetW), SH = num(s.sheetH), cw = num(s.cutW), ch = num(s.cutH);
+  if (cw > 0 && ch > 0) {
+    const fitsM = (cw <= m.w + 1e-6 && ch <= m.h + 1e-6) || (ch <= m.w + 1e-6 && cw <= m.h + 1e-6);
+    const a = Math.floor((SW + 1e-6) / cw) * Math.floor((SH + 1e-6) / ch), b = Math.floor((SW + 1e-6) / ch) * Math.floor((SH + 1e-6) / cw);
+    if (fitsM && Math.max(a, b) >= 1) {
+      const t = b > a, w = t ? ch : cw, h = t ? cw : ch, parts = Math.max(a, b);
+      return [{ w, h, parts, cutsX: Math.floor((SW + 1e-6) / w), cutsY: Math.floor((SH + 1e-6) / h), trimmed: false, rawW: w, rawH: h, fits: true, cut: parts > 1 }];
+    }
+  }
+  return pressPieces(SW, SH, m.w, m.h, m.minW, m.minH);
+}
+
 function groupCostModeOn(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean): GroupPlan | null {
   let best: GroupPlan | null = null;
-  for (const pp of pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h, m.minW, m.minH)) {
+  for (const pp of piecesFor(s, m)) {
     const g = groupCostOnPiece(jobs, m, s, mode, turn, pp);
     if (g && (!best || g.total < best.total - 0.01 || (Math.abs(g.total - best.total) <= 0.01 && g.fullSheets < best.fullSheets))) best = g;
   }
@@ -298,7 +312,7 @@ export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, upsIn: Rec
 }
 
 function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn: PrintMode | undefined, turn: boolean): GroupPlan | null {
-  const c = ctxFor(jobs, m, s, turn, pressPieces(num(s.sheetW), num(s.sheetH), m.w, m.h, m.minW, m.minH)[0]);
+  const c = ctxFor(jobs, m, s, turn, piecesFor(s, m)[0]);
   if (!c) return null;
   const mode: PrintMode = c.sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
   const ups: Record<string, number> = {};
