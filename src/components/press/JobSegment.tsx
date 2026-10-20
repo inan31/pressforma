@@ -287,21 +287,24 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
       {/* Step 4 */}
       {picked && cost && (
-        <StepBox n={4} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
-          <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
-            <h3 className="font-semibold">{bn ? "খরচ — পেস্টিং ও সব কাজের জন্য খরচ" : "Paste & other costs"}</h3>
-            <div className="mt-3 divide-y divide-border text-sm">
+        <>
+        <StepBox n={4} title={bn ? "পেস্টিং ও অন্যান্য খরচ" : "Pasting & other costs"} hint={bn ? "স্তর, পেস্টিং রেট, লেমিনেশন, ডাই ইত্যাদি এখানে দিন — দাম পরের ধাপে দেখাবে" : "Layers and extra costs — totals shown in the next step"}>
+            <div className="divide-y divide-border text-sm">
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
 
-              <div className="mt-2 mb-5 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
+              <div className="mt-2 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
                 <div className="flex items-center justify-between">
                   <div><div className="text-base font-bold">{bn ? "অন্যান্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, ফয়েল, ডাই, বাইন্ডিং…" : "lamination, foil, die, binding…"}</div></div>
                 </div>
                 <CostLinesEditor lines={costLines} onChange={(extras) => upd({ charges: [], extras })} ctx={segCostCtx(s, totalSheets)} />
               </div>
             </div>
+        </StepBox>
+        <StepBox n={5} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
+          <div>
+
 
             {(() => {
               const passes = sides?.passes ?? cutPieces;
