@@ -3,7 +3,7 @@
 - Job orders/landing/gang/box/paste: read src/lib/job/AGENTS.md. Subdirectories have AGENTS.md; read before edits.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
-- Spine: size-only, no pricing.
+- Spine: no pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - English digits shown everywhere (PDFs too); numeric inputs refuse Bengali digits (EnglishDigitsOnly); legacy digits still parse. Cutting tool is PaperCutting.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
