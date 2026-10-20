@@ -1,3 +1,4 @@
+import { effectiveUpsForMode } from "@/lib/press/sides";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
 import { PasteBox } from "./LayersBox";
@@ -19,7 +20,7 @@ import OwnCutBox from "@/components/press/OwnCutBox";
 import UnitInput from "@/components/UnitInput";
 import UnitToggle from "@/components/UnitToggle";
 import { useUnit } from "@/lib/useUnit";
-import { UNIT_LABEL_SHORT } from "@/lib/units";
+import { UNIT_LABEL_SHORT, formatIn } from "@/lib/units";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
 import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
@@ -238,7 +239,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           <>
             <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
               <p className="text-sm font-semibold leading-relaxed break-words">
-                {cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn)}
+                {cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn, false, { f: (n) => formatIn(n, unit), u })}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {num(s.qty)} ÷ {effectiveUpsPerPiece} = {cost.cutPieces} {bn ? "প্রেস শিট" : "press sheets"} → {cost.cutPieces} ÷ {picked.parts} = <b>{cost.totalSheets} {bn ? "ফুল শিট কিনবেন" : "full sheets"}</b>
@@ -266,10 +267,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               <details>
                 <summary className="cursor-pointer text-sm font-semibold">{bn ? `অন্যভাবে কাটলে দেখুন (${ranked.filter((x) => x.valid).length}টা)` : "Other cut options"}</summary>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {ranked.filter((x) => x.valid).map(({ o, press, full, paper }, idx) => (
+                  {ranked.filter((x) => x.valid).filter((x, i, arr) => arr.findIndex((y) => y.o.parts === x.o.parts && y.o.pieceW === x.o.pieceW && y.o.pieceH === x.o.pieceH && y.full === x.full && y.press === x.press && (y.o.upsPerPiece === x.o.upsPerPiece)) === i || x.o.id === picked.id).map(({ o, press, full, paper }, idx) => (
                     <button key={o.id} onClick={() => upd({ pickedKey: o.id })}
                       className={`rounded-md border px-2.5 py-1.5 text-left text-xs leading-tight ${picked.id === o.id ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
-                      <span className="font-semibold">{o.parts} {bn ? "ভাগ" : "parts"} · {o.pieceW}×{o.pieceH}"</span>
+                      <span className="font-semibold">{o.parts} {bn ? "ভাগ" : "parts"} · {formatIn(o.pieceW, unit)}×{formatIn(o.pieceH, unit)} {u}</span>
+                      <span className="block text-[11px] text-muted-foreground">{bn ? "প্রতি টুকরায়" : "per part"} {o.cols}×{o.rows}{o.strip ? ` + ${o.strip.cols}×${o.strip.rows}` : ""} = {mode === "wt" ? effectiveUpsForMode("wt", o.upsPerPiece, o.cols, o.rows) : o.upsPerPiece} {bn ? "পিস" : "pcs"}{o.strip ? (bn ? " · মিশ্র (কিছু ঘুরিয়ে)" : " · mixed") : o.rotated ? (bn ? " · পণ্য ঘুরিয়ে" : " · turned") : ""}</span>
                       {idx === 0 && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] font-bold text-primary">{bn ? "সেরা" : "Best"}</span>}
                       <span className="block text-[11px] text-muted-foreground">{full} {bn ? "ফুল শিট" : "full"} · {press} {bn ? "ছাপা" : "press"} · {taka(paper)}</span>
                     </button>

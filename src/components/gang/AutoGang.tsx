@@ -386,7 +386,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                     {machines.filter((m) => m.enabled).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                   </select>
                 ) : g.machine.name}
-                <span className="text-sm font-medium text-muted-foreground">টুকরা {fmt(g.pieceW)}×{fmt(g.pieceH)}"</span>
+                <span className="text-sm font-medium text-muted-foreground">টুকরা {formatIn(g.pieceW, unit)}×{formatIn(g.pieceH, unit)} {UNIT_LABEL_SHORT[unit]}</span>
               </div>
               <div className="text-lg font-extrabold tabular-nums">{tk(g.total)}</div>
             </div>
@@ -469,8 +469,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 instruction={`ফুল শিট ${s.sheetW}×${s.sheetH}\" → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fmt(g.pieceW)}×${fmt(g.pieceH)}\" ${g.machine.name}-এ যাবে${g.trimmed ? ` (পোলারে ${trimOffText(g.rawW, g.rawH, g.pieceW, g.pieceH)} কেটে)` : ""}`}
                 note={g.trimmed ? trimPaperNote(true) : undefined}
                 steps={[
-                  `কাগজ আনা: বড় শিট ${s.sheetW}×${s.sheetH}" — মোট ${g.fullSheets.toLocaleString("en-US")}টা (${(g.fullSheets / 500).toFixed(2)} রিম)`,
-                  `কাটিং: ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ — প্রতিটা কাটা কাগজ ${fmt(g.pieceW)}×${fmt(g.pieceH)}"`,
+                  `কাগজ আনা: বড় শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${UNIT_LABEL_SHORT[unit]} — মোট ${g.fullSheets.toLocaleString("en-US")}টা (${(g.fullSheets / 500).toFixed(2)} রিম)`,
+                  `কাটিং: ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ — প্রতিটা কাটা কাগজ ${formatIn(g.pieceW, unit)}×${formatIn(g.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}`,
                   `মেশিন: ${g.machine.name} — কাটা কাগজে ${g.layout.placed.length}টা প্রোডাক্ট`,
                   `ছাপার ধরন: ${g.mode === "single" ? "শুধু সামনে (1 পাশ)" : g.mode === "b2b" ? "জুড়ি — সামনে-পিছনে আলাদা প্লেট" : "ব্যাক টু ব্যাক — একই প্লেটে দুই পাশ"}`,
                 ]}
@@ -480,7 +480,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${g.parts} টুকরা` },
                   { label: "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে", value: `${g.layout.placed.length} ঘর` },
                   { label: "মেশিনে ছাপার কাগজ", value: g.runs.toLocaleString("en-US") },
-                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${fmt(g.pieceW)}×${fmt(g.pieceH)}"`, sub: "লেমিনেশনের জন্য" },
+                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(g.pieceW, unit)}×${formatIn(g.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}`, sub: "লেমিনেশনের জন্য" },
                   { label: "মেশিনে মোট ছাপা", value: passText(g.runs, g.passes), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
                   { label: "মোট প্লেট", value: `${g.plates}টা ${g.machine.name} প্লেট`, sub: `${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা প্রতি প্লেট` },
                 ]}

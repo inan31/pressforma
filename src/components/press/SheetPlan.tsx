@@ -2,6 +2,7 @@
 //  left  — full sheet cut into machine-fit pieces (+ waste)
 //  right — the one piece that goes into the press, with products laid on it
 import { foldLayout, type FoldKind } from "@/lib/press/fold";
+import { effectiveUpsForMode } from "@/lib/press/sides";
 
 interface Props {
   sheetW: number;
@@ -37,6 +38,15 @@ import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 const useFu = () => { const { unit } = useUnit(); const u = UNIT_LABEL_SHORT[unit]; return [(v: number) => formatIn(v, unit), u] as const; };
+
+/** Sellable products per press piece (back-to-back odd middle column is blank). */
+const sellable = (p: Props) => (p.mode === "wt" ? effectiveUpsForMode("wt", p.upsPerPiece, p.cols, p.rows) : p.upsPerPiece);
+/** Share of the full sheet not used by sellable products — same numbers the price uses. */
+export const sheetWastePct = (p: Pick<Props, "sheetW" | "sheetH" | "cutsX" | "cutsY" | "prodW" | "prodH" | "upsPerPiece" | "cols" | "rows" | "mode">) => {
+  const area = p.sheetW * p.sheetH;
+  if (!(area > 0)) return 0;
+  return Math.max(0, Math.round((1 - (sellable(p as Props) * p.cutsX * p.cutsY * p.prodW * p.prodH) / area) * 100));
+};
 
 export default function SheetPlan(p: Props) {
   const [fu, u] = useFu();
@@ -287,8 +297,8 @@ function FullSheet(p: Props) {
       <figcaption className="mt-2 text-center text-[11px] text-muted-foreground">
         {bnOr(
           p.bn,
-          `ফুল শিট ${fmt(p.sheetW)}×${fmt(p.sheetH)}" → ${p.cutsX}×${p.cutsY} = ${p.cutsX * p.cutsY} টুকরা (${fmt(p.pieceW)}×${fmt(p.pieceH)}")`,
-          `Full sheet ${fmt(p.sheetW)}×${fmt(p.sheetH)}" → ${p.cutsX}×${p.cutsY} = ${p.cutsX * p.cutsY} parts (${fmt(p.pieceW)}×${fmt(p.pieceH)}")`
+          `ফুল শিট ${fu(p.sheetW)}×${fu(p.sheetH)} ${u} → ${p.cutsX}×${p.cutsY} = ${p.cutsX * p.cutsY} টুকরা (${fu(p.pieceW)}×${fu(p.pieceH)} ${u}) · কাগজ নষ্ট ${sheetWastePct(p)}%`,
+          `Full sheet ${fu(p.sheetW)}×${fu(p.sheetH)} ${u} → ${p.cutsX}×${p.cutsY} = ${p.cutsX * p.cutsY} parts (${fu(p.pieceW)}×${fu(p.pieceH)} ${u}) · paper waste ${sheetWastePct(p)}%`
         )}
       </figcaption>
     </figure>
@@ -467,8 +477,8 @@ function PressPiece(p: Props) {
       <figcaption className="mt-2 text-center text-[11px] text-muted-foreground">
         {bnOr(
           p.bn,
-          `1 টুকরা ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows}${capSc > 0 ? ` + ${capSc}×${capSr}` : ""} = ${p.upsPerPiece} পিস · বাদ ${Math.round(p.wastePct)}%`,
-          `One part ${fmt(PW)}×${fmt(PH)}" — ${cols}×${rows}${capSc > 0 ? ` + ${capSc}×${capSr}` : ""} = ${p.upsPerPiece} pcs · waste ${Math.round(p.wastePct)}%`
+          `1 টুকরা ${fu(PW)}×${fu(PH)} ${u} — ${cols}×${rows}${sc > 0 ? ` + ${sc}×${sr}` : ""} = ${p.upsPerPiece} ঘর${sellable(p) < p.upsPerPiece ? ` (কাজে লাগবে ${sellable(p)} পিস, ${p.upsPerPiece - sellable(p)} ঘর খালি)` : " পিস"}`,
+          `One part ${fu(PW)}×${fu(PH)} ${u} — ${cols}×${rows}${sc > 0 ? ` + ${sc}×${sr}` : ""} = ${p.upsPerPiece} cells${sellable(p) < p.upsPerPiece ? ` (${sellable(p)} usable, ${p.upsPerPiece - sellable(p)} blank)` : ""}`
         )}
       </figcaption>
 
