@@ -2,6 +2,7 @@ import PaperMachineBox from "@/components/press/PaperMachineBox";
 import PressExtrasRow from "@/components/press/PressExtrasRow";
 import PerPieceAsk from "@/components/press/PerPieceAsk";
 import JobPriceList from "@/components/gang/JobPriceList";
+import OwnCutBox from "@/components/press/OwnCutBox";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
@@ -165,7 +166,7 @@ export default function ManualGang({ s, setS }: Props) {
             </div>
           </details>
         )}
-        <OwnCutBox bn u={'"'} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.ownCut}
+        <OwnCutBox bn u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.ownCut}
           extra={r.ownCut === "ok" && r.autoBestPaper != null ? r.cost.paper - r.autoBestPaper : 0}
           onChange={(cutW, cutH) => set({ cutW, cutH, cutKey: undefined })} />
       </StepBox>
