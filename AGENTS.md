@@ -6,7 +6,7 @@
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Spine: size-only, no pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
-- Display English digits, including PDFs; parse Bengali input/legacy digits.
+- Display English digits, including PDFs; numeric inputs refuse Bengali digits (EnglishDigitsOnly), legacy saved digits still parse.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
 - Rough blank calculations are order-scoped RoughParts drafts (Job, Auto Gang, Magazine), never priced segments, so they stay out of totals, saves and PDFs.
 
