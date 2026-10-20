@@ -187,6 +187,7 @@ export function calendarApply(d: DiaryState): DiaryState {
 export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
   const d = calendarApply(d0);
   const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
+  const unit = readUnit(), F = (v: number) => formatIn(v, unit), U = UNIT_LABEL_SHORT[unit];
   const buy = bn ? `মোট ${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})` : `buy ${l.fullSheets} full sheets (${l.machine.name})`;
   const frontOnly = oneSided(d.uniBack) || l.seg?.printMode === "single";
   const method = frontOnly
@@ -201,17 +202,20 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
     const cut = pieceCutText(pc, bn);
     const kinds = fl.count;
+    const parts = Math.max(1, pc.parts);
+    const leavesBn = parts > 1 ? `প্রতি টুকরায় ${perSheet}টা পাতা (এক ফুল শিটে ${perSheet * parts}টা)` : `এক শিটে ${perSheet}টা পাতা`;
+    const leavesEn = parts > 1 ? `${perSheet} leaves per part (${perSheet * parts} per full sheet)` : `${perSheet} leaves per sheet`;
     return bn
-      ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে ${perSheet}টা পাতা${a}${kinds} রকম শিট${a}${buy}`
+      ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${leavesBn}${a}${kinds} রকম শিট${a}${buy}`
         + `${a}${method}`
-      : `Sheet ${sw}${x}${sh}${a}${cut}${a}${perSheet} leaves per sheet${a}${kinds} sheet kinds${a}${buy}${a}${method}`;
+      : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${leavesEn}${a}${kinds} sheet kinds${a}${buy}${a}${method}`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
-  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগে কেটে (${p.pieceW}${x}${p.pieceH})` : `${p.parts} parts (${p.pieceW}${x}${p.pieceH})`) : (bn ? "না কেটে পুরোটা মেশিনে" : "whole sheet on press");
+  const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগে কেটে (${F(p.pieceW)}${x}${F(p.pieceH)} ${U})` : `${p.parts} parts (${F(p.pieceW)}${x}${F(p.pieceH)} ${U})`) : (bn ? "না কেটে পুরোটা মেশিনে" : "whole sheet on press");
   return bn
-    ? `ফুল শিট ${sw}${x}${sh}${a}${cut}${a}এক শিটে একই পাতার ${per} কপি${a}${buy}${a}${method}`
-    : `Sheet ${sw}${x}${sh}${a}${cut}${a}${per} copies of one leaf per sheet${a}${buy}${a}${method}`;
+    ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}এক ফুল শিটে একই পাতার ${per} কপি${a}${buy}${a}${method}`
+    : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${per} copies of one leaf per full sheet${a}${buy}${a}${method}`;
 }
 const oneSided = (back: string | undefined) => String(back ?? "").trim() === "0";
 
@@ -823,6 +827,7 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
 /** Plain cutting/press instruction for one line (screen uses bn, PDF uses ascii English). */
 export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
   const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
+  const unit = readUnit(), F = (v: number) => formatIn(v, unit), U = UNIT_LABEL_SHORT[unit];
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const cut = pieceCutText(pc, bn);
