@@ -1,3 +1,4 @@
+import OwnCutBox from "@/components/press/OwnCutBox";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL } from "@/lib/units";
@@ -237,6 +238,10 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           noRate={machines.filter((m) => m.enabled && !hasRates(m)).map((m) => m.id)}>
           <PressExtrasRow spare={s.spare} gripper={s.gripper} margin={s.margin} gap={s.gap} onChange={(p) => setS({ ...s, ...p })} />
         </PaperMachineBox>
+        <div className="mt-3">
+          <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={s.cutW ?? ""} h={s.cutH ?? ""} status={undefined} extra={0} onChange={(cutW, cutH) => setS({ ...s, cutW, cutH })} />
+          {(s.cutW || s.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে।</p>}
+        </div>
       </StepBox>
 
       {/* 2. Jobs */}
