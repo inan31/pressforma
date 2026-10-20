@@ -230,7 +230,18 @@ export function pressPieces(SW: number, SH: number, MW: number, MH: number, minW
 // ── Main ──────────────────────────────────────────────────────────────────
 
 /** Tries every machine-fit cut and keeps the one needing the fewest full sheets with all cells placed (ties: fewer parts). */
+// Exact-input reuse: identical state → identical (pure) result; never approximates.
+const gangCache = new Map<string, GangResult>();
 export function computeGang(s0: GangState): GangResult {
+  const key = JSON.stringify(s0);
+  const hit = gangCache.get(key);
+  if (hit) { gangCache.delete(key); gangCache.set(key, hit); return hit; }
+  const r = computeGangRaw(s0);
+  gangCache.set(key, r);
+  if (gangCache.size > 60) gangCache.delete(gangCache.keys().next().value as string);
+  return r;
+}
+function computeGangRaw(s0: GangState): GangResult {
   // Runs, plates and thousands per plate are always automatic (fields removed); old hand-typed values are ignored.
   const s: GangState = { ...s0, runs: "", plates: "", printK: "" };
   const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH), num(s.minW ?? ""), num(s.minH ?? ""));
