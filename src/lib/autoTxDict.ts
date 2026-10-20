@@ -4,6 +4,13 @@
 // (Bangla suffixes like "Demai-এ").
 export const TX: Record<string, string> = {
   "নতুন": "New",
+  "নিজের মাপ দিন (কাটা কাগজের মাপ)": "Your own cut size",
+  "খালি রাখলে সফটওয়্যার নিজে সেরা কাটিং বাছবে।": "Leave blank to let the software pick the best cut.",
+  "সফটওয়্যারের সাজেশনে ফেরত যান": "Back to suggestion",
+  "এই মাপ মেশিনে ঢোকে না": "This size does not fit the machine",
+  "বড় শিট থেকে এই মাপ কাটা যায় না": "Cannot cut this size from the full sheet",
+  "হিসাব সেরা কাটিং ধরে চলছে।": "using the best cut.",
+  "আপনার মাপে হিসাব হচ্ছে।": "Calculated with your size.",
   "ছবি": "Image",
   "প্রশ্নোত্তর": "FAQ",
   "এখনো কোনো বিষয় যোগ করা হয়নি।": "No items have been added yet.",

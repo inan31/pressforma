@@ -3,7 +3,7 @@
 - Job orders/landing/gang/box/paste: read src/lib/job/AGENTS.md. Subdirectories have AGENTS.md; read before edits.
 - Job work-and-turn uses equal A/B cells on one plate; an odd cell stays blank, excluded from yield, but both sides still need two press passes.
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
-- Spine: size-only, no pricing.
+- Spine: no pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
 - English digits shown everywhere (PDFs too); numeric inputs refuse Bengali digits (EnglishDigitsOnly); legacy digits still parse. Cutting tool is PaperCutting.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
@@ -28,7 +28,7 @@
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
-- Home/Job share workTypes order, not icon palettes, to avoid navigation drift.
+- Home/Job share workTypes order.
 - Account support is owner-scoped with one pending request; admin-only resolve RPC audits actions and never handles passwords.
 
 - Settings sections use URL hashes, preserving preset storage.
@@ -41,3 +41,4 @@
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
 - Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
 - Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
+- settingsSync.ts mirrors DEFAULT_KEYS to user_settings so devices match.
