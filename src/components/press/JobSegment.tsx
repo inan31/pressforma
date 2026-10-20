@@ -404,6 +404,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             )}
           </details>
         </StepBox>
+        </>
       )}
     </div>
   );

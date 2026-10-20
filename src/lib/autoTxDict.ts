@@ -673,6 +673,7 @@ export const TX: Record<string, string> = {
   "আড়াআড়ি সারি": "Crosswise rows",
   "কাগজ ও মেশিন": "Paper & machine",
   "মেশিন আর রেট": "Machines and rates",
+  "মেশিন আর রেট — নতুন মেশিন যোগ, আরও সেটিং (গ্রিপার, প্রতিটা প্রোডাক্টের মাঝে দূরত্ব, মার্জিন)": "Machines & rates — add machine, more settings (gripper, gap, margin)",
   "কেনা ফুল শিট": "Full sheets bought",
   "সস্তার চেয়ে": "than cheapest",
   "প্রথমে সামনে": "Front first",
