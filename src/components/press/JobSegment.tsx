@@ -289,17 +289,16 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       {picked && cost && (
         <>
         <StepBox n={4} title={bn ? "পেস্টিং ও অন্যান্য খরচ" : "Pasting & other costs"} hint={bn ? "স্তর, পেস্টিং রেট, লেমিনেশন, ডাই ইত্যাদি এখানে দিন — দাম পরের ধাপে দেখাবে" : "Layers and extra costs — totals shown in the next step"}>
-            <div className="divide-y divide-border text-sm">
+            <div className="space-y-3 text-sm">
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
                 {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="flex justify-between pt-1 text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>)}
               </div>
-
-              <div className="mt-2 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
-                <div className="flex items-center justify-between">
-                  <div><div className="text-base font-bold">{bn ? "অন্যান্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, ফয়েল, ডাই, বাইন্ডিং…" : "lamination, foil, die, binding…"}</div></div>
-                </div>
-                <CostLinesEditor lines={costLines} onChange={(extras) => upd({ charges: [], extras })} ctx={segCostCtx(s, totalSheets)} />
+            </div>
+            <div className="mt-3 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
+              <div className="flex items-center justify-between">
+                <div><div className="text-base font-bold">{bn ? "অন্যান্য খরচ" : "Other costs"}</div><div className="text-[11px] text-muted-foreground">{bn ? "লেমিনেশন, ফয়েল, ডাই, বাইন্ডিং…" : "lamination, foil, die, binding…"}</div></div>
               </div>
+              <CostLinesEditor lines={costLines} onChange={(extras) => upd({ charges: [], extras })} ctx={segCostCtx(s, totalSheets)} />
             </div>
         </StepBox>
         <StepBox n={5} tone="price" title={bn ? "হিসাব ও দাম" : "Cost & price"} hint={bn ? "কত শিট, কত ছাপা — আর নিচে সব দাম এক জায়গায়" : "Summary and editable prices"}>
@@ -335,14 +334,14 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     `Print style: ${styleTxt}`,
                   ]}
                   stats={[
-                    { label: bn ? "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়" : "Cut sheets per big sheet", value: parts },
-                    { label: bn ? "কাটা কাগজে কয়টা প্রোডাক্ট বসবে" : "Products per cut sheet", value: effectiveUpsPerPiece },
-                    { label: bn ? "মেশিনে যাওয়া কাগজের মাপ" : "Sheet size on machine", value: `${pressW}×${pressH}"`, sub: bn ? "লেমিনেশনের জন্য" : "for lamination" },
-                    { label: bn ? "মেশিনে ছাপার কাগজ" : "Sheets on machine", value: cutPieces.toLocaleString("en-US") },
-                    { label: bn ? "মেশিনে মোট ছাপা" : "Total impressions", value: passText(cutPieces, passes), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
                     { label: bn ? "মোট বড় শিট কিনতে হবে" : "Big sheets to buy", value: totalSheets.toLocaleString("en-US"), sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
-                    { label: bn ? "অতিরিক্ত বড় শিট" : "Extra big sheets", value: Math.max(0, totalSheets - Math.ceil(cutPieces / Math.max(1, parts))), sub: bn ? "মেকরেডি/নষ্ট" : "make-ready/waste" },
-                    { label: bn ? "মোট প্লেট" : "Plates", value: effPlateCount, sub: `${effBlocks} ${bn ? "হাজার ছাপা প্রতি প্লেট" : "k per plate"}` },
+                    { label: bn ? "অতিরিক্ত বড় শিট (ওয়েস্টেজ)" : "Extra big sheets (wastage)", value: Math.max(0, totalSheets - Math.ceil(cutPieces / Math.max(1, parts))), sub: bn ? "মেকরেডি/নষ্ট" : "make-ready/waste" },
+                    { label: bn ? "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়" : "Cut sheets per big sheet", value: parts },
+                    { label: bn ? "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে" : "Products per cut sheet", value: effectiveUpsPerPiece },
+                    { label: bn ? "মেশিনে ছাপার কাগজ" : "Sheets on machine", value: cutPieces.toLocaleString("en-US") },
+                    { label: bn ? "মেশিনে যাওয়া কাগজের মাপ" : "Sheet size on machine", value: `${pressW}×${pressH}"`, sub: bn ? "লেমিনেশনের জন্য" : "for lamination" },
+                    { label: bn ? "মেশিনে মোট ছাপা" : "Total impressions", value: passText(cutPieces, passes), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
+                    { label: bn ? "মোট প্লেট" : "Plates", value: bn ? `${effPlateCount}টা ${machine?.name ?? ""} প্লেট` : `${effPlateCount} ${machine?.name ?? ""} plates`, sub: `${effBlocks} ${bn ? "হাজার ছাপা প্রতি প্লেট" : "k per plate"}` },
                   ]}
                   prices={[
                     { label: bn ? "কাগজ" : "Paper", amount: cost.paper },

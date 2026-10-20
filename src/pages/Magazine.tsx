@@ -581,10 +581,10 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 const sp = num(s.spare ?? "");
                 return [
                   { label: "মোট বড় শিট কিনতে হবে", value: int(plan.fullSheets), sub: `${(plan.fullSheets / REAM).toFixed(2)} রিম` },
-                  { label: "অতিরিক্ত বড় শিট", value: int(sp * plan.formas), sub: sp ? `প্রতি ফর্মা ${int(sp)} × ${int(plan.formas)}` : "মেকরেডি/নষ্ট" },
+                  { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(sp * plan.formas), sub: sp ? `প্রতি ফর্মা ${int(sp)} × ${int(plan.formas)}` : "মেকরেডি/নষ্ট" },
                   { label: "মেশিনে ছাপার কাগজ", value: int(press) },
                   { label: "মেশিনে মোট ছাপা", value: passText(press, fin.impr), sub: "সামনে + পিছনে" },
-                  { label: "মোট প্লেট", value: int(fin.plates) },
+                  { label: "মোট প্লেট", value: machineCosts.filter((g) => g.plates > 0).map((g) => `${int(g.plates)}টা ${g.name} প্লেট`).join(" + ") || int(fin.plates), sub: machineCosts.length > 1 ? `মোট ${int(fin.plates)}টা` : undefined },
                   { label: "মোট ফর্মা", value: int(plan.formas) },
                 ];
               })()}

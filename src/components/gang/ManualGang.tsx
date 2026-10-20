@@ -308,14 +308,14 @@ export default function ManualGang({ s, setS }: Props) {
             `ছাপার ধরন: ${r.mode === "single" ? "শুধু সামনে (1 পাশ)" : r.mode === "b2b" ? "জুড়ি — সামনে-পিছনে আলাদা প্লেট" : "ব্যাক টু ব্যাক — একই প্লেটে দুই পাশ"}`,
           ]}
           stats={[
-            { label: "কাটা কাগজে কয়টা প্রোডাক্ট বসবে", value: r.layout?.placed?.length ?? "—" },
-            { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${r.press.parts} টুকরা` },
-            { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`, sub: "লেমিনেশনের জন্য" },
-            { label: "মেশিনে ছাপার কাগজ", value: r.runs.toLocaleString("en-US") },
-            { label: "মেশিনে মোট ছাপা", value: passText(r.runs, r.sides?.passes ?? r.runs), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
             { label: "মোট বড় শিট কিনতে হবে", value: r.fullSheets.toLocaleString("en-US"), sub: `${(r.fullSheets / 500).toFixed(2)} রিম` },
-            { label: "অতিরিক্ত বড় শিট", value: num(s.spare) || 0, sub: "মেকরেডি/নষ্ট" },
-            { label: "মোট প্লেট", value: r.sides?.plates ?? 0, sub: `${r.sides?.blocks ?? 0} হাজার ছাপা প্রতি প্লেট` },
+            { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: num(s.spare) || 0, sub: "মেকরেডি/নষ্ট" },
+            { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${r.press.parts} টুকরা` },
+            { label: "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে", value: r.layout?.placed?.length ?? "—" },
+            { label: "মেশিনে ছাপার কাগজ", value: r.runs.toLocaleString("en-US") },
+            { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`, sub: "লেমিনেশনের জন্য" },
+            { label: "মেশিনে মোট ছাপা", value: passText(r.runs, r.sides?.passes ?? r.runs), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
+            { label: "মোট প্লেট", value: `${r.sides?.plates ?? 0}টা ${selM?.name ?? ""} প্লেট`, sub: `${r.sides?.blocks ?? 0} হাজার ছাপা প্রতি প্লেট` },
           ]}
         />
         <JobPriceList rows={r.cost.shares.map((sh) => {
