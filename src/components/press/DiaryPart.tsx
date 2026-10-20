@@ -690,7 +690,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               ]} />
             {bookParts.map((p, i) => <p key={`bc-${i}`} className="text-right text-sm font-bold">অংশ {i + 1} ({p.name}) মোট: {money(p.card.total)}</p>)}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
-              <span className="text-sm text-muted-foreground">{cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(chosen.total / Math.max(1, f.copies))}</span>
+              <span className="text-sm text-muted-foreground">মোট</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
             </div>
             {extras.filter((e) => e.card).map((e, i) => (
@@ -698,7 +698,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
             ))}
             {(extraTotal > 0 || extrasAdded > 0) && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
-                <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal + extrasAdded) / Math.max(1, f.copies))}</span>
+                <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি"}</span>
                 <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal + extrasAdded)}</span>
               </div>
             )}
