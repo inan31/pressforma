@@ -413,7 +413,7 @@ function wtSeg(d: DiaryState, m: Machine, qty: number, front: number, back: numb
   s.sheetW = d.sheetW; s.sheetH = d.sheetH; s.sheetPrice = d.sheetPrice;
   s.machineW = String(m.w); s.machineH = String(m.h); s.plateRate = m.plateRate; s.printRate = m.printRate;
   s.gripper = d.gripper ?? ""; s.margin = d.margin ?? ""; s.gap = d.gap ?? "";
-  s.cutW = d.cutW ?? ""; s.cutH = d.cutH ?? "";
+  if (d.cutW && d.cutH) { s.cutW = d.cutW; s.cutH = d.cutH; }
   return s;
 }
 
