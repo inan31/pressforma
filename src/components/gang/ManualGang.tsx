@@ -147,6 +147,27 @@ export default function ManualGang({ s, setS }: Props) {
         {r.press.fits && r.press.cut && (
           <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({fmt(r.press.w)}×{fmt(r.press.h)}")।</p>
         )}
+        {(r.cutChoices?.length ?? 0) > 1 && !(s.cutW || s.cutH) && (
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">অন্যভাবে কাটলে দেখুন ({r.cutChoices!.length}টা)</summary>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {r.cutChoices!.map((c, idx) => {
+                const on = `${r.press.w}x${r.press.h}` === c.key;
+                return (
+                  <button key={c.key} type="button" onClick={() => set({ cutKey: idx === 0 ? undefined : c.key })}
+                    className={`rounded-md border px-2.5 py-1.5 text-left text-xs leading-tight ${on ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
+                    <span className="font-semibold">{c.parts} ভাগ · {fmt(c.w)}×{fmt(c.h)}"</span>
+                    {idx === 0 && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] font-bold text-primary">সেরা</span>}
+                    <span className="block text-[11px] text-muted-foreground">{c.full} ফুল শিট · ৳{Math.round(c.paper).toLocaleString("en-US")}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </details>
+        )}
+        <OwnCutBox bn u={'"'} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.ownCut}
+          extra={r.ownCut === "ok" && r.autoBestPaper != null ? r.cost.paper - r.autoBestPaper : 0}
+          onChange={(cutW, cutH) => set({ cutW, cutH, cutKey: undefined })} />
       </StepBox>
 
       {/* Step 2 */}
