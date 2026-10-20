@@ -65,7 +65,7 @@ export default function ProductionSummary({ title, instruction, note, steps, sta
             ))}
             {total != null && (
               <div className="flex justify-between gap-3 bg-primary/10 px-3 py-2 font-bold">
-                <span>{bn ? "মোট" : "Total"}{perPiece != null ? <span className="ml-2 text-xs font-medium text-muted-foreground">{bn ? "প্রতি পিস" : "per piece"} {tk(perPiece)}</span> : null}</span>
+                <span>{bn ? "মোট" : "Total"}</span>
                 <span className="tabular-nums">{tk(total)}</span>
               </div>
             )}
