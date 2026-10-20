@@ -62,6 +62,11 @@ export type GangState = {
   back?: string;       // back colours
   markup?: string;     // profit % on cost
   extraPct?: string;   // applied to selling price after profit
+  /** Picked cut ("WxH" of the press piece); blank = cheapest. */
+  cutKey?: string;
+  /** User's own press-piece size (inches); blank = software picks. */
+  cutW?: string;
+  cutH?: string;
 };
 
 export const newId = () => Math.random().toString(36).slice(2, 9);
@@ -131,6 +136,10 @@ export type GangResult = {
   alt: { mode: PrintMode; plates: number; total: number } | null;
   fullSheets: number;
   requiredFullSheets: number;
+  /** Other complete cuts (best first) for "অন্যভাবে কাটলে দেখুন". */
+  cutChoices?: { key: string; w: number; h: number; parts: number; full: number; paper: number }[];
+  ownCut?: "ok" | "machine" | "sheet" | "product";
+  autoBestPaper?: number;
   cost: {
     paper: number; plate: number; printing: number; others: number; shared: number; own: number; total: number;
     markup: number; sell: number;
@@ -247,13 +256,39 @@ function computeGangRaw(s0: GangState): GangResult {
   const cands = pressPieces(num(s.sheetW), num(s.sheetH), num(s.machineW), num(s.machineH), num(s.minW ?? ""), num(s.minH ?? ""));
   let best = computeGangOn(s, cands[0]);
   const complete = (r: GangResult) => !!r.layout && r.layout.placed.length > 0 && r.layout.missing === 0 && r.runs > 0;
+  const all: GangResult[] = [best];
   if (cands.length > 1 && complete(best)) {
     for (const c of cands.slice(1)) {
       const r = computeGangOn(s, c);
+      all.push(r);
       if (complete(r) && r.requiredFullSheets < best.requiredFullSheets) best = r;
     }
   }
-  return best;
+  const keyOf = (r: GangResult) => `${r.press.w}x${r.press.h}`;
+  const seen = new Set<string>();
+  const cutChoices = all.filter(complete).sort((a, b) => a.requiredFullSheets - b.requiredFullSheets || a.press.parts - b.press.parts)
+    .filter((r) => !seen.has(keyOf(r)) && !!seen.add(keyOf(r)))
+    .map((r) => ({ key: keyOf(r), w: r.press.w, h: r.press.h, parts: r.press.parts, full: r.requiredFullSheets, paper: r.cost.paper }));
+  const auto = best;
+  const SW = num(s.sheetW), SH = num(s.sheetH), MW = num(s.machineW), MH = num(s.machineH);
+  const cw = num(s.cutW), ch = num(s.cutH);
+  let ownCut: GangResult["ownCut"];
+  if (cw > 0 && ch > 0) {
+    const fitsM = !(MW > 0 && MH > 0) || (cw <= MW + 1e-6 && ch <= MH + 1e-6) || (ch <= MW + 1e-6 && cw <= MH + 1e-6);
+    const a = Math.floor((SW + 1e-6) / cw) * Math.floor((SH + 1e-6) / ch), b = Math.floor((SW + 1e-6) / ch) * Math.floor((SH + 1e-6) / cw);
+    if (!fitsM) ownCut = "machine";
+    else if (Math.max(a, b) < 1) ownCut = "sheet";
+    else {
+      const turned = b > a, pw = turned ? ch : cw, ph = turned ? cw : ch;
+      const piece: CutCandidate = { w: pw, h: ph, parts: Math.max(a, b), cutsX: Math.floor((SW + 1e-6) / pw), cutsY: Math.floor((SH + 1e-6) / ph), trimmed: false, rawW: pw, rawH: ph, fits: true };
+      const r = computeGangOn(s, { ...piece, cut: piece.parts > 1 });
+      if (complete(r)) { best = r; ownCut = "ok"; } else ownCut = "product";
+    }
+  } else if (s.cutKey) {
+    const pick = all.find((r) => complete(r) && keyOf(r) === s.cutKey);
+    if (pick) best = pick;
+  }
+  return { ...best, cutChoices, ownCut, autoBestPaper: ownCut === "ok" ? auto.cost.paper : undefined };
 }
 
 function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): GangResult {
