@@ -15,6 +15,7 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { trimPaperNote } from "@/lib/magazine/forma";
 import { taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
+import OwnCutBox from "@/components/press/OwnCutBox";
 import UnitInput from "@/components/UnitInput";
 import UnitToggle from "@/components/UnitToggle";
 import { useUnit } from "@/lib/useUnit";
