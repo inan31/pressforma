@@ -204,8 +204,8 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     const cut = pieceCutText(pc, bn);
     const kinds = fl.count;
     const parts = Math.max(1, pc.parts);
-    const leavesBn = parts > 1 ? `প্রতি টুকরায় ${perSheet}টা পাতা (এক ফুল শিটে ${perSheet * parts}টা)` : `এক শিটে ${perSheet}টা পাতা`;
-    const leavesEn = parts > 1 ? `${perSheet} leaves per part (${perSheet * parts} per full sheet)` : `${perSheet} leaves per sheet`;
+    const leavesBn = parts > 1 ? `প্রতি মেশিন শিটে ${perSheet}টা পাতা (এক ফুল শিটে ${perSheet * parts}টা)` : `প্রতি মেশিন শিটে ${perSheet}টা পাতা`;
+    const leavesEn = parts > 1 ? `${perSheet} leaves per machine sheet (${perSheet * parts} per full sheet)` : `${perSheet} leaves per machine sheet`;
     return bn
       ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${leavesBn}${a}${kinds} রকম শিট${a}${buy}`
         + `${a}${method}`

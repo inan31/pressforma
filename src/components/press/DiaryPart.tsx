@@ -175,7 +175,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     const price = parseFloat(ds.sheetPrice) || 0;
     return (
       <div key={`${l.part}-${l.label}`} className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
-        <p className="font-semibold">{cal && l.part === "unique" && l.forma ? `এক শিটে ${(l.wtForma ?? l.forma).size / 2} পাতা × ${l.forma.count} রকম শিট` : l.forma ? `${l.forma.size} পৃষ্ঠার ফর্মা × ${l.forma.count}` : l.method === "leaflet" ? `${l.label.split(" × ")[0]} পাতা, প্রতিটা ${int(f.copies)} কপি` : `${l.label.split(" × ")[0]} পাতা × ${int(f.copies)} কপি = ${int(f.innerLeaves * f.copies)} পাতা`} <span className="text-xs font-normal text-muted-foreground">· {l.machine.name} মেশিন</span></p>
+        <p className="font-semibold">{cal && l.part === "unique" && l.forma ? `প্রতি মেশিন শিটে ${(l.wtForma ?? l.forma).size / 2} পাতা × ${l.forma.count} রকম শিট` : l.forma ? `${l.forma.size} পৃষ্ঠার ফর্মা × ${l.forma.count}` : l.method === "leaflet" ? `${l.label.split(" × ")[0]} পাতা, প্রতিটা ${int(f.copies)} কপি` : `${l.label.split(" × ")[0]} পাতা × ${int(f.copies)} কপি = ${int(f.innerLeaves * f.copies)} পাতা`} <span className="text-xs font-normal text-muted-foreground">· {l.machine.name} মেশিন</span></p>
         <p>• কাগজ: {int(l.fullSheets)} ফুল শিট × {money(price)} = <b>{money(l.paper)}</b> <span className="text-xs text-muted-foreground">(মেশিনে {int(l.pressSheets)} শিট)</span></p>
         <p>• প্লেট: {l.plates}টা × {money(parseFloat(l.machine.plateRate) || 0)} = <b>{money(l.plateCost)}</b></p>
         <p>• ছাপা: {l.plates} প্লেট × {blocks} হাজার × {money(rate)} = <b>{money(l.printCost)}</b></p>
@@ -275,9 +275,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     const leafLabel = (p: number) => `${lang === "bn" ? "পাতা" : "Leaf"} ${Math.ceil(p / 2)}`;
     let head = "", list: string[] = [], pics: React.ReactNode = null;
     if (l.forma) {
-      const fl = l.forma, size = fl.size, per = size / 2, start = l.startPage ?? 1;
+      const fl = l.forma, size = fl.size, per = (l.wtForma ?? fl).size / 2, start = l.startPage ?? 1;
       const real = l.realPages ?? f.uniquePages;
-      head = T(`এক শিটে ${per}টা পাতা বসবে → ${fl.count} রকম শিট, প্রতি রকমে আলাদা প্লেট।`, `${per} leaves per sheet → ${fl.count} sheet kinds, separate plates for each kind.`);
+      head = T(`প্রতি মেশিন শিটে ${per}টা পাতা বসবে → ${fl.count} রকম শিট, প্রতি রকমে আলাদা প্লেট।`, `${per} leaves per machine sheet → ${fl.count} sheet kinds, separate plates for each kind.`);
       list = Array.from({ length: fl.count }, (_, k) => {
         const a = start + k * size, b = Math.min(real, a + size - 1);
         const la = Math.ceil(a / 2), lb = Math.ceil(b / 2);
@@ -292,7 +292,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       ));
     } else {
       const per = l.perSheet ?? l.pick?.upsPerSheet ?? 0;
-      head = T(`প্রতিটা পাতা আলাদা ছাপা: এক শিটে একই পাতার ${per} কপি → এভাবে ${leaves}টা পাতা ${leaves} বার আলাদা ছাপা।`, `Each leaf printed separately: ${per} copies of the same leaf per sheet → ${leaves} leaves, ${leaves} separate runs.`);
+      head = T(`প্রতিটা পাতা আলাদা ছাপা: এক ফুল শিটে একই পাতার ${per} কপি → এভাবে ${leaves}টা পাতা ${leaves} বার আলাদা ছাপা।`, `Each leaf printed separately: ${per} copies of the same leaf per full sheet → ${leaves} leaves, ${leaves} separate runs.`);
       pics = picture(l);
     }
     if (desk) {
@@ -373,7 +373,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
     return (
       <div className="space-y-5">
         {lines.map((l, i) => {
-          const per = l.forma ? l.forma.size / 2 : (l.perSheet ?? l.pick?.upsPerSheet ?? 0);
+          const per = l.forma ? (l.wtForma ?? l.forma).size / 2 : Math.round((l.perSheet ?? l.pick?.upsPerSheet ?? 0) / Math.max(1, l.pick?.parts ?? 1));
           let n = 0;
           return (
             <div key={i} className="space-y-4 rounded-xl border-2 border-border p-4">
@@ -384,7 +384,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   <p>{T(`কিনতে হবে ফুল শিট: ${int(l.fullSheets)}টা`, `Full sheets to buy: ${int(l.fullSheets)}`)}</p>
                 </Item>
                 <Item n={++n} title={T("মেশিন", "Machine")}>
-                  <p>{l.machine?.name}{l.machine?.w ? ` (${l.machine.w}×${l.machine.h})` : ""} · {T(`এক শিটে ${per}টা পাতা`, `${per} leaves per sheet`)} · {T(`মেশিনে চালানো শিট ${int(l.pressSheets)}`, `${int(l.pressSheets)} machine sheets`)}</p>
+                  <p>{l.machine?.name}{l.machine?.w ? ` (${l.machine.w}×${l.machine.h})` : ""} · {T(`প্রতি মেশিন শিটে ${per}টা পাতা`, `${per} leaves per machine sheet`)} · {T(`মেশিনে চালানো শিট ${int(l.pressSheets)}`, `${int(l.pressSheets)} machine sheets`)}</p>
                 </Item>
                 <Item n={++n} title={T("প্লেট", "Plates")}>
                   <p>{T(`মোট ${int(l.plates)}টা প্লেট`, `${int(l.plates)} plates in total`)} · {money(l.plateCost)}</p>
