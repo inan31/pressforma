@@ -58,8 +58,8 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
           );
         })}
       </div>
-      <details open={settingsOpen} onToggle={(e) => setSettingsOpen(e.currentTarget.open)} className="rounded-lg bg-muted/40 p-3 space-y-2">
-        <summary className="cursor-pointer text-xs font-semibold">মেশিন আর রেট (আরও সেটিং)</summary>
+      <details open={settingsOpen} onToggle={(e) => setSettingsOpen(e.currentTarget.open)} className="rounded-xl border-[3px] border-primary bg-primary/5 p-3 space-y-2 shadow-sm">
+        <summary className="cursor-pointer text-xs font-bold text-primary">মেশিন আর রেট — নতুন মেশিন যোগ, আরও সেটিং (গ্রিপার, প্রতিটা প্রোডাক্টের মাঝে দূরত্ব, মার্জিন)</summary>
         {children}
         <div className="overflow-x-auto">
           <div className="min-w-[30rem] space-y-1.5">
