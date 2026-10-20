@@ -1,5 +1,6 @@
 // One clear "price of each job" list, shared by hand-arranged and auto gang. Presentation only.
 import { ProductLegendCard } from "@/components/press/StepUI";
+import PerPieceAsk from "@/components/press/PerPieceAsk";
 
 const tk = (n: number) => `৳${Math.round(n).toLocaleString("en-US")}`;
 const tk2 = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -35,7 +36,7 @@ export default function JobPriceList({ rows }: { rows: JobPriceRow[] }) {
                 <div className="w-full rounded-md border-2 border-primary/30 bg-primary/10 px-4 py-3 sm:w-auto sm:min-w-48 sm:text-right">
                   <div className="text-sm font-semibold text-muted-foreground">এই কাজের মোট</div>
                   <div className="text-3xl font-extrabold tabular-nums text-primary">{tk(r.total)}</div>
-                  <div className="text-base font-bold">প্রতি পিস {tk2(r.perPiece)}</div>
+                  <PerPieceAsk total={r.total} compact />
                 </div>
               )}
             </div>
@@ -57,29 +58,13 @@ export default function JobPriceList({ rows }: { rows: JobPriceRow[] }) {
                 {r.sell !== undefined && (r.markup ?? 0) > 0 && (
                   <div className="flex justify-between font-bold text-primary">
                     <span>বিক্রি দাম ({r.markup}% লাভসহ)</span>
-                    <span className="tabular-nums">{tk(r.sell)} · প্রতি পিস {tk2(r.sellPerPiece ?? 0)}</span>
+                    <span className="tabular-nums">{tk(r.sell)}</span>
                   </div>
                 )}
               </div>
             )}
           </ProductLegendCard>
         ))}
-      </div>
-      <div className="overflow-x-auto border-t-2 border-border p-4">
-        <div className="mb-1 text-sm font-semibold">এক নজরে</div>
-        <table className="w-full text-sm">
-          <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="py-1">কাজ</th><th>পিস</th><th className="text-right">মোট</th><th className="text-right">প্রতি পিস</th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-border/60">
-                <td className="py-1.5"><span className="mr-2 inline-block h-3 w-3 rounded-sm align-middle" style={{ background: r.color }} />{r.name}</td>
-                <td className="tabular-nums">{r.pieces.toLocaleString("en-US")}</td>
-                <td className="text-right font-semibold tabular-nums">{r.unfit ? "—" : tk(r.total)}</td>
-                <td className="text-right tabular-nums">{r.unfit ? "—" : tk2(r.perPiece)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
     </section>
   );

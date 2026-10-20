@@ -61,7 +61,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           </div>
           {deskM === 0 ? (
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয়টা শিট (রিংয়ে মোট শিট)?" : "How many sheets (on the ring)?"}
-              <input className={inp} inputMode="numeric" value={c.deskSheets ?? ""} placeholder="10" onChange={(e) => setC({ deskSheets: clean(e.target.value).replace(/\..*/, "") })} />
+              <input className={inp} inputMode="numeric" value={c.deskSheets ?? ""} onChange={(e) => setC({ deskSheets: clean(e.target.value).replace(/\..*/, "") })} />
             </label>
           ) : (
             <div className="flex flex-wrap gap-4 text-sm">
@@ -82,13 +82,13 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
             w={d.pageW} h={d.pageH} onPick={(o) => set({ pageW: String(o.w), pageH: String(o.h) })}
             onW={(v) => set({ pageW: clean(v) })} onH={(v) => set({ pageH: clean(v) })} />
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কপি (কত ক্যালেন্ডার)" : "Copies"}
-            <input className={inp} inputMode="decimal" value={d.copies} placeholder="1000" onChange={(e) => set({ copies: clean(e.target.value) })} />
+            <input className={inp} inputMode="decimal" value={d.copies} onChange={(e) => set({ copies: clean(e.target.value) })} />
           </label>
         </div>
 
         {!desk && <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "কয় পাতা (টপ শিট ছাড়া)?" : "How many leaves (without top sheet)?"}
-            <input className={inp} inputMode="numeric" value={c.leaves} placeholder="6" onChange={(e) => setC({ leaves: clean(e.target.value) })} />
+            <input className={inp} inputMode="numeric" value={c.leaves} onChange={(e) => setC({ leaves: clean(e.target.value) })} />
           </label>
           <div className="flex flex-wrap gap-1 pb-1">
             {[1, 3, 4, 6, 12].map((p) => (
@@ -114,10 +114,10 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
 
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "সামনে রং" : "Front colours"}
-            <input className={`${inp} w-20`} inputMode="numeric" value={d.uniFront} placeholder="4" onChange={(e) => set({ uniFront: clean(e.target.value) })} />
+            <input className={`${inp} w-20`} inputMode="numeric" value={d.uniFront} onChange={(e) => set({ uniFront: clean(e.target.value) })} />
           </label>
           {(desk || c.sides === "both") && <label className="flex flex-col gap-1 text-xs text-muted-foreground">{bn ? "পিছনে রং" : "Back colours"}
-            <input className={`${inp} w-20`} inputMode="numeric" value={d.uniBack === "0" ? "" : d.uniBack} placeholder="4" onChange={(e) => set({ uniBack: clean(e.target.value) })} />
+            <input className={`${inp} w-20`} inputMode="numeric" value={d.uniBack === "0" ? "" : d.uniBack} onChange={(e) => set({ uniBack: clean(e.target.value) })} />
           </label>}
           {!desk && c.sides === "one" && <p className="self-end pb-2 text-xs text-muted-foreground">{bn ? "শুধু সামনে ছাপা, তাই পিছনের রং লাগবে না।" : "Front only, so no back colours."}</p>}
         </div>

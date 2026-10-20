@@ -132,8 +132,8 @@ export default function ManualGang({ s, setS }: Props) {
               ))}
             </div>
           </div>
-          <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} placeholder="4" />
-          {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
+          <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} />
+          {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} />}
         </div>
         {(s.mode ?? "single") !== "single" && (
           <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
@@ -192,7 +192,7 @@ export default function ManualGang({ s, setS }: Props) {
                      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা ({u})<UnitInput value={sizeH} onChange={(v) => setItem(it.id, { size: "", w: sizeW, h: v })} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" /></label>
                    </div>
                    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কত পিস
-                     <Input inputMode="numeric" value={it.need} placeholder="1000" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
+                     <Input inputMode="numeric" value={it.need} onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
                    </label>
                  </div>
                  <details className="mt-5 border-t border-border pt-3">

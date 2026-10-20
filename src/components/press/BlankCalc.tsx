@@ -188,10 +188,10 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
                 onChange={(e) => updLine(l.id, { label: e.target.value })}
                 placeholder={bn ? "বিবরণ (যেমন: কাগজ 23×36)" : "Description (e.g. paper 23x36)"}
               />
-              <NumInput value={l.a} onChange={(v) => updLine(l.id, { a: v })} placeholder="1" className={boxCls} />
-              <NumInput value={l.b} onChange={(v) => updLine(l.id, { b: v })} placeholder="2" className={boxCls} />
-              <NumInput value={l.c} onChange={(v) => updLine(l.id, { c: v })} placeholder="3" className={boxCls} />
-              <NumInput value={l.d} onChange={(v) => updLine(l.id, { d: v })} placeholder="4" className={boxCls} />
+              <NumInput value={l.a} onChange={(v) => updLine(l.id, { a: v })} className={boxCls} />
+              <NumInput value={l.b} onChange={(v) => updLine(l.id, { b: v })} className={boxCls} />
+              <NumInput value={l.c} onChange={(v) => updLine(l.id, { c: v })} className={boxCls} />
+              <NumInput value={l.d} onChange={(v) => updLine(l.id, { d: v })} className={boxCls} />
               <NumInput
                 value={l.amount}
                 onChange={(v) => updLine(l.id, { amount: v })}
@@ -238,11 +238,11 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">
               {bn ? "লাভ / মার্কআপ (%)" : "Markup (%)"}
             </span>
-            <NumInput value={sheet.markupPct} onChange={(v) => upd({ markupPct: v })} placeholder="0" />
+            <NumInput value={sheet.markupPct} onChange={(v) => upd({ markupPct: v })} />
           </label>
           <label className="block">
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}</span>
-            <NumInput value={sheet.extraPct ?? ""} onChange={(v) => upd({ extraPct: v })} placeholder="0" />
+            <NumInput value={sheet.extraPct ?? ""} onChange={(v) => upd({ extraPct: v })} />
           </label>
           <label className="block">
             <span className="block text-[11px] font-medium text-muted-foreground mb-1">
