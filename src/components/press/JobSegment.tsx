@@ -21,7 +21,6 @@ import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
-import PerPieceAsk from "@/components/press/PerPieceAsk";
 import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
@@ -370,7 +369,6 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 </div>
               );
             })()}
-            <div className="mt-3"><PerPieceAsk total={sellingPrice(cost.grandTotal, s.profitPct, s.extraPct)} /></div>
           </div>
 
           <details>

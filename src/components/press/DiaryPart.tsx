@@ -1,4 +1,3 @@
-import PerPieceAsk from "@/components/press/PerPieceAsk";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { costLineAmount } from "@/lib/press/costLine";
 import { useI18n } from "@/lib/i18n";
@@ -703,7 +702,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal + extrasAdded)}</span>
               </div>
             )}
-            <PerPieceAsk total={chosen.total + extraTotal + extrasAdded} label={cal ? "প্রতি ক্যালেন্ডার" : "প্রতি কপি"} />
             {!cal && <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ" যোগ করুন — সব মোটে যোগ হবে।</p>}
           </div>
         </StepBox>
