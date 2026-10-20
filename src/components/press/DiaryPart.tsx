@@ -13,6 +13,7 @@ import PressExtrasRow from "@/components/press/PressExtrasRow";
 import { StepBox } from "@/components/press/StepUI";
 import SheetPlan from "@/components/press/SheetPlan";
 import UnitInput from "@/components/UnitInput";
+import OwnCutBox from "@/components/press/OwnCutBox";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import DetailedSummary from "@/components/press/DetailedSummary";
@@ -530,6 +531,12 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           <PressExtrasRow spare={d.spare} gripper={d.gripper} margin={d.margin} gap={d.gap} onChange={(p) => set(p as Partial<DiaryState>)}
             gapOff={!d.calendar && d.binding === "forma" ? "ফর্মায় গ্যাপ লাগে না — এটা হিসাবে কাজ করবে না (স্পাইরাল/খোলা পাতায় কাজ করে)" : undefined} />
         </PaperMachineBox>
+        {(d.calendar || d.binding !== "forma") && (
+          <div className="mt-3">
+            <OwnCutBox bn u={u} w={d.cutW ?? ""} h={d.cutH ?? ""} status={undefined} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
+            {(d.cutW || d.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না বা পাতা বসে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে। ফর্মার অংশে এই মাপ লাগে না।</p>}
+          </div>
+        )}
         {!ready && <p className="mt-2 text-sm text-muted-foreground">{d.calendar ? "পাতার মাপ, কপি আর বড় শিটের মাপ ও দাম দিলেই নিচে মেশিনের তুলনা আসবে।" : "পাতার মাপ, কপি এবং প্রতিটি অংশের পৃষ্ঠা ও কাগজ দিলেই নিচে মেশিনের তুলনা আসবে।"}</p>}
       </StepBox>
 
