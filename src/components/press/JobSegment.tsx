@@ -279,6 +279,13 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 )}
               </details>
             )}
+            <OwnCutBox bn={bn} u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.customCut} extra={r.customCut === "ok" && r.autoBestPaper != null ? totalSheets * num(s.sheetPrice) - r.autoBestPaper : 0}
+              onChange={(cutW, cutH) => upd({ cutW, cutH, pickedKey: null })} />
+          </>
+        )}
+        {!picked && (s.cutW || s.cutH) && (
+          <>
+            <OwnCutBox bn={bn} u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.customCut} extra={0} onChange={(cutW, cutH) => upd({ cutW, cutH, pickedKey: null })} />
           </>
         )}
       </StepBox>
