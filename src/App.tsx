@@ -1,3 +1,4 @@
+import { EnglishDigitsOnly } from "@/lib/englishDigits";
 import { SHOW_CUSTOMERS } from "@/lib/features";
 import PinGate from "@/components/PinGate";
 import { HelmetProvider } from 'react-helmet-async';
@@ -84,6 +85,7 @@ const App = () => (
       <UnitProvider>
       <TooltipProvider delayDuration={200}>
         <AutoTranslate />
+        <EnglishDigitsOnly />
         <Toaster />
         <Sonner />
         <HelmetProvider><BrowserRouter><SeoHead />

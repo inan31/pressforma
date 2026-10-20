@@ -124,7 +124,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           <Field label={bn ? "এই অংশের নাম (যেমন কভার)" : "Part name"}>
             <input className={inputCls} value={s.name} onChange={(e) => upd({ name: e.target.value })} placeholder={bn ? "যেমন কভার" : "e.g. Cover"} />
           </Field>
-          <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} placeholder="1000" /><span className="mt-1 block text-xs text-muted-foreground">{bn ? "আলাদা নাম/ডিজাইন হলে (যেমন ৬ জনের কার্ড) 'এক শিটে অনেক কাজ' ব্যবহার করুন" : "Different names/designs? Use 'Many jobs on one sheet'"}</span></Field>
+          <Field label={bn ? "কত পিস" : "Quantity"}><NumInput value={s.qty} onChange={(v) => upd({ qty: v })} /><span className="mt-1 block text-xs text-muted-foreground">{bn ? "আলাদা নাম/ডিজাইন হলে (যেমন ৬ জনের কার্ড) 'এক শিটে অনেক কাজ' ব্যবহার করুন" : "Different names/designs? Use 'Many jobs on one sheet'"}</span></Field>
           <div className="sm:col-span-2"><PresetSelect label={bn ? "কাজের মাপ — প্রচলিত মাপ" : "Size"} options={sizes.map((z) => ({ id: z.id, label: z.name, w: z.w, h: z.h }))}
             w={s.prodW} h={s.prodH} onPick={(o) => upd({ prodW: String(o.w), prodH: String(o.h) })}
             onW={(v) => upd({ prodW: v })} onH={(v) => upd({ prodH: v })} /></div>
@@ -143,7 +143,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             </div>
           </div>
           <div className="w-24"><Field label={mode === "single" ? (bn ? "কয় রং" : "Colours") : (bn ? "সামনে রং" : "Front")}>
-            <NumInput value={s.colorsFront ?? ""} placeholder="4" onChange={(v) => upd({ colorsFront: v, plateCount: "", printK: "" })} />
+            <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", printK: "" })} />
           </Field></div>
           {mode !== "single" && <div className="w-24"><Field label={bn ? "পিছনে রং" : "Back"}>
             <NumInput value={s.colorsBack ?? ""} placeholder={s.colorsFront || "4"} onChange={(v) => upd({ colorsBack: v, plateCount: "", printK: "" })} />
@@ -351,13 +351,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     ...(Math.abs(rest) > 0.01 ? [{ label: bn ? "পেস্টিং ও অন্যান্য" : "Pasting & other", amount: rest }] : []),
                   ]}
                   total={cost.grandTotal}
-                  perPiece={cost.perPiece}
                 />
               );
             })()}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
-              <div className="text-right"><div className="text-xs opacity-80">{bn ? "প্রতি পিস" : "Per piece"}</div><div className="text-xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
             </div>
             <PriceRow label={bn ? "লাভ %" : "Profit %"} unit={bn ? "খরচের উপর" : "on cost"} value={s.profitPct ?? ""} onChange={(v) => upd({ profitPct: v })}
               total={Math.round(cost.grandTotal * num(s.profitPct ?? "")) / 100} />
@@ -365,11 +363,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               total={Math.round(cost.grandTotal * (1 + num(s.profitPct ?? "") / 100) * num(s.extraPct ?? "")) / 100} />
             {(num(s.profitPct ?? "") > 0 || num(s.extraPct ?? "") > 0) && (() => {
               const sell = sellingPrice(cost.grandTotal, s.profitPct, s.extraPct);
-              const q = num(s.qty);
               return (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <div className="rounded-lg border-2 border-accent p-3"><div className="text-xs text-muted-foreground">{bn ? "বিক্রি দাম" : "Selling price"}</div><div className="text-2xl font-bold tabular-nums">{taka(sell)}</div></div>
-                  <div className="rounded-lg border-2 border-accent p-3"><div className="text-xs text-muted-foreground">{bn ? "প্রতি পিস বিক্রি দাম" : "Selling per piece"}</div><div className="text-2xl font-bold tabular-nums">{taka(q > 0 ? Math.round((sell / q) * 1000) / 1000 : 0)}</div></div>
                 </div>
               );
             })()}

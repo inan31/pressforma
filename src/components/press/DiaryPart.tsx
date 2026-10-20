@@ -470,7 +470,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                         <div className="grid shrink-0 grid-cols-2 overflow-hidden rounded-l-md border-2 border-r-0 border-border">
                           {(["pages", "leaves"] as const).map((unit) => <button key={unit} type="button" className={`min-h-11 px-3 text-sm font-bold ${((b.unit ?? "pages") === unit) ? "bg-primary text-primary-foreground" : "bg-background"}`} onClick={() => setBook(book.map((x, k) => k === j ? { ...x, unit } : x))}>{unit === "pages" ? "পৃষ্ঠা" : "পাতা"}</button>)}
                         </div>
-                        <input aria-label={`অংশ ${j + 1} সংখ্যা`} className="h-11 min-w-0 w-24 rounded-r-md border-2 border-border bg-background px-3 text-base text-foreground outline-none focus:border-primary" inputMode="numeric" value={b.pages} placeholder="20" onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, pages: clean(ev.target.value) } : x))} />
+                        <input aria-label={`অংশ ${j + 1} সংখ্যা`} className="h-11 min-w-0 w-24 rounded-r-md border-2 border-border bg-background px-3 text-base text-foreground outline-none focus:border-primary" inputMode="numeric" value={b.pages} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, pages: clean(ev.target.value) } : x))} />
                       </div></fieldset>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -496,7 +496,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     </div></div>
                     {b.sides === "front" ? <label className="block text-xs text-muted-foreground">সামনে কয় রং<input className={`${inp} mt-1 w-28 text-foreground`} inputMode="numeric" value={b.front ?? ""} placeholder={d.innerFront || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, front: clean(ev.target.value), back: "0" } : x))} /><span className="mt-1 block">শুধু সামনে ছাপা — পিছন খালি, এক পাশের ছাপা হিসাব</span></label> :
                     <div className={`grid gap-2 ${partSameColour !== null ? "grid-cols-1 sm:grid-cols-[7rem_1fr]" : "grid-cols-2 sm:grid-cols-[7rem_7rem_1fr]"}`}>
-                      {partSameColour !== null ? <label className="text-xs text-muted-foreground">কয় রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={partSameColour} placeholder="1" onChange={(ev) => { const value = clean(ev.target.value); setBook(book.map((x, k) => k === j ? { ...x, front: value, back: value } : x)); }} /></label> : <>
+                      {partSameColour !== null ? <label className="text-xs text-muted-foreground">কয় রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={partSameColour} onChange={(ev) => { const value = clean(ev.target.value); setBook(book.map((x, k) => k === j ? { ...x, front: value, back: value } : x)); }} /></label> : <>
                         <label className="text-xs text-muted-foreground">সামনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.front ?? ""} placeholder={d.innerFront || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, front: clean(ev.target.value) } : x))} /></label>
                         <label className="text-xs text-muted-foreground">পিছনে রং<input className={`${inp} mt-1 w-full text-foreground`} inputMode="numeric" value={b.back ?? ""} placeholder={d.innerBack || "1"} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, back: clean(ev.target.value) } : x))} /></label>
                       </>}
@@ -690,7 +690,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               ]} />
             {bookParts.map((p, i) => <p key={`bc-${i}`} className="text-right text-sm font-bold">অংশ {i + 1} ({p.name}) মোট: {money(p.card.total)}</p>)}
             <div className="flex items-end justify-between border-t-2 border-primary/30 pt-3">
-              <span className="text-sm text-muted-foreground">{cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(chosen.total / Math.max(1, f.copies))}</span>
+              <span className="text-sm text-muted-foreground">মোট</span>
               <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total)}</span>
             </div>
             {extras.filter((e) => e.card).map((e, i) => (
@@ -698,7 +698,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
             ))}
             {(extraTotal > 0 || extrasAdded > 0) && (
               <div className="flex items-end justify-between rounded-lg bg-primary/10 p-3">
-                <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার · প্রতি ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি · প্রতি ডাইরি"} {money((chosen.total + extraTotal + extrasAdded) / Math.max(1, f.copies))}</span>
+                <span className="text-sm font-semibold">{cal ? "সব মিলিয়ে পুরো ক্যালেন্ডার" : "সব মিলিয়ে পুরো ডাইরি"}</span>
                 <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal + extrasAdded)}</span>
               </div>
             )}

@@ -35,6 +35,7 @@ import AutoGang from "@/components/gang/AutoGang";
 import { toast } from "sonner";
 import { taka } from "@/lib/press/engine";
 import JobSegment from "@/components/press/JobSegment";
+import PerPieceAsk from "@/components/press/PerPieceAsk";
 import DiaryPart from "@/components/press/DiaryPart";
 import BlankCalc from "@/components/press/BlankCalc";
 import PdfPreview from "@/components/press/PdfPreview";
@@ -759,14 +760,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           </table>
         </div>
 
-        {totals.perCopy !== null && (
-          <div className="mt-3 flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-xs">
-            <span className="text-muted-foreground">
-              {bn ? `প্রতি কপি (${num(copies)} কপি)` : `Per copy (${num(copies)} copies)`}
-            </span>
-            <span className="text-base font-bold tabular-nums">{taka(totals.perCopy)}</span>
-          </div>
-        )}
+        <div className="mt-3"><PerPieceAsk total={(mode === "diary" || mode === "calendar" || mode === "box") ? sellingPrice(totals.grandTotal, diaryProfit, diaryExtra) : totals.grandTotal} label={mode === "calendar" ? "প্রতি ক্যালেন্ডার" : mode === "diary" ? "প্রতি কপি" : "প্রতি পিস"} /></div>
 
         <p className="mt-2 text-[10px] text-muted-foreground">
           {bn

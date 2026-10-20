@@ -1,5 +1,6 @@
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import PressExtrasRow from "@/components/press/PressExtrasRow";
+import PerPieceAsk from "@/components/press/PerPieceAsk";
 import JobPriceList from "@/components/gang/JobPriceList";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { useEffect, useMemo, useState } from "react";
@@ -132,8 +133,8 @@ export default function ManualGang({ s, setS }: Props) {
               ))}
             </div>
           </div>
-          <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} placeholder="4" />
-          {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} placeholder={s.front || "4"} />}
+          <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} />
+          {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} />}
         </div>
         {(s.mode ?? "single") !== "single" && (
           <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
@@ -192,7 +193,7 @@ export default function ManualGang({ s, setS }: Props) {
                      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">লম্বা ({u})<UnitInput value={sizeH} onChange={(v) => setItem(it.id, { size: "", w: sizeW, h: v })} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" /></label>
                    </div>
                    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">কত পিস
-                     <Input inputMode="numeric" value={it.need} placeholder="1000" onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
+                     <Input inputMode="numeric" value={it.need} onChange={(e) => setItem(it.id, { need: e.target.value })} className="h-11 w-full text-foreground" />
                    </label>
                  </div>
                  <details className="mt-5 border-t border-border pt-3">
@@ -317,6 +318,14 @@ export default function ManualGang({ s, setS }: Props) {
             { label: "মেশিনে মোট ছাপা", value: passText(r.runs, r.sides?.passes ?? r.runs), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
             { label: "মোট প্লেট", value: `${r.sides?.plates ?? 0}টা ${selM?.name ?? ""} প্লেট`, sub: `${r.sides?.blocks ?? 0} হাজার ছাপা প্রতি প্লেট` },
           ]}
+          prices={[
+            { label: "কাগজ", amount: r.cost.paper },
+            { label: "প্লেট", amount: r.cost.plate },
+            { label: "ছাপা", amount: r.cost.printing },
+            ...(r.cost.others > 0.005 ? [{ label: "সব কাজের অন্যান্য খরচ", amount: r.cost.others }] : []),
+            ...(r.cost.own > 0.005 ? [{ label: "প্রতিটা কাজের নিজের খরচ", amount: r.cost.own }] : []),
+          ]}
+          total={r.cost.total}
         />
         <JobPriceList rows={r.cost.shares.map((sh) => {
           const idx = s.items.findIndex((x) => x.id === sh.itemId);
@@ -336,6 +345,7 @@ export default function ManualGang({ s, setS }: Props) {
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
             <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম</div><div className="text-xl font-bold">{money(r.cost.sell)}</div></div>
+            <div className="col-span-2 sm:col-span-3"><PerPieceAsk total={r.cost.sell} /></div>
             {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
           </div>
         </div>

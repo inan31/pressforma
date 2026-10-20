@@ -1,3 +1,4 @@
+import PerPieceAsk from "@/components/press/PerPieceAsk";
 import { passText } from "@/components/press/ProductionSummary";
 import { costLineAmount, type CostFields } from "@/lib/press/costLine";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
@@ -633,7 +634,6 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
 
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
               <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
-              <div className="text-right"><div className="text-xs">প্রতি কপি</div><div className="text-lg font-bold tabular-nums">{taka(copies > 0 ? fin.total / copies : 0)}</div></div>
             </div>
             <details className="rounded-lg border border-border p-3">
               <summary className="cursor-pointer font-semibold">কপি বদলালে প্রতি কপির দাম</summary>
@@ -858,10 +858,10 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
           <div key={s.id} className="flex justify-between text-sm"><span>{label(s)}</span><span className="tabular-nums">{taka(costs[k].cost?.grandTotal ?? 0)}</span></div>
         ))}
         <div className="flex justify-between border-t-2 border-border pt-2 text-lg font-extrabold"><span>মোট</span><span className="tabular-nums text-primary">{taka(grand)}</span></div>
-        {copies > 0 && <div className="flex justify-between text-sm text-muted-foreground"><span>প্রতি কপি</span><span>{taka(Math.round((grand / copies) * 100) / 100)}</span></div>}
         <PriceRow label="লাভ" unit="% (খরচের উপর)" value={st.profitPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, profitPct: v }))} />
         <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={st.extraPct ?? ""} onChange={(v) => setSt((p) => ({ ...p, extraPct: v }))} />
         {(num(st.profitPct ?? "") !== 0 || num(st.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice(grand, st.profitPct, st.extraPct))}</span></div>}
+        <PerPieceAsk total={sellingPrice(grand, st.profitPct, st.extraPct)} label="প্রতি কপি" />
         <QtyCompare baseQty={copies} profit={st.profitPct} extra={st.extraPct} costAt={(q) => st.segs.reduce((a, s) => {
           const r = s.type === "inner" ? innerCost(s, q)
             : computeSegment(s.seg.qty === st.copies || !copies ? { ...s.seg, qty: String(q) } : { ...s.seg, qty: String(Math.round(num(s.seg.qty) * q / copies)) }).cost;

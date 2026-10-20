@@ -76,7 +76,7 @@ export default function DetailedSummary({ title, parts, machines, totals, note, 
             {shownPrices.map((p, k) => <div key={k} className="flex justify-between gap-3 px-3 py-2"><span>{p.label}</span><b className="tabular-nums">{tk(p.amount)}</b></div>)}
             {total != null && (
               <div className="flex justify-between gap-3 bg-primary/10 px-3 py-2 text-lg font-extrabold">
-                <span>মোট{perPiece != null && <span className="ml-2 text-xs font-medium text-muted-foreground">{perLabel} {tk(perPiece)}</span>}</span>
+                <span>মোট</span>
                 <span className="tabular-nums">{tk(total)}</span>
               </div>
             )}
