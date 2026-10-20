@@ -466,14 +466,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   `ছাপার ধরন: ${g.mode === "single" ? "শুধু সামনে (1 পাশ)" : g.mode === "b2b" ? "জুড়ি — সামনে-পিছনে আলাদা প্লেট" : "ব্যাক টু ব্যাক — একই প্লেটে দুই পাশ"}`,
                 ]}
                 stats={[
-                  { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${g.parts} টুকরা` },
-                  { label: "কাটা কাগজে কয়টা প্রোডাক্ট বসবে", value: `${g.layout.placed.length} ঘর` },
-                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${fmt(g.pieceW)}×${fmt(g.pieceH)}"`, sub: "লেমিনেশনের জন্য" },
-                  { label: "মেশিনে ছাপার কাগজ", value: g.runs.toLocaleString("en-US") },
-                  { label: "মেশিনে মোট ছাপা", value: passText(g.runs, g.passes), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
                   { label: "মোট বড় শিট কিনতে হবে", value: g.fullSheets.toLocaleString("en-US"), sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
-                  { label: "অতিরিক্ত বড় শিট", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
-                  { label: "মোট প্লেট", value: g.plates, sub: `${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা প্রতি প্লেট` },
+                  { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: Number(s.spare || 0).toLocaleString("en-US"), sub: "মেকরেডি/নষ্ট" },
+                  { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${g.parts} টুকরা` },
+                  { label: "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে", value: `${g.layout.placed.length} ঘর` },
+                  { label: "মেশিনে ছাপার কাগজ", value: g.runs.toLocaleString("en-US") },
+                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${fmt(g.pieceW)}×${fmt(g.pieceH)}"`, sub: "লেমিনেশনের জন্য" },
+                  { label: "মেশিনে মোট ছাপা", value: passText(g.runs, g.passes), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
+                  { label: "মোট প্লেট", value: `${g.plates}টা ${g.machine.name} প্লেট`, sub: `${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা প্রতি প্লেট` },
                 ]}
                 prices={[{ label: "কাগজ", amount: g.paper }, { label: "প্লেট", amount: g.plate }, { label: "ছাপা", amount: g.printing }]}
                 total={g.total}

@@ -647,9 +647,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               ]}
               stats={[
                 { label: "মোট বড় শিট কিনতে হবে", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
-                { label: "অতিরিক্ত বড় শিট", value: int(num(d.spare ?? "") * allLines.length), sub: num(d.spare ?? "") ? `প্রতি ভাগ ${int(num(d.spare ?? ""))} × ${allLines.length}` : "মেকরেডি/নষ্ট" },
+                { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(num(d.spare ?? "") * allLines.length), sub: num(d.spare ?? "") ? `প্রতি ভাগ ${int(num(d.spare ?? ""))} × ${allLines.length}` : "মেকরেডি/নষ্ট" },
                 { label: "মেশিনে ছাপার কাগজ", value: int(sumL((l) => l.pressSheets)) },
-                { label: "মোট প্লেট", value: int(sumL((l) => l.plates)) },
+                { label: "মোট প্লেট", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.plates); return m; }, new Map<string, number>())).filter(([, c]) => c > 0).map(([k, c]) => `${int(c)}টা ${k} প্লেট`).join(" + ") || int(sumL((l) => l.plates)) },
                 { label: "মোট ভাগ", value: allLines.length },
               ]}
               prices={(() => {
