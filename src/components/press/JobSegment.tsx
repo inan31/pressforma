@@ -19,7 +19,7 @@ import OwnCutBox from "@/components/press/OwnCutBox";
 import UnitInput from "@/components/UnitInput";
 import UnitToggle from "@/components/UnitToggle";
 import { useUnit } from "@/lib/useUnit";
-import { UNIT_LABEL_SHORT } from "@/lib/units";
+import { UNIT_LABEL_SHORT, formatIn } from "@/lib/units";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
 import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
