@@ -533,7 +533,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         </PaperMachineBox>
         {(d.calendar || d.binding !== "forma") && (
           <div className="mt-3">
-            <OwnCutBox bn u={u} w={d.cutW ?? ""} h={d.cutH ?? ""} status={undefined} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
+            <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={d.cutW ?? ""} h={d.cutH ?? ""} status={undefined} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
             {(d.cutW || d.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না বা পাতা বসে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে। ফর্মার অংশে এই মাপ লাগে না।</p>}
           </div>
         )}
