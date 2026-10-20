@@ -9,7 +9,7 @@ import { defaultMedia } from "@/lib/digital/media";
 export const DEFAULT_KEYS = [
   "pf.presets.sizes.v1", "pf.presets.papers.v1", "pf.presets.plates.v1", "pf.presets.noteGroups.v1",
   "pf.presets.costGroups.v1", "pf.presets.costs.v1", "mag-machines-v1", "pf.rates", "pf.laser.rates.v1",
-  "pf.digital.media.v1", "pf.digital.waste.v1", "pf.job.finishingRates", "pf.quotation.terms.defaults", "pf.productPresets",
+  "pf.digital.media.v1", "pf.digital.waste.v1", "pf.job.finishingRates", "pf.quotation.terms.defaults", "pf.productPresets", "pf.pressExtras.v1",
 ] as const;
 export type DefaultsSnapshot = Record<string, string>;
 const FLAG = "pf.defaults.applied.v1";

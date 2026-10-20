@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import CostPresetsBox from "@/components/press/CostPresetsBox";
+import PressExtrasSettings from "@/components/press/PressExtrasSettings";
 import DigitalMediaBox from "@/components/digital/DigitalMediaBox";
 import LaserRatesBox from "@/components/laser/LaserRatesBox";
 import CentralPanel from "@/components/CentralPanel";
@@ -133,6 +134,10 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
 
       <StepBox n={4} title="খরচের তালিকা" hint="লেমিনেশন, ফয়েল, ডাইস, স্ক্রিন প্রিন্ট… কাজের খরচের ঘরে 'সেটিং থেকে নিন' বাছলে এখান থেকে ভরবে, তারপরও বদলানো যায়">
         <CostPresetsBox />
+      </StepBox>
+
+      <StepBox n={5} title="ছাপার শুরুর মাপ (নষ্ট শিট, গ্রিপার, মার্জিন, গ্যাপ)" hint="এখানে একবার লিখলে নতুন সব কাজে এগুলো নিজে বসে যাবে; প্রতিটা কাজে চাইলে বদলাতে পারবেন। আগের সেভ করা কাজ বদলাবে না।">
+        <PressExtrasSettings />
       </StepBox>
 
 
