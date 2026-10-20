@@ -21,6 +21,7 @@ import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import GangSegment from "@/components/press/GangSegment";
+import PerPieceAsk from "@/components/press/PerPieceAsk";
 import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
 import { modeLabel, type PrintMode } from "@/lib/press/sides";
 import {
@@ -351,13 +352,11 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     ...(Math.abs(rest) > 0.01 ? [{ label: bn ? "পেস্টিং ও অন্যান্য" : "Pasting & other", amount: rest }] : []),
                   ]}
                   total={cost.grandTotal}
-                  perPiece={cost.perPiece}
                 />
               );
             })()}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
-              <div className="text-right"><div className="text-xs opacity-80">{bn ? "প্রতি পিস" : "Per piece"}</div><div className="text-xl font-bold tabular-nums">{taka(cost.perPiece)}</div></div>
             </div>
             <PriceRow label={bn ? "লাভ %" : "Profit %"} unit={bn ? "খরচের উপর" : "on cost"} value={s.profitPct ?? ""} onChange={(v) => upd({ profitPct: v })}
               total={Math.round(cost.grandTotal * num(s.profitPct ?? "")) / 100} />
@@ -365,14 +364,13 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               total={Math.round(cost.grandTotal * (1 + num(s.profitPct ?? "") / 100) * num(s.extraPct ?? "")) / 100} />
             {(num(s.profitPct ?? "") > 0 || num(s.extraPct ?? "") > 0) && (() => {
               const sell = sellingPrice(cost.grandTotal, s.profitPct, s.extraPct);
-              const q = num(s.qty);
               return (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <div className="rounded-lg border-2 border-accent p-3"><div className="text-xs text-muted-foreground">{bn ? "বিক্রি দাম" : "Selling price"}</div><div className="text-2xl font-bold tabular-nums">{taka(sell)}</div></div>
-                  <div className="rounded-lg border-2 border-accent p-3"><div className="text-xs text-muted-foreground">{bn ? "প্রতি পিস বিক্রি দাম" : "Selling per piece"}</div><div className="text-2xl font-bold tabular-nums">{taka(q > 0 ? Math.round((sell / q) * 1000) / 1000 : 0)}</div></div>
                 </div>
               );
             })()}
+            <div className="mt-3"><PerPieceAsk total={sellingPrice(cost.grandTotal, s.profitPct, s.extraPct)} /></div>
           </div>
 
           <details>
