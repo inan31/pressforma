@@ -51,6 +51,7 @@ type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
+  ...(!base ? pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) : {}),
   pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
   formaStyle: base?.formaStyle ?? "auto",
   extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
