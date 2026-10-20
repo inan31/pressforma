@@ -238,7 +238,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           <>
             <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
               <p className="text-sm font-semibold leading-relaxed break-words">
-                {cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn)}
+                {cutPlanSentence(num(s.sheetW), num(s.sheetH), { ...picked, upsPerPiece: effectiveUpsPerPiece, upsPerSheet: effectiveUpsPerPiece * picked.parts }, bn, false, { f: (n) => formatIn(n, unit), u })}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {num(s.qty)} ÷ {effectiveUpsPerPiece} = {cost.cutPieces} {bn ? "প্রেস শিট" : "press sheets"} → {cost.cutPieces} ÷ {picked.parts} = <b>{cost.totalSheets} {bn ? "ফুল শিট কিনবেন" : "full sheets"}</b>

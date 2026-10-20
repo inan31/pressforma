@@ -307,19 +307,22 @@ export function cutPlanSentence(
   o: Pick<SplitOption, "cutsX" | "cutsY" | "parts" | "pieceW" | "pieceH" | "upsPerPiece" | "upsPerSheet">,
   bn: boolean,
   ascii = false,
+  /** Optional size display (screen unit). Default = inches with ". */
+  size?: { f: (n: number) => string; u: string },
 ): string {
   const a = ascii ? " -> " : " → ";
   const x = ascii ? " x " : "×";
-  const q = ascii ? "" : '"';
+  const q = size ? ` ${size.u}` : ascii ? "" : '"';
+  const F = (n: number) => (size ? size.f(n) : String(n));
   const cut =
     o.parts > 1
       ? (bn
-          ? `${o.cutsX}${x}${o.cutsY} = ${o.parts} টুকরা (${o.pieceW}${x}${o.pieceH}${q})`
-          : `${o.cutsX}${x}${o.cutsY} = ${o.parts} parts (${o.pieceW}${x}${o.pieceH}${q})`)
-      : (bn ? `কাটা লাগবে না (${o.pieceW}${x}${o.pieceH}${q})` : `no cutting (${o.pieceW}${x}${o.pieceH}${q})`);
+          ? `${o.cutsX}${x}${o.cutsY} = ${o.parts} টুকরা (${F(o.pieceW)}${x}${F(o.pieceH)}${q})`
+          : `${o.cutsX}${x}${o.cutsY} = ${o.parts} parts (${F(o.pieceW)}${x}${F(o.pieceH)}${q})`)
+      : (bn ? `কাটা লাগবে না (${F(o.pieceW)}${x}${F(o.pieceH)}${q})` : `no cutting (${F(o.pieceW)}${x}${F(o.pieceH)}${q})`);
   // Piece smaller than an equal cut: extra edge is trimmed off on the polar cutter.
   const wasteW = round(sheetW - o.cutsX * o.pieceW), wasteH = round(sheetH - o.cutsY * o.pieceH);
-  const off = [wasteW > 0.05 ? `${wasteW}${q}` : "", wasteH > 0.05 ? `${wasteH}${q}` : ""].filter(Boolean);
+  const off = [wasteW > 0.05 ? `${F(wasteW)}${q}` : "", wasteH > 0.05 ? `${F(wasteH)}${q}` : ""].filter(Boolean);
   const trimNote = off.length
     ? (bn ? ` · পোলারে ${off.join(" ও ")} কেটে` : ` · trim ${off.join(" and ")} off on the polar cutter`)
     : "";
@@ -328,13 +331,13 @@ export function cutPlanSentence(
 
   return bn
     ? [
-        `${sheetW}${x}${sheetH}${q} শিট`,
+        `${F(sheetW)}${x}${F(sheetH)}${q} শিট`,
         cutT,
         `প্রতি টুকরায় ${o.upsPerPiece} পিস`,
         `প্রতি শিটে ${o.upsPerSheet} পিস`,
       ].join(a)
     : [
-        `${sheetW}${x}${sheetH}${q} sheet`,
+        `${F(sheetW)}${x}${F(sheetH)}${q} sheet`,
         cutT,
         `${o.upsPerPiece} pc per part`,
         `${o.upsPerSheet} pcs per sheet`,
