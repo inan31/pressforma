@@ -1,8 +1,9 @@
-import { expect, test } from "bun:test";
+// Run with: bun run src/lib/press/__tests__/ownCutCheck.test.ts
 import { quickOwnCut } from "../ownCutCheck";
 
 const M = [{ w: 13, h: 19, enabled: true }, { w: 18, h: 23, enabled: true }];
-test("blank = no message", () => expect(quickOwnCut(0, 0, 20, 30, M)).toBeUndefined());
-test("bigger than full sheet", () => expect(quickOwnCut(25, 31, 20, 30, M)).toBe("sheet"));
-test("fits sheet but no machine", () => expect(quickOwnCut(19, 29, 20, 30, M)).toBe("machine"));
-test("turned size still fits", () => expect(quickOwnCut(14, 11, 20, 30, M)).toBe("ok"));
+const eq = (name: string, a: unknown, b: unknown) => { if (a !== b) { console.error("FAIL", name, a, b); process.exit(1); } console.log("ok", name); };
+eq("blank = no message", quickOwnCut(0, 0, 20, 30, M), undefined);
+eq("bigger than full sheet", quickOwnCut(25, 31, 20, 30, M), "sheet");
+eq("fits sheet but no machine", quickOwnCut(19, 29, 20, 30, M), "machine");
+eq("turned size still fits", quickOwnCut(14, 11, 20, 30, M), "ok");
