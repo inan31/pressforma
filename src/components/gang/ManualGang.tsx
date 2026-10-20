@@ -317,7 +317,7 @@ export default function ManualGang({ s, setS }: Props) {
             { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`, sub: "লেমিনেশনের জন্য" },
             { label: "মেশিনে মোট ছাপা", value: passText(r.runs, r.sides?.passes ?? r.runs), sub: r.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
             { label: "মোট প্লেট", value: `${r.sides?.plates ?? 0}টা ${selM?.name ?? ""} প্লেট`, sub: `${r.sides?.blocks ?? 0} হাজার ছাপা প্রতি প্লেট` },
-          ]}          ]}
+          ]}
           prices={[
             { label: "কাগজ", amount: r.cost.paper },
             { label: "প্লেট", amount: r.cost.plate },
