@@ -1,3 +1,4 @@
+import { pressExtrasSeed } from "@/lib/settings/pressExtras";
 import OwnCutBox from "@/components/press/OwnCutBox";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import UnitInput from "@/components/UnitInput";
@@ -47,7 +48,7 @@ const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
 export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGroup[]; id?: string; key: number };
 
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
-  const [s, setS] = useState<AutoState>(() => { try { return normalizeAutoState({ ...emptyAuto(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }); } catch { return emptyAuto(); } });
+  const [s, setS] = useState<AutoState>(() => { const fresh = { ...emptyAuto(), ...pressExtrasSeed(["spare", "gripper"] as const) }; try { const raw = localStorage.getItem(KEY); return normalizeAutoState(raw ? { ...emptyAuto(), ...JSON.parse(raw) } : fresh); } catch { return fresh; } });
   const { unit } = useUnit();
   const machines = useMachines();
   const { sizes } = usePresetLists();

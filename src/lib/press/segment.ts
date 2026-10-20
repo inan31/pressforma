@@ -1,3 +1,4 @@
+import { pressExtrasSeed } from "@/lib/settings/pressExtras";
 import { costLineAmount, type CostFields, type CostCtx } from "./costLine";
 // One job segment (cover / inside pages / insert …) — state + derived costing.
 // The costing engine itself is untouched; this only wires a segment's fields into it.
@@ -128,8 +129,9 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     foldKind: base?.foldKind ?? "flat",
     triFoldStyle: base?.triFoldStyle ?? "roll",
     foldInset: base?.foldInset ?? "0.12",
-    ...(kind === "gang" ? { gang: emptyGang() } : {}),
-    ...(kind === "diary" ? { diary: emptyDiary() } : {}),
+    ...(!base ? pressExtrasSeed(["gripper", "margin", "gap"] as const) : {}),
+    ...(kind === "gang" ? { gang: { ...emptyGang(), ...pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) } } : {}),
+    ...(kind === "diary" ? { diary: { ...emptyDiary(), ...pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) } } : {}),
     ...(kind === "box" ? { box: emptyBox() } : {}),
   };
 }
