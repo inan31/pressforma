@@ -14,6 +14,7 @@ import { StepBox } from "@/components/press/StepUI";
 import SheetPlan from "@/components/press/SheetPlan";
 import UnitInput from "@/components/UnitInput";
 import OwnCutBox from "@/components/press/OwnCutBox";
+import { quickOwnCut } from "@/lib/press/ownCutCheck";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 import DetailedSummary from "@/components/press/DetailedSummary";
@@ -533,7 +534,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         </PaperMachineBox>
         {(d.calendar || d.binding !== "forma") && (
           <div className="mt-3">
-            <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={d.cutW ?? ""} h={d.cutH ?? ""} status={undefined} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
+            <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={d.cutW ?? ""} h={d.cutH ?? ""} status={quickOwnCut(num(d.cutW ?? ""), num(d.cutH ?? ""), num(d.sheetW), num(d.sheetH), machines)} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
             {(d.cutW || d.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না বা পাতা বসে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে। ফর্মার অংশে এই মাপ লাগে না।</p>}
           </div>
         )}

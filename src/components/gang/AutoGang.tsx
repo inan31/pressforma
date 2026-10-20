@@ -1,5 +1,6 @@
 import { pressExtrasSeed } from "@/lib/settings/pressExtras";
 import OwnCutBox from "@/components/press/OwnCutBox";
+import { quickOwnCut } from "@/lib/press/ownCutCheck";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import UnitInput from "@/components/UnitInput";
 import { useUnit } from "@/lib/useUnit";
@@ -241,7 +242,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <PressExtrasRow spare={s.spare} gripper={s.gripper} margin={s.margin} gap={s.gap} onChange={(p) => setS({ ...s, ...p })} />
         </PaperMachineBox>
         <div className="mt-3">
-          <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={s.cutW ?? ""} h={s.cutH ?? ""} status={undefined} extra={0} onChange={(cutW, cutH) => setS({ ...s, cutW, cutH })} />
+          <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={s.cutW ?? ""} h={s.cutH ?? ""} status={quickOwnCut(num(s.cutW ?? ""), num(s.cutH ?? ""), num(s.sheetW), num(s.sheetH), machines)} extra={0} onChange={(cutW, cutH) => setS({ ...s, cutW, cutH })} />
           {(s.cutW || s.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে।</p>}
         </div>
       </StepBox>
