@@ -1,3 +1,4 @@
+import { effectiveUpsForMode } from "@/lib/press/sides";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
 import { PasteBox } from "./LayersBox";
