@@ -28,7 +28,7 @@
 - Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
-- Home/Job share workTypes order, not icon palettes, to avoid navigation drift.
+- Home/Job share workTypes order.
 - Account support is owner-scoped with one pending request; admin-only resolve RPC audits actions and never handles passwords.
 
 - Settings sections use URL hashes, preserving preset storage.
