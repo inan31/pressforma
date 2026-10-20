@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach } from "bun:test";
 import { PRESS_EXTRAS_KEY } from "@/lib/settings/pressExtras";
 import { newSegment, normalizeSegment } from "@/lib/press/segment";
 import { DEFAULT_KEYS } from "@/lib/defaults";
