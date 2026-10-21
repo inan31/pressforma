@@ -41,5 +41,4 @@
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
 - Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
 - Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
-- settingsSync.ts mirrors DEFAULT_KEYS to user_settings so devices match.
-- Currency: lib/currency.tsx key in DEFAULT_KEYS; screen swaps ৳, PDFs pdfCur().
+- settingsSync mirrors DEFAULT_KEYS (incl. currency.tsx key; screen swaps ৳, PDFs pdfCur()).
