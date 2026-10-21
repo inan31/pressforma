@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Copy, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
 import CalendarStep from "@/components/press/CalendarStep";
@@ -463,7 +463,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   return <div key={j} className="relative mt-3 space-y-3 rounded-lg border-[3px] border-l-[8px] bg-background p-3 pt-5" style={{ borderColor: `hsl(${tone})` }}>
                     <span className="absolute -top-3 left-3 rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>অংশ {j + 1}</span>
                     <div className="flex items-center justify-between gap-2"><b style={{ color: `hsl(${tone})` }}>{b.name || `অংশ ${j + 1}`} <span className="text-xs font-semibold text-muted-foreground">{range ? `· পৃষ্ঠা ${range.from}–${range.to}` : ""}</span></b><div className="flex gap-1">
-                      <button type="button" aria-label="ভাগ নকল করুন" title="ভাগ নকল করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}>নকল</button>
+                      <button type="button" aria-label="ভাগ কপি করুন" title="ভাগ কপি করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}><Copy className="mr-1 inline h-4 w-4" />কপি</button>
                       <button type="button" aria-label="ভাগ মুছুন" className="h-10 rounded border-2 border-destructive/50 px-3 text-destructive" onClick={() => setBook(book.filter((_, k) => k !== j))}>✕</button>
                     </div></div>
                     <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -563,7 +563,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     {c.mixed && c.parts && !cal && <div>{c.parts.map((p) => `${p.name}: ${p.card.label}`).join(" · ")}</div>}
                     {c.mixed && !c.parts && <div>{cal ? `ভাগ অনুযায়ী মেশিন: ${[...new Set(c.unique?.lines.map((line) => line.machine.name) ?? [])].join(" + ")}` : `ভেতরের পাতা ${c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা ${c.unique?.machine.name}-তে`}</div>}
                     <div>প্লেট {cardLines(c).reduce((x, l) => x + l.plates, 0)} · ফুল শিট {int(cardLines(c).reduce((x, l) => x + l.fullSheets, 0))}</div>
-                    <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
+                    <div className="text-sm font-bold">{money(c.total)}</div>
                     {best && c !== best && <div className="text-[11px] text-destructive">{money(c.total - best.total)} বেশি</div>}
                   </> : <div className="text-muted-foreground">এই মাপের পাতা এই মেশিনে হয় না</div>}
                 </button>
@@ -656,9 +656,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               stats={[
                 { label: "মোট বড় শিট কিনতে হবে", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
                 { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(num(d.spare ?? "") * allLines.length), sub: num(d.spare ?? "") ? `প্রতি ভাগ ${int(num(d.spare ?? ""))} × ${allLines.length}` : "মেকরেডি/নষ্ট" },
-                { label: "মেশিনে ছাপার কাগজ", value: int(sumL((l) => l.pressSheets)) },
+                { label: "মেশিনে ছাপার কাগজ", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.pressSheets); return m; }, new Map<string, number>())).map(([k, c]) => `${int(c)} ${k}-এ`).join(" · ") || int(sumL((l) => l.pressSheets)), sub: `মোট ${int(sumL((l) => l.pressSheets))}` },
                 { label: "মোট প্লেট", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.plates); return m; }, new Map<string, number>())).filter(([, c]) => c > 0).map(([k, c]) => `${int(c)}টা ${k} প্লেট`).join(" + ") || int(sumL((l) => l.plates)) },
-                { label: "মোট ভাগ", value: allLines.length },
+                { label: "মোট ভাগ", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map<string, number>())).map(([k, c]) => `${c}টা ${k}-এ`).join(" · ") || allLines.length, sub: `মোট ${allLines.length}টা ভাগ` },
               ]}
               prices={(() => {
                 const base = sumL((l) => l.paper + l.plateCost + l.printCost);

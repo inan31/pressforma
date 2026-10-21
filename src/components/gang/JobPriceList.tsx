@@ -55,12 +55,6 @@ export default function JobPriceList({ rows }: { rows: JobPriceRow[] }) {
                 <div className="flex justify-between border-t border-border pt-1 font-bold">
                   <span>মোট খরচ</span><span className="tabular-nums">{tk(r.total)}</span>
                 </div>
-                {r.sell !== undefined && (r.markup ?? 0) > 0 && (
-                  <div className="flex justify-between font-bold text-primary">
-                    <span>বিক্রি দাম ({r.markup}% লাভসহ)</span>
-                    <span className="tabular-nums">{tk(r.sell)}</span>
-                  </div>
-                )}
               </div>
             )}
           </ProductLegendCard>

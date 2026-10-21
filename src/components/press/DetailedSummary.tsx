@@ -12,7 +12,7 @@ export default function DetailedSummary({ title, parts, machines, totals, note, 
   title: string; parts: SummaryPart[]; machines: SummaryMachine[]; totals: { label: string; value: string; strong?: boolean }[]; note?: string; partWord?: string;
   steps?: string[]; stats?: ProductionStat[]; prices?: SummaryPrice[]; total?: number; perPiece?: number; perLabel?: string;
 }) {
-  const plates = machines.reduce((a, m) => a + m.plates, 0);
+  void machines; void partWord;
   const shownPrices = (prices ?? []).filter((p) => Math.abs(p.amount) > 0.001);
   return (
     <section className="space-y-6 rounded-2xl border-2 border-primary/50 bg-card p-4 sm:p-6">
@@ -25,9 +25,9 @@ export default function DetailedSummary({ title, parts, machines, totals, note, 
       )}
 
       {stats && stats.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
           {stats.map((s) => (
-            <div key={s.label} className="min-w-0 rounded-lg border border-border bg-background p-2.5">
+            <div key={s.label} className="min-h-[88px] min-w-0 rounded-lg border border-border bg-background p-3">
               <div className="text-[11px] leading-tight text-muted-foreground">{s.label}</div>
               <div className="mt-0.5 break-words text-base font-bold tabular-nums">{s.value}</div>
               {s.sub && <div className="mt-0.5 break-words text-[11px] text-muted-foreground">{s.sub}</div>}
@@ -35,27 +35,6 @@ export default function DetailedSummary({ title, parts, machines, totals, note, 
           ))}
         </div>
       )}
-
-      <div className="space-y-2">
-        <h3 className="font-bold">কোন মেশিনে কী ছাপা হবে</h3>
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left"><tr>
-              <th className="p-2">মেশিন</th><th className="p-2 text-right">{partWord}</th><th className="p-2 text-right">প্লেট</th><th className="p-2 text-right">মেশিনে শিট</th><th className="p-2 text-right">প্লেট ৳</th><th className="p-2 text-right">ছাপা ৳</th>
-            </tr></thead>
-            <tbody>
-              {machines.map((m, k) => (
-                <tr key={k} className="border-t border-border">
-                  <td className="p-2 font-semibold">{m.name}</td><td className="p-2 text-right">{i(m.parts)}</td><td className="p-2 text-right font-bold">{i(m.plates)}</td>
-                  <td className="p-2 text-right">{m.sheets != null ? i(m.sheets) : "—"}</td><td className="p-2 text-right">{m.plateCost != null ? t(m.plateCost) : "—"}</td><td className="p-2 text-right">{m.printCost != null ? t(m.printCost) : "—"}</td>
-                </tr>
-              ))}
-              <tr className="border-t-2 border-border font-bold"><td className="p-2">মোট</td><td className="p-2 text-right">{i(machines.reduce((a, m) => a + m.parts, 0))}</td><td className="p-2 text-right">{i(plates)}</td><td /><td /><td /></tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-sm">{machines.map((m) => `${m.name}-এ ${i(m.plates)}টা`).join(" + ")} = মোট <b>{i(plates)}টা প্লেট</b></p>
-      </div>
 
       <div className="space-y-3">
         <h3 className="font-bold">ভাগে ভাগে বিস্তারিত</h3>
