@@ -11,3 +11,4 @@
 - Digital/laser: mode snapshots, legacy upgrades, ID-free copies; layouts first, engines unchanged. data.status defaults draft; PDF finalizes/reuses ID to prevent duplicates.
 - Laser sheet jobs: packing "together" (new drafts) shelf-packs items onto shared sheets; one-sided items join two-sided sheets only when the total is cheaper, never dearer than "separate"; saves without packing stay "separate" so old prices never change.
 - Laser orders are a list of parts (sheet/book) plus order-level extras/profit/VAT; legacy {tab, sheet, book} saves normalize to one part with identical numbers. Layout text/PDF sizes use the user's unit via a Fmt callback.
+- Digital orders are a list of parts (media + items + optional PVC/foam board pasting via pure lib/digital/board.ts, fewest boards, never worse than per-item separate) plus order extras/profit/VAT; legacy single-part drafts/saves normalize to one part with identical totals.
