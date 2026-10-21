@@ -76,8 +76,13 @@ export function openSavedInOwnTab(s: OrderStore, loadId: string | null): OrderSt
     const hit = s.orders.find((o) => { try { return JSON.parse(o.data["job-meta-v1"] || "{}").savedId === loadId; } catch { return false; } });
     if (hit) return hit.id === s.activeId ? s : switchTo(s, hit.id);
   }
-  const cur = s.orders.find((o) => o.id === s.activeId);
-  const empty = !!cur && ["job-meta-v1", "job-segments-v1", "gang-auto-v1", "magazine-v2"].every((k) => !cur.data[k] || cur.data[k] === localStorage.getItem(k) && !localStorage.getItem(k));
+  // The active tab's work lives in these keys; a blank tab can take the saved job directly.
+  const empty = ["job-meta-v1", "job-segments-v1", "gang-auto-v1", "magazine-v2"].every((k) => {
+    const v = localStorage.getItem(k);
+    if (!v || v === "[]" || v === "null") return true;
+    if (k !== "job-meta-v1") return false;
+    try { const m = JSON.parse(v); return !m.jobName && !m.customer && !m.savedId; } catch { return false; }
+  });
   return empty ? s : addOrder(s);
 }
 
