@@ -78,37 +78,51 @@ export function computeSheets(items: SheetItem[], paper: Pick<LaserPaper, "w" | 
     const cost = Math.round(lines.reduce((a, l) => a + l.cost, 0) * 100) / 100;
     return { lines, sheets, cost, fits, forms: null as PackForm[] | null };
   }
-  const forms: PackForm[] = [];
-  let sheets = 0, cost = 0;
-  for (const sides of [1, 2] as const) {
-    const g = lines.map((l, idx) => ({ l, idx })).filter(x => x.l.sides === sides);
-    if (!g.length) continue;
+  const M = Math.max(0, lay.margin), G = Math.max(0, lay.gap);
+  const rateOf = (sides: 1 | 2) => sides === 2 ? (paper.two || paper.one * 2) : paper.one;
+  /** Pack one group of items onto shared sheets printed with `sides`. */
+  const packGroup = (g: number[], sides: 1 | 2) => {
     const cl: Cluster[] = [];
-    for (const { l, idx } of g) {
+    for (const idx of g) {
+      const l = lines[idx];
       const c = cl.find(c => (Math.abs(c.w - l.w) < 1e-6 && Math.abs(c.h - l.h) < 1e-6) || (Math.abs(c.w - l.h) < 1e-6 && Math.abs(c.h - l.w) < 1e-6));
       if (c) c.members.push({ idx, left: l.qty }); else cl.push({ w: l.w, h: l.h, members: [{ idx, left: l.qty }] });
     }
-    let gForms = shelfPack(cl, paper.w, paper.h, Math.max(0, lay.margin), Math.max(0, lay.gap), sides);
-    const sepBase = g.reduce((a, { l }) => a + Math.ceil(l.qty / l.ups), 0);
-    if (gForms.reduce((a, f) => a + f.count, 0) > sepBase) {
-      gForms = g.flatMap(({ l, idx }) => shelfPack([{ w: l.w, h: l.h, members: [{ idx, left: l.qty }] }], paper.w, paper.h, Math.max(0, lay.margin), Math.max(0, lay.gap), sides));
+    let forms = shelfPack(cl, paper.w, paper.h, M, G, sides);
+    const sepBase = g.reduce((a, idx) => a + Math.ceil(lines[idx].qty / lines[idx].ups), 0);
+    if (forms.reduce((a, f) => a + f.count, 0) > sepBase) {
+      forms = g.flatMap(idx => shelfPack([{ w: lines[idx].w, h: lines[idx].h, members: [{ idx, left: lines[idx].qty }] }], paper.w, paper.h, M, G, sides));
     }
-    const base = gForms.reduce((a, f) => a + f.count, 0);
+    const base = forms.reduce((a, f) => a + f.count, 0);
     const waste = base ? Math.ceil(base * Math.max(0, lay.wastePct) / 100) : 0;
-    const rate = g[0].l.rate;
+    const rate = rateOf(sides);
+    return { g, forms, base, waste, rate, cost: (base + waste) * rate };
+  };
+  const idxOf = (sides: 1 | 2) => lines.map((l, i) => ({ l, i })).filter(x => x.l.sides === sides).map(x => x.i);
+  const one = idxOf(1), twoS = idxOf(2);
+  let groups = [one.length ? packGroup(one, 1) : null, twoS.length ? packGroup(twoS, 2) : null].filter(Boolean) as ReturnType<typeof packGroup>[];
+  // One-sided items may ride on the two-sided sheets (their backs stay blank) when that costs less in total.
+  if (one.length && twoS.length) {
+    const all = packGroup(lines.map((_, i) => i), 2);
+    if (all.cost < groups.reduce((a, x) => a + x.cost, 0) - 1e-9) groups = [all];
+  }
+  const forms: PackForm[] = [];
+  let sheets = 0, cost = 0;
+  for (const grp of groups) {
     // share each design's sheets among its items by piece area
     const share: Record<number, number> = {};
-    for (const f of gForms) {
+    for (const f of grp.forms) {
       const tot = Object.entries(f.items).reduce((a, [i, n]) => a + n * lines[+i].w * lines[+i].h, 0);
       for (const [i, n] of Object.entries(f.items)) share[+i] = (share[+i] || 0) + f.count * (n * lines[+i].w * lines[+i].h) / tot;
     }
-    for (const { l, idx } of g) {
-      const s = share[idx] || 0, ws = base ? waste * s / base : 0;
+    for (const idx of grp.g) {
+      const l = lines[idx];
+      const s = share[idx] || 0, ws = grp.base ? grp.waste * s / grp.base : 0;
       l.sheets = Math.round((s + ws) * 100) / 100; l.wasteSheets = Math.round(ws * 100) / 100;
-      l.cost = Math.round((s + ws) * rate * 100) / 100;
+      l.rate = grp.rate; l.cost = Math.round((s + ws) * grp.rate * 100) / 100;
     }
-    sheets += base + waste; cost += (base + waste) * rate;
-    forms.push(...gForms);
+    sheets += grp.base + grp.waste; cost += grp.cost;
+    forms.push(...grp.forms);
   }
   return { lines, sheets, cost: Math.round(cost * 100) / 100, fits, forms };
 }
