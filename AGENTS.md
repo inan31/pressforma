@@ -40,6 +40,6 @@
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
 - Speed work reuses only identical results; never prune or approximate.
-- Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
+- Layout keys only the page so header/sync never remount; pages lazy + preloaded.
 - settingsSync mirrors DEFAULT_KEYS (incl. currency.tsx key; screen swaps ৳, PDFs pdfCur()).
 - English: fixed Bangla labels need autoTxDict entries (PDF text via txPdf); keep englishCoverage.test.ts passing.
