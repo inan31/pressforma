@@ -246,14 +246,16 @@ export function computeSegment(s: SegmentState): SegmentResult {
     const fit = fitMaterial(num(s.sheetW), num(s.sheetH), num(s.prodW), num(s.prodH), num(s.gap));
     const q = num(s.qty);
     const sheets = fit && fit.perSheet > 0 ? Math.ceil(q / fit.perSheet) : 0;
-    const layered = (s.layers?.length ?? 0) > 0;
-    const price = layered ? round2(layersPerSheet(s.layers!)) : num(s.sheetPrice);
+    // Layers without any price are ignored, so an empty added layer never zeroes the sheet price.
+    const priced = (s.layers ?? []).filter((l) => layerSheetPrice(l) > 0);
+    const layered = priced.length > 0;
+    const price = layered ? round2(layersPerSheet(priced)) : num(s.sheetPrice);
     const pr = layered ? num(s.pasteRate ?? "") : 0;
     const steps = fit
       ? ([
           { key: "fit", labelBn: "1 শিটে পিস", labelEn: "Pieces per sheet", formula: `${fit.across} × ${fit.down}`, value: fit.perSheet, isMoney: false },
           { key: "sheets", labelBn: "শিট লাগবে", labelEn: "Sheets needed", formula: `${q} ÷ ${fit.perSheet}`, value: sheets, isMoney: false },
-          { key: "mat", labelBn: layered ? `স্তরের কাগজ/বোর্ড (${s.layers!.map((l) => l.name || "স্তর").join(" + ")})` : "ম্যাটেরিয়ালের দাম", labelEn: layered ? "Layer boards" : "Material cost", formula: `${sheets} × ${price}`, value: round2(sheets * price), isMoney: true },
+          { key: "mat", labelBn: layered ? `স্তরের কাগজ/বোর্ড (${priced.map((l) => l.name || "স্তর").join(" + ")})` : "ম্যাটেরিয়ালের দাম", labelEn: layered ? "Layer boards" : "Material cost", formula: `${sheets} × ${price}`, value: round2(sheets * price), isMoney: true },
           ...(pr > 0 ? [{ key: "paste", labelBn: "পেস্টিং", labelEn: "Pasting", formula: `${sheets} × ${pr}`, value: round2(sheets * pr), isMoney: true }] : []),
         ] as CostResult["steps"])
       : [];
