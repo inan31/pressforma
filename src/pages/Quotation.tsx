@@ -33,6 +33,7 @@ import AiLinesDialog from "@/components/quotation/AiLinesDialog";
 import NumField from "@/components/ui/NumField";
 import brandLogo from "@/assets/brand-logo.png";
 import { useAuth } from "@/hooks/useAuth";
+import { rememberMemoFrom } from "@/lib/shopHeader";
 import { lineAmount } from "@/lib/quotation";
 
 
@@ -86,6 +87,7 @@ export default function Quotation() {
   const [aiLinesOpen, setAiLinesOpen] = useState(false);
 
   const [q, setQ] = useState<QuotationData>(() => loadDraft());
+  useEffect(() => { rememberMemoFrom(q.from); }, [q.from]);
   const qName = usePdfName(joinName("Quotation", q.number, q.client.company || q.client.name, todayTag()), bn);
 
   // ── Bridge from /job ─────────────────────────────────────────────────────
