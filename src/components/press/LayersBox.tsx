@@ -92,7 +92,7 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
   const up = (id: string, x: Partial<PasteLayer>) => set({ layers: v.layers.map((l) => (l.id === id ? { ...l, ...x } : l)) });
   const btn = (on: boolean) => `rounded-md border-2 px-3 py-1.5 text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`;
   return (
-    <section className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3 space-y-3">
+    <section className="rounded-xl border-2 border-warning bg-warning/5 p-3 space-y-3 mb-6">
       <div className="flex flex-wrap items-center gap-2">
         <b className="text-sm">পেস্টিং আছে?</b>
         <button type="button" className={btn(!v.on)} onClick={() => set({ on: false })}>না</button>
