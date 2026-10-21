@@ -1,3 +1,4 @@
+import { pdfCur } from "@/lib/currency";
 // Digital print quotation / cost sheet → A4 PDF (Bangla-safe), brand style like the cost pad.
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
@@ -10,7 +11,7 @@ const MUTED: [number, number, number] = [110, 110, 128];
 const SOFT: [number, number, number] = [244, 243, 252];
 const LINE: [number, number, number] = [226, 226, 236];
 const WHITE: [number, number, number] = [255, 255, 255];
-const money = (n: number) => `Tk ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const money = (n: number) => `${pdfCur()} ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 export async function buildDigitalPDF(o: {
   jobName: string; customer: string; mediaName: string; widthFt: number; sellRate: number;

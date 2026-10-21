@@ -90,7 +90,7 @@ export function CurrencySettings() {
             <span className="mr-1 text-lg">{x.sym}</span>{x.name}
           </button>
         ))}
-        <button type="button" aria-pressed={custom} onClick={() => setCurrency({ id: "CUSTOM", name: "নিজের চিহ্ন", sym: custom ? c.sym : "", pdf: custom ? c.pdf : "" })}
+        <button type="button" aria-pressed={custom} onClick={() => setCurrency({ id: "CUSTOM", name: "নিজের চিহ্ন", sym: c.sym, pdf: c.pdf })}
           className={`min-h-12 rounded-lg border-2 px-2 py-2 text-sm font-semibold ${custom ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>নিজের চিহ্ন</button>
       </div>
       {custom && (

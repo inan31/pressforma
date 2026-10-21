@@ -1,3 +1,4 @@
+import { pdfCur } from "@/lib/currency";
 import { costLineAmount } from "@/lib/press/costLine";
 // Gang layout → A4 PDF: sheet drawing, job list, cost, per-job share.
 import { txPdf, pdfBn } from "@/lib/autoTx";
@@ -20,7 +21,7 @@ const PALETTE: [number, number, number][] = [
   [196, 181, 253], [253, 214, 140], [153, 226, 240], [249, 168, 212],
   [167, 230, 190], [252, 165, 165], [165, 196, 252], [205, 230, 150],
 ];
-const money = (n: number) => `Tk ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const money = (n: number) => `${pdfCur()} ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> {
   await ensureBnFont();
