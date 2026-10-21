@@ -1,7 +1,7 @@
 // Colour laser / book quotation → A4 PDF (Bangla-safe). Presentation only.
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
-import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
+import { SHOP, loadShopHeader } from "@/lib/shopHeader";
 import { sizeText, type DrawingPlan } from "./geometry";
 
 const BRAND: [number, number, number] = [107, 36, 247];
@@ -16,6 +16,7 @@ export type PdfRow = { text: string; qty: string; amount: number; note?: string 
 
 export async function buildLaserPDF(o: { title: string; jobName: string; customer: string; rows: PdfRow[]; grand: number; showCost: boolean; costNote?: string; production: number; layouts?: DrawingPlan[] }): Promise<jsPDF> {
   await ensureBnFont();
+  await loadShopHeader();
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
   const m = 40, cw = pageW - m * 2, right = pageW - m - 12;
@@ -23,8 +24,8 @@ export async function buildLaserPDF(o: { title: string; jobName: string; custome
   let y = 0;
   const ensure = (need: number) => { if (y + need > pageH - 60) { doc.addPage(); y = 56; } };
   doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
-  T(BRAND_NAME, m, 40, { size: 15, bold: true, color: BRAND });
-  T(`${BRAND_ADDRESS}  |  ${BRAND_PHONE}`, m, 54, { size: 8, color: MUTED });
+  T(SHOP.name, m, 40, { size: 15, bold: true, color: BRAND });
+  T(`${SHOP.line}`, m, 54, { size: 8, color: MUTED });
   T(o.showCost ? `${o.title} — দোকানের হিসাব` : o.title, pageW - m, 40, { size: 13, bold: true, color: BRAND, align: "right" });
   T(new Date().toLocaleDateString("en-GB"), pageW - m, 56, { size: 9, color: INK, align: "right" });
   y = 92;

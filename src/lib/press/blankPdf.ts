@@ -2,7 +2,7 @@
 import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
-import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
+import { SHOP, loadShopHeader } from "@/lib/shopHeader";
 import { lineAmount, sheetTotals, num, isLineEmpty, type BlankSheet } from "./blank";
 
 const BRAND: [number, number, number] = [107, 36, 247];
@@ -21,6 +21,7 @@ export async function buildBlankPDF(opts: {
   sheets: BlankSheet[];
 }): Promise<jsPDF> {
   await ensureBnFont();
+  await loadShopHeader();
   const { bn, sheets } = opts;
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
   const pageW = doc.internal.pageSize.getWidth();
@@ -32,8 +33,8 @@ export async function buildBlankPDF(opts: {
 
   doc.setFillColor(...BRAND);
   doc.rect(0, 0, pageW, 6, "F");
-  T(BRAND_NAME, margin, 40, { size: 15, bold: true, color: BRAND });
-  T(`${BRAND_ADDRESS}  |  ${BRAND_PHONE}`, margin, 54, { size: 8, color: MUTED });
+  T(SHOP.name, margin, 40, { size: 15, bold: true, color: BRAND });
+  T(`${SHOP.line}`, margin, 54, { size: 8, color: MUTED });
 
   doc.setFillColor(...SOFT);
   doc.roundedRect(pageW - margin - 190, 24, 190, 52, 8, 8, "F");
@@ -137,7 +138,7 @@ export async function buildBlankPDF(opts: {
     doc.setPage(p);
     doc.setFillColor(...BRAND);
     doc.rect(0, pageH - 20, pageW, 20, "F");
-    T(`${BRAND_NAME} | ${BRAND_PHONE}`, margin, pageH - 7, { size: 7.5, color: WHITE });
+    T(`${SHOP.name} | ${SHOP.phone}`, margin, pageH - 7, { size: 7.5, color: WHITE });
     T(`Page ${p} / ${pages}`, pageW - margin, pageH - 7, { size: 7.5, color: WHITE, align: "right" });
   }
 
