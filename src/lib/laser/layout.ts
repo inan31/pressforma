@@ -29,7 +29,7 @@ export function coverDrawing(W: number, H: number, w: number, h: number, spineMm
 export function packedDrawings(forms: import("./compute").PackForm[], lines: SheetLine[], W: number, H: number): DrawingPlan[] {
   return forms.map((f, k) => ({
     title: `শিট ${k + 1}${f.count > 1 ? ` × ${f.count}` : ""}${f.sides === 2 ? " · দুই পিঠ" : ""}`, W, H,
-    cells: f.cells.map(c => ({ x: c.x, y: c.y, w: c.w, h: c.h, label: String(c.item + 1), turned: c.turned })),
+    cells: f.cells.map(c => ({ x: c.x, y: c.y, w: c.w, h: c.h, label: String(c.item + 1), turned: c.turned, color: c.item % 2 === 0 })),
     note: Object.entries(f.items).map(([i, n]) => `${lines[+i].name || `কাজ ${+i + 1}`}: ${n}টা`).join(" · ") + ` · ${f.count} শিট`,
   }));
 }
