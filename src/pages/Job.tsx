@@ -426,10 +426,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       toast.info(bn ? "অন্তত একটি অংশ থাকতে হবে" : "At least one segment is required");
       return;
     }
-    if (segments.some((s) => s.id === id && s.kind === "cost")) {
-      toast.info(bn ? "খরচের অংশ মোছা যায় না" : "The extra-cost part cannot be removed");
-      return;
-    }
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
