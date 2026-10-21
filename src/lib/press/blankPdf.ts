@@ -1,5 +1,4 @@
 import { pdfCur } from "@/lib/currency";
-import { pdfCur } from "@/lib/currency";
 // Blank cost pad → A4 PDF (Bangla-safe), same brand styling as the job cost sheet.
 import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";

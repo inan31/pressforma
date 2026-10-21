@@ -18,7 +18,6 @@ import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import { StepBox } from "@/components/press/StepUI";
 import { CurrencySettings } from "@/lib/currency";
-import { CurrencySettings } from "@/lib/currency";
 import { usePresetLists, saveSizes, savePapers, savePlates, saveNoteGroups, loadNoteGroups, type NoteGroup, paperQty, paperSheetPrice, resetPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { newId } from "@/lib/gang/compute";
@@ -59,7 +58,6 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         </div>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
-      <CurrencySettings />
       <CurrencySettings />
       {!embedded && <CentralPanel />}
 

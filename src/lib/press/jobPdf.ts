@@ -1,5 +1,4 @@
 import { pdfCur } from "@/lib/currency";
-import { pdfCur } from "@/lib/currency";
 // Job cost sheet → A4 PDF (Bangla-safe). Supports multiple segments + grand total.
 import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";
