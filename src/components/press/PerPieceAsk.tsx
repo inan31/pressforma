@@ -9,7 +9,7 @@ export default function PerPieceAsk({ total, compact, label = "প্রতি �
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const n = /^\d+(\.\d+)?$/.test(q.trim()) ? parseFloat(q) : 0;
-  const of = `${label}ের দাম`;
+  const of = `${label}${/[\u09BE-\u09CC]$/.test(label) ? "র" : "ের"} দাম`;
   if (!open) {
     return (
       <button type="button" data-ro-ok onClick={() => setOpen(true)}
