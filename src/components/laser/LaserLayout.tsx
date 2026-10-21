@@ -2,6 +2,8 @@ import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL } from "@/lib/units";
 import type { DrawingPlan } from "@/lib/laser/geometry";
 import { sizeText } from "@/lib/laser/geometry";
+const TONES = ["piece", "combo", "work-blue", "rough", "accent", "home-icon-red", "home-icon-violet", "gripper"];
+export const toneVar = (i: number) => `hsl(var(--${TONES[i % TONES.length]}))`;
 
 export function LaserDrawing({ plan }: { plan: DrawingPlan }) {
   const { unit } = useUnit();
@@ -19,13 +21,20 @@ export function LaserDrawing({ plan }: { plan: DrawingPlan }) {
       {plan.cells.map((c, i) => {
         const x = pad + c.x * scale, y = pad + c.y * scale, w = c.w * scale, h = c.h * scale;
         return <g key={i}>
-          <rect x={x} y={y} width={w} height={h} className={c.page === null ? "fill-background stroke-border" : c.color === false ? "fill-muted stroke-foreground/60" : "fill-primary/20 stroke-primary"} strokeWidth="0.8" />
+          {c.tone !== undefined
+            ? <rect x={x} y={y} width={w} height={h} className={c.empty ? "fill-background" : ""} style={c.empty ? { stroke: toneVar(c.tone) } : { fill: toneVar(c.tone), fillOpacity: 0.28, stroke: toneVar(c.tone) }} strokeWidth="1" strokeDasharray={c.empty ? "3 2" : undefined} />
+            : <rect x={x} y={y} width={w} height={h} className={c.page === null ? "fill-background stroke-border" : c.color === false ? "fill-muted stroke-foreground/60" : "fill-primary/20 stroke-primary"} strokeWidth="0.8" />}
           {c.label && w > 12 && h > 12 && <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle" className="fill-foreground" fontSize={Math.min(16, Math.max(6, Math.min(w, h) / 5), w / Math.max(1, c.label.length) * 1.4)}>{c.label}</text>}
           {c.fold && <line x1={c.turned ? x : x + w} y1={c.turned ? y + h : y} x2={x + w} y2={y + h} className="stroke-destructive" strokeDasharray="4 2" strokeWidth="1.4" />}
         </g>;
       })}
     </svg>
-    <div className="min-w-0 space-y-3 text-sm"><p className="leading-relaxed">{plan.note}</p><p className="text-xs text-muted-foreground">রঙিন ঘর: কাজ / কালার · ধূসর: সাদা-কালো · সাদা: ফাঁকা</p><p className="text-xs text-muted-foreground"><span className="text-destructive">লাল ভাঙা দাগ: ভাঁজ</span> · ঘরের সীমানা: কাটিং</p></div></div>
+    <div className="min-w-0 space-y-3 text-sm">
+      {plan.legend && <ul className="space-y-1">{plan.legend.map((g) => <li key={g.tone} className="flex items-center gap-2"><span className="inline-block h-4 w-4 shrink-0 rounded border" style={{ background: toneVar(g.tone), opacity: 0.8 }} /><span>{g.label}</span></li>)}</ul>}
+      <p className="leading-relaxed">{plan.note}</p>
+      {!plan.legend && plan.cells.some((c) => c.color === false) && <p className="text-xs text-muted-foreground">রঙিন ঘর: কালার · ধূসর: সাদা-কালো · সাদা: ফাঁকা</p>}
+      {plan.cells.some((c) => c.fold) && <p className="text-xs text-destructive">লাল ভাঙা দাগ: ভাঁজ</p>}
+    </div></div>
   </figure>;
 }
 export default function LaserLayout({ plans, unknown, framed = false }: { plans: DrawingPlan[]; unknown?: boolean; framed?: boolean }) {
