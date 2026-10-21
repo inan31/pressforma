@@ -6,7 +6,7 @@ import { formatIn, UNIT_LABEL } from "@/lib/units";
 // Colour laser / photocopy page: sheet jobs + books. Own engine (src/lib/laser); saves in digital_jobs with engine "laser".
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, FileText, Save, Download, BookOpen, Layers, Eye } from "lucide-react";
+import { Plus, Trash2, FileText, Save, Download, BookOpen, Layers, Eye, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,7 @@ function fresh(): Draft {
   const card = art;
   return {
     tab: "sheet", jobName: "", customer: "",
-    sheet: { ...pin(art), items: [blank()], margin: "0.2", gap: "0", waste: "0" },
+    sheet: { ...pin(), items: [blank()], margin: "0.2", gap: "0", waste: "0" },
     book: { packing: "repeat", creaseOn: false, creaseCost: "0", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "0", gap: "0", spineMm: "0", gsm: "", spineExtra: "0", coverBleedMm: "0", pages: "", bookW: "8.27", bookH: "11.69", copies: "1", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(card), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) },
     extras: [], profit: "", extraPct: "",
   };
@@ -181,7 +181,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
 
   return (
     <div className="container space-y-8 py-6">
-      <h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1><Button variant="outline" size="sm" onClick={() => { if (confirm("এই অর্ডারের সব লেখা মুছে নতুন করে শুরু করবেন?")) setD(fresh()); }}><RotateCcw className="h-4 w-4" /> রিসেট</Button></div>
       <UnitToggle />
       <StepGuide steps={d.tab === "sheet" ? ["কাজের তথ্য", "কাগজ", "কাজগুলো", "লেআউট", "খরচ ও দাম", "মোট ও সেভ"] : ["কাজের তথ্য", "বইয়ের তথ্য", "ভেতরের কাগজ", "মলাট ও বাঁধাই", "লেআউট", "খরচ ও দাম", "মোট ও সেভ"]} />
       <StepBox n={1} title="কাজের তথ্য">

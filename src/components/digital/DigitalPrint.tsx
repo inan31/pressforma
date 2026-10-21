@@ -152,10 +152,10 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
 
   return (
     <div className="container space-y-6 py-6 font-bn">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div>
         <h1 className="font-display text-2xl font-bold">ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার</h1>
         <p className="text-sm text-muted-foreground">স্কয়ার ফিট হিসাব</p>
-      </div>
+      </div><Button variant="outline" size="sm" onClick={() => { if (confirm("এই অর্ডারের সব লেখা মুছে নতুন করে শুরু করবেন?")) setD(fresh()); }}><RotateCcw className="h-4 w-4" /> রিসেট</Button></div>
       <div role="group" aria-label="মাপের একক" className="inline-flex gap-1 rounded-lg border-2 border-primary/30 bg-card p-1">
         {(["ft", "in", "cm"] as DU[]).map((u) => (
           <button key={u} type="button" onClick={() => setDu(u)} aria-pressed={du === u}
