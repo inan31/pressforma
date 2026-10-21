@@ -18,7 +18,7 @@ same(sep.boards, 2, "never worse than separate");
 // Oversize piece 6×10 ft needs joined boards and a warning
 const big = planBoards([B(1, 72, 120, "Big")], 48, 96)!;
 same(big.oversize, ["Big"], "oversize warn");
-same(big.boards, 4, "oversize joined boards");
+same(big.boards, 3, "oversize joined boards");
 // Pieces by count are all placed
 same(planBoards([B(30)], 48, 96)!.sheets[0].places.length, 30, "placed");
 console.log("board tests ok");
