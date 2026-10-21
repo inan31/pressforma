@@ -22,7 +22,7 @@ import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
 import LaserLayout from "./LaserLayout";
 import PdfPreview from "@/components/press/PdfPreview";
-import { sheetDrawing, coverDrawing } from "@/lib/laser/layout";
+import { sheetDrawing, coverDrawing, packedDrawings } from "@/lib/laser/layout";
 import { sizeText } from "@/lib/laser/geometry";
 import { spineMm } from "@/lib/spine";
 
@@ -32,7 +32,7 @@ type Extra = { id: string; label: string; amount: string };
 type PaperIn = { paperId: string; w: string; h: string; one: string; two: string };
 type Draft = {
   tab: "sheet" | "book"; jobName: string; customer: string;
-  sheet: PaperIn & { items: SheetItem[]; margin: string; gap: string; waste: string };
+  sheet: PaperIn & { items: SheetItem[]; margin: string; gap: string; waste: string; packing?: "together" | "separate" };
   book: { packing?: "repeat" | "sequential"; creaseOn?: boolean; creaseCost?: string; creasePer?: "copy" | "job"; arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: string; gap?: string; spineMm?: string; gsm?: string; spineExtra?: string; coverBleedMm?: string; pages: string; bookW: string; bookH: string; copies: string; duplex: boolean; mode: "color" | "bw" | "mixed"; colorPages: string; inner: PaperIn; bwOne: string; bwTwo: string; cover: boolean; coverPaper: PaperIn; coverSides: "1" | "2"; lam: boolean; lamRate: string; bindingId: string; bindingRate: string };
   extras: Extra[]; profit: string; extraPct: string; status?: "draft" | "final"; savedId?: string | null;
 };
@@ -47,13 +47,13 @@ function fresh(): Draft {
   const card = art;
   return {
     tab: "sheet", jobName: "", customer: "",
-    sheet: { ...pin(), items: [blank()], margin: "", gap: "", waste: "" },
+    sheet: { ...pin(), items: [blank()], margin: "", gap: "", waste: "", packing: "together" },
     book: { packing: "repeat", creaseOn: false, creaseCost: "0", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "0", gap: "0", spineMm: "0", gsm: "", spineExtra: "0", coverBleedMm: "0", pages: "", bookW: "8.27", bookH: "11.69", copies: "1", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(card), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) },
     extras: [], profit: "", extraPct: "",
   };
 }
 function normalizeDraft(d: Partial<Draft>): Draft {
-  const f = fresh(); return { ...f, ...d, sheet: { ...f.sheet, ...d.sheet }, book: { ...f.book, ...d.book } };
+  const f = fresh(); return { ...f, ...d, sheet: { ...f.sheet, ...(d.sheet ? { packing: "separate" as const } : {}), ...d.sheet }, book: { ...f.book, ...d.book } };
 }
 function loadDraft(): Draft {
   try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); if (d?.sheet && d?.book) return normalizeDraft(d); } catch { /* ignore */ }
@@ -106,9 +106,9 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
 
   const lay = { margin: parseNum(d.sheet.margin), gap: parseNum(d.sheet.gap), wastePct: parseNum(d.sheet.waste) };
   const sheetPaper = paperOf(d.sheet);
-  const sr = useMemo(() => computeSheets(d.sheet.items, sheetPaper, lay), [d.sheet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sr = useMemo(() => computeSheets(d.sheet.items, sheetPaper, lay, d.sheet.packing ?? "separate"), [d.sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   const curKind = rates.papers.find((p) => p.id === d.sheet.paperId)?.kind;
-  const cmp = useMemo(() => (curKind ? comparePapers(d.sheet.items, rates.papers, curKind, lay) : []), [d.sheet, rates, curKind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cmp = useMemo(() => (curKind ? comparePapers(d.sheet.items, rates.papers, curKind, lay, d.sheet.packing ?? "separate") : []), [d.sheet, rates, curKind]); // eslint-disable-line react-hooks/exhaustive-deps
   const bk = d.book;
   const br = useMemo(() => computeBook({
     pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex,
@@ -119,7 +119,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   }), [bk]);
   const bookOpts = useMemo(() => bk.mode === "bw" || !(parseNum(bk.pages) > 0) ? [] : rankBookOptions({ pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex, mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo), bindingRate: 0, colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap) }, rates.papers).slice(0, 6), [bk, rates]);
   const coverOpts = useMemo(() => bk.cover ? rankCoverPapers(br.cover.printW, br.cover.printH, br.copies, bk.coverSides === "2" ? 2 : 1, rates.papers).slice(0, 4) : [], [bk, rates, br.cover.printW, br.cover.printH, br.copies]);
-  const drawings = d.tab === "sheet" ? sr.lines.filter(l => l.ups > 0).map((l, i) => sheetDrawing(l, sheetPaper.w, sheetPaper.h, lay.margin, lay.gap, i)) : (br.rep ? br.rep.forms : br.plan.sheets).flatMap(s => s.back ? [s.front, s.back] : [s.front]);
+  const drawings = d.tab === "sheet" ? (sr.forms ? packedDrawings(sr.forms, sr.lines, sheetPaper.w, sheetPaper.h) : sr.lines.filter(l => l.ups > 0).map((l, i) => sheetDrawing(l, sheetPaper.w, sheetPaper.h, lay.margin, lay.gap, i))) : (br.rep ? br.rep.forms : br.plan.sheets).flatMap(s => s.back ? [s.front, s.back] : [s.front]);
   if (d.tab === "book" && bk.cover && br.coverUps) drawings.push(coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), parseNum(bk.spineMm), parseNum(bk.coverBleedMm)));
   const coverDescription = `মলাট ${formatIn(br.cover.openW,unit)}×${formatIn(br.cover.openH,unit)} ${UNIT_LABEL[unit]} · স্পাইন ${formatIn(parseNum(bk.spineMm)/25.4,unit)} ${UNIT_LABEL[unit]}`;
   const bindName = rates.bindings.find((b) => b.id === bk.bindingId)?.name ?? "বাঁধাই";
@@ -132,7 +132,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const rows = (): PdfRow[] => {
     const out: PdfRow[] = [];
     if (d.tab === "sheet") {
-      for (const l of sr.lines) out.push({ text: `${l.name || "কালার প্রিন্ট"} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${l.sides === 2 ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${l.qty} পিস`, amount: rp(l.cost), note: `${sheetPaper.w}×${sheetPaper.h} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}` });
+      for (const l of sr.lines) out.push({ text: `${l.name || "কালার প্রিন্ট"} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${l.sides === 2 ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${l.qty} পিস`, amount: rp(l.cost), note: sr.forms ? `${sheetPaper.w}×${sheetPaper.h} শিট, অন্য কাজের সাথে একসাথে ছাপা` : `${sheetPaper.w}×${sheetPaper.h} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}` });
     } else {
       const kind = bk.mode === "color" ? "কালার" : bk.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${br.colorPages} কালার, ${br.bwPages} সাদা-কালো)`;
       out.push({ text: `বই — ${br.pages} পৃষ্ঠা, ${formatIn(parseNum(bk.bookW),unit)}×${formatIn(parseNum(bk.bookH),unit)} ${UNIT_LABEL[unit]}, ${kind}, ${bk.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${br.copies} কপি`, amount: rp(br.inner), note: `প্রতি কপি ${br.leaves} পাতা · মোট ${bookSummary(br, bk.arrangement === "fold", bk.duplex).sheets} শিট · ${bk.arrangement === "fold" ? "ভাঁজের বই" : "ভাঁজ ছাড়া আলাদা পাতা"}` });
@@ -207,6 +207,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
               <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<UnitInput className="h-9 w-24" value={d.sheet.gap} onChange={(v) => setSheet({ gap: v })} /></label>
               <label className="flex flex-col gap-1">নষ্ট শিট %<Input className="h-9 w-24" inputMode="decimal" value={d.sheet.waste} onChange={(e) => setSheet({ waste: e.target.value })} /></label>
             </div>
+            <label className="mt-3 flex items-center gap-2 rounded-lg border-2 border-primary/40 bg-primary/5 p-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5" checked={(d.sheet.packing ?? "separate") === "together"} onChange={(e) => setSheet({ packing: e.target.checked ? "together" : "separate" })} />সব কাজ এক শিটে সাজাও (কাগজ বাঁচে)</label>
           </StepBox>
           <StepBox n={3} title="কাজগুলো লিখুন" hint={`মাপ ${UNIT_LABEL[unit]}`}>
             <div className="space-y-3">
