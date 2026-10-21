@@ -76,7 +76,9 @@ export function openSavedInOwnTab(s: OrderStore, loadId: string | null): OrderSt
     const hit = s.orders.find((o) => { try { return JSON.parse(o.data["job-meta-v1"] || "{}").savedId === loadId; } catch { return false; } });
     if (hit) return hit.id === s.activeId ? s : switchTo(s, hit.id);
   }
-  return addOrder(s);
+  const cur = s.orders.find((o) => o.id === s.activeId);
+  const empty = !!cur && ["job-meta-v1", "job-segments-v1", "gang-auto-v1", "magazine-v2"].every((k) => !cur.data[k] || cur.data[k] === localStorage.getItem(k) && !localStorage.getItem(k));
+  return empty ? s : addOrder(s);
 }
 
 function JobWorkspace() {
