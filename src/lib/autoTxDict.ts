@@ -3495,7 +3495,7 @@ export const TX: Record<string, string> = {
   "তথ্য দিন": "Enter details",
   "কী ছাপবেন": "What to print",
   "যেমন থিসিস বই": "e.g. thesis book",
-  "প্রতিটা কাস্টমারের কাজ আলাদা লাইনে": "each customer"s job on its own line",
+  "প্রতিটা কাস্টমারের কাজ আলাদা লাইনে": "each customer's job on its own line",
   "এ বসেছে": "",
   "অন্য মাপের কাগজ বন্ধ করুন": "Hide other paper sizes",
   "অন্য মাপের কাগজে কত পড়বে — দেখুন": "See cost on other paper sizes",
