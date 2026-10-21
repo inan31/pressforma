@@ -426,10 +426,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       toast.info(bn ? "অন্তত একটি অংশ থাকতে হবে" : "At least one segment is required");
       return;
     }
-    if (segments.some((s) => s.id === id && s.kind === "cost")) {
-      toast.info(bn ? "খরচের অংশ মোছা যায় না" : "The extra-cost part cannot be removed");
-      return;
-    }
     setSegments((ss) => ss.filter((s) => s.id !== id));
   }
 
@@ -658,7 +654,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
                     </span>
                   )}
                 </button>
-                {segments.length > 1 && s.kind !== "cost" && (
+                {segments.length > 1 && (
                   <button type="button" onClick={() => removeSegment(s.id)}
                     aria-label={`${bn ? "মুছুন" : "Remove"}: ${label}`} title={bn ? "অংশ মুছুন" : "Remove part"}
                     className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-foreground/20 bg-card text-muted-foreground hover:border-destructive hover:text-destructive">

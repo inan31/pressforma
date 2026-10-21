@@ -43,6 +43,7 @@ export function LayersBox({ layers, pasteRate, onLayers, onPaste }: { layers: La
             <L t="কয়টা স্তর"><input className={inp} inputMode="decimal" value={l.count} onChange={(e) => up(l.id, { count: clean(e.target.value) })} /></L>
           </div>
           <p className="text-xs font-semibold tabular-nums">= ৳{round2(layerSheetPrice(l))} × {layerCount(l)} = {taka(round2(layerSheetPrice(l) * layerCount(l)))} প্রতি শিট</p>
+          {layerSheetPrice(l) <= 0 && <p className="text-xs font-semibold text-destructive">এই স্তরের দাম দিন, নইলে হিসাবে আসবে না — তখন উপরের প্রতি শিটের দাম ধরা হবে।</p>}
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
@@ -133,6 +134,7 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
                     {l.printed && <L t="ছাপার রং"><input className={inp} inputMode="decimal" value={l.colors} onChange={(e) => up(l.id, { colors: clean(e.target.value) })} /></L>}
                   </div>
                   <p className="text-xs text-muted-foreground">প্রতি শিট: {taka(round2(pasteLayerPrice(l)))}{l.printed ? " — প্লেট ও ছাপার রেট উপরের ছাপার মতোই ধরা হবে" : ""}</p>
+                  {!l.same && pasteLayerPrice(l) <= 0 && <p className="text-xs font-semibold text-destructive">এই স্তরের দাম দিন, নইলে হিসাবে আসবে না।</p>}
                 </>
               )}
             </div>

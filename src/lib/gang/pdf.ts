@@ -5,7 +5,7 @@ import jsPDF from "jspdf";
 import { drawText, ensureBnFont } from "@/lib/quotation/pdfText";
 import { trimOffText, trimPaperNote } from "@/lib/magazine/forma";
 import { formatIn, readUnit, UNIT_LABEL_SHORT } from "@/lib/units";
-import { BRAND_NAME, BRAND_PHONE, BRAND_ADDRESS } from "@/lib/quotation";
+import { SHOP, loadShopHeader } from "@/lib/shopHeader";
 import { num, fmt, type GangState, type GangResult } from "./compute";
 import type { AutoState, AutoPlan, GroupPlan } from "./autoplan";
 import { computeSegment } from "@/lib/press/segment";
@@ -24,6 +24,7 @@ const money = (n: number) => `Tk ${n.toLocaleString("en-US", { maximumFractionDi
 
 export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> {
   await ensureBnFont();
+  await loadShopHeader();
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const m = 40;
@@ -31,8 +32,8 @@ export async function buildGangPDF(s: GangState, r: GangResult): Promise<jsPDF> 
   const T = (t: string, x: number, y: number, o?: Parameters<typeof drawText>[4]) => drawText(doc, txPdf(t), x, y, o);
 
   doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
-  T(BRAND_NAME, m, 40, { size: 15, bold: true, color: BRAND });
-  T(`${BRAND_ADDRESS}  |  ${BRAND_PHONE}`, m, 54, { size: 8, color: MUTED });
+  T(SHOP.name, m, 40, { size: 15, bold: true, color: BRAND });
+  T(`${SHOP.line}`, m, 54, { size: 8, color: MUTED });
   T("গ্যাং লেআউট", pageW - m, 40, { size: 13, bold: true, color: INK, align: "right" });
   T(new Date().toLocaleDateString("en-GB"), pageW - m, 54, { size: 8, color: MUTED, align: "right" });
   let y = 80;
@@ -82,6 +83,7 @@ export function groupShares(g: GroupPlan): Map<string, { pct: number; amount: nu
 /** Auto plan (multi-group, multi-machine) → A4 PDF. One section per group with its drawing and cost. */
 export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<jsPDF> {
   await ensureBnFont();
+  await loadShopHeader();
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -102,8 +104,8 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
 
   const header = () => {
     doc.setFillColor(...BRAND); doc.rect(0, 0, pageW, 6, "F");
-    T(BRAND_NAME, m, 40, { size: 15, bold: true, color: BRAND });
-    T(`${BRAND_ADDRESS}  |  ${BRAND_PHONE}`, m, 54, { size: 8, color: MUTED });
+    T(SHOP.name, m, 40, { size: 15, bold: true, color: BRAND });
+    T(`${SHOP.line}`, m, 54, { size: 8, color: MUTED });
     T("গ্যাং লেআউট (অটো সাজানো)", pageW - m, 40, { size: 13, bold: true, color: INK, align: "right" });
     T(new Date().toLocaleDateString("en-GB"), pageW - m, 54, { size: 8, color: MUTED, align: "right" });
   };

@@ -64,6 +64,11 @@ export function textWidth(doc: jsPDF, text: string, o: DrawOpts = {}): number {
   return doc.getTextWidth(text);
 }
 
+/** The built-in PDF font cannot draw these; they printed as "!'" or "ь". */
+export function latinSafe(t: string): string {
+  return t.replace(/\s*[→⇒➜]\s*/g, ", ").replace(/৳\s*/g, "Tk ").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/…/g, "...");
+}
+
 /** Draw a single line of text (Bangla-aware). y is the baseline, like doc.text. */
 export function drawText(
   doc: jsPDF,
@@ -78,6 +83,7 @@ export function drawText(
   if (!text) return;
 
   if (!hasBn(text)) {
+    text = latinSafe(text);
     doc.setFont("helvetica", o.bold ? "bold" : "normal");
     doc.setFontSize(size);
     doc.setTextColor(color[0], color[1], color[2]);
@@ -123,6 +129,7 @@ export function splitText(
 ): string[] {
   if (!text) return [];
   if (!hasBn(text)) {
+    text = latinSafe(text);
     doc.setFont("helvetica", o.bold ? "bold" : "normal");
     doc.setFontSize(o.size ?? 9);
     return doc.splitTextToSize(text, maxWidth) as string[];
