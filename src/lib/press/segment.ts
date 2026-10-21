@@ -11,7 +11,7 @@ import {
   type CostResult,
 } from "./engine";
 import { fitMaterial } from "./material";
-import { layersPerSheet, round2, pasteFromBacking, pasteLayerPrice, type Layer, type Backing, type Paste } from "./pasting";
+import { layersPerSheet, layerSheetPrice, round2, pasteFromBacking, pasteLayerPrice, type Layer, type Backing, type Paste } from "./pasting";
 import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/gang/compute";
 import { computeDiarySegment, emptyDiary, type DiaryState } from "@/lib/diary/compute";
 import { computeBox, emptyBox, type BoxState } from "@/lib/box/compute";
