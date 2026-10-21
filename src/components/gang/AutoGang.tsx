@@ -241,10 +241,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           noRate={machines.filter((m) => m.enabled && !hasRates(m)).map((m) => m.id)}>
           <PressExtrasRow spare={s.spare} gripper={s.gripper} margin={s.margin} gap={s.gap} onChange={(p) => setS({ ...s, ...p })} />
         </PaperMachineBox>
-        <div className="mt-3">
-          <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={s.cutW ?? ""} h={s.cutH ?? ""} status={quickOwnCut(num(s.cutW ?? ""), num(s.cutH ?? ""), num(s.sheetW), num(s.sheetH), machines)} extra={0} onChange={(cutW, cutH) => setS({ ...s, cutW, cutH })} />
-          {(s.cutW || s.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে।</p>}
-        </div>
       </StepBox>
 
       {/* 2. Jobs */}
@@ -458,6 +454,12 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         ))}
          </div>
         {manual && <Button variant="outline" size="sm" onClick={addGroup}><Plus className="h-4 w-4" /> নতুন দল</Button>}
+        <div className="mt-3">
+        <div className="mt-3">
+          <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={s.cutW ?? ""} h={s.cutH ?? ""} status={quickOwnCut(num(s.cutW ?? ""), num(s.cutH ?? ""), num(s.sheetW), num(s.sheetH), machines)} extra={0} onChange={(cutW, cutH) => setS({ ...s, cutW, cutH })} />
+          {(s.cutW || s.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে।</p>}
+        </div>
+        </div>
       </StepBox>
 
       {/* 4. Cutting and prices */}

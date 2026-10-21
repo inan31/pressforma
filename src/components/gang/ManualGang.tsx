@@ -165,9 +165,6 @@ export default function ManualGang({ s, setS }: Props) {
             </div>
           </details>
         )}
-        <OwnCutBox bn u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.ownCut}
-          extra={r.ownCut === "ok" && r.autoBestPaper != null ? r.cost.paper - r.autoBestPaper : 0}
-          onChange={(cutW, cutH) => set({ cutW, cutH, cutKey: undefined })} />
       </StepBox>
 
       {/* Step 2 */}
@@ -315,6 +312,11 @@ export default function ManualGang({ s, setS }: Props) {
             )}
           </>
         )}
+        <div className="mt-3">
+        <OwnCutBox bn u={u} w={s.cutW ?? ""} h={s.cutH ?? ""} status={r.ownCut}
+          extra={r.ownCut === "ok" && r.autoBestPaper != null ? r.cost.paper - r.autoBestPaper : 0}
+          onChange={(cutW, cutH) => set({ cutW, cutH, cutKey: undefined })} />
+        </div>
       </StepBox>
 
       {/* Step 4 */}

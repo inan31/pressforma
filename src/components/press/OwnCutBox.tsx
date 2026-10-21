@@ -1,4 +1,5 @@
 // "নিজের মাপ দিন": optional user cut-piece size. Blank = software's best cut. Never changes formulas.
+import { useState } from "react";
 import UnitInput from "@/components/UnitInput";
 import { taka } from "@/lib/press/engine";
 
@@ -14,9 +15,18 @@ type Props = { bn: boolean; u: string; w: string; h: string; status: OwnCutStatu
 
 export default function OwnCutBox({ bn, u, w, h, status, extra, onChange }: Props) {
   const on = !!(w || h);
+  const [open, setOpen] = useState(on);
+  const label = on ? (bn ? `নিজের মাপ: ${w || "?"}×${h || "?"} ${u} · বদলান` : `Own size: ${w || "?"}×${h || "?"} ${u} · change`) : (bn ? "নিজের মাপ দিন (কাটা কাগজের মাপ)" : "Your own cut size");
+  const bad = status && status !== "ok";
+  if (!open) return (
+    <button type="button" data-ro-ok onClick={() => setOpen(true)} className={`mt-1 text-xs font-semibold underline underline-offset-2 ${bad ? "text-destructive" : "text-primary"}`}>
+      ✎ {label}{bad ? (bn ? " — এই মাপ চলছে না" : " — not usable") : ""}
+    </button>
+  );
   return (
-    <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-3 space-y-2">
-      <div className="text-sm font-semibold">{bn ? "নিজের মাপ দিন (কাটা কাগজের মাপ)" : "Your own cut size"}</div>
+    <div className="relative rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-3 space-y-2">
+      <button type="button" data-ro-ok aria-label={bn ? "বন্ধ করুন" : "Close"} onClick={() => setOpen(false)} className="absolute right-2 top-1.5 rounded px-1.5 text-sm text-muted-foreground hover:bg-muted">×</button>
+      <div className="pr-6 text-sm font-semibold">{bn ? "নিজের মাপ দিন (কাটা কাগজের মাপ)" : "Your own cut size"}</div>
       <p className="text-[11px] text-muted-foreground">{bn ? "খালি রাখলে সফটওয়্যার নিজে সেরা কাটিং বাছবে।" : "Leave blank to let the software pick the best cut."}</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="w-24 text-xs">{bn ? `চওড়া (${u})` : `W (${u})`}<UnitInput value={w} onChange={(v) => onChange(v, h)} /></label>
