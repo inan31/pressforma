@@ -42,3 +42,4 @@
 - Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
 - Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
 - settingsSync.ts mirrors DEFAULT_KEYS to user_settings so devices match.
+- Shop currency lives in src/lib/currency.tsx (pf.currency.v1, part of DEFAULT_KEYS): screens swap ৳ via CurrencySwap, PDFs use pdfCur(); numbers never change.
