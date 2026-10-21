@@ -344,7 +344,9 @@ function PressPiece(p: Props) {
 
   const capCols = Math.min(cols, 60);
   const capRows = Math.min(rows, 60);
-  const showLabel = w > 26 && h > 14;
+  const cellLabel = `${fu(p.prodW)}×${fu(p.prodH)}`;
+  const labelFont = (cw: number, ch: number, txt: string) => Math.min(6, ch * 0.3, cw / Math.max(1, txt.length * 0.62));
+  const showLabel = labelFont(w, h, cellLabel) >= 2.2;
   const cells = [];
   for (let r = 0; r < capRows; r++) {
     for (let c = 0; c < capCols; c++) {
@@ -370,11 +372,11 @@ function PressPiece(p: Props) {
               y={y + h / 2}
               textAnchor="middle"
               dominantBaseline="middle"
-              fontSize={Math.min(6, h * 0.28)}
+              fontSize={labelFont(w, h, (tag ? `${tag} · ` : "") + cellLabel)}
               className="fill-foreground"
               fontWeight={600}
             >
-              {tag ? `${tag} · ` : ""}{fu(p.prodW)}×{fu(p.prodH)} {u}
+              {tag ? `${tag} · ` : ""}{cellLabel}
             </text>
           )}
         </g>
@@ -388,7 +390,12 @@ function PressPiece(p: Props) {
   const capSc = Math.min(sc, 60);
   const capSr = Math.min(sr, 60);
   const stripW = capSc > 0 ? capSc * sw + (capSc - 1) * g : 0;
-  const showLabel2 = sw > 26 && sh > 14;
+  const showLabel2 = labelFont(sw, sh, cellLabel) >= 2.2;
+  const rx = ox + blockW + (stripW > 0 ? stripW + g : 0);
+  const rw = Math.max(0, pw - rx);
+  const by = oy + blockH;
+  const bh = Math.max(0, ph - by);
+  const pieceWaste = PW * PH > 0 ? Math.max(0, Math.round((1 - (sellable(p) * p.prodW * p.prodH) / (PW * PH)) * 100)) : 0;
   const stripCells = [];
   for (let r = 0; r < capSr; r++) {
     for (let c = 0; c < capSc; c++) {
@@ -398,8 +405,8 @@ function PressPiece(p: Props) {
         <g key={`s-${r}-${c}`}>
           <rect x={x} y={y} width={Math.max(0.5, sw - 0.3)} height={Math.max(0.5, sh - 0.3)} className="fill-accent/25 stroke-accent/70" strokeWidth={0.5} />
           {showLabel2 && (
-            <text x={x + sw / 2} y={y + sh / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(6, sh * 0.28)} className="fill-foreground" fontWeight={600}>
-              {fu(p.prodW)}×{fu(p.prodH)} {u}
+            <text x={x + sw / 2} y={y + sh / 2} textAnchor="middle" dominantBaseline="middle" fontSize={labelFont(sw, sh, cellLabel)} className="fill-foreground" fontWeight={600}>
+              {cellLabel}
             </text>
           )}
         </g>
@@ -427,8 +434,8 @@ function PressPiece(p: Props) {
         <rect x={0} y={0} width={pw} height={ph} className="fill-muted/50 stroke-foreground/40" strokeWidth={0.8} />
 
         {/* unused area of the piece */}
-        <rect x={ox + blockW + (stripW > 0 ? stripW + g : 0)} y={0} width={Math.max(0, pw - ox - blockW - (stripW > 0 ? stripW + g : 0))} height={ph} className="fill-foreground/10" />
-        <rect x={0} y={oy + blockH} width={ox + blockW} height={Math.max(0, ph - oy - blockH)} className="fill-foreground/10" />
+        <rect x={rx} y={0} width={rw} height={ph} className="fill-foreground/10" />
+        <rect x={0} y={by} width={ox + blockW} height={bh} className="fill-foreground/10" />
 
         {/* gripper strip */}
         {p.gripper > 0 && (
@@ -457,6 +464,17 @@ function PressPiece(p: Props) {
         {cells}
         {stripCells}
 
+        {rw / P >= 0.25 && rw > 5 && (
+          <text x={rx + rw / 2} y={ph / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(5, rw * 0.45)} className="fill-muted-foreground" fontWeight={600} transform={`rotate(-90 ${rx + rw / 2} ${ph / 2})`}>
+            {bnOr(p.bn, "খালি", "spare")} {fu(rw / P)}×{fu(PH)}
+          </text>
+        )}
+        {bh / P >= 0.25 && bh > 5 && (
+          <text x={(ox + blockW) / 2} y={by + bh / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(5, bh * 0.45)} className="fill-muted-foreground" fontWeight={600}>
+            {bnOr(p.bn, "খালি", "spare")} {fu((ox + blockW) / P)}×{fu(bh / P)}
+          </text>
+        )}
+
         <text x={pw / 2} y={-5} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
           {fu(PW)} {u}
         </text>
@@ -477,8 +495,8 @@ function PressPiece(p: Props) {
       <figcaption className="mt-2 text-center text-[11px] text-muted-foreground">
         {bnOr(
           p.bn,
-          `1 টুকরা ${fu(PW)}×${fu(PH)} ${u} — ${cols}×${rows}${sc > 0 ? ` + ${sc}×${sr}` : ""} = ${p.upsPerPiece} ঘর${sellable(p) < p.upsPerPiece ? ` (কাজে লাগবে ${sellable(p)} পিস, ${p.upsPerPiece - sellable(p)} ঘর খালি)` : " পিস"}`,
-          `One part ${fu(PW)}×${fu(PH)} ${u} — ${cols}×${rows}${sc > 0 ? ` + ${sc}×${sr}` : ""} = ${p.upsPerPiece} cells${sellable(p) < p.upsPerPiece ? ` (${sellable(p)} usable, ${p.upsPerPiece - sellable(p)} blank)` : ""}`
+          `1 টুকরা ${fu(PW)}×${fu(PH)} ${u} — ${cols}×${rows}${sc > 0 ? ` + ${sc}×${sr}` : ""} = ${p.upsPerPiece} ঘর${sellable(p) < p.upsPerPiece ? ` (কাজে লাগবে ${sellable(p)} পিস, ${p.upsPerPiece - sellable(p)} ঘর খালি)` : " পিস"} · এই টুকরায় কাগজ নষ্ট ${pieceWaste}%`,
+          `One part ${fu(PW)}×${fu(PH)} ${u} — ${cols}×${rows}${sc > 0 ? ` + ${sc}×${sr}` : ""} = ${p.upsPerPiece} cells${sellable(p) < p.upsPerPiece ? ` (${sellable(p)} usable, ${p.upsPerPiece - sellable(p)} blank)` : ""} · waste on this part ${pieceWaste}%`
         )}
       </figcaption>
 
