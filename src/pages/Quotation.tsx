@@ -547,23 +547,24 @@ export default function Quotation() {
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-mono text-muted-foreground">
                         {idx + 1}
                       </span>
-                      <div className="flex-1 min-w-0 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_80px_100px_110px]">
-                        <div className="col-span-3 sm:col-span-4"><Field label={bn ? "বিবরণ" : "Description"}>
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <Field label={bn ? "বিবরণ" : "Description"}>
                           <textarea aria-label={bn ? "বিবরণ" : "Description"} rows={3} className={cn(inputCls, "min-h-24 resize-y")} placeholder={bn ? "কাজের বিবরণ" : "Item description"} value={line.description} onChange={(e) => updateLine(line.id, { description: e.target.value })} />
-                        </Field></div>
-                        <label className="col-span-3 sm:col-span-4 block">
-                          <span className="text-xs text-muted-foreground">{bn ? "ওজন / জিএসএম (ঐচ্ছিক)" : "Weight / GSM (optional)"}</span>
-                          <input aria-label={bn ? "ওজন / জিএসএম (ঐচ্ছিক)" : "Weight / GSM (optional)"} className={cn(inputCls, "mt-1 max-w-56")} placeholder="80gsm / 2 kg" value={line.weight ?? ""} onChange={(e) => updateLine(line.id, { weight: e.target.value })} />
-                        </label>
-                        <NumField  className={cn(inputCls, invalidQty && "border-destructive")}
+                        </Field>
+                        <input aria-label={bn ? "ওজন / জিএসএম (ঐচ্ছিক)" : "Weight / GSM (optional)"} className="h-8 w-full max-w-48 rounded-md border border-dashed border-border bg-background px-2 text-xs text-muted-foreground outline-none focus:border-primary" placeholder={bn ? "ওজন/জিএসএম (ঐচ্ছিক) যেমন 80gsm" : "Weight/GSM (optional)"} value={line.weight ?? ""} onChange={(e) => updateLine(line.id, { weight: e.target.value })} />
+                        <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-end gap-1.5">
+                          <label className="block min-w-0"><span className="text-[11px] text-muted-foreground">{bn ? "পরিমাণ" : "Qty"}</span>
+<NumField  className={cn(inputCls, invalidQty && "border-destructive")}
                           aria-label={bn ? "পরিমাণ" : "Quantity"}
                           placeholder={bn ? "পরিমাণ" : "Quantity"}
                           value={line.qty}
                           onChange={(v) =>
                             updateLine(line.id, typeof line.total === "number" ? { qty: v, unitPrice: v > 0 ? r2(line.total / v) : 0 } : { qty: v })
                           }
-                        />
-                        <NumField  step="any"
+                        /></label>
+                          <span className="pb-2.5 text-lg font-bold text-muted-foreground">×</span>
+                          <label className="block min-w-0"><span className="text-[11px] text-muted-foreground">{bn ? "দর" : "Rate"}</span>
+<NumField  step="any"
                           className={cn(inputCls, invalidRate && "border-destructive")}
                           aria-label={bn ? "দর" : "Rate"}
                           placeholder={bn ? "দর" : "Rate"}
@@ -571,8 +572,10 @@ export default function Quotation() {
                           onChange={(v) =>
                             updateLine(line.id, { unitPrice: v, total: undefined })
                           }
-                        />
-                        <NumField step="any"
+                        /></label>
+                          <span className="pb-2.5 text-lg font-bold text-muted-foreground">=</span>
+                          <label className="block min-w-0"><span className="text-[11px] text-muted-foreground">{bn ? "মোট" : "Total"}</span>
+<NumField step="any"
                           className={inputCls}
                           aria-label={bn ? "মোট ৳" : "Total ৳"}
                           placeholder={bn ? "মোট ৳" : "Total ৳"}
@@ -580,7 +583,8 @@ export default function Quotation() {
                           onChange={(v) =>
                             updateLine(line.id, { total: v, unitPrice: line.qty > 0 ? r2(v / line.qty) : 0 })
                           }
-                        />
+                        /></label>
+                        </div>
                       </div>
                       <button
                         onClick={() => removeLine(line.id)}
