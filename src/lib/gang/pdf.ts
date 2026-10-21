@@ -83,6 +83,7 @@ export function groupShares(g: GroupPlan): Map<string, { pct: number; amount: nu
 /** Auto plan (multi-group, multi-machine) → A4 PDF. One section per group with its drawing and cost. */
 export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<jsPDF> {
   await ensureBnFont();
+  await loadShopHeader();
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
