@@ -3520,4 +3520,8 @@ export const TX: Record<string, string> = {
   "কাজের তথ্য ও অংশ": "Job details and parts",
   "সেভ ও PDF": "Save and PDF",
   "অংশের নাম (ইচ্ছা হলে)": "Part name (optional)",
+  "নিজের ভাগ": "Its share",
+  "প্রতি পিসের দাম": "Price per piece",
+  "প্রতি কপির দাম": "Price per copy",
+  "প্রতি ক্যালেন্ডারের দাম": "Price per calendar",
 };

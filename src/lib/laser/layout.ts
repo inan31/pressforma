@@ -37,7 +37,7 @@ export function packedDrawings(forms: import("./compute").PackForm[], lines: She
     const pct = usedPct(used, W, H);
     const legend = Object.keys(f.items).map((i) => ({ label: `${+i + 1}. ${name(+i)} (${fmt(lines[+i].w)} × ${fmt(lines[+i].h)}) — ${f.items[+i]}টা`, tone: +i }));
     const head = `ছাপার শিট ${k + 1}`;
-    const facts = `এই শিট ${f.count}টা ছাপা হবে · কাগজের ${pct}% কাজে লাগছে, ${100 - pct}% খালি`;
+    const facts = `শিট সংখ্যা: ${f.count} · কাগজের ${pct}% কাজে লাগছে, ${100 - pct}% খালি`;
     out.push({ title: f.sides === 2 ? `${head} — সামনের পিঠ` : head, W, H, legend,
       cells: f.cells.map(c => ({ x: c.x, y: c.y, w: c.w, h: c.h, label: String(c.item + 1), turned: c.turned, tone: c.item })),
       note: facts });

@@ -182,7 +182,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       const pre = d.parts.length > 1 ? `${tx(`অংশ ${pi + 1}`)}: ${p.name.trim() || tx(p.kind === "book" ? "বই" : "শিটের কাজ")} — ` : "";
       if (p.kind === "sheet" && r.sr) {
         const pp = paperOf(p.sheet), s = r.sr;
-        for (const l of s.lines) out.push({ text: `${pre}${l.name || tx("কালার প্রিন্ট")} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${tx(l.sides === 2 ? "দুই পিঠ" : "এক পিঠ")}`, qty: tx(`${l.qty} পিস`), amount: rp(l.cost), note: tx(s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · খরচের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ${pdfCur()} ${l.rate}`) });
+        for (const l of s.lines) out.push({ text: `${pre}${l.name || tx("কালার প্রিন্ট")} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${tx(l.sides === 2 ? "দুই পিঠ" : "এক পিঠ")}`, qty: tx(`${l.qty} পিস`), amount: rp(l.cost), note: tx(s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · নিজের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ${pdfCur()} ${l.rate}`) });
       } else if (p.kind === "book" && r.br) {
         const b = p.book, x = r.br;
         const kindTxt = b.mode === "color" ? "কালার" : b.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${x.colorPages} কালার, ${x.bwPages} সাদা-কালো)`;
@@ -305,7 +305,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
                       {sheet.items.length > 1 && <Button size="icon" variant="ghost" className="text-destructive" aria-label="কাজ মুছুন" onClick={() => setSheet({ items: sheet.items.filter((x) => x.id !== it.id) })}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
                     {l && !l.ups && <p className="mt-2 text-sm font-semibold text-destructive">এই মাপ শিটে বসে না — বড় কাগজ বাছুন</p>}
-                    {l && l.ups > 0 && sr.fits && <p className="mt-2 text-sm">{sr.forms ? <>{l.qty}টা · ছাপার শিট {formsOf(li).join(", ")}-এ বসেছে · খরচের ভাগ <b>{taka(l.cost)}</b></> : <>{l.qty}টা · এক শিটে {l.ups}টা · {l.sheets} শিট · <b>{taka(l.cost)}</b></>}</p>}
+                    {l && l.ups > 0 && sr.fits && <p className="mt-2 text-sm">{sr.forms ? <>{l.qty}টা · ছাপার শিট {formsOf(li).join(", ")}-এ বসেছে · নিজের ভাগ <b>{taka(l.cost)}</b></> : <>{l.qty}টা · এক শিটে {l.ups}টা · {l.sheets} শিট · <b>{taka(l.cost)}</b></>}</p>}
                   </div>
                 );
               })}
@@ -424,7 +424,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         {res.ready ? <LaserLayout plans={drawings} unknown={kind === "book" && br.plan.unknown} framed /> : <p className="text-sm text-muted-foreground">মাপ, সংখ্যা ও কাগজ ঠিক হলে লেআউট দেখা যাবে।</p>}
       </StepBox>
       <StepBox n={n0 + 1} title={`এই অংশের খরচ — ${partTitle(cur, ci)}`} tone="price">
-        {kind === "sheet" ? <div className="divide-y divide-border">{sr.lines.map((l, i) => <div key={l.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm"><div><b>কাজ {i + 1}{l.name ? ` · ${l.name}` : ""}</b><p className="text-muted-foreground">{sr.forms ? <>{l.qty}টা · ছাপার শিট {formsOf(i).join(", ")}-এ · খরচের ভাগ {l.sheets} শিট</> : <>এক শিটে {l.ups}টা{l.turned ? " (ঘুরিয়ে)" : ""} · {l.sheets} শিট{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</>}</p></div><p>{sr.forms ? null : <>{l.sheets} × ৳{l.rate} = </>}<b className="text-primary">{taka(l.cost)}</b></p></div>)}{sr.lines.length > 0 && <p className="py-3 text-sm font-bold">মোট {sr.sheets} শিট · {taka(sr.cost)}</p>}</div> : <>{br.pages > 0 && (
+        {kind === "sheet" ? <div className="divide-y divide-border">{sr.lines.map((l, i) => <div key={l.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm"><div><b>কাজ {i + 1}{l.name ? ` · ${l.name}` : ""}</b><p className="text-muted-foreground">{sr.forms ? <>{l.qty}টা · ছাপার শিট {formsOf(i).join(", ")}-এ · নিজের ভাগ {l.sheets} শিট</> : <>এক শিটে {l.ups}টা{l.turned ? " (ঘুরিয়ে)" : ""} · {l.sheets} শিট{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</>}</p></div><p>{sr.forms ? null : <>{l.sheets} × ৳{l.rate} = </>}<b className="text-primary">{taka(l.cost)}</b></p></div>)}{sr.lines.length > 0 && <p className="py-3 text-sm font-bold">মোট {sr.sheets} শিট · {taka(sr.cost)}</p>}</div> : <>{br.pages > 0 && (
             <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-sm space-y-1">
               {!br.fits ? <p className="font-semibold text-destructive">{fitError}</p> : <>
                 <p>প্রতি বই <b>{br.pages} পৃষ্ঠা</b> · {bk.arrangement === "fold" ? `${summary.sections}টি ভাঁজের অংশ` : `${br.leaves} পাতা`} · {br.copies} কপি</p>
