@@ -16,8 +16,50 @@ export const parseNum = (v: string | number | undefined) => {
 
 export type SheetLine = { id: string; name: string; w: number; h: number; qty: number; sides: 1 | 2; ups: number; cols: number; rows: number; turned: boolean; sheets: number; wasteSheets: number; rate: number; cost: number };
 
-/** Each item is printed on its own sheets of the chosen paper. */
-export function computeSheets(items: SheetItem[], paper: Pick<LaserPaper, "w" | "h" | "one" | "two">, lay: Layout) {
+export type PackCell = { x: number; y: number; w: number; h: number; item: number; turned: boolean };
+/** One sheet design printed `count` times. `items` = pieces per item index on this design. */
+export type PackForm = { sides: 1 | 2; count: number; cells: PackCell[]; items: Record<number, number> };
+
+/** Shelf-pack leftover pieces of several items onto shared sheets (rows of one item each). */
+type Cluster = { w: number; h: number; members: { idx: number; left: number }[] };
+function shelfPack(clusters: Cluster[], W: number, H: number, margin: number, gap: number, sides: 1 | 2): PackForm[] {
+  const forms: PackForm[] = [];
+  const uw = W - 2 * margin, uh = H - 2 * margin;
+  const leftOf = (c: Cluster) => c.members.reduce((a, m) => a + m.left, 0);
+  const queue = [...clusters].sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h);
+  let guard = 0;
+  while (queue.some(c => leftOf(c) > 0) && guard++ < 20000) {
+    const cells: PackCell[] = []; const items: Record<number, number> = {};
+    let y = 0;
+    for (const c of queue) {
+      const left = leftOf(c); if (left <= 0) continue;
+      const opts = [{ w: c.w, h: c.h, t: false }, { w: c.h, h: c.w, t: true }].map(o => {
+        const cols = Math.floor((uw + gap + 1e-9) / (o.w + gap));
+        const rowsFit = cols > 0 ? Math.floor((uh - y + gap + 1e-9) / (o.h + gap)) : 0;
+        const rows = Math.min(rowsFit, Math.ceil(left / Math.max(1, cols)));
+        return { ...o, cols, rows, n: Math.min(left, rows * cols) };
+      }).filter(o => o.n > 0).sort((a, b) => b.n - a.n || a.rows * a.h - b.rows * b.h);
+      const o = opts[0]; if (!o) continue;
+      let mi = 0;
+      for (let i = 0; i < o.n; i++) {
+        while (c.members[mi].left <= 0) mi++;
+        const m = c.members[mi]; m.left--; items[m.idx] = (items[m.idx] || 0) + 1;
+        cells.push({ x: margin + (i % o.cols) * (o.w + gap), y: margin + y + Math.floor(i / o.cols) * (o.h + gap), w: o.w, h: o.h, item: m.idx, turned: o.t });
+      }
+      y += o.rows * (o.h + gap);
+    }
+    if (!cells.length) break;
+    const key = JSON.stringify(items);
+    const prev = forms.find(f => JSON.stringify(f.items) === key);
+    if (prev) prev.count++; else forms.push({ sides, count: 1, cells, items });
+  }
+  return forms;
+}
+
+/** Items printed on sheets of the chosen paper. "separate" (legacy saves): every item on its own sheets.
+ *  "together": items with the same sides share sheets (same-size items pooled; rows of other sizes fill free space).
+ *  Never uses more sheets than "separate" for a group. */
+export function computeSheets(items: SheetItem[], paper: Pick<LaserPaper, "w" | "h" | "one" | "two">, lay: Layout, packing: "together" | "separate" = "separate") {
   const lines: SheetLine[] = [];
   for (const it of items) {
     const w = parseNum(it.w), h = parseNum(it.h), qty = Math.max(0, Math.round(parseNum(it.qty)));
@@ -30,15 +72,51 @@ export function computeSheets(items: SheetItem[], paper: Pick<LaserPaper, "w" | 
     const rate = sides === 2 ? (paper.two || paper.one * 2) : paper.one;
     lines.push({ id: it.id, name: it.name, w, h, qty, sides, ...f, sheets, wasteSheets, rate, cost: Math.round(sheets * rate * 100) / 100 });
   }
-  const sheets = lines.reduce((a, l) => a + l.sheets, 0);
-  const cost = Math.round(lines.reduce((a, l) => a + l.cost, 0) * 100) / 100;
-  return { lines, sheets, cost, fits: lines.every((l) => l.ups > 0) };
+  const fits = lines.every((l) => l.ups > 0);
+  if (packing !== "together" || !fits) {
+    const sheets = lines.reduce((a, l) => a + l.sheets, 0);
+    const cost = Math.round(lines.reduce((a, l) => a + l.cost, 0) * 100) / 100;
+    return { lines, sheets, cost, fits, forms: null as PackForm[] | null };
+  }
+  const forms: PackForm[] = [];
+  let sheets = 0, cost = 0;
+  for (const sides of [1, 2] as const) {
+    const g = lines.map((l, idx) => ({ l, idx })).filter(x => x.l.sides === sides);
+    if (!g.length) continue;
+    const cl: Cluster[] = [];
+    for (const { l, idx } of g) {
+      const c = cl.find(c => (Math.abs(c.w - l.w) < 1e-6 && Math.abs(c.h - l.h) < 1e-6) || (Math.abs(c.w - l.h) < 1e-6 && Math.abs(c.h - l.w) < 1e-6));
+      if (c) c.members.push({ idx, left: l.qty }); else cl.push({ w: l.w, h: l.h, members: [{ idx, left: l.qty }] });
+    }
+    let gForms = shelfPack(cl, paper.w, paper.h, Math.max(0, lay.margin), Math.max(0, lay.gap), sides);
+    const sepBase = g.reduce((a, { l }) => a + Math.ceil(l.qty / l.ups), 0);
+    if (gForms.reduce((a, f) => a + f.count, 0) > sepBase) {
+      gForms = g.flatMap(({ l, idx }) => shelfPack([{ w: l.w, h: l.h, members: [{ idx, left: l.qty }] }], paper.w, paper.h, Math.max(0, lay.margin), Math.max(0, lay.gap), sides));
+    }
+    const base = gForms.reduce((a, f) => a + f.count, 0);
+    const waste = base ? Math.ceil(base * Math.max(0, lay.wastePct) / 100) : 0;
+    const rate = g[0].l.rate;
+    // share each design's sheets among its items by piece area
+    const share: Record<number, number> = {};
+    for (const f of gForms) {
+      const tot = Object.entries(f.items).reduce((a, [i, n]) => a + n * lines[+i].w * lines[+i].h, 0);
+      for (const [i, n] of Object.entries(f.items)) share[+i] = (share[+i] || 0) + f.count * (n * lines[+i].w * lines[+i].h) / tot;
+    }
+    for (const { l, idx } of g) {
+      const s = share[idx] || 0, ws = base ? waste * s / base : 0;
+      l.sheets = Math.round((s + ws) * 100) / 100; l.wasteSheets = Math.round(ws * 100) / 100;
+      l.cost = Math.round((s + ws) * rate * 100) / 100;
+    }
+    sheets += base + waste; cost += (base + waste) * rate;
+    forms.push(...gForms);
+  }
+  return { lines, sheets, cost: Math.round(cost * 100) / 100, fits, forms };
 }
 
 /** Cheapest paper of the same kind for these items (only papers where every item fits). */
-export function comparePapers(items: SheetItem[], papers: LaserPaper[], kind: LaserPaper["kind"], lay: Layout) {
+export function comparePapers(items: SheetItem[], papers: LaserPaper[], kind: LaserPaper["kind"], lay: Layout, packing: "together" | "separate" = "separate") {
   return papers.filter((p) => p.kind === kind)
-    .map((p) => ({ paper: p, ...computeSheets(items, p, lay) }))
+    .map((p) => ({ paper: p, ...computeSheets(items, p, lay, packing) }))
     .filter((x) => x.lines.length && x.fits)
     .sort((a, b) => a.cost - b.cost);
 }

@@ -39,6 +39,7 @@
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
-- Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
-- Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
+- Speed work reuses only identical results; never prune or approximate.
+- Layout keys only the page so header/sync never remount; pages lazy + preloaded.
 - settingsSync mirrors DEFAULT_KEYS (incl. currency.tsx key; screen swaps ৳, PDFs pdfCur()).
+- English: fixed Bangla labels need autoTxDict entries (PDF text via txPdf); keep englishCoverage.test.ts passing.

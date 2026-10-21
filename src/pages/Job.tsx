@@ -562,7 +562,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
          foldKind: s.foldKind ?? "flat",
          triFoldStyle: s.triFoldStyle ?? "roll",
          foldInset: num(s.foldInset ?? "0.12"),
-         topPlans: r.topPlans,
       }];
       }),
     });
