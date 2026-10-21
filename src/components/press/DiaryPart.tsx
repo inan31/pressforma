@@ -460,10 +460,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   const partSameColour = modeValue === "same" ? sameArtworkColour(partFront, partBack) : null;
                   const range = ranges.find((x) => x.part === j);
                   const tone = `var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][j % 6]})`;
-                  return <div key={j} className="relative mt-3 space-y-3 rounded-lg border-[3px] border-l-[8px] bg-background p-3 pt-5" style={{ borderColor: `hsl(${tone})` }}>
-                    <span className="absolute -top-3 left-3 rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>অংশ {j + 1}</span>
+                  return <div key={j} className="relative mt-10 space-y-3 rounded-xl border-4 border-l-[10px] bg-background p-4 pt-6 shadow-md first:mt-4" style={{ borderColor: `hsl(${tone})` }}>
+                    <span className="absolute -top-4 left-3 rounded-full px-4 py-1 text-base font-extrabold shadow" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>অংশ {j + 1}</span>
                     <div className="flex items-center justify-between gap-2"><b style={{ color: `hsl(${tone})` }}>{b.name || `অংশ ${j + 1}`} <span className="text-xs font-semibold text-muted-foreground">{range ? `· পৃষ্ঠা ${range.from}–${range.to}` : ""}</span></b><div className="flex gap-1">
-                      <button type="button" aria-label="ভাগ কপি করুন" title="ভাগ কপি করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}><Copy className="mr-1 inline h-4 w-4" />কপি</button>
+                      <button type="button" aria-label="ভাগ কপি করুন" title="ভাগ কপি করুন" className="inline-flex h-10 items-center gap-1 rounded-md border-2 border-input bg-background px-3 text-sm font-semibold hover:bg-muted" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}><Copy className="h-4 w-4" />কপি</button>
                       <button type="button" aria-label="ভাগ মুছুন" className="h-10 rounded border-2 border-destructive/50 px-3 text-destructive" onClick={() => setBook(book.filter((_, k) => k !== j))}>✕</button>
                     </div></div>
                     <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -578,14 +578,14 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
 
       {chosen && (
         <StepBox n={4} title={d.calendar?.kind === "desk" ? "কোন শিট কতটি ছাপাবেন" : "লে-আউট — কাগজ কীভাবে বসবে"} hint={`বাছাই: ${chosen.label}`}>
-          <div className="space-y-4">
+          <div className="space-y-8">
             {mainLines.map((l) => layoutLine(l))}
             {bookParts.map((p, i) => {
               const ls = [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])];
               const blanks = blanksOf(p);
               return (
-                <div key={`bp-${i}`} className="space-y-2 rounded-xl border-2 border-primary/40 p-2">
-                  <p className="px-1 text-base font-extrabold text-primary">{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold text-muted-foreground">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {num(p.state.sheetW)}×{num(p.state.sheetH)} · {p.card.label}</span></p>
+                <div key={`bp-${i}`} className="space-y-2 rounded-xl border-4 border-l-[10px] p-3 shadow-md" style={{ borderColor: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))` }}>
+                  <p className="inline-block rounded-full px-4 py-1 text-base font-extrabold" style={{ background: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))`, color: "hsl(var(--primary-foreground))" }}>{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold text-muted-foreground">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {num(p.state.sheetW)}×{num(p.state.sheetH)} · {p.card.label}</span></p>
                   {blanks > 0 && <p className="rounded-lg bg-accent/15 px-3 py-1.5 text-xs font-semibold">{lang === "bn" ? `${p.pages} পৃষ্ঠা ফর্মায় পুরো করতে শেষে ${blanks}টি খালি পৃষ্ঠা থাকবে।` : `To fill the last forma, ${blanks} blank pages are added at the end.`}</p>}
                   {ls.map((l, k) => layoutLine(l, p.state, `bp-${i}-${k}`))}
                 </div>
