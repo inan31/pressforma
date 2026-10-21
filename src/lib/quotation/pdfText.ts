@@ -5,6 +5,7 @@ import { pdfCur } from "@/lib/currency";
 // Latin-only strings keep using native vector text for crispness.
 
 import type jsPDF from "jspdf";
+import { txPdf } from "@/lib/autoTx";
 
 const BN_RE = /[\u0980-\u09FF]/;
 export const hasBn = (s: string) => BN_RE.test(s);
@@ -82,6 +83,7 @@ export function drawText(
   const color = o.color ?? [30, 30, 40];
   const align = o.align ?? "left";
   if (!text) return;
+  text = txPdf(text);
 
   if (!hasBn(text)) {
     text = latinSafe(text);
@@ -129,6 +131,7 @@ export function splitText(
   o: DrawOpts = {},
 ): string[] {
   if (!text) return [];
+  text = txPdf(text);
   if (!hasBn(text)) {
     text = latinSafe(text);
     doc.setFont("helvetica", o.bold ? "bold" : "normal");
