@@ -25,3 +25,11 @@ export function coverDrawing(W: number, H: number, w: number, h: number, spineMm
   return { title: "মলাট — পেছন / স্পাইন / সামনে", W, H, cells,
     note: `খোলা ${sizeText(s.openW)}×${sizeText(s.openH)} ইঞ্চি · স্পাইন ${sizeText(spineMm)} mm · কাটার বাড়তিসহ ${sizeText(s.printW)}×${sizeText(s.printH)} ইঞ্চি · শিটে ${f.ups}টা` };
 }
+/** One drawing per distinct shared-sheet design; cell label = item number. */
+export function packedDrawings(forms: import("./compute").PackForm[], lines: SheetLine[], W: number, H: number): DrawingPlan[] {
+  return forms.map((f, k) => ({
+    title: `শিট ${k + 1}${f.count > 1 ? ` × ${f.count}` : ""}${f.sides === 2 ? " · দুই পিঠ" : ""}`, W, H,
+    cells: f.cells.map(c => ({ x: c.x, y: c.y, w: c.w, h: c.h, label: String(c.item + 1), turned: c.turned })),
+    note: Object.entries(f.items).map(([i, n]) => `${lines[+i].name || `কাজ ${+i + 1}`}: ${n}টা`).join(" · ") + ` · ${f.count} শিট`,
+  }));
+}
