@@ -3548,4 +3548,7 @@ export const TX: Record<string, string> = {
   "যেমন দোকানের সাইনবোর্ড": "e.g. shop signboard",
   "শেষ বোর্ডে নিচে": "On the last board, at the bottom",
   "স্টিকার ছেপে বোর্ডে পেস্ট করলে": "When stickers are printed and pasted on board",
+  "প্রতি বোর্ডের দাম ৳": "Price per board ৳",
+  "পেস্টিং মজুরি ৳ / sq ft (ইচ্ছা হলে)": "Pasting labour ৳ / sq ft (Optional)",
+  "পেস্টিং মজুরি ৳ / sq ft": "Pasting labour ৳ / sq ft",
 };
