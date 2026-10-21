@@ -136,11 +136,11 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     const rows: [string, string][] = [
       [bn ? "কোয়ান্টিটি" : "Quantity", `${sg.qty}`],
       [bn ? "প্রোডাক্ট সাইজ" : "Product size", `${f(sg.prodW)} x ${f(sg.prodH)} ${U}`],
-      [bn ? "শিট" : "Sheet", `${f(sg.sheetW)} x ${f(sg.sheetH)} ${U}  @ ${money(sg.sheetPrice)}`],
+      [bn ? "শিট" : "Sheet", bn ? `${f(sg.sheetW)} x ${f(sg.sheetH)} ${U} · প্রতি শিট ${money(sg.sheetPrice)}` : `${f(sg.sheetW)} x ${f(sg.sheetH)} ${U} · ${money(sg.sheetPrice)} per sheet`],
       [bn ? "প্রিন্ট এরিয়া" : "Print area", `${f(sg.machineW)} x ${f(sg.machineH)} ${U}`],
       [bn ? "টুকরা" : "Cut piece", `${sg.parts} x (${f(sg.pieceW)} x ${f(sg.pieceH)} ${U})`],
       [bn ? "ছাপার পদ্ধতি" : "Print method", modeLabel(sg.mode ?? "single", bn)],
-      [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} colors → ${sg.effectivePlateCount ?? sg.sides?.plates ?? 0} plates`],
+      [bn ? "রং ও প্লেট" : "Colors and plates", `${sg.colorsFront ?? 0}${sg.mode === "single" ? "" : ` + ${sg.colorsBack ?? sg.colorsFront ?? 0}`} ${bn ? " রং" : " colours"} · ${sg.effectivePlateCount ?? sg.sides?.plates ?? 0}${bn ? " প্লেট" : " plates"}`],
       [bn ? "ছাপা (প্রতি রং প্রতি 1000)" : "Printing (per colour per 1000)", (() => { const pl = sg.effectivePlateCount ?? sg.sides?.plates ?? 0; const im = sg.effectiveImpressions ?? sg.sides?.impressions ?? 0; const k = pl > 0 ? Math.round(im / pl) : 0; return bn ? `${pl} প্লেট × ${k} হাজার = ${im} বার রেট` : `${pl} plates × ${k} thousand = ${im} × rate`; })()],
     ];
     const boxH = 26 + rows.length * 14 + 8;
@@ -208,16 +208,6 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
       T(ln, margin + 16, y + 28 + k * 12, { size: 9, bold: true, color: INK }),
     );
     y += cutH + 18;
-
-    // Other good ways on this machine (top-3 comparison) — informational only.
-    const tp = (sg.topPlans ?? []).filter((t) => !t.best).slice(0, 2);
-    if (tp.length) {
-      const altLines = tp.map((t) =>
-        `${bn ? "অন্য উপায়" : "Also possible"}: ${t.method === "single" ? (bn ? "1 পাশ" : "one side") : t.method === "b2b" ? (bn ? "জুরি" : "jury") : (bn ? "ব্যাক টু ব্যাক" : "back-to-back")} — ${t.pieceW}×${t.pieceH}" → ${t.parts} ${bn ? "ভাগ" : "parts"} · ${t.sheets.toLocaleString("en-US")} ${bn ? "ফুল শিট" : "sheets"} · ${t.plates} ${bn ? "প্লেট" : "plates"} · ${money(t.total)}`);
-      ensure(14 + altLines.length * 12 + 10);
-      altLines.forEach((l, k) => T(l, margin + 16, y + 12 + k * 12, { size: 8, color: MUTED }));
-      y += 14 + altLines.length * 12 + 10;
-    }
 
     if (sg.foldKind && sg.foldKind !== "flat") {
       const tri = sg.foldKind === "trifold";
