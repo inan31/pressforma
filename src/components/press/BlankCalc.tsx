@@ -164,10 +164,7 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
         {/* header (desktop) */}
         <div className="hidden sm:grid grid-cols-[1fr,72px,72px,72px,72px,110px,64px] gap-2 px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
           <span>{bn ? "বিবরণ" : "Description"}</span>
-          <span className="text-right">1</span>
-          <span className="text-right">2</span>
-          <span className="text-right">3</span>
-          <span className="text-right">4</span>
+          <span className="col-span-4 text-center">1 × 2 × 3 × 4 =</span>
           <span className="text-right">{bn ? "টাকা" : "Amount"}</span>
           <span />
         </div>
@@ -188,10 +185,16 @@ export default function BlankCalc({ bn, rough = false, sheets: controlled, onShe
                 onChange={(e) => updLine(l.id, { label: e.target.value })}
                 placeholder={bn ? "বিবরণ (যেমন: কাগজ 23×36)" : "Description (e.g. paper 23x36)"}
               />
-              <NumInput value={l.a} onChange={(v) => updLine(l.id, { a: v })} className={boxCls} />
-              <NumInput value={l.b} onChange={(v) => updLine(l.id, { b: v })} className={boxCls} />
-              <NumInput value={l.c} onChange={(v) => updLine(l.id, { c: v })} className={boxCls} />
-              <NumInput value={l.d} onChange={(v) => updLine(l.id, { d: v })} className={boxCls} />
+              <div className="col-span-2 sm:col-span-4 flex items-center gap-1">
+                <NumInput value={l.a} onChange={(v) => updLine(l.id, { a: v })} className={`${boxCls} min-w-0 flex-1`} />
+                <span className="font-bold text-muted-foreground">×</span>
+                <NumInput value={l.b} onChange={(v) => updLine(l.id, { b: v })} className={`${boxCls} min-w-0 flex-1`} />
+                <span className="font-bold text-muted-foreground">×</span>
+                <NumInput value={l.c} onChange={(v) => updLine(l.id, { c: v })} className={`${boxCls} min-w-0 flex-1`} />
+                <span className="font-bold text-muted-foreground">×</span>
+                <NumInput value={l.d} onChange={(v) => updLine(l.id, { d: v })} className={`${boxCls} min-w-0 flex-1`} />
+                <span className="font-bold text-muted-foreground">=</span>
+              </div>
               <NumInput
                 value={l.amount}
                 onChange={(v) => updLine(l.id, { amount: v })}
