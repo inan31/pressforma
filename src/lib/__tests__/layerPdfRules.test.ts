@@ -5,7 +5,7 @@ import { latinSafe } from "@/lib/quotation/pdfText";
 
 describe("material with an empty layer", () => {
   it("still uses the sheet price: 556 sheets × 240", () => {
-    const base: any = { id: "m", kind: "material", name: "FOAM", qty: "10000", prodW: "9", prodH: "12", sheetW: "32", sheetH: "72", sheetPrice: "240", gap: "",
+    const base: any = { id: "m", kind: "material", name: "FOAM", qty: "10000", prodW: "9", prodH: "12", sheetW: "32", sheetH: "72", sheetPrice: "240", gap: "", extras: [], charges: [],
       layers: [{ id: "l", name: "", packPrice: "", packQty: "", sheetPrice: "", count: "" }] };
     const c = computeSegment(base).cost!;
     expect(c.totalSheets).toBe(556);
