@@ -76,29 +76,30 @@ export function CurrencySwap() {
 
 export function CurrencySettings() {
   const c = useCurrency();
-  const custom = !CURRENCIES.some((x) => x.id === c.id);
+  const [sym, setSym] = React.useState(c.sym);
+  const [pdf, setPdf] = React.useState(c.pdf);
+  const editing = React.useRef(false);
+  React.useEffect(() => { if (!editing.current) { setSym(c.sym); setPdf(c.pdf); } }, [c.sym, c.pdf]);
+  const save = (s: string, p: string) => {
+    const S = s.trim() || "৳", P = p.trim() || (S === "৳" ? "Tk" : S);
+    const known = CURRENCIES.find((x) => x.sym === S && x.pdf === P);
+    setCurrency(known ?? { id: "CUSTOM", name: "", sym: S, pdf: P });
+  };
+  const S = sym.trim() || "৳", P = pdf.trim() || (S === "৳" ? "Tk" : S);
+  const box = "h-10 w-full rounded-md border-2 border-border bg-background px-2 text-base";
   return (
-    <section className="space-y-3 rounded-xl border-2 border-primary p-4" aria-label="মুদ্রা">
-      <div>
-        <h2 className="text-lg font-bold">মুদ্রা (টাকার চিহ্ন)</h2>
-        <p className="text-xs text-muted-foreground">সব হিসাব, বিল আর PDF-এ এই চিহ্ন দেখাবে। সংখ্যা বদলায় না, শুধু চিহ্ন বদলায়।</p>
+    <section className="space-y-3 rounded-xl border-2 border-primary/50 p-4" aria-label="ডিফল্ট মুদ্রা">
+      <h2 className="text-lg font-bold">ডিফল্ট মুদ্রা</h2>
+      <div className="grid max-w-md grid-cols-2 gap-3 text-sm">
+        <label className="flex flex-col gap-1 font-semibold">চিহ্ন
+          <input data-no-tx onFocus={() => { editing.current = true; }} onBlur={() => { editing.current = false; }} className={box} value={sym} placeholder="৳" onChange={(e) => { setSym(e.target.value); save(e.target.value, pdf); }} />
+        </label>
+        <label className="flex flex-col gap-1 font-semibold">PDF-এ লেখা
+          <input data-no-tx onFocus={() => { editing.current = true; }} onBlur={() => { editing.current = false; }} className={box} value={pdf} placeholder="Tk" onChange={(e) => { setPdf(e.target.value); save(sym, e.target.value); }} />
+        </label>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {CURRENCIES.map((x) => (
-          <button key={x.id} type="button" aria-pressed={c.id === x.id} onClick={() => setCurrency(x)}
-            className={`min-h-12 rounded-lg border-2 px-2 py-2 text-sm font-semibold ${c.id === x.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
-            <span className="mr-1 text-lg">{x.sym}</span>{x.name}
-          </button>
-        ))}
-        <button type="button" aria-pressed={custom} onClick={() => setCurrency({ id: "CUSTOM", name: "নিজের চিহ্ন", sym: c.sym, pdf: c.pdf })}
-          className={`min-h-12 rounded-lg border-2 px-2 py-2 text-sm font-semibold ${custom ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>নিজের চিহ্ন</button>
-      </div>
-      {custom && (
-        <div className="flex flex-wrap gap-3 text-sm">
-          <label className="flex flex-col gap-1">চিহ্ন<input data-no-tx className="h-10 w-28 rounded-md border border-border bg-background px-2" value={c.sym} placeholder="যেমন AED" onChange={(e) => setCurrency({ ...c, id: "CUSTOM", sym: e.target.value, pdf: c.pdf && c.pdf !== c.sym ? c.pdf : e.target.value })} /></label>
-          <label className="flex flex-col gap-1">PDF-এ লেখা (ইংরেজি অক্ষর)<input data-no-tx className="h-10 w-28 rounded-md border border-border bg-background px-2" value={c.pdf} placeholder="যেমন AED" onChange={(e) => setCurrency({ ...c, id: "CUSTOM", pdf: e.target.value })} /></label>
-        </div>
-      )}
+      <p className="text-xs text-muted-foreground">PDF-এ ৳ চিহ্ন ছাপা যায় না, তাই PDF-এর ঘরে ইংরেজি অক্ষরে লিখুন (যেমন Tk)।</p>
+      <p className="text-sm">স্ক্রিনে: <b data-no-tx>{S}1,250</b> · PDF-এ: <b data-no-tx>{P} 1,250</b></p>
     </section>
   );
 }

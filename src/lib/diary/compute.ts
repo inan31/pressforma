@@ -653,7 +653,10 @@ function uniqueOn(d: DiaryState, f: DiaryFacts, m: Machine): { best: PartResult;
 export function diaryReady(d: DiaryState) {
   const f = diaryFacts(d);
   const hasInsertPages = applyBook(d).inserts?.some((ins) => n(ins.pages) > 0 && n(ins.sheetW) > 0 && n(ins.sheetH) > 0) ?? false;
-  return n(d.pageW) > 0 && n(d.pageH) > 0 && f.copies > 0 && (f.innerPages > 0 || f.uniquePages > 0 || hasInsertPages) && n(d.sheetW) > 0 && n(d.sheetH) > 0;
+  const c = d.calendar;
+  // New calendars start with blank colour boxes: wait until the shop types them (old saves always have them).
+  const calColours = !c || (n(d.uniFront) > 0 && (c.kind !== "desk" && c.sides === "one" || String(d.uniBack ?? "").trim() !== ""));
+  return calColours && n(d.pageW) > 0 && n(d.pageH) > 0 && f.copies > 0 && (f.innerPages > 0 || f.uniquePages > 0 || hasInsertPages) && n(d.sheetW) > 0 && n(d.sheetH) > 0;
 }
 
 /** Two-sided calendars: every machine is priced both ways (back-to-back and Juri); cheapest first. */

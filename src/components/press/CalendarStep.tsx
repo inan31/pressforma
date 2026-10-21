@@ -149,14 +149,6 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           {c.top === "other" && <> · {bn ? "+ অন্য কাগজে টপ শিট" : "+ top sheet on other paper"}</>}
           {!desk && a.uniBack === "0" && <>{" · "}{bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet"}</>}
         </p>
-        <p className="text-xs text-muted-foreground">
-          {c.kind === "desk"
-            ? (bn ? "পেছনের স্ট্যান্ড বোর্ড নিচে 'প্রিন্টিং ছাড়া কাগজ/মাল কাটিং' অংশ যোগ করে দিন; ওয়ারো/রিং বাঁধাই 'বাড়তি খরচ' অংশে।" : "Add the stand board as a 'paper/material cutting' part below; wiro/ring binding under 'extra costs'.")
-            : (bn ? "হ্যাঙ্গার, টিনিং, ফুটো বা ওয়ারো খরচ নিচে 'বাড়তি খরচ' অংশে যোগ করুন।" : "Add hanger, tinning, punching or wiro under 'extra costs' below.")}
-        </p>
-        <label className="block text-xs text-muted-foreground">{bn ? "বিশেষ নির্দেশ" : "Special instruction"}
-          <textarea className="mt-1 min-h-16 w-full rounded-md border-2 border-border bg-background p-2 text-sm text-foreground outline-none focus:border-primary" value={d.specialInstruction ?? ""} onChange={(e) => set({ specialInstruction: e.target.value })} placeholder={bn ? "যেমন: প্রতি পাতায় 2 মাস, উপরে লোগো" : "e.g. 2 months per side, logo on top"} />
-        </label>
       </div>
     </StepBox>
   );

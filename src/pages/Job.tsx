@@ -315,7 +315,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   useEffect(() => {
     if ((mode !== "diary" && mode !== "calendar") || hasDiary) return;
     const d = newSegment(mode === "calendar" ? (bn ? "ক্যালেন্ডার" : "Calendar") : (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"), undefined, "diary");
-    if (mode === "calendar" && d.diary) d.diary = { ...d.diary, calendar: emptyCalendar(), uniFront: "4", uniBack: "4" };
+    if (mode === "calendar" && d.diary) d.diary = { ...d.diary, calendar: { ...emptyCalendar(), leaves: "" }, uniFront: "", uniBack: "" };
     setSegments((ss) => {
       const blank = ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW;
       return blank ? [d] : [d, ...ss];
@@ -774,7 +774,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           </table>
         </div>
 
-        <div className="mt-3"><PerPieceAsk total={(mode === "diary" || mode === "calendar" || mode === "box") ? sellingPrice(totals.grandTotal, diaryProfit, diaryExtra) : totals.grandTotal} label={mode === "calendar" ? "প্রতি ক্যালেন্ডার" : mode === "diary" ? "প্রতি কপি" : "প্রতি পিস"} /></div>
 
         <p className="mt-2 text-[10px] text-muted-foreground">
           {bn
@@ -786,6 +785,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           <label className="mt-3 block text-sm">{bn ? "ভ্যাট / বাড়তি % (লাভের পরে)" : "VAT / extra % (after profit)"}<input inputMode="decimal" className="mt-1 block w-28 rounded-md border-2 border-border bg-background px-2 py-2" value={diaryExtra} onChange={(e) => setDiaryExtra(e.target.value)} /></label>
           {(num(diaryProfit) !== 0 || num(diaryExtra) !== 0) && <div className="mt-3 flex justify-between border-t border-border pt-2 font-bold"><span>{bn ? "বিক্রি দাম" : "Selling price"}</span><span>{taka(sellingPrice(totals.grandTotal, diaryProfit, diaryExtra))}</span></div>}
         </>}
+        <div className="mt-3"><PerPieceAsk total={(mode === "diary" || mode === "calendar" || mode === "box") ? sellingPrice(totals.grandTotal, diaryProfit, diaryExtra) : totals.grandTotal} label={mode === "calendar" ? "প্রতি ক্যালেন্ডার" : mode === "diary" ? "প্রতি কপি" : "প্রতি পিস"} /></div>
         {(mode === "single" || (mode === "diary" || mode === "calendar") || mode === "box") && (() => {
           const dSeg = segments.find((x) => x.kind === "diary");
           const firstPrint = segments.find((x) => (x.kind ?? "print") === "print");

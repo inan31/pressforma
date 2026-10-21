@@ -26,7 +26,7 @@ type Draft = {
   items: DigitalItem[]; extras: Extra[]; waste: DigitalWaste; status?: "draft" | "final"; savedId?: string | null;
 };
 const nid = () => Math.random().toString(36).slice(2, 10);
-const blankItem = (unit: "in" | "ft" = "ft"): DigitalItem => ({ id: nid(), name: "", w: "", h: "", unit, qty: "1" });
+const blankItem = (unit: "in" | "ft" = "ft"): DigitalItem => ({ id: nid(), name: "", w: "", h: "", unit, qty: "" });
 
 function fresh(): Draft {
   const m = loadMedia()[0];
