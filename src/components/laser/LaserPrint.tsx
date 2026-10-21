@@ -27,6 +27,7 @@ import PdfPreview from "@/components/press/PdfPreview";
 import { sheetDrawing, coverDrawing, packedDrawings } from "@/lib/laser/layout";
 import { sizeText, type DrawingPlan, type Fmt } from "@/lib/laser/geometry";
 import { spineMm } from "@/lib/spine";
+import { txPdf as tx } from "@/lib/autoTx";
 
 const DRAFT = "laser-draft-v1";
 const nid = () => Math.random().toString(36).slice(2, 10);
@@ -59,7 +60,7 @@ type Legacy = Partial<Draft> & { tab?: "sheet" | "book"; sheet?: Partial<SheetIn
 /** Old saves had one tab (sheet or book); they open as a single part with the same numbers. Missing packing = "separate". */
 function normalizeDraft(d0: Legacy): Draft {
   const f = fresh();
-  const fixPart = (p: Partial<Part> & { sheet?: Partial<SheetIn>; book?: Partial<BookIn> }): Part => ({
+  const fixPart = (p: { id?: string; kind?: Part["kind"]; name?: string; sheet?: Partial<SheetIn>; book?: Partial<BookIn> }): Part => ({
     id: p.id || nid(), kind: p.kind === "book" ? "book" : "sheet", name: p.name ?? "",
     sheet: { ...freshSheet(), ...(p.sheet ? { packing: "separate" as const } : {}), ...p.sheet } as SheetIn,
     book: { ...freshBook(), ...p.book } as BookIn,
@@ -177,22 +178,22 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     const out: PdfRow[] = [];
     d.parts.forEach((p, pi) => {
       const r = results[pi];
-      const pre = d.parts.length > 1 ? `${partTitle(p, pi)} — ` : "";
+      const pre = d.parts.length > 1 ? `${tx(`অংশ ${pi + 1}`)}: ${p.name.trim() || tx(p.kind === "book" ? "বই" : "শিটের কাজ")} — ` : "";
       if (p.kind === "sheet" && r.sr) {
         const pp = paperOf(p.sheet), s = r.sr;
-        for (const l of s.lines) out.push({ text: `${pre}${l.name || "কালার প্রিন্ট"} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${l.sides === 2 ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${l.qty} পিস`, amount: rp(l.cost), note: s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · খরচের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}` });
+        for (const l of s.lines) out.push({ text: `${pre}${l.name || tx("কালার প্রিন্ট")} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${tx(l.sides === 2 ? "দুই পিঠ" : "এক পিঠ")}`, qty: tx(`${l.qty} পিস`), amount: rp(l.cost), note: tx(s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · খরচের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}`) });
       } else if (p.kind === "book" && r.br) {
         const b = p.book, x = r.br;
         const kindTxt = b.mode === "color" ? "কালার" : b.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${x.colorPages} কালার, ${x.bwPages} সাদা-কালো)`;
         const bind = rates.bindings.find((q) => q.id === b.bindingId)?.name ?? "বাঁধাই";
-        out.push({ text: `${pre}বই — ${x.pages} পৃষ্ঠা, ${formatIn(parseNum(b.bookW),unit)}×${formatIn(parseNum(b.bookH),unit)} ${UNIT_LABEL[unit]}, ${kindTxt}, ${b.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`, qty: `${x.copies} কপি`, amount: rp(x.inner), note: `প্রতি কপি ${x.leaves} পাতা · মোট ${bookSummary(x, b.arrangement === "fold", b.duplex).sheets} শিট · ${b.arrangement === "fold" ? "ভাঁজের বই" : "ভাঁজ ছাড়া আলাদা পাতা"}` });
-        if (b.cover) out.push({ text: `${pre}মলাট ${formatIn(x.cover.openW,unit)}×${formatIn(x.cover.openH,unit)} ${UNIT_LABEL[unit]} — ${b.coverSides === "2" ? "দুই পিঠ" : "এক পিঠ"}`, qty: `${x.coverSheets} শিট`, amount: rp(x.coverCost), note: `এক শিটে ${x.coverUps}টা মলাট` });
-        if (x.lamCost) out.push({ text: `${pre}মলাটে লেমিনেশন`, qty: `${x.coverSheets} শিট`, amount: rp(x.lamCost) });
-        if (x.crease) out.push({ text: `${pre}স্পাইনে ক্রিজিং / ডাই কাটিং`, qty: b.creasePer === "job" ? "1" : `${x.copies} কপি`, amount: rp(x.crease) });
-        if (x.binding) out.push({ text: `${pre}${bind}`, qty: `${x.copies} কপি`, amount: rp(x.binding) });
+        out.push({ text: `${pre}${tx(`বই — ${x.pages} পৃষ্ঠা, ${formatIn(parseNum(b.bookW),unit)}×${formatIn(parseNum(b.bookH),unit)} ${UNIT_LABEL[unit]}, ${kindTxt}, ${b.duplex ? "দুই পিঠে" : "এক পিঠে"} ছাপা`)}`, qty: tx(`${x.copies} কপি`), amount: rp(x.inner), note: tx(`প্রতি কপি ${x.leaves} পাতা · মোট ${bookSummary(x, b.arrangement === "fold", b.duplex).sheets} শিট · ${b.arrangement === "fold" ? "ভাঁজের বই" : "ভাঁজ ছাড়া আলাদা পাতা"}`) });
+        if (b.cover) out.push({ text: `${pre}${tx(`মলাট ${formatIn(x.cover.openW,unit)}×${formatIn(x.cover.openH,unit)} ${UNIT_LABEL[unit]} — ${b.coverSides === "2" ? "দুই পিঠ" : "এক পিঠ"}`)}`, qty: tx(`${x.coverSheets} শিট`), amount: rp(x.coverCost), note: tx(`এক শিটে ${x.coverUps}টা মলাট`) });
+        if (x.lamCost) out.push({ text: `${pre}${tx("মলাটে লেমিনেশন")}`, qty: tx(`${x.coverSheets} শিট`), amount: rp(x.lamCost) });
+        if (x.crease) out.push({ text: `${pre}${tx("স্পাইনে ক্রিজিং / ডাই কাটিং")}`, qty: b.creasePer === "job" ? "1" : tx(`${x.copies} কপি`), amount: rp(x.crease) });
+        if (x.binding) out.push({ text: `${pre}${bind}`, qty: tx(`${x.copies} কপি`), amount: rp(x.binding) });
       }
     });
-    for (const e of d.extras) if (parseNum(e.amount)) out.push({ text: e.label || "অন্যান্য", qty: "1", amount: rp(parseNum(e.amount)) });
+    for (const e of d.extras) if (parseNum(e.amount)) out.push({ text: e.label || tx("অন্যান্য"), qty: "1", amount: rp(parseNum(e.amount)) });
     return out;
   };
 
@@ -204,8 +205,8 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     if (!showPreview && !digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     setBusy(true);
     try {
-      const title = d.parts.length === 1 && kind === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন";
-      const doc = await buildLaserPDF({ title, jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? allDrawings() : undefined, fmt });
+      const title = tx(d.parts.length === 1 && kind === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন");
+      const doc = await buildLaserPDF({ title, jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? allDrawings().map((g) => ({ ...g, title: tx(g.title), note: tx(g.note), legend: g.legend?.map((x) => ({ ...x, label: tx(x.label) })) })) : undefined, fmt });
       if (showPreview) setPreview(doc.output("arraybuffer"));
       else {
         const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status: "final", savedId: undefined, engine: "laser" }, grand);
