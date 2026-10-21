@@ -406,7 +406,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                       {o.why && <div className="text-[11px] font-semibold text-primary">{o.why}</div>}
                       <div>প্লেট {int(p.plates)} · ছাপ {int(p.realImpressions)}</div>
                       <div className="text-muted-foreground">কাগজ {taka(p.paper)} · প্লেট {taka(p.plateCost)} · ছাপা {taka(p.printCost)}</div>
-                      <div className="text-sm font-bold">{taka(p.total)} <span className="text-xs font-normal text-muted-foreground">· প্রতি কপি {taka(copies > 0 ? p.total / copies : 0)}</span></div>
+                      <div className="text-sm font-bold">{taka(p.total)}</div>
                       {more > 0 && <div className="text-[11px] text-destructive">{taka(more)} বেশি</div>}
                     </button>
                   );

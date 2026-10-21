@@ -563,7 +563,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     {c.mixed && c.parts && !cal && <div>{c.parts.map((p) => `${p.name}: ${p.card.label}`).join(" · ")}</div>}
                     {c.mixed && !c.parts && <div>{cal ? `ভাগ অনুযায়ী মেশিন: ${[...new Set(c.unique?.lines.map((line) => line.machine.name) ?? [])].join(" + ")}` : `ভেতরের পাতা ${c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা ${c.unique?.machine.name}-তে`}</div>}
                     <div>প্লেট {cardLines(c).reduce((x, l) => x + l.plates, 0)} · ফুল শিট {int(cardLines(c).reduce((x, l) => x + l.fullSheets, 0))}</div>
-                    <div className="text-sm font-bold">{money(c.total)} <span className="text-xs font-normal text-muted-foreground">· {cal ? "প্রতি ক্যালেন্ডার" : "প্রতি ডাইরি"} {money(c.total / Math.max(1, f.copies))}</span></div>
+                    <div className="text-sm font-bold">{money(c.total)}</div>
                     {best && c !== best && <div className="text-[11px] text-destructive">{money(c.total - best.total)} বেশি</div>}
                   </> : <div className="text-muted-foreground">এই মাপের পাতা এই মেশিনে হয় না</div>}
                 </button>
