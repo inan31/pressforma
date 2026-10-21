@@ -78,7 +78,8 @@ export function CurrencySettings() {
   const c = useCurrency();
   const [sym, setSym] = React.useState(c.sym);
   const [pdf, setPdf] = React.useState(c.pdf);
-  React.useEffect(() => { setSym(c.sym); setPdf(c.pdf); }, [c.sym, c.pdf]);
+  const editing = React.useRef(false);
+  React.useEffect(() => { if (!editing.current) { setSym(c.sym); setPdf(c.pdf); } }, [c.sym, c.pdf]);
   const save = (s: string, p: string) => {
     const S = s.trim() || "৳", P = p.trim() || (S === "৳" ? "Tk" : S);
     const known = CURRENCIES.find((x) => x.sym === S && x.pdf === P);
@@ -91,10 +92,10 @@ export function CurrencySettings() {
       <h2 className="text-lg font-bold">ডিফল্ট মুদ্রা</h2>
       <div className="grid max-w-md grid-cols-2 gap-3 text-sm">
         <label className="flex flex-col gap-1 font-semibold">চিহ্ন
-          <input data-no-tx className={box} value={sym} placeholder="৳" onChange={(e) => { setSym(e.target.value); save(e.target.value, pdf); }} />
+          <input data-no-tx onFocus={() => { editing.current = true; }} onBlur={() => { editing.current = false; }} className={box} value={sym} placeholder="৳" onChange={(e) => { setSym(e.target.value); save(e.target.value, pdf); }} />
         </label>
         <label className="flex flex-col gap-1 font-semibold">PDF-এ লেখা
-          <input data-no-tx className={box} value={pdf} placeholder="Tk" onChange={(e) => { setPdf(e.target.value); save(sym, e.target.value); }} />
+          <input data-no-tx onFocus={() => { editing.current = true; }} onBlur={() => { editing.current = false; }} className={box} value={pdf} placeholder="Tk" onChange={(e) => { setPdf(e.target.value); save(sym, e.target.value); }} />
         </label>
       </div>
       <p className="text-xs text-muted-foreground">PDF-এ ৳ চিহ্ন ছাপা যায় না, তাই PDF-এর ঘরে ইংরেজি অক্ষরে লিখুন (যেমন Tk)।</p>
