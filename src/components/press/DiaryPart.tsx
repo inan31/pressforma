@@ -460,10 +460,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   const partSameColour = modeValue === "same" ? sameArtworkColour(partFront, partBack) : null;
                   const range = ranges.find((x) => x.part === j);
                   const tone = `var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][j % 6]})`;
-                  return <div key={j} className="relative mt-3 space-y-3 rounded-lg border-[3px] border-l-[8px] bg-background p-3 pt-5" style={{ borderColor: `hsl(${tone})` }}>
-                    <span className="absolute -top-3 left-3 rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>অংশ {j + 1}</span>
+                  return <div key={j} className="relative mt-10 space-y-3 rounded-xl border-4 border-l-[10px] bg-background p-4 pt-6 shadow-md first:mt-4" style={{ borderColor: `hsl(${tone})` }}>
+                    <span className="absolute -top-4 left-3 rounded-full px-4 py-1 text-base font-extrabold shadow" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>অংশ {j + 1}</span>
                     <div className="flex items-center justify-between gap-2"><b style={{ color: `hsl(${tone})` }}>{b.name || `অংশ ${j + 1}`} <span className="text-xs font-semibold text-muted-foreground">{range ? `· পৃষ্ঠা ${range.from}–${range.to}` : ""}</span></b><div className="flex gap-1">
-                      <button type="button" aria-label="ভাগ কপি করুন" title="ভাগ কপি করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}><Copy className="mr-1 inline h-4 w-4" />কপি</button>
+                      <button type="button" aria-label="ভাগ কপি করুন" title="ভাগ কপি করুন" className="inline-flex h-10 items-center gap-1 rounded-md border-2 border-input bg-background px-3 text-sm font-semibold hover:bg-muted" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}><Copy className="h-4 w-4" />কপি</button>
                       <button type="button" aria-label="ভাগ মুছুন" className="h-10 rounded border-2 border-destructive/50 px-3 text-destructive" onClick={() => setBook(book.filter((_, k) => k !== j))}>✕</button>
                     </div></div>
                     <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -532,12 +532,6 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           <PressExtrasRow spare={d.spare} gripper={d.gripper} margin={d.margin} gap={d.gap} onChange={(p) => set(p as Partial<DiaryState>)}
             gapOff={!d.calendar && d.binding === "forma" ? "ফর্মায় গ্যাপ লাগে না — এটা হিসাবে কাজ করবে না (স্পাইরাল/খোলা পাতায় কাজ করে)" : undefined} />
         </PaperMachineBox>
-        {(d.calendar || d.binding !== "forma") && (
-          <div className="mt-3">
-            <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={d.cutW ?? ""} h={d.cutH ?? ""} status={quickOwnCut(num(d.cutW ?? ""), num(d.cutH ?? ""), num(d.sheetW), num(d.sheetH), machines)} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
-            {(d.cutW || d.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না বা পাতা বসে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে। ফর্মার অংশে এই মাপ লাগে না।</p>}
-          </div>
-        )}
         {!ready && <p className="mt-2 text-sm text-muted-foreground">{d.calendar ? "পাতার মাপ, কপি আর বড় শিটের মাপ ও দাম দিলেই নিচে মেশিনের তুলনা আসবে।" : "পাতার মাপ, কপি এবং প্রতিটি অংশের পৃষ্ঠা ও কাগজ দিলেই নিচে মেশিনের তুলনা আসবে।"}</p>}
       </StepBox>
 
@@ -578,19 +572,25 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
 
       {chosen && (
         <StepBox n={4} title={d.calendar?.kind === "desk" ? "কোন শিট কতটি ছাপাবেন" : "লে-আউট — কাগজ কীভাবে বসবে"} hint={`বাছাই: ${chosen.label}`}>
-          <div className="space-y-4">
+          <div className="space-y-8">
             {mainLines.map((l) => layoutLine(l))}
             {bookParts.map((p, i) => {
               const ls = [...(p.card.unique?.lines ?? []), ...(p.card.inner?.lines ?? [])];
               const blanks = blanksOf(p);
               return (
-                <div key={`bp-${i}`} className="space-y-2 rounded-xl border-2 border-primary/40 p-2">
-                  <p className="px-1 text-base font-extrabold text-primary">{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold text-muted-foreground">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {num(p.state.sheetW)}×{num(p.state.sheetH)} · {p.card.label}</span></p>
+                <div key={`bp-${i}`} className="space-y-2 rounded-xl border-4 border-l-[10px] p-3 shadow-md" style={{ borderColor: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))` }}>
+                  <p className="inline-block rounded-full px-4 py-1 text-base font-extrabold" style={{ background: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))`, color: "hsl(var(--primary-foreground))" }}>{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold opacity-90">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {num(p.state.sheetW)}×{num(p.state.sheetH)} · {p.card.label}</span></p>
                   {blanks > 0 && <p className="rounded-lg bg-accent/15 px-3 py-1.5 text-xs font-semibold">{lang === "bn" ? `${p.pages} পৃষ্ঠা ফর্মায় পুরো করতে শেষে ${blanks}টি খালি পৃষ্ঠা থাকবে।` : `To fill the last forma, ${blanks} blank pages are added at the end.`}</p>}
                   {ls.map((l, k) => layoutLine(l, p.state, `bp-${i}-${k}`))}
                 </div>
               );
             })}
+            {!d.calendar && d.binding !== "forma" && (
+          <div className="mt-3">
+            <OwnCutBox bn u={UNIT_LABEL_SHORT[unit]} w={d.cutW ?? ""} h={d.cutH ?? ""} status={quickOwnCut(num(d.cutW ?? ""), num(d.cutH ?? ""), num(d.sheetW), num(d.sheetH), machines)} extra={0} onChange={(cutW, cutH) => set({ cutW, cutH })} />
+            {(d.cutW || d.cutH) && <p className="mt-1 text-[11px] text-muted-foreground">যে মেশিনে এই মাপ ঢোকে না বা পাতা বসে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে।</p>}
+          </div>
+        )}
             {!cal && chosen.alt && chosen.unique && (
               <button type="button" onClick={() => set({ uniMethod: d.uniMethod ? "" : (chosen.alt!.method as "forma" | "leaflet") })}
                 className="w-full rounded-xl border-2 border-dashed border-border p-3 text-left text-sm hover:bg-muted/50">
@@ -606,16 +606,11 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         </StepBox>
       )}
 
-      {chosen && cal && calendarLines.length > 0 && (
-        <StepBox n={5} title={lang === "bn" ? "কাজটা কীভাবে হবে — বিস্তারিত" : "How the job is done — details"} hint={lang === "bn" ? "ধাপে ধাপে: কাগজ → মেশিন → প্লেট → ছাপা → কাটা ও সাজানো" : "Step by step: paper → machine → plates → print → cut & arrange"}>
-          {calExplain(calendarLines)}
-        </StepBox>
-      )}
 
       {chosen && cal && chosen.alt && chosen.unique && (() => {
         const alt = chosen.alt, diff = alt.total - chosen.unique.total, B = lang === "bn";
         return (
-          <StepBox n={6} title={B ? "অন্য উপায়" : "Other way"} hint={B ? "শুধু তুলনার জন্য — চাইলে এই উপায়ে করতে পারেন" : "For comparison — you can switch to it"}>
+          <StepBox n={5} title={B ? "অন্য উপায়" : "Other way"} hint={B ? "শুধু তুলনার জন্য — চাইলে এই উপায়ে করতে পারেন" : "For comparison — you can switch to it"}>
             <div className="space-y-3 rounded-xl border-2 border-dashed border-border p-4">
               <p className="text-base font-bold">{methodL(alt.method, true)}</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -634,7 +629,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       })()}
 
       {chosen && (
-        <StepBox n={cal ? (chosen?.alt && chosen?.unique ? 7 : 6) : 5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
+        <StepBox n={cal ? (chosen?.alt && chosen?.unique ? 6 : 5) : 5} title="সব কাজের জন্য খরচ" hint="লেমিনেশন, বাইন্ডিং, ওয়ারো, হ্যাঙ্গার… — কাগজ, প্লেট, ছাপার রেট মেশিন থেকে আসে">
           <div className="space-y-2">
             <CostLinesEditor lines={s.extras} onChange={(extras) => upd({ extras })} ctx={costCtx} />
             {extrasAdded > 0 && <div className="flex justify-between border-t border-foreground/15 pt-1.5 text-sm"><span>বাড়তি খরচ মোট</span><b className="tabular-nums">{money(extrasAdded)}</b></div>}
@@ -643,7 +638,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       )}
 
       {chosen && (
-        <StepBox n={cal ? (chosen?.alt && chosen?.unique ? 8 : 7) : 6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
+        <StepBox n={cal ? (chosen?.alt && chosen?.unique ? 7 : 6) : 6} title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"} hint={`বাছাই: ${chosen.label}`} tone="price">
           <div className="space-y-4">
             <DetailedSummary partWord="ভাগ"
               title={cal ? "পুরো ক্যালেন্ডারের শিট, কাটিং ও ছাপার সারাংশ" : "পুরো ডাইরির শিট, কাটিং ও ছাপার সারাংশ"}
