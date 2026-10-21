@@ -13,7 +13,7 @@ export default function PerPieceAsk({ total, compact, label = "প্রতি �
   if (!open) {
     return (
       <button type="button" data-ro-ok onClick={() => setOpen(true)}
-        className={`rounded-md bg-success font-semibold text-success-foreground hover:opacity-90 ${compact ? "mt-1 px-2 py-1 text-xs" : "w-full px-3 py-2 text-sm"}`}>
+        className={`rounded-md bg-success font-semibold text-primary-foreground hover:opacity-90 ${compact ? "mt-1 px-2 py-1 text-xs" : "w-full px-3 py-2 text-sm"}`}>
         {of} জানতে এখানে চাপুন
       </button>
     );

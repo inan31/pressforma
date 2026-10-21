@@ -463,7 +463,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   return <div key={j} className="relative mt-3 space-y-3 rounded-lg border-[3px] border-l-[8px] bg-background p-3 pt-5" style={{ borderColor: `hsl(${tone})` }}>
                     <span className="absolute -top-3 left-3 rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>অংশ {j + 1}</span>
                     <div className="flex items-center justify-between gap-2"><b style={{ color: `hsl(${tone})` }}>{b.name || `অংশ ${j + 1}`} <span className="text-xs font-semibold text-muted-foreground">{range ? `· পৃষ্ঠা ${range.from}–${range.to}` : ""}</span></b><div className="flex gap-1">
-                      <button type="button" aria-label="ভাগ নকল করুন" title="ভাগ নকল করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}>নকল</button>
+                      <button type="button" aria-label="ভাগ কপি করুন" title="ভাগ কপি করুন" className="h-10 rounded border-2 border-border px-3" onClick={() => setBook([...book.slice(0, j + 1), { ...b }, ...book.slice(j + 1)])}><Copy className="mr-1 inline h-4 w-4" />কপি</button>
                       <button type="button" aria-label="ভাগ মুছুন" className="h-10 rounded border-2 border-destructive/50 px-3 text-destructive" onClick={() => setBook(book.filter((_, k) => k !== j))}>✕</button>
                     </div></div>
                     <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
