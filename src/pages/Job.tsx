@@ -315,7 +315,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   useEffect(() => {
     if ((mode !== "diary" && mode !== "calendar") || hasDiary) return;
     const d = newSegment(mode === "calendar" ? (bn ? "ক্যালেন্ডার" : "Calendar") : (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"), undefined, "diary");
-    if (mode === "calendar" && d.diary) d.diary = { ...d.diary, calendar: emptyCalendar(), uniFront: "4", uniBack: "4" };
+    if (mode === "calendar" && d.diary) d.diary = { ...d.diary, calendar: { ...emptyCalendar(), leaves: "" }, uniFront: "", uniBack: "" };
     setSegments((ss) => {
       const blank = ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW;
       return blank ? [d] : [d, ...ss];
