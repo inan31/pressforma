@@ -1,6 +1,5 @@
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import PressExtrasRow from "@/components/press/PressExtrasRow";
-import PerPieceAsk from "@/components/press/PerPieceAsk";
 import JobPriceList from "@/components/gang/JobPriceList";
 import OwnCutBox from "@/components/press/OwnCutBox";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
@@ -366,8 +365,7 @@ export default function ManualGang({ s, setS }: Props) {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
-            <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম</div><div className="text-xl font-bold">{money(r.cost.sell)}</div></div>
-            <div className="col-span-2 sm:col-span-3"><PerPieceAsk total={r.cost.sell} /></div>
+            {Math.abs(r.cost.sell - r.cost.total) > 0.01 && <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম (লাভ ও ভ্যাটসহ)</div><div className="text-xl font-bold">{money(r.cost.sell)}</div></div>}
             {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
           </div>
         </div>
