@@ -1,0 +1,17 @@
+import { computeSheets } from "../compute";
+const eq = (a: unknown, b: unknown, m: string) => { if (a !== b) { console.error("FAIL", m, a, b); process.exit(1); } };
+const P = { w: 13, h: 19, one: 45, two: 55 }, L = { margin: 0, gap: 0, wastePct: 0 };
+const two = [{ id: "a", name: "C1", w: "3.5", h: "2", qty: "20", sides: "1" as const }, { id: "b", name: "C2", w: "3.5", h: "2", qty: "10", sides: "1" as const }];
+eq(computeSheets(two, P, L).sheets, 2, "legacy separate keeps 2");
+const t = computeSheets(two, P, L, "together");
+eq(t.sheets, 1, "20+10 cards on one 13x19");
+eq(t.cost, 45, "one sheet cost");
+eq(t.forms!.length, 1, "one design");
+eq(t.forms![0].cells.length, 30, "30 cells");
+const big = computeSheets([{ ...two[0], qty: "50" }, { ...two[1], qty: "25" }], P, L, "together");
+eq(big.sheets, 3, "75 cards = 3 sheets");
+const mix = computeSheets([{ ...two[0], qty: "10" }, { id: "c", name: "flyer", w: "6", h: "9", qty: "2", sides: "1" }], P, L, "together");
+eq(mix.sheets, 1, "10 cards + 2 half flyers share one sheet");
+const sides = computeSheets([two[0], { ...two[1], sides: "2" }], P, L, "together");
+eq(sides.sheets, 2, "different sides stay separate");
+console.log("pack ok");

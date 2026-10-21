@@ -107,9 +107,9 @@ export function computeSheets(items: SheetItem[], paper: Pick<LaserPaper, "w" | 
 }
 
 /** Cheapest paper of the same kind for these items (only papers where every item fits). */
-export function comparePapers(items: SheetItem[], papers: LaserPaper[], kind: LaserPaper["kind"], lay: Layout) {
+export function comparePapers(items: SheetItem[], papers: LaserPaper[], kind: LaserPaper["kind"], lay: Layout, packing: "together" | "separate" = "separate") {
   return papers.filter((p) => p.kind === kind)
-    .map((p) => ({ paper: p, ...computeSheets(items, p, lay) }))
+    .map((p) => ({ paper: p, ...computeSheets(items, p, lay, packing) }))
     .filter((x) => x.lines.length && x.fits)
     .sort((a, b) => a.cost - b.cost);
 }
