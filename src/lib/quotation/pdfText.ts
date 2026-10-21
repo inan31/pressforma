@@ -1,3 +1,4 @@
+import { pdfCur } from "@/lib/currency";
 // Bangla-safe text drawing for jsPDF.
 // jsPDF has no complex-script shaping, so Bengali strings are rasterised with
 // the browser (which shapes them correctly) and placed as a transparent PNG.
@@ -66,7 +67,7 @@ export function textWidth(doc: jsPDF, text: string, o: DrawOpts = {}): number {
 
 /** The built-in PDF font cannot draw these; they printed as "!'" or "ь". */
 export function latinSafe(t: string): string {
-  return t.replace(/\s*[→⇒➜]\s*/g, ", ").replace(/৳\s*/g, "Tk ").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/…/g, "...");
+  return t.replace(/\s*[→⇒➜]\s*/g, ", ").replace(/৳\s*/g, pdfCur() + " ").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/…/g, "...");
 }
 
 /** Draw a single line of text (Bangla-aware). y is the baseline, like doc.text. */

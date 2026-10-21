@@ -482,7 +482,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়", value: `${g.parts} টুকরা` },
                   { label: "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে", value: `${g.layout.placed.length} ঘর` },
                   { label: "মেশিনে ছাপার কাগজ", value: g.runs.toLocaleString("en-US") },
-                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(g.pieceW, unit)}×${formatIn(g.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}`, sub: "লেমিনেশনের জন্য" },
+                  { label: "মেশিনে যাওয়া কাগজের মাপ", value: `${formatIn(g.pieceW, unit)}×${formatIn(g.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}` },
                   { label: "মেশিনে মোট ছাপা", value: passText(g.runs, g.passes), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
                   { label: "মোট প্লেট", value: `${g.plates}টা ${g.machine.name} প্লেট`, sub: `${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা প্রতি প্লেট` },
                 ]}

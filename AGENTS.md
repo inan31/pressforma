@@ -5,7 +5,7 @@
 - Printing charge everywhere = plates × printBlocks(per-plate sheets, min 1000) × rate via printBlocks/printCharge in src/lib/press/sides.ts; only the 1000-block count may be overridden (old free multipliers printCount/impressions are ignored).
 - Spine: no pricing.
 - Presets use settings/presets.ts and magazine/machines.ts, edited on /settings; PresetSelect/PlatePick only fill editable W×H/price inputs, never settings/engines. "নিজের মাপ/দাম" clears inputs.
-- English digits shown everywhere (PDFs too); numeric inputs refuse Bengali digits (EnglishDigitsOnly); legacy digits still parse. Cutting tool is PaperCutting.
+- English digits everywhere; inputs refuse Bengali digits, legacy parses. Cutting tool: PaperCutting.
 - Selling percentages affect only presentation: profit on cost, VAT/extra on post-profit price; engines exclude them, PDFs distinguish selling price.
 - Rough blank calculations are order-scoped RoughParts drafts (Job, Auto Gang, Magazine), never priced segments, so they stay out of totals, saves and PDFs.
 
@@ -41,4 +41,4 @@
 - Area PIN locks: app_locks + RPCs + PinGate; deters staff only, never replaces RLS.
 - Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
 - Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
-- settingsSync.ts mirrors DEFAULT_KEYS to user_settings so devices match.
+- settingsSync mirrors DEFAULT_KEYS (incl. currency.tsx key; screen swaps ৳, PDFs pdfCur()).

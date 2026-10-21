@@ -1,3 +1,4 @@
+import { pdfCur } from "@/lib/currency";
 // Colour laser / book quotation → A4 PDF (Bangla-safe). Presentation only.
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";
@@ -10,7 +11,7 @@ const MUTED: [number, number, number] = [110, 110, 128];
 const SOFT: [number, number, number] = [244, 243, 252];
 const LINE: [number, number, number] = [226, 226, 236];
 const WHITE: [number, number, number] = [255, 255, 255];
-const money = (n: number) => `Tk ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const money = (n: number) => `${pdfCur()} ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 export type PdfRow = { text: string; qty: string; amount: number; note?: string };
 

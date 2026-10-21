@@ -42,10 +42,12 @@ export default function CostLinesEditor<T extends CostLineRow>({ lines, onChange
   };
   return (
     <div className="space-y-2">
-      {lines.map((raw) => {
+      {lines.map((raw, li) => {
+        const tone = `var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][li % 6]})`;
         const b = toBoxes(raw, ctx);
         return (
-          <div key={raw.id} className="space-y-1.5 rounded-lg border-2 border-border p-3 sm:p-2">
+          <div key={raw.id} className="relative mt-4 space-y-1.5 rounded-lg border-2 border-l-[8px] p-3 pt-4 first:mt-3 sm:p-2 sm:pt-4" style={{ borderColor: `hsl(${tone})` }}>
+            <span className="absolute -top-3 left-2 rounded-full px-2.5 py-0.5 text-xs font-bold shadow" style={{ background: `hsl(${tone})`, color: "hsl(var(--primary-foreground))" }}>খরচ {li + 1}</span>
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
               <input className="h-11 sm:h-auto w-full min-w-0 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-primary" value={raw.label} placeholder="নিজের খরচ" onChange={(e) => set(raw.id, { label: e.target.value })} />
               <select className="h-11 w-full shrink-0 rounded-md border border-border bg-background px-2 py-1.5 text-sm sm:h-auto sm:w-32 sm:text-xs" value={raw.presetId ?? ""} onChange={(e) => pick(raw.id, e.target.value)}>

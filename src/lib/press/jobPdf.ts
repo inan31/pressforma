@@ -1,3 +1,4 @@
+import { pdfCur } from "@/lib/currency";
 // Job cost sheet → A4 PDF (Bangla-safe). Supports multiple segments + grand total.
 import { txPdf } from "@/lib/autoTx";
 import jsPDF from "jspdf";
@@ -66,7 +67,7 @@ const LINE: [number, number, number] = [226, 226, 236];
 const WHITE: [number, number, number] = [255, 255, 255];
 
 const money = (n: number) =>
-  `Tk ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  `${pdfCur()} ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
   await ensureBnFont();

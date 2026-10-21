@@ -349,7 +349,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     { label: bn ? "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়" : "Cut sheets per big sheet", value: parts },
                     { label: bn ? "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে" : "Products per cut sheet", value: effectiveUpsPerPiece },
                     { label: bn ? "মেশিনে ছাপার কাগজ" : "Sheets on machine", value: cutPieces.toLocaleString("en-US") },
-                    { label: bn ? "মেশিনে যাওয়া কাগজের মাপ" : "Sheet size on machine", value: `${pressW}×${pressH}"`, sub: bn ? "লেমিনেশনের জন্য" : "for lamination" },
+                    { label: bn ? "মেশিনে যাওয়া কাগজের মাপ" : "Sheet size on machine", value: `${pressW}×${pressH}"` },
                     { label: bn ? "মেশিনে মোট ছাপা" : "Total impressions", value: passText(cutPieces, passes), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
                     { label: bn ? "মোট প্লেট" : "Plates", value: bn ? `${effPlateCount}টা ${machine?.name ?? ""} প্লেট` : `${effPlateCount} ${machine?.name ?? ""} plates`, sub: `${effBlocks} ${bn ? "হাজার ছাপা প্রতি প্লেট" : "k per plate"}` },
                   ]}

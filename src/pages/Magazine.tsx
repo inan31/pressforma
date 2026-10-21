@@ -589,7 +589,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   { label: "মেশিনে ছাপার কাগজ", value: byM.map((g) => `${int(g.press)} ${g.name}-এ`).join(" · ") || int(press), sub: byM.length > 1 ? `মোট ${int(press)}` : undefined },
                   { label: "মেশিনে মোট ছাপা", value: byM.map((g) => g.press > 0 && g.impr === g.press * 2 ? `${int(g.press)} + ${int(g.press)} ${g.name}-এ, সামনে-পিছনে জুড়ি` : `${int(g.impr)} ${g.name}-এ`).join(" · ") || passText(press, fin.impr), sub: `মোট ${int(fin.impr)}` },
                   { label: "মোট প্লেট", value: machineCosts.filter((g) => g.plates > 0).map((g) => `${int(g.plates)}টা ${g.name} প্লেট`).join(" + ") || int(fin.plates), sub: machineCosts.length > 1 ? `মোট ${int(fin.plates)}টা` : undefined },
-                  { label: "মোট ফর্মা", value: Array.from(plan.lines.reduce((m, l) => { const k = `${l.size}|${l.machineName || "মেশিন"}`; m.set(k, (m.get(k) ?? 0) + l.count); return m; }, new Map<string, number>())).map(([k, c]) => { const [sz, mn] = k.split("|"); return `${sz} পৃষ্ঠার ${int(c)}টা ${mn}-এ`; }).join(" · "), sub: `মোট ${int(plan.formas)}টা ফর্মা` },
+                  { label: "মোট ফর্মা", value: Array.from(plan.lines.reduce((m, l) => { const k = `${l.size}|${l.machineName || "মেশিন"}`; m.set(k, (m.get(k) ?? 0) + l.count); return m; }, new Map<string, number>())).map(([k, c]) => { const [sz, mn] = k.split("|"); return `${sz} পৃষ্ঠার ${int(c)}টা ফর্মা ${mn}-এ`; }).join(" এবং "), sub: `মোট ${int(plan.formas)}টা ফর্মা` },
                 ];
               })()}
               prices={(() => {
@@ -613,7 +613,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   title: `ফর্মা ${from}${to > from ? `–${to}` : ""} · ${l.size} পৃষ্ঠার ফর্মা × ${l.count} · ${l.machineName || "মেশিন"}${l.machineW ? ` (${l.machineW}×${l.machineH})` : ""}`,
                   lines: [
                     `বড় শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u} → ${pieceCutText(l.piece, bn, unit)}`,
-                    `প্রতিটা বড় শিট থেকে ${l.piece.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn(l.piece.pieceW, unit)}×${formatIn(l.piece.pieceH, unit)} ${u} (লেমিনেশনের জন্য)`,
+                    `প্রতিটা বড় শিট থেকে ${l.piece.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn(l.piece.pieceW, unit)}×${formatIn(l.piece.pieceH, unit)} ${u}`,
                     `মোট বড় শিট কিনতে হবে ${int(l.fullSheets)} · মেশিনে ছাপার কাগজ ${int(l.pressSheets)}`,
                     `মেশিনে মোট ছাপা ${l.pressSheets > 0 && l.realImpressions === l.pressSheets * 2 ? `(${int(l.pressSheets)} + ${int(l.pressSheets)}) = ` : ""}${int(l.realImpressions)} (সামনে + পিছনে)`,
                     `প্লেট ${int(rows.reduce((a, r) => a + r.plates, 0))}টা · প্লেট ${taka(rows.reduce((a, r) => a + r.plateCost, 0))} · ছাপা ${taka(rows.reduce((a, r) => a + r.printCost, 0))}`,
@@ -638,12 +638,6 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-primary/10 p-3">
               <div><div className="text-xs">ভিতরের পৃষ্ঠার মোট</div><div className="text-2xl font-bold tabular-nums">{taka(fin.total)}{plan.lines.some((l) => !l.plateRate || !l.printRate) && <span className="ml-2 rounded bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">রেট বাকি — দাম অসম্পূর্ণ</span>}</div></div>
             </div>
-            <details className="rounded-lg border border-border p-3">
-              <summary className="cursor-pointer font-semibold">কপি বদলালে প্রতি কপির দাম</summary>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {perCopy.map((x) => <div key={x.c} className="rounded bg-muted/50 p-2 text-center"><div className="text-xs">{int(x.c)} কপি</div><b>{taka(x.v)}</b>{x.best && <div className="text-[10px] text-muted-foreground">সস্তা: {x.best}</div>}</div>)}
-              </div>
-            </details>
           </StepBox>
         </>
       )}
