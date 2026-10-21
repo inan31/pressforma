@@ -656,9 +656,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               stats={[
                 { label: "মোট বড় শিট কিনতে হবে", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
                 { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(num(d.spare ?? "") * allLines.length), sub: num(d.spare ?? "") ? `প্রতি ভাগ ${int(num(d.spare ?? ""))} × ${allLines.length}` : "মেকরেডি/নষ্ট" },
-                { label: "মেশিনে ছাপার কাগজ", value: int(sumL((l) => l.pressSheets)) },
+                { label: "মেশিনে ছাপার কাগজ", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.pressSheets); return m; }, new Map<string, number>())).map(([k, c]) => `${int(c)} ${k}-এ`).join(" · ") || int(sumL((l) => l.pressSheets)), sub: `মোট ${int(sumL((l) => l.pressSheets))}` },
                 { label: "মোট প্লেট", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.plates); return m; }, new Map<string, number>())).filter(([, c]) => c > 0).map(([k, c]) => `${int(c)}টা ${k} প্লেট`).join(" + ") || int(sumL((l) => l.plates)) },
-                { label: "মোট ভাগ", value: allLines.length },
+                { label: "মোট ভাগ", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map<string, number>())).map(([k, c]) => `${c}টা ${k}-এ`).join(" · ") || allLines.length, sub: `মোট ${allLines.length}টা ভাগ` },
               ]}
               prices={(() => {
                 const base = sumL((l) => l.paper + l.plateCost + l.printCost);

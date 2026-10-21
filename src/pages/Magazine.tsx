@@ -582,13 +582,14 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
               stats={(() => {
                 const press = plan.lines.reduce((a, l) => a + l.pressSheets, 0);
                 const sp = num(s.spare ?? "");
+                const byM = Array.from(plan.lines.reduce((m, l) => { const k = l.machineName || "মেশিন"; const g = m.get(k) ?? { name: k, press: 0, impr: 0 }; g.press += l.pressSheets; g.impr += l.realImpressions; m.set(k, g); return m; }, new Map<string, { name: string; press: number; impr: number }>()).values());
                 return [
                   { label: "মোট বড় শিট কিনতে হবে", value: int(plan.fullSheets), sub: `${(plan.fullSheets / REAM).toFixed(2)} রিম` },
                   { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(sp * plan.formas), sub: sp ? `প্রতি ফর্মা ${int(sp)} × ${int(plan.formas)}` : "মেকরেডি/নষ্ট" },
-                  { label: "মেশিনে ছাপার কাগজ", value: int(press) },
-                  { label: "মেশিনে মোট ছাপা", value: passText(press, fin.impr), sub: "সামনে + পিছনে" },
+                  { label: "মেশিনে ছাপার কাগজ", value: byM.map((g) => `${int(g.press)} ${g.name}-এ`).join(" · ") || int(press), sub: byM.length > 1 ? `মোট ${int(press)}` : undefined },
+                  { label: "মেশিনে মোট ছাপা", value: byM.map((g) => g.press > 0 && g.impr === g.press * 2 ? `${int(g.press)} + ${int(g.press)} ${g.name}-এ, সামনে-পিছনে জুড়ি` : `${int(g.impr)} ${g.name}-এ`).join(" · ") || passText(press, fin.impr), sub: `মোট ${int(fin.impr)}` },
                   { label: "মোট প্লেট", value: machineCosts.filter((g) => g.plates > 0).map((g) => `${int(g.plates)}টা ${g.name} প্লেট`).join(" + ") || int(fin.plates), sub: machineCosts.length > 1 ? `মোট ${int(fin.plates)}টা` : undefined },
-                  { label: "মোট ফর্মা", value: int(plan.formas) },
+                  { label: "মোট ফর্মা", value: Array.from(plan.lines.reduce((m, l) => { const k = `${l.size}|${l.machineName || "মেশিন"}`; m.set(k, (m.get(k) ?? 0) + l.count); return m; }, new Map<string, number>())).map(([k, c]) => { const [sz, mn] = k.split("|"); return `${sz} পৃষ্ঠার ${int(c)}টা ${mn}-এ`; }).join(" · "), sub: `মোট ${int(plan.formas)}টা ফর্মা` },
                 ];
               })()}
               prices={(() => {

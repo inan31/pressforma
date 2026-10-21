@@ -126,12 +126,17 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
                   )}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <L t="নাম"><input className={inp} value={l.name} onChange={(e) => up(l.id, { name: e.target.value })} placeholder="৮ আউন্স বোর্ড" /></L>
-                    <L t="ফুল শিট চওড়া (খালি = একই)"><UnitInput className={inp} value={l.sheetW} onChange={(v) => up(l.id, { sheetW: v })} /></L>
-                    <L t="ফুল শিট লম্বা (খালি = একই)"><UnitInput className={inp} value={l.sheetH} onChange={(v) => up(l.id, { sheetH: v })} /></L>
-                    <L t="প্রতি শিট ৳"><input className={inp} inputMode="decimal" value={l.sheetPrice} onChange={(e) => up(l.id, { sheetPrice: clean(e.target.value) })} /></L>
-                    <L t="বা গাট্টির দাম ৳"><input className={inp} inputMode="decimal" value={l.packPrice} onChange={(e) => up(l.id, { packPrice: clean(e.target.value), sheetPrice: "" })} /></L>
-                    <L t="গাট্টিতে কয়টা"><input className={inp} inputMode="decimal" value={l.packQty} onChange={(e) => up(l.id, { packQty: clean(e.target.value), sheetPrice: "" })} /></L>
+                    <L t="ফুল শিট চওড়া"><UnitInput className={inp} value={l.sheetW} onChange={(v) => up(l.id, { sheetW: v })} /></L>
+                    <L t="ফুল শিট লম্বা"><UnitInput className={inp} value={l.sheetH} onChange={(v) => up(l.id, { sheetH: v })} /></L>
+                    <L t="প্রতি শিটের দাম ৳"><input className={inp} inputMode="decimal" value={l.sheetPrice} onChange={(e) => up(l.id, { sheetPrice: clean(e.target.value) })} /></L>
                     {l.printed && <L t="ছাপার রং"><input className={inp} inputMode="decimal" value={l.colors} onChange={(e) => up(l.id, { colors: clean(e.target.value) })} /></L>}
+                  </div>
+                  <div className="rounded-md border border-dashed border-muted-foreground/40 bg-muted/30 p-2">
+                    <div className="mb-1 text-xs font-semibold text-muted-foreground">ঐচ্ছিক — প্রতি শিটের দাম না জানলে বান্ডেলের হিসাব দিন</div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <L t="বান্ডেলে কয়টা শিট"><input className={inp} inputMode="decimal" value={l.packQty} onChange={(e) => up(l.id, { packQty: clean(e.target.value), sheetPrice: "" })} /></L>
+                      <L t="বান্ডেলের দাম ৳"><input className={inp} inputMode="decimal" value={l.packPrice} onChange={(e) => up(l.id, { packPrice: clean(e.target.value), sheetPrice: "" })} /></L>
+                    </div>
                   </div>
                   <p className="text-xs text-muted-foreground">প্রতি শিট: {taka(round2(pasteLayerPrice(l)))}{l.printed ? " — প্লেট ও ছাপার রেট উপরের ছাপার মতোই ধরা হবে" : ""}</p>
                   {!l.same && pasteLayerPrice(l) <= 0 && <p className="text-xs font-semibold text-destructive">এই স্তরের দাম দিন, নইলে হিসাবে আসবে না।</p>}
