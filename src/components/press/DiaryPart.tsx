@@ -676,7 +676,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 lines: [
                   cal && l.part === "unique" ? calendarCutText(d, l, lang === "bn") : diaryCutText(lineState(l), l, lang === "bn"),
                   `মোট বড় শিট কিনতে হবে ${int(l.fullSheets)} · মেশিনে ছাপার কাগজ ${int(l.pressSheets)}`,
-                  ...((l.wtForma?.piece ?? l.forma?.piece) ? [`প্রতিটা বড় শিট থেকে ${(l.wtForma?.piece ?? l.forma?.piece)!.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn((l.wtForma?.piece ?? l.forma?.piece)!.pieceW, unit)}×${formatIn((l.wtForma?.piece ?? l.forma?.piece)!.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]} (লেমিনেশনের জন্য)`] : []),
+                  ...((l.wtForma?.piece ?? l.forma?.piece) ? [`প্রতিটা বড় শিট থেকে ${(l.wtForma?.piece ?? l.forma?.piece)!.parts}টা কাগজ কাটা যায় · মেশিনে যাওয়া কাগজের মাপ ${formatIn((l.wtForma?.piece ?? l.forma?.piece)!.pieceW, unit)}×${formatIn((l.wtForma?.piece ?? l.forma?.piece)!.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}`] : []),
                   `প্লেট ${int(l.plates)}টা · প্লেট ${money(l.plateCost)} · ছাপা ${money(l.printCost)}`,
                   `কাগজের দাম ${money(l.paper)} · এই ভাগের মোট ${money(l.total)}`,
                 ],

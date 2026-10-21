@@ -47,7 +47,7 @@ function fresh(): Draft {
   const card = art;
   return {
     tab: "sheet", jobName: "", customer: "",
-    sheet: { ...pin(), items: [blank()], margin: "0.2", gap: "0", waste: "0" },
+    sheet: { ...pin(), items: [blank()], margin: "", gap: "", waste: "" },
     book: { packing: "repeat", creaseOn: false, creaseCost: "0", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "0", gap: "0", spineMm: "0", gsm: "", spineExtra: "0", coverBleedMm: "0", pages: "", bookW: "8.27", bookH: "11.69", copies: "1", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(card), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) },
     extras: [], profit: "", extraPct: "",
   };
