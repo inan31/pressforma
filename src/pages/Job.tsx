@@ -68,6 +68,17 @@ export default function Job() {
     </div></div></div><JobWorkspace /></>;
 }
 
+/** A saved job opens in its own tab so unsaved work in the current tab is never overwritten. */
+export function openSavedInOwnTab(s: OrderStore, loadId: string | null): OrderStore {
+  const pending = loadId || ["pf-open-auto", "pf-open-mag", "job-import-gang"].some((k) => sessionStorage.getItem(k));
+  if (!pending) return s;
+  if (loadId) {
+    const hit = s.orders.find((o) => { try { return JSON.parse(o.data["job-meta-v1"] || "{}").savedId === loadId; } catch { return false; } });
+    if (hit) return hit.id === s.activeId ? s : switchTo(s, hit.id);
+  }
+  return addOrder(s);
+}
+
 function JobWorkspace() {
   const { lang } = useI18n();
   const bn = lang !== "en";
@@ -79,7 +90,8 @@ function JobWorkspace() {
     const urlMode = new URLSearchParams(window.location.search).get("mode");
     const cur = s.orders.find((o) => o.id === s.activeId);
     if (!cur) return s;
-    return urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    const m = urlMode && urlMode !== "spine" && urlMode !== "cutting" && urlMode !== orderMode(cur) ? openMode(s, urlMode) : s;
+    return openSavedInOwnTab(m, new URLSearchParams(window.location.search).get("load"));
   });
   const [resetNonce, setResetNonce] = useState(0);
   // Same-page URL tweaks (tab switch, reset) replace the entry and keep the "came from landing" mark.
