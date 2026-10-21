@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { computeSegment } from "@/lib/press/segment";
 import { pickShopHeader } from "@/lib/shopHeader";
 import { latinSafe } from "@/lib/quotation/pdfText";
