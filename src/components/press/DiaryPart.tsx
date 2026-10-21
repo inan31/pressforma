@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 // Diary / notebook part — lives inside "এই অর্ডারের হিসাবগুলো" (first part), Magazine-style steps.
 // The software compares every enabled machine and keeps the cheapest picked; tap another card to change.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Copy, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
 import CalendarStep from "@/components/press/CalendarStep";
