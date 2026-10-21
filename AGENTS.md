@@ -42,3 +42,4 @@
 - Speed work only reuses identical results (exact memo, deferred/chunked hints, lazy pictures/pages); never prune or approximate.
 - Layout keys only the page (Suspense around Outlet) so header/sync never remount per route; pages are lazy + background-preloaded.
 - settingsSync mirrors DEFAULT_KEYS (incl. currency.tsx key; screen swaps ৳, PDFs pdfCur()).
+- English mode: every fixed Bangla label needs an autoTxDict entry; PDF drawText/splitText translate via txPdf. Run src/lib/__tests__/englishCoverage.test.ts after UI/PDF text changes.

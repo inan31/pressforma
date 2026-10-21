@@ -3486,4 +3486,5 @@ export const TX: Record<string, string> = {
   "০-৯": "0-9",
   "২": "2",
   "৫": "5",
+  "ছাপার শিট": "Print sheet",
 };

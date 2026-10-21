@@ -9,3 +9,4 @@
 - Digital/laser layouts and previews never save to cloud; explicit saves and PDF downloads require a job/customer name and reuse savedId to avoid duplicate records.
 
 - Digital/laser: mode snapshots, legacy upgrades, ID-free copies; layouts first, engines unchanged. data.status defaults draft; PDF finalizes/reuses ID to prevent duplicates.
+- Laser sheet jobs: packing "together" (new drafts) shelf-packs all same-sides items onto shared sheets, never more sheets than "separate"; saves without packing stay "separate" so old prices never change.
