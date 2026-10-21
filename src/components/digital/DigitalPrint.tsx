@@ -287,8 +287,9 @@ export default function DigitalPrint({ onDraft, onOpenSaved, onReset }: { onDraf
 
       <StepBox n={5} title="অন্যান্য খরচ" hint="আইলেট/রিং, স্ট্যান্ড, ল্যামিনেশন, কাটিং, ডিজাইন…">
         <div className="space-y-2">
-          {d.extras.map((e) => (
-            <div key={e.id} className="flex items-center gap-2">
+          {d.extras.map((e, li) => (
+            <div key={e.id} className="flex items-center gap-2 relative mt-3 rounded-lg border-2 border-l-[8px] p-2 pt-4" style={{ borderColor: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][li % 6]}))` }}>
+              <span className="absolute -top-3 left-2 rounded-full px-2.5 py-0.5 text-xs font-bold shadow" style={{ background: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][li % 6]}))`, color: "hsl(var(--primary-foreground))" }}>খরচ {li + 1}</span>
               <Input value={e.label} onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, label: v.target.value } : x)) })} placeholder="নাম" className="h-10" />
               <Input inputMode="decimal" value={e.amount} onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, amount: v.target.value } : x)) })} placeholder="৳" className="h-10 w-32" />
               <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => set({ extras: d.extras.filter((x) => x.id !== e.id) })}><Trash2 className="h-4 w-4" /></Button>
