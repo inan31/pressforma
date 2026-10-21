@@ -1,4 +1,5 @@
 import { pdfCur } from "@/lib/currency";
+import { pdfCur } from "@/lib/currency";
 // Colour laser / book quotation → A4 PDF (Bangla-safe). Presentation only.
 import jsPDF from "jspdf";
 import { drawText, splitText, ensureBnFont } from "@/lib/quotation/pdfText";

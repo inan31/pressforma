@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n";
 import { AutoTranslate } from "@/lib/autoTx";
 import { CurrencySwap } from "@/lib/currency";
+import { CurrencySwap } from "@/lib/currency";
 import { ThemeProvider } from "@/lib/theme";
 import { UnitProvider } from "@/lib/useUnit";
 import Layout from "@/components/layout/Layout";
@@ -86,6 +87,7 @@ const App = () => (
       <UnitProvider>
       <TooltipProvider delayDuration={200}>
         <AutoTranslate />
+        <CurrencySwap />
         <CurrencySwap />
         <EnglishDigitsOnly />
         <Toaster />

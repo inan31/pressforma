@@ -143,7 +143,7 @@ const MUTED: [number, number, number] = [110, 110, 128];
 const SOFT: [number, number, number] = [244, 243, 252];
 const LINE: [number, number, number] = [226, 226, 236];
 const WHITE: [number, number, number] = [255, 255, 255];
-const stripTk = (s: string) => s.replace(/^Tk\s*/, "");
+const stripTk = (s: string) => s.replace(/^\S+\s*/, "");
 
 export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   await ensureBnFont();
