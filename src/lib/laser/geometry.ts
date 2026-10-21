@@ -8,8 +8,12 @@ export function fitCount(W: number, H: number, w: number, h: number, margin = 0,
   const su = s.cols * s.rows, tu = t.cols * t.rows;
   return tu > su ? { ups: tu, ...t, turned: true } : { ups: su, ...s, turned: false };
 }
-export type PlanCell = { x: number; y: number; w: number; h: number; label: string; page?: number | null; color?: boolean; fold?: boolean; turned?: boolean };
-export type DrawingPlan = { title: string; W: number; H: number; cells: PlanCell[]; note: string };
+/** tone = item colour index (shared sheets); empty = blank back of a one-sided piece. */
+export type PlanCell = { x: number; y: number; w: number; h: number; label: string; page?: number | null; color?: boolean; fold?: boolean; turned?: boolean; tone?: number; empty?: boolean };
+export type DrawingPlan = { title: string; W: number; H: number; cells: PlanCell[]; note: string; legend?: { label: string; tone: number }[] };
+/** Size text in the user's unit, e.g. "3.5 in". Default = inches. */
+export type Fmt = (inches: number) => string;
+export const inchFmt: Fmt = (n) => `${sizeText(n)} ইঞ্চি`;
 export const sizeText = (n: number) => Number(n.toFixed(3)).toString();
 export function coverSize(w: number, h: number, spineMm = 0, bleedMm = 0) {
   const spineIn = Math.max(0, spineMm) / 25.4, bleedIn = Math.max(0, bleedMm) / 25.4;
