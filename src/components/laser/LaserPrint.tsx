@@ -28,6 +28,7 @@ import { sheetDrawing, coverDrawing, packedDrawings } from "@/lib/laser/layout";
 import { sizeText, type DrawingPlan, type Fmt } from "@/lib/laser/geometry";
 import { spineMm } from "@/lib/spine";
 import { txPdf as tx } from "@/lib/autoTx";
+import { pdfCur } from "@/lib/currency";
 
 const DRAFT = "laser-draft-v1";
 const nid = () => Math.random().toString(36).slice(2, 10);
@@ -181,7 +182,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       const pre = d.parts.length > 1 ? `${tx(`অংশ ${pi + 1}`)}: ${p.name.trim() || tx(p.kind === "book" ? "বই" : "শিটের কাজ")} — ` : "";
       if (p.kind === "sheet" && r.sr) {
         const pp = paperOf(p.sheet), s = r.sr;
-        for (const l of s.lines) out.push({ text: `${pre}${l.name || tx("কালার প্রিন্ট")} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${tx(l.sides === 2 ? "দুই পিঠ" : "এক পিঠ")}`, qty: tx(`${l.qty} পিস`), amount: rp(l.cost), note: tx(s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · খরচের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ৳${l.rate}`) });
+        for (const l of s.lines) out.push({ text: `${pre}${l.name || tx("কালার প্রিন্ট")} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${tx(l.sides === 2 ? "দুই পিঠ" : "এক পিঠ")}`, qty: tx(`${l.qty} পিস`), amount: rp(l.cost), note: tx(s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · খরচের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ${pdfCur()} ${l.rate}`) });
       } else if (p.kind === "book" && r.br) {
         const b = p.book, x = r.br;
         const kindTxt = b.mode === "color" ? "কালার" : b.mode === "bw" ? "সাদা-কালো" : `মিশ্র (${x.colorPages} কালার, ${x.bwPages} সাদা-কালো)`;
