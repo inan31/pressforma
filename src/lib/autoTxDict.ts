@@ -3515,7 +3515,7 @@ export const TX: Record<string, string> = {
   "শিট উল্টে, বাম-ডান বদলানো": "sheet flipped, left-right swapped",
   "এক পিঠের কাজ": "one-sided job",
   "পেছনে কিছু ছাপা হবে না": "nothing printed on the back",
-  "প্রতিটা কাজের পেছন ঠিক তার সামনের ঘরের উল্টো দিকে": "Each job"s back sits exactly behind its front",
+  "প্রতিটা কাজের পেছন ঠিক তার সামনের ঘরের উল্টো দিকে": "Each job's back sits exactly behind its front",
   "বাড়তি খরচ ও মোট দাম": "Extra costs and total price",
   "কাজের তথ্য ও অংশ": "Job details and parts",
   "সেভ ও PDF": "Save and PDF",
