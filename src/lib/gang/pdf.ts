@@ -117,7 +117,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   y += 16;
 
   plan.groups.forEach((g, gi) => {
-    const need = 560;
+    const need = 300;
     if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
     T(`দল ${gi + 1} — ${g.machine.name} (${fu(g.pieceW)}×${fu(g.pieceH)} ${U})`, m + 6, y + 2, { size: 11, bold: true, color: INK });
@@ -167,7 +167,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     }
     if (g.mode !== "single") {
       T(g.mode === "wt"
-        ? `${g.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন`
+        ? `${g.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → মাঝ বরাবর কাটুন`
         : `${g.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন`, ox, oy + 4, { size: 7, color: INK });
       oy += 12;
     }
