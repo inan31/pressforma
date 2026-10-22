@@ -262,15 +262,26 @@ export function usableMachines(all: Machine[], fixed?: string) {
   return { machines: rated, skipped: en.filter((m) => !hasRates(m)) };
 }
 
+/** With a usable own cut size, only machines that take that size are compared — otherwise a cheaper
+ *  machine's normal cut silently replaced the user's size. Unusable own size keeps all machines. */
+function ownCutMachines(machines: Machine[], s: AutoState): Machine[] {
+  const cw = num(s.cutW), ch = num(s.cutH), SW = num(s.sheetW), SH = num(s.sheetH);
+  if (!(cw > 0 && ch > 0)) return machines;
+  const fromSheet = Math.max(Math.floor((SW + 1e-6) / cw) * Math.floor((SH + 1e-6) / ch), Math.floor((SW + 1e-6) / ch) * Math.floor((SH + 1e-6) / cw)) >= 1;
+  if (!fromSheet) return machines;
+  const fit = machines.filter((m) => (cw <= m.w + 1e-6 && ch <= m.h + 1e-6) || (ch <= m.w + 1e-6 && cw <= m.h + 1e-6));
+  return fit.length ? fit : machines;
+}
+
 /** Names of jobs that fit on no usable machine even alone — left out so the rest still get a plan. */
 export function unfitJobs(s: AutoState, allMachines: Machine[], fixed?: string): string[] {
-  const { machines } = usableMachines(allMachines, fixed);
+  const machines = ownCutMachines(usableMachines(allMachines, fixed).machines, s);
   if (!machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
   return buildJobs(s).filter((j) => !machines.some((m) => groupCost([j], m, s))).map((j) => j.name);
 }
 
 export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
-  const { machines } = usableMachines(allMachines, fixed);
+  const machines = ownCutMachines(usableMachines(allMachines, fixed).machines, s);
   const jobs = buildJobs(s).filter((j) => machines.some((m) => groupCost([j], m, s)));
   if (!jobs.length || !machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
   const cache = new Map<string, GroupPlan | null>();
