@@ -280,14 +280,9 @@ export function unfitJobs(s: AutoState, allMachines: Machine[], fixed?: string):
   return buildJobs(s).filter((j) => !machines.some((m) => groupCost([j], m, s))).map((j) => j.name);
 }
 
-export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
-  const machines = ownCutMachines(usableMachines(allMachines, fixed).machines, s);
-  const jobs = buildJobs(s).filter((j) => machines.some((m) => groupCost([j], m, s)));
-  if (!jobs.length || !machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
-  const cache = new Map<string, GroupPlan | null>();
-  // jobs with different colour/side setups always print on separate plates → own group class
+function runClasses(jobs: Job[], key: (j: Job) => string, machines: Machine[], s: AutoState, cache: Map<string, GroupPlan | null>): AutoPlan[] {
   const classes = new Map<string, Job[]>();
-  for (const j of jobs) { const k = classKey(j, !!s.sharedBack); classes.set(k, [...(classes.get(k) ?? []), j]); }
+  for (const j of jobs) { const k = key(j); classes.set(k, [...(classes.get(k) ?? []), j]); }
   const perClass: AutoPlan[][] = [];
   for (const cls of classes.values()) {
     const maxK = Math.min(cls.length, cls.length > 9 ? 2 : 3);
@@ -308,6 +303,21 @@ export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string):
     for (const c of combos) for (const l of list) next.push({ groups: [...c.groups, ...l.groups], total: c.total + l.total, label: "" });
     combos = next.sort((a, b) => a.total - b.total).slice(0, 12);
   }
+  return combos;
+}
+
+export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string): AutoPlan[] {
+  const machines = ownCutMachines(usableMachines(allMachines, fixed).machines, s);
+  const jobs = buildJobs(s).filter((j) => machines.some((m) => groupCost([j], m, s)));
+  if (!jobs.length || !machines.length || !(num(s.sheetW) > 0 && num(s.sheetH) > 0)) return [];
+  const cache = new Map<string, GroupPlan | null>();
+  // separate colour classes, plus a merged try: lower-colour jobs ride on the higher-colour plates
+  // (e.g. 1-colour on the black plate of a 4-colour run) — kept only when strictly cheaper.
+  const sideKey = (j: Job) => (j.sides === 2 ? `2-${s.sharedBack ? "shared" : "own"}` : "1");
+  const sep = runClasses(jobs, (j) => classKey(j, !!s.sharedBack), machines, s, cache);
+  const merged = new Set(jobs.map(sideKey)).size < new Set(jobs.map((j) => classKey(j, !!s.sharedBack))).size
+    ? runClasses(jobs, sideKey, machines, s, cache) : [];
+  const combos = [...sep, ...merged].sort((a, b) => a.total - b.total || a.groups.length - b.groups.length);
   const seen = new Set<string>();
   return combos.filter((p) => {
     p.label = p.groups.map((g) => g.machine.name).join(" + ");
@@ -362,8 +372,8 @@ export function buildManualPlan(s: AutoState, allMachines: Machine[], groups: Ma
     if (!m) return null;
     const js = mg.jobIds.map((id) => jobs.find((j) => j.id === id)).filter((j): j is Job => !!j);
     if (!js.length) continue;
-    // different colour/side setups cannot share a plate
-    if (new Set(js.map((j) => classKey(j, !!s.sharedBack))).size > 1) return null;
+    // one- and two-sided setups cannot share a plate (lower colours may ride on higher-colour plates)
+    if (new Set(js.map((j) => j.sides)).size > 1) return null;
     const g = costGroupFixed(js, m, s, mg.ups, mg.mode);
     if (!g) return null;
     gs.push(g);
