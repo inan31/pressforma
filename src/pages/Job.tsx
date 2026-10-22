@@ -1,3 +1,4 @@
+import { drawText, splitText } from "@/lib/quotation/pdfText";
 import { jobTypes, workIconTone } from "@/lib/workTypes";
 import PaperCutting from "@/pages/PaperCutting";
 import DigitalPrint from "@/components/digital/DigitalPrint";
@@ -484,15 +485,14 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         const back = num(s.colorsBack ?? "") || front;
         if (s.kind === "box" && s.box) {
           const bx = s.box;
-          const texts = bx.layers.map((l, li) => `${li + 1}. ${l.name || "Layer"}${l.printed ? " (printed)" : ""}: sheet ${l.seg.sheetW || "?"} x ${l.seg.sheetH || "?"}`);
+          const texts = bx.layers.map((l, li) => bn ? `${li + 1}. ${l.name || "স্তর"}${l.printed ? " (ছাপা)" : ""}: শিট ${l.seg.sheetW || "?"} x ${l.seg.sheetH || "?"}` : `${li + 1}. ${l.name || "Layer"}${l.printed ? " (printed)" : ""}: sheet ${l.seg.sheetW || "?"} x ${l.seg.sheetH || "?"}`);
           return [{
             kind: "box" as const, name: s.name || (bn ? "বক্স / পেস্টিং" : "Box / pasting"),
             qty: num(bx.qty), prodW: num(bx.w), prodH: num(bx.h), sheetW: 0, sheetH: 0, sheetPrice: 0,
             machineW: 0, machineH: 0, pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
             draw: (doc, x, y, w) => {
-              doc.setFontSize(9); doc.setTextColor(24, 24, 34);
               let yy = y + 12;
-              texts.forEach((t) => { const ls = doc.splitTextToSize(t, w); doc.text(ls, x, yy); yy += ls.length * 12 + 4; });
+              texts.forEach((t) => { const ls = splitText(doc, t, w, { size: 9 }); ls.forEach((ln, k) => drawText(doc, ln, x, yy + k * 12, { size: 9, color: [24, 24, 34] })); yy += ls.length * 12 + 4; });
               return yy - y;
             },
             drawH: 20 + texts.length * 16,
@@ -506,37 +506,36 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             const start = l.startPage ?? 1, size = l.forma.size, real = l.realPages ?? 0;
             return Array.from({ length: l.forma.count }, (_, k) => {
               const a = start + k * size, b = real ? Math.min(real, a + size - 1) : a + size - 1;
-              return `Forma ${k + 1}: pages ${a}-${b}${real && b < a + size - 1 ? " (rest blank)" : ""}`;
+              return bn ? `ফর্মা ${k + 1}: পাতা ${a}-${b}${real && b < a + size - 1 ? " (বাকি খালি)" : ""}` : `Forma ${k + 1}: pages ${a}-${b}${real && b < a + size - 1 ? " (rest blank)" : ""}`;
             });
           };
-          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].flatMap((l) => [`${l.part === "unique" ? "Unique pages" : "Inner pages"}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, false) : diaryCutText(dd, l, false)}`, ...formaRanges(l)]) : [];
-          if (dd.calendar && (dd.calendar.kind === "desk" || dd.calendar.sides !== "one") && card?.unique?.lines[0]) texts.unshift(...Array.from(new Set(card.unique.lines.map((l) => calendarPressGuide(dd.calendar, false, calendarLineMethod(l))))));
+          const texts = card ? [...(card.unique?.lines ?? []), ...(card.inner?.lines ?? [])].flatMap((l) => [`${l.part === "unique" ? (bn ? "আলাদা পাতা" : "Unique pages") : (bn ? "ভেতরের পাতা" : "Inner pages")}: ${dd.calendar && l.part === "unique" ? calendarCutText(dd, l, bn) : diaryCutText(dd, l, bn)}`, ...formaRanges(l)]) : [];
+          if (dd.calendar && (dd.calendar.kind === "desk" || dd.calendar.sides !== "one") && card?.unique?.lines[0]) texts.unshift(...Array.from(new Set(card.unique.lines.map((l) => calendarPressGuide(dd.calendar, bn, calendarLineMethod(l))))));
           if (dd.calendar?.kind === "desk" && card?.unique) {
-            texts.unshift(`Desk calendar: ${deskCalendarTitle(dd.calendar, false).replace(" · ", ", ")}`);
+            texts.unshift(`${bn ? "ডেস্ক ক্যালেন্ডার" : "Desk calendar"}: ${deskCalendarTitle(dd.calendar, bn).replace(" · ", ", ")}`);
             let sheetNo = 0;
             card.unique.lines.forEach((line) => calendarPrintBatches(dd, line).forEach((batch) => {
               sheetNo += 1;
-              const frontLabels = batch.front.map((p) => calendarSideLabel(dd, p, false)).join(", ") || "blank";
-              const backLabels = batch.back.map((p) => calendarSideLabel(dd, p, false)).join(", ") || "blank";
-              texts.push(`Press batch ${sheetNo}: front ${frontLabels} | back ${backLabels} | ${batch.pressSheets} press sheets`);
+              const frontLabels = batch.front.map((p) => calendarSideLabel(dd, p, bn)).join(", ") || (bn ? "খালি" : "blank");
+              const backLabels = batch.back.map((p) => calendarSideLabel(dd, p, bn)).join(", ") || (bn ? "খালি" : "blank");
+              texts.push(bn ? `ছাপা ${sheetNo}: সামনে ${frontLabels} | পিছনে ${backLabels} | ${batch.pressSheets} প্রেস শিট` : `Press batch ${sheetNo}: front ${frontLabels} | back ${backLabels} | ${batch.pressSheets} press sheets`);
             }));
           }
-          const asc = (t: string, i: number) => (/^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
+          const asc = (t: string, i: number) => (bn ? (t.trim() || `কাগজ ${i + 2}`) : /^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
           const ddA = { ...dd, inserts: (dd.inserts ?? []).map((x, i) => ({ ...x, name: asc(x.name, i) })) };
-          (card?.parts ?? []).forEach((pt, i) => [...(pt.card.unique?.lines ?? []), ...(pt.card.inner?.lines ?? [])].forEach((l) => { texts.push(`${asc(pt.name, i)} (p.${pt.at || pt.pages}): ${diaryCutText(pt.state, l, false)}`); texts.push(...formaRanges(l)); }));
-          (isBookMode(dd) ? [] : computeInserts(dd, loadMachines())).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, false)}`)));
-          const order = bookOrderText(ddA, false);
-          if (order) texts.push(`Binding order: ${order}`);
-          if (!dd.calendar) texts.unshift(diaryDesignSpec(dd, false));
-          if (dd.calendar && dd.specialInstruction?.trim()) texts.push(`Special instruction: ${dd.specialInstruction.trim()}`);
+          (card?.parts ?? []).forEach((pt, i) => [...(pt.card.unique?.lines ?? []), ...(pt.card.inner?.lines ?? [])].forEach((l) => { texts.push(`${asc(pt.name, i)} (p.${pt.at || pt.pages}): ${diaryCutText(pt.state, l, bn)}`); texts.push(...formaRanges(l)); }));
+          (isBookMode(dd) ? [] : computeInserts(dd, loadMachines())).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, bn)}`)));
+          const order = bookOrderText(bn ? dd : ddA, bn);
+          if (order) texts.push(`${bn ? "বাঁধাইয়ের ক্রম" : "Binding order"}: ${order}`);
+          if (!dd.calendar) texts.unshift(diaryDesignSpec(dd, bn));
+          if (dd.calendar && dd.specialInstruction?.trim()) texts.push(`${bn ? "বিশেষ নির্দেশ" : "Special instruction"}: ${dd.specialInstruction.trim()}`);
           return [{
             kind: "diary" as const, name: s.name || (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"),
             qty: num(s.qty), prodW: num(dd.pageW), prodH: num(dd.pageH), sheetW: num(dd.sheetW), sheetH: num(dd.sheetH), sheetPrice: num(dd.sheetPrice),
             machineW: 0, machineH: 0, pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
             draw: (doc, x, y, w) => {
-              doc.setFontSize(9); doc.setTextColor(24, 24, 34);
               let yy = y + 12;
-              texts.forEach((t) => { const ls = doc.splitTextToSize(t, w); doc.text(ls, x, yy); yy += ls.length * 12 + 4; });
+              texts.forEach((t) => { const ls = splitText(doc, t, w, { size: 9 }); ls.forEach((ln, k) => drawText(doc, ln, x, yy + k * 12, { size: 9, color: [24, 24, 34] })); yy += ls.length * 12 + 4; });
               return yy - y;
             },
             drawH: 20 + texts.length * 30,
