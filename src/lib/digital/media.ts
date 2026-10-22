@@ -48,3 +48,15 @@ export function saveWaste(w: DigitalWaste) {
 }
 
 export const newMediaId = id;
+
+// Shop-owned PVC/foam board list (name, size in feet, price per board), edited in Settings.
+export type BoardPreset = { id: string; name: string; wFt: number; hFt: number; price: number };
+const BOARD_KEY = "pf.digital.boards.v1";
+export function loadBoards(): BoardPreset[] {
+  try { const v = JSON.parse(localStorage.getItem(BOARD_KEY) || "null"); if (Array.isArray(v)) return v; } catch { /* ignore */ }
+  return [];
+}
+export function saveBoards(list: BoardPreset[]) {
+  localStorage.setItem(BOARD_KEY, JSON.stringify(list));
+  window.dispatchEvent(new Event("pf-digital-media"));
+}

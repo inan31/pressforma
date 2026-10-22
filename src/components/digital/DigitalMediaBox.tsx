@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { loadMedia, saveMedia, loadWaste, saveWaste, defaultMedia, newMediaId } from "@/lib/digital/media";
+import { loadMedia, saveMedia, loadWaste, saveWaste, defaultMedia, newMediaId, loadBoards, saveBoards, type BoardPreset } from "@/lib/digital/media";
 import { rollSqft, type DigitalMedia, type DigitalWaste } from "@/lib/digital/compute";
 
 const n = (s: string) => { const v = parseFloat(String(s).replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))); return Number.isFinite(v) ? v : 0; };
@@ -11,13 +11,16 @@ const n = (s: string) => { const v = parseFloat(String(s).replace(/[০-৯]/g, 
 export default function DigitalMediaBox() {
   const [list, setList] = useState<DigitalMedia[]>(loadMedia);
   const [waste, setWaste] = useState<DigitalWaste>(loadWaste);
+  const [boards, setBoards] = useState<BoardPreset[]>(loadBoards);
   useEffect(() => {
-    const on = () => { setList(loadMedia()); setWaste(loadWaste()); };
+    const on = () => { setList(loadMedia()); setWaste(loadWaste()); setBoards(loadBoards()); };
     window.addEventListener("pf-digital-media", on);
     return () => window.removeEventListener("pf-digital-media", on);
   }, []);
   const up = (next: DigitalMedia[]) => { setList(next); saveMedia(next); };
   const patch = (id: string, p: Partial<DigitalMedia>) => up(list.map((m) => (m.id === id ? { ...m, ...p } : m)));
+  const upB = (next: BoardPreset[]) => { setBoards(next); saveBoards(next); };
+  const patchB = (id: string, p: Partial<BoardPreset>) => upB(boards.map((b) => (b.id === id ? { ...b, ...p } : b)));
   const upW = (p: Partial<DigitalWaste>) => { const w = { ...waste, ...p }; setWaste(w); saveWaste(w); };
 
   return (
@@ -33,10 +36,25 @@ export default function DigitalMediaBox() {
           ] as const).map(([k, l]) => (
             <label key={k} className="text-xs font-semibold text-muted-foreground">
               {l}
-              <Input inputMode="decimal" value={String(waste[k])} onChange={(e) => upW({ [k]: n(e.target.value) })} className="mt-1 h-10" />
+              <Input inputMode="decimal" value={waste[k] ? String(waste[k]) : ""} onChange={(e) => upW({ [k]: n(e.target.value) })} className="mt-1 h-10" />
             </label>
           ))}
         </div>
+      </div>
+      <div className="rounded-xl border-2 border-foreground/20 p-3">
+        <p className="mb-2 text-sm font-bold">PVC / ফোম বোর্ড</p>
+        <div className="space-y-2">
+          {boards.map((b) => (
+            <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
+              <Input value={b.name} onChange={(e) => patchB(b.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-52" placeholder="যেমন 5mm PVC বোর্ড" aria-label="বোর্ডের নাম" />
+              <label className="flex items-center gap-1 text-xs">চওড়া<Input inputMode="decimal" value={String(b.wFt || "")} onChange={(e) => patchB(b.id, { wFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
+              <label className="flex items-center gap-1 text-xs">লম্বা<Input inputMode="decimal" value={String(b.hFt || "")} onChange={(e) => patchB(b.id, { hFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
+              <label className="flex items-center gap-1 text-xs">দাম ৳<Input inputMode="decimal" value={String(b.price || "")} onChange={(e) => patchB(b.id, { price: n(e.target.value) })} className="h-10 w-24" /></label>
+              <Button size="icon" variant="ghost" className="ml-auto text-destructive" aria-label="মুছুন" onClick={() => window.confirm("এই বোর্ড মুছবেন?") && upB(boards.filter((x) => x.id !== b.id))}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+        </div>
+        <Button variant="outline" className="mt-2" onClick={() => upB([...boards, { id: newMediaId(), name: "", wFt: 0, hFt: 0, price: 0 }])}><Plus className="h-4 w-4" /> বোর্ড যোগ</Button>
       </div>
       <div className="space-y-2">
         {list.map((m) => (
