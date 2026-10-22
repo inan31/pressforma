@@ -12,7 +12,7 @@ export default function PerPieceAsk({ total, compact, label = "প্রতি �
   const of = `${label}${/[\u09BE-\u09CC]$/.test(label) ? "র" : "ের"} দাম`;
   if (!open) {
     return (
-      <button type="button" data-ro-ok onClick={() => setOpen(true)}
+      <button type="button" data-ro-ok onClick={() => { setOpen(true); window.dispatchEvent(new CustomEvent("pf-perpiece", { detail: true })); }}
         className={`rounded-md bg-success font-semibold text-primary-foreground hover:opacity-90 ${compact ? "mt-1 px-2 py-1 text-xs" : "w-full px-3 py-2 text-sm"}`}>
         {of} জানতে এখানে চাপুন
       </button>
@@ -20,7 +20,7 @@ export default function PerPieceAsk({ total, compact, label = "প্রতি �
   }
   return (
     <div className={`relative rounded-md border-2 border-success bg-background text-foreground ${compact ? "mt-1 p-2 text-xs" : "p-3 text-sm"}`}>
-      <button type="button" data-ro-ok aria-label="বন্ধ করুন" onClick={() => { setOpen(false); setQ(""); }}
+      <button type="button" data-ro-ok aria-label="বন্ধ করুন" onClick={() => { setOpen(false); setQ(""); window.dispatchEvent(new CustomEvent("pf-perpiece", { detail: false })); }}
         className="absolute right-1 top-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
         <X className="h-4 w-4" />
       </button>

@@ -176,27 +176,56 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
     w.document.write("<p style='font-family:sans-serif'>Loading…</p>");
     const urls: Record<string, string> = {};
     await Promise.all(notes.flatMap((n) => n.images).map(async (x) => { const u = await orderImageUrl(x); if (u) urls[x] = u; }));
-    const rows = notes.map((n, i) => `<div class="n"><div class="d"><span class="num">${i + 1}</span> ${fmtDate(n.on_date)}${n.at_time ? ` · ${esc(n.at_time)}` : ""}</div><div class="t">${esc(n.details)}</div>${n.images.length ? `<div class="imgs">${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>` : ""}</div>`).join("");
+    // Group entries by date (newest first, as listed) → one dated card per day with a numbered table.
+    const byDate = new Map<string, typeof notes>();
+    notes.forEach((n) => { const k = n.on_date || "—"; byDate.set(k, [...(byDate.get(k) ?? []), n]); });
+    let no = 0;
+    const rows = [...byDate.entries()].map(([d, list]) => `<section class="day"><div class="dayh"><span>${fmtDate(d)}</span><span class="cnt">${list.length} ${bn ? "টা লেখা" : "entries"}</span></div>
+<table><thead><tr><th class="c1">#</th><th class="c2">${bn ? "সময়" : "Time"}</th><th>${bn ? "বিবরণ" : "Details"}</th></tr></thead><tbody>
+${list.map((n) => { no += 1; return `<tr><td class="c1">${no}</td><td class="c2">${esc(n.at_time || "—")}</td><td><div class="t">${esc(n.details) || "—"}</div>${n.images.length ? `<div class="imgs">${n.images.map((x) => urls[x] ? `<img src="${urls[x]}">` : "").join("")}</div>` : ""}</td></tr>`; }).join("")}
+</tbody></table></section>`).join("");
+    const first = notes.length ? fmtDate(notes[notes.length - 1].on_date) : "—";
+    const last = notes.length ? fmtDate(notes[0].on_date) : "—";
     w.document.open();
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(ptName.title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body{font-family:'Hind Siliguri',sans-serif;margin:0;padding:0;color:#1a1a2e;background:#fff}
-.page{max-width:720px;margin:0 auto;padding:32px 28px}
-.head{border-bottom:3px solid #2b2d6e;padding-bottom:14px;margin-bottom:6px}
-h1{margin:0;font-size:26px;color:#2b2d6e}
-.sub{color:#555;margin:6px 0 0;white-space:pre-line;font-size:14px}
-.meta{font-size:12px;color:#888;margin-top:8px}
-.n{border:1.5px solid #d8d8e8;border-radius:10px;padding:12px 14px;margin-top:12px;page-break-inside:avoid}
-.d{font-weight:700;color:#2b2d6e;font-size:14px}
-.num{display:inline-block;background:#2b2d6e;color:#fff;border-radius:999px;min-width:20px;text-align:center;font-size:12px;padding:1px 6px;margin-right:4px}
-.t{white-space:pre-line;margin:8px 0 0;font-size:14px;line-height:1.7}
-.imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-img{max-width:46%;max-height:240px;border:1px solid #ddd;border-radius:6px}
+*{box-sizing:border-box}
+body{font-family:'Hind Siliguri',sans-serif;margin:0;color:#1a1a2e;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{max-width:760px;margin:0 auto;padding:28px 26px}
+.bar{height:6px;background:linear-gradient(90deg,#2b2d6e,#14a3a3);border-radius:3px;margin-bottom:18px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.brand{font-weight:700;color:#2b2d6e;font-size:15px}
+.doc{background:#eef0fa;border-radius:10px;padding:10px 14px;text-align:right}
+.doc b{display:block;color:#2b2d6e;font-size:16px}
+.doc span{font-size:12px;color:#666}
+.card{margin-top:16px;border:2px solid #2b2d6e;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+.card h1{margin:0;font-size:24px;color:#2b2d6e}
+.card .ph{font-size:14px;color:#333}
+.card .nt{grid-column:1/-1;white-space:pre-line;font-size:13px;color:#555;border-top:1px dashed #ccd;padding-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+.st{background:#f4f6fb;border-radius:10px;padding:10px 12px}
+.st span{display:block;font-size:11px;color:#777}
+.st b{font-size:16px;color:#2b2d6e}
+.day{margin-top:16px;page-break-inside:avoid}
+.dayh{display:flex;justify-content:space-between;background:#2b2d6e;color:#fff;padding:7px 12px;border-radius:8px 8px 0 0;font-weight:700;font-size:14px}
+.cnt{font-weight:400;font-size:12px;opacity:.85}
+table{width:100%;border-collapse:collapse;border:1.5px solid #d8d8e8;border-top:0}
+th{background:#eef0fa;color:#2b2d6e;text-align:left;font-size:12px;padding:6px 10px}
+td{border-top:1px solid #e5e5ef;padding:8px 10px;vertical-align:top;font-size:13px}
+tr:nth-child(even) td{background:#fafbff}
+.c1{width:34px;text-align:center;color:#2b2d6e;font-weight:700}
+.c2{width:80px;color:#555}
+.t{white-space:pre-line;line-height:1.65}
+.imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+img{max-width:46%;max-height:200px;border:1px solid #ddd;border-radius:6px}
 .foot{margin-top:24px;text-align:center;font-size:11px;color:#999;border-top:1px solid #e5e5ef;padding-top:10px}
 </style></head>
 <body><div class="page">
-<div class="head"><h1>${esc(p.name || "—")}</h1><div class="sub">${esc([p.phone, p.note].filter(Boolean).join("\n"))}</div><div class="meta">${bn ? "মোট লেখা" : "Total entries"}: ${notes.length} · ${bn ? "ছাপা" : "Printed"}: ${fmtDate(todayStr())}</div></div>
+<div class="bar"></div>
+<div class="top"><div class="brand">PressForma</div><div class="doc"><b>${bn ? "কাজের খাতা / ইতিহাস" : "Work history"}</b><span>${bn ? "ছাপার তারিখ" : "Printed"}: ${fmtDate(todayStr())}</span></div></div>
+<div class="card"><h1>${esc(p.name || "—")}</h1><div class="ph">${esc(p.phone || "")}</div>${p.note ? `<div class="nt">${esc(p.note)}</div>` : ""}</div>
+<div class="stats"><div class="st"><span>${bn ? "মোট লেখা" : "Total entries"}</span><b>${notes.length}</b></div><div class="st"><span>${bn ? "প্রথম তারিখ" : "First date"}</span><b>${first}</b></div><div class="st"><span>${bn ? "শেষ তারিখ" : "Last date"}</span><b>${last}</b></div></div>
 ${rows || "<p style='color:#888'>—</p>"}
 <div class="foot">PressForma</div>
 </div>

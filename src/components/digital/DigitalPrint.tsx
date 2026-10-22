@@ -352,27 +352,6 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
             </div>
           ) : <RollDrawing r={r} widthFt={roll.widthFt} waste={cur.waste} rollFt={roll.lengthFt} />}
         </div>
-        {compare.length > 1 && (
-          <div>
-            <p className="mb-2 text-sm font-bold">কোন চওড়ার রোলে ছাপলে কম নষ্ট? ({family})</p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] border-collapse text-sm">
-                <thead><tr className="border-b-2 border-foreground/20 text-left"><th className="p-2">রোল</th><th className="p-2">লম্বা লাগবে</th><th className="p-2">মিডিয়া</th><th className="p-2">নষ্ট</th><th className="p-2">খরচ</th></tr></thead>
-                <tbody>
-                  {compare.map(({ w, res }) => (
-                    <tr key={w} className={`border-b border-foreground/10 ${w === bestW ? "bg-primary/10 font-bold" : ""} ${w === roll.widthFt ? "outline outline-2 outline-primary/40" : ""}`}>
-                      <td className="p-2">{w} ফুট{w === bestW ? " ★ কম নষ্ট" : ""}{res.joints ? " (জোড়া)" : ""}</td>
-                      <td className="p-2">{res.usedLengthFt} ফুট</td>
-                      <td className="p-2">{res.mediaSqft} sq ft</td>
-                      <td className="p-2">{res.wastePct}%</td>
-                      <td className="p-2">{roll.buyRate ? taka(res.mediaCost) : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
         <div className="rounded-xl border-2 border-foreground/25 p-3 text-sm">
           <p className="font-bold">আমার মিডিয়া খরচ: {roll.buyRate ? taka(r.mediaCost) : "—"}</p>
           <p>রোল থেকে লাগবে {lenText(r.usedLengthIn, true)} ({r.usedLengthFt} ফুট) × {roll.widthFt} ফুট = {r.mediaSqft} sq ft · নষ্ট {r.wastePct}% · {r.rolls > 1 ? `${r.rolls} টা রোল লাগবে` : "এক রোলেই হবে"}</p>

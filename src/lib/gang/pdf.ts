@@ -117,7 +117,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
   y += 16;
 
   plan.groups.forEach((g, gi) => {
-    const need = 560;
+    const need = 300;
     if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
     T(`দল ${gi + 1} — ${g.machine.name} (${fu(g.pieceW)}×${fu(g.pieceH)} ${U})`, m + 6, y + 2, { size: 11, bold: true, color: INK });
@@ -137,7 +137,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     const ox = m;
     const grip = num(s.gripper);
     let oy = y;
-    for (const [title, L] of sheets) {
+    for (const [title, L] of ([] as unknown as typeof sheets)) { // no layout drawing in PDF
       if (title) { T(title, ox, oy + 6, { size: 8, bold: true, color: INK }); oy += 12; }
       doc.setDrawColor(...INK); doc.setLineWidth(1); doc.rect(ox, oy, SW * k, SH * k);
       if (grip > 0) { doc.setFillColor(235, 235, 240); doc.rect(ox, oy, SW * k, grip * k, "F"); }
@@ -167,7 +167,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     }
     if (g.mode !== "single") {
       T(g.mode === "wt"
-        ? `${g.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন`
+        ? `${g.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → মাঝ বরাবর কাটুন`
         : `${g.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন`, ox, oy + 4, { size: 7, color: INK });
       oy += 12;
     }
@@ -250,7 +250,8 @@ export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: G
   y += 16;
   if (s.fill) { T(`খালি জায়গা ভরানো: একই ${r.runs} শিট; বাড়তি পিস অর্ডারের অংশ নয়`, m, y, { size: 9, bold: true, color: INK }); y += 15; }
   const SW = r.press.w, SH = r.press.h;
-  if (SW > 0 && SH > 0 && r.layout) {
+  // PDFs never carry layout drawings (owner rule) — layout is screen-only.
+  if (false && SW > 0 && SH > 0 && r.layout) {
     const maxH = 300;
     const k = Math.min(cw / SW, maxH / SH);
     const ox = m + (cw - SW * k) / 2, oy = y;
@@ -299,4 +300,4 @@ export function drawGangBody(doc: jsPDF, m: number, y0: number, cw: number, s: G
 }
 
 /** Height estimate for drawGangBody (page-break planning). */
-export const gangBodyHeight = (r: GangResult) => 70 + (r.layout ? 322 : 0) + 16 * (r.rows.length + 1);
+export const gangBodyHeight = (r: GangResult) => 70 + 16 * (r.rows.length + 1);

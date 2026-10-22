@@ -54,7 +54,7 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         {!embedded && <h1 className="text-2xl font-bold">সেটিং — প্রচলিত মাপ, মেশিন, কাগজ ও ম্যাটেরিয়াল, প্লেট</h1>}
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <UnitToggle />
-          {!editingDefaults && <><AlertDialog><AlertDialogTrigger asChild><Button variant="outline">শুরুর সেটিং আনুন</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>শুরুর সেটিং আনবেন?</AlertDialogTitle><AlertDialogDescription>আপনার এখনকার কাগজ, প্লেট, মেশিন, ছাপার রেট ও খরচের জায়গায় অ্যাডমিনের দেওয়া শুরুর সেটিং বসবে। সেভ করা কাজ বদলাবে না।</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না</AlertDialogCancel><AlertDialogAction onClick={async () => { try { if (await resetToDefaults()) { toast.success("শুরুর সেটিং আনা হয়েছে"); setTimeout(() => window.location.reload(), 400); } else toast.error("এখনো কোনো শুরুর সেটিং রাখা হয়নি"); } catch { toast.error("আনা যায়নি, ইন্টারনেট দেখুন"); } }}>হ্যাঁ, আনুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog><AlertDialog><AlertDialogTrigger asChild><Button variant="outline" className="border-destructive text-destructive">রিসেট</Button></AlertDialogTrigger><AlertDialogContent className="border-2 border-destructive"><AlertDialogHeader><AlertDialogTitle className="text-destructive">সাবধান! সব মুছে যাবে</AlertDialogTitle><AlertDialogDescription className="space-y-2 text-base text-foreground"><span className="block">আপনার নিজের যোগ করা সব কাগজ, প্লেট, কাজের মাপ ও মেশিন মুছে যাবে, শুধু শুরুর তালিকা ফিরে আসবে। এটা আর ফেরত আনা যাবে না।</span><span className="block text-muted-foreground">সেভ করা কাজ, অর্ডার ও বিল মুছবে না।</span><span className="block font-semibold">আপনি কি সত্যিই মুছে ফেলতে চান?</span></AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না, রাখুন</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { resetPresetLists(); upMs(BUILTIN.map((m) => ({ ...m }))); }}>হ্যাঁ, সব মুছে শুরু করুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>}
+          {!editingDefaults && <><AlertDialog><AlertDialogTrigger asChild><Button variant="outline">শুরুর সেটিং আনুন</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>শুরুর সেটিং আনবেন?</AlertDialogTitle><AlertDialogDescription>আপনার এখনকার কাগজ, প্লেট, মেশিন, ছাপার রেট ও খরচের জায়গায় অ্যাডমিনের দেওয়া শুরুর সেটিং বসবে। সেভ করা কাজ বদলাবে না।</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না</AlertDialogCancel><AlertDialogAction onClick={async () => { try { if (await resetToDefaults()) { toast.success("শুরুর সেটিং আনা হয়েছে"); setTimeout(() => window.location.reload(), 400); } else toast.error("এখনো কোনো শুরুর সেটিং রাখা হয়নি"); } catch { toast.error("আনা যায়নি, ইন্টারনেট দেখুন"); } }}>হ্যাঁ, আনুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog><AlertDialog><AlertDialogTrigger asChild><Button variant="outline" className="border-destructive text-destructive">রিসেট</Button></AlertDialogTrigger><AlertDialogContent className="border-2 border-destructive"><AlertDialogHeader><AlertDialogTitle className="text-destructive">সাবধান! সব মুছে যাবে</AlertDialogTitle><AlertDialogDescription className="space-y-2 text-base text-foreground"><span className="block">আপনার নিজের যোগ করা সব কাগজ, প্লেট, কাজের মাপ ও মেশিন মুছে যাবে, শুধু শুরুর তালিকা ফিরে আসবে। এটা আর ফেরত আনা যাবে না।</span><span className="block text-muted-foreground">সেভ করা কাজ, অর্ডার ও বিল মুছবে না।</span><span className="block font-semibold">আপনি কি সত্যিই মুছে ফেলতে চান?</span></AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>না, রাখুন</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { resetPresetLists(); localStorage.removeItem("pf.presets.noteGroups.v1"); setGroups(loadNoteGroups()); upMs(BUILTIN.map((m) => ({ ...m }))); }}>হ্যাঁ, সব মুছে শুরু করুন</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>}
         </div>
       </div>
       <p className="text-sm text-muted-foreground">এখানে যা লিখবেন, Job, Gang, Magazine-এর "প্রচলিত মাপ" বাক্সে সেটাই আসবে। প্রতিটা কাজে চাইলে হাতে বদলানো যাবে। মাপের একক উপরের টগলে বদলান (ভেতরে সব ইঞ্চিতেই জমা থাকে)।</p>
@@ -68,7 +68,11 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         ))}
       </nav>
       <div hidden={section !== "offset"} className="space-y-8" aria-label="অফসেট সেকশন">
-      <StepBox n={1} title="কাজের প্রচলিত মাপ" hint="যেমন A4 8.5 × 11.25">
+      <StepBox n={1} title="ছাপার শুরুর মাপ (নষ্ট শিট, গ্রিপার, মার্জিন, গ্যাপ)" hint="এখানে একবার লিখলে নতুন সব কাজে এগুলো নিজে বসে যাবে; প্রতিটা কাজে চাইলে বদলাতে পারবেন। আগের সেভ করা কাজ বদলাবে না।">
+        <PressExtrasSettings />
+      </StepBox>
+
+      <StepBox n={2} title="কাজের প্রচলিত মাপ" hint="যেমন A4 8.5 × 11.25">
         <div className="space-y-2">
           {sizes.filter((x) => !isCentral(x)).map((x) => (
             <div key={x.id} className="flex flex-wrap items-center gap-2">
@@ -84,7 +88,7 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         </div>
       </StepBox>
 
-      <StepBox n={2} title="মেশিন" hint="নাম, মাপ, প্লেট রেট, ছাপার রেট (প্রতি রং প্রতি 1000)">
+      <StepBox n={3} title="মেশিন" hint="নাম, মাপ, প্লেট রেট, ছাপার রেট (প্রতি রং প্রতি 1000)">
         <div className="space-y-2">
           {ms.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center gap-2">
@@ -97,8 +101,8 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
               <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
               <button type="button" className="text-xs text-primary underline" onClick={() => setMore((o) => ({ ...o, [m.id]: !o[m.id] }))}>{more[m.id] || m.minW || m.minH ? "কম দেখান" : "আরো কিছু"}</button>
               {(more[m.id] || !!m.minW || !!m.minH) && <>
-              <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন W" ariaLabel="সর্বনিম্ন W" />
-              <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-24 rounded-md border border-border bg-background px-2 text-sm" placeholder="সর্বনিম্ন H" ariaLabel="সর্বনিম্ন H" />
+              <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-64 rounded-md border border-border bg-background px-2 text-sm" placeholder="মেশিনে কাগজের সর্বনিম্ন প্রস্থ" ariaLabel="মেশিনে কাগজের সর্বনিম্ন প্রস্থ" />
+              <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-64 rounded-md border border-border bg-background px-2 text-sm" placeholder="মেশিনে কাগজের সর্বনিম্ন দৈর্ঘ্য" ariaLabel="মেশিনে কাগজের সর্বনিম্ন দৈর্ঘ্য" />
               </>}
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>
@@ -107,7 +111,7 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         </div>
       </StepBox>
 
-      <StepBox n={3} title="কাগজ ও ম্যাটেরিয়াল" hint="কাগজ, বোর্ড, ফোম — কয়টায় বিক্রি হয় আর সেই কয়টার মোট দাম লিখুন, প্রতি শিটের দাম নিজে বের হবে">
+      <StepBox n={4} title="কাগজ ও ম্যাটেরিয়াল" hint="কাগজ, বোর্ড, ফোম — কয়টায় বিক্রি হয় আর সেই কয়টার মোট দাম লিখুন, প্রতি শিটের দাম নিজে বের হবে">
         <div className="space-y-3">
           {papers.filter((p) => !isCentral(p)).map((p) => {
             const q = paperQty(p); const per = paperSheetPrice(p);
@@ -135,13 +139,10 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         </div>
       </StepBox>
 
-      <StepBox n={4} title="খরচের তালিকা" hint="লেমিনেশন, ফয়েল, ডাইস, স্ক্রিন প্রিন্ট… কাজের খরচের ঘরে 'সেটিং থেকে নিন' বাছলে এখান থেকে ভরবে, তারপরও বদলানো যায়">
+      <StepBox n={5} title="খরচের তালিকা" hint="লেমিনেশন, ফয়েল, ডাইস, স্ক্রিন প্রিন্ট… কাজের খরচের ঘরে 'সেটিং থেকে নিন' বাছলে এখান থেকে ভরবে, তারপরও বদলানো যায়">
         <CostPresetsBox />
       </StepBox>
 
-      <StepBox n={5} title="ছাপার শুরুর মাপ (নষ্ট শিট, গ্রিপার, মার্জিন, গ্যাপ)" hint="এখানে একবার লিখলে নতুন সব কাজে এগুলো নিজে বসে যাবে; প্রতিটা কাজে চাইলে বদলাতে পারবেন। আগের সেভ করা কাজ বদলাবে না।">
-        <PressExtrasSettings />
-      </StepBox>
 
 
       </div>

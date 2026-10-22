@@ -23,7 +23,7 @@ export default function CentralPanel() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <span className="text-sm font-semibold text-muted-foreground">{status}</span>
-          <h2 className="font-display text-2xl font-bold">আজকের বাজারদর</h2>
+          <h2 className="font-display text-2xl font-bold">আজকের বাজারদর <span className="text-base font-semibold text-muted-foreground">(শুধুমাত্র বাংলাদেশের জন্য)</span></h2>
           <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ ও খরচের সর্বশেষ দাম — PressForma থেকে নিয়মিত আপডেট</p>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             শেষ আপডেট: {dt(latest)}

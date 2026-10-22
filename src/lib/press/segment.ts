@@ -537,7 +537,9 @@ export function normalizeSegment(s: SegmentState): SegmentState {
   return { ...s, gang: { ...emptyGang(), ...(s.gang ?? {}) } as GangState };
 }
 
-export type PasteRow = { id: string; label: string; amount: number; sheets: number };
+export type PasteFit = { sheetW: number; sheetH: number; pieceW: number; pieceH: number; across: number; down: number; perSheet: number };
+/** fit: presentation-only cut picture for an other-paper/board layer (never changes amounts). */
+export type PasteRow = { id: string; label: string; amount: number; sheets: number; fit?: PasteFit; name?: string };
 
 /** Cost lines for a printed part's pasted layers. Each different layer is its own
  *  ordinary segment (print or material) priced by computeSegment — engines untouched. */
@@ -568,7 +570,9 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
           extras: [], layers: undefined, paste: undefined, backing: undefined };
     const c = computeSegment(seg).cost;
     const sheets = c?.totalSheets ?? 0;
-    rows.push({ id: `pl-${l.id}`, label: `${nm} — ${sw}×${sh} ${sheets} শিট × ৳${price}`, amount: round2(c?.paper ?? 0), sheets });
+    const f = !l.printed ? fitMaterial(num(sw), num(sh), num(s.prodW), num(s.prodH), num(s.gap)) : null;
+    rows.push({ id: `pl-${l.id}`, label: `${nm} — ${sw}×${sh} ${sheets} শিট × ৳${price}`, amount: round2(c?.paper ?? 0), sheets, name: nm,
+      fit: f ? { sheetW: num(sw), sheetH: num(sh), pieceW: f.pieceW, pieceH: f.pieceH, across: f.across, down: f.down, perSheet: f.perSheet } : undefined });
     if (l.printed && c) rows.push({ id: `pp-${l.id}`, label: `${nm} — প্লেট ও ছাপা`, amount: round2(c.plate + c.printing), sheets });
   });
   const joins = p.layers.length;

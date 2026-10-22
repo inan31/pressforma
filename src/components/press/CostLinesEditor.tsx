@@ -21,7 +21,7 @@ export function BoxRow({ f, total, onChange }: { f: Boxes; total: string; onChan
         </span>
       ))}
       <input inputMode="decimal" aria-label="মোট" className={`${inp} col-span-3 h-11 border-2 border-primary font-semibold sm:h-auto sm:flex-[1.4]`}
-        value={auto ? String(Math.round(r.amount * 100) / 100) : total} placeholder="মোট"
+        value={auto ? String(+r.amount.toPrecision(10)) : total} placeholder="মোট"
         onChange={(e) => onChange(["", "", "", ""], cleanNum(e.target.value))} />
     </div>
   );

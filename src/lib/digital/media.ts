@@ -39,7 +39,7 @@ export function saveMedia(list: DigitalMedia[]) {
 }
 
 export function loadWaste(): DigitalWaste {
-  try { return { ...DEFAULT_WASTE, ...JSON.parse(localStorage.getItem(WASTE_KEY) || "{}") }; } catch { return DEFAULT_WASTE; }
+  try { return { startFt: 0, sideIn: 0, gapIn: 0, overlapIn: 0, ...JSON.parse(localStorage.getItem(WASTE_KEY) || "{}") }; } catch { return { startFt: 0, sideIn: 0, gapIn: 0, overlapIn: 0 }; }
 }
 
 export function saveWaste(w: DigitalWaste) {
