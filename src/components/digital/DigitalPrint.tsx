@@ -96,21 +96,46 @@ function calc(p: Part, media: ReturnType<typeof loadMedia>): Calc {
   return { r, roll, sellRate, mediaName, plan, boardCost, paste, boardLabel, total: Math.round((r.sell + boardCost + paste) * 100) / 100 };
 }
 
-function BoardDrawing({ plan, du }: { plan: BoardPlan; du: DU }) {
-  const show = plan.sheets.slice(0, 6);
+function BoardDrawing({ plan, du, pieces }: { plan: BoardPlan; du: DU; pieces: { wIn: number; hIn: number }[] }) {
+  // Identical boards are drawn once with a count, so huge jobs never draw thousands of boards.
+  const groups: { sheet: BoardPlan["sheets"][number]; count: number; first: number }[] = [];
+  const sig = (s: BoardPlan["sheets"][number]) => s.places.map((p) => `${p.item}:${p.x},${p.y},${p.w},${p.h}`).join("|");
+  const seen = new Map<string, number>();
+  plan.sheets.forEach((s, i) => { const k = sig(s); const g = seen.get(k); if (g === undefined) { seen.set(k, groups.length); groups.push({ sheet: s, count: 1, first: i }); } else groups[g].count++; });
+  const show = groups.slice(0, 6);
+  const sw = Math.max(plan.bw, plan.bh);
+  const W = plan.bw, H = plan.bh;
+  const joins = plan.perItem.map((it, i) => ({ it, i })).filter(({ it }) => it.joinBoards > 0);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {show.map((s, si) => (
-        <figure key={si} className="rounded-lg border-2 border-foreground/20 p-2">
-          <figcaption className="mb-1 text-xs font-bold">বোর্ড {si + 1} · {s.places.length} টা কাজ</figcaption>
-          <svg viewBox={`0 0 ${plan.bw} ${plan.bh}`} className="mx-auto block max-h-72 w-full" role="img" aria-label={`বোর্ড ${si + 1}`}>
-            <rect x={0} y={0} width={plan.bw} height={plan.bh} fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" strokeWidth={Math.max(plan.bw, plan.bh) / 200} />
-            {s.places.map((pl, k) => <rect key={k} x={pl.x} y={pl.y} width={pl.w} height={pl.h} fill={toneVar(pl.item)} fillOpacity={0.75} stroke="hsl(var(--background))" strokeWidth={Math.max(plan.bw, plan.bh) / 300} />)}
+      {show.map((g, gi) => (
+        <figure key={gi} className="rounded-lg border-2 border-foreground/20 p-2">
+          <figcaption className="mb-1 text-xs font-bold">{g.count > 1 ? `এই রকম ${g.count} টা বোর্ড` : `বোর্ড ${g.first + 1}`} · প্রতিটায় {g.sheet.places.length} টা কাজ</figcaption>
+          <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block max-h-72 w-full" role="img" aria-label={`বোর্ড ${g.first + 1}`}>
+            <rect x={0} y={0} width={W} height={H} fill="hsl(var(--muted))" stroke="hsl(var(--foreground))" strokeWidth={sw / 200} />
+            {g.sheet.places.map((pl, k) => <rect key={k} x={pl.x} y={pl.y} width={pl.w} height={pl.h} fill={toneVar(pl.item)} fillOpacity={0.75} stroke="hsl(var(--background))" strokeWidth={sw / 300} />)}
           </svg>
-          <p className="mt-1 text-center text-xs text-muted-foreground">{fmtDU(plan.bw, du)} × {fmtDU(plan.bh, du)}</p>
+          <p className="mt-1 text-center text-xs text-muted-foreground">{fmtDU(W, du)} × {fmtDU(H, du)}</p>
         </figure>
       ))}
-      {plan.sheets.length > show.length && <p className="text-sm text-muted-foreground">আরও {plan.sheets.length - show.length} টা বোর্ড একই রকম</p>}
+      {groups.length > show.length && <p className="text-sm text-muted-foreground">আরও {groups.slice(show.length).reduce((s, g) => s + g.count, 0)} টা বোর্ড</p>}
+      {joins.map(({ it, i }) => {
+        const pc = pieces[i]; if (!pc) return null;
+        const a = { c: Math.ceil(pc.wIn / W), r: Math.ceil(pc.hIn / H) }, b2 = { c: Math.ceil(pc.wIn / H), r: Math.ceil(pc.hIn / W) };
+        const turn = b2.c * b2.r < a.c * a.r;
+        const bw = turn ? H : W, bh = turn ? W : H, g = turn ? b2 : a;
+        const tw = g.c * bw, th = g.r * bh, s2 = Math.max(tw, th);
+        return (
+          <figure key={it.id} className="rounded-lg border-2 border-destructive/40 p-2">
+            <figcaption className="mb-1 text-xs font-bold">{it.name || "কাজ"} — একটা পিসে {g.c} × {g.r} = {g.c * g.r} টা বোর্ড জোড়া · মোট {it.joinBoards} টা বোর্ড</figcaption>
+            <svg viewBox={`0 0 ${tw} ${th}`} className="mx-auto block max-h-72 w-full" role="img" aria-label={`${it.name} জোড়া বোর্ড`}>
+              <rect x={0} y={0} width={pc.wIn} height={pc.hIn} fill={toneVar(i)} fillOpacity={0.75} />
+              {Array.from({ length: g.c * g.r }, (_, k) => <rect key={k} x={(k % g.c) * bw} y={Math.floor(k / g.c) * bh} width={bw} height={bh} fill="none" stroke="hsl(var(--foreground))" strokeWidth={s2 / 200} strokeDasharray={`${s2 / 60} ${s2 / 90}`} />)}
+            </svg>
+            <p className="mt-1 text-center text-xs text-muted-foreground">কাজ {fmtDU(pc.wIn, du)} × {fmtDU(pc.hIn, du)} · দাগ = বোর্ডের জোড়া</p>
+          </figure>
+        );
+      })}
     </div>
   );
 }
