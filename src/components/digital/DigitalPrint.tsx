@@ -410,7 +410,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
                   ))}
                 </ul>
                 {plan.oversize.length > 0 && <p className="flex items-start gap-1 text-sm font-semibold text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{plan.oversize.join(", ")} — এক বোর্ডের চেয়ে বড়, কয়েকটা বোর্ড জোড়া লাগাতে হবে</p>}
-                <BoardDrawing plan={plan} du={du} />
+                <BoardDrawing plan={plan} du={du} pieces={r.items.filter((i) => i.wIn > 0 && i.hIn > 0 && i.qty > 0)} />
               </div>
             ) : <p className="text-sm text-muted-foreground">বোর্ডের মাপ আর কাজের মাপ ও সংখ্যা লিখুন।</p>}
           </div>
