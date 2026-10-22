@@ -6,7 +6,7 @@ const machines = [
 ];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const s: any = { name: "", customer: "", sheetW: "23", sheetH: "36", paperPrice: "18", gripper: "0.4", spare: "50", cutW: "15", cutH: "18",
-  items: [{ id: "a", name: "A", w: "5", h: "8", qty: "1000", colors: "4", sides: 1 }] };
+  items: [{ id: "a", name: "A", size: "", w: "5", h: "8", qty: "1000", colors: "4", sides: "1" }] };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const p = autoPlans(s, machines as any)[0];
 const g = p?.groups[0];
