@@ -1,5 +1,5 @@
 // Comparison only: re-runs the same engine at other quantities. Never saved, never totalled.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
 import { useI18n } from "@/lib/i18n";
@@ -30,6 +30,13 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
   const bn = lang !== "en";
   const [custom, setCustom] = useState<string[] | null>(null);
   const [open, setOpen] = useState(false);
+  // Locked until the shop first opens "প্রতি পিসের দাম জানতে এখানে চাপুন" above.
+  const [unlocked, setUnlocked] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => setUnlocked(!!(e as CustomEvent).detail);
+    window.addEventListener("pf-perpiece", on);
+    return () => window.removeEventListener("pf-perpiece", on);
+  }, []);
   const qtys = custom ?? suggestQtys(baseQty).map(String);
   const rows = useMemo(() => {
     if (!open || baseQty <= 0) return [];
@@ -50,6 +57,12 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
   const basePer = rows.find((r) => r.q === baseQty)?.per ?? 0;
   const r2 = (n: number) => Math.round(n * 100) / 100;
 
+  if (!unlocked) return (
+    <div className="mt-4 rounded-xl border-2 border-dashed border-foreground/20 bg-muted/30 p-3 text-sm text-muted-foreground opacity-70" aria-disabled="true">
+      <p className="font-bold">{bn ? "শুধু তুলনার জন্য — অন্য পরিমাণে দাম কেমন হতো" : "For comparison only — price at other quantities"}</p>
+      <p className="text-xs">{bn ? "আগে উপরে প্রতি পিসের দাম জানতে চাপুন, তারপর এটা চালু হবে" : "First tap the per-piece price button above"}</p>
+    </div>
+  );
   return (
     <details className="mt-4 rounded-xl border-2 border-dashed border-foreground/30 bg-muted/40 p-3" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-sm font-bold">
