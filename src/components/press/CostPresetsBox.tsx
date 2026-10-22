@@ -38,7 +38,7 @@ export function CostGroupsEditor({ groups, onChange, admin = false }: { groups: 
               </div>
               {admin && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!p.refOnly} onChange={(e) => upItem(g, p.id, { refOnly: e.target.checked })} /> শুধু ধারণার জন্য (কাস্টমার কপি করতে পারবে না)</label>}
               {admin && <Input className="h-9 text-sm" value={p.note || ""} placeholder="বিস্তারিত / বোঝানোর কথা (যেমন: প্রতি বর্গ ইঞ্চি, 15×20, 500 কপি)" onChange={(e) => upItem(g, p.id, { note: e.target.value })} />}
-              <BoxRow f={p.f} total={p.total ?? ""} onChange={(f, total) => upItem(g, p.id, { f, total })} />
+              <BoxRow needTwo f={p.f} total={p.total ?? ""} onChange={(f, total) => upItem(g, p.id, { f, total })} />
             </div>
           ))}
           <Button size="sm" variant="outline" className="ml-2" onClick={() => patch(g.id, { items: [...g.items, { id: nid(), name: "", f: ["", "", "", ""], total: "" }] })}><Plus className="h-4 w-4" /> এই ভাগে জিনিস যোগ</Button>

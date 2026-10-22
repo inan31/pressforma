@@ -9,9 +9,12 @@ const money = (x: number) => `৳${(Math.round(x * 100) / 100).toLocaleString("e
 const inp = "w-full min-w-0 rounded-md border border-border bg-background h-11 px-1.5 py-1.5 text-center text-base sm:h-auto sm:text-sm tabular-nums outline-none focus:border-primary";
 
 /** [ ] × [ ] × [ ] × [ ] = [Total] — filled boxes multiply; with none filled, the typed total counts. */
-export function BoxRow({ f, total, onChange }: { f: Boxes; total: string; onChange: (f: Boxes, total: string) => void }) {
+export function BoxRow({ f, total, onChange, needTwo = false }: { f: Boxes; total: string; onChange: (f: Boxes, total: string) => void; needTwo?: boolean }) {
   const r = boxCalc(f, total);
-  const auto = f.some((x) => x.trim() !== "");
+  const filled = f.filter((x) => x.trim() !== "").length;
+  const auto = filled > 0;
+  // Settings rates: one box is only a rate — the total shows once a second box is filled.
+  const shown = auto ? (needTwo && filled < 2 ? "" : String(+r.amount.toPrecision(10))) : total;
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:flex sm:gap-1">
       {f.map((v, i) => (
@@ -21,7 +24,7 @@ export function BoxRow({ f, total, onChange }: { f: Boxes; total: string; onChan
         </span>
       ))}
       <input inputMode="decimal" aria-label="মোট" className={`${inp} col-span-3 h-11 border-2 border-primary font-semibold sm:h-auto sm:flex-[1.4]`}
-        value={auto ? String(+r.amount.toPrecision(10)) : total} placeholder="মোট"
+        value={shown} placeholder="মোট"
         onChange={(e) => onChange(["", "", "", ""], cleanNum(e.target.value))} />
     </div>
   );
