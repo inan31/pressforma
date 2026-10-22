@@ -50,7 +50,7 @@ function freshBook(): BookIn {
   const r = loadRates();
   const art = r.papers.find((p) => p.kind === "art" && p.w === 13 && p.h === 19) ?? r.papers[0];
   const a4 = r.papers.find((p) => p.kind === "offset") ?? r.papers[0];
-  return { packing: "repeat", creaseOn: false, creaseCost: "", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "", gap: "", spineMm: "", gsm: "", spineExtra: "", coverBleedMm: "", pages: "", bookW: "", bookH: "", copies: "", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: true, coverPaper: pin(art), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: String(r.bindings[0]?.rate ?? 0) };
+  return { packing: "repeat", creaseOn: false, creaseCost: "", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "", gap: "", spineMm: "", gsm: "", spineExtra: "", coverBleedMm: "", pages: "", bookW: "", bookH: "", copies: "", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: false, coverPaper: pin(art), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: "0" };
 }
 const newPart = (kind: Part["kind"]): Part => ({ id: nid(), kind, name: "", sheet: freshSheet(), book: freshBook() });
 function fresh(): Draft {
@@ -64,7 +64,7 @@ function normalizeDraft(d0: Legacy): Draft {
   const fixPart = (p: { id?: string; kind?: Part["kind"]; name?: string; sheet?: Partial<SheetIn>; book?: Partial<BookIn> }): Part => ({
     id: p.id || nid(), kind: p.kind === "book" ? "book" : "sheet", name: p.name ?? "",
     sheet: { ...freshSheet(), ...(p.sheet ? { packing: "separate" as const } : {}), ...p.sheet } as SheetIn,
-    book: { ...freshBook(), ...p.book } as BookIn,
+    book: { ...freshBook(), ...(p.book ? { cover: true } : {}), ...p.book } as BookIn,
   });
   const parts = Array.isArray(d0.parts) && d0.parts.length ? d0.parts.map(fixPart) : [fixPart({ kind: d0.tab ?? "sheet", sheet: d0.sheet, book: d0.book })];
   const { tab: _t, sheet: _s, book: _b, ...rest } = d0;
@@ -96,7 +96,7 @@ function calcPart(p: Part, fmt: Fmt) {
   if (bk.cover && br.coverUps) drawings.push(coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), parseNum(bk.spineMm), parseNum(bk.coverBleedMm), fmt));
   return { sr: null, br, cost: br.total, ready: br.pages > 0 && br.copies > 0 && br.fits, drawings };
 }
-const partTitle = (p: Part, i: number) => `অংশ ${i + 1}: ${p.name.trim() || (p.kind === "book" ? "বই" : "শিটের কাজ")}`;
+const partTitle = (p: Part, i: number) => `কাজ ${i + 1}: ${p.name.trim() || (p.kind === "book" ? "বই" : "কার্ড / শিটের কাজ")}`;
 
 function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; onChange: (p: PaperIn) => void; papers: LaserPaper[]; label: string; kinds?: LaserPaper["kind"][] }) {
   const { unit } = useUnit();
@@ -242,8 +242,8 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     <div className="container space-y-8 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1><Button variant="outline" size="sm" onClick={() => { if (confirm("এই অর্ডারের সব লেখা মুছে নতুন করে শুরু করবেন?")) setD(fresh()); }}><RotateCcw className="h-4 w-4" /> রিসেট</Button></div>
       <UnitToggle />
-      <StepGuide steps={kind === "sheet" ? ["কাজের তথ্য ও অংশ", "কাগজ", "কাজগুলো", "লেআউট", "এই অংশের খরচ", "বাড়তি খরচ ও দাম", "সেভ"] : ["কাজের তথ্য ও অংশ", "বইয়ের তথ্য", "ভেতরের কাগজ", "মলাট ও বাঁধাই", "লেআউট", "এই অংশের খরচ", "বাড়তি খরচ ও দাম", "সেভ"]} />
-      <StepBox n={1} title="কাজের তথ্য ও অংশ" hint="একই কাস্টমারের কার্ড, বই — সব আলাদা অংশে এক কোটেশনে">
+      <StepGuide steps={kind === "sheet" ? ["কাজের তালিকা", "কাগজ", "মাপ ও সংখ্যা", "লেআউট", "খরচ", "অন্যান্য খরচ ও দাম", "সেভ"] : ["কাজের তালিকা", "বইয়ের মাপ ও পাতা", "ভেতরের কাগজ", "মলাট", "লেআউট", "খরচ", "অন্যান্য খরচ ও দাম", "সেভ"]} />
+      <StepBox n={1} title="কাজের তালিকা" hint="একই কাস্টমারের কার্ড, বই — সব এক কোটেশনে। যে কাজটা চাপবেন, নিচে সেটার ঘর আসবে।">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম<Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="যেমন ভিজিটিং কার্ড / থিসিস বই" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">কাস্টমার<Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} /></label>
@@ -259,20 +259,10 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
               {d.parts.length > 1 && <button type="button" aria-label="অংশ মুছুন" className="absolute right-1 top-1 rounded p-1 text-destructive hover:bg-destructive/10" onClick={() => removePart(p.id)}><X className="h-4 w-4" /></button>}
             </div>
           ))}
-          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart("sheet")}><Plus className="h-4 w-4" /> শিটের কাজ</Button>
-          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart("book")}><Plus className="h-4 w-4" /> বই</Button>
+          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart("sheet")}><Plus className="h-4 w-4" /> কার্ড / শিটের কাজ</Button>
+          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart("book")}><Plus className="h-4 w-4" /> ছোট বই</Button>
         </div>
-        <div className="mt-4 rounded-lg border-2 p-3" style={{ borderColor: toneVar(ci) }}>
-          <p className="mb-2 text-sm font-bold">{partTitle(cur, ci)} — কী ছাপবেন?</p>
-          <div className="grid grid-cols-2 gap-2">
-            {([["sheet", Layers, "শিটের কাজ", "কার্ড, স্টিকার, লিফলেট"], ["book", BookOpen, "বই", "পৃষ্ঠা, মলাট, বাঁধাই"]] as const).map(([k, Icon, l, s]) => (
-              <button key={k} type="button" onClick={() => setPart({ kind: k })} className={`flex items-center gap-3 rounded-lg border-2 p-3 text-left ${kind === k ? "border-primary bg-primary/10" : "border-border"}`}>
-                <Icon className="h-6 w-6 text-primary" /><span><b className="block">{l}</b><span className="text-xs text-muted-foreground">{s}</span></span>
-              </button>
-            ))}
-          </div>
-          <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">অংশের নাম (ইচ্ছা হলে)<Input className="h-9 max-w-xs" value={cur.name} onChange={(e) => setPart({ name: e.target.value })} placeholder={kind === "book" ? "যেমন থিসিস বই" : "যেমন ভিজিটিং কার্ড"} /></label>
-        </div>
+        <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">{partTitle(cur, ci)} — নাম (ইচ্ছা হলে)<Input className="h-9 max-w-xs" value={cur.name} onChange={(e) => setPart({ name: e.target.value })} placeholder={kind === "book" ? "যেমন থিসিস বই" : "যেমন ভিজিটিং কার্ড"} /></label>
       </StepBox>
 
       {kind === "sheet" ? (
@@ -356,9 +346,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
             </div>}
           </StepBox>
           <StepBox n={3} title="ভেতরের কাগজ">
-            <details className="mb-4"><summary className="cursor-pointer text-sm font-semibold text-primary">সাজানোর বিস্তারিত</summary><div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {([["repeat", "একই পৃষ্ঠার সেট শিটে বারবার"], ["sequential", "পরপর পৃষ্ঠা ধরে সাজানো"]] as const).map(([v, label]) => <Button key={v} variant={(bk.packing ?? "sequential") === v ? "default" : "outline"} aria-pressed={(bk.packing ?? "sequential") === v} className="h-auto min-h-11 whitespace-normal" onClick={() => setBook({ packing: v })}>{label}</Button>)}
-            </div></details>
+
             {bookOpts.length > 0 && <button type="button" data-ro-ok className="mb-3 rounded-md border-2 border-success/60 px-3 py-1.5 text-sm font-semibold text-success" onClick={() => setShowBookCmp((v) => !v)}>{showBookCmp ? "কাগজের তুলনা বন্ধ করুন" : "অন্য কাগজে খরচ কত — দেখুন"}</button>}
             {showBookCmp && bookOpts.length > 0 && <div className="mb-4 overflow-x-auto rounded-lg border-2 border-border">
               <p className="border-b-2 border-border bg-muted/40 px-3 py-2 text-sm font-bold">ভেতরের ছাপার খরচ তুলনা</p>
@@ -378,43 +366,34 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
               <label className="flex flex-col gap-1">দুই পিঠ ৳<Input className="h-9 w-20" inputMode="decimal" value={bk.bwTwo} onChange={(e) => setBook({ bwTwo: e.target.value })} /></label>
             </div>}
           </StepBox>
-          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-            <label className="flex flex-col gap-1">চারপাশে খালি ({UNIT_LABEL[unit]})<UnitInput className="w-24" value={bk.margin ?? "0"} onChange={v => setBook({ margin: v })} /></label>
-            <label className="flex flex-col gap-1">প্রতিটা প্রোডাক্টের মাঝে গ্যাপ<UnitInput className="w-24" value={bk.gap ?? "0"} onChange={v => setBook({ gap: v })} /></label>
-          </div>
-          <StepBox n={4} title="মলাট ও বাঁধাই">
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={bk.cover} onChange={(e) => setBook({ cover: e.target.checked })} /> আলাদা মলাট আছে</label>
+          <details className="text-xs text-muted-foreground"><summary className="cursor-pointer text-sm font-semibold text-primary">শিটে চারপাশে খালি / পাতার মাঝে গ্যাপ (দরকার হলে)</summary>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <label className="flex flex-col gap-1">চারপাশে খালি ({UNIT_LABEL[unit]})<UnitInput className="w-24" value={bk.margin ?? "0"} onChange={v => setBook({ margin: v })} /></label>
+              <label className="flex flex-col gap-1">পাতার মাঝে গ্যাপ<UnitInput className="w-24" value={bk.gap ?? "0"} onChange={v => setBook({ gap: v })} /></label>
+            </div>
+          </details>
+          <StepBox n={4} title="মলাট" hint="বাঁধাই, স্টেপলার, লেমিনেশন — নিচে 'অন্যান্য খরচ'-এ লিখুন">
+            <label className="flex items-center gap-2 text-base font-semibold"><input type="checkbox" className="h-5 w-5" checked={bk.cover} onChange={(e) => setBook({ cover: e.target.checked })} /> মলাট আলাদা কাগজে ছাপা হবে</label>
             {bk.cover && <div className="mt-3 space-y-3">
-              <div className="flex flex-wrap items-end gap-3 text-xs text-muted-foreground">
-                <label className="flex flex-col gap-1">স্পাইন ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.spineMm ?? "0"} onChange={v => setBook({ spineMm: v })} /></label>
-                <label className="flex flex-col gap-1">চারপাশে কাটার বাড়তি ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.coverBleedMm ?? "0"} onChange={v => setBook({ coverBleedMm: v })} /></label>
-              </div>
-              <details><summary className="cursor-pointer text-sm font-semibold text-primary">জিএসএম থেকে আনুমানিক স্পাইন</summary>
-                <div className="mt-2 flex flex-wrap items-end gap-2 text-xs text-muted-foreground">
-                  <label className="flex flex-col gap-1">ভেতরের কাগজের জিএসএম<Input className="w-24" inputMode="decimal" value={bk.gsm ?? ""} onChange={e => setBook({ gsm: e.target.value })} /></label>
-                  <label className="flex flex-col gap-1">স্পাইনে বাড়তি ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.spineExtra ?? "0"} onChange={v => setBook({ spineExtra: v })} /></label>
-                  <Button variant="outline" size="sm" disabled={!(parseNum(bk.gsm) > 0 && br.pages > 0)} onClick={() => setBook({ spineMm: sizeText(spineMm(br.pages, parseNum(bk.gsm)) + Math.max(0, parseNum(bk.spineExtra))) })}>আনুমানিক মাপ নিন</Button>
-                </div><p className="mt-2 text-xs text-muted-foreground">কাগজের পুরুত্বে মাপ বদলাতে পারে। পিনের বইয়ে স্পাইন 0 রাখুন।</p>
-              </details>
-              <p className="text-sm font-semibold">{coverDescription}<br />কাটার বাড়তিসহ {formatIn(br.cover.printW,unit)}×{formatIn(br.cover.printH,unit)} {UNIT_LABEL[unit]}</p>
-              {coverOpts.length > 0 && <div className="flex flex-wrap gap-2 text-xs">{coverOpts.map((o, i) => <button key={o.paper.id} type="button" onClick={() => setBook({ coverPaper: { paperId: o.paper.id, w: String(o.paper.w), h: String(o.paper.h), one: String(o.paper.one), two: String(o.paper.two) } as PaperIn })} className={`rounded-md border-2 px-2 py-1 text-left ${bk.coverPaper.paperId === o.paper.id ? "border-primary bg-primary/10" : "border-border"}`}>{o.paper.name} {formatIn(o.paper.w,unit)}×{formatIn(o.paper.h,unit)} · {o.ups}টা/শিট · {o.sheets} শিট · {taka(o.cost)}{i === 0 ? " · সবচেয়ে সস্তা" : ""}</button>)}</div>}
               <PaperPick label="মলাটের কাগজ" papers={rates.papers} kinds={["art", "offset"]} value={bk.coverPaper} onChange={(p) => setBook({ coverPaper: p })} />
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <select className="h-9 rounded-md border border-border bg-background px-2" value={bk.coverSides} onChange={(e) => setBook({ coverSides: e.target.value as "1" | "2" })}><option value="1">মলাট এক পিঠ</option><option value="2">মলাট দুই পিঠ</option></select>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={bk.lam} onChange={(e) => setBook({ lam: e.target.checked })} /> লেমিনেশন</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={!!bk.creaseOn} onChange={(e) => setBook({ creaseOn: e.target.checked })} /> স্পাইনে ক্রিজিং / ডাই কাটিং</label>
-                {bk.creaseOn && <label className="flex items-center gap-1">৳<Input className="h-9 w-20" inputMode="decimal" value={bk.creaseCost ?? "0"} onChange={(e) => setBook({ creaseCost: e.target.value })} /><select className="h-9 rounded-md border border-border bg-background px-2" value={bk.creasePer ?? "copy"} onChange={(e) => setBook({ creasePer: e.target.value as "copy" | "job" })}><option value="copy">প্রতি কপি</option><option value="job">পুরো কাজে একবার</option></select></label>}
-                {bk.lam && <label className="flex items-center gap-1">প্রতি শিট ৳<Input className="h-9 w-20" inputMode="decimal" value={bk.lamRate} onChange={(e) => setBook({ lamRate: e.target.value })} /></label>}
+              <select className="h-10 rounded-md border-2 border-border bg-background px-2 text-sm" value={bk.coverSides} onChange={(e) => setBook({ coverSides: e.target.value as "1" | "2" })}><option value="1">মলাট এক পিঠে ছাপা</option><option value="2">মলাট দুই পিঠে ছাপা</option></select>
+              <p className="text-sm">খোলা মলাট {formatIn(br.cover.printW,unit)}×{formatIn(br.cover.printH,unit)} {UNIT_LABEL[unit]}{br.coverUps ? ` · এক শিটে ${br.coverUps}টা` : ""}</p>
+              <details><summary className="cursor-pointer text-sm font-semibold text-primary">মোটা বইয়ের স্পাইন / কাটার বাড়তি (দরকার হলে)</summary>
+                <div className="mt-2 flex flex-wrap items-end gap-3 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1">স্পাইন ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.spineMm ?? "0"} onChange={v => setBook({ spineMm: v })} /></label>
+                  <label className="flex flex-col gap-1">চারপাশে কাটার বাড়তি ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.coverBleedMm ?? "0"} onChange={v => setBook({ coverBleedMm: v })} /></label>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">পিনের (স্টেপলার) বইয়ে স্পাইন 0 রাখুন। {coverDescription}</p>
+              </details>
+            </div>}
+            {(bk.lam || !!bk.creaseOn || parseNum(bk.bindingRate) > 0) && <div className="mt-3 rounded-lg border-2 border-dashed border-border p-3 text-sm">
+              <p className="mb-2 font-semibold">পুরোনো সেভের খরচ (নতুন কাজে এগুলো 'অন্যান্য খরচ'-এ লিখবেন)</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {bk.lam && <label className="flex items-center gap-2"><input type="checkbox" checked onChange={() => setBook({ lam: false })} /> লেমিনেশন {taka(br.lamCost)}</label>}
+                {!!bk.creaseOn && <label className="flex items-center gap-2"><input type="checkbox" checked onChange={() => setBook({ creaseOn: false })} /> ক্রিজিং {taka(br.crease)}</label>}
+                {parseNum(bk.bindingRate) > 0 && <label className="flex items-center gap-2"><input type="checkbox" checked onChange={() => setBook({ bindingRate: "0" })} /> {bindName} {taka(br.binding)}</label>}
               </div>
             </div>}
-            <div className="mt-3 flex flex-wrap items-end gap-2 text-sm">
-              <label className="flex flex-col gap-1 font-semibold">বাঁধাই
-                <select className="h-10 rounded-md border-2 border-border bg-background px-2" value={bk.bindingId} onChange={(e) => { const b = rates.bindings.find((x) => x.id === e.target.value); setBook({ bindingId: e.target.value, bindingRate: String(b?.rate ?? 0) }); }}>
-                  {rates.bindings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">প্রতি কপি ৳<Input className="h-10 w-20" inputMode="decimal" value={bk.bindingRate} onChange={(e) => setBook({ bindingRate: e.target.value })} /></label>
-            </div>
           </StepBox>
         </>
       )}
@@ -442,12 +421,12 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           )}</>}
       </StepBox>
 
-      <StepBox n={n0 + 2} title="বাড়তি খরচ ও মোট দাম" hint="সব অংশ মিলিয়ে — কাটিং, লেমিনেশন, ডিজাইন ইত্যাদি" tone="price">
+      <StepBox n={n0 + 2} title="অন্যান্য খরচ ও মোট দাম" hint="সব কাজ মিলিয়ে — বাঁধাই, স্টেপলার, লেমিনেশন, কাটিং, ডিজাইন যা লাগে, নাম আর টাকা লিখুন" tone="price">
         <div className="space-y-2">
           {d.extras.map((e, li) => (
             <div key={e.id} className="flex gap-2 relative mt-3 rounded-lg border-2 border-l-[8px] p-2 pt-4" style={{ borderColor: toneVar(li) }}>
               <span className="absolute -top-3 left-2 rounded-full px-2.5 py-0.5 text-xs font-bold shadow" style={{ background: toneVar(li), color: "hsl(var(--primary-foreground))" }}>খরচ {li + 1}</span>
-              <Input value={e.label} placeholder="যেমন কাটিং / লেমিনেশন" onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, label: v.target.value } : x)) })} />
+              <Input value={e.label} placeholder="যেমন বাঁধাই / স্টেপলার / লেমিনেশন" onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, label: v.target.value } : x)) })} />
               <Input className="w-28" inputMode="decimal" value={e.amount} placeholder="৳" onChange={(v) => set({ extras: d.extras.map((x) => (x.id === e.id ? { ...x, amount: v.target.value } : x)) })} />
               <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => set({ extras: d.extras.filter((x) => x.id !== e.id) })}><Trash2 className="h-4 w-4" /></Button>
             </div>
@@ -456,7 +435,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         </div>
         <div className="mt-4 space-y-1 border-t-2 border-border pt-3 text-sm">
           {d.parts.map((p, i) => <div key={p.id} className="flex justify-between gap-2"><span>{partTitle(p, i)}</span><span className="tabular-nums">{results[i].ready ? taka(results[i].cost) : "—"}</span></div>)}
-          {extrasSum !== 0 && <div className="flex justify-between gap-2"><span>বাড়তি খরচ</span><span className="tabular-nums">{taka(extrasSum)}</span></div>}
+          {extrasSum !== 0 && <div className="flex justify-between gap-2"><span>অন্যান্য খরচ</span><span className="tabular-nums">{taka(extrasSum)}</span></div>}
           <div className="flex justify-between gap-2 border-t border-border pt-2 text-base font-bold"><span>মোট খরচ</span><span className="tabular-nums">{taka(production)}</span></div>
         </div>
         <div className="flex flex-wrap gap-3 pt-3 text-xs text-muted-foreground">
