@@ -246,21 +246,29 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম<Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="যেমন ভিজিটিং কার্ড / থিসিস বই" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">কাস্টমার<Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} /></label>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="অংশ">
-          {d.parts.map((p, i) => (
+        <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="শিট না বই">
+          {(["sheet", "book"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} data-ro-ok
+              onClick={() => { if (kind === k) return; const f = d.parts.find((p) => p.kind === k); if (f) set({ active: f.id }); else addPart(k); }}
+              className={`min-h-12 rounded-lg border-2 text-base font-bold ${kind === k ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
+              {k === "sheet" ? "শিট" : "বই"}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="অংশ">
+          {d.parts.map((p, i) => ({ p, i })).filter((x) => x.p.kind === kind).map(({ p, i }, n) => (
             <div key={p.id} className="relative">
               <button type="button" role="tab" aria-selected={p.id === cur.id} data-ro-ok onClick={() => set({ active: p.id })}
                 className={`min-h-12 rounded-lg border-2 border-l-[8px] py-2 pl-3 text-left text-sm ${d.parts.length > 1 ? "pr-8" : "pr-3"} ${p.id === cur.id ? "bg-primary/10 font-bold" : "bg-background"}`} style={{ borderColor: toneVar(i) }}>
-                <span className="block">{partTitle(p, i)}</span>
+                <span className="block">অংশ {n + 1}{p.name.trim() ? `: ${p.name.trim()}` : ""}</span>
                 <span className="block text-xs text-muted-foreground">{results[i].ready ? taka(results[i].cost) : "তথ্য দিন"}</span>
               </button>
               {d.parts.length > 1 && <button type="button" aria-label="অংশ মুছুন" className="absolute right-1 top-1 rounded p-1 text-destructive hover:bg-destructive/10" onClick={() => removePart(p.id)}><X className="h-4 w-4" /></button>}
             </div>
           ))}
-          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart("sheet")}><Plus className="h-4 w-4" /> কার্ড / শিটের কাজ</Button>
-          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart("book")}><Plus className="h-4 w-4" /> ছোট বই</Button>
+          <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart(kind)}><Plus className="h-4 w-4" /> অংশ বাড়ান</Button>
         </div>
-        <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">{partTitle(cur, ci)} — নাম (ইচ্ছা হলে)<Input className="h-9 max-w-xs" value={cur.name} onChange={(e) => setPart({ name: e.target.value })} placeholder={kind === "book" ? "যেমন থিসিস বই" : "যেমন ভিজিটিং কার্ড"} /></label>
+        <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">নাম (ইচ্ছা হলে)<Input className="h-9 max-w-xs" value={cur.name} onChange={(e) => setPart({ name: e.target.value })} placeholder={kind === "book" ? "যেমন থিসিস বই" : "যেমন ভিজিটিং কার্ড"} /></label>
       </StepBox>
 
       {kind === "sheet" ? (

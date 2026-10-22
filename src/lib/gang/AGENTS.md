@@ -16,3 +16,4 @@
 - Shared all-job costs use the same universal box (CostLinesEditor) in Manual and Auto Gang; Auto Gang splits them across products by area percentage, and legacy {label, amount} lines keep old totals (sharedlines.test.ts).
 - Old manual gang hand-typed runs/plates/thousands are ignored (fields removed); computeGang always auto-calculates them. Auto Gang honours AutoState.gap between products.
 - Auto Layout heavy planning runs in src/lib/gang/autoplan.worker.ts via useAutoCalc (debounced); engine stays pure and identical, guarded by autoplan-golden.test.ts — keeps phones from freezing.
+- Auto Gang also tries merging colour classes (lower-colour jobs ride on higher-colour plates, same side-mode only) and keeps it only when strictly cheaper; manual groups may mix colours but not one/two-sided (mixcolour.test.ts).
