@@ -110,7 +110,7 @@ function buildHtml(p: QuotePdfPayload): string {
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #7c3aed;padding-bottom:14px;margin-bottom:18px;">
       <div>
         <div style="font-size:22px;font-weight:800;color:#7c3aed;line-height:1.1;">PressForma</div>
-        <div style="font-size:11px;color:#6b7280;margin-top:4px;">${bn ? "মিরপুর রোড, ঢাকা" : "Mirpur Road, Dhaka"}</div>
+        <div style="font-size:11px;color:#6b7280;margin-top:4px;">${bn ? "ধানমন্ডি ৩২, ঢাকা" : "Dhanmondi 32, Dhaka"}</div>
         <div style="font-size:11px;color:#6b7280;">+880 1850 880083 · PressForma</div>
       </div>
       <div style="text-align:right;">
