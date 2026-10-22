@@ -7,13 +7,13 @@ import { formatIn, UNIT_LABEL } from "@/lib/units";
 // Own engine (src/lib/laser); saves in digital_jobs with engine "laser". Old single-tab saves open as one part.
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, FileText, Save, Download, BookOpen, Layers, Eye, RotateCcw, X } from "lucide-react";
+import { Plus, Trash2, FileText, Save, Download, Eye, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox, StepGuide } from "@/components/press/StepUI";
 import PerPieceAsk from "@/components/press/PerPieceAsk";
-import { computeSheets, comparePapers, computeBook, rankBookOptions, rankCoverPapers, parseNum, type SheetItem, type LaserPaper, type LaserRates } from "@/lib/laser/compute";
+import { computeSheets, comparePapers, computeBook, rankBookOptions, parseNum, type SheetItem, type LaserPaper, type LaserRates } from "@/lib/laser/compute";
 import { bookSummary } from "@/lib/laser/bookSummary";
 import { loadRates } from "@/lib/laser/rates";
 import { buildLaserPDF, type PdfRow } from "@/lib/laser/pdf";
@@ -26,7 +26,6 @@ import LaserLayout, { toneVar } from "./LaserLayout";
 import PdfPreview from "@/components/press/PdfPreview";
 import { sheetDrawing, coverDrawing, packedDrawings } from "@/lib/laser/layout";
 import { sizeText, type DrawingPlan, type Fmt } from "@/lib/laser/geometry";
-import { spineMm } from "@/lib/spine";
 import { txPdf as tx } from "@/lib/autoTx";
 import { pdfCur } from "@/lib/currency";
 
@@ -162,7 +161,6 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const bk = cur.book;
   const br = res.br ?? computeBook(bookInput(bk));
   const bookOpts = useMemo(() => kind !== "book" || bk.mode === "bw" || !(parseNum(bk.pages) > 0) ? [] : rankBookOptions({ pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex, mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo), bindingRate: 0, colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap) }, rates.papers).slice(0, 6), [kind, bk, rates]);
-  const coverOpts = useMemo(() => kind === "book" && bk.cover ? rankCoverPapers(br.cover.printW, br.cover.printH, br.copies, bk.coverSides === "2" ? 2 : 1, rates.papers).slice(0, 4) : [], [kind, bk, rates, br.cover.printW, br.cover.printH, br.copies]);
   const drawings = res.drawings;
   const coverDescription = `মলাট ${formatIn(br.cover.openW,unit)}×${formatIn(br.cover.openH,unit)} ${UNIT_LABEL[unit]} · স্পাইন ${formatIn(parseNum(bk.spineMm)/25.4,unit)} ${UNIT_LABEL[unit]}`;
   const bindName = rates.bindings.find((b) => b.id === bk.bindingId)?.name ?? "বাঁধাই";
