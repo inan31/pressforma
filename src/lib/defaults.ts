@@ -100,5 +100,8 @@ export async function runFirstDefaults(userId: string) {
 export async function resetToDefaults(): Promise<boolean> {
   const d = await fetchDefaults();
   if (!d || !Object.keys(d.data).length) return false;
-  applySnapshot(d.data); notifySettings(); return true;
+  // Own notes ("নিজের তথ্য ও নোট") are the member's own — only the full রিসেট clears them.
+  const NOTES = "pf.presets.noteGroups.v1"; const keep = localStorage.getItem(NOTES);
+  applySnapshot(d.data);
+  if (keep != null) localStorage.setItem(NOTES, keep); notifySettings(); return true;
 }

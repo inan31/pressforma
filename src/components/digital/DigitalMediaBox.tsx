@@ -26,7 +26,7 @@ export default function DigitalMediaBox() {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border-2 border-foreground/20 bg-muted/40 p-3">
-        <p className="mb-2 text-sm font-bold">নষ্টের জন্য রাখা জায়গা (শুরুর মান)</p>
+        <p className="mb-2 text-sm font-bold">১. রোলের নষ্ট ও ফাঁক সেটিং</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([
             ["startFt", "শুরুতে নষ্ট (ফুট)"],
@@ -41,21 +41,7 @@ export default function DigitalMediaBox() {
           ))}
         </div>
       </div>
-      <div className="rounded-xl border-2 border-foreground/20 p-3">
-        <p className="mb-2 text-sm font-bold">PVC / ফোম বোর্ড</p>
-        <div className="space-y-2">
-          {boards.map((b) => (
-            <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
-              <Input value={b.name} onChange={(e) => patchB(b.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-52" placeholder="যেমন 5mm PVC বোর্ড" aria-label="বোর্ডের নাম" />
-              <label className="flex items-center gap-1 text-xs">চওড়া<Input inputMode="decimal" value={String(b.wFt || "")} onChange={(e) => patchB(b.id, { wFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
-              <label className="flex items-center gap-1 text-xs">লম্বা<Input inputMode="decimal" value={String(b.hFt || "")} onChange={(e) => patchB(b.id, { hFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
-              <label className="flex items-center gap-1 text-xs">দাম ৳<Input inputMode="decimal" value={String(b.price || "")} onChange={(e) => patchB(b.id, { price: n(e.target.value) })} className="h-10 w-24" /></label>
-              <Button size="icon" variant="ghost" className="ml-auto text-destructive" aria-label="মুছুন" onClick={() => window.confirm("এই বোর্ড মুছবেন?") && upB(boards.filter((x) => x.id !== b.id))}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          ))}
-        </div>
-        <Button variant="outline" className="mt-2" onClick={() => upB([...boards, { id: newMediaId(), name: "", wFt: 0, hFt: 0, price: 0 }])}><Plus className="h-4 w-4" /> বোর্ড যোগ</Button>
-      </div>
+      <p className="text-sm font-bold">২. রোলের মিডিয়া</p>
       <div className="space-y-2">
         {list.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
@@ -74,6 +60,21 @@ export default function DigitalMediaBox() {
         <Button variant="ghost" onClick={() => window.confirm("শুরুর নমুনা তালিকা ফিরিয়ে আনবেন? নিজের বদল মুছে যাবে।") && up(defaultMedia())}><RotateCcw className="h-4 w-4" /> নমুনা তালিকা ফেরত</Button>
       </div>
       <p className="text-xs text-muted-foreground">দাম প্রতি স্কয়ার ফিট। কেনা দাম = আপনার মিডিয়ার খরচ, বিক্রি দাম = কাস্টমারের রেট (ফাঁকা রাখলে হিসাবের পাতায় লিখবেন)।</p>
+      <div className="rounded-xl border-2 border-foreground/20 p-3">
+        <p className="mb-2 text-sm font-bold">৩. PVC / ফোম বোর্ড</p>
+        <div className="space-y-2">
+          {boards.map((b) => (
+            <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
+              <Input value={b.name} onChange={(e) => patchB(b.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-52" placeholder="যেমন 5mm PVC বোর্ড" aria-label="বোর্ডের নাম" />
+              <label className="flex items-center gap-1 text-xs">চওড়া<Input inputMode="decimal" value={String(b.wFt || "")} onChange={(e) => patchB(b.id, { wFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
+              <label className="flex items-center gap-1 text-xs">লম্বা<Input inputMode="decimal" value={String(b.hFt || "")} onChange={(e) => patchB(b.id, { hFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
+              <label className="flex items-center gap-1 text-xs">দাম ৳<Input inputMode="decimal" value={String(b.price || "")} onChange={(e) => patchB(b.id, { price: n(e.target.value) })} className="h-10 w-24" /></label>
+              <Button size="icon" variant="ghost" className="ml-auto text-destructive" aria-label="মুছুন" onClick={() => window.confirm("এই বোর্ড মুছবেন?") && upB(boards.filter((x) => x.id !== b.id))}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
+        </div>
+        <Button variant="outline" className="mt-2" onClick={() => upB([...boards, { id: newMediaId(), name: "", wFt: 0, hFt: 0, price: 0 }])}><Plus className="h-4 w-4" /> বোর্ড যোগ</Button>
+      </div>
     </div>
   );
 }
