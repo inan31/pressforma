@@ -33,7 +33,7 @@ import PressExtrasRow from "@/components/press/PressExtrasRow";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import { PRESETS_EVENT } from "@/lib/settings/presets";
-import { drawFormaPdf } from "@/lib/magazine/pdf";
+
 import { formaStyleLabel, isSamePlateStyle, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 import { sellingPrice } from "@/lib/press/selling";
@@ -746,8 +746,8 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
           sheetPrice: num(s.sheetPrice), machineW: mi.machineW, machineH: mi.machineH,
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
           upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
-          draw: plan ? (doc, x, y, w) => drawFormaPdf(doc, plan, copies, x, y, w, s.formaStyle ?? "back-to-back") : undefined,
-          drawH: plan ? 30 + plan.formas * 112 : 0,
+          draw: undefined, // PDFs never carry layout drawings
+          drawH: 0,
         };
       }
       const r = costs[k].r!; const p = r.picked; const g = s.seg;

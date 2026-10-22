@@ -58,7 +58,7 @@ export async function buildLaserPDF(o: { title: string; jobName: string; custome
   T(L("সর্বমোট"), m + 16, y + 27, { size: 11, bold: true, color: INK });
   T(money(o.grand), right - 4, y + 27, { size: 14, bold: true, color: BRAND, align: "right" });
   if (o.showCost) T(`${L("উৎপাদন খরচ")} ${money(o.production)}${o.costNote ? ` · ${o.costNote}` : ""}`, m + 16, y + 50, { size: 8, color: MUTED });
-  if (o.showCost && o.layouts?.length) {
+  if (false && o.showCost && o.layouts?.length) { // no layout drawing in PDF
     doc.addPage(); y = 50; T(L("লেআউট"), m, y, { size: 15, bold: true, color: BRAND }); y += 25;
     for (const plan of o.layouts) {
       if (!(plan.W > 0 && plan.H > 0)) continue;

@@ -210,7 +210,7 @@ export async function buildJobPDF(i: JobPdfInput): Promise<jsPDF> {
     );
     y += cutH + 18;
 
-    if (sg.foldKind && sg.foldKind !== "flat") {
+    if (false && sg.foldKind && sg.foldKind !== "flat") { // no layout drawing in PDF
       const tri = sg.foldKind === "trifold";
       const eight = sg.foldKind === "fourfold8";
       const roll = (tri || eight) && (sg.triFoldStyle ?? "roll") === "roll";
