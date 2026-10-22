@@ -95,7 +95,8 @@ function calcPart(p: Part, fmt: Fmt) {
   if (bk.cover && br.coverUps) drawings.push(coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), parseNum(bk.spineMm), parseNum(bk.coverBleedMm), fmt));
   return { sr: null, br, cost: br.total, ready: br.pages > 0 && br.copies > 0 && br.fits, drawings };
 }
-const partTitle = (p: Part, i: number) => `কাজ ${i + 1}: ${p.name.trim() || (p.kind === "book" ? "বই" : "কার্ড / শিটের কাজ")}`;
+/** Part title numbered within its own kind (sheet parts and book parts are counted separately). */
+const partTitle = (p: Part, n: number) => `অংশ ${n + 1}: ${p.name.trim() || (p.kind === "book" ? "বই" : "শিট")}`;
 
 function PaperPick({ value, onChange, papers, label, kinds }: { value: PaperIn; onChange: (p: PaperIn) => void; papers: LaserPaper[]; label: string; kinds?: LaserPaper["kind"][] }) {
   const { unit } = useUnit();
@@ -147,9 +148,12 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const setBook = (p: Partial<BookIn>) => setD((x) => ({ ...x, parts: x.parts.map((q) => (q.id === cur.id ? { ...q, book: { ...q.book, ...p } } : q)) }));
   const setItem = (id: string, p: Partial<SheetItem>) => setSheet({ items: cur.sheet.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const addPart = (k: Part["kind"]) => { const p = newPart(k); setD((x) => ({ ...x, parts: [...x.parts, p], active: p.id })); };
-  const removePart = (id: string) => { if (!confirm("এই অংশটা মুছে ফেলবেন?")) return; setD((x) => { const parts = x.parts.filter((p) => p.id !== id); return { ...x, parts, active: x.active === id ? parts[0].id : x.active }; }); };
+  const removePart = (id: string) => { if (!confirm("এই অংশটা মুছে ফেলবেন?")) return; setD((x) => { const parts = x.parts.filter((p) => p.id !== id); const gone = x.parts.find((p) => p.id === id); return { ...x, parts, active: x.active === id ? (parts.find((p) => p.kind === gone?.kind) ?? parts[0]).id : x.active }; }); };
 
   const results = useMemo(() => d.parts.map((p) => calcPart(p, fmt)), [d.parts, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Only parts of the selected kind (sheet OR book) count — the two never mix in totals, save or PDF. */
+  const vis = d.parts.map((p, i) => ({ p, i })).filter((x) => x.p.kind === kind);
+  const nOf = (i: number) => vis.findIndex((x) => x.i === i);
   const ci = Math.max(0, d.parts.findIndex((p) => p.id === cur.id));
   const res = results[ci];
   const sheet = cur.sheet;
@@ -165,7 +169,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const coverDescription = `মলাট ${formatIn(br.cover.openW,unit)}×${formatIn(br.cover.openH,unit)} ${UNIT_LABEL[unit]} · স্পাইন ${formatIn(parseNum(bk.spineMm)/25.4,unit)} ${UNIT_LABEL[unit]}`;
   const bindName = rates.bindings.find((b) => b.id === bk.bindingId)?.name ?? "বাঁধাই";
   const extrasSum = d.extras.reduce((a, e) => a + parseNum(e.amount), 0);
-  const partsSum = results.reduce((a, r) => a + r.cost, 0);
+  const partsSum = vis.reduce((a, x) => a + results[x.i].cost, 0);
   const production = Math.round((partsSum + extrasSum) * 100) / 100;
   const grand = sellingPrice(production, d.profit, d.extraPct);
   const factor = production ? grand / production : 1;
@@ -175,9 +179,9 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
 
   const rows = (): PdfRow[] => {
     const out: PdfRow[] = [];
-    d.parts.forEach((p, pi) => {
+    vis.forEach(({ p, i: pi }, vn) => {
       const r = results[pi];
-      const pre = d.parts.length > 1 ? `${tx(`অংশ ${pi + 1}`)}: ${p.name.trim() || tx(p.kind === "book" ? "বই" : "শিটের কাজ")} — ` : "";
+      const pre = vis.length > 1 ? `${tx(`অংশ ${vn + 1}`)}: ${p.name.trim() || tx(p.kind === "book" ? "বই" : "শিট")} — ` : "";
       if (p.kind === "sheet" && r.sr) {
         const pp = paperOf(p.sheet), s = r.sr;
         for (const l of s.lines) out.push({ text: `${pre}${l.name || tx("কালার প্রিন্ট")} — ${formatIn(l.w,unit)}×${formatIn(l.h,unit)} ${UNIT_LABEL[unit]}, ${tx(l.sides === 2 ? "দুই পিঠ" : "এক পিঠ")}`, qty: tx(`${l.qty} পিস`), amount: rp(l.cost), note: tx(s.forms ? `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিট, অন্য কাজের সাথে একসাথে ছাপা · নিজের ভাগ ${l.sheets} শিট` : `${formatIn(pp.w,unit)}×${formatIn(pp.h,unit)} ${UNIT_LABEL[unit]} শিটে ${l.ups}টা · ${l.sheets} শিট${l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""} × ${pdfCur()} ${l.rate}`) });
@@ -196,15 +200,15 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     return out;
   };
 
-  const ready = results.length > 0 && results.every((r) => r.ready);
-  const notReady = () => { const i = results.findIndex((r) => !r.ready); return i >= 0 ? `${partTitle(d.parts[i], i)} — আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন` : "আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন"; };
-  const allDrawings = () => d.parts.flatMap((p, i) => results[i].drawings.map((g) => (d.parts.length > 1 ? { ...g, title: `${partTitle(p, i)} · ${g.title}` } : g)));
+  const ready = vis.length > 0 && vis.every((x) => results[x.i].ready);
+  const notReady = () => { const i = vis.find((x) => !results[x.i].ready)?.i ?? -1; return i >= 0 ? `${partTitle(d.parts[i], nOf(i))} — আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন` : "আগে মাপ, সংখ্যা আর কাগজ ঠিক করুন"; };
+  const allDrawings = () => vis.flatMap(({ p, i }) => results[i].drawings.map((g) => (vis.length > 1 ? { ...g, title: `${partTitle(p, nOf(i))} · ${g.title}` } : g)));
   const pdf = async (showCost: boolean, showPreview = false) => {
     if (!ready) return toast.error(notReady());
     if (!showPreview && !digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     setBusy(true);
     try {
-      const title = tx(d.parts.length === 1 && kind === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন");
+      const title = tx(kind === "book" ? "বই প্রিন্ট কোটেশন" : "কালার প্রিন্ট কোটেশন");
       const doc = await buildLaserPDF({ title, jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? allDrawings().map((g) => ({ ...g, title: tx(g.title), note: tx(g.note), legend: g.legend?.map((x) => ({ ...x, label: tx(x.label) })) })) : undefined, fmt });
       if (showPreview) setPreview(doc.output("arraybuffer"));
       else {
@@ -241,7 +245,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">কালার লেজার / ফটোকপি</h1><Button variant="outline" size="sm" onClick={() => { if (confirm("এই অর্ডারের সব লেখা মুছে নতুন করে শুরু করবেন?")) setD(fresh()); }}><RotateCcw className="h-4 w-4" /> রিসেট</Button></div>
       <UnitToggle />
       <StepGuide steps={kind === "sheet" ? ["কাজের তালিকা", "কাগজ", "মাপ ও সংখ্যা", "লেআউট", "খরচ", "অন্যান্য খরচ ও দাম", "সেভ"] : ["কাজের তালিকা", "বইয়ের মাপ ও পাতা", "ভেতরের কাগজ", "মলাট", "লেআউট", "খরচ", "অন্যান্য খরচ ও দাম", "সেভ"]} />
-      <StepBox n={1} title="কাজের তালিকা" hint="একই কাস্টমারের কার্ড, বই — সব এক কোটেশনে। যে কাজটা চাপবেন, নিচে সেটার ঘর আসবে।">
+      <StepBox n={1} title="কাজের তালিকা" hint="শিট বা বই বাছুন। যেটা বাছবেন, শুধু সেটার অংশগুলো মিলিয়ে দাম হবে।">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-semibold">কাজের নাম<Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="যেমন ভিজিটিং কার্ড / থিসিস বই" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">কাস্টমার<Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} /></label>
@@ -259,11 +263,11 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           {d.parts.map((p, i) => ({ p, i })).filter((x) => x.p.kind === kind).map(({ p, i }, n) => (
             <div key={p.id} className="relative">
               <button type="button" role="tab" aria-selected={p.id === cur.id} data-ro-ok onClick={() => set({ active: p.id })}
-                className={`min-h-12 rounded-lg border-2 border-l-[8px] py-2 pl-3 text-left text-sm ${d.parts.length > 1 ? "pr-8" : "pr-3"} ${p.id === cur.id ? "bg-primary/10 font-bold" : "bg-background"}`} style={{ borderColor: toneVar(i) }}>
+                className={`min-h-12 rounded-lg border-2 border-l-[8px] py-2 pl-3 text-left text-sm ${vis.length > 1 ? "pr-8" : "pr-3"} ${p.id === cur.id ? "bg-primary/10 font-bold" : "bg-background"}`} style={{ borderColor: toneVar(i) }}>
                 <span className="block">অংশ {n + 1}{p.name.trim() ? `: ${p.name.trim()}` : ""}</span>
                 <span className="block text-xs text-muted-foreground">{results[i].ready ? taka(results[i].cost) : "তথ্য দিন"}</span>
               </button>
-              {d.parts.length > 1 && <button type="button" aria-label="অংশ মুছুন" className="absolute right-1 top-1 rounded p-1 text-destructive hover:bg-destructive/10" onClick={() => removePart(p.id)}><X className="h-4 w-4" /></button>}
+              {vis.length > 1 && <button type="button" aria-label="অংশ মুছুন" className="absolute right-1 top-1 rounded p-1 text-destructive hover:bg-destructive/10" onClick={() => removePart(p.id)}><X className="h-4 w-4" /></button>}
             </div>
           ))}
           <Button variant="outline" className="min-h-12 border-dashed" onClick={() => addPart(kind)}><Plus className="h-4 w-4" /> অংশ বাড়ান</Button>
@@ -404,11 +408,11 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
         </>
       )}
 
-      <StepBox n={n0} title={`লেআউট — ${partTitle(cur, ci)}`}>
+      <StepBox n={n0} title={`লেআউট — ${partTitle(cur, nOf(ci))}`}>
         {!res.ready && kind === "book" && fitError && <p className="mb-3 text-sm font-semibold text-destructive">{fitError}</p>}
         {res.ready ? <LaserLayout plans={drawings} unknown={kind === "book" && br.plan.unknown} framed /> : <p className="text-sm text-muted-foreground">মাপ, সংখ্যা ও কাগজ ঠিক হলে লেআউট দেখা যাবে।</p>}
       </StepBox>
-      <StepBox n={n0 + 1} title={`এই অংশের খরচ — ${partTitle(cur, ci)}`} tone="price">
+      <StepBox n={n0 + 1} title={`এই অংশের খরচ — ${partTitle(cur, nOf(ci))}`} tone="price">
         {kind === "sheet" ? <div className="divide-y divide-border">{sr.lines.map((l, i) => <div key={l.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm"><div><b>কাজ {i + 1}{l.name ? ` · ${l.name}` : ""}</b><p className="text-muted-foreground">{sr.forms ? <>{l.qty}টা · ছাপার শিট {formsOf(i).join(", ")}-এ · নিজের ভাগ {l.sheets} শিট</> : <>এক শিটে {l.ups}টা{l.turned ? " (ঘুরিয়ে)" : ""} · {l.sheets} শিট{l.wasteSheets ? ` (নষ্ট ${l.wasteSheets})` : ""}</>}</p></div><p>{sr.forms ? null : <>{l.sheets} × ৳{l.rate} = </>}<b className="text-primary">{taka(l.cost)}</b></p></div>)}{sr.lines.length > 0 && <p className="py-3 text-sm font-bold">মোট {sr.sheets} শিট · {taka(sr.cost)}</p>}</div> : <>{br.pages > 0 && (
             <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-sm space-y-1">
               {!br.fits ? <p className="font-semibold text-destructive">{fitError}</p> : <>
@@ -440,7 +444,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
           <Button variant="outline" size="sm" onClick={() => set({ extras: [...d.extras, { id: nid(), label: "", amount: "" }] })}><Plus className="h-4 w-4" /> খরচ যোগ</Button>
         </div>
         <div className="mt-4 space-y-1 border-t-2 border-border pt-3 text-sm">
-          {d.parts.map((p, i) => <div key={p.id} className="flex justify-between gap-2"><span>{partTitle(p, i)}</span><span className="tabular-nums">{results[i].ready ? taka(results[i].cost) : "—"}</span></div>)}
+          {vis.map(({ p, i }) => <div key={p.id} className="flex justify-between gap-2"><span>{partTitle(p, nOf(i))}</span><span className="tabular-nums">{results[i].ready ? taka(results[i].cost) : "—"}</span></div>)}
           {extrasSum !== 0 && <div className="flex justify-between gap-2"><span>অন্যান্য খরচ</span><span className="tabular-nums">{taka(extrasSum)}</span></div>}
           <div className="flex justify-between gap-2 border-t border-border pt-2 text-base font-bold"><span>মোট খরচ</span><span className="tabular-nums">{taka(production)}</span></div>
         </div>
