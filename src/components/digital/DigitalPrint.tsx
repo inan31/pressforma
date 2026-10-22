@@ -15,13 +15,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepBox } from "@/components/press/StepUI";
 import { computeDigital, lenText, parseLength, parseNum, rollSqft, type DigitalItem, type DigitalWaste, type DigitalResult } from "@/lib/digital/compute";
-import { planBoards, BOARD_SIZES, type BoardPlan } from "@/lib/digital/board";
-import { loadMedia, loadWaste } from "@/lib/digital/media";
+import { planBoards, type BoardPlan } from "@/lib/digital/board";
+import { loadMedia, loadWaste, loadBoards } from "@/lib/digital/media";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
 
 const DRAFT = "digital-draft-v1";
-const BOARD_PRICES = "pf-board-prices";
 type Extra = { id: string; label: string; amount: string };
 type Board = { on: boolean; size: string; wFt: string; hFt: string; label: string; price: string; gapIn: string; pasteRate: string };
 type Part = {
@@ -35,8 +34,7 @@ type Draft = {
 };
 const nid = () => Math.random().toString(36).slice(2, 10);
 const blankItem = (unit: "in" | "ft" = "ft"): DigitalItem => ({ id: nid(), name: "", w: "", h: "", unit, qty: "" });
-const boardPrices = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(BOARD_PRICES) || "{}"); } catch { return {}; } };
-const blankBoard = (): Board => ({ on: false, size: "4x8", wFt: "4", hFt: "8", label: "", price: boardPrices()["4x8"] ?? "", gapIn: "0.25", pasteRate: "" });
+const blankBoard = (): Board => ({ on: false, size: "custom", wFt: "", hFt: "", label: "", price: "", gapIn: "0.25", pasteRate: "" });
 
 function freshPart(): Part {
   const m = loadMedia()[0];
@@ -149,15 +147,13 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
     if (!m) return setPart({ mediaId: "" });
     setPart({ mediaId: id, widthFt: String(m.widthFt), lengthFt: String(m.lengthFt), buyRate: m.buyRate ? String(m.buyRate) : cur.buyRate, sellRate: m.sellRate ? String(m.sellRate) : cur.sellRate });
   };
-  const pickBoard = (size: string) => {
-    const s = BOARD_SIZES.find((x) => `${x.wFt}x${x.hFt}` === size);
-    if (!s) return setBoard({ size: "custom" });
-    setBoard({ size, wFt: String(s.wFt), hFt: String(s.hFt), price: boardPrices()[size] ?? cur.board.price });
+  const boardList = loadBoards();
+  const pickBoard = (id: string) => {
+    const s = boardList.find((x) => x.id === id);
+    if (!s) return setBoard({ size: "custom", wFt: "", hFt: "", price: "", label: "" });
+    setBoard({ size: id, wFt: s.wFt ? String(s.wFt) : "", hFt: s.hFt ? String(s.hFt) : "", price: s.price ? String(s.price) : "", label: s.name });
   };
-  const setBoardPrice = (v: string) => {
-    setBoard({ price: v });
-    if (cur.board.size !== "custom") { const all = boardPrices(); all[cur.board.size] = v; localStorage.setItem(BOARD_PRICES, JSON.stringify(all)); }
-  };
+  const setBoardPrice = (v: string) => setBoard({ price: v });
 
   const results = useMemo(() => d.parts.map((p) => calc(p, media)), [d.parts, media]);
   const c = results[ci];
@@ -237,7 +233,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
               {d.parts.length > 1 && <button type="button" aria-label="অংশ মুছুন" className="absolute right-1 top-1 rounded p-1 text-destructive hover:bg-destructive/10" onClick={() => removePart(p.id)}><X className="h-4 w-4" /></button>}
             </div>
           ))}
-          <Button variant="outline" className="min-h-12 border-dashed" onClick={addPart}><Plus className="h-4 w-4" /> ছাপার অংশ</Button>
+          <Button variant="outline" className="min-h-12 border-dashed" onClick={addPart}><Plus className="h-4 w-4" /> অংশ বাড়ান</Button>
         </div>
         <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">{partTitle(cur, ci)} — নাম (ইচ্ছা হলে)<Input className="h-9 max-w-xs" value={cur.name} onChange={(e) => setPart({ name: e.target.value })} placeholder="যেমন দোকানের সাইনবোর্ড" /></label>
       </StepBox>
@@ -257,14 +253,15 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
           </div>
           {!(roll.widthFt > 0) && <p className="text-sm font-semibold text-destructive">রোলের চওড়া লিখুন — তাহলে রোলে সাজানোর হিসাব আসবে</p>}
           {roll.widthFt > 0 && <p className="text-xs text-muted-foreground">পুরো রোল: {roll.widthFt} × {roll.lengthFt} = {rollSqft(roll)} sq ft{roll.buyRate ? ` · রোলের দাম প্রায় ${taka(Math.round(rollSqft(roll) * roll.buyRate))}` : ""}</p>}
-          <button type="button" onClick={() => setShowWaste((v) => !v)} className="text-sm font-semibold text-primary hover:underline">
-            {showWaste ? "নষ্টের হিসাব লুকান" : `নষ্টের হিসাব: শুরুতে ${cur.waste.startFt} ফুট · কিনারা ${cur.waste.sideIn}" · ফাঁক ${cur.waste.gapIn}" · জোড়া ${cur.waste.overlapIn}" (বদলাতে চাপুন)`}
-          </button>
+          <Button type="button" variant="outline" onClick={() => setShowWaste((v) => !v)} className="min-h-11 w-full justify-between border-2 sm:w-auto" aria-expanded={showWaste}>
+            <span>রোলের নষ্ট ও ফাঁক সেটিং</span>
+            <span className="text-xs font-normal text-muted-foreground">{showWaste ? "বন্ধ করুন" : `শুরু ${cur.waste.startFt || 0} ফুট · কিনারা ${cur.waste.sideIn || 0}" · ফাঁক ${cur.waste.gapIn || 0}" · জোড়া ${cur.waste.overlapIn || 0}"`}</span>
+          </Button>
           {showWaste && (
             <div className="grid grid-cols-2 gap-2 rounded-xl border-2 border-foreground/15 p-3 sm:grid-cols-4">
-              {([["startFt", "শুরুতে নষ্ট (ফুট)"], ["sideIn", "দুই পাশে কিনারা (ইঞ্চি)"], ["gapIn", "দুই কাজের ফাঁক (ইঞ্চি)"], ["overlapIn", "জোড়ায় বাড়তি (ইঞ্চি)"]] as const).map(([k, l]) => (
+              {([["startFt", "রোল শুরুতে বাদ (ফুট)"], ["sideIn", "রোলের দুই ধারে খালি (ইঞ্চি)"], ["gapIn", "কাজের মাঝে কাটার জায়গা (ইঞ্চি)"], ["overlapIn", "জোড়া লাগাতে বাড়তি (ইঞ্চি)"]] as const).map(([k, l]) => (
                 <label key={k} className="text-xs font-semibold text-muted-foreground">{l}
-                  <Input inputMode="decimal" value={String(cur.waste[k])} onChange={(e) => setPart({ waste: { ...cur.waste, [k]: parseNum(e.target.value) } })} className="mt-1 h-10" />
+                  <Input inputMode="decimal" value={cur.waste[k] ? String(cur.waste[k]) : ""} onChange={(e) => setPart({ waste: { ...cur.waste, [k]: parseNum(e.target.value) } })} className="mt-1 h-10" />
                 </label>
               ))}
             </div>
@@ -363,16 +360,14 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
         </label>
         {b.on && (
           <div className="mt-3 space-y-3">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="বোর্ডের মাপ">
-              {BOARD_SIZES.map((s) => { const k = `${s.wFt}x${s.hFt}`; return (
-                <button key={k} type="button" onClick={() => pickBoard(k)} className={`rounded-lg border-2 px-3 py-2 text-sm font-bold ${b.size === k ? "border-primary bg-primary/10" : "border-border"}`}>{s.label}</button>
-              ); })}
-              <button type="button" onClick={() => pickBoard("custom")} className={`rounded-lg border-2 px-3 py-2 text-sm font-bold ${b.size === "custom" ? "border-primary bg-primary/10" : "border-border"}`}>নিজের মাপ</button>
-            </div>
+            <select value={boardList.some((x) => x.id === b.size) ? b.size : ""} onChange={(e) => pickBoard(e.target.value)} aria-label="বোর্ড বাছুন" className="h-11 w-full rounded-md border-2 border-input bg-background px-3 text-base">
+              <option value="">নিজের মাপ / দাম</option>
+              {boardList.map((x) => <option key={x.id} value={x.id}>{x.name || "বোর্ড"} · {x.wFt} × {x.hFt} ফুট{x.price ? ` · ৳${x.price}` : ""}</option>)}
+            </select>
+            {!boardList.length && <p className="text-xs text-muted-foreground">সেটিং → ডিজিটাল প্রিন্ট মিডিয়াতে বোর্ডের তালিকা লিখে রাখলে এখানে বাছাই করতে পারবেন।</p>}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <label className="text-xs font-semibold text-muted-foreground">বোর্ড চওড়া (ফুট)<Input inputMode="decimal" value={b.wFt} onChange={(e) => setBoard({ wFt: e.target.value, size: "custom" })} className="mt-1 h-11 text-base" /></label>
               <label className="text-xs font-semibold text-muted-foreground">বোর্ড লম্বা (ফুট)<Input inputMode="decimal" value={b.hFt} onChange={(e) => setBoard({ hFt: e.target.value, size: "custom" })} className="mt-1 h-11 text-base" /></label>
-              <label className="text-xs font-semibold text-muted-foreground">পুরুত্ব / নাম (ইচ্ছা হলে)<Input value={b.label} onChange={(e) => setBoard({ label: e.target.value })} placeholder="যেমন 5mm" className="mt-1 h-11 text-base" /></label>
               <label className="text-xs font-bold text-primary">প্রতি বোর্ডের দাম ৳<Input inputMode="decimal" value={b.price} onChange={(e) => setBoardPrice(e.target.value)} placeholder="যেমন 1200" className="mt-1 h-11 border-primary text-base" /></label>
               <label className="text-xs font-semibold text-muted-foreground">কাটার ফাঁক (ইঞ্চি)<Input inputMode="decimal" value={b.gapIn} onChange={(e) => setBoard({ gapIn: e.target.value })} className="mt-1 h-11 text-base" /></label>
               <label className="text-xs font-semibold text-muted-foreground">পেস্টিং মজুরি ৳ / sq ft (ইচ্ছা হলে)<Input inputMode="decimal" value={b.pasteRate} onChange={(e) => setBoard({ pasteRate: e.target.value })} className="mt-1 h-11 text-base" /></label>
