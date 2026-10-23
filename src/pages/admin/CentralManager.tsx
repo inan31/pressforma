@@ -11,7 +11,7 @@ import type { PaperPreset, PlatePreset, SizePreset } from "@/lib/settings/preset
 import type { Json } from "@/integrations/supabase/types";
 import type { DigitalMedia } from "@/lib/digital/compute";
 import type { LaserPaper } from "@/lib/laser/compute";
-import { loadMedia } from "@/lib/digital/media";
+import { loadMedia, loadBoards, type BoardPreset } from "@/lib/digital/media";
 import { loadRates } from "@/lib/laser/rates";
 
 const nid = () => Math.random().toString(36).slice(2, 10);
