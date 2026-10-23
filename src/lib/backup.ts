@@ -174,7 +174,8 @@ export async function readBackup(file: File): Promise<Backup> {
 /** Adds only missing rows (same id is skipped); every row becomes the current user's. */
 export async function restoreBackup(b: Backup, userId: string): Promise<number> {
   let added = 0;
-  for (const t of BACKUP_TABLES) {
+  // Old backups also carried job_quotations; they still restore.
+  for (const t of [...BACKUP_TABLES, "job_quotations"]) {
     const rows = (b.tables[t] ?? []).map((r) => ({ ...r, user_id: userId }));
     for (let i = 0; i < rows.length; i += 200) {
       const { data, error } = await db.from(t).upsert(rows.slice(i, i + 200), { onConflict: "id", ignoreDuplicates: true }).select("id");
