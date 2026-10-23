@@ -42,6 +42,7 @@ export default function ResetPassword() {
     const { error } = await supabase.auth.updateUser({ password: pass });
     setBusy(false);
     if (error) { toast.error(/same|different/i.test(error.message) ? 'আগের পাসওয়ার্ড থেকে আলাদা পাসওয়ার্ড দিন' : 'পাসওয়ার্ড বদলায়নি; নতুন লিংক নিন'); return; }
+    await (supabase as any).rpc('log_password_change').then(() => {}, () => {});
     toast.success('পাসওয়ার্ড বদলানো হয়েছে');
     navigate('/', { replace: true });
   }

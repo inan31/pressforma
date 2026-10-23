@@ -107,6 +107,7 @@ export type Database = {
           has_arrears: boolean
           note: string
           payment_note: string
+          sort_order: number | null
           user_id: string
         }
         Insert: {
@@ -114,6 +115,7 @@ export type Database = {
           has_arrears?: boolean
           note?: string
           payment_note?: string
+          sort_order?: number | null
           user_id: string
         }
         Update: {
@@ -121,6 +123,7 @@ export type Database = {
           has_arrears?: boolean
           note?: string
           payment_note?: string
+          sort_order?: number | null
           user_id?: string
         }
         Relationships: []
@@ -936,6 +939,7 @@ export type Database = {
           done_at: string | null
           due_at: string | null
           id: string
+          sort_order: number
           title: string
           user_id: string
         }
@@ -945,6 +949,7 @@ export type Database = {
           done_at?: string | null
           due_at?: string | null
           id?: string
+          sort_order?: number
           title?: string
           user_id?: string
         }
@@ -954,6 +959,7 @@ export type Database = {
           done_at?: string | null
           due_at?: string | null
           id?: string
+          sort_order?: number
           title?: string
           user_id?: string
         }
@@ -1164,6 +1170,8 @@ export type Database = {
           device_id: string
           first_seen: string
           label: string
+          last_ip: string
+          last_place: string
           last_seen: string
           user_id: string
         }
@@ -1171,6 +1179,8 @@ export type Database = {
           device_id: string
           first_seen?: string
           label?: string
+          last_ip?: string
+          last_place?: string
           last_seen?: string
           user_id: string
         }
@@ -1178,6 +1188,8 @@ export type Database = {
           device_id?: string
           first_seen?: string
           label?: string
+          last_ip?: string
+          last_place?: string
           last_seen?: string
           user_id?: string
         }
@@ -1256,6 +1268,10 @@ export type Database = {
         Args: { p_data: Json; p_expected: Json }
         Returns: number
       }
+      admin_reorder_members: {
+        Args: { p_ids: string[]; p_offset: number }
+        Returns: undefined
+      }
       admin_reset_app_pin: { Args: { p_user: string }; Returns: undefined }
       admin_save_member: {
         Args: {
@@ -1266,6 +1282,10 @@ export type Database = {
           p_started: string
           p_user: string
         }
+        Returns: undefined
+      }
+      admin_set_admin: {
+        Args: { p_on: boolean; p_user: string }
         Returns: undefined
       }
       bin_cycle_start: { Args: never; Returns: string }
@@ -1303,6 +1323,7 @@ export type Database = {
           title: string
         }[]
       }
+      log_password_change: { Args: never; Returns: undefined }
       notice_visible: {
         Args: { p_audience: string; p_targets: string[] }
         Returns: boolean

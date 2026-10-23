@@ -4,7 +4,7 @@ import { z } from 'npm:zod@3';
 const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default(''),phones:z.array(z.object({label:z.string().max(40).default(''),number:z.string().trim().min(1).max(50)})).max(10).default([]) });
 const notes = z.object({note:z.string().max(10000).default(''),payment_note:z.string().max(10000).default(''),has_arrears:z.boolean().default(false),arrears_note:z.string().max(2000).default('')});
 const request = z.discriminatedUnion('action',[
- z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),sort:z.enum(['newest','oldest','ending','name']).default('newest')}),
+ z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),sort:z.enum(['newest','oldest','ending','name','custom']).default('newest')}),
  z.object({action:z.literal('extend'),request_id:z.string().uuid(),id:z.string().uuid(),days:z.number().int().min(1).max(3660),amount:z.number().min(0).max(100000000).default(0),note:z.string().max(1000).default('')}),
  z.object({action:z.literal('payments'),id:z.string().uuid()}),
  z.object({action:z.literal('detail'),id:z.string().uuid()}),

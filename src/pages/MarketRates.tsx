@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { markSeen } from "@/lib/central";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { loadMedia, saveMedia } from "@/lib/digital/media";
+import { loadMedia, saveMedia, loadBoards, saveBoards, type BoardPreset } from "@/lib/digital/media";
 import { loadRates, saveRates } from "@/lib/laser/rates";
 import type { DigitalMedia } from "@/lib/digital/compute";
 import type { LaserPaper } from "@/lib/laser/compute";
@@ -30,6 +30,7 @@ export default function MarketRates() {
   const sameName = (a: string, b: string) => a.trim() === b.trim();
   const copyMedia = (list: DigitalMedia[]) => { const own = loadMedia(); const add = list.filter((x) => !own.some((o) => sameName(o.name, x.name))).map((x) => ({ ...x, id: nid() })); saveMedia([...own, ...add]); bump((n) => n + 1); toast.success(add.length ? `${add.length}টি মিডিয়া কপি হয়েছে — সেটিংয়ে দেখুন` : "আগেই আপনার তালিকায় আছে"); };
   const copyLaser = (list: LaserPaper[]) => { const r = loadRates(); const add = list.filter((x) => !r.papers.some((o) => sameName(o.name, x.name))).map((x) => ({ ...x, id: nid() })); saveRates({ ...r, papers: [...r.papers, ...add] }); bump((n) => n + 1); toast.success(add.length ? `${add.length}টি কাগজ কপি হয়েছে — সেটিংয়ে দেখুন` : "আগেই আপনার তালিকায় আছে"); };
+  const copyBoards = (list: BoardPreset[]) => { const own = loadBoards(); const add = list.filter((x) => !own.some((o) => sameName(o.name, x.name))).map((x) => ({ ...x, id: nid() })); saveBoards([...own, ...add]); bump((n) => n + 1); toast.success(add.length ? `${add.length}টি বোর্ড কপি হয়েছে — সেটিংয়ে দেখুন` : "সবগুলো আগেই আপনার তালিকায় আছে"); };
   const [status, setStatus] = useState("আগের সংরক্ষিত দাম");
   const update = async () => { setStatus("নতুন তথ্য আসছে…"); const ok = await refreshCentral(); setStatus(ok ? "সর্বশেষ তথ্য পাওয়া গেছে" : "নতুন তথ্য আনা যায়নি · আগের সংরক্ষিত দাম"); return ok; };
   const { papers, plates, sizes } = usePresetLists();
@@ -83,8 +84,9 @@ export default function MarketRates() {
   };
   const groups = (cache.data.costGroups as CostGroup[] | undefined) ?? [];
   const media = ((cache.data.digitalMedia as DigitalMedia[] | undefined) ?? []).filter((x) => x.name?.trim());
+  const boards = ((cache.data.digitalBoards as BoardPreset[] | undefined) ?? []).filter((x) => x.name?.trim());
   const laser = ((cache.data.laserPapers as LaserPaper[] | undefined) ?? []).filter((x) => x.name?.trim());
-  const empty = !["papers", "plates", "sizes", "costGroups", "digitalMedia", "laserPapers"].some((k) => ((cache.data as Record<string, unknown[]>)[k] || []).length);
+  const empty = !["papers", "plates", "sizes", "costGroups", "digitalMedia", "laserPapers", "digitalBoards"].some((k) => ((cache.data as Record<string, unknown[]>)[k] || []).length);
 
   return (
     <div className="container max-w-6xl space-y-5 py-6">
@@ -110,10 +112,14 @@ export default function MarketRates() {
       {segment === "offset" && offPart === "plates" && (section("plates", "প্লেটের দাম", "border-accent/60 bg-accent/5") ?? <Empty />)}
       {segment === "offset" && offPart === "sizes" && (section("sizes", "কাজের মাপ", "border-success/60 bg-success/5") ?? <Empty />)}
       {segment === "offset" && offPart === "cost" && !groups.length && <Empty />}
-      {segment === "digital" && (media.length ? <section className="space-y-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
+      {segment === "digital" && (media.length || boards.length ? <>{media.length > 0 && <section className="space-y-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">ডিজিটাল প্রিন্ট মিডিয়া <span className="text-sm font-normal text-muted-foreground">({media.length}) · শেষ আপডেট {dt(cache.updated.digitalMedia)}</span></h2><Button size="sm" variant="outline" onClick={() => copyMedia(media)}><Copy className="h-4 w-4" /> সব কপি</Button></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.map((x) => { const mine = loadMedia().some((o) => sameName(o.name, x.name)); const t = trendOf(cache.history, x.id); return <div key={x.id} className="flex flex-col gap-2 rounded-xl border-2 border-border bg-card p-3"><p className="font-semibold leading-tight">{x.name}</p><p className="font-display text-2xl font-bold tabular-nums">৳{x.buyRate}<span className="text-sm font-normal text-muted-foreground"> / বর্গফুট</span></p><p className="text-sm text-muted-foreground">{x.kind} · চওড়া {x.widthFt} ফুট · রোল {x.lengthFt} ফুট</p>{t.dir !== 0 && <p className={`flex items-center gap-1 text-xs ${t.dir > 0 ? "text-destructive" : "text-success"}`}>{t.dir > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}আগে ৳{t.old} · {dt(t.at)}</p>}<Button size="sm" variant={mine ? "outline" : "default"} className="mt-auto" onClick={() => copyMedia([x])}><Copy className="h-4 w-4" /> {mine ? "আপনার তালিকায় আছে" : "নিজের তালিকায় কপি"}</Button></div>; })}</div>
-      </section> : <Empty />)}
+      </section>}
+      {boards.length > 0 && <section className="space-y-3 rounded-2xl border-[3px] border-primary/60 bg-primary/5 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">PVC / ফোম বোর্ড <span className="text-sm font-normal text-muted-foreground">({boards.length}) · শেষ আপডেট {dt(cache.updated.digitalBoards)}</span></h2><Button size="sm" variant="outline" onClick={() => copyBoards(boards)}><Copy className="h-4 w-4" /> সব কপি</Button></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{boards.map((x) => { const mine = loadBoards().some((o) => sameName(o.name, x.name)); const t = trendOf(cache.history, x.id); return <div key={x.id} className="flex flex-col gap-2 rounded-xl border-2 border-border bg-card p-3"><p className="font-semibold leading-tight">{x.name}</p><p className="font-display text-2xl font-bold tabular-nums">৳{x.price}<span className="text-sm font-normal text-muted-foreground"> / বোর্ড</span></p><p className="text-sm text-muted-foreground">{x.wFt} × {x.hFt} ফুট</p>{t.dir !== 0 && <p className={`flex items-center gap-1 text-xs ${t.dir > 0 ? "text-destructive" : "text-success"}`}>{t.dir > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}আগে ৳{t.old} · {dt(t.at)}</p>}<Button size="sm" variant={mine ? "outline" : "default"} className="mt-auto" onClick={() => copyBoards([x])}><Copy className="h-4 w-4" /> {mine ? "আপনার তালিকায় আছে" : "নিজের তালিকায় কপি"}</Button></div>; })}</div>
+      </section>}</> : <Empty />)}
       {segment === "laser" && (laser.length ? <section className="space-y-3 rounded-2xl border-[3px] border-accent/60 bg-accent/5 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">কালার লেজার / ফটোকপি <span className="text-sm font-normal text-muted-foreground">({laser.length}) · শেষ আপডেট {dt(cache.updated.laserPapers)}</span></h2><Button size="sm" variant="outline" onClick={() => copyLaser(laser)}><Copy className="h-4 w-4" /> সব কপি</Button></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{laser.map((x) => { const mine = loadRates().papers.some((o) => sameName(o.name, x.name)); const t = trendOf(cache.history, x.id); return <div key={x.id} className="flex flex-col gap-2 rounded-xl border-2 border-border bg-card p-3"><p className="font-semibold leading-tight">{x.name}</p><p className="font-display text-xl font-bold tabular-nums">এক পিঠ ৳{x.one}{x.two > 0 && <> · দুই পিঠ ৳{x.two}</>}</p><p className="text-sm text-muted-foreground">{x.w} × {x.h} ইঞ্চি · প্রতি শিট</p>{t.dir !== 0 && <p className={`flex items-center gap-1 text-xs ${t.dir > 0 ? "text-destructive" : "text-success"}`}>{t.dir > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}আগে {t.old} · {dt(t.at)}</p>}<Button size="sm" variant={mine ? "outline" : "default"} className="mt-auto" onClick={() => copyLaser([x])}><Copy className="h-4 w-4" /> {mine ? "আপনার তালিকায় আছে" : "নিজের তালিকায় কপি"}</Button></div>; })}</div>

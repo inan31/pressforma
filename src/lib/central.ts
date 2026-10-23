@@ -3,8 +3,8 @@
 // prefixed "c:" and are read-only in the member's own Settings.
 import { supabase } from "@/integrations/supabase/client";
 
-export type CentralKind = "papers" | "plates" | "sizes" | "costGroups" | "digitalMedia" | "laserPapers";
-export const CENTRAL_KINDS: CentralKind[] = ["papers", "plates", "sizes", "costGroups", "digitalMedia", "laserPapers"];
+export type CentralKind = "papers" | "plates" | "sizes" | "costGroups" | "digitalMedia" | "laserPapers" | "digitalBoards";
+export const CENTRAL_KINDS: CentralKind[] = ["papers", "plates", "sizes", "costGroups", "digitalMedia", "laserPapers", "digitalBoards"];
 export type CentralCache = { data: Partial<Record<CentralKind, unknown[]>>; updated: Partial<Record<CentralKind, string>>; history: PriceChange[] };
 export type PriceChange = { id: string; kind: string; item_id: string; name: string; old_price: string; new_price: string; changed_at: string };
 export type CentralToggles = Record<"papers" | "plates" | "sizes" | "costGroups", boolean>;
@@ -61,6 +61,7 @@ export function priceOf(kind: CentralKind, item: Record<string, unknown>): strin
   if (kind === "sizes") return `${item.w ?? ""}×${item.h ?? ""}`;
   if (kind === "digitalMedia") return String(item.buyRate ?? "");
   if (kind === "laserPapers") return `${item.one ?? ""} / ${item.two ?? ""}`;
+  if (kind === "digitalBoards") return String(item.price ?? "");
   return "";
 }
 /** Changed prices between two saves (costGroups compare each item's boxes). */
