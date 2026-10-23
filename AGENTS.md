@@ -45,3 +45,5 @@
 - English: fixed Bangla labels need autoTxDict entries (PDF text via txPdf); keep englishCoverage.test.ts passing.
 - Backup ZIP v3: restore JSON indexes media (bucket/path→zip file), photos saved as JPEG; ZIP restore re-uploads media under the new user and rewrites paths so backups survive a new server. RECOVERY.md documents the format.
 - Quick tasks (`quick_tasks`): no user delete, not backed up; done items purge after 30 days inside purge_expired_quotations.
+- Admin roles change only via admin_set_admin (server-checked, audited, no self/last-admin removal); device IPs come from the device-seen function once per session.
+- Market sections include digitalBoards; adding a central kind needs the central_presets check, admin_publish_market loop, central.ts kinds and both UIs.
