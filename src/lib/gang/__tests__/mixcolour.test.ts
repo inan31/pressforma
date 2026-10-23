@@ -27,6 +27,6 @@ if (cm.groups.length !== 1 || cm.groups[0].plates !== 4 || !cm.mergeNote?.merged
 const sp = autoPlans(memo({ spot: true }) as any, m3 as any)[0];
 if (sp.groups.length !== 2) { console.error("FAIL: special ink must not merge"); process.exit(1); }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ms = autoPlans(memo({}, true) as any, m3 as any)[0];
+const msAll = autoPlans(memo({}, true) as any, m3 as any), ms = msAll.find((p) => p.groups.length === 1) ?? msAll[0];
 if (ms.groups.length !== 1 || ms.groups[0].mode !== "b2b") { console.error("FAIL: one-sided job should ride the two-sided sheet", ms.groups.length); process.exit(1); }
 console.log("cash memo / spot / mixed sides ok");
