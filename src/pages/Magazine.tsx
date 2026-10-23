@@ -34,7 +34,7 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { loadMachines, saveMachines, useMachines, type Machine } from "@/lib/magazine/machines";
 import { PRESETS_EVENT } from "@/lib/settings/presets";
 
-import { formaStyleLabel, isSamePlateStyle, type FormaStyle } from "@/lib/magazine/imposition";
+import { formaStyleLabel, isSamePlateStyle, formaPlates, type FormaStyle } from "@/lib/magazine/imposition";
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 import { sellingPrice } from "@/lib/press/selling";
 import QtyCompare from "@/components/press/QtyCompare";
@@ -171,7 +171,7 @@ function hintText(s: Inner, names: string[]): string {
   return `এই বইয়ে ${int(w[0].c)} কপিতে ${w[0].n} সস্তা, ${parts.join(", ")} সস্তা।`;
 }
 
-export type FormaRow = { key: string; no: number; size: number; machine?: string; machineId?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; plateCost: number; printCost: number; printRate: number; blocks: number };
+export type FormaRow = { key: string; no: number; size: number; machine?: string; machineId?: string; front: number; back: number; edited: boolean; perForma: number; plates: number; impr: number; style: FormaStyle; samePlate: boolean; plateCost: number; printCost: number; printRate: number; blocks: number };
 
 /** One row per forma. "All formas" colours apply to all; a row's own colours (s.fc) override. */
 function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaRow[] {
@@ -187,11 +187,12 @@ function formaRows(s: Inner, plan: ReturnType<typeof innerCalc>["plan"]): FormaR
       const o = fc[key];
       const front = o ? num(o.f) : colors(s.front);
       const back = o ? num(o.b) : colors(s.back);
-      const samePlate = isSamePlateStyle(l.style ?? s.formaStyle ?? "back-to-back");
-      const plates = samePlate ? Math.max(front, back) : front + back;
+      const style = (l.style ?? s.formaStyle ?? "back-to-back") as FormaStyle;
+      const samePlate = isSamePlateStyle(style);
+      const plates = formaPlates(front, back, style);
       const blocks = printBlocks(perForma * (samePlate ? 2 : 1));
       rows.push({
-        key, no, size: l.size, machine: l.machineName, machineId: l.machineId, front, back, edited: !!o, perForma, plates, impr: perForma * 2,
+        key, no, size: l.size, machine: l.machineName, machineId: l.machineId, front, back, edited: !!o, perForma, plates, style, samePlate, impr: perForma * 2,
         plateCost: plates * l.plateRate, printCost: printCharge(plates, blocks, l.printRate),
         printRate: l.printRate, blocks,
       });
@@ -524,6 +525,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             <div className="rounded-lg border border-border p-3 space-y-2">
               <p className="font-semibold">রং — প্রতিটা ফর্মা আলাদা, বদলালে মোট নিজে বদলাবে</p>
               <p className="text-[11px] text-muted-foreground">সব ফর্মা 1 + 1 রং ধরা আছে। কোনো ফর্মায় বেশি রং হলে শুধু সেই লাইনে লিখুন। ছাপা = প্লেট × হাজার × রেট (1000-এর কম হলেও পুরো 1000)।</p>
+              {Object.keys(s.fc ?? {}).length > 0 && !fin.rows.some((r) => r.edited) && <p className="rounded border-2 border-destructive/50 bg-destructive/10 p-2 text-xs font-semibold text-destructive">ফর্মা বদলেছে — আগের হাতে লেখা রং আবার দিন</p>}
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-muted-foreground">
@@ -538,7 +540,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                       const reset = () => { const n = { ...(s.fc ?? {}) }; delete n[r.key]; upd({ fc: n }); };
                       return (
                         <tr key={r.key} className={`border-t border-border ${r.edited ? "bg-accent/15" : ""}`}>
-                          <td className="p-1 whitespace-nowrap">ফর্মা {r.no} <span className="text-muted-foreground">({r.size} পৃ.)</span></td>
+                          <td className="p-1 whitespace-nowrap">ফর্মা {r.no} <span className="text-muted-foreground">({r.size} পৃ.)</span><span className="block text-[10px] text-muted-foreground">{[r.machine, formaStyleLabel(r.style), r.samePlate ? "প্লেট = বড়টা (একই প্লেট)" : "প্লেট = সামনে + পিছন"].filter(Boolean).join(" · ")}</span></td>
                           {showM ? <td className="p-1 whitespace-nowrap">{r.machine}</td> : null}
                           <td className="p-1"><Input inputMode="decimal" value={s.fc?.[r.key]?.f ?? String(r.front)} onChange={(e) => setC({ f: e.target.value })} className="h-8 w-14 text-xs" /></td>
                           <td className="p-1"><Input inputMode="decimal" value={s.fc?.[r.key]?.b ?? String(r.back)} onChange={(e) => setC({ b: e.target.value })} className="h-8 w-14 text-xs" /></td>

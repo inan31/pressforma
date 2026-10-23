@@ -120,6 +120,8 @@ export const formaStyleLabel = (style: FormaStyle) =>
           : "পুরোনো সামনে-পিছনে আলাদা প্লেট";
 
 export const isSamePlateStyle = (style: FormaStyle) => style === "b2b-8" || style === "b2b-16";
+/** Same-plate B2B: one plate set serves both sides (the larger colour count); all others need front + back. */
+export const formaPlates = (front: number, back: number, style: FormaStyle) => isSamePlateStyle(style) ? Math.max(front, back) : front + back;
 
 export const formaStylePages = (style: FormaStyle) =>
   style === "b2b-8" ? 8 : style === "b2b-16" || style === "jury-8-8" ? 16 : style === "jury-16-16" ? 32 : 0;
