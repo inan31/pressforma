@@ -28,7 +28,7 @@ function shelfPack(clusters: Cluster[], W: number, H: number, margin: number, ga
   const leftOf = (c: Cluster) => c.members.reduce((a, m) => a + m.left, 0);
   const queue = [...clusters].sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h);
   let guard = 0;
-  while (queue.some(c => leftOf(c) > 0) && guard++ < 20000) {
+  while (queue.some(c => leftOf(c) > 0) && guard++ < 200000) {
     const cells: PackCell[] = []; const items: Record<number, number> = {};
     let y = 0;
     for (const c of queue) {
