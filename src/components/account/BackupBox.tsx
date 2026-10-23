@@ -17,7 +17,8 @@ export default function BackupBox() {
       const b = await readBackup(f);
       await requireDeletePin();
       setBusy(true);
-      const n = await restoreBackup(b, user.id);
+      const tid = toast.loading("ফেরত আনা হচ্ছে...");
+      const n = await restoreBackup(b, user.id, (t) => toast.loading(t, { id: tid })).finally(() => toast.dismiss(tid));
       toast.success(n ? `${n}টা জিনিস ফেরত এসেছে` : "সব আগে থেকেই আছে, নতুন কিছু লাগেনি");
     } catch (e) {
       if ((e as Error)?.message === "delete-cancelled") return;

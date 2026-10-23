@@ -172,13 +172,12 @@ export function saveBlob(blob: Blob, name: string) {
 /** Reads a new or old .zip / .json backup (several json files in an admin zip are merged). */
 export async function readBackup(file: File): Promise<Backup> {
   const texts: string[] = [];
+  let zipRef: JSZip | undefined;
   if (/\.zip$/i.test(file.name)) {
-    const zip = await JSZip.loadAsync(file);
+    const zip = zipRef = await JSZip.loadAsync(file);
     for (const f of Object.values(zip.files)) if (!f.dir && /\.json$/i.test(f.name)) texts.push(await f.async("string"));
     if (!texts.length) throw new Error("no-json");
   } else texts.push(await file.text());
-  let zipRef: JSZip | undefined;
-  if (/\.zip$/i.test(file.name)) zipRef = await JSZip.loadAsync(file);
   const merged: Backup = { app: "pressforma", version: 3, created_at: "", tables: {}, media: [], zip: zipRef };
   for (const s of texts) {
     const b = JSON.parse(s) as Backup;
