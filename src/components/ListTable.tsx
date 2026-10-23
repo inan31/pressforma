@@ -72,6 +72,7 @@ export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], f
       </div>
       <div className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 md:col-start-auto md:row-auto">
         {onUp !== undefined && <button className={cn(btn, "md:hidden")} onClick={onUp} aria-label="Up"><ArrowUp className="h-4 w-4" /></button>}
+        {onDown !== undefined && <button className={cn(btn, "md:hidden")} onClick={onDown} aria-label="Down"><ArrowDown className="h-4 w-4" /></button>}
         {extra}
         {onFav && <button className={btn} onClick={onFav} aria-label="Favorite"><Star className={cn("h-4 w-4", favorite ? "fill-current text-warning" : "text-muted-foreground")} /></button>}
         {onEdit && <button data-ro-ok className={btn} onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></button>}
