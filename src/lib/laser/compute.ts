@@ -49,10 +49,19 @@ function shelfPack(clusters: Cluster[], W: number, H: number, margin: number, ga
       y += o.rows * (o.h + gap);
     }
     if (!cells.length) break;
+    // Repeat this identical sheet as many more times as every item on it still has full rows for.
+    let extra = Infinity;
+    for (const c of queue) for (const m of c.members) { const n = items[m.idx]; if (n) extra = Math.min(extra, Math.floor(m.left / n)); }
+    // a member sharing a cluster may be split; only bulk-repeat when each member's own left is consumed independently
+    const shared = queue.some(c => c.members.filter(m => items[m.idx]).length > 1);
+    if (shared || !Number.isFinite(extra)) extra = 0;
+    if (extra > 0) for (const c of queue) for (const m of c.members) { const n = items[m.idx]; if (n) m.left -= n * extra; }
     const key = JSON.stringify(items);
     const prev = forms.find(f => JSON.stringify(f.items) === key);
-    if (prev) prev.count++; else forms.push({ sides, count: 1, cells, items });
+    if (prev) prev.count += 1 + extra; else forms.push({ sides, count: 1 + extra, cells, items });
   }
+  return forms;
+}
   return forms;
 }
 
