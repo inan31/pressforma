@@ -301,6 +301,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                    <Input className="w-24 h-11 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
                 </label>
               )}
+              <label className="flex items-center gap-2 text-xs text-muted-foreground h-11"><input type="checkbox" checked={!!it.spot} onChange={(e) => upd(it.id, { spot: e.target.checked })} />আলাদা স্পেশাল রং (পেন্টোন) — অন্য কাজের প্লেটে মিশবে না</label>
                </div>
                 <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} pieces={orderNeed(it)} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
               </ProductLegendCard>;
@@ -364,6 +365,11 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         )}
         {manual && !manualPlan && (
           <p className="text-destructive text-sm font-semibold">এই বদলে সাজানো যাচ্ছে না — ঘর কম/বেশি হয়েছে, কাজ মেশিনে ধরছে না, বা আলাদা রঙের কাজ এক দলে গেছে। ঠিক করুন অথবা "অটোতে ফিরুন" চাপুন।</p>
+        )}
+        {plan && !manual && plan.mergeNote && Math.abs(plan.mergeNote.diff) >= 1 && (
+          <p className="text-sm font-semibold">{plan.mergeNote.merged
+            ? `কম রঙের কাজ বেশি রঙের শিটের প্লেটে একসাথে ছাপা — আলাদা প্লেট ও সেটআপ লাগছে না, ${tk(plan.mergeNote.diff)} বাঁচল।`
+            : `রং আলাদা কাজ একসাথে বসালে ${tk(plan.mergeNote.diff)} বেশি পড়ত, তাই আলাদা শিটে।`}</p>
         )}
         {plan && single && !manual && plan !== single && single.total > plan.total && (
           <p className="text-sm font-semibold">1 মেশিনে সব করলে {tk(single.total - plan.total)} বেশি লাগত।</p>

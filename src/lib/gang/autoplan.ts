@@ -13,6 +13,7 @@ export type OrderItem = {
   id: string; name: string; size: string; w: string; h: string;
   books?: string; pages?: string; qty: string; // legacy saves may contain books/pages
   colors: string; back?: string; sides: "1" | "2"; // colors = front colours
+  /** Special (Pantone) ink — cannot ride on another job's CMYK plates. */ spot?: boolean;
   extras?: import("@/lib/gang/compute").ItemExtra[]; // this product's own costs
 };
 
@@ -47,7 +48,7 @@ export function orderSize(it: OrderItem) {
 }
 export const orderNeed = (it: OrderItem) => (num(it.books) > 0 ? num(it.books) * num(it.pages) : num(it.qty));
 
-export type Job = { id: string; name: string; w: number; h: number; need: number; colors: number; back: number; sides: number };
+export type Job = { id: string; name: string; w: number; h: number; need: number; colors: number; back: number; sides: number; spot?: boolean };
 
 export type GroupPlan = {
   machine: Machine; jobs: Job[]; ups: Record<string, number>; runs: number;
@@ -60,7 +61,7 @@ export type GroupPlan = {
   wtNote: string;                                                  // why work-and-turn is not possible
   compare: { name: string; total: number }[];                      // same group on other machines
 };
-export type AutoPlan = { groups: GroupPlan[]; total: number; label: string };
+export type AutoPlan = { groups: GroupPlan[]; total: number; label: string; /** vs. the other way (together vs separate colour runs): positive = this plan saves that much */ mergeNote?: { merged: boolean; diff: number } };
 
 export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate) > 0;
 
@@ -201,6 +202,8 @@ function groupCost(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): Gr
 function groupCostRaw(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): GroupPlan | null {
   const sides = Math.max(...jobs.map((j) => j.sides));
   if (sides === 1) return groupCostMode(jobs, m, s, "single");
+  // one-sided jobs riding a two-sided sheet: back-to-back only (their back cell stays blank)
+  if (new Set(jobs.map((j) => j.sides)).size > 1) force = "b2b";
   const b2b = !force || force === "b2b" ? groupCostMode(jobs, m, s, "b2b") : null;
   const wt = !force || force === "wt" ? groupCostMode(jobs, m, s, "wt") : null;
   const wtNote = wt ? "" : "সব কাজ জোড়ায় জোড়ায় (সামনে A + পিছনে B) শিটের অর্ধেকে বসছে না";
@@ -248,7 +251,7 @@ function buildJobs(s: AutoState): Job[] {
     const sides = it.sides === "2" ? 2 : 1;
     const front = Math.max(1, num(it.colors));
     const back = sides === 2 ? (num(it.back) > 0 ? num(it.back) : front) : 0;
-    return { id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: front, back, sides };
+    return { id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: front, back, sides, ...(it.spot ? { spot: true } : {}) };
   }).filter((j) => j.w > 0 && j.h > 0 && j.need > 0);
 }
 
@@ -313,11 +316,20 @@ export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string):
   const cache = new Map<string, GroupPlan | null>();
   // separate colour classes, plus a merged try: lower-colour jobs ride on the higher-colour plates
   // (e.g. 1-colour on the black plate of a 4-colour run) — kept only when strictly cheaper.
-  const sideKey = (j: Job) => (j.sides === 2 ? `2-${s.sharedBack ? "shared" : "own"}` : "1");
-  const sep = runClasses(jobs, (j) => classKey(j, !!s.sharedBack), machines, s, cache);
-  const merged = new Set(jobs.map(sideKey)).size < new Set(jobs.map((j) => classKey(j, !!s.sharedBack))).size
-    ? runClasses(jobs, sideKey, machines, s, cache) : [];
-  const combos = [...sep, ...merged].sort((a, b) => a.total - b.total || a.groups.length - b.groups.length);
+  // Special (spot) inks never ride on other plates, so they keep their own class.
+  const ck = (j: Job) => classKey(j, !!s.sharedBack);
+  const sideKey = (j: Job) => (j.spot ? `spot-${ck(j)}` : j.sides === 2 ? `2-${s.sharedBack ? "shared" : "own"}` : "1");
+  const allKey = (j: Job) => (j.spot ? `spot-${ck(j)}` : "all");
+  const nC = new Set(jobs.map(ck)).size;
+  const sep = runClasses(jobs, ck, machines, s, cache);
+  const merged = new Set(jobs.map(sideKey)).size < nC ? runClasses(jobs, sideKey, machines, s, cache) : [];
+  const all = new Set(jobs.map(allKey)).size < new Set(jobs.map(sideKey)).size ? runClasses(jobs, allKey, machines, s, cache) : [];
+  const combos = [...sep, ...merged, ...all].sort((a, b) => a.total - b.total || a.groups.length - b.groups.length);
+  const bestSep = sep[0]?.total, joined = [...merged, ...all].sort((a, b) => a.total - b.total)[0]?.total;
+  const isMerged = (p: AutoPlan) => p.groups.some((g) => new Set(g.jobs.map(ck)).size > 1);
+  if (bestSep != null && joined != null) for (const p of combos) {
+    p.mergeNote = isMerged(p) ? { merged: true, diff: bestSep - p.total } : { merged: false, diff: joined - p.total };
+  }
   const seen = new Set<string>();
   return combos.filter((p) => {
     p.label = p.groups.map((g) => g.machine.name).join(" + ");
@@ -372,9 +384,9 @@ export function buildManualPlan(s: AutoState, allMachines: Machine[], groups: Ma
     if (!m) return null;
     const js = mg.jobIds.map((id) => jobs.find((j) => j.id === id)).filter((j): j is Job => !!j);
     if (!js.length) continue;
-    // one- and two-sided setups cannot share a plate (lower colours may ride on higher-colour plates)
-    if (new Set(js.map((j) => j.sides)).size > 1) return null;
-    const g = costGroupFixed(js, m, s, mg.ups, mg.mode);
+    // one-sided jobs may ride a two-sided sheet only back-to-back (blank back cell)
+    const mixed = new Set(js.map((j) => j.sides)).size > 1;
+    const g = costGroupFixed(js, m, s, mg.ups, mixed ? "b2b" : mg.mode);
     if (!g) return null;
     gs.push(g);
   }

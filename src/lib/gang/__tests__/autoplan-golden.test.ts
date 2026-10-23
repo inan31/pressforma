@@ -10,7 +10,7 @@ for (const [name, s] of Object.entries(CASES)) {
   const t = performance.now();
   const r = { plans: autoPlans(s, MACHINES), gto: autoPlans(s, MACHINES, "gto"), unfit: unfitJobs(s, MACHINES) };
   console.log(name, Math.round(performance.now() - t) + "ms", "plans:", r.plans.length);
-  out[name] = JSON.parse(JSON.stringify(r));
+  out[name] = JSON.parse(JSON.stringify(r, (k, v) => (k === "mergeNote" ? undefined : v)));
 }
 if (process.env.RECORD || !existsSync(FILE)) { writeFileSync(FILE, JSON.stringify(out)); console.log("recorded"); }
 else {
