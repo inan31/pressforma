@@ -232,6 +232,13 @@
       "when": 1792783899999,
       "tag": "0032_admin_tools_round",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1792784048461,
+      "tag": "0033_market_boards",
+      "breakpoints": true
     }
   ]
 }
