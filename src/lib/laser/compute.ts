@@ -62,8 +62,6 @@ function shelfPack(clusters: Cluster[], W: number, H: number, margin: number, ga
   }
   return forms;
 }
-  return forms;
-}
 
 /** Items printed on sheets of the chosen paper. "separate" (legacy saves): every item on its own sheets.
  *  "together": items with the same sides share sheets (same-size items pooled; rows of other sizes fill free space).
