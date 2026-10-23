@@ -10,7 +10,6 @@ import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import PressExtrasRow from "@/components/press/PressExtrasRow";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
-import PerPieceAsk from "@/components/press/PerPieceAsk";
 import JobPriceList from "@/components/gang/JobPriceList";
 import { useEffect, useMemo, useState } from "react";
 import { useAutoCalc } from "@/lib/gang/useAutoCalc";
@@ -552,7 +551,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <PriceRow label="লাভ" unit="% (খরচের উপর)" value={s.profitPct ?? ""} onChange={(v) => setS({ ...s, profitPct: v })} />
           <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => setS({ ...s, extraPct: v })} />
           {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>}
-          <div className="mt-3"><PerPieceAsk total={sellingPrice((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal, s.profitPct, s.extraPct)} /></div>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
             {gName.field}
             <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
