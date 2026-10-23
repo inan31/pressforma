@@ -171,9 +171,11 @@ function Person({ id, bn }: { id: string; bn: boolean }) {
   };
 
   const pdf = async () => {
-    const w = window.open("", "_blank");
-    if (!w) { toast.error(bn ? "পপ-আপ খুলতে দিন" : "Allow pop-ups"); return; }
-    w.document.write("<p style='font-family:sans-serif'>Loading…</p>");
+    toast.info(bn ? "PDF তৈরি হচ্ছে…" : "Making PDF…");
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:1200px;border:0";
+    document.body.appendChild(frame);
+    const w = frame.contentWindow!;
     const urls: Record<string, string> = {};
     await Promise.all(notes.flatMap((n) => n.images).map(async (x) => { const u = await orderImageUrl(x); if (u) urls[x] = u; }));
     // Group entries by date (newest first, as listed) → one dated card per day with a numbered table.
