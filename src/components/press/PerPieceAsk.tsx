@@ -1,6 +1,6 @@
 // Ask the shop how many finished pieces they need, then show total ÷ that number.
 // Presentation only: never saved, never changes any cost.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 const tk2 = (n: number) => `৳${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -9,6 +9,7 @@ export default function PerPieceAsk({ total, compact, label = "প্রতি �
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const n = /^\d+(\.\d+)?$/.test(q.trim()) ? parseFloat(q) : 0;
+  useEffect(() => { if (open) window.dispatchEvent(new CustomEvent("pf-perpiece-qty", { detail: n })); }, [open, n]);
   const of = `${label}${/[\u09BE-\u09CC]$/.test(label) ? "র" : "ের"} দাম`;
   if (!open) {
     return (
@@ -20,7 +21,7 @@ export default function PerPieceAsk({ total, compact, label = "প্রতি �
   }
   return (
     <div className={`relative rounded-md border-2 border-success bg-background text-foreground ${compact ? "mt-1 p-2 text-xs" : "p-3 text-sm"}`}>
-      <button type="button" data-ro-ok aria-label="বন্ধ করুন" onClick={() => { setOpen(false); setQ(""); window.dispatchEvent(new CustomEvent("pf-perpiece", { detail: false })); }}
+      <button type="button" data-ro-ok aria-label="বন্ধ করুন" onClick={() => { setOpen(false); setQ(""); window.dispatchEvent(new CustomEvent("pf-perpiece-qty", { detail: 0 })); window.dispatchEvent(new CustomEvent("pf-perpiece", { detail: false })); }}
         className="absolute right-1 top-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
         <X className="h-4 w-4" />
       </button>
