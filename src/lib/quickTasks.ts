@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type QuickTask = { id: string; title: string; details: string; due_at: string | null; done_at: string | null; created_at: string };
+export type QuickTask = { id: string; title: string; details: string; due_at: string | null; done_at: string | null; created_at: string; sort_order?: number };
 export type QuickFilter = "all" | "running" | "soon" | "late";
 export const SOON_HOURS = 3;
 export const KEEP_DONE_DAYS = 30;
@@ -33,4 +33,11 @@ export async function addTask(t: { title: string; details: string; due_at: strin
 export async function editTask(id: string, patch: Partial<Omit<QuickTask, "id" | "created_at">>) {
   const { error } = await db.from("quick_tasks").update(patch).eq("id", id);
   if (error) throw error;
+}
+
+/** Save a new manual order for the running list (index = position). */
+export async function reorderTasks(ids: string[]) {
+  const res = await Promise.all(ids.map((id, i) => db.from("quick_tasks").update({ sort_order: i + 1 }).eq("id", id)));
+  const bad = res.find((r: { error: unknown }) => r.error);
+  if (bad) throw bad.error;
 }
