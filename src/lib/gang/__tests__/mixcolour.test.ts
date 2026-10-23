@@ -14,3 +14,19 @@ const p = ps[0];
 console.log(ps.map((x) => `${x.groups.length} grp ${x.total.toFixed(0)}`).join(" | "));
 if (!ps.some((x) => x.groups.length === 1) || !p || p.groups.length !== 1) { console.error("FAIL: expected one merged run"); process.exit(1); }
 console.log("mix colour ok");
+
+// Cash memo 5.5×8.5: 4 colour 200 + 1 colour 200 → one run, 4 plates (not 5).
+const m3 = [{ id: "gto", name: "GTO", w: 13, h: 19, plateRate: "300", printRate: "300", enabled: true }];
+const memo = (extra: Record<string, unknown> = {}, sides2 = false) => ({ sheetW: "23", sheetH: "36", paperPrice: "18", gripper: "0.4", spare: "0", items: [
+  { id: "a", name: "4c", size: "", w: "5.5", h: "8.5", qty: "200", colors: "4", sides: sides2 ? "2" : "1", back: sides2 ? "4" : "" },
+  { id: "b", name: "1c", size: "", w: "5.5", h: "8.5", qty: "200", colors: "1", sides: "1", ...extra }] });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const cm = autoPlans(memo() as any, m3 as any)[0];
+if (cm.groups.length !== 1 || cm.groups[0].plates !== 4 || !cm.mergeNote?.merged) { console.error("FAIL: cash memo should be one run, 4 plates"); process.exit(1); }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sp = autoPlans(memo({ spot: true }) as any, m3 as any)[0];
+if (sp.groups.length !== 2) { console.error("FAIL: special ink must not merge"); process.exit(1); }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ms = autoPlans(memo({}, true) as any, m3 as any)[0];
+if (ms.groups.length !== 1 || ms.groups[0].mode !== "b2b") { console.error("FAIL: one-sided job should ride the two-sided sheet", ms.groups.length); process.exit(1); }
+console.log("cash memo / spot / mixed sides ok");
