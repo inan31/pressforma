@@ -109,7 +109,7 @@ export function DeviceHeartbeat() {
     const ipKey = `pf.ipseen.${user.id}`;
     const ipTimer = sessionStorage.getItem(ipKey) ? 0 : window.setTimeout(() => { sessionStorage.setItem(ipKey, "1"); void supabase.functions.invoke("device-seen", { body: { device_id: id } }).catch(() => {}); }, 4000);
     document.addEventListener("visibilitychange", beat);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", beat); };
+    return () => { clearInterval(t); clearTimeout(ipTimer); document.removeEventListener("visibilitychange", beat); };
   }, [user]);
   return null;
 }
