@@ -18,7 +18,8 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('recovery-link'),id:z.string().uuid(),origin:z.string().url()}),
  z.object({action:z.literal('notes-tree'),id:z.string().uuid()}),
  z.object({action:z.literal('set-password'),id:z.string().uuid(),password:z.string().min(8).max(128)}),
- z.object({action:z.literal('export'),id:z.string().uuid()}),
+ z.object({action:z.literal('backup-data'),id:z.string().uuid(),tables:z.array(z.enum(['note_groups','note_folders','notes','parties','party_notes','party_bills','shop_orders','shop_tasks','order_payments','custom_quotations'])).min(1).max(10)}),
+ z.object({action:z.literal('backup-links'),id:z.string().uuid(),refs:z.array(z.object({bucket:z.enum(['note-images','note-audio','work-videos','order-files']),path:z.string().min(1).max(2048)})).max(200)}),
  z.object({action:z.literal('delete-member'),id:z.string().uuid(),email:z.string().max(254),pin:z.string().max(8).default('')}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
@@ -108,12 +109,18 @@ Deno.serve(async req=>{
   await db.from('profiles').delete().eq('id',p.id);
   await audit('member_deleted',p.id,{email:target.email});return json({ok:true});
  }
- if(p.action==='export'){
-  const tables=['job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','shop_orders','shop_tasks','parties','party_notes','party_bills','order_payments','notes','note_folders','note_groups'] as const;
-  const data:Record<string,unknown>={};
-  for(const t of tables){data[t]=checked(await db.from(t).select('*').eq('user_id',p.id).order('created_at',{ascending:false}));}
-  await audit('customer_data_exported',p.id);
-  return json({exported_at:new Date().toISOString(),customer:target,...data});
+ if(p.action==='backup-data'){
+  const data:Record<string,unknown[]>={};
+  for(const t of p.tables){const rows:unknown[]=[];for(let f=0;;f+=1000){const r=checked(await db.from(t).select('*').eq('user_id',p.id).range(f,f+999))??[];rows.push(...r);if(r.length<1000)break;}data[t]=rows;}
+  await audit('customer_backup',p.id,{tables:p.tables});
+  return json({tables:data});
+ }
+ if(p.action==='backup-links'){
+  // Only files whose path or owner belongs to this member are signed.
+  const links:Record<string,string>={};const by=new Map<string,string[]>();
+  for(const r of p.refs){if(!r.path.startsWith(p.id+'/'))continue;by.set(r.bucket,[...(by.get(r.bucket)??[]),r.path]);}
+  for(const [b,paths] of by){const {data}=await db.storage.from(b).createSignedUrls(paths,3600);for(const x of data??[])if(x.signedUrl&&x.path)links[`${b}|${x.path}`]=x.signedUrl;}
+  return json({links});
  }
  return json({error:'অনুরোধ সঠিক নয়'},400);
  }catch{return json({error:'অনুরোধ সম্পন্ন হয়নি। আবার চেষ্টা করুন।'},500)}

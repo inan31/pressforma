@@ -1,0 +1,12 @@
+import { strict as assert } from "node:assert";
+import { tablesFor, ALL_SECTIONS, safeName, uniqueNamer, memoText, imageRef, noteImageRef } from "../backupText";
+const all = tablesFor(ALL_SECTIONS);
+for (const t of ["job_quotations", "gang_layouts", "magazine_plans", "digital_jobs"]) assert.ok(!all.includes(t), `${t} must not be backed up`);
+for (const t of ["notes", "note_folders", "parties", "party_notes", "shop_orders", "custom_quotations"]) assert.ok(all.includes(t));
+assert.equal(safeName('a/b:c*?'), "a b c");
+assert.equal(safeName("  "), "নাম নেই");
+const nm = uniqueNamer(); assert.equal(nm("X"), "X"); assert.equal(nm("x"), "x-2");
+assert.ok(memoText({ number: "12", client_name: "রহিম", grand_total: 500, data: { lines: [{ description: "কার্ড", qty: 2, unitPrice: 250 }] } }).includes("পরিমাণ 2 × দর 250 = 500"));
+assert.equal(imageRef("u/o/a.mp4").bucket, "work-videos");
+assert.equal(noteImageRef("u/o/a.jpg").bucket, "note-images");
+console.log("backupText ok");

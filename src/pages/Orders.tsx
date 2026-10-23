@@ -1,5 +1,6 @@
 // Orders: running / done lists with name-phone search, and one order's products (note, photos, own work steps).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SectionBackupButton from '@/components/account/SectionBackupButton';
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Plus, Trash2, Loader2, Check, FileText, Search, X, Pencil } from "lucide-react";
 import { loadQuotation, type SavedQuotation } from "@/lib/quotation/storage";
@@ -65,7 +66,7 @@ function OrderList({ bn }: { bn: boolean }) {
           <h1 className="font-display text-2xl font-bold">{bn ? "অর্ডারের খাতা" : "Orders"}</h1>
           <p className="text-sm text-muted-foreground">{bn ? "কোটেশন পাতার \"অর্ডারে পাঠান\" চাপলে অর্ডার নিজে থেকে এখানে আসে।" : "Tap \"Send to orders\" on a quotation to bring it here."}</p>
         </div>
-        <Button onClick={addNew}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন অর্ডার" : "New order"}</Button>
+        <div className="flex flex-wrap gap-2"><SectionBackupButton sections={["orders"]} label="অর্ডারের ব্যাকআপ" /><Button onClick={addNew}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন অর্ডার" : "New order"}</Button></div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {([["run", bn ? "চলমান অর্ডার" : "Running orders", runN], ["done", bn ? "শেষ হওয়া অর্ডার" : "Completed orders", doneN]] as const).map(([k, l, n]) => (

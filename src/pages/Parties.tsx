@@ -1,4 +1,5 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
+import SectionBackupButton from '@/components/account/SectionBackupButton';
 // Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -84,7 +85,7 @@ function PeopleList({ bn }: { bn: boolean }) {
     <div className="container max-w-6xl py-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others"}</h1>
-        <Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button>
+        <div className="flex flex-wrap justify-end gap-2"><SectionBackupButton sections={["staff"]} label="খাতার ব্যাকআপ" /><Button onClick={add}><Plus className="h-4 w-4 mr-1" />{bn ? "নতুন লোক" : "New person"}</Button></div>
       </div>
       <div className="flex flex-wrap gap-2">
         <button data-ro-ok className={chip(!tab)} onClick={() => setTab("")}>{bn ? "সব" : "All"} ({list.length})</button>
