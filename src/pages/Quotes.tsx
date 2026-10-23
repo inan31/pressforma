@@ -1,5 +1,6 @@
 // Saved quotations list page (/quotes) — job cost sheets + custom quotations.
 import { useCallback, useEffect, useState } from "react";
+import SectionBackupButton from '@/components/account/SectionBackupButton';
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, FileText, Trash2, ArrowLeft, Plus, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -120,7 +121,7 @@ export default function Quotes() {
             </p>
           </div>
         </div>
-<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/recycle-bin"><Trash2 className="h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></Button><Link
+<div className="flex flex-wrap gap-2">{tab === "custom" && <SectionBackupButton sections={["memos"]} label="ক্যাশ মেমোর ব্যাকআপ" />}<Button asChild variant="outline"><Link to="/recycle-bin"><Trash2 className="h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></Button><Link
           to={tab === "custom" ? "/quotation" : "/job"}
           className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
         >
