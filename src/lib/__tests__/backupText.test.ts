@@ -10,3 +10,18 @@ assert.ok(memoText({ number: "12", client_name: "রহিম", grand_total: 500
 assert.equal(imageRef("u/o/a.mp4").bucket, "work-videos");
 assert.equal(noteImageRef("u/o/a.jpg").bucket, "note-images");
 console.log("backupText ok");
+import { zipExt, rewritePaths } from "../backupText";
+import { matches, taskState } from "../quickTasks";
+assert.equal(zipExt("u/a.webp"), "jpg");
+assert.equal(zipExt("u/a.png"), "jpg");
+assert.equal(zipExt("u/a.mp4"), "mp4");
+assert.equal(zipExt("u/a.m4a", true), "m4a");
+const m = new Map([["old/a.webp", "new/restored/a.jpg"]]);
+assert.deepEqual(rewritePaths({ image_path: "old/a.webp", images: ["old/a.webp", "x"], items: [{ images: ["old/a.webp"] }] }, m),
+  { image_path: "new/restored/a.jpg", images: ["new/restored/a.jpg", "x"], items: [{ images: ["new/restored/a.jpg"] }] });
+const now = Date.parse("2026-10-23T10:00:00Z");
+assert.equal(taskState({ due_at: "2026-10-23T12:00:00Z", done_at: null }, now), "soon");
+assert.equal(taskState({ due_at: "2026-10-23T09:00:00Z", done_at: null }, now), "late");
+assert.equal(taskState({ due_at: "2026-10-24T10:00:00Z", done_at: null }, now), "running");
+assert.ok(!matches({ id: "", title: "", details: "", created_at: "", due_at: null, done_at: "x" }, "all", now));
+console.log("backup restore + quick tasks ok");
