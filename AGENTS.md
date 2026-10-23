@@ -43,3 +43,5 @@
 - Layout keys only the page so header/sync never remount; pages lazy + preloaded.
 - settingsSync mirrors DEFAULT_KEYS (incl. currency.tsx key; screen swaps ৳, PDFs pdfCur()).
 - English: fixed Bangla labels need autoTxDict entries (PDF text via txPdf); keep englishCoverage.test.ts passing.
+- Backup ZIP v3: restore JSON indexes media (bucket/path→zip file), photos saved as JPEG; ZIP restore re-uploads media under the new user and rewrites paths so backups survive a new server. RECOVERY.md documents the format.
+- Quick tasks (`quick_tasks`): no user delete, not backed up; done items purge after 30 days inside purge_expired_quotations.
