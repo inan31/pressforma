@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
 import { useI18n } from "@/lib/i18n";
+import { printQtyFor } from "@/lib/press/compareQty";
 
 const NICE = [100, 200, 250, 300, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 25000, 30000, 50000, 100000];
 function nice(n: number) {
@@ -22,7 +23,7 @@ const toNum = (v: string) => {
   return Number.isFinite(n) ? Math.floor(n) : 0;
 };
 
-export default function QtyCompare({ baseQty, costAt, profit, extra }: {
+export default function QtyCompare({ baseQty: printQty, costAt, profit, extra }: {
   baseQty: number; costAt: (q: number) => number | { total: number; extras: number }; profit?: string; extra?: string;
 }) {
   const [own, setOwn] = useState<Record<number, string>>({});
@@ -32,6 +33,14 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
   const [open, setOpen] = useState(false);
   // Locked until the shop first opens "প্রতি পিসের দাম জানতে এখানে চাপুন" above.
   const [unlocked, setUnlocked] = useState(false);
+  const [pieces, setPieces] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => setPieces(Number((e as CustomEvent).detail) || 0);
+    window.addEventListener("pf-perpiece-qty", on);
+    return () => window.removeEventListener("pf-perpiece-qty", on);
+  }, []);
+  // Rows are real finished copies when the shop told us how many copies the print makes.
+  const baseQty = pieces > 0 && printQty > 0 ? Math.round(pieces) : printQty;
   useEffect(() => {
     const on = (e: Event) => setUnlocked(!!(e as CustomEvent).detail);
     window.addEventListener("pf-perpiece", on);
@@ -42,7 +51,7 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
     if (!open || baseQty <= 0) return [];
     const list = [...new Set([baseQty, ...qtys.map(toNum).filter((q) => q > 0)])].sort((a, b) => a - b);
     return list.map((q) => {
-      const c = costAt(q);
+      const c = costAt(q === baseQty ? printQty : printQtyFor(q, printQty, pieces > 0 ? baseQty : 0));
       const all = typeof c === "number" ? c : c.total;
       const ex = typeof c === "number" ? 0 : c.extras;
       const typed = q !== baseQty && own[q] !== undefined && own[q].trim() !== "" ? (parseFloat(own[q].replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) || 0) : null;
@@ -51,9 +60,9 @@ export default function QtyCompare({ baseQty, costAt, profit, extra }: {
       const total = sellingPrice(press + exUsed, profit, extra);
       return { q, total, per: q > 0 ? total / q : 0, press, ex, typed };
     });
-  }, [open, baseQty, qtys.join(","), costAt, profit, extra, JSON.stringify(own)]);
+  }, [open, baseQty, printQty, pieces, qtys.join(","), costAt, profit, extra, JSON.stringify(own)]);
   const hasExtras = rows.some((r) => r.ex > 0);
-  if (baseQty <= 0) return null;
+  if (printQty <= 0) return null;
   const basePer = rows.find((r) => r.q === baseQty)?.per ?? 0;
   const r2 = (n: number) => Math.round(n * 100) / 100;
 
