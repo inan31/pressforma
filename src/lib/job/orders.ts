@@ -102,17 +102,27 @@ export function addOrder(s: OrderStore, copyActive = false): OrderStore {
 }
 
 export function removeOrder(s: OrderStore, id: string): OrderStore {
-  if (s.orders.length <= 1) {
-    apply(Object.fromEntries(ORDER_KEYS.map((k) => [k, null])));
-    const n = { activeId: s.orders[0].id, orders: [{ id: s.orders[0].id, data: snap() }] };
+  const c = captureActive(s);
+  const gone = c.orders.find((o) => o.id === id);
+  if (!gone) return c;
+  const mode = orderMode(gone);
+  const rest = c.orders.filter((o) => o.id !== id);
+  if (c.activeId !== id) { const n = { ...c, orders: rest }; persist(n); return n; }
+  // Stay on the same work type: open the neighbouring order of this mode, or a fresh one.
+  const same = c.orders.filter((o) => orderMode(o) === mode);
+  const pos = same.findIndex((o) => o.id === id);
+  const next = same[pos + 1] ?? same[pos - 1];
+  if (next) {
+    apply(next.data);
+    const n = { activeId: next.id, orders: rest };
     persist(n);
     return n;
   }
-  const c = captureActive(s);
-  const rest = c.orders.filter((o) => o.id !== id);
-  if (c.activeId !== id) { const n = { ...c, orders: rest }; persist(n); return n; }
-  apply(rest[0].data);
-  const n = { activeId: rest[0].id, orders: rest };
+  const data: Record<string, string | null> = Object.fromEntries(ORDER_KEYS.map((k) => [k, null]));
+  data["job-mode-v1"] = gone.data["job-mode-v1"] ?? null;
+  const fresh = { id: crypto.randomUUID(), data };
+  apply(data);
+  const n = { activeId: fresh.id, orders: [...rest, fresh] };
   persist(n);
   return n;
 }
