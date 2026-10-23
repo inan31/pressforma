@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Trash2, MessageCircle, LogOut } from "lucide-react";
+import { Trash2, MessageCircle, LogOut, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,7 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
       <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
         <h2 className="text-lg font-bold">{presetTarget ? "এই সদস্যকে নোটিশ" : "নতুন নোটিশ"}</h2>
         {!presetTarget && <div className="text-sm font-semibold">কাকে পাঠাবেন
-          <div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-4">{AUD.map(([k, l]) => <Button key={k} type="button" size="sm" variant={f.audience === k ? "default" : "outline"} onClick={() => setF({ ...f, audience: k })}>{l}</Button>)}</div></div>}
+          <div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-4">{AUD.map(([k, l]) => <Button key={k} type="button" size="sm" aria-pressed={f.audience === k} variant={f.audience === k ? "default" : "outline"} className={f.audience === k ? "" : "border-border text-foreground"} onClick={() => setF({ ...f, audience: k })}>{f.audience === k && <Check className="h-4 w-4" />}{l}</Button>)}</div></div>}
         {!presetTarget && f.audience === "selected" && <div className="space-y-2 rounded-lg border-2 border-border p-2">
           <Input placeholder="নাম, ইমেইল বা ফোন দিয়ে খুঁজুন" value={q} onChange={e => setQ(e.target.value)} />
           <p className="text-xs text-muted-foreground">বাছাই হয়েছে: {targets.length} জন</p>
