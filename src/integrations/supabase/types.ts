@@ -929,6 +929,36 @@ export type Database = {
         }
         Relationships: []
       }
+      quick_tasks: {
+        Row: {
+          created_at: string
+          details: string
+          done_at: string | null
+          due_at: string | null
+          id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string
+          done_at?: string | null
+          due_at?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          done_at?: string | null
+          due_at?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       seo_settings: {
         Row: {
           description: string
