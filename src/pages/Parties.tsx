@@ -231,8 +231,39 @@ img{max-width:46%;max-height:200px;border:1px solid #ddd;border-radius:6px}
 ${rows || "<p style='color:#888'>—</p>"}
 <div class="foot">PressForma</div>
 </div>
-<script>window.onload=()=>setTimeout(()=>window.print(),600)</script></body></html>`);
+</body></html>`);
     w.document.close();
+    try {
+      await new Promise((r) => setTimeout(r, 300));
+      await (w.document as Document & { fonts?: FontFaceSet }).fonts?.ready;
+      await Promise.all([...w.document.images].map((im) => im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; })));
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+      const page = w.document.querySelector(".page") as HTMLElement;
+      const canvas = await html2canvas(page, { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 800 });
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const pw = 210, ph = 297, imgH = (canvas.height * pw) / canvas.width;
+      const pagePx = Math.floor((ph * canvas.width) / pw);
+      for (let y = 0, i = 0; y < canvas.height; y += pagePx, i++) {
+        const part = document.createElement("canvas");
+        part.width = canvas.width; part.height = Math.min(pagePx, canvas.height - y);
+        part.getContext("2d")!.drawImage(canvas, 0, -y);
+        if (i) doc.addPage();
+        doc.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pw, (part.height * pw) / canvas.width);
+      }
+      void imgH;
+      const blob = doc.output("blob");
+      const name = `${(p.name || "khata").replace(/[\\/:*?"<>|]/g, "")}.pdf`;
+      const file = new File([blob], name, { type: "application/pdf" });
+      const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+      if (matchMedia("(pointer: coarse)").matches && nav.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      toast.error(bn ? "PDF বানানো গেল না" : "Could not make PDF");
+    } finally { frame.remove(); }
   };
 
   return (
