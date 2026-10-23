@@ -99,4 +99,26 @@ export const noteImageRef = (path: string): MediaRef => ({ bucket: isVideo(path)
 export const noteAudioRef = (path: string): MediaRef => ({ bucket: "note-audio", path });
 export const ext = (path: string, fb = "jpg") => (path.match(/\.([a-z0-9]{2,5})$/i)?.[1] ?? fb).toLowerCase();
 export const kindWord = (path: string, audio = false) => (audio ? "অডিও" : isVideo(path) ? "ভিডিও" : "ছবি");
+/** Extension written into the ZIP: every still photo becomes .jpg so phone galleries open it. */
+export const zipExt = (path: string, audio = false) => (audio ? ext(path, "webm") : isVideo(path) ? ext(path, "mp4") : "jpg");
+export const RESTORE_FILE = "ফেরত-আনার-ফাইল (মুছবেন না).json";
+export const README_FILE = "পড়ুন - ব্যাকআপ কীভাবে কাজ করে.txt";
+export const README_TEXT = crlf([
+  "PressForma ব্যাকআপ",
+  "",
+  "• ফোল্ডারের .txt ফাইল আর ছবি/ভিডিও/অডিও শুধু চোখে দেখার জন্য।",
+  `• "${RESTORE_FILE}" হলো আসল ব্যাকআপ। এটা মুছবেন না, নাম বদলাবেন না।`,
+  "• ফেরত আনতে: অ্যাপ → আমার অ্যাকাউন্ট → ব্যাকআপ → \"ব্যাকআপ থেকে ফেরত আনুন\" → পুরো ZIP ফাইলটা দিন (খুলবেন না)।",
+  "• ZIP দিলে লেখার সাথে ছবি, ভিডিও, অডিও-ও ফেরত আসে। আগে থেকে থাকা জিনিস দুইবার যোগ হয় না।",
+  "",
+  "For developers: the JSON holds every table row (tables{}), version 3, plus media[] mapping each",
+  "original storage {bucket,path} to the file inside this ZIP. See RECOVERY.md in the source code.",
+].join("\n"));
+export type MediaEntry = { bucket: string; path: string; zip: string };
+/** Replaces every old storage path in a row (strings, arrays, nested items) with its restored path. */
+export function rewritePaths<T>(row: T, map: Map<string, string>): T {
+  if (!map.size) return row;
+  const walk = (v: any): any => typeof v === "string" ? (map.get(v) ?? v) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  return walk(row);
+}
 export { live };

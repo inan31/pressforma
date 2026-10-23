@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
-import { Receipt, UserRound, FileText } from "lucide-react";
+import { Receipt, UserRound, FileText, CircleCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 export default function Books() {
   const { lang } = useI18n();
   const bn = lang !== "en";
   const items = [
+    { to: "/quick-tasks", icon: CircleCheck, l: "কুইক কাজ", d: "ছোট কাজ, সময় আর বিবরণ — চাপলে শেষ" },
     { to: "/orders", icon: Receipt, l: bn ? "অর্ডারের খাতা" : "Order book", d: bn ? "কাস্টমারের অর্ডার, ডেলিভারি ও কাজের ধাপ" : "Customer orders and delivery" },
     { to: "/parties", icon: UserRound, l: bn ? "কর্মচারী ও অন্যান্য খাতা" : "Staff & others book", d: bn ? "কর্মচারী ও অন্যদের দিনের হিসাব" : "Daily notes for staff and others" },
     { to: "/notes", icon: FileText, l: bn ? "নোট" : "Notes", d: bn ? "নিজের লেখা, ছবি ও ভয়েস নোট" : "Your notes, photos and voice" },

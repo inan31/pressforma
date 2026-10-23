@@ -4,13 +4,14 @@ import { adminCall } from "@/lib/admin";
 import {
   ALL_SECTIONS, SECTION_FOLDER, SECTION_TABLES, tablesFor, safeName, uniqueNamer, live, ext, kindWord,
   folderText, orderText, partyText, memoText, imageRef, noteImageRef, noteAudioRef, crlf,
+  zipExt, RESTORE_FILE, README_FILE, README_TEXT, rewritePaths, type MediaEntry,
   type MediaRef, type Row, type Section,
 } from "@/lib/backupText";
 
 export type { Section } from "@/lib/backupText";
 /** Every table that a full backup can restore (parents before children). */
 export const BACKUP_TABLES = tablesFor(ALL_SECTIONS);
-export type Backup = { app: "pressforma"; version: 1 | 2; created_at: string; tables: Record<string, Row[]> };
+export type Backup = { app: "pressforma"; version: 1 | 2 | 3; created_at: string; tables: Record<string, Row[]>; media?: MediaEntry[]; meta?: { email?: string; user_id?: string }; zip?: JSZip };
 export type Progress = (text: string) => void;
 /** Loads rows and turns private file paths into downloadable links. */
 export type Source = { rows: (tables: string[]) => Promise<Record<string, Row[]>>; links: (refs: MediaRef[]) => Promise<Record<string, string>> };
@@ -54,7 +55,18 @@ export const adminSource = (userId: string): Source => ({
   },
 });
 
-type Job = { ref: MediaRef; to: string };
+type Job = { ref: MediaRef; to: string; photo: boolean };
+
+/** Turns webp/png/heic photos into JPEG so any phone gallery opens them. */
+async function asJpeg(b: Blob): Promise<Blob> {
+  if (b.type === "image/jpeg" || !b.type.startsWith("image/")) return b;
+  try {
+    const bmp = await createImageBitmap(b);
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
+    return await new Promise<Blob>((r) => c.toBlob((x) => r(x ?? b), "image/jpeg", 0.92));
+  } catch { return b; }
+}
 
 /** Adds one person's folders into `root` of the zip. Trash rows are left out. */
 export async function addPerson(zip: JSZip, root: string, src: Source, sections: Section[], progress: Progress = () => {}): Promise<{ count: number; missing: string[] }> {
@@ -65,8 +77,8 @@ export async function addPerson(zip: JSZip, root: string, src: Source, sections:
   let count = 0;
   const base = root ? `${root}/` : "";
   const mediaNames = (folder: string, refs: { ref: MediaRef; audio?: boolean }[], start = 1) => refs.map((x, i) => {
-    const name = `${kindWord(x.ref.path, x.audio)}-${start + i}.${ext(x.ref.path, x.audio ? "webm" : "jpg")}`;
-    files.push({ ref: x.ref, to: `${folder}/${name}` });
+    const name = `${kindWord(x.ref.path, x.audio)}-${start + i}.${zipExt(x.ref.path, x.audio)}`;
+    files.push({ ref: x.ref, to: `${folder}/${name}`, photo: !x.audio && zipExt(x.ref.path) === "jpg" });
     return name;
   });
 
@@ -120,7 +132,7 @@ export async function addPerson(zip: JSZip, root: string, src: Source, sections:
     const queue = [...files];
     const worker = async () => {
       for (let f = queue.shift(); f; f = queue.shift()) {
-        try { const url = links[key(f.ref)]; if (!url) throw 0; const r = await fetch(url); if (!r.ok) throw 0; zip.file(f.to, await r.blob()); }
+        try { const url = links[key(f.ref)]; if (!url) throw 0; const r = await fetch(url); if (!r.ok) throw 0; const b = await r.blob(); zip.file(f.to, f.photo ? await asJpeg(b) : b); }
         catch { missing.push(f.to); }
         progress(`ছবি/ভিডিও ${++done}/${files.length}`);
       }
@@ -128,9 +140,13 @@ export async function addPerson(zip: JSZip, root: string, src: Source, sections:
     await Promise.all([1, 2, 3, 4].map(worker));
   }
   if (missing.length) zipText(zip, `${base}যে ফাইল আসেনি.txt`, crlf(missing.join("\n")));
-  const restore: Backup = { app: "pressforma", version: 2, created_at: new Date().toISOString(), tables: {} };
+  const lost = new Set(missing);
+  const owner = Object.values(raw).flat().find((r) => r?.user_id)?.user_id;
+  const restore: Backup = { app: "pressforma", version: 3, created_at: new Date().toISOString(), tables: {}, meta: { email: root.split("/")[0] || undefined, user_id: owner },
+    media: files.filter((f) => !lost.has(f.to)).map((f) => ({ bucket: f.ref.bucket, path: f.ref.path, zip: f.to })) };
   for (const n of tablesFor(sections)) restore.tables[n] = raw[n] ?? [];
-  zip.file(`${base}ফেরত-আনার-ফাইল.json`, JSON.stringify(restore));
+  zip.file(`${base}${RESTORE_FILE}`, JSON.stringify(restore));
+  zip.file(`${base}${README_FILE}`, README_TEXT);
   return { count, missing };
 }
 function zipText(zip: JSZip, path: string, text: string) { zip.file(path, text); }
@@ -156,27 +172,43 @@ export function saveBlob(blob: Blob, name: string) {
 /** Reads a new or old .zip / .json backup (several json files in an admin zip are merged). */
 export async function readBackup(file: File): Promise<Backup> {
   const texts: string[] = [];
+  let zipRef: JSZip | undefined;
   if (/\.zip$/i.test(file.name)) {
-    const zip = await JSZip.loadAsync(file);
+    const zip = zipRef = await JSZip.loadAsync(file);
     for (const f of Object.values(zip.files)) if (!f.dir && /\.json$/i.test(f.name)) texts.push(await f.async("string"));
     if (!texts.length) throw new Error("no-json");
   } else texts.push(await file.text());
-  const merged: Backup = { app: "pressforma", version: 2, created_at: "", tables: {} };
+  const merged: Backup = { app: "pressforma", version: 3, created_at: "", tables: {}, media: [], zip: zipRef };
   for (const s of texts) {
     const b = JSON.parse(s) as Backup;
     if (b?.app !== "pressforma" || !b.tables) continue;
     for (const [k, v] of Object.entries(b.tables)) merged.tables[k] = [...(merged.tables[k] ?? []), ...(v ?? [])];
+    merged.media!.push(...(b.media ?? []));
   }
   if (!Object.keys(merged.tables).length) throw new Error("bad-file");
   return merged;
 }
 
 /** Adds only missing rows (same id is skipped); every row becomes the current user's. */
-export async function restoreBackup(b: Backup, userId: string): Promise<number> {
+export async function restoreBackup(b: Backup, userId: string, progress: Progress = () => {}): Promise<number> {
   let added = 0;
+  // Photos/videos/audio inside the ZIP are uploaded again into this account, then rows point to them.
+  const map = new Map<string, string>();
+  const media = (b.media ?? []).filter((m) => !m.path.startsWith(`${userId}/`));
+  let i = 0;
+  for (const m of media) {
+    progress(`ছবি/ভিডিও ফেরত ${++i}/${media.length}`);
+    const f = b.zip?.file(m.zip); if (!f) continue;
+    const blob = await f.async("blob");
+    const name = m.path.split("/").pop()!.replace(/\.(webp|png|heic|jpeg)$/i, "") + (m.zip.match(/\.[a-z0-9]+$/i)?.[0] ?? "");
+    const to = `${userId}/restored/${name}`;
+    const type = /\.jpg$/i.test(to) ? "image/jpeg" : /\.mp4$/i.test(to) ? "video/mp4" : blob.type || undefined;
+    const { error } = await db.storage.from(m.bucket).upload(to, blob, { upsert: true, contentType: type });
+    if (!error) map.set(m.path, to);
+  }
   // Old backups also carried job_quotations; they still restore.
   for (const t of [...BACKUP_TABLES, "job_quotations"]) {
-    const rows = (b.tables[t] ?? []).map((r) => ({ ...r, user_id: userId }));
+    const rows = (b.tables[t] ?? []).map((r) => rewritePaths({ ...r, user_id: userId }, map));
     for (let i = 0; i < rows.length; i += 200) {
       const { data, error } = await db.from(t).upsert(rows.slice(i, i + 200), { onConflict: "id", ignoreDuplicates: true }).select("id");
       if (error) throw error;

@@ -27,6 +27,7 @@ const Job = page(() => import("@/pages/Job"));
 const Gang = page(() => import("@/pages/Gang"));
 const Quotes = page(() => import("@/pages/Quotes"));
 const Notes = page(() => import("@/pages/Notes"));
+const QuickTasks = page(() => import("@/pages/QuickTasks"));
 const Orders = page(() => import("@/pages/Orders"));
 const Parties = page(() => import("@/pages/Parties"));
 const Today = page(() => import("@/pages/Today"));
@@ -128,6 +129,7 @@ const App = () => (
                 <Route path="/today" element={<Today />} />
                 <Route path="/orders/:orderId" element={<PinGate area="orders"><Orders /></PinGate>} />
                 <Route path="/notes" element={<PinGate area="notes"><Notes /></PinGate>} />
+                <Route path="/quick-tasks" element={<PinGate area="notes"><QuickTasks /></PinGate>} />
                 <Route path="/notes/:folderId" element={<PinGate area="notes"><Notes /></PinGate>} />
                 <Route path="/settings" element={<PinGate area="settings"><SettingsPage /></PinGate>} />
                 <Route path="/market-rates" element={<MarketRates />} />
