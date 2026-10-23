@@ -251,7 +251,7 @@ function buildJobs(s: AutoState): Job[] {
     const sides = it.sides === "2" ? 2 : 1;
     const front = Math.max(1, num(it.colors));
     const back = sides === 2 ? (num(it.back) > 0 ? num(it.back) : front) : 0;
-    return { id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: front, back, sides, spot: !!it.spot };
+    return { id: it.id, name: it.name || "কাজ", ...orderSize(it), need: orderNeed(it), colors: front, back, sides, ...(it.spot ? { spot: true } : {}) };
   }).filter((j) => j.w > 0 && j.h > 0 && j.need > 0);
 }
 
