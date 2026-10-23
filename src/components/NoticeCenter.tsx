@@ -105,6 +105,9 @@ export function DeviceHeartbeat() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       void (supabase as any).from("user_devices").upsert({ user_id: user.id, device_id: id, label: `${kind} · ${os} · ${br}`.slice(0, 120), last_seen: new Date().toISOString() }).then(() => {}); };
     beat(); const t = window.setInterval(beat, 60000);
+    // Once per session: record this device's IP (after the first heartbeat created the row).
+    const ipKey = `pf.ipseen.${user.id}`;
+    const ipTimer = sessionStorage.getItem(ipKey) ? 0 : window.setTimeout(() => { sessionStorage.setItem(ipKey, "1"); void supabase.functions.invoke("device-seen", { body: { device_id: id } }).catch(() => {}); }, 4000);
     document.addEventListener("visibilitychange", beat);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", beat); };
   }, [user]);
