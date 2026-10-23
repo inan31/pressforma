@@ -22,13 +22,13 @@ function NumBox({ value, onNum, className, placeholder }: { value: number; onNum
   useEffect(() => { if (Number(txt || 0) !== (value || 0)) setTxt(value ? String(value) : ""); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Input className={className} inputMode="decimal" value={txt} placeholder={placeholder} onChange={(e) => { const t = num(e.target.value); setTxt(t); onNum(Number(t) || 0); }} />;
 }
-type Data = { papers: PaperPreset[]; plates: PlatePreset[]; sizes: SizePreset[]; costGroups: CostGroup[]; digitalMedia: DigitalMedia[]; laserPapers: LaserPaper[] };
-const LABEL: Record<CentralKind, string> = { papers: "কাগজ", plates: "প্লেট", sizes: "কাজের মাপ", costGroups: "খরচের ভাগ", digitalMedia: "ডিজিটাল মিডিয়া", laserPapers: "লেজার কাগজ" };
-const SEGMENTS: [string, string, CentralKind[]][] = [["offset", "অফসেট সেকশন", ["papers", "plates", "sizes", "costGroups"]], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া", ["digitalMedia"]], ["laser", "কালার লেজার / ফটোকপি", ["laserPapers"]]];
+type Data = { papers: PaperPreset[]; plates: PlatePreset[]; sizes: SizePreset[]; costGroups: CostGroup[]; digitalMedia: DigitalMedia[]; laserPapers: LaserPaper[]; digitalBoards: BoardPreset[] };
+const LABEL: Record<CentralKind, string> = { papers: "কাগজ", plates: "প্লেট", sizes: "কাজের মাপ", costGroups: "খরচের ভাগ", digitalMedia: "ডিজিটাল মিডিয়া", laserPapers: "লেজার কাগজ", digitalBoards: "PVC / ফোম বোর্ড" };
+const SEGMENTS: [string, string, CentralKind[]][] = [["offset", "অফসেট সেকশন", ["papers", "plates", "sizes", "costGroups"]], ["digital", "ডিজিটাল প্রিন্ট মিডিয়া", ["digitalMedia", "digitalBoards"]], ["laser", "কালার লেজার / ফটোকপি", ["laserPapers"]]];
 
 /** Owner's central বাজারদর editor; saving pushes to every opted-in member and logs price changes. */
 export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void}) {
-  const [d, setD] = useState<Data>({ papers: [], plates: [], sizes: [], costGroups: [], digitalMedia: [], laserPapers: [] });
+  const [d, setD] = useState<Data>({ papers: [], plates: [], sizes: [], costGroups: [], digitalMedia: [], laserPapers: [], digitalBoards: [] });
   const [orig, setOrig] = useState<Data | null>(null);
   const [upd, setUpd] = useState<Partial<Record<CentralKind, string>>>({});
   const [tab, setTab] = useState<CentralKind>("papers");
@@ -39,7 +39,7 @@ export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void
   async function load() {
     const { data, error } = await supabase.from("central_presets").select("*");
     if (error) return toast.error("বাজারদর পড়া যায়নি");
-    const next: Data = { papers: [], plates: [], sizes: [], costGroups: DEFAULT_COST_GROUPS, digitalMedia: [], laserPapers: [] };
+    const next: Data = { papers: [], plates: [], sizes: [], costGroups: DEFAULT_COST_GROUPS, digitalMedia: [], laserPapers: [], digitalBoards: [] };
     const u: Partial<Record<CentralKind, string>> = {};
     for (const r of data || []) { (next as Record<string, unknown>)[r.kind] = r.data; u[r.kind as CentralKind] = r.updated_at; }
     setD(next); setOrig(JSON.parse(JSON.stringify(next))); setUpd(u);
@@ -55,8 +55,8 @@ export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void
     } catch { toast.error("সংরক্ষণ হয়নি; অন্য কেউ বদলে থাকলে পাতা আবার খুলুন"); } finally { setBusy(false); }
   }
   const set = <K extends CentralKind>(k: K, v: Data[K]) => setD({ ...d, [k]: v });
-  const up = <K extends "papers" | "plates" | "sizes" | "digitalMedia" | "laserPapers">(k: K, id: string, p: Partial<Data[K][number]>) => set(k, (d[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) as Data[K]);
-  const del = <K extends "papers" | "plates" | "sizes" | "digitalMedia" | "laserPapers">(k: K, id: string) => set(k, (d[k] as { id: string }[]).filter((x) => x.id !== id) as Data[K]);
+  const up = <K extends "papers" | "plates" | "sizes" | "digitalMedia" | "laserPapers" | "digitalBoards">(k: K, id: string, p: Partial<Data[K][number]>) => set(k, (d[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) as Data[K]);
+  const del = <K extends "papers" | "plates" | "sizes" | "digitalMedia" | "laserPapers" | "digitalBoards">(k: K, id: string) => set(k, (d[k] as { id: string }[]).filter((x) => x.id !== id) as Data[K]);
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border pb-5">
@@ -64,7 +64,7 @@ export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void
         <Button size="lg" disabled={busy || !orig || !dirty} onClick={save}><Save className="h-4 w-4" /> {busy ? "সংরক্ষণ চলছে…" : "আপডেট করুন"}</Button>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">{SEGMENTS.map(([id, name, kinds]) => <Button key={id} size="lg" variant={kinds.includes(tab) ? "default" : "outline"} className="h-auto whitespace-normal border-2 py-3" onClick={() => setTab(kinds[0])}>{name}</Button>)}</div>
-      {SEGMENTS[0][2].includes(tab) && <div className="flex flex-wrap gap-2">{SEGMENTS[0][2].map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{LABEL[k]}</Button>)}</div>}
+      {SEGMENTS.map((sg) => sg[2]).filter((ks) => ks.length > 1 && ks.includes(tab)).map((ks) => <div key={ks[0]} className="flex flex-wrap gap-2">{ks.map((k) => <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{LABEL[k]}</Button>)}</div>)}
       <p className="text-sm text-muted-foreground">শেষ আপডেট: {upd[tab] ? new Date(upd[tab] || "").toLocaleString("en-GB") : "এখনো পাঠানো হয়নি"}</p>
       {tab === "papers" && <div className="space-y-2">{d.papers.map((p) => (
         <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
@@ -101,6 +101,17 @@ export default function CentralManager({onDirty}:{onDirty?:(dirty:boolean)=>void
           <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("digitalMedia", p.id)}><Trash2 className="h-4 w-4" /></Button>
         </div>))}
         <Button variant="outline" onClick={() => set("digitalMedia", [...d.digitalMedia, { id: nid(), name: "", kind: "PVC", widthFt: 0, lengthFt: 164, buyRate: 0, sellRate: 0 }])}><Plus className="h-4 w-4" /> মিডিয়া যোগ</Button></div>}
+      {tab === "digitalBoards" && <div className="space-y-2">
+        <Button variant="secondary" onClick={() => { const mine = loadBoards(); const have = new Set(d.digitalBoards.map((x) => x.name.trim())); const add = mine.filter((x) => x.name.trim() && !have.has(x.name.trim())).map((x) => ({ ...x, id: nid() })); set("digitalBoards", [...d.digitalBoards, ...add]); toast.success(add.length ? `${add.length}টি বোর্ড আনা হলো — "আপডেট করুন" চাপুন` : "নতুন কিছু নেই"); }}>আমার সেটিং থেকে বোর্ড আনুন</Button>
+        {d.digitalBoards.map((p) => (
+        <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
+          <Input className="h-10 w-52" value={p.name} placeholder="যেমন PVC বোর্ড 5mm" onChange={(e) => up("digitalBoards", p.id, { name: e.target.value })} />
+          <NumBox className="h-10 w-16" value={p.wFt} placeholder="চওড়া" onNum={(n) => up("digitalBoards", p.id, { wFt: n })} />×
+          <NumBox className="h-10 w-16" value={p.hFt} placeholder="লম্বা" onNum={(n) => up("digitalBoards", p.id, { hFt: n })} /><span className="text-sm">ফুট</span>
+          <span className="text-sm">৳/বোর্ড</span><NumBox className="h-10 w-20" value={p.price} placeholder="৳" onNum={(n) => up("digitalBoards", p.id, { price: n })} />
+          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del("digitalBoards", p.id)}><Trash2 className="h-4 w-4" /></Button>
+        </div>))}
+        <Button variant="outline" onClick={() => set("digitalBoards", [...d.digitalBoards, { id: nid(), name: "", wFt: 4, hFt: 8, price: 0 }])}><Plus className="h-4 w-4" /> বোর্ড যোগ</Button></div>}
       {tab === "laserPapers" && <div className="space-y-2">
         <Button variant="secondary" onClick={() => { const mine = loadRates().papers; const have = new Set(d.laserPapers.map((x) => x.name.trim())); const add = mine.filter((x) => !have.has(x.name.trim())).map((x) => ({ ...x, id: nid() })); set("laserPapers", [...d.laserPapers, ...add]); toast.success(`${add.length}টি কাগজ আনা হয়েছে`); }}>আমার সেটিং থেকে আনুন</Button>
         {d.laserPapers.map((p) => (
