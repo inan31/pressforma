@@ -815,11 +815,6 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             {bn ? "সেভ কোটেশন (ফাইনাল)" : "Save Quotation (Final)"}
           </button>
           <div className="sm:col-span-2 flex">{pdfName.field}</div>
-          <button onClick={openPreview}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10">
-            <Eye className="h-4 w-4" />
-            {bn ? "PDF প্রিভিউ" : "PDF preview"}
-          </button>
           <button onClick={downloadPdf}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
             <Download className="h-4 w-4" />

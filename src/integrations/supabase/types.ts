@@ -1238,6 +1238,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      bin_cycle_start: { Args: never; Returns: string }
       check_app_pin: { Args: { p_pin: string }; Returns: boolean }
       get_app_locks: { Args: never; Returns: Json }
       has_role: {
