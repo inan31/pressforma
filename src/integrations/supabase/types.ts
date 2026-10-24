@@ -21,6 +21,7 @@ export type Database = {
           status: string
           subscription_end: string | null
           subscription_start: string | null
+          trial_ends_at: string | null
           updated_at: string
           user_id: string
         }
@@ -30,6 +31,7 @@ export type Database = {
           status?: string
           subscription_end?: string | null
           subscription_start?: string | null
+          trial_ends_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -39,6 +41,7 @@ export type Database = {
           status?: string
           subscription_end?: string | null
           subscription_start?: string | null
+          trial_ends_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -433,6 +436,7 @@ export type Database = {
       }
       intl_signups: {
         Row: {
+          address: string
           business: string
           city: string
           country: string
@@ -442,12 +446,15 @@ export type Database = {
           machines: string
           phone: string
           plan: string
+          region: string
           status: string
           updated_at: string
           user_id: string
           work_type: string
+          zip: string
         }
         Insert: {
+          address?: string
           business?: string
           city?: string
           country?: string
@@ -457,12 +464,15 @@ export type Database = {
           machines?: string
           phone?: string
           plan?: string
+          region?: string
           status?: string
           updated_at?: string
           user_id: string
           work_type?: string
+          zip?: string
         }
         Update: {
+          address?: string
           business?: string
           city?: string
           country?: string
@@ -472,10 +482,12 @@ export type Database = {
           machines?: string
           phone?: string
           plan?: string
+          region?: string
           status?: string
           updated_at?: string
           user_id?: string
           work_type?: string
+          zip?: string
         }
         Relationships: []
       }
@@ -1000,6 +1012,7 @@ export type Database = {
           address: string
           company: string
           created_at: string
+          customer_no: number | null
           email: string
           full_name: string
           id: string
@@ -1011,6 +1024,7 @@ export type Database = {
           address?: string
           company?: string
           created_at?: string
+          customer_no?: number | null
           email?: string
           full_name?: string
           id: string
@@ -1022,6 +1036,7 @@ export type Database = {
           address?: string
           company?: string
           created_at?: string
+          customer_no?: number | null
           email?: string
           full_name?: string
           id?: string
@@ -1288,6 +1303,7 @@ export type Database = {
       subscription_plans: {
         Row: {
           badge: string
+          currency: string
           enabled: boolean
           features: string[]
           id: string
@@ -1295,11 +1311,13 @@ export type Database = {
           note: string
           per: string
           price: number
+          region: string
           sort_order: number
           updated_at: string
         }
         Insert: {
           badge?: string
+          currency?: string
           enabled?: boolean
           features?: string[]
           id: string
@@ -1307,11 +1325,13 @@ export type Database = {
           note?: string
           per?: string
           price?: number
+          region?: string
           sort_order?: number
           updated_at?: string
         }
         Update: {
           badge?: string
+          currency?: string
           enabled?: boolean
           features?: string[]
           id?: string
@@ -1319,6 +1339,7 @@ export type Database = {
           note?: string
           per?: string
           price?: number
+          region?: string
           sort_order?: number
           updated_at?: string
         }
@@ -1403,6 +1424,14 @@ export type Database = {
         Args: { _bucket: string; _path: string; _user: string }
         Returns: boolean
       }
+      admin_email_status: {
+        Args: { p_ids: string[] }
+        Returns: {
+          confirmed: boolean
+          trial_ends_at: string
+          user_id: string
+        }[]
+      }
       admin_extend_membership: {
         Args: {
           p_amount: number
@@ -1414,6 +1443,10 @@ export type Database = {
         Returns: Json
       }
       admin_force_signout: { Args: { p_user: string }; Returns: undefined }
+      admin_grant_trial: {
+        Args: { p_days: number; p_user: string }
+        Returns: undefined
+      }
       admin_members_list: {
         Args: {
           p_filter?: string
@@ -1507,6 +1540,7 @@ export type Database = {
         Args: { p_id: string; p_kind: string }
         Returns: Json
       }
+      trial_days: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "staff"

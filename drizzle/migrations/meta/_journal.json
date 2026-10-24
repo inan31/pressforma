@@ -288,6 +288,13 @@
       "when": 1792839764187,
       "tag": "0040_site_pages_bd_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1792868212804,
+      "tag": "0041_plans_region_trial",
+      "breakpoints": true
     }
   ]
 }
