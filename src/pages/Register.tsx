@@ -88,7 +88,7 @@ export default function Register() {
             </label>
           </div>
 
-          <label className="mt-6 flex items-start gap-3 text-sm"><input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" /><span>I agree to the <Link to="/terms-privacy" className="font-semibold text-primary hover:underline">Terms, Privacy</Link> and <Link to="/refund-policy" className="font-semibold text-primary hover:underline">Refund policy</Link>.{errors.agree && <span className="block text-xs font-medium text-destructive">{errors.agree}</span>}</span></label>
+          <label className="mt-6 flex items-start gap-3 text-sm"><input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" /><span>I agree to the <Link to="/terms-privacy" className="font-semibold text-primary hover:underline">Terms, Privacy</Link> and <Link to="/terms-privacy#refund" className="font-semibold text-primary hover:underline">Refund policy</Link>.{errors.agree && <span className="block text-xs font-medium text-destructive">{errors.agree}</span>}</span></label>
           {fail && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{fail}</p>}
           <Button type="submit" disabled={busy} className="mt-6 h-12 w-full rounded-xl text-base font-bold">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}Continue to payment<ArrowRight className="h-4 w-4" /></Button>
           <p className="mt-4 text-center text-sm text-muted-foreground">Already have an account? <Link to="/auth" className="font-semibold text-primary hover:underline">Sign in</Link></p>
