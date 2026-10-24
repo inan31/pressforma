@@ -1225,6 +1225,24 @@ export type Database = {
           },
         ]
       }
+      site_pages: {
+        Row: {
+          data: Json
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          data?: Json
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       subscription_payments: {
         Row: {
           amount: number

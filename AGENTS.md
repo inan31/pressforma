@@ -49,3 +49,4 @@
 - Market sections include digitalBoards; adding a central kind needs the central_presets check, admin_publish_market loop, central.ts kinds and both UIs.
 - Admin member notes live in admin_member_notes (admin-only RLS); daily-log photos use private admin-files bucket; device removal/admin list go through audited admin-control actions.
 - Self sign-ups (email unconfirmed at creation) start on hold via handle_new_user and land in intl_signups; admin-created users stay active, so public signup never grants write access.
+- Info pages (About/Terms/Refund/Contact) render through InfoPageShell from site_pages rows (admin 'তথ্য পাতা' tab, AI via site-page-ai) with src/lib/sitePages defaults as fallback, so the pages work even when nothing is saved.

@@ -13,8 +13,8 @@
     --foreground: 248 24% 16%; --muted: 280 22% 93%; --muted-foreground: 250 12% 38%;
     --primary: 259 94% 51%; --primary-glow: 280 85% 45%; --primary-foreground: 0 0% 100%;
     --accent: 12 88% 58%; --accent-foreground: 0 0% 100%;
-    --navbar: 180 75% 13%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 46%; --navbar-amber: 28 92% 55%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
-    --hero: linear-gradient(135deg, hsl(186 75% 6%) 0%, hsl(182 70% 10%) 30%, hsl(178 65% 14%) 60%, hsl(172 60% 17%) 100%);
+    --navbar: 158 83% 14%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 46%; --navbar-amber: 28 92% 55%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
+    --hero: linear-gradient(135deg, hsl(158 85% 8%) 0%, hsl(158 83% 12%) 35%, hsl(158 83% 14%) 65%, hsl(156 70% 19%) 100%);
     --work-blue: 214 85% 44%; --work-blue-foreground: 0 0% 100%;
     --rough: 156 70% 26%; --rough-foreground: 0 0% 100%;
     --home-icon-red: 351 78% 46%; --home-icon-blue: 214 85% 44%; --home-icon-violet: 265 70% 47%;
@@ -25,8 +25,8 @@
     --success: 152 60% 32%; --warning: 35 92% 42%; --destructive: 355 75% 48%; --destructive-foreground: 0 0% 100%;
     --card: 0 0% 100%; --card-foreground: 248 24% 16%; --popover: 0 0% 100%; --popover-foreground: 248 24% 16%;
     --secondary: 280 28% 92%; --secondary-foreground: 250 84% 34%;
-    --footer: 182 40% 11%; --footer-foreground: 280 25% 96%;
-    --info-background: 182 40% 11%; --info-surface: 182 30% 16%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
+    --footer: 158 83% 10%; --footer-foreground: 0 0% 100%;
+    --info-background: 158 83% 11%; --info-surface: 158 60% 16%; --info-foreground: 0 0% 100%; --info-muted: 150 25% 90%;
     --home-feature: linear-gradient(115deg, hsl(153 35% 78%), hsl(196 35% 82%)); --customer-showcase: 210 30% 88%;
     --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 214 25% 80%; --input: 214 25% 80%; --ring: 259 94% 51%; --radius: 0.75rem;
@@ -41,16 +41,16 @@
     --foreground: 280 25% 96%; --muted: 250 20% 20%; --muted-foreground: 270 18% 72%;
     --primary: 270 91% 65%; --primary-glow: 270 91% 75%; --primary-foreground: 250 35% 9%;
     --accent: 12 88% 64%; --accent-foreground: 250 35% 9%;
-    --navbar: 178 60% 12%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 52%; --navbar-amber: 28 92% 60%; --navbar-orange: 21 90% 53%; --ticker: 220 15% 12%;
-    --hero: linear-gradient(135deg, hsl(185 70% 6%) 0%, hsl(178 60% 13%) 60%, hsl(170 55% 17%) 100%);
+    --navbar: 158 83% 12%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 52%; --navbar-amber: 28 92% 60%; --navbar-orange: 21 90% 53%; --ticker: 220 15% 12%;
+    --hero: linear-gradient(135deg, hsl(158 85% 7%) 0%, hsl(158 83% 12%) 60%, hsl(156 70% 17%) 100%);
     --work-blue: 214 85% 65%; --work-blue-foreground: 220 45% 10%;
     --rough: 155 64% 62%; --rough-foreground: 155 55% 9%;
     --piece: 260 80% 66%; --combo: 330 85% 66%; --waste: 0 70% 65%; --gripper: 150 55% 55%;
     --success: 142 60% 55%; --warning: 38 92% 58%; --destructive: 0 70% 65%; --destructive-foreground: 250 30% 8%;
     --card: 250 22% 12%; --card-foreground: 280 25% 96%; --popover: 250 22% 16%; --popover-foreground: 280 25% 96%;
     --secondary: 250 20% 20%; --secondary-foreground: 280 25% 96%;
-    --footer: 248 28% 10%; --footer-foreground: 280 25% 96%;
-    --info-background: 182 40% 8%; --info-surface: 182 30% 13%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
+    --footer: 158 83% 8%; --footer-foreground: 0 0% 100%;
+    --info-background: 158 83% 8%; --info-surface: 158 60% 13%; --info-foreground: 0 0% 100%; --info-muted: 150 25% 90%;
     --home-feature: linear-gradient(115deg, hsl(153 25% 20%), hsl(196 25% 22%)); --customer-showcase: 220 20% 18%;
     --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 265 20% 40%; --input: 265 20% 40%; --ring: 258 85% 68%;
@@ -202,3 +202,29 @@
 /* View-only pages for paused members: edit controls look inactive. */
 .ro-zone button:not([data-ro-ok]):not([data-ro-ok] *):not([aria-label="Play"]):not([aria-label="Pause"]) { opacity: .45; }
 .ro-zone input:not([type=search]):not([data-ro-ok]), .ro-zone textarea { caret-color: transparent; }
+
+@layer components {
+  .info-grid-hero {
+    background:
+      radial-gradient(ellipse at 80% 0%, hsl(var(--accent) / .18), transparent 55%),
+      linear-gradient(hsl(var(--info-foreground) / .06) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, hsl(var(--info-foreground) / .06) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(135deg, hsl(var(--navbar)), hsl(var(--info-background)));
+    border-bottom: 3px solid hsl(var(--accent));
+  }
+  .plans-bg {
+    background:
+      radial-gradient(circle at 50% 0%, hsl(var(--navbar) / .10), transparent 60%),
+      linear-gradient(hsl(var(--navbar) / .06) 1px, transparent 1px) 0 0 / 64px 64px,
+      linear-gradient(90deg, hsl(var(--navbar) / .06) 1px, transparent 1px) 0 0 / 64px 64px,
+      hsl(var(--surface-2));
+  }
+  .auth-art {
+    background:
+      radial-gradient(circle at 85% 10%, hsl(var(--info-foreground) / .14), transparent 45%),
+      radial-gradient(circle at 10% 90%, hsl(var(--accent) / .22), transparent 45%),
+      linear-gradient(hsl(var(--info-foreground) / .05) 1px, transparent 1px) 0 0 / 36px 36px,
+      linear-gradient(90deg, hsl(var(--info-foreground) / .05) 1px, transparent 1px) 0 0 / 36px 36px,
+      linear-gradient(160deg, hsl(var(--navbar)), hsl(var(--info-background)));
+  }
+}

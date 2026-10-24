@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { loginDestination } from "@/lib/accessNavigation";
-import AuthShell from "@/components/auth/AuthShell";
+import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 
 export default function Auth() {
@@ -25,7 +25,6 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
-  const [region, setRegion] = useState<"bd" | "intl">("bd");
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
 
@@ -49,67 +48,64 @@ export default function Auth() {
   }
 
   return (
-    <AuthShell right={<div className="flex items-center gap-1.5"><Button type="button" variant="outline" size="sm" className="rounded-full font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language">{bn ? "English" : "বাংলা"}</Button><Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/plans"><Globe2 className="h-4 w-4" />Plans</Link></Button></div>}>
-      <div className={cn("grid items-start gap-8 lg:grid-cols-[1fr_440px] lg:gap-14", bn && "font-bn")}>
-        <section className="order-2 lg:order-1 lg:pt-6">
-          <p className="text-sm font-semibold text-primary">{bn ? "PressForma-তে স্বাগতম" : "Welcome to PressForma"}</p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">{bn ? "প্রেসের সব হিসাব, এক অ্যাকাউন্টে" : "Every print estimate, in one account"}</h1>
-          <p className="mt-3 max-w-lg text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার নিরাপদে জমা থাকে — মোবাইল বা কম্পিউটার, যেখান থেকেই লগইন করুন।" : "Your jobs, bills, notes and orders stay safe — sign in from phone or computer."}</p>
-
-          <div className="mt-8">
-            <p className="text-sm font-bold">{bn ? "নতুন অ্যাকাউন্ট চান? আপনি কোথা থেকে?" : "New here? Where are you from?"}</p>
-            <div role="tablist" className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-surface p-1.5">
-              {([["bd", bn ? "বাংলাদেশ" : "Bangladesh"], ["intl", "Outside Bangladesh"]] as const).map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={region === k} onClick={() => setRegion(k)} className={cn("flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition", region === k ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-muted")}>
-                  {k === "bd" ? <MapPin className="h-4 w-4" /> : <Globe2 className="h-4 w-4" />}{l}
-                </button>
-              ))}
-            </div>
-            {region === "bd" ? (
-              <div className="mt-3 rounded-2xl border border-border bg-surface p-5">
-                <h2 className="font-bold">{bn ? "বাংলাদেশের গ্রাহকদের জন্য" : "For customers in Bangladesh"}</h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">{bn ? "সাবস্ক্রিপশন নিতে বা পাসওয়ার্ডে সমস্যা হলে WhatsApp অথবা ইমেইলে যোগাযোগ করুন। সাবস্ক্রিপশন সম্পন্ন হলে আপনার অ্যাকাউন্ট চালু হবে।" : "For a subscription or password help, contact us on WhatsApp or email. Your account is activated once your subscription is complete."}</p>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  <Button asChild className="h-auto justify-start gap-3 rounded-xl bg-whatsapp py-3 text-social-foreground hover:bg-whatsapp/90"><a href="https://wa.me/8801850880083?text=PressForma%20subscription%20or%20password%20help" target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={22} className="shrink-0" /><span className="text-left"><span className="block text-xs opacity-90">WhatsApp</span><span className="block text-sm font-semibold">+8801850880083</span></span></a></Button>
-                  <Button asChild variant="outline" className="h-auto justify-start gap-3 rounded-xl py-3"><a href="mailto:pressforma.online@gmail.com"><Mail className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0 text-left"><span className="block text-xs text-muted-foreground">{bn ? "ইমেইল" : "Email"}</span><span className="block truncate text-sm font-semibold">pressforma.online@gmail.com</span></span></a></Button>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 rounded-2xl border border-primary/30 bg-surface p-5" lang="en">
-                <h2 className="font-bold">For customers outside Bangladesh</h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">Choose a plan, create your account and complete payment online. Your account is activated as soon as payment is confirmed.</p>
-                <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3">{["Choose a plan", "Register", "Pay & start"].map((s, i) => <li key={s} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>{s}</li>)}</ol>
-                <Button asChild className="mt-4 w-full rounded-xl sm:w-auto"><Link to="/plans">See plans & pricing<ArrowRight className="h-4 w-4" /></Link></Button>
-              </div>
-            )}
-          </div>
-          <ul className="mt-8 hidden gap-2 text-sm text-muted-foreground sm:grid">{(bn ? ["সব হিসাব আপনার অ্যাকাউন্টে নিরাপদ", "যেকোনো ডিভাইস থেকে লগইন", "PDF বিল ও কোটেশন এক চাপে"] : ["Your work stays private in your account", "Sign in from any device", "PDF bills and quotations in one tap"]).map(t => <li key={t} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" />{t}</li>)}</ul>
-        </section>
-
-        <section className="order-1 rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8 lg:order-2">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Lock className="h-6 w-6" /></span>
-          <h2 className="mt-4 text-2xl font-extrabold tracking-tight">{bn ? "লগইন করুন" : "Sign in"}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{bn ? "আপনার ইমেইল ও পাসওয়ার্ড দিন" : "Use your email and password"}</p>
-          <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{bn ? "ইমেইল" : "Email"}</span>
-              <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="h-12 rounded-xl text-base" />
+    <div className={cn("grid min-h-dvh bg-surface text-foreground lg:grid-cols-[1fr_1fr]", bn && "font-bn")}>
+      <div className="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
+        <header className="flex items-center justify-between gap-3">
+          <Link to="/" className="flex items-center gap-2.5"><img src={pressformaLogo} alt="PressForma" className="h-10 w-10 rounded-xl object-contain" /><span className="text-xl font-extrabold tracking-tight">Press<span className="text-navbar">Forma</span></span></Link>
+          <Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
+        </header>
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
+          <p className="mt-2 text-base text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার দেখতে লগইন করুন।" : "Sign in to open your jobs, bills, notes and orders."}</p>
+          <form onSubmit={submit} className="mt-8 space-y-5">
+            <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "ইমেইল" : "Email"}</span>
+              <span className="relative block"><Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 pl-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" /></span>
             </label>
-            <label className="block"><span className="mb-1.5 flex items-center justify-between text-sm font-semibold">{bn ? "পাসওয়ার্ড" : "Password"}<button type="button" disabled={busy} onClick={sendReset} className="text-xs font-semibold text-primary hover:underline">{bn ? "ভুলে গেছেন?" : "Forgot?"}</button></span>
+            <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "পাসওয়ার্ড" : "Password"}</span>
               <span className="relative block">
-                <Input type={show ? "text" : "password"} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-xl pr-12 text-base" />
+                <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                <Input type={show ? "text" : "password"} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={bn ? "পাসওয়ার্ড লিখুন" : "Enter your password"} className="h-12 rounded-xl border-2 pl-12 pr-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
               </span>
+              <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={sendReset} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
             </label>
             {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
-            {forgot && <p className="rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
-            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl text-base font-bold">
-              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{bn ? "লগইন" : "Sign in"}
+            {forgot && <p className="rounded-xl bg-navbar/10 px-3 py-2 text-sm text-navbar">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
+            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{bn ? "লগইন করুন" : "Sign in"}
             </Button>
           </form>
-          <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">Outside Bangladesh? <Link to="/register" className="font-semibold text-primary hover:underline">Create an account</Link></p>
-          <p className="mt-2 text-center text-xs text-muted-foreground"><Link to="/" className="hover:underline">{bn ? "← হোমে ফিরুন" : "← Back to home"}</Link></p>
-        </section>
+
+          <div className="my-7 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />{bn ? "নতুন অ্যাকাউন্ট খুলতে চান?" : "New to PressForma?"}<span className="h-px flex-1 bg-border" /></div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <a href="https://wa.me/8801850880083?text=PressForma%20account" target="_blank" rel="noopener noreferrer" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-navbar hover:shadow-lg">
+              <span className="flex items-center gap-2"><MapPin className="h-6 w-6 text-navbar" /><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">{bn ? "বাংলাদেশ" : "Bangladesh"}</span></span>
+              <strong className="mt-2 block text-base">{bn ? "বাংলাদেশ থেকে" : "From Bangladesh"}</strong>
+              <span className="mt-1 block text-sm leading-6 text-muted-foreground">{bn ? "WhatsApp বা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট খুলুন" : "Open an account via WhatsApp or email"}</span>
+              <span className="mt-3 flex items-center gap-2 text-sm font-bold text-whatsapp"><WhatsAppIcon size={18} />WhatsApp<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
+            </a>
+            <Link to="/plans" lang="en" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lg">
+              <span className="flex items-center gap-2"><Globe2 className="h-6 w-6 text-accent" /><span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">International</span></span>
+              <strong className="mt-2 block text-base">Outside Bangladesh</strong>
+              <span className="mt-1 block text-sm leading-6 text-muted-foreground">See plans, register and pay online</span>
+              <span className="mt-3 flex items-center gap-2 text-sm font-bold text-accent">See plans<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
+            </Link>
+          </div>
+          <p className="mt-4 text-center text-sm text-muted-foreground"><a href="mailto:pressforma.online@gmail.com" className="inline-flex items-center gap-1.5 hover:text-navbar"><Mail className="h-4 w-4" />pressforma.online@gmail.com</a></p>
+          <p className="mt-6 text-center text-sm"><Link to="/" className="font-semibold text-muted-foreground hover:text-foreground">{bn ? "← হোমে ফিরুন" : "← Back to home"}</Link></p>
+        </main>
       </div>
-    </AuthShell>
+
+      <aside className="auth-art relative hidden overflow-hidden text-info-foreground lg:flex lg:flex-col lg:justify-between lg:p-14">
+        <div className="flex items-center gap-2 text-sm font-bold text-info-muted"><MapPin className="h-4 w-4 text-accent" />{bn ? "বাংলাদেশের প্রেসের জন্য তৈরি" : "Built for print shops"}</div>
+        <div>
+          <h2 className="max-w-md text-4xl font-extrabold leading-tight xl:text-5xl">{bn ? "প্রেসের সব হিসাব, এক জায়গায়" : "Every print estimate, in one place"}</h2>
+          <p className="mt-5 max-w-md text-lg leading-8 text-info-muted">{bn ? "কাগজ, প্লেট, ছাপা, কাটিং থেকে কোটেশন PDF — মিনিটে নির্ভুল হিসাব।" : "Paper, plates, printing, cutting and quotation PDFs — accurate in minutes."}</p>
+          <ul className="mt-8 space-y-4">{(bn ? ["আপনার সব কাজ নিজের অ্যাকাউন্টে নিরাপদ", "মোবাইল বা কম্পিউটার — যেকোনো জায়গা থেকে", "এক চাপে বিল ও কোটেশন PDF"] : ["Your work stays private in your account", "Phone or computer — work from anywhere", "Bills and quotation PDFs in one tap"]).map(t => <li key={t} className="flex items-center gap-3 text-base font-semibold"><span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-foreground"><CheckCircle2 className="h-5 w-5" /></span>{t}</li>)}</ul>
+        </div>
+        <div className="grid grid-cols-3 gap-3 border-t-2 border-info-foreground/20 pt-6 text-center">{[["11+", bn ? "কাজের ধরন" : "Work types"], ["PDF", bn ? "কোটেশন" : "Quotations"], ["24/7", bn ? "যেকোনো সময়" : "Anytime"]].map(([a, b]) => <div key={b}><p className="text-2xl font-extrabold text-accent">{a}</p><p className="text-sm text-info-muted">{b}</p></div>)}</div>
+      </aside>
+    </div>
   );
 }
