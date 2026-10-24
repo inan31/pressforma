@@ -59,7 +59,7 @@ export default function Auth() {
           <div className="mt-8">
             <p className="text-sm font-bold">{bn ? "নতুন অ্যাকাউন্ট চান? আপনি কোথা থেকে?" : "New here? Where are you from?"}</p>
             <div role="tablist" className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-surface p-1.5">
-              {([["bd", "🇧🇩", bn ? "বাংলাদেশ" : "Bangladesh"], ["intl", "", "Outside Bangladesh"]] as const).map(([k, , l]) => (
+              {([["bd", bn ? "বাংলাদেশ" : "Bangladesh"], ["intl", "Outside Bangladesh"]] as const).map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={region === k} onClick={() => setRegion(k)} className={cn("flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition", region === k ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-muted")}>
                   {k === "bd" ? <MapPin className="h-4 w-4" /> : <Globe2 className="h-4 w-4" />}{l}
                 </button>
