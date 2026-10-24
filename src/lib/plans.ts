@@ -1,6 +1,10 @@
-/** International subscription plans. Prices are placeholders until the owner sets real ones. */
-export type PlanId = "monthly" | "yearly";
-export const PLANS: { id: PlanId; name: string; price: number; per: string; note: string; badge?: string; features: string[] }[] = [
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+/** International subscription plans. Admin edits them in /badmin?tab=plans; these are the fallback samples. */
+export type PlanId = string;
+export type Plan = { id: PlanId; name: string; price: number; per: string; note: string; badge?: string; features: string[]; enabled?: boolean; sort_order?: number };
+export const PLANS: Plan[] = [
   {
     id: "monthly", name: "Monthly", price: 9, per: "/ month", note: "Billed every month. Cancel any time.",
     features: ["All costing tools (offset, gang, magazine, diary, box)", "Paper cutting & sheet layouts", "Quotation & cash memo PDFs", "Saved work, notes and orders", "Email & WhatsApp support"],
@@ -10,4 +14,24 @@ export const PLANS: { id: PlanId; name: string; price: number; per: string; note
     features: ["Everything in Monthly", "2 months free", "Priority support", "Full ZIP backup of your data", "Early access to new tools"],
   },
 ];
-export const planById = (id: string | null | undefined) => PLANS.find(p => p.id === id) ?? PLANS[0];
+
+export const toPlan = (r: Record<string, unknown>): Plan => ({
+  id: String(r.id), name: String(r.name ?? ""), price: Number(r.price ?? 0), per: String(r.per ?? ""), note: String(r.note ?? ""),
+  badge: r.badge ? String(r.badge) : undefined, features: Array.isArray(r.features) ? (r.features as string[]) : [],
+  enabled: r.enabled !== false, sort_order: Number(r.sort_order ?? 0),
+});
+
+/** Enabled plans from the database; falls back to the samples when none are set. */
+export function usePlans() {
+  const [plans, setPlans] = useState<Plan[]>(PLANS);
+  useEffect(() => {
+    let alive = true;
+    supabase.from("subscription_plans").select("*").eq("enabled", true).order("sort_order").then(({ data }) => {
+      if (alive && data && data.length) setPlans(data.map(r => toPlan(r as Record<string, unknown>)));
+    });
+    return () => { alive = false; };
+  }, []);
+  return plans;
+}
+
+export const planById = (id: string | null | undefined, list: Plan[] = PLANS) => list.find(p => p.id === id) ?? list[0];

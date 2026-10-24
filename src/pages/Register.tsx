@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "@/components/auth/AuthShell";
-import { PLANS, planById, type PlanId } from "@/lib/plans";
+import { usePlans, planById, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
@@ -24,9 +24,10 @@ const schema = z.object({
 type Form = { full_name: string; business: string; country: string; city: string; email: string; phone: string; work_type: string; machines: string; password: string; agree: boolean };
 
 export default function Register() {
+  const PLANS = usePlans();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [plan, setPlan] = useState<PlanId>(planById(params.get("plan")).id);
+  const [plan, setPlan] = useState<PlanId>(params.get("plan") || "monthly");
   const [f, setF] = useState<Form>({ full_name: "", business: "", country: "", city: "", email: "", phone: "", work_type: "", machines: "", password: "", agree: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -52,7 +53,7 @@ export default function Register() {
       {errors[k] ? <span className="mt-1 block text-xs font-medium text-destructive">{errors[k]}</span> : hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
-  const chosen = planById(plan);
+  const chosen = planById(plan, PLANS);
 
   return (
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">Sign in</Link></Button>}>

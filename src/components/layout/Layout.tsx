@@ -109,24 +109,23 @@ function Header() {
   ];
   return (
     <div className="sticky top-0 z-40">
-    <header className="border-b border-border bg-navbar/90 text-navbar-foreground backdrop-blur-xl">
-      <div className="mx-auto flex h-[60px] max-w-[1600px] items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
+    <header className="bg-navbar text-navbar-foreground shadow-lg">
+      <div className="mx-auto flex h-[52px] max-w-[1600px] items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
         <Link to="/" className="flex items-center gap-2 group shrink-0">
-          <img src={pressformaLogo} alt="PressForma" className="h-9 w-9 rounded-xl object-contain" />
+          <img src={pressformaLogo} alt="PressForma" className="h-9 w-9 rounded-full object-contain" />
           <span className="flex flex-col leading-none">
-            <span className="text-lg font-extrabold tracking-tight">Press<span className="text-primary">Forma</span></span>
-            <span className="hidden text-[10px] font-medium text-muted-foreground sm:block">Print costing studio</span>
+            <span className="text-base font-bold">PressForma</span>
           </span>
         </Link>
         <nav className="hidden lg:flex items-center gap-0.5 ml-auto">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"}
-              className={({ isActive }) => cn("whitespace-nowrap rounded-full px-2 xl:px-3 py-1.5 text-xs font-medium transition",
-                isActive ? "bg-primary/10 text-primary font-semibold" : "text-navbar-foreground/70 hover:bg-muted hover:text-navbar-foreground")}>
+              className={({ isActive }) => cn("whitespace-nowrap rounded-md px-1.5 xl:px-2 py-1.5 text-xs font-medium transition",
+                isActive ? "bg-navbar-active text-navbar-foreground shadow-md" : "text-navbar-foreground/75 hover:bg-navbar-foreground/10 hover:text-navbar-foreground")}>
               {n.label}
             </NavLink>
           ))}
-          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="rounded-full text-navbar-foreground hover:bg-muted">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/account"><UserRound className="mr-2 h-4 w-4" />My Account</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/account"><UserRound className="mr-2 h-4 w-4" />My Account</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <CentralSync /><DeviceHeartbeat /><UserBell /><AuthControl />
@@ -184,7 +183,7 @@ function MoreDrawer() {
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
         {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
-                <div className="mt-5 text-center"><p className="text-base font-extrabold">Press<span className="text-primary">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>
+        <div className="mt-5 text-center"><p className="text-base font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>
       </SheetContent>
     </Sheet>
   );
@@ -232,33 +231,32 @@ function MobileNav() {
 }
 
 function Footer() {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const bn = lang === "bn";
-  const cols = [
-    { h: bn ? "কাজ" : "Product", items: [
-      { to: "/job", label: bn ? "নতুন জব" : "New job" },
-      { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
-      { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
-      { to: "/plans", label: "Plans (International)" },
-    ] },
-    { h: bn ? "প্রতিষ্ঠান" : "Company", items: [
-      { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
-      { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
-      { to: "/terms-privacy", label: bn ? "শর্ত ও গোপনীয়তা" : "Terms & privacy" },
-      { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy" },
-    ] },
+  const links = [
+    { to: "/job", label: bn ? "নতুন জব" : "New job" },
+    { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
+    { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
+    { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
+    ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" }] : []),
+    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
+    { to: "/terms-privacy", label: bn ? "শর্ত ও গোপনীয়তা" : "Terms & privacy" },
+    { to: "/refund-policy", label: bn ? "রিফান্ড নীতি" : "Refund policy" },
   ];
   return (
-    <footer className="mb-16 border-t border-border bg-footer text-footer-foreground lg:mb-0">
-      <div className="container grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:py-14">
+    <footer className="bg-footer text-footer-foreground mb-16 lg:mb-0">
+      <div className="container grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div>
-          <Link to="/" className="flex items-center gap-3"><img src={pressformaLogo} alt="PressForma" className="h-10 w-10 rounded-xl object-contain" /><span className="text-xl font-extrabold tracking-tight">Press<span className="text-primary">Forma</span></span></Link>
-          <p className="mt-4 max-w-xs text-sm leading-7 text-footer-foreground/65">{bn ? "প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Software for print costing, cutting, quotations and organised work."}</p>
+          <Link to="/" className="flex items-center gap-3"><img src={pressformaLogo} alt="PressForma" className="h-12 w-12 rounded-full object-contain" /><span className="text-xl font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span></Link>
+          <p className="mt-4 text-sm leading-7 text-footer-foreground/70">{bn ? "প্রেসের বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from real print-shop experience — software for print costing, cutting, quotations and organised work."}</p>
         </div>
-        {cols.map(c => <div key={c.h}><h2 className="text-xs font-bold uppercase tracking-widest text-footer-foreground/50">{c.h}</h2><nav className="mt-4 grid gap-2.5">{c.items.map(l => <Link key={l.to} to={l.to} className="text-sm text-footer-foreground/75 transition hover:text-primary">{l.label}</Link>)}</nav></div>)}
-        <div><h2 className="text-xs font-bold uppercase tracking-widest text-footer-foreground/50">{bn ? "যোগাযোগ" : "Contact"}</h2><div className="mt-4 space-y-3 text-sm text-footer-foreground/75"><p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Dhanmondi 32, Dhaka, Bangladesh</p><a className="flex items-center gap-2 break-all hover:text-primary" href="mailto:pressforma.online@gmail.com"><Mail className="h-4 w-4 shrink-0 text-primary" />pressforma.online@gmail.com</a><a className="flex items-center gap-2 hover:text-primary" href="tel:+8801850880083"><Phone className="h-4 w-4 text-primary" />+8801850880083</a></div></div>
+        <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm text-footer-foreground/70 transition hover:text-accent"><span className="h-2 w-2 rounded-full bg-accent" />{link.label}</Link>)}</nav></div>
+        <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p className="flex items-start gap-2"><MapPin className="mt-1 h-4 w-4 shrink-0 text-accent" />Dhanmondi 32, Dhaka, Bangladesh</p><a className="flex items-center gap-2 hover:text-accent" href="mailto:pressforma.online@gmail.com"><Mail className="h-4 w-4 text-accent" />pressforma.online@gmail.com</a><a className="flex items-center gap-2 hover:text-accent" href="tel:+8801850880083"><Phone className="h-4 w-4 text-accent" />+8801850880083</a></div></div>
+        <div><h2 className="font-bold">{bn ? "অ্যাপ" : "App"}</h2><a href="/" className="mt-6 inline-flex items-center gap-3 rounded-xl border border-footer-foreground/25 bg-footer-foreground/10 px-5 py-3 text-footer-foreground transition hover:bg-footer-foreground/15"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase text-footer-foreground/60">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
       </div>
-      <div className="border-t border-footer-foreground/10"><div className="container flex flex-col items-center justify-between gap-2 py-5 text-xs text-footer-foreground/45 md:flex-row"><p>© {new Date().getFullYear()} PressForma. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p className="flex items-center gap-1.5"><Globe2 className="h-3.5 w-3.5" />Bangladesh · Worldwide</p></div></div>
+      <div className="border-t border-footer-foreground/10">
+        <div className="container flex flex-col items-center justify-between gap-2 py-5 text-center text-xs text-footer-foreground/50 md:flex-row"><p>© {new Date().getFullYear()} PressForma. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p>{t("footer.built")}</p></div>
+      </div>
     </footer>
   );
 }

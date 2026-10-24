@@ -1267,6 +1267,45 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          badge: string
+          enabled: boolean
+          features: string[]
+          id: string
+          name: string
+          note: string
+          per: string
+          price: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          badge?: string
+          enabled?: boolean
+          features?: string[]
+          id: string
+          name?: string
+          note?: string
+          per?: string
+          price?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          badge?: string
+          enabled?: boolean
+          features?: string[]
+          id?: string
+          name?: string
+          note?: string
+          per?: string
+          price?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_devices: {
         Row: {
           device_id: string
