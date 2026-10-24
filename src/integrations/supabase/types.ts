@@ -1452,6 +1452,7 @@ export type Database = {
           p_filter?: string
           p_page?: number
           p_region?: string
+          p_scope?: string
           p_search?: string
           p_sort?: string
         }
