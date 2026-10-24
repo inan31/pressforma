@@ -3983,4 +3983,5 @@ export const TX: Record<string, string> = {
   "০ থেকে ৩৬৫ দিনের মধ্যে লিখুন": "Enter between 0 and 365 days",
   "কথা বলে অ্যাকাউন্ট খুলুন": "Open an account by talking to us",
   "WhatsApp, ফোন বা ইমেইলে আপনার নাম, ব্যবসার নাম ও দেশ জানান। আমরা অ্যাকাউন্ট খুলে দেব।": "Send your name, business name and country by WhatsApp, phone or email and we will set up your account.",
+  "ফোন বা ইমেইলে আপনার নাম, ব্যবসার নাম ও দেশ জানান। আমরা অ্যাকাউন্ট খুলে দেব": "phone or email with your name, business name and country and we will set up your account",
 };
