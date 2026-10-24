@@ -354,14 +354,6 @@ export default function Quotation() {
                   }}
                 />
               </Field>
-              <Field label={bn ? "মেয়াদ (দিন)" : "Validity (days)"}>
-                <NumField  className={inputCls}
-                  value={q.validityDays}
-                  onChange={(v) =>
-                    setQ((p) => ({ ...p, validityDays: v }))
-                  }
-                />
-              </Field>
             </div>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <Field label={bn ? "ডেলিভারি সময় (দিন)" : "Delivery time (days)"}>

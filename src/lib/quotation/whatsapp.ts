@@ -11,7 +11,6 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
   lines.push("");
   lines.push(`Quotation: *${q.number}*`);
   lines.push(`তারিখ / Date: ${dateStr}`);
-  lines.push(`Validity: ${q.validityDays} days`);
   if (q.client.company || q.client.name) {
     lines.push("");
     lines.push(`To: ${q.client.company || q.client.name}`);
