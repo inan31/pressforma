@@ -140,7 +140,7 @@ export default function Register() {
             <h2 className="mt-2 font-bold">{l ? "Or open an account by talking to us" : "অথবা কথা বলে অ্যাকাউন্ট খুলুন"}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{l ? "Message us on WhatsApp or email and we will set it up for you." : "WhatsApp বা ইমেইলে লিখুন, আমরা অ্যাকাউন্ট খুলে দেব।"}</p>
             <Button type="button" variant="outline" className="mt-4 w-full rounded-xl font-bold" onClick={() => setContact(true)}>{l ? "Contact details" : "যোগাযোগের তথ্য"}</Button>
-            <ContactDialog open={contact} onOpenChange={setContact} bn={!l} />
+            <ContactDialog open={contact} onOpenChange={setContact} bn={!l} intl={region === "intl"} />
           </div>
         </aside>
       </div>
