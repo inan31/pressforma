@@ -3557,7 +3557,7 @@ export const TX: Record<string, string> = {
   "3. PVC / ফোম বোর্ড": "3. PVC / foam board",
   "PVC / ফোম বোর্ড": "PVC / foam board",
   "(শুধুমাত্র বাংলাদেশের জন্য)": "(Bangladesh only)",
-  "আলাদা স্পেশাল রং (পেন্টোন) — অন্য কাজের প্লেটে মিশবে না": "Separate spot colour (Pantone) — won"t share other jobs" plates",
+  "আলাদা স্পেশাল রং (পেন্টোন) — অন্য কাজের প্লেটে মিশবে না": "Separate spot colour (Pantone) — will not share plates with other jobs",
   "শিট বা বই বাছুন। যেটা বাছবেন, শুধু সেটার অংশগুলো মিলিয়ে দাম হবে।": "Choose sheet or book. Only the parts of your choice are priced together.",
   "অংশ বাড়ান": "Add part",
   "এই অংশের অন্যান্য খরচ": "Other costs for this part",
@@ -3565,4 +3565,5 @@ export const TX: Record<string, string> = {
   "সব কাজ মিলিয়ে — বাঁধাই, স্টেপলার, লেমিনেশন, কাটিং, ডিজাইন যা লাগে, নাম আর টাকা লিখুন": "For all jobs together — binding, stapling, lamination, cutting, design: enter name and amount",
   "অন্যান্য খরচ ও মোট দাম": "Other costs & total price",
   "PVC / ফোম বোর্ডে লাগানো": "Mount on PVC / foam board",
+  "স্টিকার ছেপে বোর্ডে পেস্ট করলে — কয়টা বোর্ড কিনতে হবে": "Stickers pasted on boards — how many boards to buy",
 };
