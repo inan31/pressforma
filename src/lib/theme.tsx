@@ -7,10 +7,10 @@ const ThemeContext = createContext<Ctx | null>(null);
 const KEY = "pf.theme";
 
 function getInitial(): Theme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   const saved = localStorage.getItem(KEY) as Theme | null;
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -32,6 +32,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
+  // After a live reload the provider can briefly be missing; fall back to the light theme instead of blanking the screen.
+  if (!ctx) {
+    const set = (t: Theme) => { document.documentElement.classList.toggle("dark", t === "dark"); localStorage.setItem(KEY, t); };
+    const cur: Theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    return { theme: cur, setTheme: set, toggle: () => set(cur === "dark" ? "light" : "dark") } as Ctx;
+  }
   return ctx;
 }
