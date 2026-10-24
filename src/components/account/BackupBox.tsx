@@ -31,7 +31,7 @@ export default function BackupBox() {
       <p className="text-sm text-muted-foreground">নোট, অর্ডারের খাতা, কর্মচারীর খাতা আর ক্যাশ মেমো — ছবি, ভিডিও, অডিওসহ — আলাদা আলাদা ফোল্ডারে একটা ZIP ফাইলে নামবে। লেখাগুলো পিসির নোটপ্যাডে খোলা যাবে। মাসে একবার নিয়ে Google Drive বা পেনড্রাইভে রাখুন।</p>
       <div className="flex flex-wrap gap-2">
         <SectionBackupButton size="default" label="সব ব্যাকআপ ডাউনলোড" />
-        {!readOnly && <Button variant="outline" disabled={busy} onClick={() => file.current?.click()}><Upload />ব্যাকআপ থেকে ফেরত আনুন</Button>}
+        {!readOnly && <Button variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm('বিপদে কাজে লাগবে: তথ্য হারিয়ে গেলে আগের নামানো ZIP থেকে নোট, অর্ডার, কর্মচারী খাতা, মেমো আর ছবি ফেরত আনে। যা আছে তা দুইবার ঢোকে না। ZIP ফাইল বাছবেন?')) file.current?.click(); }}><Upload />ব্যাকআপ থেকে ফেরত আনুন (বিপদে)</Button>}
         <input ref={file} type="file" accept=".zip,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); }} />
       </div>
       <p className="text-xs text-muted-foreground">ফেরত আনলে শুধু যেগুলো নেই সেগুলো যোগ হয়, আগেরগুলো দুইবার হয় না।</p>

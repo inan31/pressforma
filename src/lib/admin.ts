@@ -15,5 +15,5 @@ export { accountDays } from './adminRules';
 export function youtubeId(link: string): string | null {
   try { const u = new URL(link); const host = u.hostname.replace(/^www\./, ''); let id = host === 'youtu.be' ? u.pathname.slice(1) : ['youtube.com','m.youtube.com'].includes(host) ? u.searchParams.get('v') || u.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] : null; return id && /^[\w-]{11}$/.test(id) ? id : null; } catch { return null; }
 }
-export type Payment = { id: string; paid_on: string; amount: number; days_added: number; new_end: string|null; note: string };
+export type Payment = { id: string; paid_on: string; amount: number; days_added: number; new_end: string|null; note: string; images?: string[] };
 export type Summary = { total:number; active:number; expired:number; soon:number; hold:number; arrears:number; no_payment:number; new_month:number; paid_month:number; online?:number };

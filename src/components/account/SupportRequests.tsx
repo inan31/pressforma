@@ -53,10 +53,10 @@ export default function SupportRequests({ admin = false }: { admin?: boolean }) 
   }
   const pending = rows.some(r => r.status === 'pending');
   return <section className="space-y-4 border-t-2 border-border pt-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">{admin ? `অপেক্ষমাণ আবেদন${loading ? '' : ` (${rows.length}${rows.length === 100 ? '+' : ''})`}` : 'পাসওয়ার্ডের সহায়তা'}</h2><Button variant="outline" size="icon" aria-label="আবার দেখুন" onClick={() => setRefresh(n => n + 1)}><RefreshCw className="h-4 w-4"/></Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={admin && !loading && !rows.length ? 'text-base font-semibold' : 'text-xl font-bold'}>{admin ? `অপেক্ষমাণ আবেদন${loading ? '' : ` (${rows.length}${rows.length === 100 ? '+' : ''})`}` : 'পাসওয়ার্ডের সহায়তা'}</h2><Button variant="outline" size="icon" aria-label="আবার দেখুন" onClick={() => setRefresh(n => n + 1)}><RefreshCw className="h-4 w-4"/></Button></div>
     {loading ? <p>তথ্য আসছে…</p> : failed ? <p className="text-destructive">আবেদন দেখা যায়নি; আবার চেষ্টা করুন।</p> : <>
       {!admin && <Button onClick={send} disabled={busy || pending}><KeyRound/>{pending ? 'আবেদন অপেক্ষায় আছে' : 'পাসওয়ার্ড বদলানোর আবেদন'}</Button>}
-      {admin && !rows.length && <p className="text-muted-foreground">কোনো আবেদন অপেক্ষায় নেই।</p>}
+      {admin && !rows.length && <p className="text-sm text-muted-foreground">এখন কোনো আবেদন নেই। কোনো সদস্য পাসওয়ার্ড বদলানোর আবেদন করলে এখানে আসবে।</p>}
       <div className="divide-y divide-border">{rows.map(r => <article key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><strong className="block break-words">{admin ? names[r.user_id] || 'সদস্য' : 'পাসওয়ার্ড বদলানোর আবেদন'}</strong><p className="text-sm text-muted-foreground">{new Date(r.created_at).toLocaleString('en-GB')} · {r.status === 'pending' ? 'অপেক্ষায়' : 'নিষ্পত্তি হয়েছে'}</p></div>{admin && <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to={`/badmin?tab=requests&user=${r.user_id}`}><UserRound/>সদস্য খুলুন</Link></Button><Button disabled={busy} onClick={() => resolve(r.id)}><Check/>নিষ্পত্তি করুন</Button></div>}</article>)}</div>
     </>}
   </section>;

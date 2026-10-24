@@ -239,6 +239,13 @@
       "when": 1792784048461,
       "tag": "0033_market_boards",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1792818964686,
+      "tag": "0034_admin_member_notes_and_log_images",
+      "breakpoints": true
     }
   ]
 }
