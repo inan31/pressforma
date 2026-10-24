@@ -166,7 +166,7 @@ export default function Quotes() {
 // Saved job cost sheets
 // ─────────────────────────────────────────────────────────────────────────────
 type WorkItem = { key: string; id: string; src: "job" | "gang" | "magazine" | "digital"; type: WorkType; title: string; customer: string; total: number; status?: "draft" | "final"; email?: string; updatedAt: string; data?: unknown; parts?: number };
-const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/20 text-accent-foreground", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary", blank: "bg-success/15 text-success" };
+const WORK_TONE: Record<WorkType, string> = { single: "bg-primary/15 text-primary", many: "bg-success/15 text-success", auto: "bg-accent/15 text-accent", magazine: "bg-secondary text-secondary-foreground", diary: "bg-warning/20 text-foreground", calendar: "bg-warning/20 text-foreground", box: "bg-muted text-foreground", digital: "bg-destructive/15 text-destructive", laser: "bg-primary/10 text-primary", blank: "bg-success/15 text-success" };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // All saved calculations (Job, auto layout, magazine, digital) with work-type tabs

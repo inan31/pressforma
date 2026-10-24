@@ -58,6 +58,7 @@ function loadDraft(): QuotationData {
       const parsed = JSON.parse(raw) as QuotationData;
       return {
         ...parsed,
+        date: new Date().toISOString(),
         terms: parsed.terms?.length ? parsed.terms : loadDefaultTerms(),
         showSignature: parsed.showSignature ?? false,
         paidEnabled: parsed.paidEnabled ?? false,
@@ -352,14 +353,6 @@ export default function Quotation() {
                     if (Number.isNaN(d.getTime())) return;
                     setQ((p) => ({ ...p, date: d.toISOString() }));
                   }}
-                />
-              </Field>
-              <Field label={bn ? "মেয়াদ (দিন)" : "Validity (days)"}>
-                <NumField  className={inputCls}
-                  value={q.validityDays}
-                  onChange={(v) =>
-                    setQ((p) => ({ ...p, validityDays: v }))
-                  }
                 />
               </Field>
             </div>

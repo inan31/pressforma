@@ -1,1 +1,3 @@
 project_id = "phawxwpaiiprcvsrpdzk"
+[functions.short-link]
+verify_jwt = false
