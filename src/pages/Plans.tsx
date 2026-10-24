@@ -18,7 +18,7 @@ export default function Plans() {
 
   return (
     <AuthShell right={<Button asChild variant="outline" size="sm" className="rounded-full border-2 font-bold"><Link to="/auth">Sign in</Link></Button>}>
-      <div lang="en" className="plans-bg -mx-4 -my-8 px-4 py-12 sm:-my-12 sm:py-16">
+      <div lang="en" className="plans-bg relative left-1/2 -my-8 w-screen -translate-x-1/2 px-4 py-12 sm:-my-12 sm:py-16">
         <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="mb-6 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-surface px-3 py-1.5 text-sm font-bold hover:border-navbar hover:text-navbar"><ArrowLeft className="h-4 w-4" />Back</button>
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border-2 border-navbar/20 bg-surface px-3 py-1 text-xs font-bold text-navbar"><Globe2 className="h-3.5 w-3.5" />For print shops outside Bangladesh</span>
