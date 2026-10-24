@@ -57,7 +57,7 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
                 
                 {banner.mode === 'text' && <span className="absolute inset-y-0 left-0 flex w-[68%] flex-col justify-center p-5 text-navbar-foreground md:p-7">
                   <strong className="text-xl leading-tight md:text-2xl">{bn ? banner.title_bn : banner.title_en}</strong>
-                  <span className="mt-2 hidden text-sm leading-5 text-navbar-foreground/95 sm:block">{bn ? banner.body_bn : banner.body_en}</span>
+                  <span className="mt-2 hidden text-sm leading-5 text-navbar-foreground font-medium sm:block">{bn ? banner.body_bn : banner.body_en}</span>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">{bn ? "এখনই শুরু করুন" : "Start now"}<ArrowRight className="h-3.5 w-3.5" /></span>
                 </span>}
               </div>
@@ -99,7 +99,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-y border-border bg-surface"><div className="container grid grid-cols-4 gap-1 py-6 md:py-7 md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-10 md:gap-y-2">{[
+      <section className="border-y-[6px] border-navbar-foreground bg-surface shadow-[0_0_0_2px_hsl(var(--border))]"><div className="container grid grid-cols-4 gap-1 py-8 md:py-10 md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-10 md:gap-y-2">{[
         { icon: Zap, c: "text-primary", bn: "দ্রুত হিসাব", en: "Fast costing" }, { icon: CheckCircle2, c: "text-success", bn: "নির্ভুল কাটিং", en: "Accurate cutting" }, { icon: ReceiptText, c: "text-navbar-active", bn: "এক ক্লিকে PDF", en: "One-click PDF" }, { icon: History, c: "text-accent", bn: "সব হিসাব সেভ", en: "Everything saved" },
       ].map((item) => <span key={item.en} className="flex min-w-0 flex-col items-center justify-start gap-1 text-center text-[10px] font-semibold leading-4 md:flex-row md:gap-2 md:text-xs lg:text-sm"><item.icon className={cn("h-5 w-5 shrink-0", item.c)} /><span className="min-w-0">{bn ? item.bn : item.en}</span></span>)}</div></section>
 
@@ -131,8 +131,8 @@ export default function Home() {
         <div className="mt-5 flex flex-wrap justify-center gap-1.5">{["Offset Printing", "Book Printing Cost", "Box Printing Cost", "Paper Cutting", "Imposition", "Packaging"].map(k => <span key={k} className="rounded-full border border-navbar-foreground/35 bg-navbar-foreground/35 px-2.5 py-0.5 text-[11px] font-semibold">{k}</span>)}</div>
         <details className="mx-auto mt-5 max-w-3xl rounded-xl border border-navbar-foreground/35 bg-navbar-foreground/5 px-4 py-3 text-sm">
           <summary className="cursor-pointer text-center text-xs font-bold text-navbar-amber">{bn ? "PressForma সম্পর্কে বিস্তারিত" : "About PressForma"}</summary>
-          <p className="mt-3 leading-7 text-navbar-foreground/95" lang="bn">PressForma দিয়ে প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা ও কাটিংয়ের খরচ মিনিটেই হিসাব করুন। ইম্পোজিশন ও লেআউট, বই ছাপার খরচ, বক্স ছাপার খরচ, প্যাকেজিং ও লিফলেটের হিসাব করে এক ক্লিকে কোটেশন PDF বানান।</p>
-          <p className="mt-3 border-t border-navbar-foreground/35 pt-3 leading-7 text-navbar-foreground/95" lang="en">PressForma is a printing press cost calculator and printing shop quotation software. Calculate paper, plate, printing and cutting costs, plan imposition layouts, estimate book and box printing costs, and generate professional quotations for printing and packaging work in Bangladesh.</p>
+          <p className="mt-3 leading-7 text-navbar-foreground font-medium" lang="bn">PressForma দিয়ে প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা ও কাটিংয়ের খরচ মিনিটেই হিসাব করুন। ইম্পোজিশন ও লেআউট, বই ছাপার খরচ, বক্স ছাপার খরচ, প্যাকেজিং ও লিফলেটের হিসাব করে এক ক্লিকে কোটেশন PDF বানান।</p>
+          <p className="mt-3 border-t border-navbar-foreground/35 pt-3 leading-7 text-navbar-foreground font-medium" lang="en">PressForma is a printing press cost calculator and printing shop quotation software. Calculate paper, plate, printing and cutting costs, plan imposition layouts, estimate book and box printing costs, and generate professional quotations for printing and packaging work in Bangladesh.</p>
         </details>
       </div></section>
 
