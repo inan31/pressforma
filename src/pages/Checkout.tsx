@@ -3,13 +3,14 @@ import { Check, CreditCard, Mail, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/AuthShell";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
-import { planById } from "@/lib/plans";
+import { planById, usePlans } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 /** Payment step. The online gateway is connected later; for now we confirm the order and offer contact. */
 export default function Checkout() {
   const [params] = useSearchParams();
-  const plan = planById(params.get("plan"));
+  const plans = usePlans();
+  const plan = planById(params.get("plan"), plans);
   const email = params.get("email") ?? "";
   const msg = encodeURIComponent(`Hello PressForma, I registered${email ? ` (${email})` : ""} for the ${plan.name} plan and want to pay.`);
   return (
