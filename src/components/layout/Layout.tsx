@@ -156,7 +156,7 @@ function MoreDrawer() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801850880083", icon: MessageCircleQuestion },
-    { to: "/terms-privacy", label: bn ? "শর্তাবলী ও গোপনীয়তা" : "Terms & privacy", sub: "Terms & Privacy", icon: FileLock2 },
+    { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },
   ];
   const menuRow = (it: typeof infoItems[number]) => (
     <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)} className={({ isActive }) => cn("flex min-w-0 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
@@ -240,7 +240,7 @@ function Footer() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
-    { to: "/terms-privacy", label: bn ? "শর্ত ও গোপনীয়তা" : "Terms & privacy" },
+    { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund" },
   ];
   return (
     <footer className="relative mb-16 overflow-hidden border-t-4 border-accent bg-footer text-footer-foreground lg:mb-0">
