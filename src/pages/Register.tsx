@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "@/components/auth/AuthShell";
-import { usePlans, planById, curSign, type PlanId, type Region } from "@/lib/plans";
+import { usePlans, planById, type PlanId, type Region } from "@/lib/plans";
 import { COUNTRIES, countryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +66,7 @@ export default function Register() {
     setErrors({}); setBusy(true);
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
-    const chosenPlan = PLANS.length ? planById(plan, PLANS).id : "";
+    const chosenPlan = plan && PLANS.length ? planById(plan, PLANS).id : "";
     const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
     setBusy(false);
     if (error) { setFail(/registered|exists/i.test(error.message) ? (l ? "This email already has an account. Please sign in." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।") : (l ? "Could not create the account. Please try again." : "অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন।")); return; }
@@ -93,7 +93,6 @@ export default function Register() {
     </AuthShell>
   );
 
-  const chosen = PLANS.length ? planById(plan, PLANS) : undefined;
 
   return (
     <AuthShell right={<div className="flex gap-2"><Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={navBack}><ArrowLeft className="h-4 w-4" />{l ? "Back" : "ফিরে যান"}</Button><Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">{l ? "Sign in" : "সাইন ইন"}</Link></Button></div>}>
