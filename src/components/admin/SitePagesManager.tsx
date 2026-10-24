@@ -35,7 +35,7 @@ export default function SitePagesManager() {
   async function runAi() {
     if (!ai.trim()) return toast.error("আগে নিজের লেখা দিন");
     setAiBusy(true);
-    const { data, error } = await supabase.functions.invoke("site-page-ai", { body: { page: slug, text: ai } });
+    const { data, error } = await supabase.functions.invoke("site-page-ai", { body: { page: slug === "terms" ? "terms, privacy and refund policy — one combined page; keep refund sections too" : slug, text: ai } });
     setAiBusy(false);
     if (error || !data?.page) return toast.error("AI সাজাতে পারেনি, পরে আবার চেষ্টা করুন");
     setPage(normalizePage(slug, data.page));
@@ -79,6 +79,7 @@ export default function SitePagesManager() {
             <Textarea rows={4} value={s.body_bn} onChange={e => setSec(i, { body_bn: e.target.value })} placeholder="লেখা — প্রতি লাইন একটা পয়েন্ট" />
             <Textarea rows={4} value={s.body_en} onChange={e => setSec(i, { body_en: e.target.value })} placeholder="Text — one point per line" />
           </div>
+          {slug === "contact" && <p className="text-xs text-muted-foreground">একাধিক ফোন নম্বর বা ইমেইল হলে প্রতিটি আলাদা লাইনে লিখুন — পাতায় প্রতিটা আলাদা করে চাপা যাবে।</p>}
         </section>
       ); })}
 
