@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, MailCheck, PauseCircle, PlayCircle, Timer, Wallet } from "lucide-react";
+import { Loader2, MailCheck, PauseCircle, PlayCircle, Timer, Trash2, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Customer } from "@/lib/admin";
+import { adminCall, type Customer } from "@/lib/admin";
 import { memberState, STATE_LABEL, STATE_TONE } from "@/lib/memberState";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,7 @@ type Signup = { business: string; country: string; city: string; address: string
 const toneCls = { ok: "border-success bg-success/10 text-success", warn: "border-warning bg-warning/10 text-warning", danger: "border-destructive bg-destructive/10 text-destructive", muted: "border-border bg-muted text-muted-foreground" };
 
 /** One clear account state for a member plus the only actions that change it: trial, payment, hold, re-send verification. */
-export default function MemberStatusCard({ member, busy, onHold, onMoney, onChanged }: { member: Customer; busy: boolean; onHold: () => void; onMoney: () => void; onChanged: () => void }) {
+export default function MemberStatusCard({ member, busy, onHold, onMoney, onChanged, onDeleted }: { member: Customer; busy: boolean; onHold: () => void; onMoney: () => void; onChanged: () => void; onDeleted?: () => void }) {
   const [ver, setVer] = useState<{ confirmed: boolean; trial_ends_at: string | null } | null>(null);
   const [signup, setSignup] = useState<Signup | null>(null);
   const [days, setDays] = useState("3");
@@ -49,6 +49,13 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
     toast.success(d ? `${d} দিনের ট্রায়াল দেওয়া হয়েছে` : "ট্রায়াল বন্ধ করা হয়েছে");
     setN(x => x + 1); onChanged();
   }
+  const applicant = !!signup && !member.is_admin && !member.access.subscription_end;
+  async function removeApplicant() {
+    if (!window.confirm(`${member.full_name || member.email} — এই আবেদন ও অ্যাকাউন্ট মুছে দেবেন? আর ফেরত আনা যাবে না।`)) return;
+    setWork("del");
+    try { await adminCall("delete-applicant", { id: member.id }); toast.success("আবেদন মুছে ফেলা হয়েছে"); onDeleted?.(); }
+    catch (e) { toast.error((e as Error).message); } finally { setWork(""); }
+  }
   async function resend() {
     setWork("mail");
     const { error } = await supabase.auth.resend({ type: "signup", email: member.email, options: { emailRedirectTo: `${window.location.origin}/account` } });
@@ -61,7 +68,7 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full border-2 px-3 py-1 text-sm font-bold", toneCls[STATE_TONE[st]])}>{STATE_LABEL[st]}{extra}</span>
         {ver && st !== "unverified" && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ver.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{ver.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি"}</span>}
-        {signup && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{signup.region === "intl" ? "বিদেশ থেকে নিজে রেজিস্ট্রেশন" : "বাংলাদেশ থেকে নিজে রেজিস্ট্রেশন"}</span>}
+        {signup && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{applicant ? (signup.region === "intl" ? "বিদেশি আবেদন" : "দেশীয় আবেদন") : (signup.region === "intl" ? "বিদেশ থেকে রেজিস্ট্রেশন" : "বাংলাদেশ থেকে রেজিস্ট্রেশন")}</span>}
       </div>
       <p className="text-sm text-muted-foreground">{help[st]}</p>
       {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
@@ -69,8 +76,9 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
         {!manualHold && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
         <Button type="button" size="sm" variant={manualHold ? "default" : "outline"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন</>}</Button>
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
+        {applicant && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}
       </div>}
-      {signup && <p className="text-xs text-muted-foreground">ফর্মের তথ্য: <span data-no-tx>{[signup.business, signup.address, signup.city, signup.zip, signup.country].filter(Boolean).join(", ")}{signup.phone ? ` · ${signup.phone}` : ""} · {new Date(signup.created_at).toLocaleString("en-GB")}</span></p>}
+      {signup && <dl data-no-tx className="grid gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm sm:grid-cols-2"><dt className="col-span-full text-xs font-bold text-muted-foreground">আবেদনের ফর্মে যা দিয়েছেন</dt>{([["ব্যবসা", signup.business], ["দেশ", signup.country], ["শহর", signup.city], ["ঠিকানা", [signup.address, signup.zip].filter(Boolean).join(", ")], ["ফোন", signup.phone], ["প্ল্যান", signup.plan], ["আবেদনের সময়", new Date(signup.created_at).toLocaleString("en-GB")]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k}><span className="text-muted-foreground">{k}: </span><b className="break-words">{v}</b></div>)}</dl>}
     </div>
   );
 }
