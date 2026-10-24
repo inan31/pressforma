@@ -22,17 +22,6 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { FacebookIcon, InstagramIcon, LinkedInIcon, PinterestIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
 import pressformaLogo from "@/assets/brand-logo.png";
 
-const socials = [
-  { label: "Facebook", href: "https://facebook.com/printingsunbd", Icon: FacebookIcon, className: "bg-social-facebook" },
-  { label: "Instagram", href: "https://www.instagram.com/sun_printing_packaging_bd", Icon: InstagramIcon, className: "bg-social-instagram" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/company/143311984", Icon: LinkedInIcon, className: "bg-social-linkedin" },
-  { label: "YouTube", href: "https://www.youtube.com/@printingsunbd", Icon: YouTubeIcon, className: "bg-social-youtube" },
-  { label: "Pinterest", href: "https://www.pinterest.com/printingsunbd", Icon: PinterestIcon, className: "bg-social-pinterest" },
-];
-
-function SocialLinks({ size = "md" }: { size?: "sm" | "md" }) {
-  return <div className="flex flex-wrap items-center gap-3">{socials.map(({ label, href, Icon, className }) => <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={cn("grid place-items-center rounded-full text-social-foreground shadow-sm transition hover:-translate-y-1 hover:opacity-90", size === "sm" ? "h-11 w-11" : "h-12 w-12", className)}><Icon size={size === "sm" ? 20 : 22} /></a>)}</div>;
-}
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
