@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
+import { useBdSignup } from "@/lib/sitePages/bdSignup";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { loginDestination } from "@/lib/accessNavigation";
 import pressformaLogo from "@/assets/brand-logo.png";
@@ -27,6 +28,8 @@ export default function Auth() {
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
   const [bdOpen, setBdOpen] = useState(false);
+  const bd = useBdSignup();
+  const waNum = bd.whatsapp.replace(/[^0-9]/g, "");
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
 
@@ -52,10 +55,10 @@ export default function Auth() {
   return (
     <div className={cn("grid min-h-dvh bg-surface text-foreground lg:grid-cols-[1fr_1fr]", bn && "font-bn")}>
       <div className="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
-        <header className="flex items-center justify-between gap-3 rounded-2xl border-2 border-border bg-background px-3 py-2 shadow-sm">
+        <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-border bg-background px-3 py-2 shadow-sm">
           <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="inline-flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1.5 text-sm font-bold hover:border-navbar hover:text-navbar"><ArrowLeft className="h-4 w-4" />{bn ? "ফিরে যান" : "Back"}</button>
-          <Link to="/" className="flex items-center gap-2.5"><img src={pressformaLogo} alt="PressForma" className="h-10 w-10 rounded-xl object-contain" /><span className="text-xl font-extrabold tracking-tight">Press<span className="text-navbar">Forma</span></span></Link>
-          <Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
+          <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2"><img src={pressformaLogo} alt="PressForma" className="h-9 w-9 shrink-0 rounded-xl object-contain" /><span className="whitespace-nowrap text-lg font-extrabold tracking-tight sm:text-xl">Press<span className="text-navbar">Forma</span></span></Link>
+          <Button type="button" variant="outline" size="sm" className="shrink-0 rounded-full border-2 font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
@@ -97,13 +100,13 @@ export default function Auth() {
           </div>
           <Dialog open={bdOpen} onOpenChange={setBdOpen}>
             <DialogContent className="max-w-md rounded-2xl">
-              <DialogHeader><DialogTitle>{bn ? "বাংলাদেশ থেকে অ্যাকাউন্ট খুলুন" : "Open an account from Bangladesh"}</DialogTitle>
-                <DialogDescription className="leading-7">{bn ? "WhatsApp বা ইমেইলে আপনার নাম, দোকানের নাম ও মোবাইল নম্বর পাঠান। পছন্দের সাবস্ক্রিপশন প্ল্যান বেছে নিয়ে পেমেন্ট সম্পন্ন হলে আপনার অ্যাকাউন্ট চালু করে লগইন তথ্য পাঠানো হবে।" : "Send your name, shop name and mobile number by WhatsApp or email. Once your chosen subscription is complete, your account is activated and login details are sent to you."}</DialogDescription>
+              <DialogHeader><DialogTitle>{bn ? bd.title_bn : bd.title_en}</DialogTitle>
+                <DialogDescription className="leading-7">{bn ? bd.body_bn : bd.body_en}</DialogDescription>
               </DialogHeader>
               <div className="grid gap-3">
-                <a href="https://wa.me/8801850880083?text=PressForma%20account" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-whatsapp"><span className="grid h-10 w-10 place-items-center rounded-full bg-whatsapp text-social-foreground"><WhatsAppIcon size={20} /></span><span><strong className="block">WhatsApp</strong><span className="text-sm text-muted-foreground">+8801850880083</span></span></a>
-                <a href="mailto:pressforma.online@gmail.com" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-navbar"><span className="grid h-10 w-10 place-items-center rounded-full bg-navbar text-navbar-foreground"><Mail className="h-5 w-5" /></span><span><strong className="block">{bn ? "ইমেইল" : "Email"}</strong><span className="text-sm text-muted-foreground">pressforma.online@gmail.com</span></span></a>
-                <a href="tel:+8801850880083" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-accent"><span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><Phone className="h-5 w-5" /></span><span><strong className="block">{bn ? "ফোন" : "Phone"}</strong><span className="text-sm text-muted-foreground">+8801850880083</span></span></a>
+                <a href={`https://wa.me/${waNum}?text=PressForma%20account`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-whatsapp"><span className="grid h-10 w-10 place-items-center rounded-full bg-whatsapp text-social-foreground"><WhatsAppIcon size={20} /></span><span><strong className="block">WhatsApp</strong><span className="text-sm text-muted-foreground">{bd.whatsapp}</span></span></a>
+                <a href={`mailto:${bd.email}`} className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-navbar"><span className="grid h-10 w-10 place-items-center rounded-full bg-navbar text-navbar-foreground"><Mail className="h-5 w-5" /></span><span><strong className="block">{bn ? "ইমেইল" : "Email"}</strong><span className="text-sm text-muted-foreground">{bd.email}</span></span></a>
+                <a href={`tel:${bd.phone}`} className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-accent"><span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><Phone className="h-5 w-5" /></span><span><strong className="block">{bn ? "ফোন" : "Phone"}</strong><span className="text-sm text-muted-foreground">{bd.phone}</span></span></a>
               </div>
             </DialogContent>
           </Dialog>
