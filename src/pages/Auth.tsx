@@ -12,7 +12,7 @@ import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { loginDestination } from "@/lib/accessNavigation";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ContactDialog from "@/components/auth/ContactDialog";
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
@@ -94,18 +94,7 @@ export default function Auth() {
               </div>); })}
           </div>
           <p className="mt-4 text-center text-sm"><Link to={bn ? "/plans?region=bd" : "/plans"} className="font-bold text-navbar hover:underline">{bn ? "প্ল্যান ও দাম দেখুন" : "See plans and prices"}</Link></p>
-          <Dialog open={bdOpen} onOpenChange={setBdOpen}>
-            <DialogContent className="max-w-md rounded-2xl">
-              <DialogHeader><DialogTitle>{bn ? bd.title_bn : bd.title_en}</DialogTitle>
-                <DialogDescription className="leading-7">{bn ? bd.body_bn : bd.body_en}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-3">
-                <a href={`https://wa.me/${waNum}?text=PressForma%20account`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-whatsapp"><span className="grid h-10 w-10 place-items-center rounded-full bg-whatsapp text-social-foreground"><WhatsAppIcon size={20} /></span><span><strong className="block">WhatsApp</strong><span className="text-sm text-muted-foreground">{bd.whatsapp}</span></span></a>
-                <a href={`mailto:${bd.email}`} className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-navbar"><span className="grid h-10 w-10 place-items-center rounded-full bg-navbar text-navbar-foreground"><Mail className="h-5 w-5" /></span><span><strong className="block">{bn ? "ইমেইল" : "Email"}</strong><span className="text-sm text-muted-foreground">{bd.email}</span></span></a>
-                <a href={`tel:${bd.phone}`} className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-accent"><span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><Phone className="h-5 w-5" /></span><span><strong className="block">{bn ? "ফোন" : "Phone"}</strong><span className="text-sm text-muted-foreground">{bd.phone}</span></span></a>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <ContactDialog open={bdOpen} onOpenChange={setBdOpen} bn={bn} />
         </main>
       </div>
 
