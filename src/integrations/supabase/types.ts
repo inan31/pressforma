@@ -431,6 +431,54 @@ export type Database = {
         }
         Relationships: []
       }
+      intl_signups: {
+        Row: {
+          business: string
+          city: string
+          country: string
+          created_at: string
+          email: string
+          full_name: string
+          machines: string
+          phone: string
+          plan: string
+          status: string
+          updated_at: string
+          user_id: string
+          work_type: string
+        }
+        Insert: {
+          business?: string
+          city?: string
+          country?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          machines?: string
+          phone?: string
+          plan?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          work_type?: string
+        }
+        Update: {
+          business?: string
+          city?: string
+          country?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          machines?: string
+          phone?: string
+          plan?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          work_type?: string
+        }
+        Relationships: []
+      }
       job_quotations: {
         Row: {
           copies: string

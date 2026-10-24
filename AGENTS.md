@@ -48,3 +48,4 @@
 - Admin roles change only via admin_set_admin (server-checked, audited, no self/last-admin removal); device IPs come from the device-seen function once per session.
 - Market sections include digitalBoards; adding a central kind needs the central_presets check, admin_publish_market loop, central.ts kinds and both UIs.
 - Admin member notes live in admin_member_notes (admin-only RLS); daily-log photos use private admin-files bucket; device removal/admin list go through audited admin-control actions.
+- Self sign-ups (email unconfirmed at creation) start on hold via handle_new_user and land in intl_signups; admin-created users stay active, so public signup never grants write access.

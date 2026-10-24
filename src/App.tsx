@@ -47,6 +47,9 @@ const MemoryUsage = page(() => import("@/pages/MemoryUsage"));
 const Admin = page(() => import("@/pages/admin/Admin"));
 const ResetPassword = page(() => import("@/pages/ResetPassword"));
 const ShortLink = page(() => import("@/pages/ShortLink"));
+const PlansPage = page(() => import("@/pages/Plans"));
+const RegisterPage = page(() => import("@/pages/Register"));
+const CheckoutPage = page(() => import("@/pages/Checkout"));
 const NotFound = page(() => import("@/pages/NotFound"));
 const ToolLanding = page(() => import("@/pages/ToolLanding"));
 function PreloadPages() {
@@ -103,6 +106,9 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/r/:code" element={<ShortLink />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/plans" element={<PlansPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/admin" element={<Navigate to="/badmin" replace />} /></Route>
             </Route>
