@@ -36,7 +36,7 @@ export function useTheme() {
   if (!ctx) {
     const set = (t: Theme) => { document.documentElement.classList.toggle("dark", t === "dark"); localStorage.setItem(KEY, t); };
     const cur: Theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
-    return { theme: cur, setTheme: set, toggle: () => set(cur === "dark" ? "light" : "dark") };
+    return { theme: cur, setTheme: set, toggle: () => set(cur === "dark" ? "light" : "dark") } as Ctx;
   }
   return ctx;
 }
