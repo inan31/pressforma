@@ -27,7 +27,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
-  const [bdOpen, setBdOpen] = useState(false);
+  const [bdOpen, setBdOpen] = useState(() => new URLSearchParams(window.location.search).get("contact") === "1");
   const bd = useBdSignup();
   const waNum = bd.whatsapp.replace(/[^0-9]/g, "");
 
@@ -85,19 +85,15 @@ export default function Auth() {
           <div className="my-7 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />{bn ? "নতুন অ্যাকাউন্ট খুলতে চান?" : "New to PressForma?"}<span className="h-px flex-1 bg-border" /></div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={() => setBdOpen(true)} className="group rounded-2xl text-left border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-navbar hover:shadow-lg">
-              <span className="flex items-center gap-2"><MapPin className="h-6 w-6 text-navbar" /><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">{bn ? "বাংলাদেশ" : "Bangladesh"}</span></span>
-              <strong className="mt-2 block text-base">{bn ? "বাংলাদেশ থেকে" : "From Bangladesh"}</strong>
-              <span className="mt-1 block text-sm leading-6 text-muted-foreground">{bn ? "WhatsApp বা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট খুলুন" : "Open an account via WhatsApp or email"}</span>
-              <span className="mt-3 flex items-center gap-2 text-sm font-bold text-navbar">{bn ? "যোগাযোগের তথ্য দেখুন" : "See contact details"}<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
-            </button>
-            <Link to="/plans" lang="en" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lg">
-              <span className="flex items-center gap-2"><Globe2 className="h-6 w-6 text-accent" /><span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">International</span></span>
-              <strong className="mt-2 block text-base">Outside Bangladesh</strong>
-              <span className="mt-1 block text-sm leading-6 text-muted-foreground">See plans, register and pay online</span>
-              <span className="mt-3 flex items-center gap-2 text-sm font-bold text-accent">See plans<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
-            </Link>
+            {([["bd", MapPin, "navbar"], ["intl", Globe2, "accent"]] as const).map(([r, Icon, c]) => { const isBd = r === "bd"; return (
+              <div key={r} lang={isBd ? undefined : "en"} className={cn("rounded-2xl border-2 p-4", isBd ? "border-navbar/40" : "border-accent/40")}>
+                <span className="flex items-center gap-2"><Icon className={cn("h-6 w-6", isBd ? "text-navbar" : "text-accent")} /><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", isBd ? "bg-navbar/10 text-navbar" : "bg-accent/10 text-accent")}>{isBd ? (bn ? "বাংলাদেশ (৳)" : "Bangladesh (৳)") : "International ($)"}</span></span>
+                <strong className="mt-2 block text-base">{isBd ? (bn ? "বাংলাদেশ থেকে" : "From Bangladesh") : "Outside Bangladesh"}</strong>
+                <Button asChild className={cn("mt-3 h-10 w-full rounded-xl bg-none font-bold", isBd ? "bg-navbar text-navbar-foreground hover:bg-navbar/90" : "bg-accent text-accent-foreground hover:bg-accent/90")}><Link to={`/register?region=${r}`}>{isBd ? (bn ? "রেজিস্ট্রেশন করুন" : "Register") : "Register"}<ArrowRight className="h-4 w-4" /></Link></Button>
+                <button type="button" onClick={() => setBdOpen(true)} className={cn("mt-2 w-full rounded-xl border-2 border-border py-2 text-sm font-bold", c === "navbar" ? "hover:border-navbar" : "hover:border-accent")}>{isBd ? (bn ? "যোগাযোগের তথ্য দেখুন" : "Contact details") : "Contact us"}</button>
+              </div>); })}
           </div>
+          <p className="mt-4 text-center text-sm"><Link to={bn ? "/plans?region=bd" : "/plans"} className="font-bold text-navbar hover:underline">{bn ? "প্ল্যান ও দাম দেখুন" : "See plans and prices"}</Link></p>
           <Dialog open={bdOpen} onOpenChange={setBdOpen}>
             <DialogContent className="max-w-md rounded-2xl">
               <DialogHeader><DialogTitle>{bn ? bd.title_bn : bd.title_en}</DialogTitle>
