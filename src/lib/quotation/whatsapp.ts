@@ -6,7 +6,6 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
   const { subtotal, vat, grand } = quotationTotals(q);
   const dateStr = new Date(q.date).toLocaleDateString("en-GB");
   const lines: string[] = [];
-  lines.push("*সান প্রিন্টিং অ্যান্ড প্যাকেজিং*");
   if (q.from.name) lines.push(`*${q.from.name}*`);
   lines.push("");
   lines.push(`Quotation: *${q.number}*`);
