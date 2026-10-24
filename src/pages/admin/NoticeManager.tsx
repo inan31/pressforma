@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, MessageCircle, LogOut, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { adminCall } from "@/lib/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
