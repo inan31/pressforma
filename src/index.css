@@ -109,12 +109,6 @@
     background-clip: text;
     color: transparent;
   }
-  .home-golden-text {
-    background: linear-gradient(100deg, hsl(var(--accent)), hsl(var(--navbar-orange)), hsl(var(--accent)));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
   .bg-grid {
     background-image:
       linear-gradient(hsl(var(--border) / 0.4) 1px, transparent 1px),
@@ -188,14 +182,14 @@
 @layer utilities { .work-icon-blue { background: hsl(var(--work-blue)); color: hsl(var(--work-blue-foreground)); } }
 
 @layer utilities {
-  .home-work-icon { color: hsl(var(--home-action-foreground)); }
-  .home-icon-red { background: hsl(var(--home-icon-red)); }
-  .home-icon-blue { background: hsl(var(--home-icon-blue)); }
-  .home-icon-violet { background: hsl(var(--home-icon-violet)); }
-  .home-icon-pink { background: hsl(var(--home-icon-pink)); }
-  .home-icon-green { background: hsl(var(--home-icon-green)); }
-  .home-icon-orange { background: hsl(var(--home-icon-orange)); }
-  .home-icon-cyan { background: hsl(var(--home-icon-cyan)); }
+  .home-work-icon { box-shadow: inset 0 0 0 1px currentColor; }
+  .home-icon-red { background: hsl(var(--home-icon-red) / .1); color: hsl(var(--home-icon-red)); }
+  .home-icon-blue { background: hsl(var(--home-icon-blue) / .1); color: hsl(var(--home-icon-blue)); }
+  .home-icon-violet { background: hsl(var(--home-icon-violet) / .1); color: hsl(var(--home-icon-violet)); }
+  .home-icon-pink { background: hsl(var(--home-icon-pink) / .1); color: hsl(var(--home-icon-pink)); }
+  .home-icon-green { background: hsl(var(--home-icon-green) / .1); color: hsl(var(--home-icon-green)); }
+  .home-icon-orange { background: hsl(var(--home-icon-orange) / .1); color: hsl(var(--home-icon-orange)); }
+  .home-icon-cyan { background: hsl(var(--home-icon-cyan) / .1); color: hsl(var(--home-icon-cyan)); }
   .home-job-button { background: var(--home-action); color: hsl(var(--home-action-foreground)); box-shadow: var(--home-action-shadow); }
   .home-job-button:hover { background: var(--home-action-hover); color: hsl(var(--home-action-foreground)); }
 }
