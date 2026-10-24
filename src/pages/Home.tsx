@@ -57,7 +57,7 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
                 
                 {banner.mode === 'text' && <span className="absolute inset-y-0 left-0 flex w-[68%] flex-col justify-center p-5 text-navbar-foreground md:p-7">
                   <strong className="text-xl leading-tight md:text-2xl">{bn ? banner.title_bn : banner.title_en}</strong>
-                  <span className="mt-2 hidden text-sm leading-5 text-navbar-foreground/80 sm:block">{bn ? banner.body_bn : banner.body_en}</span>
+                  <span className="mt-2 hidden text-sm leading-5 text-navbar-foreground/95 sm:block">{bn ? banner.body_bn : banner.body_en}</span>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">{bn ? "এখনই শুরু করুন" : "Start now"}<ArrowRight className="h-3.5 w-3.5" /></span>
                 </span>}
               </div>
@@ -95,7 +95,7 @@ export default function Home() {
           <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রিন্টিং প্রেসের হিসাব, কাটিং ও কোটেশন—সব এক জায়গায়" : "Printing press costing, cutting and quotations — all in one place"}</p>
           <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster with clarity."}</p>
           <p className="mt-2 max-w-2xl text-xs leading-6 opacity-80" lang={bn ? 'en' : 'bn'}>{bn ? 'Printing cost calculator, sheet layout and quotation software for print shops in Bangladesh and worldwide.' : 'প্রিন্টিং প্রেসের হিসাব, ছাপার খরচ ও কোটেশন—বাংলাদেশ ও বিশ্বের প্রেসের জন্য PressForma।'}</p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-navbar-foreground/60 bg-navbar-foreground/5 text-navbar-foreground hover:bg-navbar-foreground hover:text-navbar"><Link to="/quotation"><ReceiptText />{bn ? "বিল / মেমো বানান" : "Make a bill"}</Link></Button></div>
+          <div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-navbar-foreground/40/95 bg-navbar-foreground/5 text-navbar-foreground hover:bg-navbar-foreground hover:text-navbar"><Link to="/quotation"><ReceiptText />{bn ? "বিল / মেমো বানান" : "Make a bill"}</Link></Button></div>
         </div>
       </section>
 
@@ -128,11 +128,11 @@ export default function Home() {
           { t: "Cutting & Layout", bnT: "কাটিং ও লেআউট", icon: Scissors, tone: "text-navbar-active", bar: "bg-navbar-active", en: "Paper cutting & imposition" },
           { t: "Quotation PDF", bnT: "কোটেশন PDF", icon: FileText, tone: "text-navbar-amber", bar: "bg-navbar-amber", en: "Ready-to-send quotations" },
         ].map(c => <article key={c.t} className="overflow-hidden rounded-xl bg-surface text-center text-foreground shadow-[var(--shadow-card)]"><span className={cn("block h-1", c.bar)} /><div className="px-1.5 py-3 md:p-5"><span className={cn("mx-auto grid h-9 w-9 place-items-center rounded-full bg-muted md:h-11 md:w-11", c.tone)}><c.icon className="h-4 w-4 md:h-5 md:w-5" /></span><h3 className="mt-2 text-xs font-bold leading-4 md:text-base" lang="bn">{c.bnT}</h3><p className="mt-1 text-[10px] font-semibold leading-4 text-muted-foreground md:text-xs" lang="en">{c.t}</p><p className="mt-1 hidden text-xs text-muted-foreground md:block" lang="en">{c.en}</p></div></article>)}</div>
-        <div className="mt-5 flex flex-wrap justify-center gap-1.5">{["Offset Printing", "Book Printing Cost", "Box Printing Cost", "Paper Cutting", "Imposition", "Packaging"].map(k => <span key={k} className="rounded-full border border-navbar-foreground/20 bg-navbar-foreground/10 px-2.5 py-0.5 text-[11px] font-semibold">{k}</span>)}</div>
-        <details className="mx-auto mt-5 max-w-3xl rounded-xl border border-navbar-foreground/15 bg-navbar-foreground/5 px-4 py-3 text-sm">
+        <div className="mt-5 flex flex-wrap justify-center gap-1.5">{["Offset Printing", "Book Printing Cost", "Box Printing Cost", "Paper Cutting", "Imposition", "Packaging"].map(k => <span key={k} className="rounded-full border border-navbar-foreground/40/35 bg-navbar-foreground/35 px-2.5 py-0.5 text-[11px] font-semibold">{k}</span>)}</div>
+        <details className="mx-auto mt-5 max-w-3xl rounded-xl border border-navbar-foreground/40/35 bg-navbar-foreground/5 px-4 py-3 text-sm">
           <summary className="cursor-pointer text-center text-xs font-bold text-navbar-amber">{bn ? "PressForma সম্পর্কে বিস্তারিত" : "About PressForma"}</summary>
-          <p className="mt-3 leading-7 text-navbar-foreground/85" lang="bn">PressForma দিয়ে প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা ও কাটিংয়ের খরচ মিনিটেই হিসাব করুন। ইম্পোজিশন ও লেআউট, বই ছাপার খরচ, বক্স ছাপার খরচ, প্যাকেজিং ও লিফলেটের হিসাব করে এক ক্লিকে কোটেশন PDF বানান।</p>
-          <p className="mt-3 border-t border-navbar-foreground/15 pt-3 leading-7 text-navbar-foreground/85" lang="en">PressForma is a printing press cost calculator and printing shop quotation software. Calculate paper, plate, printing and cutting costs, plan imposition layouts, estimate book and box printing costs, and generate professional quotations for printing and packaging work in Bangladesh.</p>
+          <p className="mt-3 leading-7 text-navbar-foreground/95" lang="bn">PressForma দিয়ে প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা ও কাটিংয়ের খরচ মিনিটেই হিসাব করুন। ইম্পোজিশন ও লেআউট, বই ছাপার খরচ, বক্স ছাপার খরচ, প্যাকেজিং ও লিফলেটের হিসাব করে এক ক্লিকে কোটেশন PDF বানান।</p>
+          <p className="mt-3 border-t border-navbar-foreground/40/35 pt-3 leading-7 text-navbar-foreground/95" lang="en">PressForma is a printing press cost calculator and printing shop quotation software. Calculate paper, plate, printing and cutting costs, plan imposition layouts, estimate book and box printing costs, and generate professional quotations for printing and packaging work in Bangladesh.</p>
         </details>
       </div></section>
 
