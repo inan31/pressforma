@@ -80,7 +80,7 @@ export default function Auth() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <a href="https://wa.me/8801850880083?text=PressForma%20account" target="_blank" rel="noopener noreferrer" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-navbar hover:shadow-lg">
-              <span className="flex items-center gap-2"><span className="text-2xl" aria-hidden>🇧🇩</span><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">বাংলাদেশ</span></span>
+              <span className="flex items-center gap-2"><MapPin className="h-6 w-6 text-navbar" /><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">বাংলাদেশ</span></span>
               <strong className="mt-2 block text-base">বাংলাদেশ থেকে</strong>
               <span className="mt-1 block text-sm leading-6 text-muted-foreground">WhatsApp বা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট খুলুন</span>
               <span className="mt-3 flex items-center gap-2 text-sm font-bold text-whatsapp"><WhatsAppIcon size={18} />WhatsApp<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
