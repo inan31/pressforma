@@ -1451,6 +1451,7 @@ export type Database = {
         Args: {
           p_filter?: string
           p_page?: number
+          p_region?: string
           p_search?: string
           p_sort?: string
         }
