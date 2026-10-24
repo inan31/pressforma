@@ -60,7 +60,7 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
     <div className="space-y-3 rounded-xl border-2 border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full border-2 px-3 py-1 text-sm font-bold", toneCls[STATE_TONE[st]])}>{STATE_LABEL[st]}{extra}</span>
-        {ver && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ver.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{ver.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি"}</span>}
+        {ver && st !== "unverified" && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ver.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{ver.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি"}</span>}
         {signup && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{signup.region === "intl" ? "বিদেশ থেকে নিজে রেজিস্ট্রেশন" : "বাংলাদেশ থেকে নিজে রেজিস্ট্রেশন"}</span>}
       </div>
       <p className="text-sm text-muted-foreground">{help[st]}</p>
@@ -70,7 +70,7 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
         <Button type="button" size="sm" variant={manualHold ? "default" : "outline"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন</>}</Button>
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
       </div>}
-      {signup && <p className="text-xs text-muted-foreground" data-no-tx>ফর্মের তথ্য: {[signup.business, signup.address, signup.city, signup.zip, signup.country].filter(Boolean).join(", ")}{signup.phone ? ` · ${signup.phone}` : ""} · {new Date(signup.created_at).toLocaleString("en-GB")}</p>}
+      {signup && <p className="text-xs text-muted-foreground">ফর্মের তথ্য: <span data-no-tx>{[signup.business, signup.address, signup.city, signup.zip, signup.country].filter(Boolean).join(", ")}{signup.phone ? ` · ${signup.phone}` : ""} · {new Date(signup.created_at).toLocaleString("en-GB")}</span></p>}
     </div>
   );
 }
