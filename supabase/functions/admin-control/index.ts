@@ -83,7 +83,7 @@ Deno.serve(async req=>{
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://sunprinting.lovable.app';
  const {data,error}=await db.auth.admin.generateLink({type:'recovery',email:target.email,options:{redirectTo:origin+'/reset-password'}});
  if(error||!data?.properties?.action_link)return json({error:'লিংক তৈরি হয়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);
- const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const rnd=crypto.getRandomValues(new Uint8Array(8));const code=Array.from(rnd,x=>abc[x%abc.length]).join('');checked(await db.from('password_link_codes').insert({code,user_id:p.id,action_link:data.properties.action_link}));await audit('password_link_copied',p.id);return json({link:origin+'/r/'+code});
+ const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const rnd=crypto.getRandomValues(new Uint8Array(8));const code=Array.from(rnd,x=>abc[x%abc.length]).join('');checked(await db.from('password_link_codes').insert({code,user_id:p.id,action_link:data.properties.action_link}));await audit('password_link_copied',p.id);return json({link:origin+'/reset/'+code});
  }
  if(p.action==='notes-tree'){
  const folders=checked(await db.from('note_folders').select('id,title,subtitle,group_label,deleted_at,created_at').eq('user_id',p.id).order('sort_order'));
