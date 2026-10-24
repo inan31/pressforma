@@ -7,8 +7,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { useBdSignup } from "@/lib/sitePages/bdSignup";
-import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { loginDestination } from "@/lib/accessNavigation";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
@@ -28,8 +26,6 @@ export default function Auth() {
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
   const [bdOpen, setBdOpen] = useState(() => new URLSearchParams(window.location.search).get("contact") === "1");
-  const bd = useBdSignup();
-  const waNum = bd.whatsapp.replace(/[^0-9]/g, "");
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
 
