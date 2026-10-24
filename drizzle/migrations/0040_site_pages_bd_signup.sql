@@ -1,0 +1,2 @@
+ALTER TABLE public.site_pages DROP CONSTRAINT IF EXISTS site_pages_slug_check;
+ALTER TABLE public.site_pages ADD CONSTRAINT site_pages_slug_check CHECK (slug IN ('about','terms','refund','contact','bd-signup'));

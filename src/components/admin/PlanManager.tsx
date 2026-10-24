@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import BdSignupManager from "./BdSignupManager";
 import { PLANS, toPlan, type Plan } from "@/lib/plans";
 
 type Row = Plan & { featuresText: string; isNew?: boolean };
@@ -41,6 +42,7 @@ export default function PlanManager() {
   };
   return (
     <div className="space-y-4">
+      <BdSignupManager />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="text-lg font-bold">আন্তর্জাতিক প্ল্যান</h2><p className="text-sm text-muted-foreground">এখানে যা থাকবে, Plans ও Register পাতায় সেটাই দেখাবে। কোনো প্ল্যান না থাকলে নমুনা দাম দেখায়।</p></div>
         <div className="flex gap-2">

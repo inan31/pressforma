@@ -245,7 +245,7 @@ function Footer() {
   return (
     <footer className="relative mb-16 overflow-hidden border-t-4 border-accent bg-footer text-footer-foreground lg:mb-0">
       <div className="container py-12 lg:py-16">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border-2 border-footer-foreground/15 bg-background p-6 shadow-sm md:flex-row md:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border-[3px] border-footer-foreground/60 bg-background p-6 shadow-sm md:flex-row md:items-center">
           <Link to="/" className="flex items-center gap-3"><img src={pressformaLogo} alt="PressForma" className="h-14 w-14 rounded-full bg-background object-contain shadow" /><span><span className="block text-2xl font-extrabold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></span><span className="block max-w-md text-sm leading-6 text-footer-foreground/80">{bn ? "প্রেসের বাস্তব অভিজ্ঞতা থেকে তৈরি—বাংলাদেশের প্রেসের হিসাব, কাটিং, কোটেশন ও কাজ গুছিয়ে রাখার সফটওয়্যার।" : "Built from real print-shop experience — software for print costing, cutting, quotations and organised work."}</span></span></Link>
           <div><p className="mb-2 text-xs font-bold uppercase tracking-widest text-footer-foreground/70">Follow us on</p><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="inline-flex items-center gap-2 rounded-full bg-social-facebook px-5 py-2.5 font-bold text-social-foreground shadow transition hover:scale-105"><FacebookIcon size={20} />Facebook</a></div>
         </div>
