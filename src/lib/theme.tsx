@@ -32,6 +32,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
+  // After a live reload the provider can briefly be missing; fall back to the light theme instead of blanking the screen.
+  if (!ctx) {
+    const set = (t: Theme) => { document.documentElement.classList.toggle("dark", t === "dark"); localStorage.setItem(KEY, t); };
+    const cur: Theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    return { theme: cur, setTheme: set, toggle: () => set(cur === "dark" ? "light" : "dark") };
+  }
   return ctx;
 }
