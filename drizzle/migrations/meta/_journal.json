@@ -253,6 +253,13 @@
       "when": 1792820601843,
       "tag": "0035_short_reset_links_and_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1792823642747,
+      "tag": "0036_intl_signups",
+      "breakpoints": true
     }
   ]
 }
