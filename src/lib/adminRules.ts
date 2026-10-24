@@ -5,8 +5,8 @@ export function accountDays(start: string, now = Date.now()) {
 export function subscriptionExpired(end: string | null | undefined, now = new Date().toISOString().slice(0, 10)) {
   return Boolean(end) && String(end) < now;
 }
-export function accountEnabled(status: string | undefined, isAdmin = false, subscriptionEnd?: string | null) {
-  return isAdmin || (status === 'active' && !subscriptionExpired(subscriptionEnd));
+export function accountEnabled(status: string | undefined, isAdmin = false, subscriptionEnd?: string | null, trialEnd?: string | null, now = Date.now()) {
+  return isAdmin || (status === 'active' && !subscriptionExpired(subscriptionEnd)) || (status !== 'blocked' && !!trialEnd && Date.parse(trialEnd) > now);
 }
 const day = (d: string) => Date.parse(d + 'T00:00:00Z');
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
