@@ -71,7 +71,7 @@ export type QuotationData = {
 export const BRAND_NAME = "PressForma";
 export const BRAND_PHONE = "+8801850880083";
 export const BRAND_ADDRESS = "Dhanmondi 32, Dhaka";
-export const BRAND_TRADE_LICENSE = "TRAD/DSCC/010646/2026";
+export const BRAND_TRADE_LICENSE = "";
 
 /** New memos start blank; only the member's own last-used shop details are prefilled. */
 export const DEFAULT_FROM: QuotationData["from"] = { name: "", phone: "", email: "", address: "", tradeLicense: "" };
