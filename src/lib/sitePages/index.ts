@@ -1,4 +1,4 @@
-/** Editable info pages (About, Terms, Refund, Contact). Admin edits are stored in site_pages; these are fallbacks. */
+/** Editable info pages (About, combined Terms+Privacy+Refund, Contact); "refund" slug is legacy only. Admin edits are stored in site_pages; these are fallbacks. */
 export type SiteSlug = "about" | "terms" | "refund" | "contact";
 export interface SiteSection { icon: string; title_bn: string; title_en: string; body_bn: string; body_en: string }
 export interface SitePageData { title_bn: string; title_en: string; sub_bn: string; sub_en: string; sections: SiteSection[] }
@@ -31,14 +31,13 @@ const refundRaw: Raw[] = [
 ];
 export const SITE_SLUGS: { slug: SiteSlug; label: string; path: string }[] = [
   { slug: "about", label: "আমাদের সম্পর্কে", path: "/about" },
-  { slug: "terms", label: "শর্ত ও গোপনীয়তা", path: "/terms-privacy" },
-  { slug: "refund", label: "রিফান্ড নীতি", path: "/terms-privacy#refund" },
+  { slug: "terms", label: "শর্ত, গোপনীয়তা ও রিফান্ড", path: "/terms-privacy" },
   { slug: "contact", label: "যোগাযোগ", path: "/contact" },
 ];
 
 export const SITE_DEFAULTS: Record<SiteSlug, SitePageData> = {
   about: { title_bn: "PressForma সম্পর্কে", title_en: "About PressForma", sub_bn: "বাংলাদেশের প্রেসের হিসাব ও কাজের ডিজিটাল প্ল্যাটফর্ম", sub_en: "A digital work platform for Bangladesh's printing industry", sections: [{ icon: "BookOpen", title_bn: "আমাদের গল্প ও উদ্দেশ্য", title_en: "Our story and purpose", body_bn: "বাস্তব প্রেসের কাজ থেকেই PressForma-এর যাত্রা। আমাদের লক্ষ্য প্রযুক্তিকে জটিল না করে এমনভাবে সাজানো, যাতে দোকানের কাউন্টার থেকে প্রেস ফ্লোর—সব জায়গায় হিসাব বোঝা ও সিদ্ধান্ত নেওয়া সহজ হয়।", body_en: "PressForma began inside real print-shop work. Our goal is to make technology practical, helping people understand costs and make decisions from the shop counter to the press floor." }, ...conv(aboutRaw)] },
-  terms: { title_bn: "শর্ত ও গোপনীয়তা নীতি", title_en: "Terms & Privacy Policy", sub_bn: "PressForma ব্যবহারের নিয়ম এবং আপনার তথ্য আমরা কীভাবে রাখি।", sub_en: "The rules for using PressForma and how we handle your data.", sections: conv(termsRaw) },
+  terms: { title_bn: "শর্ত, গোপনীয়তা ও রিফান্ড নীতি", title_en: "Terms, Privacy & Refund Policy", sub_bn: "PressForma ব্যবহারের নিয়ম, আপনার তথ্য আমরা কীভাবে রাখি এবং টাকা ফেরতের নিয়ম — সব এক জায়গায়।", sub_en: "The rules for using PressForma, how we handle your data and how refunds work — all in one place.", sections: [...conv(termsRaw), ...conv(refundRaw).map(x => ({ ...x, title_bn: `রিফান্ড: ${x.title_bn}`, title_en: `Refund: ${x.title_en}` }))] },
   refund: { title_bn: "রিফান্ড নীতি", title_en: "Refund Policy", sub_bn: "সাবস্ক্রিপশন বা ডিজিটাল সেবায় কোনো সমস্যা হলে আমাদের জানান। আমরা প্রতিটি আবেদন ন্যায্যভাবে আলাদাভাবে যাচাই করব।", sub_en: "If you experience a problem with a subscription or digital service, tell us. Every request is reviewed fairly and individually.", sections: conv(refundRaw) },
   contact: { title_bn: "যোগাযোগ ও সহায়তা", title_en: "Contact & Help", sub_bn: "PressForma ব্যবহার, হিসাব বা প্রিন্টিং কাজ নিয়ে সহায়তা প্রয়োজন হলে সরাসরি আমাদের সঙ্গে যোগাযোগ করুন।", sub_en: "Contact us directly for help with PressForma, calculations or printing work.", sections: [
     { icon: "Phone", title_bn: "ফোন ও WhatsApp", title_en: "Phone & WhatsApp", body_bn: "+8801850880083", body_en: "+8801850880083" },
