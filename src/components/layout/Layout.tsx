@@ -19,20 +19,8 @@ function UserBell() { const { user } = useAuth(); return user ? <NoticeBell /> :
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { FacebookIcon, InstagramIcon, LinkedInIcon, PinterestIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
 import pressformaLogo from "@/assets/brand-logo.png";
 
-const socials = [
-  { label: "Facebook", href: "https://facebook.com/printingsunbd", Icon: FacebookIcon, className: "bg-social-facebook" },
-  { label: "Instagram", href: "https://www.instagram.com/sun_printing_packaging_bd", Icon: InstagramIcon, className: "bg-social-instagram" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/company/143311984", Icon: LinkedInIcon, className: "bg-social-linkedin" },
-  { label: "YouTube", href: "https://www.youtube.com/@printingsunbd", Icon: YouTubeIcon, className: "bg-social-youtube" },
-  { label: "Pinterest", href: "https://www.pinterest.com/printingsunbd", Icon: PinterestIcon, className: "bg-social-pinterest" },
-];
-
-function SocialLinks({ size = "md" }: { size?: "sm" | "md" }) {
-  return <div className="flex flex-wrap items-center gap-3">{socials.map(({ label, href, Icon, className }) => <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={cn("grid place-items-center rounded-full text-social-foreground shadow-sm transition hover:-translate-y-1 hover:opacity-90", size === "sm" ? "h-11 w-11" : "h-12 w-12", className)}><Icon size={size === "sm" ? 20 : 22} /></a>)}</div>;
-}
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
@@ -195,7 +183,6 @@ function MoreDrawer() {
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
         {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
-        <div className="mt-6 flex justify-center"><SocialLinks size="sm" /></div>
         <div className="mt-5 text-center"><p className="text-base font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>
       </SheetContent>
     </Sheet>
@@ -265,7 +252,7 @@ function Footer() {
         </div>
         <div><h2 className="font-bold">{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid gap-2">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm text-footer-foreground/70 transition hover:text-accent"><span className="h-2 w-2 rounded-full bg-accent" />{link.label}</Link>)}</nav></div>
         <div><h2 className="font-bold">{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm leading-6 text-footer-foreground/70"><p className="flex items-start gap-2"><MapPin className="mt-1 h-4 w-4 shrink-0 text-accent" />Dhanmondi 32, Dhaka, Bangladesh</p><a className="flex items-center gap-2 hover:text-accent" href="mailto:pressforma.online@gmail.com"><Mail className="h-4 w-4 text-accent" />pressforma.online@gmail.com</a><a className="flex items-center gap-2 hover:text-accent" href="tel:+8801850880083"><Phone className="h-4 w-4 text-accent" />+8801850880083</a></div></div>
-        <div><h2 className="font-bold">{bn ? "ফলো করুন" : "Follow us"}</h2><div className="mt-4"><SocialLinks /></div><a href="/" className="mt-6 inline-flex items-center gap-3 rounded-xl border border-footer-foreground/25 bg-footer-foreground/10 px-5 py-3 text-footer-foreground transition hover:bg-footer-foreground/15"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase text-footer-foreground/60">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
+        <div><h2 className="font-bold">{bn ? "অ্যাপ" : "App"}</h2><a href="/" className="mt-6 inline-flex items-center gap-3 rounded-xl border border-footer-foreground/25 bg-footer-foreground/10 px-5 py-3 text-footer-foreground transition hover:bg-footer-foreground/15"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase text-footer-foreground/60">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
       </div>
       <div className="border-t border-footer-foreground/10">
         <div className="container flex flex-col items-center justify-between gap-2 py-5 text-center text-xs text-footer-foreground/50 md:flex-row"><p>© {new Date().getFullYear()} PressForma. {bn ? "সর্বস্বত্ব সংরক্ষিত।" : "All rights reserved."}</p><p>{t("footer.built")}</p></div>

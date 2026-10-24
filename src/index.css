@@ -12,9 +12,9 @@
     --background: 0 0% 100%; --surface: 0 0% 100%; --surface-2: 240 5% 96%;
     --foreground: 248 24% 16%; --muted: 280 22% 93%; --muted-foreground: 250 12% 38%;
     --primary: 259 94% 51%; --primary-glow: 280 85% 45%; --primary-foreground: 0 0% 100%;
-    --accent: 38 92% 50%; --accent-foreground: 0 0% 100%;
-    --navbar: 231 55% 20%; --navbar-foreground: 0 0% 100%; --navbar-active: 351 73% 44%; --navbar-amber: 38 92% 50%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
-    --hero: linear-gradient(135deg, hsl(220 65% 10%) 0%, hsl(225 60% 16%) 30%, hsl(230 55% 22%) 60%, hsl(240 50% 26%) 100%);
+    --accent: 12 88% 58%; --accent-foreground: 0 0% 100%;
+    --navbar: 178 70% 18%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 46%; --navbar-amber: 28 92% 55%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
+    --hero: linear-gradient(135deg, hsl(185 70% 10%) 0%, hsl(180 65% 15%) 30%, hsl(175 60% 20%) 60%, hsl(168 55% 24%) 100%);
     --work-blue: 214 85% 44%; --work-blue-foreground: 0 0% 100%;
     --rough: 156 70% 26%; --rough-foreground: 0 0% 100%;
     --home-icon-red: 351 78% 46%; --home-icon-blue: 214 85% 44%; --home-icon-violet: 265 70% 47%;
@@ -25,14 +25,14 @@
     --success: 152 60% 32%; --warning: 35 92% 42%; --destructive: 355 75% 48%; --destructive-foreground: 0 0% 100%;
     --card: 0 0% 100%; --card-foreground: 248 24% 16%; --popover: 0 0% 100%; --popover-foreground: 248 24% 16%;
     --secondary: 280 28% 92%; --secondary-foreground: 250 84% 34%;
-    --footer: 231 28% 14%; --footer-foreground: 280 25% 96%;
-    --info-background: 231 28% 14%; --info-surface: 232 20% 19%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
+    --footer: 182 40% 11%; --footer-foreground: 280 25% 96%;
+    --info-background: 182 40% 11%; --info-surface: 182 30% 16%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
     --home-feature: linear-gradient(115deg, hsl(153 35% 78%), hsl(196 35% 82%)); --customer-showcase: 210 30% 88%;
     --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 214 25% 80%; --input: 214 25% 80%; --ring: 259 94% 51%; --radius: 0.75rem;
     --gradient-hero: linear-gradient(180deg, hsl(0 0% 100%), hsl(0 0% 100%));
     --gradient-primary: linear-gradient(135deg, hsl(259 94% 51%), hsl(280 85% 45%));
-    --gradient-accent: linear-gradient(135deg, hsl(24 95% 53%), hsl(38 92% 50%));
+    --gradient-accent: linear-gradient(135deg, hsl(12 88% 58%), hsl(28 92% 55%));
     --shadow-glow: 0 0 48px hsl(250 84% 44% / 0.20);
     --shadow-card: 0 1px 2px hsl(248 24% 16% / 0.08), 0 10px 28px -14px hsl(250 84% 34% / 0.22);
   }
@@ -40,9 +40,9 @@
     --background: 250 25% 8%; --surface: 250 22% 12%; --surface-2: 250 22% 16%;
     --foreground: 280 25% 96%; --muted: 250 20% 20%; --muted-foreground: 270 18% 72%;
     --primary: 270 91% 65%; --primary-glow: 270 91% 75%; --primary-foreground: 250 35% 9%;
-    --accent: 38 92% 60%; --accent-foreground: 250 35% 9%;
-    --navbar: 231 45% 14%; --navbar-foreground: 0 0% 100%; --navbar-active: 351 73% 50%; --navbar-amber: 38 92% 55%; --navbar-orange: 21 90% 53%; --ticker: 220 15% 12%;
-    --hero: linear-gradient(135deg, hsl(220 65% 7%) 0%, hsl(230 55% 16%) 60%, hsl(240 50% 20%) 100%);
+    --accent: 12 88% 64%; --accent-foreground: 250 35% 9%;
+    --navbar: 178 60% 12%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 52%; --navbar-amber: 28 92% 60%; --navbar-orange: 21 90% 53%; --ticker: 220 15% 12%;
+    --hero: linear-gradient(135deg, hsl(185 70% 6%) 0%, hsl(178 60% 13%) 60%, hsl(170 55% 17%) 100%);
     --work-blue: 214 85% 65%; --work-blue-foreground: 220 45% 10%;
     --rough: 155 64% 62%; --rough-foreground: 155 55% 9%;
     --piece: 260 80% 66%; --combo: 330 85% 66%; --waste: 0 70% 65%; --gripper: 150 55% 55%;
@@ -50,7 +50,7 @@
     --card: 250 22% 12%; --card-foreground: 280 25% 96%; --popover: 250 22% 16%; --popover-foreground: 280 25% 96%;
     --secondary: 250 20% 20%; --secondary-foreground: 280 25% 96%;
     --footer: 248 28% 10%; --footer-foreground: 280 25% 96%;
-    --info-background: 231 28% 10%; --info-surface: 232 20% 16%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
+    --info-background: 182 40% 8%; --info-surface: 182 30% 13%; --info-foreground: 0 0% 100%; --info-muted: 227 20% 76%;
     --home-feature: linear-gradient(115deg, hsl(153 25% 20%), hsl(196 25% 22%)); --customer-showcase: 220 20% 18%;
     --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 265 20% 40%; --input: 265 20% 40%; --ring: 258 85% 68%;
