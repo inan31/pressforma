@@ -4,7 +4,7 @@ import { z } from 'npm:zod@3';
 const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default(''),phones:z.array(z.object({label:z.string().max(40).default(''),number:z.string().trim().min(1).max(50)})).max(10).default([]) });
 const notes = z.object({note:z.string().max(10000).default(''),payment_note:z.string().max(10000).default(''),has_arrears:z.boolean().default(false),arrears_note:z.string().max(2000).default('')});
 const request = z.discriminatedUnion('action',[
- z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),sort:z.enum(['newest','oldest','ending','name','custom']).default('newest')}),
+ z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','unverified','trial','trial_over','admins','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),region:z.enum(['all','bd','intl']).default('all'),sort:z.enum(['newest','oldest','ending','name','custom']).default('newest')}),
  z.object({action:z.literal('extend'),request_id:z.string().uuid(),id:z.string().uuid(),days:z.number().int().min(1).max(3660),amount:z.number().min(0).max(100000000).default(0),note:z.string().max(1000).default('')}),
  z.object({action:z.literal('payments'),id:z.string().uuid()}),
  z.object({action:z.literal('detail'),id:z.string().uuid()}),
@@ -41,7 +41,7 @@ Deno.serve(async req=>{
  const checked=<T>(r:{data:T,error:unknown})=>{if(r.error)throw new Error('তথ্য সংরক্ষণ বা পড়া যায়নি');return r.data};
  async function audit(action:string,target:string,details:unknown={}){checked(await db.from('admin_audit').insert({actor_id:user.id,target_id:target,action,details}));}
  if(p.action==='list'){
- return json(checked(await auth.rpc('admin_members_list',{p_search:p.search,p_filter:p.filter,p_sort:p.sort,p_page:p.page})));
+ return json(checked(await auth.rpc('admin_members_list',{p_search:p.search,p_filter:p.filter,p_sort:p.sort,p_page:p.page,p_region:p.region})));
  }
  if(p.action==='create'){
  const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name}});
@@ -67,7 +67,11 @@ Deno.serve(async req=>{
  if(p.action==='update'){if(p.subscription_start&&p.subscription_end&&p.subscription_start>p.subscription_end)return json({error:'মেয়াদের শুরু শেষের পরে হতে পারে না'},400);checked(await auth.rpc('admin_save_member',{p_user:p.id,p_profile:p.profile,p_notes:p.notes,p_started:p.started_at,p_start:p.subscription_start,p_end:p.subscription_end}));return json({ok:true});}
  if(p.action==='status'){
  const {data:roles}=await db.from('user_roles').select('role').eq('user_id',p.id);if(roles?.some(r=>r.role==='admin'))return json({error:'প্রশাসকের অ্যাকাউন্ট হোল্ড করা যাবে না'},400);
- checked(await db.from('account_access').update({status:p.status,hold_reason:p.status==='hold'?p.reason:'',updated_at:new Date().toISOString()}).eq('user_id',p.id));await audit('account_'+p.status,p.id);return json({ok:true});}
+ // One state rule: a manual hold also stops any running trial; lifting a hold never turns a never-paid self sign-up into an unlimited account.
+ const {data:acc}=await db.from('account_access').select('subscription_end').eq('user_id',p.id).maybeSingle();const {data:su}=await db.from('intl_signups').select('user_id').eq('user_id',p.id).maybeSingle();
+ const unpaidSelf=p.status==='active'&&!!su&&!acc?.subscription_end;
+ const patch:Record<string,unknown>=unpaidSelf?{status:'hold',hold_reason:'Self registration — subscription pending'}:{status:p.status,hold_reason:p.status==='hold'?(p.reason||'Admin hold'):''};if(p.status==='hold')patch.trial_ends_at=null;
+ checked(await db.from('account_access').update({...patch,updated_at:new Date().toISOString()}).eq('user_id',p.id));await audit('account_'+p.status,p.id);return json({ok:true});}
  if(p.action==='work'){const allowed=['job_quotations','custom_quotations','gang_layouts','digital_jobs','magazine_plans','shop_orders','parties','party_notes','notes'];if(!allowed.includes(p.table))return json({error:'ভুল ভাগ'},400);let q=db.from(p.table).select('*',{count:'exact'}).eq('user_id',p.id);if(p.table==='digital_jobs'&&p.engine==='laser')q=q.eq('data->>engine','laser');if(p.table==='digital_jobs'&&p.engine==='other')q=q.or('data->>engine.is.null,data->>engine.neq.laser');if(p.table==='party_notes'&&p.party)q=q.eq('party_id',p.party);if(p.table==='parties')q=q.not('kind','eq','customer');const r=await q.order('created_at',{ascending:false}).range((p.page-1)*25,p.page*25-1);return json({rows:checked(r),total:r.count});}
  if(p.action==='media'){
  // A requested private object must belong to the selected customer, not just be a valid bucket/path.
