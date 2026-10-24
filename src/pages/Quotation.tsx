@@ -10,9 +10,6 @@ import {
   buildQuotationPDF,
   defaultQuotationData,
   quotationTotals,
-  BRAND_NAME,
-  BRAND_PHONE,
-  BRAND_TRADE_LICENSE,
   type QuotationData,
   type QuotationLine,
 } from "@/lib/quotation";
@@ -66,7 +63,7 @@ function loadDraft(): QuotationData {
         dueEnabled: parsed.dueEnabled ?? false,
         from: {
           ...parsed.from,
-          tradeLicense: parsed.from?.tradeLicense ?? BRAND_TRADE_LICENSE,
+          tradeLicense: parsed.from?.tradeLicense ?? "",
         },
       };
     }
@@ -173,7 +170,8 @@ export default function Quotation() {
     setQ((p) => ({ ...p, lines: p.lines.filter((l) => l.id !== id) }));
 
   const newDraft = () => {
-    if (!confirm(bn ? "নতুন কোটেশন শুরু করবে?" : "Start a new quotation?")) return;
+    if (!confirm(bn ? "সব লেখা মুছে মেমো রিসেট করবেন?" : "Clear everything and reset the memo?")) return;
+    localStorage.removeItem(DRAFT_KEY);
     setQ(defaultQuotationData());
     setSavedId(null);
     searchParams.delete("id");
@@ -299,9 +297,6 @@ export default function Quotation() {
             <h1 className="font-display text-xl md:text-2xl font-bold tracking-tight leading-tight">
               {bn ? "বিল / ক্যাশ মেমো" : "Bill / Cash memo"}
             </h1>
-            <p className="text-[11px] md:text-xs text-muted-foreground">
-              {BRAND_NAME} · {BRAND_PHONE}
-            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -322,9 +317,9 @@ export default function Quotation() {
           )}
           {!readOnly && <button
             onClick={newDraft}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-destructive px-3 py-1.5 text-xs font-bold text-destructive-foreground hover:bg-destructive/90 transition"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> {bn ? "নতুন" : "New"}
+            <RefreshCw className="h-3.5 w-3.5" /> {bn ? "রিসেট" : "Reset"}
           </button>}
         </div>
       </div>
@@ -409,7 +404,7 @@ export default function Quotation() {
                   <input
                     className={inputCls}
                     value={q.from.tradeLicense ?? ""}
-                    placeholder={BRAND_TRADE_LICENSE}
+                    placeholder={bn ? "যেমন TRAD/DSCC/000000" : "e.g. TRAD/DSCC/000000"}
                     onChange={(e) => updateFrom("tradeLicense", e.target.value)}
                   />
                 </Field>
