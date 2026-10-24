@@ -73,13 +73,17 @@ export const BRAND_PHONE = "+8801850880083";
 export const BRAND_ADDRESS = "Dhanmondi 32, Dhaka";
 export const BRAND_TRADE_LICENSE = "TRAD/DSCC/010646/2026";
 
-export const DEFAULT_FROM: QuotationData["from"] = {
-  name: BRAND_NAME,
-  phone: BRAND_PHONE,
-  email: "",
-  address: BRAND_ADDRESS,
-  tradeLicense: BRAND_TRADE_LICENSE,
-};
+/** New memos start blank; only the member's own last-used shop details are prefilled. */
+export const DEFAULT_FROM: QuotationData["from"] = { name: "", phone: "", email: "", address: "", tradeLicense: "" };
+
+function ownShopFrom(): QuotationData["from"] {
+  try {
+    const raw = typeof window !== "undefined" ? localStorage.getItem("pf.shopFrom.v1") : null;
+    const m = raw ? JSON.parse(raw) : null;
+    if (m?.name && String(m.name).trim().toLowerCase() !== "pressforma") return { ...DEFAULT_FROM, name: m.name, address: m.address ?? "", phone: m.phone ?? "" };
+  } catch { /* ignore */ }
+  return { ...DEFAULT_FROM };
+}
 
 export const DEFAULT_NOTES =
   "50% অগ্রিম প্রয়োজন। আর্টওয়ার্ক approval-এর পর 5 কর্মদিবসে ডেলিভারি।\n50% advance required. Delivery within 5 working days from artwork approval.";
@@ -110,15 +114,8 @@ export function defaultQuotationData(): QuotationData {
     date: new Date().toISOString(),
     validityDays: 7,
     client: { name: "", company: "", phone: "", email: "", address: "" },
-    from: { ...DEFAULT_FROM },
-    lines: [
-      {
-        id: crypto.randomUUID(),
-        description: "Visiting Card — 4/0 Art Card 300gsm",
-        qty: 1000,
-        unitPrice: 2.5,
-      },
-    ],
+    from: ownShopFrom(),
+    lines: [{ id: crypto.randomUUID(), description: "", qty: 0, unitPrice: 0 }],
     vatPct: 7.5,
     notes: DEFAULT_NOTES,
     terms: loadDefaultTerms(),
@@ -179,13 +176,13 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   const brandMaxW = cardX - brandX - 24;
 
   let nameSize = 15;
-  let nameLines = splitText(doc, q.from.name || BRAND_NAME, brandMaxW, {
+  let nameLines = splitText(doc, q.from.name || " ", brandMaxW, {
     size: nameSize,
     bold: true,
   });
   while (nameLines.length > 2 && nameSize > 11) {
     nameSize -= 1;
-    nameLines = splitText(doc, q.from.name || BRAND_NAME, brandMaxW, {
+    nameLines = splitText(doc, q.from.name || " ", brandMaxW, {
       size: nameSize,
       bold: true,
     });
@@ -196,12 +193,11 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     by += nameSize + 3;
   });
   by += 2;
-  const fromRows: [string, string][] = [
-    ["Address", q.from.address || BRAND_ADDRESS],
-    ["Phone", q.from.phone || BRAND_PHONE],
-  ];
+  const fromRows: [string, string][] = [];
+  if (q.from.address) fromRows.push(["Address", q.from.address]);
+  if (q.from.phone) fromRows.push(["Phone", q.from.phone]);
   if (q.from.email) fromRows.push(["Email", q.from.email]);
-  const tl = q.from.tradeLicense ?? BRAND_TRADE_LICENSE;
+  const tl = q.from.tradeLicense ?? "";
   if (tl.trim()) fromRows.push(["Trade Lic.", tl.trim()]);
   const fromLabelW = 42;
   fromRows.forEach(([k, v]) => {
@@ -459,7 +455,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
   doc.setDrawColor(185, 185, 200);
   doc.line(margin, y, margin + 170, y);
   doc.line(pageW - margin - 170, y, pageW - margin, y);
-  T(q.from.name || BRAND_NAME, margin, y + 13, { size: 9, bold: true, color: [60, 60, 75] });
+  T(q.from.name || " ", margin, y + 13, { size: 9, bold: true, color: [60, 60, 75] });
   T("Authorized Signature", margin, y + 24, { size: 8, color: MUTED });
   T("Client Acceptance", pageW - margin, y + 14, { size: 9, color: [60, 60, 75], align: "right" });
 
@@ -471,7 +467,7 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
     doc.setFillColor(...BRAND_RGB);
     doc.rect(0, pageH - 20, pageW, 20, "F");
     T(
-      `Thank you for your business — ${BRAND_NAME} | ${q.from.phone || BRAND_PHONE}`,
+      ["Thank you for your business", q.from.name, q.from.phone].filter(Boolean).join(" — "),
       margin,
       pageH - 7,
       { size: 7.5, color: WHITE },
