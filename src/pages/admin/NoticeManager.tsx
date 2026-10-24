@@ -140,7 +140,7 @@ function RenewReminders({ members }: { members: Member[] }) {
 
 export type Device = { device_id: string; label: string; first_seen: string; last_seen: string; last_ip?: string; last_place?: string };
 export function MemberDevices({ id }: { id: string }) {
-  const [rows, setRows] = useState<Device[] | null>(null);
+  const [rows, setRows] = useState<Device[] | null>(null), [all, setAll] = useState(false);
   const load = () => db("user_devices").select("device_id,label,first_seen,last_seen,last_ip,last_place").eq("user_id", id).order("last_seen", { ascending: false }).then(({ data }: { data: Device[] | null }) => setRows(data ?? []));
   useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -154,11 +154,14 @@ export function MemberDevices({ id }: { id: string }) {
   };
   return <div className="space-y-2">
     <p className="text-sm font-semibold">মোট ডিভাইস: {rows.length} · এখন অনলাইন: {rows.filter(online).length}</p>
-    {rows.length === 0 ? <p className="text-sm text-muted-foreground">এখনো কোনো ডিভাইসের তথ্য নেই।</p> : rows.map(d => <div key={d.device_id} className="flex items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
+    {rows.some(d => Date.now() - Date.parse(d.last_seen) > 30 * 86400000) && <Button variant="outline" size="sm" onClick={async () => { if (!window.confirm("৩০ দিনের বেশি পুরোনো সব ডিভাইস তালিকা থেকে মুছবেন?")) return; try { await adminCall("device-prune", { id }); toast.success("পুরোনো ডিভাইস মুছেছে"); void load(); } catch (e) { toast.error((e as Error).message); } }}>৩০ দিনের বেশি পুরোনো সব মুছুন</Button>}
+    {rows.length === 0 ? <p className="text-sm text-muted-foreground">এখনো কোনো ডিভাইসের তথ্য নেই।</p> : (all ? rows : rows.slice(0, 5)).map(d => <div key={d.device_id} className="flex items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${online(d) ? "bg-success" : "bg-muted-foreground/40"}`} />
       <span className="min-w-0 flex-1"><span className="block font-semibold">{d.label || "ডিভাইস"}</span>{d.last_ip ? <span className="block break-all text-xs text-muted-foreground">IP: {d.last_ip}{d.last_place ? ` · ${d.last_place}` : ""}</span> : null}</span>
       <span className="text-xs text-muted-foreground">{online(d) ? "এখন অনলাইন" : `শেষ দেখা: ${new Date(d.last_seen).toLocaleString("en-GB")}`}</span>
+      <Button variant="ghost" size="icon" aria-label="তালিকা থেকে মুছুন" onClick={async () => { if (!window.confirm("এই ডিভাইস তালিকা থেকে মুছবেন? আবার ঢুকলে আবার দেখাবে।")) return; try { await adminCall("device-delete", { id, device: d.device_id }); setRows(rows.filter(x => x.device_id !== d.device_id)); } catch (e) { toast.error((e as Error).message); } }}><Trash2 className="h-4 w-4" /></Button>
     </div>)}
+    {rows.length > 5 && <Button variant="outline" size="sm" onClick={() => setAll(!all)}>{all ? "কম দেখুন" : `আরও দেখুন (বাকি ${rows.length - 5} টা)`}</Button>}
     <Button variant="outline" size="sm" className="text-destructive" onClick={signout}><LogOut className="mr-1 h-4 w-4" />সব ডিভাইস থেকে বের করে দিন</Button>
     <div className="pt-3"><NoticeManager presetTarget={id} /></div>
   </div>;
