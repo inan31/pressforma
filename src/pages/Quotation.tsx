@@ -58,6 +58,7 @@ function loadDraft(): QuotationData {
       const parsed = JSON.parse(raw) as QuotationData;
       return {
         ...parsed,
+        date: new Date().toISOString(),
         terms: parsed.terms?.length ? parsed.terms : loadDefaultTerms(),
         showSignature: parsed.showSignature ?? false,
         paidEnabled: parsed.paidEnabled ?? false,
