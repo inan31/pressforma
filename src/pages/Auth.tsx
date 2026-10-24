@@ -13,7 +13,7 @@ import AuthShell from "@/components/auth/AuthShell";
 import { cn } from "@/lib/utils";
 
 export default function Auth() {
-  const { lang } = useI18n();
+  const { lang, setLang } = useI18n();
   const bn = lang !== "en";
   const navigate = useNavigate();
   const { user, loading } = useAuth();
@@ -49,7 +49,7 @@ export default function Auth() {
   }
 
   return (
-    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/plans"><Globe2 className="h-4 w-4" />Plans</Link></Button>}>
+    <AuthShell right={<div className="flex items-center gap-1.5"><Button type="button" variant="outline" size="sm" className="rounded-full font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language">{bn ? "English" : "বাংলা"}</Button><Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/plans"><Globe2 className="h-4 w-4" />Plans</Link></Button></div>}>
       <div className={cn("grid items-start gap-8 lg:grid-cols-[1fr_440px] lg:gap-14", bn && "font-bn")}>
         <section className="order-2 lg:order-1 lg:pt-6">
           <p className="text-sm font-semibold text-primary">{bn ? "PressForma-তে স্বাগতম" : "Welcome to PressForma"}</p>
@@ -67,11 +67,11 @@ export default function Auth() {
             </div>
             {region === "bd" ? (
               <div className="mt-3 rounded-2xl border border-border bg-surface p-5">
-                <h2 className="font-bold">বাংলাদেশের গ্রাহকদের জন্য</h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">সাবস্ক্রিপশন নিতে বা পাসওয়ার্ডে সমস্যা হলে WhatsApp অথবা ইমেইলে যোগাযোগ করুন। টাকা পাওয়ার পর আমরা অ্যাকাউন্ট চালু করে দেব।</p>
+                <h2 className="font-bold">{bn ? "বাংলাদেশের গ্রাহকদের জন্য" : "For customers in Bangladesh"}</h2>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">{bn ? "সাবস্ক্রিপশন নিতে বা পাসওয়ার্ডে সমস্যা হলে WhatsApp অথবা ইমেইলে যোগাযোগ করুন। সাবস্ক্রিপশন সম্পন্ন হলে আপনার অ্যাকাউন্ট চালু হবে।" : "For a subscription or password help, contact us on WhatsApp or email. Your account is activated once your subscription is complete."}</p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   <Button asChild className="h-auto justify-start gap-3 rounded-xl bg-whatsapp py-3 text-social-foreground hover:bg-whatsapp/90"><a href="https://wa.me/8801850880083?text=PressForma%20subscription%20or%20password%20help" target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={22} className="shrink-0" /><span className="text-left"><span className="block text-xs opacity-90">WhatsApp</span><span className="block text-sm font-semibold">+8801850880083</span></span></a></Button>
-                  <Button asChild variant="outline" className="h-auto justify-start gap-3 rounded-xl py-3"><a href="mailto:pressforma.online@gmail.com"><Mail className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0 text-left"><span className="block text-xs text-muted-foreground">ইমেইল</span><span className="block truncate text-sm font-semibold">pressforma.online@gmail.com</span></span></a></Button>
+                  <Button asChild variant="outline" className="h-auto justify-start gap-3 rounded-xl py-3"><a href="mailto:pressforma.online@gmail.com"><Mail className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0 text-left"><span className="block text-xs text-muted-foreground">{bn ? "ইমেইল" : "Email"}</span><span className="block truncate text-sm font-semibold">pressforma.online@gmail.com</span></span></a></Button>
                 </div>
               </div>
             ) : (

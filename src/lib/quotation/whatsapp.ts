@@ -1,5 +1,5 @@
 // Stage 5 — WhatsApp share helper for quotations.
-import { quotationTotals, lineAmount, BRAND_NAME, BRAND_PHONE, type QuotationData } from "./index";
+import { quotationTotals, lineAmount, type QuotationData } from "./index";
 import { formatBDT } from "@/lib/cost";
 
 export function buildQuotationWhatsAppText(q: QuotationData): string {
@@ -7,7 +7,7 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
   const dateStr = new Date(q.date).toLocaleDateString("en-GB");
   const lines: string[] = [];
   lines.push("*সান প্রিন্টিং অ্যান্ড প্যাকেজিং*");
-  lines.push(`*${BRAND_NAME}*`);
+  if (q.from.name) lines.push(`*${q.from.name}*`);
   lines.push("");
   lines.push(`Quotation: *${q.number}*`);
   lines.push(`তারিখ / Date: ${dateStr}`);
@@ -37,8 +37,8 @@ export function buildQuotationWhatsAppText(q: QuotationData): string {
     lines.push(`*Due (বাকি): ${formatBDT(grand)}*`);
   }
   lines.push("--------------------");
-  lines.push(BRAND_NAME);
-  lines.push(q.from.phone || BRAND_PHONE);
+  if (q.from.name) lines.push(q.from.name);
+  if (q.from.phone) lines.push(q.from.phone);
   return lines.join("\n");
 }
 

@@ -13,8 +13,8 @@
     --foreground: 248 24% 16%; --muted: 280 22% 93%; --muted-foreground: 250 12% 38%;
     --primary: 259 94% 51%; --primary-glow: 280 85% 45%; --primary-foreground: 0 0% 100%;
     --accent: 12 88% 58%; --accent-foreground: 0 0% 100%;
-    --navbar: 178 70% 18%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 46%; --navbar-amber: 28 92% 55%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
-    --hero: linear-gradient(135deg, hsl(185 70% 10%) 0%, hsl(180 65% 15%) 30%, hsl(175 60% 20%) 60%, hsl(168 55% 24%) 100%);
+    --navbar: 180 75% 13%; --navbar-foreground: 0 0% 100%; --navbar-active: 330 75% 46%; --navbar-amber: 28 92% 55%; --navbar-orange: 21 90% 48%; --ticker: 0 0% 96%;
+    --hero: linear-gradient(135deg, hsl(186 75% 6%) 0%, hsl(182 70% 10%) 30%, hsl(178 65% 14%) 60%, hsl(172 60% 17%) 100%);
     --work-blue: 214 85% 44%; --work-blue-foreground: 0 0% 100%;
     --rough: 156 70% 26%; --rough-foreground: 0 0% 100%;
     --home-icon-red: 351 78% 46%; --home-icon-blue: 214 85% 44%; --home-icon-violet: 265 70% 47%;
