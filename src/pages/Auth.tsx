@@ -71,7 +71,7 @@ export default function Auth() {
             </label>
             {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
             {forgot && <p className="rounded-xl bg-navbar/10 px-3 py-2 text-sm text-navbar">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
-            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
+            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{bn ? "লগইন করুন" : "Sign in"}
             </Button>
           </form>
@@ -80,9 +80,9 @@ export default function Auth() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <a href="https://wa.me/8801850880083?text=PressForma%20account" target="_blank" rel="noopener noreferrer" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-navbar hover:shadow-lg">
-              <span className="flex items-center gap-2"><MapPin className="h-6 w-6 text-navbar" /><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">বাংলাদেশ</span></span>
-              <strong className="mt-2 block text-base">বাংলাদেশ থেকে</strong>
-              <span className="mt-1 block text-sm leading-6 text-muted-foreground">WhatsApp বা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট খুলুন</span>
+              <span className="flex items-center gap-2"><MapPin className="h-6 w-6 text-navbar" /><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">{bn ? "বাংলাদেশ" : "Bangladesh"}</span></span>
+              <strong className="mt-2 block text-base">{bn ? "বাংলাদেশ থেকে" : "From Bangladesh"}</strong>
+              <span className="mt-1 block text-sm leading-6 text-muted-foreground">{bn ? "WhatsApp বা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট খুলুন" : "Open an account via WhatsApp or email"}</span>
               <span className="mt-3 flex items-center gap-2 text-sm font-bold text-whatsapp"><WhatsAppIcon size={18} />WhatsApp<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
             </a>
             <Link to="/plans" lang="en" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lg">

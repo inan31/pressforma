@@ -10,7 +10,7 @@ export default function AuthShell({ children, right }: { children: ReactNode; ri
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <Link to="/" className="flex items-center gap-2.5">
             <img src={pressformaLogo} alt="PressForma" className="h-9 w-9 rounded-xl object-contain" />
-            <span className="text-lg font-extrabold tracking-tight text-foreground">Press<span className="text-primary">Forma</span></span>
+            <span className="text-lg font-extrabold tracking-tight text-foreground">Press<span className="text-navbar">Forma</span></span>
           </Link>
           {right}
         </div>

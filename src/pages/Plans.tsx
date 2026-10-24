@@ -40,7 +40,7 @@ export default function Plans() {
                 <div className="my-6 h-px bg-border" />
                 <p className="text-sm font-bold">What's included:</p>
                 <ul className="mt-3 flex-1 space-y-3 text-sm">{p.features.map(f => <li key={f} className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-navbar" />{f}</li>)}</ul>
-                <Button asChild size="lg" className={cn("mt-7 h-12 rounded-xl font-bold", hot ? "bg-navbar text-navbar-foreground hover:bg-navbar/90" : "border-2 border-border bg-surface-2 text-foreground hover:bg-muted")}><Link to={`/register?plan=${p.id}`}>Start with {p.name}<ArrowRight className="h-4 w-4" /></Link></Button>
+                <Button asChild size="lg" className={cn("mt-7 h-12 rounded-xl font-bold", hot ? "bg-none bg-navbar text-navbar-foreground hover:bg-navbar/90" : "bg-none border-2 border-border bg-surface-2 text-foreground hover:bg-muted")}><Link to={`/register?plan=${p.id}`}>Start with {p.name}<ArrowRight className="h-4 w-4" /></Link></Button>
               </article>
             );
           })}
