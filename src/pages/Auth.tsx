@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, Globe2, MapPin, CheckCircle2, Lock } from "lucide-react";
+import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Phone, Globe2, MapPin, CheckCircle2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +11,7 @@ import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { loginDestination } from "@/lib/accessNavigation";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
@@ -25,6 +26,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
+  const [bdOpen, setBdOpen] = useState(false);
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
 
@@ -50,7 +52,8 @@ export default function Auth() {
   return (
     <div className={cn("grid min-h-dvh bg-surface text-foreground lg:grid-cols-[1fr_1fr]", bn && "font-bn")}>
       <div className="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
-        <header className="flex items-center justify-between gap-3">
+        <header className="flex items-center justify-between gap-3 rounded-2xl border-2 border-border bg-background px-3 py-2 shadow-sm">
+          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="inline-flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1.5 text-sm font-bold hover:border-navbar hover:text-navbar"><ArrowLeft className="h-4 w-4" />{bn ? "ফিরে যান" : "Back"}</button>
           <Link to="/" className="flex items-center gap-2.5"><img src={pressformaLogo} alt="PressForma" className="h-10 w-10 rounded-xl object-contain" /><span className="text-xl font-extrabold tracking-tight">Press<span className="text-navbar">Forma</span></span></Link>
           <Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
         </header>
@@ -79,12 +82,12 @@ export default function Auth() {
           <div className="my-7 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />{bn ? "নতুন অ্যাকাউন্ট খুলতে চান?" : "New to PressForma?"}<span className="h-px flex-1 bg-border" /></div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <a href="https://wa.me/8801850880083?text=PressForma%20account" target="_blank" rel="noopener noreferrer" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-navbar hover:shadow-lg">
+            <button type="button" onClick={() => setBdOpen(true)} className="group rounded-2xl text-left border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-navbar hover:shadow-lg">
               <span className="flex items-center gap-2"><MapPin className="h-6 w-6 text-navbar" /><span className="rounded-full bg-navbar/10 px-2 py-0.5 text-[11px] font-bold text-navbar">{bn ? "বাংলাদেশ" : "Bangladesh"}</span></span>
               <strong className="mt-2 block text-base">{bn ? "বাংলাদেশ থেকে" : "From Bangladesh"}</strong>
               <span className="mt-1 block text-sm leading-6 text-muted-foreground">{bn ? "WhatsApp বা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট খুলুন" : "Open an account via WhatsApp or email"}</span>
-              <span className="mt-3 flex items-center gap-2 text-sm font-bold text-whatsapp"><WhatsAppIcon size={18} />WhatsApp<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
-            </a>
+              <span className="mt-3 flex items-center gap-2 text-sm font-bold text-navbar">{bn ? "যোগাযোগের তথ্য দেখুন" : "See contact details"}<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
+            </button>
             <Link to="/plans" lang="en" className="group rounded-2xl border-2 border-border p-4 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lg">
               <span className="flex items-center gap-2"><Globe2 className="h-6 w-6 text-accent" /><span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-bold text-accent">International</span></span>
               <strong className="mt-2 block text-base">Outside Bangladesh</strong>
@@ -92,8 +95,18 @@ export default function Auth() {
               <span className="mt-3 flex items-center gap-2 text-sm font-bold text-accent">See plans<ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
             </Link>
           </div>
-          <p className="mt-4 text-center text-sm text-muted-foreground"><a href="mailto:pressforma.online@gmail.com" className="inline-flex items-center gap-1.5 hover:text-navbar"><Mail className="h-4 w-4" />pressforma.online@gmail.com</a></p>
-          <p className="mt-6 text-center text-sm"><Link to="/" className="font-semibold text-muted-foreground hover:text-foreground">{bn ? "← হোমে ফিরুন" : "← Back to home"}</Link></p>
+          <Dialog open={bdOpen} onOpenChange={setBdOpen}>
+            <DialogContent className="max-w-md rounded-2xl">
+              <DialogHeader><DialogTitle>{bn ? "বাংলাদেশ থেকে অ্যাকাউন্ট খুলুন" : "Open an account from Bangladesh"}</DialogTitle>
+                <DialogDescription className="leading-7">{bn ? "WhatsApp বা ইমেইলে আপনার নাম, দোকানের নাম ও মোবাইল নম্বর পাঠান। পছন্দের সাবস্ক্রিপশন প্ল্যান বেছে নিয়ে পেমেন্ট সম্পন্ন হলে আপনার অ্যাকাউন্ট চালু করে লগইন তথ্য পাঠানো হবে।" : "Send your name, shop name and mobile number by WhatsApp or email. Once your chosen subscription is complete, your account is activated and login details are sent to you."}</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3">
+                <a href="https://wa.me/8801850880083?text=PressForma%20account" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-whatsapp"><span className="grid h-10 w-10 place-items-center rounded-full bg-whatsapp text-social-foreground"><WhatsAppIcon size={20} /></span><span><strong className="block">WhatsApp</strong><span className="text-sm text-muted-foreground">+8801850880083</span></span></a>
+                <a href="mailto:pressforma.online@gmail.com" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-navbar"><span className="grid h-10 w-10 place-items-center rounded-full bg-navbar text-navbar-foreground"><Mail className="h-5 w-5" /></span><span><strong className="block">{bn ? "ইমেইল" : "Email"}</strong><span className="text-sm text-muted-foreground">pressforma.online@gmail.com</span></span></a>
+                <a href="tel:+8801850880083" className="flex items-center gap-3 rounded-xl border-2 border-border p-3 hover:border-accent"><span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><Phone className="h-5 w-5" /></span><span><strong className="block">{bn ? "ফোন" : "Phone"}</strong><span className="text-sm text-muted-foreground">+8801850880083</span></span></a>
+              </div>
+            </DialogContent>
+          </Dialog>
         </main>
       </div>
 

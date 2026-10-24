@@ -31,13 +31,7 @@ export default function InfoPageShell({ page, id, children }: { page: SitePageDa
           {(bn ? page.sub_bn : page.sub_en) && <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-info-muted md:text-lg">{bn ? page.sub_bn : page.sub_en}</p>}
         </div>
       </section>
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[230px_1fr] md:py-14">
-        <nav aria-label="Contents" className="hidden md:block">
-          <div className="sticky top-20 rounded-2xl border-2 border-info-foreground/20 bg-info-surface p-4">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-accent">{bn ? "সূচি" : "Contents"}</p>
-            <ol className="space-y-1.5 text-sm">{page.sections.map((s, i) => <li key={i}><a href={`#${pre}s${i}`} className="flex gap-2 rounded-lg px-2 py-1.5 text-info-muted transition hover:bg-info-foreground/10 hover:text-info-foreground"><span className="font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>{bn ? s.title_bn : s.title_en}</a></li>)}</ol>
-          </div>
-        </nav>
+      <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
         <div className="space-y-5">
           {page.sections.map((s, i) => {
             const Icon = sectionIcon(s.icon);

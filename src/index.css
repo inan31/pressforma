@@ -25,8 +25,8 @@
     --success: 152 60% 32%; --warning: 35 92% 42%; --destructive: 355 75% 48%; --destructive-foreground: 0 0% 100%;
     --card: 0 0% 100%; --card-foreground: 248 24% 16%; --popover: 0 0% 100%; --popover-foreground: 248 24% 16%;
     --secondary: 280 28% 92%; --secondary-foreground: 250 84% 34%;
-    --footer: 158 83% 10%; --footer-foreground: 0 0% 100%;
-    --info-background: 158 83% 11%; --info-surface: 158 60% 16%; --info-foreground: 0 0% 100%; --info-muted: 150 25% 90%;
+    --footer: 150 30% 97%; --footer-foreground: 158 83% 12%;
+    --info-background: 158 83% 11%; --info-surface: 158 60% 16%; --info-foreground: 0 0% 100%; --info-muted: 0 0% 97%;
     --home-feature: linear-gradient(115deg, hsl(153 35% 78%), hsl(196 35% 82%)); --customer-showcase: 210 30% 88%;
     --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 214 25% 80%; --input: 214 25% 80%; --ring: 259 94% 51%; --radius: 0.75rem;
@@ -49,8 +49,8 @@
     --success: 142 60% 55%; --warning: 38 92% 58%; --destructive: 0 70% 65%; --destructive-foreground: 250 30% 8%;
     --card: 250 22% 12%; --card-foreground: 280 25% 96%; --popover: 250 22% 16%; --popover-foreground: 280 25% 96%;
     --secondary: 250 20% 20%; --secondary-foreground: 280 25% 96%;
-    --footer: 158 83% 8%; --footer-foreground: 0 0% 100%;
-    --info-background: 158 83% 8%; --info-surface: 158 60% 13%; --info-foreground: 0 0% 100%; --info-muted: 150 25% 90%;
+    --footer: 158 40% 6%; --footer-foreground: 0 0% 100%;
+    --info-background: 158 83% 8%; --info-surface: 158 60% 13%; --info-foreground: 0 0% 100%; --info-muted: 0 0% 97%;
     --home-feature: linear-gradient(115deg, hsl(153 25% 20%), hsl(196 25% 22%)); --customer-showcase: 220 20% 18%;
     --whatsapp: 142 70% 49%; --social-foreground: 0 0% 100%; --social-facebook: 214 89% 52%; --social-linkedin: 210 90% 40%; --social-youtube: 0 100% 50%; --social-pinterest: 351 100% 45%;
     --border: 265 20% 40%; --input: 265 20% 40%; --ring: 258 85% 68%;
