@@ -84,13 +84,12 @@ export default function Register() {
     </AuthShell>
   );
 
-  const chosen = planById(plan, PLANS);
+  const chosen = PLANS.length ? planById(plan, PLANS) : undefined;
 
   return (
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">Sign in</Link></Button>}>
       <div lang={lang} className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         <form onSubmit={submit} noValidate className="rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
-          <ol className="mb-6 flex items-center gap-2 text-xs font-semibold text-muted-foreground">{["Plan", "Account", "Payment"].map((s, i) => <li key={s} className="flex items-center gap-2"><span className={cn("grid h-6 w-6 place-items-center rounded-full", i < 2 ? "bg-primary text-primary-foreground" : "bg-muted")}>{i === 0 ? <Check className="h-3.5 w-3.5" /> : i + 1}</span><span className={i === 1 ? "text-foreground" : ""}>{s}</span>{i < 2 && <span className="h-px w-6 bg-border" />}</li>)}</ol>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h1 className="text-2xl font-extrabold tracking-tight">{l ? "Create your account" : "নতুন অ্যাকাউন্ট খুলুন"}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{l ? "Takes about a minute." : "এক মিনিটেই হয়ে যাবে।"}</p></div>
@@ -122,11 +121,18 @@ export default function Register() {
           <p className="mt-4 text-center text-sm text-muted-foreground">{l ? "Already have an account? " : "আগেই অ্যাকাউন্ট আছে? "}<Link to="/auth" className="font-semibold text-primary hover:underline">{l ? "Sign in" : "সাইন ইন"}</Link></p>
         </form>
 
-        <aside className="rounded-3xl border border-border bg-surface p-6 lg:sticky lg:top-6">
-          <h2 className="text-sm font-bold">Your plan</h2>
-          <div className="mt-3 grid gap-2">{PLANS.map(p => <button type="button" key={p.id} onClick={() => setPlan(p.id)} className={cn("flex items-center justify-between rounded-xl border px-4 py-3 text-left transition", plan === p.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted")}><span><span className="block font-semibold">{p.name}</span><span className="text-xs text-muted-foreground">{p.badge ?? p.note.split(".")[0]}</span></span><span className="font-bold">${p.price}<span className="text-xs font-normal text-muted-foreground"> {p.per}</span></span></button>)}</div>
-          <div className="mt-5 flex justify-between border-t border-border pt-4 text-sm"><span>Total today</span><strong>${chosen.price} USD</strong></div>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">Your account is created now and switched on once payment is confirmed.</p>
+        <aside className="grid gap-4 lg:sticky lg:top-6">
+          {PLANS.length > 0 && <div className="rounded-3xl border-2 border-border bg-surface p-6">
+            <h2 className="text-sm font-bold">{l ? "Your plan" : "আপনার প্ল্যান"}</h2>
+            <div className="mt-3 grid gap-2">{PLANS.map(p => <button key={p.id} type="button" onClick={() => setPlan(p.id)} className={cn("flex items-center justify-between rounded-xl border-2 px-3 py-2.5 text-left text-sm", chosen?.id === p.id ? "border-navbar bg-navbar/5" : "border-border")} data-no-tx><span className="font-bold">{p.name}</span><span className="font-semibold">{curSign(p)}{p.price} <span className="text-xs text-muted-foreground">{p.per}</span></span></button>)}</div>
+            <Link to={`/plans?region=${region}`} className="mt-3 inline-block text-xs font-bold text-navbar hover:underline">{l ? "Compare plans" : "প্ল্যান মিলিয়ে দেখুন"}</Link>
+          </div>}
+          <div className="rounded-3xl border-2 border-dashed border-navbar/40 bg-surface p-6">
+            <MessageCircle className="h-6 w-6 text-navbar" />
+            <h2 className="mt-2 font-bold">{l ? "Or open an account by talking to us" : "অথবা কথা বলে অ্যাকাউন্ট খুলুন"}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{l ? "Message us on WhatsApp or email and we will set it up for you." : "WhatsApp বা ইমেইলে লিখুন, আমরা অ্যাকাউন্ট খুলে দেব।"}</p>
+            <Button asChild variant="outline" className="mt-4 w-full rounded-xl font-bold"><Link to="/auth?contact=1">{l ? "Contact details" : "যোগাযোগের তথ্য"}</Link></Button>
+          </div>
         </aside>
       </div>
     </AuthShell>
