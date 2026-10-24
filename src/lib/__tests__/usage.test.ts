@@ -15,3 +15,4 @@ const video = groupUsage({ files: [{ bucket: 'work-videos', count: 1, bytes: 102
 eq(video.groups.find(x => x.key === 'video')?.bytes, 1024, 'video bytes');
 eq(video.groups.find(x => x.key === 'photos')?.bytes, 0, 'video not counted as photo');
 eq(video.total, 1024, 'video included exactly once');
+eq(groupUsage({ files: [], rows: [{ table: "quick_tasks", count: 2, bytes: 40 }], trash_bytes: 0 }).groups.find(x => x.key === "other")?.bytes, 40, "quick tasks counted");
