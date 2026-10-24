@@ -4,7 +4,7 @@ import { z } from 'npm:zod@3';
 const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default(''),phones:z.array(z.object({label:z.string().max(40).default(''),number:z.string().trim().min(1).max(50)})).max(10).default([]) });
 const notes = z.object({note:z.string().max(10000).default(''),payment_note:z.string().max(10000).default(''),has_arrears:z.boolean().default(false),arrears_note:z.string().max(2000).default('')});
 const request = z.discriminatedUnion('action',[
- z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','unverified','trial','trial_over','admins','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),region:z.enum(['all','bd','intl']).default('all'),sort:z.enum(['newest','oldest','ending','name','custom']).default('newest')}),
+ z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','unverified','trial','trial_over','admins','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),region:z.enum(['all','bd','intl']).default('all'),scope:z.enum(['members','applicants']).default('members'),sort:z.enum(['newest','oldest','ending','name','custom']).default('newest')}),
  z.object({action:z.literal('extend'),request_id:z.string().uuid(),id:z.string().uuid(),days:z.number().int().min(1).max(3660),amount:z.number().min(0).max(100000000).default(0),note:z.string().max(1000).default('')}),
  z.object({action:z.literal('payments'),id:z.string().uuid()}),
  z.object({action:z.literal('detail'),id:z.string().uuid()}),
@@ -22,6 +22,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('backup-links'),id:z.string().uuid(),refs:z.array(z.object({bucket:z.enum(['note-images','note-audio','work-videos','order-files']),path:z.string().min(1).max(2048)})).max(200)}),
  z.object({action:z.literal('delete-member'),id:z.string().uuid(),email:z.string().max(254),pin:z.string().max(8).default('')}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
+ z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
 ]);
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})}
@@ -41,7 +42,7 @@ Deno.serve(async req=>{
  const checked=<T>(r:{data:T,error:unknown})=>{if(r.error)throw new Error('তথ্য সংরক্ষণ বা পড়া যায়নি');return r.data};
  async function audit(action:string,target:string,details:unknown={}){checked(await db.from('admin_audit').insert({actor_id:user.id,target_id:target,action,details}));}
  if(p.action==='list'){
- return json(checked(await auth.rpc('admin_members_list',{p_search:p.search,p_filter:p.filter,p_sort:p.sort,p_page:p.page,p_region:p.region})));
+ return json(checked(await auth.rpc('admin_members_list',{p_search:p.search,p_filter:p.filter,p_sort:p.sort,p_page:p.page,p_region:p.region,p_scope:p.scope})));
  }
  if(p.action==='create'){
  const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name}});
@@ -100,6 +101,15 @@ Deno.serve(async req=>{
  }
  if(p.action==='set-password'){const {error}=await db.auth.admin.updateUserById(p.id,{password:p.password});if(error)return json({error:'পাসওয়ার্ড বসানো যায়নি'},400);await audit('password_set_by_admin',p.id);return json({ok:true});}
 
+ if(p.action==='delete-applicant'){
+  // Only an unpaid self sign-up (never admin, never anyone with payments or a paid period) can be removed here.
+  const {data:isAdm}=await db.rpc('has_role',{_user_id:p.id,_role:'admin'});if(isAdm||p.id===user.id)return json({error:'এই অ্যাকাউন্ট মোছা যাবে না'},400);
+  const {data:su}=await db.from('intl_signups').select('user_id').eq('user_id',p.id).maybeSingle();const {data:acc}=await db.from('account_access').select('subscription_end').eq('user_id',p.id).maybeSingle();const {count}=await db.from('subscription_payments').select('id',{count:'exact',head:true}).eq('user_id',p.id).gt('amount',0);
+  if(!su||acc?.subscription_end||(count??0)>0)return json({error:'ইনি টাকা দেওয়া সদস্য — আবেদন হিসেবে মোছা যাবে না'},400);
+  for(const t of ['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','quick_tasks','notice_reads','user_devices','forced_signouts','app_locks','account_support_requests','subscription_payments','admin_customer_notes','admin_member_notes','intl_signups','account_access'])await db.from(t).delete().eq('user_id',p.id);
+  const {error}=await db.auth.admin.deleteUser(p.id);if(error)return json({error:'আবেদন মোছা যায়নি'},400);
+  await db.from('profiles').delete().eq('id',p.id);await audit('applicant_deleted',p.id,{email:target.email});return json({ok:true});
+ }
  if(p.action==='delete-member'){
   if(p.id===user.id)return json({error:'নিজের অ্যাকাউন্ট মোছা যাবে না'},400);
   const {data:isAdm}=await db.rpc('has_role',{_user_id:p.id,_role:'admin'});if(isAdm)return json({error:'অ্যাডমিনকে মোছা যাবে না'},400);

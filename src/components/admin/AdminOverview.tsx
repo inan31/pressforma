@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CalendarClock, KeyRound, Wallet, Users, UserPlus, Wifi, Banknote, MessageCircle } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Users, UserPlus, Wifi, MessageCircle } from 'lucide-react';
 import { adminCall, type Customer, type Summary } from '@/lib/admin';
 
 const ACTIONS: Record<string, string> = {
@@ -9,7 +9,7 @@ const ACTIONS: Record<string, string> = {
 };
 const daysLeft = (end?: string | null) => { if (!end) return null; const d = new Date(); const t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((Date.parse(end + 'T00:00:00Z') - t) / 86400000); };
 
-export default function AdminOverview({ summary, pending, go }: { summary: Summary; pending: number; go: (patch: Record<string, string | null>) => void }) {
+export default function AdminOverview({ summary, go }: { summary: Summary; go: (patch: Record<string, string | null>) => void }) {
   const [soon, setSoon] = useState<Customer[]>([]);
   const [recent, setRecent] = useState<Record<string, unknown>[]>([]);
   useEffect(() => {
@@ -18,18 +18,19 @@ export default function AdminOverview({ summary, pending, go }: { summary: Summa
     adminCall<{ rows: Record<string, unknown>[] }>('audit', { page: 1 }).then(r => alive && setRecent(r.rows.slice(0, 6))).catch(() => {});
     return () => { alive = false; };
   }, []);
+  const app = (region: string, filter = 'all') => ({ tab: 'applications', region, filter, page: '1' });
   const alerts = [
-    { k: 'new', l: 'নতুন আবেদন · টাকা বাকি', n: summary.new ?? 0, icon: UserPlus, tone: 'border-warning bg-warning/10 text-warning', to: { tab: 'users', filter: 'new', page: '1' } },
-    { k: 'trial_over', l: 'ট্রায়াল শেষ · টাকা বাকি', n: summary.trial_over ?? 0, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'trial_over', page: '1' } },
+    { k: 'bd', l: 'নতুন দেশীয় আবেদন', n: summary.app_bd ?? 0, icon: UserPlus, tone: 'border-warning bg-warning/10 text-warning', to: app('bd') },
+    { k: 'intl', l: 'নতুন বিদেশি আবেদন', n: summary.app_intl ?? 0, icon: UserPlus, tone: 'border-warning bg-warning/10 text-warning', to: app('intl') },
+    { k: 'trial', l: 'ট্রায়ালে চলছে', n: summary.app_trial ?? 0, icon: Users, tone: 'border-primary bg-primary/10 text-primary', to: app('bd', 'trial') },
+    { k: 'trial_over', l: 'ট্রায়াল শেষ · টাকা দেননি', n: summary.app_trial_over ?? 0, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: app('bd', 'trial_over') },
     { k: 'soon', l: '৭ দিনে মেয়াদ শেষ', n: summary.soon, icon: CalendarClock, tone: 'border-warning bg-warning/10 text-warning', to: { tab: 'users', filter: 'soon', page: '1' } },
     { k: 'expired', l: 'মেয়াদ শেষ', n: summary.expired, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'expired', page: '1' } },
-    { k: 'arrears', l: 'টাকা বাকি', n: summary.arrears, icon: Wallet, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'arrears', page: '1' } },
-    { k: 'req', l: 'পাসওয়ার্ডের আবেদন', n: pending, icon: KeyRound, tone: 'border-primary bg-primary/10 text-primary', to: { tab: 'requests' } },
   ];
   const stats = [
-    { l: 'মোট সদস্য', v: summary.total, icon: Users }, { l: 'চালু সদস্য', v: summary.active, icon: Users },
+    { l: 'মোট ব্যবহারকারী', v: summary.total, icon: Users }, { l: 'চালু সদস্য', v: summary.active, icon: Users },
     { l: 'এই মাসে নতুন', v: summary.new_month, icon: UserPlus }, { l: 'এখন অনলাইন', v: summary.online ?? 0, icon: Wifi },
-    { l: 'এই মাসে পেয়েছেন', v: '৳' + summary.paid_month.toLocaleString('en-US'), icon: Banknote }, { l: 'হোল্ডে', v: summary.hold, icon: Users }, { l: 'ট্রায়াল চলছে', v: summary.trial ?? 0, icon: Users }, { l: 'ইমেইল যাচাই বাকি', v: summary.unverified ?? 0, icon: Users },
+    { l: 'হোল্ডে', v: summary.hold, icon: Users }, { l: 'ইমেইল যাচাই বাকি', v: summary.unverified ?? 0, icon: Users },
   ];
   return <section className="space-y-6">
     <div><h2 className="mb-3 text-lg font-bold">আজকের নজর</h2>
@@ -37,7 +38,7 @@ export default function AdminOverview({ summary, pending, go }: { summary: Summa
         <a.icon className="h-7 w-7 shrink-0" /><span><strong className="block text-3xl leading-none tabular-nums">{a.n}</strong><span className="text-sm font-semibold text-foreground">{a.l}</span></span></button>)}</div>
       {alerts.every(a => !a.n) && <p className="mt-2 text-sm text-success">সব ঠিক আছে — আজ জরুরি কিছু নেই।</p>}
     </div>
-    <div><h2 className="mb-3 text-lg font-bold">ব্যবসার হিসাব</h2>
+    <div><h2 className="mb-3 text-lg font-bold">সদস্যের হিসাব</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{stats.map(s => <div key={s.l} className="rounded-xl border-2 border-border bg-card p-4"><s.icon className="mb-1 h-5 w-5 text-primary" /><strong className="block text-2xl tabular-nums">{s.v}</strong><span className="text-sm text-muted-foreground">{s.l}</span></div>)}</div>
     </div>
     <div className="grid gap-4 lg:grid-cols-2">
