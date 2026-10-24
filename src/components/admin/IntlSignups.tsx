@@ -59,7 +59,7 @@ export default function IntlSignups({ onOpen }: { onOpen: (id: string) => void }
               <p className="text-sm text-muted-foreground" data-no-tx>{[r.address, r.city, r.zip, r.country].filter(Boolean).join(", ")}</p>
               <p className="text-sm text-muted-foreground" data-no-tx>{r.email} · {r.phone}</p></div>
             <div className="flex flex-wrap gap-1.5">
-              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", v?.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning-foreground")}>{v ? (v.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি") : "…"}</span>
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", v?.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{v ? (v.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি") : "…"}</span>
               <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{r.status === "pending" ? "অপেক্ষমাণ" : r.status === "active" ? "চালু" : "বাতিল"}</span>
               {trialOn && <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold">ট্রায়াল: {new Date(v!.trial_ends_at!).toLocaleDateString("en-GB")} পর্যন্ত</span>}
             </div>
