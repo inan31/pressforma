@@ -128,6 +128,30 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_member_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_defaults: {
         Row: {
           data: Json
@@ -1133,6 +1157,7 @@ export type Database = {
           created_by: string | null
           days_added: number
           id: string
+          images: string[]
           new_end: string | null
           note: string
           paid_on: string
@@ -1145,6 +1170,7 @@ export type Database = {
           created_by?: string | null
           days_added?: number
           id?: string
+          images?: string[]
           new_end?: string | null
           note?: string
           paid_on?: string
@@ -1157,6 +1183,7 @@ export type Database = {
           created_by?: string | null
           days_added?: number
           id?: string
+          images?: string[]
           new_end?: string | null
           note?: string
           paid_on?: string
