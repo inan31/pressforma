@@ -44,7 +44,6 @@ export const SITE_DEFAULTS: Record<SiteSlug, SitePageData> = {
     { icon: "Phone", title_bn: "ফোন ও WhatsApp", title_en: "Phone & WhatsApp", body_bn: "+8801850880083", body_en: "+8801850880083" },
     { icon: "Mail", title_bn: "ই-মেইল", title_en: "Email", body_bn: "pressforma.online@gmail.com", body_en: "pressforma.online@gmail.com" },
     { icon: "MapPin", title_bn: "ঠিকানা", title_en: "Address", body_bn: "Dhanmondi 32, Dhaka, Bangladesh", body_en: "Dhanmondi 32, Dhaka, Bangladesh" },
-    { icon: "Clock", title_bn: "সহায়তার সময়", title_en: "Support hours", body_bn: "প্রতিদিন সকাল 10টা থেকে রাত 8টা", body_en: "Every day, 10 AM to 8 PM" },
   ] },
 };
 
