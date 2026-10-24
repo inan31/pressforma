@@ -50,3 +50,4 @@
 - Admin member notes live in admin_member_notes (admin-only RLS); daily-log photos use private admin-files bucket; device removal/admin list go through audited admin-control actions.
 - Self sign-ups (email unconfirmed at creation) start on hold via handle_new_user and land in intl_signups; admin-created users stay active, so public signup never grants write access.
 - Info pages (About/Terms/Refund/Contact) render through InfoPageShell from site_pages rows (admin 'তথ্য পাতা' tab, AI via site-page-ai) with src/lib/sitePages defaults as fallback, so the pages work even when nothing is saved.
+- Access = active subscription OR unexpired trial_ends_at (not blocked), mirrored in account_is_active() and accountEnabled(); trial days live in site_pages slug 'trial' and start on email confirmation via auth trigger. Plans/sign-up requests carry region bd|intl.
