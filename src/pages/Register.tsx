@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "@/components/auth/AuthShell";
-import { PLANS, planById, type PlanId } from "@/lib/plans";
+import { usePlans, PLANS, planById, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({

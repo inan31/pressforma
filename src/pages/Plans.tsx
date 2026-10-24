@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Check, ArrowRight, ShieldCheck, Globe2, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/AuthShell";
-import { PLANS } from "@/lib/plans";
+import { usePlans, PLANS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 export default function Plans() {
