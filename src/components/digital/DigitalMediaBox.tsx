@@ -26,7 +26,7 @@ export default function DigitalMediaBox() {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border-2 border-foreground/20 bg-muted/40 p-3">
-        <p className="mb-2 text-sm font-bold">১. রোলের নষ্ট ও ফাঁক সেটিং</p>
+        <p className="mb-2 text-sm font-bold">1. রোলের নষ্ট ও ফাঁক সেটিং</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([
             ["startFt", "শুরুতে নষ্ট (ফুট)"],
@@ -41,7 +41,7 @@ export default function DigitalMediaBox() {
           ))}
         </div>
       </div>
-      <p className="text-sm font-bold">২. রোলের মিডিয়া</p>
+      <p className="text-sm font-bold">2. রোলের মিডিয়া</p>
       <div className="space-y-2">
         {list.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
@@ -61,7 +61,7 @@ export default function DigitalMediaBox() {
       </div>
       <p className="text-xs text-muted-foreground">দাম প্রতি স্কয়ার ফিট। কেনা দাম = আপনার মিডিয়ার খরচ, বিক্রি দাম = কাস্টমারের রেট (ফাঁকা রাখলে হিসাবের পাতায় লিখবেন)।</p>
       <div className="rounded-xl border-2 border-foreground/20 p-3">
-        <p className="mb-2 text-sm font-bold">৩. PVC / ফোম বোর্ড</p>
+        <p className="mb-2 text-sm font-bold">3. PVC / ফোম বোর্ড</p>
         <div className="space-y-2">
           {boards.map((b) => (
             <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
