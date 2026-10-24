@@ -20,7 +20,7 @@ export function UsageView({ userId, bn }: { userId?: string; bn: boolean }) {
       <p className="mt-1 text-4xl font-bold text-primary tabular-nums">{formatBytes(total)}</p>
     </div>
     <div className="space-y-3">{groups.map((g) => <div key={g.key} className="rounded-lg border-2 border-border bg-card p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><b>{bn ? g.bn : g.en}</b><span className="tabular-nums font-semibold">{formatBytes(g.bytes)} <span className="text-xs font-normal text-muted-foreground">· {g.count} {bn ? "টা" : "items"}</span></span></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><b>{bn ? g.bn : g.en}</b><span className="tabular-nums font-semibold">{formatBytes(g.bytes)} <span className="text-xs font-normal text-muted-foreground">· {g.count} {bn ? "টা" : "items"}</span></span></div>{bn && g.hint && <p className="mt-0.5 text-xs text-muted-foreground">{g.hint}</p>}
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(g.bytes / max) * 100}%` }} /></div>
     </div>)}</div>
     <p className="flex items-center gap-2 text-sm text-muted-foreground"><Trash2 className="h-4 w-4" />{bn ? "রিসাইকেল বিনে আছে" : "In recycle bin"}: <b className="text-foreground">{formatBytes(u.trash_bytes)}</b></p>
