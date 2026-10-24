@@ -51,12 +51,15 @@ Deno.serve(async req=>{
  catch{await db.from('account_access').update({status:'hold',hold_reason:'পরিচিতি অসম্পূর্ণ'}).eq('user_id',id);return json({error:'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু পরিচিতি অসম্পূর্ণ। তালিকা থেকে সম্পাদনা করে চালু করুন।',id},409);}
  }
  if(p.action==='audit'){const r=await db.from('admin_audit').select('*',{count:'exact'}).order('created_at',{ascending:false}).range((p.page-1)*50,p.page*50-1);return json({rows:checked(r),total:r.count});}
+ if(p.action==='admins'){const roles=checked(await db.from('user_roles').select('user_id,created_at').eq('role','admin'));const ids=roles.map((r:any)=>r.user_id);const ps=ids.length?checked(await db.from('profiles').select('id,full_name,email,phone,company').in('id',ids)):[];const au=ids.length?checked(await db.from('admin_audit').select('actor_id,target_id,created_at').eq('action','admin_granted').in('target_id',ids).order('created_at',{ascending:false})):[];const actorIds=[...new Set(au.map((a:any)=>a.actor_id))];const an=actorIds.length?checked(await db.from('profiles').select('id,full_name,email').in('id',actorIds)):[];const nm=new Map(an.map((x:any)=>[x.id,x.full_name||x.email]));return json({rows:roles.map((r:any)=>{const pr=ps.find((x:any)=>x.id===r.user_id)||{};const g=au.find((a:any)=>a.target_id===r.user_id);return {id:r.user_id,name:(pr as any).full_name||(pr as any).email||'সদস্য',email:(pr as any).email||'',phone:(pr as any).phone||'',company:(pr as any).company||'',since:g?.created_at||r.created_at,by:g?nm.get(g.actor_id)||'':''};}),me:user.id});}
  const target=checked(await db.from('profiles').select('*').eq('id',p.id).single());
+ if(p.action==='device-delete'){checked(await db.from('user_devices').delete().eq('user_id',p.id).eq('device_id',String(p.device)));await audit('device_removed',p.id,{device:p.device});return json({ok:true});}
+ if(p.action==='device-prune'){checked(await db.from('user_devices').delete().eq('user_id',p.id).lt('last_seen',new Date(Date.now()-30*86400000).toISOString()));await audit('devices_pruned',p.id);return json({ok:true});}
  if(p.action==='detail'){
  const access=checked(await db.from('account_access').select('*').eq('user_id',p.id).single());const n=checked(await db.from('admin_customer_notes').select('note,payment_note,has_arrears,arrears_note').eq('user_id',p.id).maybeSingle());const {data}=await db.auth.admin.getUserById(p.id);
  return json({...target,access,...n,last_sign_in_at:data.user?.last_sign_in_at});
  }
-  if(p.action==='log-add'){if(!p.amount&&!p.note)return json({error:'টাকা বা লেখা দিন'},400);checked(await db.from('subscription_payments').insert({user_id:p.id,paid_on:p.day,amount:p.amount,note:p.note,days_added:0,created_by:user.id}));await audit('daily_log_added',p.id,{day:p.day,amount:p.amount});return json({ok:true});}
+  if(p.action==='log-add'){const imgs=Array.isArray(p.images)?p.images.filter((x:unknown)=>typeof x==='string'&&x.startsWith(p.id+'/')).slice(0,10):[];if(!p.amount&&!p.note&&!imgs.length)return json({error:'কী হলো লিখুন বা ছবি দিন'},400);checked(await db.from('subscription_payments').insert({user_id:p.id,paid_on:p.day,amount:p.amount||0,note:p.note||'',images:imgs,days_added:0,created_by:user.id}));await audit('daily_log_added',p.id,{day:p.day,amount:p.amount});return json({ok:true});}
   if(p.action==='log-delete'){checked(await db.from('subscription_payments').delete().eq('id',p.entry).eq('user_id',p.id));await audit('daily_log_deleted',p.id,{entry:p.entry});return json({ok:true});}
   if(p.action==='payments'){return json({rows:checked(await db.from('subscription_payments').select('*').eq('user_id',p.id).order('paid_on',{ascending:false}).order('created_at',{ascending:false}))});}
  if(p.action==='extend'){
@@ -65,7 +68,7 @@ Deno.serve(async req=>{
  if(p.action==='status'){
  const {data:roles}=await db.from('user_roles').select('role').eq('user_id',p.id);if(roles?.some(r=>r.role==='admin'))return json({error:'প্রশাসকের অ্যাকাউন্ট হোল্ড করা যাবে না'},400);
  checked(await db.from('account_access').update({status:p.status,hold_reason:p.status==='hold'?p.reason:'',updated_at:new Date().toISOString()}).eq('user_id',p.id));await audit('account_'+p.status,p.id);return json({ok:true});}
- if(p.action==='work'){const r=await db.from(p.table).select('*',{count:'exact'}).eq('user_id',p.id).order('created_at',{ascending:false}).range((p.page-1)*25,p.page*25-1);return json({rows:checked(r),total:r.count});}
+ if(p.action==='work'){const allowed=['job_quotations','custom_quotations','gang_layouts','digital_jobs','magazine_plans','shop_orders','parties','party_notes','notes'];if(!allowed.includes(p.table))return json({error:'ভুল ভাগ'},400);let q=db.from(p.table).select('*',{count:'exact'}).eq('user_id',p.id);if(p.table==='digital_jobs'&&p.engine==='laser')q=q.eq('data->>engine','laser');if(p.table==='digital_jobs'&&p.engine==='other')q=q.or('data->>engine.is.null,data->>engine.neq.laser');if(p.table==='party_notes'&&p.party)q=q.eq('party_id',p.party);if(p.table==='parties')q=q.not('kind','eq','customer');const r=await q.order('created_at',{ascending:false}).range((p.page-1)*25,p.page*25-1);return json({rows:checked(r),total:r.count});}
  if(p.action==='media'){
  // A requested private object must belong to the selected customer, not just be a valid bucket/path.
  const owns=checked(await auth.rpc('admin_customer_owns_media',{_user:p.id,_bucket:p.bucket,_path:p.path}));
@@ -73,11 +76,11 @@ Deno.serve(async req=>{
  const signed=checked(await db.storage.from(p.bucket).createSignedUrl(p.path,300));return json({url:signed.signedUrl});
  }
  if(p.action==='reset-link'){
- const origin=new URL(p.origin).origin;const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
+ let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))origin='https://sunprinting.lovable.app';
  const {error}=await auth.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error)return json({error:'লিংক পাঠানো যায়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);await audit('password_reset_requested',p.id);return json({ok:true});
  }
  if(p.action==='recovery-link'){
- const origin=new URL(p.origin).origin;const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))return json({error:'অবৈধ ফেরার ঠিকানা'},400);
+ let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://sunprinting.lovable.app';
  const {data,error}=await db.auth.admin.generateLink({type:'recovery',email:target.email,options:{redirectTo:origin+'/reset-password'}});
  if(error||!data?.properties?.action_link)return json({error:'লিংক তৈরি হয়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);
  await audit('password_link_copied',p.id);return json({link:data.properties.action_link});
