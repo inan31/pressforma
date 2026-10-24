@@ -14,4 +14,4 @@ export function jobTypes(bn: boolean) {
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
   ];
 }
-export const workIconTone = (mode: string) => mode === "cutting" ? "bg-destructive text-destructive-foreground" : mode === "blank" ? "bg-rough text-rough-foreground" : "work-icon-blue";
+export const workIconTone = (mode: string) => mode === "cutting" ? "bg-accent/10 text-accent ring-1 ring-accent/40" : mode === "blank" ? "bg-rough/10 text-rough ring-1 ring-rough/40" : "bg-primary/10 text-primary ring-1 ring-primary/30";

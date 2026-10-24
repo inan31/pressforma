@@ -181,7 +181,7 @@ function JobWorkspace() {
           {jobTypes(bn).map((t) => (
             <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
               className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className={`grid h-14 w-14 place-items-center rounded-full ${workIconTone(t.k)}`}><t.icon className="h-7 w-7" /></span>
+              <span className={`grid h-14 w-14 place-items-center rounded-2xl ${workIconTone(t.k)}`}><t.icon className="h-7 w-7" /></span>
               <span className="block text-xl font-bold text-foreground">{t.l}</span>
               <span className="block text-sm text-muted-foreground">{t.d}</span>
             </Link>
