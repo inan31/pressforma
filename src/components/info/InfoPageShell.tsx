@@ -10,11 +10,15 @@ export function sectionIcon(name: string): LucideIcon {
   return I ?? Icons.FileText;
 }
 
+const LINK_RE = /(\S+@\S+\.[A-Za-z]{2,}|\+?\d[\d\s-]{7,}\d)/g;
+const linkCls = "underline-offset-4 hover:text-accent hover:underline";
+/** Each phone number / email inside a line becomes its own tap target (lines may hold several). */
 const linkify = (t: string) => {
-  const s = t.trim();
-  if (/^\+?\d[\d\s-]{7,}$/.test(s)) return <a href={`tel:${s.replace(/\s/g, "")}`} className="underline-offset-4 hover:text-accent hover:underline">{s}</a>;
-  if (/^\S+@\S+\.\S+$/.test(s)) return <a href={`mailto:${s}`} className="underline-offset-4 hover:text-accent hover:underline">{s}</a>;
-  return s;
+  const parts = t.trim().split(LINK_RE);
+  if (parts.length === 1) return parts[0];
+  return parts.map((p, i) => i % 2 === 0 ? p : p.includes("@")
+    ? <a key={i} href={`mailto:${p}`} className={linkCls}>{p}</a>
+    : <a key={i} href={`tel:${p.replace(/[\s-]/g, "")}`} className={linkCls}>{p}</a>);
 };
 
 /** Dark-green info page: hero, side index and numbered section cards. */

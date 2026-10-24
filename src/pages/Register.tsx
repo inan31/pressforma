@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, Eye, EyeOff, ArrowRight, Check, MailCheck, MessageCircle } from "lucide-react";
+import ContactDialog from "@/components/auth/ContactDialog";
+import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "@/components/auth/AuthShell";
-import { usePlans, planById, curSign, type PlanId, type Region } from "@/lib/plans";
+import { usePlans, planById, type PlanId, type Region } from "@/lib/plans";
 import { COUNTRIES, countryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
@@ -18,20 +19,25 @@ const T = {
 } as const;
 const msg = {
   name: ["পূর্ণ নাম লিখুন", "Enter your full name"], biz: ["ব্যবসার নাম লিখুন", "Enter your business name"], country: ["দেশ বাছাই করুন", "Choose your country"],
-  email: ["সঠিক ইমেইল দিন", "Enter a valid email"], phone: ["সঠিক নম্বর দিন", "Enter a valid number"], pass: ["কমপক্ষে ৮ অক্ষর", "At least 8 characters"],
+  email: ["সঠিক ইমেইল দিন", "Enter a valid email"], other: ["দেশের নাম লিখুন", "Type your country"], dial: ["সঠিক কোড দিন, যেমন +880", "Enter a code like +880"], phone: ["সঠিক নম্বর দিন", "Enter a valid number"], pass: ["কমপক্ষে ৮ অক্ষর", "At least 8 characters"],
   match: ["দুই পাসওয়ার্ড মেলেনি", "Passwords do not match"], agree: ["শর্তে সম্মতি দিন", "Please accept the terms"],
 } as const;
 const makeSchema = (l: number) => z.object({
   full_name: z.string().trim().min(2, msg.name[l]).max(120),
   business: z.string().trim().min(2, msg.biz[l]).max(160),
   country: z.string().length(2, msg.country[l]),
+  other: z.string().trim().max(80),
+  dial: z.string().trim().regex(/^\+[0-9]{1,4}$/, msg.dial[l]),
   city: z.string().trim().max(80), address: z.string().trim().max(200), zip: z.string().trim().max(20),
   email: z.string().trim().email(msg.email[l]).max(255),
   phone: z.string().trim().regex(/^[0-9 ]{6,15}$/, msg.phone[l]),
   password: z.string().min(8, msg.pass[l]).max(72), confirm: z.string(),
   agree: z.literal(true, { errorMap: () => ({ message: msg.agree[l] }) }),
-}).refine(v => v.password === v.confirm, { path: ["confirm"], message: msg.match[l] });
-type Form = { full_name: string; business: string; country: string; city: string; address: string; zip: string; email: string; phone: string; password: string; confirm: string; agree: boolean };
+}).refine(v => v.password === v.confirm, { path: ["confirm"], message: msg.match[l] })
+  .refine(v => v.country !== OTHER || v.other.length >= 2, { path: ["other"], message: msg.other[l] });
+const OTHER = "XX";
+const DIALS = [...new Set(COUNTRIES.map(c => c.dial).filter(Boolean))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+type Form = { full_name: string; business: string; country: string; other: string; dial: string; city: string; address: string; zip: string; email: string; phone: string; password: string; confirm: string; agree: boolean };
 
 export default function Register() {
   const [params] = useSearchParams();
@@ -40,24 +46,27 @@ export default function Register() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<Lang>(region === "bd" ? "bn" : "en");
   const l = lang === "bn" ? 0 : 1;
-  const [plan, setPlan] = useState<PlanId>(params.get("plan") || "");
-  const [f, setF] = useState<Form>({ full_name: "", business: "", country: region === "bd" ? "BD" : "", city: "", address: "", zip: "", email: "", phone: "", password: "", confirm: "", agree: false });
+  const plan: PlanId = params.get("plan") || "";
+  const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/auth"));
+  const [contact, setContact] = useState(false);
+  const [customDial, setCustomDial] = useState(false);
+  const [f, setF] = useState<Form>({ full_name: "", business: "", country: region === "bd" ? "BD" : "", other: "", dial: region === "bd" ? (countryByCode("BD")?.dial ?? "+880") : "", city: "", address: "", zip: "", email: "", phone: "", password: "", confirm: "", agree: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [fail, setFail] = useState("");
   const [done, setDone] = useState("");
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
-  const dial = countryByCode(f.country)?.dial ?? "";
+  const pickCountry = (e: React.ChangeEvent<HTMLSelectElement>) => { const c = e.target.value; const d = countryByCode(c)?.dial; setF({ ...f, country: c, dial: d || f.dial }); if (d) setCustomDial(false); };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setFail("");
     const r = makeSchema(l).safeParse(f);
     if (!r.success) { const m: Record<string, string> = {}; r.error.issues.forEach(i => { m[String(i.path[0])] ??= i.message; }); setErrors(m); return; }
     setErrors({}); setBusy(true);
-    const { password, confirm: _c, agree: _agree, email, country, phone, ...meta } = r.data;
-    const cname = countryByCode(country)?.name ?? country;
-    const chosenPlan = PLANS.length ? planById(plan, PLANS).id : "";
+    const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
+    const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
+    const chosenPlan = plan && PLANS.length ? planById(plan, PLANS).id : "";
     const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
     setBusy(false);
     if (error) { setFail(/registered|exists/i.test(error.message) ? (l ? "This email already has an account. Please sign in." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।") : (l ? "Could not create the account. Please try again." : "অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন।")); return; }
@@ -84,10 +93,9 @@ export default function Register() {
     </AuthShell>
   );
 
-  const chosen = PLANS.length ? planById(plan, PLANS) : undefined;
 
   return (
-    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">Sign in</Link></Button>}>
+    <AuthShell right={<div className="flex gap-2"><Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={navBack}><ArrowLeft className="h-4 w-4" />{l ? "Back" : "ফিরে যান"}</Button><Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">{l ? "Sign in" : "সাইন ইন"}</Link></Button></div>}>
       <div lang={lang} className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         <form onSubmit={submit} noValidate className="rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -99,17 +107,22 @@ export default function Register() {
             {field("full_name", { autoComplete: "name" })}
             {field("business", { autoComplete: "organization" })}
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{T.country[l]}</span>
-              <select value={f.country} onChange={set("country")} className={cn("h-11 w-full rounded-xl border border-input bg-background px-3 text-sm", errors.country && "border-destructive")} data-no-tx>
-                <option value="">{l ? "Choose…" : "বাছাই করুন…"}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-              </select>{errors.country && <span className="mt-1 block text-xs font-medium text-destructive">{errors.country}</span>}</label>
+              <select value={f.country} onChange={pickCountry} className={cn("h-11 w-full rounded-xl border border-input bg-background px-3 text-sm", errors.country && "border-destructive")} data-no-tx>
+                <option value="">{l ? "Choose…" : "বাছাই করুন…"}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}<option value={OTHER}>{l ? "Not in the list / Other" : "তালিকায় নেই / অন্য দেশ"}</option>
+              </select>{errors.country && <span className="mt-1 block text-xs font-medium text-destructive">{errors.country}</span>}
+              {f.country === OTHER && <><Input value={f.other} onChange={e => setF({ ...f, other: e.target.value })} placeholder={l ? "Type your country" : "নিজের দেশের নাম লিখুন"} className={cn("mt-2 h-11 rounded-xl", errors.other && "border-destructive")} data-no-tx />{errors.other && <span className="mt-1 block text-xs font-medium text-destructive">{errors.other}</span>}</>}</label>
             {field("city", { autoComplete: "address-level2" }, true)}
             <div className="sm:col-span-2">{field("address", { autoComplete: "street-address" }, true)}</div>
             {field("zip", { autoComplete: "postal-code" }, true)}
             {field("email", { type: "email", autoComplete: "email", placeholder: "you@company.com" })}
             <label className="block sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{T.phone[l]}</span>
-              <span className="flex gap-2"><span className="grid h-11 min-w-16 place-items-center rounded-xl border border-input bg-muted px-3 text-sm font-bold" data-no-tx>{dial || "+"}</span>
+              <span className="flex gap-2">{customDial
+                ? <Input value={f.dial} onChange={e => setF({ ...f, dial: "+" + e.target.value.replace(/[^0-9]/g, "").slice(0, 4) })} inputMode="numeric" aria-label={l ? "Country code" : "দেশের কোড"} className={cn("h-11 w-24 shrink-0 rounded-xl font-bold", errors.dial && "border-destructive")} data-no-tx />
+                : <select value={f.dial} onChange={e => e.target.value === "custom" ? (setCustomDial(true), setF({ ...f, dial: "+" })) : setF({ ...f, dial: e.target.value })} aria-label={l ? "Country code" : "দেশের কোড"} className={cn("h-11 w-28 shrink-0 rounded-xl border border-input bg-muted px-2 text-sm font-bold", errors.dial && "border-destructive")} data-no-tx>
+                    <option value="">{l ? "Code" : "কোড"}</option>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}<option value="custom">{l ? "Type code…" : "নিজে লিখুন…"}</option>
+                  </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
-              {errors.phone && <span className="mt-1 block text-xs font-medium text-destructive">{errors.phone}</span>}</label>
+              {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
             {(["password", "confirm"] as const).map(k => <label key={k} className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k][l]}</span>
               <span className="relative block"><Input type={show ? "text" : "password"} autoComplete="new-password" value={f[k]} onChange={set(k)} className={cn("h-11 rounded-xl pr-12", errors[k] && "border-destructive")} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>
@@ -122,16 +135,12 @@ export default function Register() {
         </form>
 
         <aside className="grid gap-4 lg:sticky lg:top-6">
-          {PLANS.length > 0 && <div className="rounded-3xl border-2 border-border bg-surface p-6">
-            <h2 className="text-sm font-bold">{l ? "Your plan" : "আপনার প্ল্যান"}</h2>
-            <div className="mt-3 grid gap-2">{PLANS.map(p => <button key={p.id} type="button" onClick={() => setPlan(p.id)} className={cn("flex items-center justify-between rounded-xl border-2 px-3 py-2.5 text-left text-sm", chosen?.id === p.id ? "border-navbar bg-navbar/5" : "border-border")} data-no-tx><span className="font-bold">{p.name}</span><span className="font-semibold">{curSign(p)}{p.price} <span className="text-xs text-muted-foreground">{p.per}</span></span></button>)}</div>
-            <Link to={`/plans?region=${region}`} className="mt-3 inline-block text-xs font-bold text-navbar hover:underline">{l ? "Compare plans" : "প্ল্যান মিলিয়ে দেখুন"}</Link>
-          </div>}
           <div className="rounded-3xl border-2 border-dashed border-navbar/40 bg-surface p-6">
             <MessageCircle className="h-6 w-6 text-navbar" />
             <h2 className="mt-2 font-bold">{l ? "Or open an account by talking to us" : "অথবা কথা বলে অ্যাকাউন্ট খুলুন"}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{l ? "Message us on WhatsApp or email and we will set it up for you." : "WhatsApp বা ইমেইলে লিখুন, আমরা অ্যাকাউন্ট খুলে দেব।"}</p>
-            <Button asChild variant="outline" className="mt-4 w-full rounded-xl font-bold"><Link to="/auth?contact=1">{l ? "Contact details" : "যোগাযোগের তথ্য"}</Link></Button>
+            <Button type="button" variant="outline" className="mt-4 w-full rounded-xl font-bold" onClick={() => setContact(true)}>{l ? "Contact details" : "যোগাযোগের তথ্য"}</Button>
+            <ContactDialog open={contact} onOpenChange={setContact} bn={!l} intl={region === "intl"} />
           </div>
         </aside>
       </div>

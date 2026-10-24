@@ -1,0 +1,76 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Loader2, MailCheck, PauseCircle, PlayCircle, Timer, Wallet } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { Customer } from "@/lib/admin";
+import { memberState, STATE_LABEL, STATE_TONE } from "@/lib/memberState";
+import { cn } from "@/lib/utils";
+
+type Signup = { business: string; country: string; city: string; address: string; zip: string; phone: string; plan: string; region: string; created_at: string };
+const toneCls = { ok: "border-success bg-success/10 text-success", warn: "border-warning bg-warning/10 text-warning", danger: "border-destructive bg-destructive/10 text-destructive", muted: "border-border bg-muted text-muted-foreground" };
+
+/** One clear account state for a member plus the only actions that change it: trial, payment, hold, re-send verification. */
+export default function MemberStatusCard({ member, busy, onHold, onMoney, onChanged }: { member: Customer; busy: boolean; onHold: () => void; onMoney: () => void; onChanged: () => void }) {
+  const [ver, setVer] = useState<{ confirmed: boolean; trial_ends_at: string | null } | null>(null);
+  const [signup, setSignup] = useState<Signup | null>(null);
+  const [days, setDays] = useState("3");
+  const [work, setWork] = useState("");
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void supabase.rpc("admin_email_status", { p_ids: [member.id] }).then(({ data }) => { if (live) setVer((data as { confirmed: boolean; trial_ends_at: string | null }[] | null)?.[0] ?? { confirmed: true, trial_ends_at: null }); });
+    void supabase.from("intl_signups").select("business,country,city,address,zip,phone,plan,region,created_at").eq("user_id", member.id).maybeSingle().then(({ data }) => { if (live) setSignup(data as Signup | null); });
+    return () => { live = false; };
+  }, [member.id, n]);
+
+  const trialEnd = ver?.trial_ends_at ?? member.access.trial_ends_at ?? null;
+  const st = memberState({ isAdmin: member.is_admin, emailOk: ver?.confirmed ?? true, status: member.access.status, holdReason: member.access.hold_reason, trialEnd, subEnd: member.access.subscription_end });
+  const manualHold = st === "hold";
+  const extra = st === "trial" && trialEnd ? ` · ${new Date(trialEnd).toLocaleDateString("en-GB")} পর্যন্ত` : (st === "active" || st === "soon") && member.access.subscription_end ? ` · ${member.access.subscription_end} পর্যন্ত` : "";
+  const help: Record<string, string> = {
+    unverified: "ইমেইলের লিংকে চাপ দেননি — কিছু সেভ করতে পারবেন না। দরকার হলে যাচাইয়ের ইমেইল আবার পাঠান।",
+    new: "ইমেইল যাচাই হয়েছে, এখনো টাকা দেননি। টাকা পেলে 'মেয়াদ দিন' চাপুন, বা চাইলে ট্রায়াল দিন।",
+    trial: "ট্রায়ালে সব কাজ করতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
+    trial_over: "ট্রায়াল শেষ, টাকা দেননি — শুধু দেখতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
+    active: "মেয়াদ চালু — সব কাজ করতে পারছেন।", soon: "মেয়াদ শীঘ্রই শেষ — নবায়নের কথা মনে করিয়ে দিন।",
+    expired: "মেয়াদ শেষ — শুধু দেখতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
+    hold: "আপনি নিজে হোল্ড করেছেন — শুধু দেখতে পারছেন।", admin: "প্রশাসক — সব সময় চালু।",
+  };
+
+  async function trial() {
+    const d = Number(days);
+    if (!Number.isFinite(d) || d < 0 || d > 365) return toast.error("০ থেকে ৩৬৫ দিনের মধ্যে লিখুন");
+    setWork("trial");
+    const { error } = await supabase.rpc("admin_grant_trial", { p_user: member.id, p_days: d });
+    setWork("");
+    if (error) return toast.error("ট্রায়াল দেওয়া যায়নি");
+    toast.success(d ? `${d} দিনের ট্রায়াল দেওয়া হয়েছে` : "ট্রায়াল বন্ধ করা হয়েছে");
+    setN(x => x + 1); onChanged();
+  }
+  async function resend() {
+    setWork("mail");
+    const { error } = await supabase.auth.resend({ type: "signup", email: member.email, options: { emailRedirectTo: `${window.location.origin}/account` } });
+    setWork("");
+    if (error) toast.error(/rate|seconds/i.test(error.message) ? "একটু পরে আবার চেষ্টা করুন" : "ইমেইল পাঠানো যায়নি"); else toast.success("যাচাইয়ের ইমেইল আবার পাঠানো হয়েছে");
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border-2 border-border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn("rounded-full border-2 px-3 py-1 text-sm font-bold", toneCls[STATE_TONE[st]])}>{STATE_LABEL[st]}{extra}</span>
+        {ver && st !== "unverified" && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ver.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{ver.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি"}</span>}
+        {signup && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{signup.region === "intl" ? "বিদেশ থেকে নিজে রেজিস্ট্রেশন" : "বাংলাদেশ থেকে নিজে রেজিস্ট্রেশন"}</span>}
+      </div>
+      <p className="text-sm text-muted-foreground">{help[st]}</p>
+      {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" onClick={onMoney}><Wallet className="h-4 w-4" />মেয়াদ দিন / টাকা নিন</Button>
+        {!manualHold && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
+        <Button type="button" size="sm" variant={manualHold ? "default" : "outline"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন</>}</Button>
+        {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
+      </div>}
+      {signup && <p className="text-xs text-muted-foreground">ফর্মের তথ্য: <span data-no-tx>{[signup.business, signup.address, signup.city, signup.zip, signup.country].filter(Boolean).join(", ")}{signup.phone ? ` · ${signup.phone}` : ""} · {new Date(signup.created_at).toLocaleString("en-GB")}</span></p>}
+    </div>
+  );
+}

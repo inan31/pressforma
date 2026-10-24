@@ -5,3 +5,6 @@
 - [x] No prefilled numbers in new work (calendar, notebook sheet, laser book, digital)
 - [x] Laser: parts list (sheet/book), mixed sides packing, back-side drawings, clear layout notes, hide other-paper compare, English PDF
 - [x] PVC বোর্ড সেটিং, নষ্ট সেটিং বোতাম, বড় বোর্ড ছবি, অংশ বাড়ান, লেজার সহজ, অটো লেআউট নিজের মাপ
+- [x] শর্ত+গোপনীয়তা+রিফান্ড এক পাতা (অ্যাডমিনেও এক), যোগাযোগে একাধিক ফোন/ইমেইল
+- [x] রেজিস্ট্রেশন: ফিরে যান, Your plan বাদ, অন্য দেশ, দেশের কোড বাছাই/লেখা, যোগাযোগ জানালা একই পাতায়
+- [x] সদস্যের অবস্থা এক নিয়মে: ফিল্টার (নতুন আবেদন, যাচাই বাকি, ট্রায়াল, প্রশাসক...), দেশ বাছাই, সদস্য পাতায় অবস্থা কার্ড

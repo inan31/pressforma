@@ -63,7 +63,6 @@ function PreloadPages() {
 }
 const PageWait = () => <div className="min-h-[50vh]" aria-busy="true" />;
 
-import RefundPolicy from "@/pages/RefundPolicy";
 import AdminRoute from "@/components/AdminRoute";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/hooks/useAuth";

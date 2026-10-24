@@ -19,6 +19,8 @@ export default function AdminOverview({ summary, pending, go }: { summary: Summa
     return () => { alive = false; };
   }, []);
   const alerts = [
+    { k: 'new', l: 'নতুন আবেদন · টাকা বাকি', n: summary.new ?? 0, icon: UserPlus, tone: 'border-warning bg-warning/10 text-warning', to: { tab: 'users', filter: 'new', page: '1' } },
+    { k: 'trial_over', l: 'ট্রায়াল শেষ · টাকা বাকি', n: summary.trial_over ?? 0, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'trial_over', page: '1' } },
     { k: 'soon', l: '৭ দিনে মেয়াদ শেষ', n: summary.soon, icon: CalendarClock, tone: 'border-warning bg-warning/10 text-warning', to: { tab: 'users', filter: 'soon', page: '1' } },
     { k: 'expired', l: 'মেয়াদ শেষ', n: summary.expired, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'expired', page: '1' } },
     { k: 'arrears', l: 'টাকা বাকি', n: summary.arrears, icon: Wallet, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'arrears', page: '1' } },
@@ -27,7 +29,7 @@ export default function AdminOverview({ summary, pending, go }: { summary: Summa
   const stats = [
     { l: 'মোট সদস্য', v: summary.total, icon: Users }, { l: 'চালু সদস্য', v: summary.active, icon: Users },
     { l: 'এই মাসে নতুন', v: summary.new_month, icon: UserPlus }, { l: 'এখন অনলাইন', v: summary.online ?? 0, icon: Wifi },
-    { l: 'এই মাসে পেয়েছেন', v: '৳' + summary.paid_month.toLocaleString('en-US'), icon: Banknote }, { l: 'হোল্ডে', v: summary.hold, icon: Users },
+    { l: 'এই মাসে পেয়েছেন', v: '৳' + summary.paid_month.toLocaleString('en-US'), icon: Banknote }, { l: 'হোল্ডে', v: summary.hold, icon: Users }, { l: 'ট্রায়াল চলছে', v: summary.trial ?? 0, icon: Users }, { l: 'ইমেইল যাচাই বাকি', v: summary.unverified ?? 0, icon: Users },
   ];
   return <section className="space-y-6">
     <div><h2 className="mb-3 text-lg font-bold">আজকের নজর</h2>
