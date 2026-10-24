@@ -122,7 +122,7 @@ function Header() {
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === "/"}
               className={({ isActive }) => cn("whitespace-nowrap rounded-md px-1.5 xl:px-2 py-1.5 text-xs font-medium transition",
-                isActive ? "bg-navbar-active text-navbar-foreground shadow-md" : "text-navbar-foreground/75 hover:bg-navbar-foreground/10 hover:text-navbar-foreground")}>
+                isActive ? "bg-navbar-active text-navbar-foreground shadow-md" : "text-navbar-foreground font-semibold hover:bg-navbar-foreground/10 hover:text-navbar-foreground")}>
               {n.label}
             </NavLink>
           ))}
