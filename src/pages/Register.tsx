@@ -1,97 +1,125 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, Eye, EyeOff, ArrowRight, Check } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowRight, Check, MailCheck, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "@/components/auth/AuthShell";
-import { usePlans, planById, type PlanId } from "@/lib/plans";
+import { usePlans, planById, curSign, type PlanId, type Region } from "@/lib/plans";
+import { COUNTRIES, countryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
-const schema = z.object({
-  full_name: z.string().trim().min(2, "Enter your full name").max(120),
-  business: z.string().trim().min(2, "Enter your business name").max(160),
-  country: z.string().trim().min(2, "Enter your country").max(80).refine(v => !/^bangladesh$/i.test(v), "Customers in Bangladesh: please contact us on WhatsApp"),
-  city: z.string().trim().max(80),
-  email: z.string().trim().email("Enter a valid email").max(255),
-  phone: z.string().trim().regex(/^\+[0-9 ]{7,20}$/, "Use international format, e.g. +44 7700 900123"),
-  work_type: z.string().trim().max(120),
-  machines: z.string().trim().regex(/^[0-9]{0,4}$/, "Numbers only"),
-  password: z.string().min(8, "At least 8 characters").max(72),
-  agree: z.literal(true, { errorMap: () => ({ message: "Please accept the terms" }) }),
-});
-type Form = { full_name: string; business: string; country: string; city: string; email: string; phone: string; work_type: string; machines: string; password: string; agree: boolean };
+type Lang = "bn" | "en";
+const T = {
+  full_name: ["পূর্ণ নাম", "Full name"], business: ["ব্যবসার নাম", "Business name"], country: ["দেশ", "Country"], city: ["শহর", "City"],
+  address: ["ঠিকানা", "Address"], zip: ["জিপ কোড", "ZIP / postal code"], email: ["ইমেইল", "Email"], phone: ["ফোন / WhatsApp", "Phone / WhatsApp"],
+  password: ["পাসওয়ার্ড", "Password"], confirm: ["আবার পাসওয়ার্ড", "Confirm password"],
+} as const;
+const msg = {
+  name: ["পূর্ণ নাম লিখুন", "Enter your full name"], biz: ["ব্যবসার নাম লিখুন", "Enter your business name"], country: ["দেশ বাছাই করুন", "Choose your country"],
+  email: ["সঠিক ইমেইল দিন", "Enter a valid email"], phone: ["সঠিক নম্বর দিন", "Enter a valid number"], pass: ["কমপক্ষে ৮ অক্ষর", "At least 8 characters"],
+  match: ["দুই পাসওয়ার্ড মেলেনি", "Passwords do not match"], agree: ["শর্তে সম্মতি দিন", "Please accept the terms"],
+} as const;
+const makeSchema = (l: number) => z.object({
+  full_name: z.string().trim().min(2, msg.name[l]).max(120),
+  business: z.string().trim().min(2, msg.biz[l]).max(160),
+  country: z.string().length(2, msg.country[l]),
+  city: z.string().trim().max(80), address: z.string().trim().max(200), zip: z.string().trim().max(20),
+  email: z.string().trim().email(msg.email[l]).max(255),
+  phone: z.string().trim().regex(/^[0-9 ]{6,15}$/, msg.phone[l]),
+  password: z.string().min(8, msg.pass[l]).max(72), confirm: z.string(),
+  agree: z.literal(true, { errorMap: () => ({ message: msg.agree[l] }) }),
+}).refine(v => v.password === v.confirm, { path: ["confirm"], message: msg.match[l] });
+type Form = { full_name: string; business: string; country: string; city: string; address: string; zip: string; email: string; phone: string; password: string; confirm: string; agree: boolean };
 
 export default function Register() {
-  const PLANS = usePlans();
   const [params] = useSearchParams();
+  const region: Region = params.get("region") === "bd" ? "bd" : "intl";
+  const PLANS = usePlans(region);
   const navigate = useNavigate();
-  const [plan, setPlan] = useState<PlanId>(params.get("plan") || "monthly");
-  const [f, setF] = useState<Form>({ full_name: "", business: "", country: "", city: "", email: "", phone: "", work_type: "", machines: "", password: "", agree: false });
+  const [lang, setLang] = useState<Lang>(region === "bd" ? "bn" : "en");
+  const l = lang === "bn" ? 0 : 1;
+  const [plan, setPlan] = useState<PlanId>(params.get("plan") || "");
+  const [f, setF] = useState<Form>({ full_name: "", business: "", country: region === "bd" ? "BD" : "", city: "", address: "", zip: "", email: "", phone: "", password: "", confirm: "", agree: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [fail, setFail] = useState("");
+  const [done, setDone] = useState("");
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
+  const dial = countryByCode(f.country)?.dial ?? "";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setFail("");
-    const r = schema.safeParse(f);
+    const r = makeSchema(l).safeParse(f);
     if (!r.success) { const m: Record<string, string> = {}; r.error.issues.forEach(i => { m[String(i.path[0])] ??= i.message; }); setErrors(m); return; }
     setErrors({}); setBusy(true);
-    const { password, agree: _agree, email, ...meta } = r.data;
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/checkout?plan=${plan}`, data: { ...meta, plan, signup: "intl" } } });
+    const { password, confirm: _c, agree: _agree, email, country, phone, ...meta } = r.data;
+    const cname = countryByCode(country)?.name ?? country;
+    const chosenPlan = PLANS.length ? planById(plan, PLANS).id : "";
+    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
     setBusy(false);
-    if (error) { setFail(/registered|exists/i.test(error.message) ? "This email already has an account. Please sign in." : "Could not create the account. Please try again."); return; }
-    navigate(`/checkout?plan=${plan}&email=${encodeURIComponent(email)}`);
+    if (error) { setFail(/registered|exists/i.test(error.message) ? (l ? "This email already has an account. Please sign in." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।") : (l ? "Could not create the account. Please try again." : "অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন।")); return; }
+    if (region === "intl" && chosenPlan) { navigate(`/checkout?plan=${chosenPlan}&email=${encodeURIComponent(email)}`); return; }
+    setDone(email);
   }
 
-  const field = (k: keyof Form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
-    <label className="block"><span className="mb-1.5 block text-sm font-semibold">{label}</span>
+  const field = (k: keyof Form, props: React.InputHTMLAttributes<HTMLInputElement> = {}, optional = false) => (
+    <label className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k as keyof typeof T][l]}{optional && <span className="font-normal text-muted-foreground">{l ? " (optional)" : " (ঐচ্ছিক)"}</span>}</span>
       <Input value={f[k] as string} onChange={set(k)} aria-invalid={!!errors[k]} className={cn("h-11 rounded-xl", errors[k] && "border-destructive")} {...props} />
-      {errors[k] ? <span className="mt-1 block text-xs font-medium text-destructive">{errors[k]}</span> : hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
+      {errors[k] && <span className="mt-1 block text-xs font-medium text-destructive">{errors[k]}</span>}
     </label>
   );
+
+  if (done) return (
+    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
+      <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-8 text-center shadow-[var(--shadow-card)]">
+        <MailCheck className="mx-auto h-12 w-12 text-navbar" />
+        <h1 className="mt-4 text-2xl font-extrabold">{l ? "Check your email" : "ইমেইল দেখুন"}</h1>
+        <p className="mt-2 text-muted-foreground" data-no-tx>{l ? `We sent a confirmation link to ${done}. Confirm it, then sign in.` : `${done} ঠিকানায় একটি যাচাইয়ের লিংক পাঠানো হয়েছে। লিংকে চাপ দিয়ে যাচাই করুন, তারপর সাইন ইন করুন।`}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{l ? "Your account is switched on once your subscription is complete." : "সাবস্ক্রিপশন সম্পন্ন হলে আপনার অ্যাকাউন্ট পুরোপুরি চালু হবে।"}</p>
+        <Button asChild className="mt-6 h-11 rounded-xl font-bold"><Link to="/auth">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}</Link></Button>
+      </div>
+    </AuthShell>
+  );
+
   const chosen = planById(plan, PLANS);
 
   return (
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">Sign in</Link></Button>}>
-      <div lang="en" className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
+      <div lang={lang} className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         <form onSubmit={submit} noValidate className="rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
           <ol className="mb-6 flex items-center gap-2 text-xs font-semibold text-muted-foreground">{["Plan", "Account", "Payment"].map((s, i) => <li key={s} className="flex items-center gap-2"><span className={cn("grid h-6 w-6 place-items-center rounded-full", i < 2 ? "bg-primary text-primary-foreground" : "bg-muted")}>{i === 0 ? <Check className="h-3.5 w-3.5" /> : i + 1}</span><span className={i === 1 ? "text-foreground" : ""}>{s}</span>{i < 2 && <span className="h-px w-6 bg-border" />}</li>)}</ol>
-          <h1 className="text-2xl font-extrabold tracking-tight">Create your account</h1>
-          <p className="mt-1 text-sm text-muted-foreground">For print shops outside Bangladesh. Takes about a minute.</p>
-
-          <h2 className="mt-7 text-xs font-bold uppercase tracking-widest text-muted-foreground">About you</h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {field("full_name", "Full name", { autoComplete: "name" })}
-            {field("business", "Business / shop name", { autoComplete: "organization" })}
-            {field("country", "Country", { autoComplete: "country-name" })}
-            {field("city", "City (optional)", { autoComplete: "address-level2" })}
-            {field("phone", "WhatsApp / phone", { type: "tel", autoComplete: "tel", placeholder: "+44 7700 900123" }, "With country code")}
-            {field("email", "Email", { type: "email", autoComplete: "email", placeholder: "you@company.com" })}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h1 className="text-2xl font-extrabold tracking-tight">{l ? "Create your account" : "নতুন অ্যাকাউন্ট খুলুন"}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{l ? "Takes about a minute." : "এক মিনিটেই হয়ে যাবে।"}</p></div>
+            <div className="inline-flex rounded-full border-2 border-border p-0.5 text-xs font-bold">{(["bn", "en"] as const).map(k => <button key={k} type="button" onClick={() => setLang(k)} className={cn("rounded-full px-3 py-1", lang === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "bn" ? "বাংলা" : "English"}</button>)}</div>
           </div>
-
-          <h2 className="mt-7 text-xs font-bold uppercase tracking-widest text-muted-foreground">Your print shop</h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {field("work_type", "Main work (optional)", { placeholder: "Offset, packaging, books…" })}
-            {field("machines", "Number of machines (optional)", { inputMode: "numeric" })}
-          </div>
-
-          <h2 className="mt-7 text-xs font-bold uppercase tracking-widest text-muted-foreground">Security</h2>
-          <div className="mt-3">
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">Password</span>
-              <span className="relative block"><Input type={show ? "text" : "password"} autoComplete="new-password" value={f.password} onChange={set("password")} className={cn("h-11 rounded-xl pr-12", errors.password && "border-destructive")} />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {field("full_name", { autoComplete: "name" })}
+            {field("business", { autoComplete: "organization" })}
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{T.country[l]}</span>
+              <select value={f.country} onChange={set("country")} className={cn("h-11 w-full rounded-xl border border-input bg-background px-3 text-sm", errors.country && "border-destructive")} data-no-tx>
+                <option value="">{l ? "Choose…" : "বাছাই করুন…"}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>{errors.country && <span className="mt-1 block text-xs font-medium text-destructive">{errors.country}</span>}</label>
+            {field("city", { autoComplete: "address-level2" }, true)}
+            <div className="sm:col-span-2">{field("address", { autoComplete: "street-address" }, true)}</div>
+            {field("zip", { autoComplete: "postal-code" }, true)}
+            {field("email", { type: "email", autoComplete: "email", placeholder: "you@company.com" })}
+            <label className="block sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{T.phone[l]}</span>
+              <span className="flex gap-2"><span className="grid h-11 min-w-16 place-items-center rounded-xl border border-input bg-muted px-3 text-sm font-bold" data-no-tx>{dial || "+"}</span>
+              <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
+              {errors.phone && <span className="mt-1 block text-xs font-medium text-destructive">{errors.phone}</span>}</label>
+            {(["password", "confirm"] as const).map(k => <label key={k} className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k][l]}</span>
+              <span className="relative block"><Input type={show ? "text" : "password"} autoComplete="new-password" value={f[k]} onChange={set(k)} className={cn("h-11 rounded-xl pr-12", errors[k] && "border-destructive")} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>
-              <span className={cn("mt-1 block text-xs", errors.password ? "font-medium text-destructive" : "text-muted-foreground")}>{errors.password || "At least 8 characters"}</span>
-            </label>
+              <span className={cn("mt-1 block text-xs", errors[k] ? "font-medium text-destructive" : "text-muted-foreground")}>{errors[k] || (k === "password" ? msg.pass[l] : "")}</span></label>)}
           </div>
-
-          <label className="mt-6 flex items-start gap-3 text-sm"><input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" /><span>I agree to the <Link to="/terms-privacy" className="font-semibold text-primary hover:underline">Terms, Privacy</Link> and <Link to="/terms-privacy#refund" className="font-semibold text-primary hover:underline">Refund policy</Link>.{errors.agree && <span className="block text-xs font-medium text-destructive">{errors.agree}</span>}</span></label>
+          <label className="mt-6 flex items-start gap-3 text-sm"><input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" /><span>{l ? <>I agree to the <Link to="/terms-privacy" className="font-semibold text-primary hover:underline">Terms, Privacy and Refund policy</Link>.</> : <><Link to="/terms-privacy" className="font-semibold text-primary hover:underline">শর্ত, গোপনীয়তা ও রিফান্ড নীতি</Link>-তে আমি সম্মত।</>}{errors.agree && <span className="block text-xs font-medium text-destructive">{errors.agree}</span>}</span></label>
           {fail && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{fail}</p>}
-          <Button type="submit" disabled={busy} className="mt-6 h-12 w-full rounded-xl text-base font-bold">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}Continue to payment<ArrowRight className="h-4 w-4" /></Button>
-          <p className="mt-4 text-center text-sm text-muted-foreground">Already have an account? <Link to="/auth" className="font-semibold text-primary hover:underline">Sign in</Link></p>
+          <Button type="submit" disabled={busy} className="mt-6 h-12 w-full rounded-xl text-base font-bold">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}{l ? "Create account" : "অ্যাকাউন্ট খুলুন"}<ArrowRight className="h-4 w-4" /></Button>
+          <p className="mt-4 text-center text-sm text-muted-foreground">{l ? "Already have an account? " : "আগেই অ্যাকাউন্ট আছে? "}<Link to="/auth" className="font-semibold text-primary hover:underline">{l ? "Sign in" : "সাইন ইন"}</Link></p>
         </form>
 
         <aside className="rounded-3xl border border-border bg-surface p-6 lg:sticky lg:top-6">
