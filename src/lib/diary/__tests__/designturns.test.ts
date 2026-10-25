@@ -12,7 +12,7 @@ for (const binding of ["loose", "forma"] as const) {
   eq(Math.round(pair.total), Math.round(cyc.total), `${binding}: 2 designs pair = cycle price`);
 }
 
-const sectioned = { ...emptyDiary(), pageW: "6", pageH: "9", total: "96", copies: "500", sheetPrice: "8", innerFront: "1", innerBack: "1", binding: "loose" as const, designMode: "sections" as const, designSections: [{ name: "শুরুর তথ্য", pages: "8" }, { name: "লাইন পাতা", pages: "80" }, { name: "শেষের হিসাব", pages: "8" }] };
+const sectioned = { ...emptyDiary(), sheetW: "23", sheetH: "36", pageW: "6", pageH: "9", total: "96", copies: "500", sheetPrice: "8", innerFront: "1", innerBack: "1", binding: "loose" as const, designMode: "sections" as const, designSections: [{ name: "শুরুর তথ্য", pages: "8" }, { name: "লাইন পাতা", pages: "80" }, { name: "শেষের হিসাব", pages: "8" }] };
 eq(diaryFacts(sectioned).innerPages, 96, "section pages make the exact inner-page total");
 eq(designSectionRanges(sectioned).map((x) => [x.code, x.from, x.to]), [["A", 1, 8], ["B", 9, 88], ["C", 89, 96]], "8+80+8 section ranges");
 const sectionCard = compareDiaryRaw(sectioned, ms as any)[0];
