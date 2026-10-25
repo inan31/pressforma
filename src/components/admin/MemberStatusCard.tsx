@@ -83,6 +83,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
         {!member.is_admin && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">প্ল্যান: {planText}</span>}
         {signup && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{applicant ? (signup.region === "intl" ? "বিদেশি আবেদন" : "দেশীয় আবেদন") : (signup.region === "intl" ? "বিদেশ থেকে রেজিস্ট্রেশন" : "বাংলাদেশ থেকে রেজিস্ট্রেশন")}</span>}
       </div>);
+  if (mode === "controls" && applicant) return null;
   if (mode === "auto" && !applicant) return <div className="rounded-xl border-2 border-border bg-card p-3">{badges}</div>;
   const showInfo = mode === "auto";
   const toggle = (k: "full" | "market") => <label className={cn("flex cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-1.5 text-sm font-semibold", plan[k] ? "border-primary bg-primary/10" : "border-border")}><input type="checkbox" checked={plan[k]} disabled={work === "scope"} onChange={e => void setPlan({ ...plan, [k]: e.target.checked })} />{k === "full" ? "পুরো অ্যাপ (মূল প্ল্যান)" : "বাজারদর (অ্যাড-অন)"}</label>;
