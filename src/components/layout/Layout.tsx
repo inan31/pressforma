@@ -272,7 +272,7 @@ export default function Layout() {
   return (
     <div className="min-h-dvh flex flex-col">
       <Header />
-      <main className="flex-1 pb-32 lg:pb-48">
+      <main className="min-h-[100dvh] flex-1 pb-48 lg:pb-80">
         {["/orders", "/parties", "/notes"].includes(loc.pathname.replace(/\/+$/, "")) && (
           <div className="container pt-3">
             <Link to="/books" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-4 py-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />ফিরে যান</Link>
