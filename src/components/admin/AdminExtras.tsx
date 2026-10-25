@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Pencil, Save, X, ImagePlus } from "lucide-react";
+import { Plus, Trash2, Pencil, Save, X, ImagePlus, Share2, Copy, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,31 +10,41 @@ import { toast } from "sonner";
 const db = supabase as any;
 const when = (s: string) => new Date(s).toLocaleString("en-GB");
 
-type Note = { id: string; body: string; created_at: string };
+type Note = { id: string; body: string; created_at: string; sort_order: number };
 
-/** Admin's dated notes about one member, like written notes. Old single comment shows first and stays read-only. */
+/** Admin's notes about one member, shown like the Notes page's written notes (share, copy, move, edit, delete). */
 export function MemberNoteList({ id, legacy }: { id: string; legacy: string }) {
-  const [rows, setRows] = useState<Note[] | null>(null), [text, setText] = useState(""), [edit, setEdit] = useState<string | null>(null), [editText, setEditText] = useState(""), [busy, setBusy] = useState(false);
-  const load = async () => { const { data } = await db.from("admin_member_notes").select("id,body,created_at").eq("user_id", id).order("created_at", { ascending: false }); setRows(data ?? []); };
+  const [rows, setRows] = useState<Note[] | null>(null), [text, setText] = useState(""), [adding, setAdding] = useState(false), [edit, setEdit] = useState<string | null>(null), [editText, setEditText] = useState(""), [busy, setBusy] = useState(false);
+  const load = async () => { const { data } = await db.from("admin_member_notes").select("id,body,created_at,sort_order").eq("user_id", id).order("sort_order").order("created_at", { ascending: false }); setRows(data ?? []); };
   useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-  const add = async () => { if (!text.trim()) return; setBusy(true); const { error } = await db.from("admin_member_notes").insert({ user_id: id, body: text.trim() }); setBusy(false); if (error) { toast.error("নোট সেভ হয়নি"); return; } setText(""); void load(); };
+  const add = async () => { if (!text.trim()) return; setBusy(true); const top = Math.min(1, ...(rows ?? []).map(r => r.sort_order)) - 1; const { error } = await db.from("admin_member_notes").insert({ user_id: id, body: text.trim(), sort_order: top }); setBusy(false); if (error) { toast.error("নোট সেভ হয়নি"); return; } setText(""); setAdding(false); void load(); };
   const saveEdit = async (nid: string) => { if (!editText.trim()) return; const { error } = await db.from("admin_member_notes").update({ body: editText.trim() }).eq("id", nid); if (error) { toast.error("বদলানো যায়নি"); return; } setEdit(null); void load(); };
   const del = async (nid: string) => { if (!window.confirm("এই নোটটি মুছবেন?")) return; await db.from("admin_member_notes").delete().eq("id", nid); void load(); };
-  return <div className="space-y-3">
-    <div className="space-y-2 rounded-lg border-2 border-border p-3"><Textarea aria-label="নতুন নোট" placeholder="এই সদস্য সম্পর্কে নতুন নোট লিখুন" maxLength={10000} value={text} onChange={e => setText(e.target.value)} /><Button type="button" disabled={busy || !text.trim()} onClick={add}><Plus />নোট যোগ করুন</Button></div>
+  const move = async (i: number, d: -1 | 1) => { if (!rows) return; const next = [...rows]; const j = i + d; if (j < 0 || j >= next.length) return; [next[i], next[j]] = [next[j], next[i]]; setRows(next); await Promise.all(next.map((n, k) => db.from("admin_member_notes").update({ sort_order: k }).eq("id", n.id))); };
+  const copy = async (b: string) => { try { await navigator.clipboard.writeText(b); toast.success("কপি হয়েছে"); } catch { toast.error("কপি হয়নি"); } };
+  const share = async (b: string) => { if (navigator.share) { try { await navigator.share({ text: b }); } catch { /* cancelled */ } } else void copy(b); };
+  const ib = "h-8 w-8";
+  return <section className="space-y-3 rounded-xl border-2 border-border bg-muted/30 p-3">
+    <div className="flex items-center gap-2"><b className="flex-1 text-sm">লিখিত নোট <span className="ml-1 rounded-full bg-muted px-2 text-xs">{rows?.length ?? 0}</span></b>
+      <Button type="button" size="sm" onClick={() => setAdding(v => !v)}><Plus />নতুন নোট</Button></div>
+    {adding && <div className="space-y-2 rounded-lg border-2 border-border bg-card p-3"><Textarea aria-label="নতুন নোট" placeholder="এই সদস্য সম্পর্কে নতুন নোট লিখুন" maxLength={10000} value={text} onChange={e => setText(e.target.value)} /><div className="flex gap-2"><Button type="button" size="sm" disabled={busy || !text.trim()} onClick={add}><Save />সেভ</Button><Button type="button" size="sm" variant="outline" onClick={() => { setAdding(false); setText(""); }}><X />বাতিল</Button></div></div>}
     {rows === null ? <p className="text-sm text-muted-foreground">তথ্য আসছে…</p> : <>
-      {rows.map(n => <article key={n.id} className="space-y-2 rounded-lg border border-border bg-card p-3">
-        <div className="flex items-center gap-2"><span className="flex-1 text-xs text-muted-foreground">{when(n.created_at)}</span>
-          {edit !== n.id && <Button type="button" size="icon" variant="ghost" aria-label="বদলান" onClick={() => { setEdit(n.id); setEditText(n.body); }}><Pencil /></Button>}
-          <Button type="button" size="icon" variant="ghost" aria-label="মুছুন" onClick={() => del(n.id)}><Trash2 /></Button></div>
+      {rows.map((n, i) => <article key={n.id} className="rounded-lg border-2 border-border bg-card p-3">
         {edit === n.id ? <div className="space-y-2"><Textarea value={editText} maxLength={10000} onChange={e => setEditText(e.target.value)} /><div className="flex gap-2"><Button type="button" size="sm" onClick={() => saveEdit(n.id)}><Save />সেভ</Button><Button type="button" size="sm" variant="outline" onClick={() => setEdit(null)}><X />বাতিল</Button></div></div>
           : <p data-no-tx className="whitespace-pre-wrap break-words text-sm">{n.body}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-border pt-2"><span className="flex-1 text-xs text-muted-foreground">{when(n.created_at)}</span>
+          <Button type="button" size="icon" variant="ghost" className={ib} aria-label="শেয়ার" onClick={() => share(n.body)}><Share2 /></Button>
+          <Button type="button" size="icon" variant="ghost" className={ib} aria-label="কপি" onClick={() => copy(n.body)}><Copy /></Button>
+          <Button type="button" size="icon" variant="ghost" className={ib} aria-label="উপরে" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
+          <Button type="button" size="icon" variant="ghost" className={ib} aria-label="নিচে" disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
+          <Button type="button" size="icon" variant="ghost" className={ib} aria-label="বদলান" onClick={() => { setEdit(n.id); setEditText(n.body); }}><Pencil /></Button>
+          <Button type="button" size="icon" variant="ghost" className={`${ib} text-destructive`} aria-label="মুছুন" onClick={() => del(n.id)}><Trash2 /></Button></div>
       </article>)}
-      {legacy.trim() && <article className="space-y-1 rounded-lg border border-dashed border-border p-3"><span className="text-xs text-muted-foreground">আগের মন্তব্য</span><p data-no-tx className="whitespace-pre-wrap break-words text-sm">{legacy}</p></article>}
+      {legacy.trim() && <article className="space-y-1 rounded-lg border border-dashed border-border bg-card p-3"><span className="text-xs text-muted-foreground">আগের মন্তব্য</span><p data-no-tx className="whitespace-pre-wrap break-words text-sm">{legacy}</p></article>}
       {!rows.length && !legacy.trim() && <p className="text-sm text-muted-foreground">এখনো কোনো নোট নেই</p>}
     </>}
-  </div>;
+  </section>;
 }
 
 /** Pick photos for a daily log line; uploads into the private admin bucket under the member id. */
