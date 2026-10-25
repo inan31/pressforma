@@ -330,6 +330,13 @@
       "when": 1792928561958,
       "tag": "0046_revoke_anon_definer",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1792942999334,
+      "tag": "0047_stop_trial_notices",
+      "breakpoints": true
     }
   ]
 }
