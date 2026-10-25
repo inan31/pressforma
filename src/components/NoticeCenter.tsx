@@ -11,7 +11,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { accessKind, accessText } from "@/lib/accessMessage";
 
-export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string };
+export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string; audience?: string; target_ids?: string[]; starts_on?: string | null; ends_on?: string | null };
+
+/** Who sees a notice in their own bell — same rule for admins (admins can read every row, but must not receive others' notices). */
+export function noticeForMe(n: Notice, userId: string, a: { status?: string; subscription_end?: string | null } | null, today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })): boolean {
+  if (n.starts_on && n.starts_on > today) return false;
+  if (n.ends_on && n.ends_on < today) return false;
+  switch (n.audience ?? "all") {
+    case "all": return true;
+    case "selected": return (n.target_ids ?? []).includes(userId);
+    case "hold": return a?.status === "hold";
+    case "expired": return !!a?.subscription_end && a.subscription_end < today;
+    default: return false;
+  }
+}
 type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger"; plans?: boolean };
 const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
 const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
@@ -34,7 +47,7 @@ function useItems() {
     if (!user) { setRows([]); return; }
     void fetchWarnDays().then(setWarn).catch(() => {});
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const load = () => (supabase as any).from("notices").select("id,title_bn,body_bn,title_en,body_en,level,created_at").eq("enabled", true).order("created_at", { ascending: false }).limit(30).then(({ data }: { data: Notice[] | null }) => setRows(data ?? []));
+    const load = () => (supabase as any).from("notices").select("id,title_bn,body_bn,title_en,body_en,level,created_at,audience,target_ids,starts_on,ends_on").eq("enabled", true).order("created_at", { ascending: false }).limit(30).then(({ data }: { data: Notice[] | null }) => setRows(data ?? []));
     load(); const t = window.setInterval(load, 120000); return () => clearInterval(t);
   }, [user]);
   return useMemo<Item[]>(() => {
@@ -47,9 +60,9 @@ function useItems() {
       title: ex.expired ? (bn ? "মেয়াদ শেষ" : "Membership expired") : (bn ? `আপনার সেবার মেয়াদ ${ex.days} দিন বাকি` : `${ex.days} day(s) left in your membership`),
       body: ex.expired ? (bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Old work stays viewable and downloadable; new saving is off. Renew: +8801850880083")
         : (bn ? "নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Contact +8801850880083 to renew.") });
-    for (const r of rows) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
+    for (const r of rows.filter(r => user && noticeForMe(r, user.id, access))) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
     return out.map((o) => ({ ...o, body: withContact(o.body, biz) }));
-  }, [rows, access, isAdmin, bn, warn, biz]);
+  }, [rows, access, isAdmin, bn, warn, biz, user]);
 }
 
 const tone = (l: Item["level"]) => l === "info" ? "border-primary/40 bg-primary/10 text-foreground" : l === "warn" ? "border-warning/60 bg-warning/15 text-foreground" : "border-destructive/60 bg-destructive/10 text-foreground";
