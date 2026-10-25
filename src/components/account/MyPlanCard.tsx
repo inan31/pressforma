@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Clock, AlertTriangle, PauseCircle, MessageCircle } from "lucide-react";
+import { useBusinessInfo, waDigits } from "@/lib/businessInfo";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { planLabel } from "@/components/admin/MemberStatusCard";
 /** Member's own plan: main app + market add-on, trial/subscription, end date and days left, plus cancel request. */
 export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: boolean; showPlansLink?: boolean }) {
   const { user, access, isAdmin } = useAuth();
+  const biz = useBusinessInfo();
   const [pending, setPending] = useState<boolean | null>(null);
   useEffect(() => { if (user) void supabase.from("subscription_cancel_requests").select("id").eq("user_id", user.id).eq("status", "pending").maybeSingle().then(({ data }) => setPending(!!data)); }, [user]);
   if (!user || !access || isAdmin) return null;
@@ -26,12 +28,30 @@ export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: b
     if (error) return toast.error(bn ? "অনুরোধ পাঠানো যায়নি" : "Could not send request");
     setPending(true); toast.success(bn ? "বাতিলের অনুরোধ পাঠানো হয়েছে" : "Cancellation request sent");
   }
+  const tone = kind === "ok" ? "border-success/50 bg-success/5" : kind === "trial" ? "border-primary/50 bg-primary/5" : kind === "pending" ? "border-warning/60 bg-warning/10" : "border-destructive/50 bg-destructive/5";
+  const Icon = kind === "ok" ? BadgeCheck : kind === "trial" ? Clock : kind === "hold" ? PauseCircle : AlertTriangle;
+  const hint = {
+    ok: bn ? "সব কাজ চালু আছে।" : "Everything is available.",
+    trial: bn ? "ট্রায়ালে সব কাজ খোলা। চালু রাখতে আগেই একটি প্ল্যান নিন।" : "All features are open during the trial. Pick a plan to keep going.",
+    trial_over: bn ? "পুরোনো কাজ দেখা যাবে; নতুন কাজ করতে প্ল্যান নিন।" : "Saved work stays viewable; choose a plan to work again.",
+    expired: bn ? "পুরোনো কাজ দেখা যাবে; নবায়ন করলে আবার সব চালু হবে।" : "Saved work stays viewable; renew to continue.",
+    pending: bn ? "অ্যাকাউন্ট চালু হবে সাবস্ক্রিপশন সম্পন্ন হলে। আপনার তথ্য নিরাপদ আছে।" : "Your account opens once your subscription is complete. Your data is safe.",
+    hold: bn ? "অ্যাকাউন্ট সাময়িক বন্ধ, তথ্য নিরাপদ আছে। জানতে যোগাযোগ করুন।" : "Your account is paused; your data is safe. Please contact us.",
+  }[kind];
+  const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB");
+  const rows: [string, string][] = [
+    [bn ? "প্ল্যান" : "Plan", plan],
+    [bn ? "সদস্য হয়েছেন" : "Member since", fmt(access.started_at)],
+    ...(end ? [[kind === "trial" || kind === "trial_over" ? (bn ? "ট্রায়াল শেষ" : "Trial ends") : (bn ? "মেয়াদ শেষ" : "Valid until"), kind === "trial" ? dhakaTime(end) : fmt(end)] as [string, string]] : []),
+    ...(left != null && left >= 0 && (kind === "ok" || kind === "trial") ? [[bn ? "বাকি" : "Left", bn ? `${left} দিন` : `${left} day(s)`] as [string, string]] : []),
+  ];
   return (
-    <section data-ro-ok className="rounded-2xl border-2 border-primary/40 bg-primary/5 p-4 text-sm">
-      <p className="flex items-center gap-2 text-base font-bold"><BadgeCheck className="h-5 w-5 text-primary" />{bn ? "আপনার বর্তমান প্ল্যান" : "Your current plan"}: <span className="text-primary">{plan}</span></p>
-      <p className="mt-1"><b>{state}</b>{end && <> · {bn ? "শেষ" : "ends"}: <b data-no-tx>{kind === "trial" ? dhakaTime(end) : new Date(end).toLocaleDateString("en-GB")}</b></>}{left != null && left >= 0 && <> · {bn ? `আর ${left} দিন বাকি` : `${left} day(s) left`}</>}</p>
+    <section data-ro-ok className={`rounded-2xl border-2 p-4 text-sm ${tone}`}>
+      <div className="flex items-start gap-3"><Icon className="mt-0.5 h-6 w-6 shrink-0 text-primary" /><div><p className="text-xs text-muted-foreground">{bn ? "আপনার অ্যাকাউন্ট" : "Your account"}</p><p className="text-lg font-bold">{state}</p><p className="text-muted-foreground">{hint}</p></div></div>
+      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{rows.map(([k, v]) => <div key={k} className="rounded-lg bg-background/70 p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-bold" data-no-tx>{v}</dd></div>)}</dl>
       <div className="mt-3 flex flex-wrap gap-2">
-        {showPlansLink && <Button asChild size="sm"><Link to="/plans">{bn ? "প্ল্যান ও দাম" : "Plans & pricing"}</Link></Button>}
+        {showPlansLink && kind !== "hold" && <Button asChild size="sm"><Link to="/plans">{bn ? "প্ল্যান ও দাম" : "Plans & pricing"}</Link></Button>}
+        {kind !== "ok" && biz.whatsapp && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${waDigits(biz.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle />{bn ? "যোগাযোগ" : "Contact"}</a></Button>}
         {paid && (pending ? <span className="rounded-lg bg-warning/15 px-3 py-1.5 font-semibold">{bn ? "বাতিলের অনুরোধ পাঠানো হয়েছে" : "Cancellation requested"}</span>
           : pending === false && <Button size="sm" variant="outline" onClick={cancel}>{bn ? "সাবস্ক্রিপশন বাতিলের অনুরোধ" : "Request cancellation"}</Button>)}
       </div>

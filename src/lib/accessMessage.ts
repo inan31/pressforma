@@ -43,3 +43,18 @@ export function accessText(kind: AccessKind, bn: boolean, trialEnd?: string | nu
     default: return null;
   }
 }
+
+
+/** Who sees a notice in their own bell — same rule for admins (admins can read every row, but must not receive others' notices). */
+export function noticeForMe(n: { audience?: string; target_ids?: string[]; starts_on?: string | null; ends_on?: string | null }, userId: string, a: { status?: string; subscription_end?: string | null } | null, today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })): boolean {
+  if (n.starts_on && n.starts_on > today) return false;
+  if (n.ends_on && n.ends_on < today) return false;
+  switch (n.audience ?? "all") {
+    case "all": return true;
+    case "selected": return (n.target_ids ?? []).includes(userId);
+    case "hold": return a?.status === "hold";
+    case "expired": return !!a?.subscription_end && a.subscription_end < today;
+    default: return false;
+  }
+}
+

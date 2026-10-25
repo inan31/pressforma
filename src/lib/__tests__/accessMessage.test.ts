@@ -9,3 +9,9 @@ eq(accessKind({ status: 'active', subscription_end: '2026-11-01' }, now), 'ok', 
 eq(accessKind({ status: 'hold', hold_reason: 'late payment' }, now), 'hold', 'admin hold');
 eq(accessKind({ status: 'hold', hold_reason: self }, now), 'pending', 'no trial yet');
 console.log('accessMessage ok');
+import { noticeForMe } from '../accessMessage';
+const mine = { audience: 'selected', target_ids: ['member-1'], starts_on: '2026-10-20', ends_on: '2026-11-20' };
+eq(noticeForMe(mine, 'admin-1', { status: 'active' }, '2026-10-25'), false, 'admin never receives another member\'s notice');
+eq(noticeForMe(mine, 'member-1', { status: 'hold' }, '2026-10-25'), true, 'target receives own notice');
+eq(noticeForMe({ ...mine, starts_on: '2026-10-28' }, 'member-1', null, '2026-10-25'), false, 'not before start date');
+eq(noticeForMe({ audience: 'hold' }, 'admin-1', { status: 'active' }, '2026-10-25'), false, 'hold notice skips active users');

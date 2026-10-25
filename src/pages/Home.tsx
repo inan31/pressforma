@@ -93,7 +93,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
           <img src={pressformaLogo} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
-          <h1 className="text-4xl font-bold md:text-6xl"><span className="text-primary">Press</span><span className="text-accent">Forma</span></h1>
+          <h1 className="text-4xl font-bold md:text-6xl"><span className="text-[hsl(var(--press-word))]">Press</span><span className="text-accent">Forma</span></h1>
           <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রিন্টিং প্রেসের হিসাব, কাটিং ও কোটেশন—সব এক জায়গায়" : "Printing press costing, cutting and quotations — all in one place"}</p>
           <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster with clarity."}</p>
           <p className="mt-2 max-w-2xl text-xs leading-6 opacity-80" lang={bn ? 'en' : 'bn'}>{bn ? 'Printing cost calculator, sheet layout and quotation software for print shops in Bangladesh and worldwide.' : 'প্রিন্টিং প্রেসের হিসাব, ছাপার খরচ ও কোটেশন—বাংলাদেশ ও বিশ্বের প্রেসের জন্য PressForma।'}</p>
