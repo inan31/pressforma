@@ -49,7 +49,7 @@ function useItems() {
         : (bn ? "নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Contact +8801850880083 to renew.") });
     for (const r of rows) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
     return out.map((o) => ({ ...o, body: withContact(o.body, biz) }));
-  }, [rows, access, isAdmin, bn, warn]);
+  }, [rows, access, isAdmin, bn, warn, biz]);
 }
 
 const tone = (l: Item["level"]) => l === "info" ? "border-primary/40 bg-primary/10 text-foreground" : l === "warn" ? "border-warning/60 bg-warning/15 text-foreground" : "border-destructive/60 bg-destructive/10 text-foreground";
