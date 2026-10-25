@@ -17,31 +17,37 @@ export type Database = {
       account_access: {
         Row: {
           hold_reason: string
+          plan_scope: string
           started_at: string
           status: string
           subscription_end: string | null
           subscription_start: string | null
           trial_ends_at: string | null
+          trial_starts_at: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           hold_reason?: string
+          plan_scope?: string
           started_at?: string
           status?: string
           subscription_end?: string | null
           subscription_start?: string | null
           trial_ends_at?: string | null
+          trial_starts_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           hold_reason?: string
+          plan_scope?: string
           started_at?: string
           status?: string
           subscription_end?: string | null
           subscription_start?: string | null
           trial_ends_at?: string | null
+          trial_starts_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -441,10 +447,13 @@ export type Database = {
           city: string
           country: string
           created_at: string
+          device: string
           email: string
           full_name: string
+          ip: string
           machines: string
           phone: string
+          place: string
           plan: string
           region: string
           status: string
@@ -459,10 +468,13 @@ export type Database = {
           city?: string
           country?: string
           created_at?: string
+          device?: string
           email?: string
           full_name?: string
+          ip?: string
           machines?: string
           phone?: string
+          place?: string
           plan?: string
           region?: string
           status?: string
@@ -477,10 +489,13 @@ export type Database = {
           city?: string
           country?: string
           created_at?: string
+          device?: string
           email?: string
           full_name?: string
+          ip?: string
           machines?: string
           phone?: string
+          place?: string
           plan?: string
           region?: string
           status?: string
@@ -1482,6 +1497,10 @@ export type Database = {
         Args: { p_on: boolean; p_user: string }
         Returns: undefined
       }
+      admin_set_plan_scope: {
+        Args: { p_scope: string; p_user: string }
+        Returns: undefined
+      }
       bin_cycle_start: { Args: never; Returns: string }
       check_app_pin: { Args: { p_pin: string }; Returns: boolean }
       get_app_locks: { Args: never; Returns: Json }
@@ -1521,6 +1540,10 @@ export type Database = {
       notice_visible: {
         Args: { p_audience: string; p_targets: string[] }
         Returns: boolean
+      }
+      notify_trial: {
+        Args: { p_end: string; p_start: string; p_user: string }
+        Returns: undefined
       }
       purge_expired_quotations: { Args: never; Returns: undefined }
       quotation_trash_action: {
