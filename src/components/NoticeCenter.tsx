@@ -9,22 +9,9 @@ import { useI18n } from "@/lib/i18n";
 import { expiryNotice, DEFAULT_WARN_DAYS, mustSignOut } from "@/lib/adminRules";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { accessKind, accessText } from "@/lib/accessMessage";
+import { accessKind, accessText, noticeForMe } from "@/lib/accessMessage";
 
 export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string; audience?: string; target_ids?: string[]; starts_on?: string | null; ends_on?: string | null };
-
-/** Who sees a notice in their own bell — same rule for admins (admins can read every row, but must not receive others' notices). */
-export function noticeForMe(n: Notice, userId: string, a: { status?: string; subscription_end?: string | null } | null, today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })): boolean {
-  if (n.starts_on && n.starts_on > today) return false;
-  if (n.ends_on && n.ends_on < today) return false;
-  switch (n.audience ?? "all") {
-    case "all": return true;
-    case "selected": return (n.target_ids ?? []).includes(userId);
-    case "hold": return a?.status === "hold";
-    case "expired": return !!a?.subscription_end && a.subscription_end < today;
-    default: return false;
-  }
-}
 type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger"; plans?: boolean };
 const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
 const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
