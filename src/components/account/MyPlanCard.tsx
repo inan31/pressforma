@@ -39,19 +39,23 @@ export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: b
     hold: bn ? "অ্যাকাউন্ট সাময়িক বন্ধ, তথ্য নিরাপদ আছে। জানতে যোগাযোগ করুন।" : "Your account is paused; your data is safe. Please contact us.",
   }[kind];
   const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB");
+  const endTxt = (e: string) => e.length === 10 ? `${fmt(e)}, 11:59 pm` : dhakaTime(e);
+  const trialish = kind === "trial" || kind === "trial_over" || (kind === "pending" && !access.subscription_end);
+  const renewed = (access as { subscription_start?: string | null }).subscription_start;
   const rows: [string, string][] = [
-    [bn ? "প্ল্যান" : "Plan", plan],
-    [bn ? "সদস্য হয়েছেন" : "Member since", fmt(access.started_at)],
-    ...(end ? [[kind === "trial" || kind === "trial_over" ? (bn ? "ট্রায়াল শেষ" : "Trial ends") : (bn ? "মেয়াদ শেষ" : "Valid until"), kind === "trial" ? dhakaTime(end) : fmt(end)] as [string, string]] : []),
-    ...(left != null && left >= 0 && (kind === "ok" || kind === "trial") ? [[bn ? "বাকি" : "Left", bn ? `${left} দিন` : `${left} day(s)`] as [string, string]] : []),
+    [bn ? "প্ল্যানের ধরন" : "Plan type", trialish ? (bn ? "ট্রায়াল" : "Trial") : plan],
+    [bn ? "সদস্য হয়েছিলেন" : "Member since", fmt(access.started_at)],
+    [bn ? "সর্বশেষ নবায়ন" : "Last renewal", !trialish && renewed ? fmt(renewed) : "—"],
+    [bn ? "মেয়াদ শেষ" : "Expires", end ? endTxt(end) : "—"],
+    [bn ? "বাকি" : "Left", left != null && left >= 0 ? (bn ? `${left} দিন` : `${left} day(s)`) : "—"],
   ];
   return (
     <section data-ro-ok className={`rounded-2xl border-2 p-4 text-sm ${tone}`}>
       <div className="flex items-start gap-3"><Icon className="mt-0.5 h-6 w-6 shrink-0 text-primary" /><div><p className="text-xs text-muted-foreground">{bn ? "আপনার অ্যাকাউন্ট" : "Your account"}</p><p className="text-lg font-bold">{state}</p><p className="text-muted-foreground">{hint}</p></div></div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{rows.map(([k, v]) => <div key={k} className="rounded-lg bg-background/70 p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-bold" data-no-tx>{v}</dd></div>)}</dl>
+      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">{rows.map(([k, v]) => <div key={k} className="rounded-lg bg-background/70 p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-bold" data-no-tx>{v}</dd></div>)}</dl>
       <div className="mt-3 flex flex-wrap gap-2">
         {showPlansLink && kind !== "hold" && <Button asChild size="sm"><Link to="/plans">{bn ? "প্ল্যান ও দাম" : "Plans & pricing"}</Link></Button>}
-        {kind !== "ok" && biz.whatsapp && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${waDigits(biz.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle />{bn ? "যোগাযোগ" : "Contact"}</a></Button>}
+        {biz.whatsapp && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${waDigits(biz.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle />{bn ? "যোগাযোগ" : "Contact"}</a></Button>}
         {paid && (pending ? <span className="rounded-lg bg-warning/15 px-3 py-1.5 font-semibold">{bn ? "বাতিলের অনুরোধ পাঠানো হয়েছে" : "Cancellation requested"}</span>
           : pending === false && <Button size="sm" variant="outline" onClick={cancel}>{bn ? "সাবস্ক্রিপশন বাতিলের অনুরোধ" : "Request cancellation"}</Button>)}
       </div>
