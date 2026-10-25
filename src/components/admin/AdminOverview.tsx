@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CalendarClock, Users, UserPlus, Wifi, MessageCircle } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import { adminCall, type Customer, type Summary } from '@/lib/admin';
 
 const ACTIONS: Record<string, string> = {
   subscription_extended: 'মেয়াদ বাড়ানো হয়েছে', profile_updated: 'তথ্য বদলানো হয়েছে', admin_granted: 'প্রশাসক বানানো হয়েছে', admin_revoked: 'প্রশাসক ক্ষমতা সরানো হয়েছে',
   force_signout: 'জোর করে বের করা হয়েছে', password_changed: 'পাসওয়ার্ড বদলেছেন', password_link_copied: 'পাসওয়ার্ড লিংক কপি', market_published: 'বাজারদর প্রকাশ',
-  'support-resolve': 'আবেদন সমাধান', status: 'অবস্থা বদলানো', create: 'নতুন সদস্য খোলা', member_created: 'নতুন সদস্য খোলা',
+  'support-resolve': 'আবেদন সমাধান', subscription_cancel_requested: 'সাবস্ক্রিপশন বাতিলের অনুরোধ', subscription_cancel_resolved: 'বাতিলের অনুরোধ দেখা হয়েছে', plan_changed: 'প্ল্যান বদলানো হয়েছে', status: 'অবস্থা বদলানো', create: 'নতুন সদস্য খোলা', member_created: 'নতুন সদস্য খোলা',
 };
 const daysLeft = (end?: string | null) => { if (!end) return null; const d = new Date(); const t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((Date.parse(end + 'T00:00:00Z') - t) / 86400000); };
 
@@ -33,6 +35,7 @@ export default function AdminOverview({ summary, go }: { summary: Summary; go: (
     { l: 'হোল্ডে', v: summary.hold, icon: Users }, { l: 'ইমেইল যাচাই বাকি', v: summary.unverified ?? 0, icon: Users },
   ];
   return <section className="space-y-6">
+    <CancelRequests go={go} />
     <div><h2 className="mb-3 text-lg font-bold">আজকের নজর</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{alerts.map(a => <button key={a.k} type="button" onClick={() => go(a.to)} className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition hover:scale-[1.02] ${a.n ? a.tone : 'border-border bg-card text-muted-foreground'}`}>
         <a.icon className="h-7 w-7 shrink-0" /><span><strong className="block text-3xl leading-none tabular-nums">{a.n}</strong><span className="text-sm font-semibold text-foreground">{a.l}</span></span></button>)}</div>
@@ -54,4 +57,19 @@ export default function AdminOverview({ summary, go }: { summary: Summary; go: (
       </div>
     </div>
   </section>;
+}
+
+function CancelRequests({ go }: { go: (patch: Record<string, string | null>) => void }) {
+  const [rows, setRows] = useState<{ id: string; user_id: string; created_at: string; name: string }[]>([]);
+  const load = async () => {
+    const { data } = await supabase.from('subscription_cancel_requests').select('id,user_id,created_at').eq('status', 'pending').order('created_at');
+    const ids = (data ?? []).map(r => r.user_id);
+    const { data: ps } = ids.length ? await supabase.from('profiles').select('id,full_name,email').in('id', ids) : { data: [] };
+    setRows((data ?? []).map(r => { const p = ps?.find(x => x.id === r.user_id); return { ...r, name: p?.full_name || p?.email || 'সদস্য' }; }));
+  };
+  useEffect(() => { void load(); }, []);
+  if (!rows.length) return null;
+  const done = async (id: string) => { const { error } = await supabase.rpc('resolve_cancel_request', { p_id: id }); if (error) toast.error('হয়নি'); else { toast.success('দেখা হয়েছে'); void load(); } };
+  return <div className="rounded-xl border-2 border-destructive bg-destructive/10 p-4"><h2 className="flex items-center gap-2 font-bold text-destructive"><AlertTriangle className="h-5 w-5" />সাবস্ক্রিপশন বাতিলের অনুরোধ ({rows.length})</h2>
+    <ul className="mt-2 space-y-2">{rows.map(r => <li key={r.id} className="flex flex-wrap items-center gap-2 text-sm"><button type="button" className="font-bold underline" onClick={() => go({ tab: 'users', user: r.user_id })}>{r.name}</button><span className="text-muted-foreground">{new Date(r.created_at).toLocaleString('en-GB')}</span><button type="button" className="rounded-md border-2 border-border bg-card px-2 py-0.5 font-semibold" onClick={() => void done(r.id)}>দেখা হয়েছে</button></li>)}</ul></div>;
 }
