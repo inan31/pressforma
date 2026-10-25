@@ -1,3 +1,4 @@
+import { BadgeDollarSign } from "lucide-react";
 import { SHOW_CUSTOMERS } from "@/lib/features";
 import { refreshCentral } from "@/lib/central";
 import { Suspense, useEffect, useState } from "react";
@@ -106,6 +107,7 @@ function Header() {
     { to: "/contact", label: bn ? "যোগাযোগ" : "Contact" },
     { to: "/terms-privacy", label: bn ? "শর্ত ও রিফান্ড" : "Terms & refund" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
+    ...(user ? [{ to: "/plans", label: bn ? "প্ল্যান ও দাম" : "Plans & Pricing", sub: bn ? "আপনার প্ল্যান ও সাবস্ক্রিপশন" : "Your plan and subscription", icon: BadgeDollarSign }] : []),
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
   return (
@@ -126,7 +128,7 @@ function Header() {
               {n.label}
             </NavLink>
           ))}
-          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/account"><UserRound className="mr-2 h-4 w-4" />My Account</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="text-navbar-foreground hover:bg-navbar-foreground/10 hover:text-navbar-foreground">{bn ? "আরও" : "More"}<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{isAdmin && <DropdownMenuItem asChild><Link to="/badmin"><ShieldCheck className="mr-2 h-4 w-4" />PressForma Admin</Link></DropdownMenuItem>}<DropdownMenuItem asChild><Link to="/account"><UserRound className="mr-2 h-4 w-4" />My Account</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/plans"><BadgeDollarSign className="mr-2 h-4 w-4" />{bn ? "প্ল্যান ও দাম" : "Plans & Pricing"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/recycle-bin"><Trash2 className="mr-2 h-4 w-4" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/memory-usage"><HardDrive className="mr-2 h-4 w-4" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2 [&_a]:border-navbar-foreground/20 [&_a]:bg-navbar-foreground/10 [&_a]:text-navbar-foreground [&_button]:border-navbar-foreground/20 [&_button]:bg-navbar-foreground/10 [&_button]:text-navbar-foreground [&_span]:text-navbar-foreground/70">
           <CentralSync /><DeviceHeartbeat /><UserBell /><AuthControl />
