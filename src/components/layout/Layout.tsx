@@ -107,7 +107,6 @@ function Header() {
     { to: "/contact", label: bn ? "যোগাযোগ" : "Contact" },
     { to: "/terms-privacy", label: bn ? "শর্ত ও রিফান্ড" : "Terms & refund" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
-    ...(user ? [{ to: "/plans", label: bn ? "প্ল্যান ও দাম" : "Plans & Pricing", sub: bn ? "আপনার প্ল্যান ও সাবস্ক্রিপশন" : "Your plan and subscription", icon: BadgeDollarSign }] : []),
     { to: "/settings", label: bn ? "সেটিং" : "Settings" },
   ];
   return (
@@ -150,6 +149,7 @@ function MoreDrawer() {
   const accountItems = [
     ...(isAdmin ? [{ to: "/badmin", label: "PressForma Admin", sub: bn ? "ব্যবহারকারী ও হোমপেজ নিয়ন্ত্রণ" : "Users and home content", icon: ShieldCheck }] : []),
     { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
+    ...(user ? [{ to: "/plans", label: bn ? "প্ল্যান ও দাম" : "Plans & Pricing", sub: bn ? "আপনার প্ল্যান ও সাবস্ক্রিপশন" : "Your plan and subscription", icon: BadgeDollarSign }] : []),
     { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
     { to: "/recycle-bin", label: bn ? "রিসাইকেল বিন" : "Recycle bin", sub: bn ? "মুছে ফেলা কোটেশন" : "Deleted quotations", icon: Trash2 },
     { to: "/memory-usage", label: bn ? "মেমোরি ব্যবহার" : "Storage usage", sub: bn ? "কত MB / GB ব্যবহার হচ্ছে" : "MB / GB used", icon: HardDrive },
