@@ -1,0 +1,11 @@
+import { claimDevice } from "../deviceOwner";
+const m = new Map<string, string>();
+const s = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } };
+const ok = (c: boolean, msg: string) => { if (!c) throw new Error(msg); };
+ok(claimDevice("A", s) === false, "first owner clears nothing");
+m.set("pf.quotation.draft", "admin memo"); m.set("pf.lang", "bn");
+ok(claimDevice("A", s) === false && m.has("pf.quotation.draft"), "same user keeps drafts");
+ok(claimDevice("B", s) === true, "new user clears");
+ok(!m.has("pf.quotation.draft"), "other user's cash memo draft removed");
+ok(m.get("pf.lang") === "bn", "language kept");
+console.log("deviceOwner ok");
