@@ -1,13 +1,19 @@
 import type { ReactNode, SyntheticEvent } from 'react';
 import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
+import { useAuth } from '@/hooks/useAuth';
+import { accessKind, accessText } from '@/lib/accessMessage';
 
 export const CONTACT_PHONE = '+8801850880083';
 export const CONTACT_EMAIL = 'pressforma.online@gmail.com';
 
 export function ReadOnlyBanner() {
-  const { lang } = useI18n(); const bn = lang === 'bn';
+  const { lang } = useI18n(); const bn = lang === 'bn'; const { access } = useAuth();
+  const kind = accessKind(access);
+  if (kind === 'trial_over' || kind === 'expired' || kind === 'pending') { const m = accessText(kind, bn)!;
+    return <div className="border-b-2 border-warning/60 bg-warning/15"><div className="container flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-sm"><Lock className="h-4 w-4 shrink-0 text-warning" /><span className="font-semibold">{m.title} — {m.body}</span><Link to="/plans" data-ro-ok className="rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? 'প্ল্যান ও দাম' : 'Plans & pricing'}</Link></div></div>; }
   return (
     <div className="border-b-2 border-warning/60 bg-warning/15">
       <div className="container flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-sm">

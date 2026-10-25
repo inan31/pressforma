@@ -5,12 +5,23 @@ import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/AuthShell";
 import { usePlans, curSign, type Plan, type Region } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import MyPlanCard from "@/components/account/MyPlanCard";
 
 const cycle = (p: Plan) => /year|annual/i.test(p.per) ? "year" : /month/i.test(p.per) ? "month" : "any";
 
 export default function Plans() {
   const [params, setParams] = useSearchParams();
-  const region: Region = params.get("region") === "bd" ? "bd" : "intl";
+  const { user } = useAuth();
+  const [mine, setMine] = useState<Region | null>(null);
+  // Signed-in members only see their own country's plans (Bangladesh = ৳, everyone else = $).
+  useEffect(() => { if (!user) { setMine(null); return; } void supabase.from("profiles").select("country").eq("id", user.id).maybeSingle().then(async ({ data }) => {
+    let c = data?.country || "";
+    if (!c) { const { data: s } = await supabase.from("intl_signups").select("region").eq("user_id", user.id).maybeSingle(); if (s) { setMine(s.region === "intl" ? "intl" : "bd"); return; } }
+    setMine(!c || /^bangladesh$/i.test(c.trim()) ? "bd" : "intl"); }); }, [user]);
+  const region: Region = mine ?? (params.get("region") === "bd" ? "bd" : "intl");
   const bd = region === "bd";
   const all = usePlans(region);
   const navigate = useNavigate();
@@ -20,13 +31,14 @@ export default function Plans() {
   const featured = shown.findIndex(p => p.badge) >= 0 ? shown.findIndex(p => p.badge) : Math.floor(shown.length / 2);
 
   return (
-    <AuthShell right={<Button asChild variant="outline" size="sm" className="rounded-full border-2 font-bold"><Link to="/auth">Sign in</Link></Button>}>
+    <AuthShell right={user ? undefined : <Button asChild variant="outline" size="sm" className="rounded-full border-2 font-bold"><Link to="/auth">Sign in</Link></Button>}>
       <div lang={bd ? "bn" : "en"} className="plans-bg relative left-1/2 -my-8 w-screen -translate-x-1/2 px-[max(1rem,calc((100vw-72rem)/2+1rem))] py-12 sm:-my-12 sm:py-16">
         <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="mb-6 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-surface px-3 py-1.5 text-sm font-bold hover:border-navbar hover:text-navbar"><ArrowLeft className="h-4 w-4" />Back</button>
         <div className="mx-auto max-w-2xl text-center">
-          <div role="tablist" className="mx-auto inline-flex rounded-full border-2 border-navbar/30 bg-surface p-1">
+          {user && <div className="mx-auto mb-6 max-w-xl text-left"><MyPlanCard bn={bd} showPlansLink={false} /></div>}
+          {!user && <div role="tablist" className="mx-auto inline-flex rounded-full border-2 border-navbar/30 bg-surface p-1">
             {(["bd", "intl"] as const).map(k => <button key={k} role="tab" aria-selected={region === k} onClick={() => setParams({ region: k }, { replace: true })} className={cn("rounded-full px-5 py-2 text-sm font-bold", region === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "bd" ? "বাংলাদেশ (৳)" : "International ($)"}</button>)}
-          </div>
+          </div>}
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{bd ? "আপনার প্ল্যান বেছে নিন" : "Choose your plan"}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{bd ? "সব হিসাবের টুল এক অ্যাকাউন্টে। সহজ ও সাশ্রয়ী।" : "Every costing tool in one account. Affordable and simple."}</p>
           {hasBoth && <div role="tablist" className="mx-auto mt-7 inline-flex rounded-full border-2 border-border bg-surface p-1 shadow-sm">

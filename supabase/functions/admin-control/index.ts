@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
-const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default(''),phones:z.array(z.object({label:z.string().max(40).default(''),number:z.string().trim().min(1).max(50)})).max(10).default([]) });
+const profile = z.object({ full_name:z.string().trim().min(1).max(200),company:z.string().max(300).default(''),phone:z.string().max(50).default(''),address:z.string().max(2000).default(''),city:z.string().max(80).default(''),zip:z.string().max(20).default(''),country:z.string().max(80).default(''),phones:z.array(z.object({label:z.string().max(40).default(''),number:z.string().trim().min(1).max(50)})).max(10).default([]) });
 const notes = z.object({note:z.string().max(10000).default(''),payment_note:z.string().max(10000).default(''),has_arrears:z.boolean().default(false),arrears_note:z.string().max(2000).default('')});
 const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('list'),page:z.number().int().min(1).default(1),search:z.string().max(200).default(''),filter:z.enum(['all','new','unverified','trial','trial_over','admins','active','expired','soon','unpaid','arrears','no_payment','hold','none']).default('all'),region:z.enum(['all','bd','intl']).default('all'),scope:z.enum(['members','applicants']).default('members'),sort:z.enum(['newest','oldest','ending','name','custom']).default('newest')}),
@@ -23,6 +23,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('delete-member'),id:z.string().uuid(),email:z.string().max(254),pin:z.string().max(8).default('')}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
  z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
+ z.object({action:z.literal('admins')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
 ]);
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})}

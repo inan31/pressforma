@@ -5,7 +5,7 @@ import { runFirstDefaults } from '@/lib/defaults';
 import { claimDevice } from '@/lib/deviceOwner';
 import { syncSettings, stopSettingsSync } from '@/lib/settingsSync';
 import { accountEnabled } from '@/lib/adminRules';
-type Access = { status: string; started_at: string; hold_reason: string; subscription_start?: string|null; subscription_end?: string|null; trial_ends_at?: string|null; trial_starts_at?: string|null; plan_scope?: string };
+type Access = { status: string; started_at: string; hold_reason: string; subscription_start?: string|null; subscription_end?: string|null; trial_ends_at?: string|null; trial_starts_at?: string|null; plan_scope?: string; app_full?: boolean; addon_market?: boolean };
 type AuthValue = { marketOk:boolean; user:User|null;session:Session|null;loading:boolean;accessLoading:boolean;isAdmin:boolean;access:Access|null;readOnly:boolean;refreshAccess:()=>Promise<void>;signOut:()=>Promise<void> };
 const AuthCtx=createContext<AuthValue>({marketOk:false,user:null,session:null,loading:true,accessLoading:true,isAdmin:false,access:null,readOnly:false,refreshAccess:async()=>{},signOut:async()=>{}});
 export function AuthProvider({children}:{children:ReactNode}){
@@ -18,7 +18,7 @@ export function AuthProvider({children}:{children:ReactNode}){
  async function refreshAccess(){
   const id=uidRef.current,req=++reqRef.current;
   if(!id){setAdmin(false);setAccess(null);setAccessUserId(null);return;}
-  const [{data:roles},{data:a}]=await Promise.all([supabase.from('user_roles').select('role').eq('user_id',id),supabase.from('account_access').select('status,started_at,hold_reason,subscription_start,subscription_end,trial_ends_at,trial_starts_at,plan_scope').eq('user_id',id).maybeSingle()]);
+  const [{data:roles},{data:a}]=await Promise.all([supabase.from('user_roles').select('role').eq('user_id',id),supabase.from('account_access').select('status,started_at,hold_reason,subscription_start,subscription_end,trial_ends_at,trial_starts_at,plan_scope,app_full,addon_market').eq('user_id',id).maybeSingle()]);
   if(req!==reqRef.current||uidRef.current!==id)return; // stale answer
   setAdmin(roles?.some(r=>r.role==='admin')??false);setAccess(a);setAccessUserId(id);
  }
@@ -27,6 +27,6 @@ export function AuthProvider({children}:{children:ReactNode}){
  useEffect(()=>{if(uid){if(claimDevice(uid)){window.location.reload();return;}void runFirstDefaults(uid).then(()=>syncSettings(uid));}else stopSettingsSync();},[uid]);
  const accessLoading=loading||accessUserId!==uid;
  const trialEnd=access?.trial_starts_at&&Date.parse(access.trial_starts_at)>Date.now()?null:access?.trial_ends_at;
- return <AuthCtx.Provider value={{session,user:session?.user??null,loading,accessLoading,isAdmin:accessLoading?false:isAdmin,access:accessLoading?null:access,readOnly:!accessLoading&&!!session&&!(isAdmin||(access?.plan_scope!=='market'&&accountEnabled(access?.status,false,access?.subscription_end,trialEnd))),marketOk:!accessLoading&&!!session&&accountEnabled(access?.status,isAdmin,access?.subscription_end,trialEnd),refreshAccess,signOut:async()=>{await supabase.auth.signOut();}}}>{children}</AuthCtx.Provider>;
+ return <AuthCtx.Provider value={{session,user:session?.user??null,loading,accessLoading,isAdmin:accessLoading?false:isAdmin,access:accessLoading?null:access,readOnly:!accessLoading&&!!session&&!(isAdmin||(access?.app_full!==false&&accountEnabled(access?.status,false,access?.subscription_end,trialEnd))),marketOk:!accessLoading&&!!session&&(isAdmin||access?.app_full!==false||!!access?.addon_market)&&accountEnabled(access?.status,isAdmin,access?.subscription_end,trialEnd),refreshAccess,signOut:async()=>{await supabase.auth.signOut();}}}>{children}</AuthCtx.Provider>;
 }
 export function useAuth(){return useContext(AuthCtx)}

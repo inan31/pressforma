@@ -85,11 +85,12 @@ export default function Auth() {
               <div key={r} lang={isBd ? undefined : "en"} className={cn("rounded-2xl border-2 p-4", isBd ? "border-navbar/40" : "border-accent/40")}>
                 <span className="flex items-center gap-2"><Icon className={cn("h-6 w-6", isBd ? "text-navbar" : "text-accent")} /><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", isBd ? "bg-navbar/10 text-navbar" : "bg-accent/10 text-accent")}>{isBd ? (bn ? "বাংলাদেশ (৳)" : "Bangladesh (৳)") : "International ($)"}</span></span>
                 <strong className="mt-2 block text-base">{isBd ? (bn ? "বাংলাদেশ থেকে" : "From Bangladesh") : "Outside Bangladesh"}</strong>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{isBd ? (bn ? "বাংলাদেশে থাকলে এখানে অ্যাকাউন্ট খুলুন। সাবস্ক্রিপশন সম্পন্ন হলে অ্যাকাউন্ট চালু হবে।" : "In Bangladesh? Open your account here. It activates once your subscription is complete.") : "Outside Bangladesh? Create your account here. It activates once your subscription is complete."}</p>
                 <Button asChild className={cn("mt-3 h-10 w-full rounded-xl bg-none font-bold", isBd ? "bg-navbar text-navbar-foreground hover:bg-navbar/90" : "bg-accent text-accent-foreground hover:bg-accent/90")}><Link to={`/register?region=${r}`}>{isBd ? (bn ? "রেজিস্ট্রেশন করুন" : "Register") : "Register"}<ArrowRight className="h-4 w-4" /></Link></Button>
                 <button type="button" onClick={() => setBdOpen(true)} className={cn("mt-2 w-full rounded-xl border-2 border-border py-2 text-sm font-bold", c === "navbar" ? "hover:border-navbar" : "hover:border-accent")}>{isBd ? (bn ? "যোগাযোগের তথ্য দেখুন" : "Contact details") : "Contact us"}</button>
               </div>); })}
           </div>
-          <p className="mt-4 text-center text-sm"><Link to={bn ? "/plans?region=bd" : "/plans"} className="font-bold text-navbar hover:underline">{bn ? "প্ল্যান ও দাম দেখুন" : "See plans and prices"}</Link></p>
+          <Link to={bn ? "/plans?region=bd" : "/plans"} className="mt-4 flex items-center justify-center gap-2 rounded-xl border-2 border-accent bg-accent/10 py-3 text-base font-extrabold text-accent hover:bg-accent/20">{bn ? "প্ল্যান ও দাম দেখুন" : "See plans and pricing"}<ArrowRight className="h-4 w-4" /></Link>
           <ContactDialog open={bdOpen} onOpenChange={setBdOpen} bn={bn} />
         </main>
       </div>
