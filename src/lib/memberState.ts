@@ -27,6 +27,6 @@ export const STATE_TONE: Record<MemberState, 'ok' | 'warn' | 'danger' | 'muted'>
 };
 /** Filter buttons on the members page, in the order the owner reads them. */
 export const MEMBER_FILTERS: [string, string][] = [
-  ['all', 'সবাই'], ['new', 'নতুন আবেদন'], ['unverified', 'ইমেইল যাচাই বাকি'], ['trial', 'ট্রায়াল চলছে'], ['trial_over', 'ট্রায়াল শেষ'],
+  ['all', 'সবাই'], ['unverified', 'ইমেইল যাচাই বাকি'], ['trial', 'ট্রায়াল চলছে'], ['trial_over', 'ট্রায়াল শেষ'],
   ['active', 'চালু'], ['soon', '৭ দিনের মধ্যে শেষ'], ['expired', 'মেয়াদ শেষ'], ['hold', 'হোল্ড'], ['admins', 'প্রশাসক'],
 ];

@@ -148,6 +148,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          sort_order: number
           updated_at: string
           user_id: string
         }
@@ -155,6 +156,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          sort_order?: number
           updated_at?: string
           user_id: string
         }
@@ -162,6 +164,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          sort_order?: number
           updated_at?: string
           user_id?: string
         }

@@ -5,7 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 export interface BusinessInfo {
   phone: string; whatsapp: string; email: string; address: string;
   remind_soon: string; remind_expired: string;
+  /** All entries; the single fields above always equal the first one. */
+  phones: string[]; whatsapps: string[]; emails: string[]; addresses: string[];
 }
+export const MULTI: [keyof BusinessInfo, keyof BusinessInfo][] = [["phone", "phones"], ["whatsapp", "whatsapps"], ["email", "emails"], ["address", "addresses"]];
 
 export const DEFAULT_PHONE = "+8801850880083";
 export const DEFAULT_EMAIL = "pressforma.online@gmail.com";
@@ -15,12 +18,18 @@ export const BUSINESS_DEFAULT: BusinessInfo = {
   address: "Dhanmondi 32, Dhaka, Bangladesh",
   remind_soon: "আসসালামু আলাইকুম, আপনার PressForma সেবার মেয়াদ আর {days} দিন বাকি ({date})। নবায়ন করতে যোগাযোগ করুন: {phone}",
   remind_expired: "আসসালামু আলাইকুম, আপনার PressForma সেবার মেয়াদ {date} তারিখে শেষ হয়েছে। নবায়ন করতে যোগাযোগ করুন: {phone}",
+  phones: [DEFAULT_PHONE], whatsapps: [DEFAULT_PHONE], emails: [DEFAULT_EMAIL], addresses: ["Dhanmondi 32, Dhaka, Bangladesh"],
 };
 
 export function normalizeBusiness(raw: unknown): BusinessInfo {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out = { ...BUSINESS_DEFAULT };
-  (Object.keys(out) as (keyof BusinessInfo)[]).forEach((k) => { const v = r[k]; if (typeof v === "string" && v.trim()) out[k] = v.trim(); });
+  (["phone", "whatsapp", "email", "address", "remind_soon", "remind_expired"] as const).forEach((k) => { const v = r[k]; if (typeof v === "string" && v.trim()) out[k] = v.trim(); });
+  for (const [one, many] of MULTI) {
+    const list = Array.isArray(r[many]) ? (r[many] as unknown[]).filter((x): x is string => typeof x === "string" && !!x.trim()).map(x => x.trim()) : [];
+    const arr = list.length ? list : [out[one] as string];
+    (out as Record<string, unknown>)[many] = arr; (out as Record<string, unknown>)[one] = arr[0];
+  }
   return out;
 }
 

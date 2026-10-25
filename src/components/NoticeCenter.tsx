@@ -25,7 +25,7 @@ export async function fetchWarnDays(): Promise<number> {
   return n > 0 ? n : DEFAULT_WARN_DAYS;
 }
 
-function useItems() {
+export function useItems() {
   const { user, access, isAdmin } = useAuth();
   const { lang } = useI18n(); const bn = lang === "bn"; const biz = useBusinessInfo();
   const [rows, setRows] = useState<Notice[]>([]);
@@ -54,6 +54,8 @@ function useItems() {
 
 const tone = (l: Item["level"]) => l === "info" ? "border-primary/40 bg-primary/10 text-foreground" : l === "warn" ? "border-warning/60 bg-warning/15 text-foreground" : "border-destructive/60 bg-destructive/10 text-foreground";
 
+const bar = (l: Item["level"]) => l === "info" || l === "urgent" ? "border-primary/40 bg-primary/10 text-foreground" : l === "warn" ? "border-warning/60 bg-warning/20 text-foreground" : "border-destructive/50 bg-destructive/10 text-foreground";
+
 export function NoticeBell() {
   const items = useItems(); const { user } = useAuth(); const { lang } = useI18n(); const bn = lang === "bn";
   const [read, setRead] = useState(() => getSet(READ));
@@ -72,7 +74,8 @@ export function NoticeBell() {
       <PopoverContent align="end" className="w-80 max-h-[70vh] overflow-y-auto p-2">
         <p className="px-2 py-1 text-sm font-bold">{bn ? "নোটিশ বোর্ড" : "Notice board"}</p>
         {items.length === 0 ? <p className="px-2 py-6 text-center text-sm text-muted-foreground">{bn ? "কোনো নোটিশ নেই" : "No notices"}</p>
-          : items.map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="mt-1 whitespace-pre-line text-xs">{i.body}</p>}</div>)}
+          : items.slice(0, 5).map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="mt-1 whitespace-pre-line text-xs">{i.body}</p>}</div>)}
+        <Link to="/notices" className="mt-2 block rounded-md border-2 border-border py-2 text-center text-sm font-bold hover:bg-muted">{bn ? "সব নোটিশ দেখুন" : "All notices"}{items.length > 5 ? ` (${items.length})` : ""}</Link>
       </PopoverContent>
     </Popover>
   );
@@ -83,12 +86,12 @@ export function NoticeBanners() {
   const [hidden, setHidden] = useState(() => getSet(HIDE));
   const show = items.filter(i => (i.level !== "info" || i.id.startsWith("acc-")) && !hidden.has(i.id));
   if (!show.length) return null;
-  return <div className="container space-y-2 pt-3">{show.map(i => (
-    <div key={i.id} className={cn("flex items-start gap-2 rounded-xl border-2 px-3 py-2", tone(i.level))}>
+  return <div className="w-full">{show.map(i => (
+    <div key={i.id} className={cn("w-full border-b-2", bar(i.level))}><div className="container flex items-start gap-2 py-2.5">
       {i.level === "urgent" || i.level === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
       <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="text-xs">{i.body}</p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
       <button aria-label="close" onClick={() => { const s = new Set(hidden); s.add(i.id); putSet(HIDE, s); setHidden(s); }}><X className="h-4 w-4" /></button>
-    </div>))}</div>;
+    </div></div>))}</div>;
 }
 
 /** Reports this device as online once a minute while signed in. */

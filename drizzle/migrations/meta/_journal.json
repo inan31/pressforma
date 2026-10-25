@@ -337,6 +337,13 @@
       "when": 1792942999334,
       "tag": "0047_stop_trial_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1792957971945,
+      "tag": "0048_site_pages_slugs_note_order",
+      "breakpoints": true
     }
   ]
 }
