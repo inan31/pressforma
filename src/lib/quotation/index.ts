@@ -116,7 +116,7 @@ export function defaultQuotationData(): QuotationData {
     client: { name: "", company: "", phone: "", email: "", address: "" },
     from: ownShopFrom(),
     lines: [{ id: crypto.randomUUID(), description: "", qty: 0, unitPrice: 0 }],
-    vatPct: 7.5,
+    vatPct: 0,
     notes: DEFAULT_NOTES,
     terms: loadDefaultTerms(),
     showSignature: false,
@@ -164,7 +164,8 @@ export async function buildQuotationPDF(q: QuotationData): Promise<jsPDF> {
 
   let brandX = margin;
   {
-    const logoSrc = q.logoDataUrl || brandLogoImg;
+    const logoSrc = q.logoDataUrl;
+    if (logoSrc)
     try {
       doc.addImage(logoSrc, "PNG", margin, headTop, 52, 52);
       brandX = margin + 64;
