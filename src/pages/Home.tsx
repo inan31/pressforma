@@ -1,3 +1,4 @@
+import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
 import { SHOW_CUSTOMERS } from "@/lib/features";
 import { jobTypes } from "@/lib/workTypes";
 import { useEffect, useState } from "react";
@@ -72,6 +73,7 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
 
 export default function Home() {
   const { lang } = useI18n();
+  const biz = useBusinessInfo();
   const bn = lang === "bn";
   const tools = jobTypes(bn).map(t => ({ icon: t.icon, to: `/job?mode=${t.k}`, bn: jobTypes(true).find(x => x.k === t.k)?.l ?? t.l, en: jobTypes(false).find(x => x.k === t.k)?.l ?? t.l, tone: homeIconTones[t.k] }));
   const [content, setContent] = useState<HomeContent[]>([]);
@@ -151,7 +153,7 @@ export default function Home() {
         </div>
       </div></section>}
 
-      <a href={`https://wa.me/8801850880083?text=${whatsappMessage}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="whatsapp-float fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-social-foreground shadow-lg lg:bottom-8 lg:right-8"><WhatsAppIcon size={30} /></a>
+      <a href={`https://wa.me/${waDigits(biz.whatsapp)}?text=${whatsappMessage}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="whatsapp-float fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-social-foreground shadow-lg lg:bottom-8 lg:right-8"><WhatsAppIcon size={30} /></a>
     </div>
   );
 }

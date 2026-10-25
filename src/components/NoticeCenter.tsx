@@ -1,3 +1,4 @@
+import { useBusinessInfo, withContact } from "@/lib/businessInfo";
 // Member notices: admin-written notices + own membership expiry warning, shown as a bell list and top banners.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -26,7 +27,7 @@ export async function fetchWarnDays(): Promise<number> {
 
 function useItems() {
   const { user, access, isAdmin } = useAuth();
-  const { lang } = useI18n(); const bn = lang === "bn";
+  const { lang } = useI18n(); const bn = lang === "bn"; const biz = useBusinessInfo();
   const [rows, setRows] = useState<Notice[]>([]);
   const [warn, setWarn] = useState(DEFAULT_WARN_DAYS);
   useEffect(() => {
@@ -47,7 +48,7 @@ function useItems() {
       body: ex.expired ? (bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Old work stays viewable and downloadable; new saving is off. Renew: +8801850880083")
         : (bn ? "নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Contact +8801850880083 to renew.") });
     for (const r of rows) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
-    return out;
+    return out.map((o) => ({ ...o, body: withContact(o.body, biz) }));
   }, [rows, access, isAdmin, bn, warn]);
 }
 
