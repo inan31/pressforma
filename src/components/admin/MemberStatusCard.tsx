@@ -18,10 +18,14 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
   const [days, setDays] = useState("3");
   const [work, setWork] = useState("");
   const [n, setN] = useState(0);
+  const [scope, setScope] = useState<"full" | "market">("full");
+  const [dev, setDev] = useState<{ label: string; last_ip: string; last_place: string; first_seen: string } | null>(null);
   useEffect(() => {
     let live = true;
     void supabase.rpc("admin_email_status", { p_ids: [member.id] }).then(({ data }) => { if (live) setVer((data as { confirmed: boolean; trial_ends_at: string | null }[] | null)?.[0] ?? { confirmed: true, trial_ends_at: null }); });
     void supabase.from("intl_signups").select("business,country,city,address,zip,phone,plan,region,created_at").eq("user_id", member.id).maybeSingle().then(({ data }) => { if (live) setSignup(data as Signup | null); });
+    void supabase.from("account_access").select("plan_scope").eq("user_id", member.id).maybeSingle().then(({ data }) => { if (live && data) setScope((data as { plan_scope: string }).plan_scope === "market" ? "market" : "full"); });
+    void supabase.from("user_devices").select("label,last_ip,last_place,first_seen").eq("user_id", member.id).order("first_seen", { ascending: true }).limit(1).maybeSingle().then(({ data }) => { if (live) setDev(data as typeof dev); });
     return () => { live = false; };
   }, [member.id, n]);
 
@@ -50,6 +54,13 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
     setN(x => x + 1); onChanged();
   }
   const applicant = !!signup && !member.is_admin && !member.access.subscription_end;
+  async function setPlan(v: "full" | "market") {
+    setWork("scope");
+    const { error } = await supabase.rpc("admin_set_plan_scope", { p_user: member.id, p_scope: v });
+    setWork("");
+    if (error) return toast.error("প্ল্যান বদলানো যায়নি");
+    setScope(v); toast.success(v === "full" ? "পুরো অ্যাপ চালু" : "শুধু বাজারদর চালু");
+  }
   async function removeApplicant() {
     if (!window.confirm(`${member.full_name || member.email} — এই আবেদন ও অ্যাকাউন্ট মুছে দেবেন? আর ফেরত আনা যাবে না।`)) return;
     setWork("del");
@@ -72,12 +83,14 @@ export default function MemberStatusCard({ member, busy, onHold, onMoney, onChan
       </div>
       <p className="text-sm text-muted-foreground">{help[st]}</p>
       {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={onMoney}><Wallet className="h-4 w-4" />মেয়াদ দিন / টাকা নিন</Button>
+        <Button type="button" size="sm" onClick={onMoney}><Wallet className="h-4 w-4" />{applicant ? "সদস্য করুন (টাকা পেয়েছি)" : "মেয়াদ দিন / টাকা নিন"}</Button>
         {!manualHold && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
         <Button type="button" size="sm" variant={manualHold ? "default" : "outline"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন</>}</Button>
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
         {applicant && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}
       </div>}
+      {!member.is_admin && <div className="flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">প্ল্যান:</span>{(["full", "market"] as const).map(v => <Button key={v} type="button" size="sm" variant={scope === v ? "default" : "outline"} disabled={work === "scope"} onClick={() => scope !== v && void setPlan(v)}>{v === "full" ? "পুরো অ্যাপ" : "শুধু বাজারদর"}</Button>)}<span className="text-xs text-muted-foreground">শুধু বাজারদর: বাজারদর দেখবে, অন্য হিসাবে নতুন কাজ করতে পারবে না।</span></div>}
+      <p data-no-tx className="text-sm"><span className="text-muted-foreground">প্রথম ডিভাইস / IP: </span>{dev ? <b>{[dev.label, dev.last_ip, dev.last_place, new Date(dev.first_seen).toLocaleString("en-GB")].filter(Boolean).join(" · ")}</b> : <span className="text-muted-foreground">এখনো লগইন করেননি</span>}</p>
       {signup && <dl data-no-tx className="grid gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm sm:grid-cols-2"><dt className="col-span-full text-xs font-bold text-muted-foreground">আবেদনের ফর্মে যা দিয়েছেন</dt>{([["ব্যবসা", signup.business], ["দেশ", signup.country], ["শহর", signup.city], ["ঠিকানা", [signup.address, signup.zip].filter(Boolean).join(", ")], ["ফোন", signup.phone], ["প্ল্যান", signup.plan], ["আবেদনের সময়", new Date(signup.created_at).toLocaleString("en-GB")]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k}><span className="text-muted-foreground">{k}: </span><b className="break-words">{v}</b></div>)}</dl>}
     </div>
   );
