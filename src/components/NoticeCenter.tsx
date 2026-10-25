@@ -1,5 +1,6 @@
 // Member notices: admin-written notices + own membership expiry warning, shown as a bell list and top banners.
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Bell, X, AlertTriangle, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -77,14 +78,14 @@ export function NoticeBell() {
 }
 
 export function NoticeBanners() {
-  const items = useItems();
+  const items = useItems(); const { lang } = useI18n(); const bn = lang === "bn";
   const [hidden, setHidden] = useState(() => getSet(HIDE));
-  const show = items.filter(i => i.level !== "info" && !hidden.has(i.id));
+  const show = items.filter(i => (i.level !== "info" || i.id.startsWith("acc-")) && !hidden.has(i.id));
   if (!show.length) return null;
   return <div className="container space-y-2 pt-3">{show.map(i => (
     <div key={i.id} className={cn("flex items-start gap-2 rounded-xl border-2 px-3 py-2", tone(i.level))}>
-      {i.level === "urgent" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
-      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="text-xs">{i.body}</p>}</div>
+      {i.level === "urgent" || i.level === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
+      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="text-xs">{i.body}</p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
       <button aria-label="close" onClick={() => { const s = new Set(hidden); s.add(i.id); putSet(HIDE, s); setHidden(s); }}><X className="h-4 w-4" /></button>
     </div>))}</div>;
 }

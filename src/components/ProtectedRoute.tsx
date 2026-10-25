@@ -2,12 +2,13 @@ import { Navigate, Outlet, useLocation, Link } from "react-router-dom";
 import { Loader2, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { readOnlyAllowed, readOnlyGuarded } from '@/lib/readOnlyRules';
+import { accessKind, accessText } from '@/lib/accessMessage';
 import ReadOnlyZone, { ReadOnlyBanner, CONTACT_EMAIL } from '@/components/ReadOnlyZone';
 
 // Held/expired members keep view-only pages (saved work, cash memos, notes, order/staff books); calculators show a lock page.
 
 export default function ProtectedRoute() {
-  const { user, loading, accessLoading, readOnly } = useAuth();
+  const { user, loading, accessLoading, readOnly, access } = useAuth();
   const location = useLocation();
 
   if (loading || accessLoading) {
@@ -22,8 +23,7 @@ export default function ProtectedRoute() {
     return (
       <div className="mx-auto my-16 max-w-md space-y-4 rounded-2xl border-2 border-destructive/50 bg-card p-6 text-center">
         <Lock className="mx-auto h-10 w-10 text-destructive" />
-        <h1 className="text-xl font-bold">সেবা স্থগিত — নবায়নের জন্য যোগাযোগ করুন</h1>
-        <p className="text-sm text-muted-foreground">এই অংশটি এখন বন্ধ। আপনার পুরোনো সেভ করা কাজ ও নোট দেখা এবং ডাউনলোড করা যাবে।</p>
+        {(() => { const k = accessKind(access); const m = k !== 'hold' && k !== 'ok' ? accessText(k, true) : null; return m ? <><h1 className="text-xl font-bold">{m.title}</h1><p className="text-sm text-muted-foreground">{m.body}</p><Link to="/plans" className="block rounded-lg bg-primary px-4 py-3 font-bold text-primary-foreground">প্ল্যান ও দাম দেখুন</Link></> : <><h1 className="text-xl font-bold">সেবা স্থগিত — নবায়নের জন্য যোগাযোগ করুন</h1><p className="text-sm text-muted-foreground">এই অংশটি এখন বন্ধ। আপনার পুরোনো সেভ করা কাজ ও নোট দেখা এবং ডাউনলোড করা যাবে।</p></>; })()}
         <a href="https://wa.me/8801850880083" target="_blank" rel="noreferrer" className="block rounded-lg bg-success px-4 py-3 font-bold text-primary-foreground">WhatsApp: +8801850880083</a>
         <a href={`mailto:${CONTACT_EMAIL}`} className="block text-sm font-semibold underline">{CONTACT_EMAIL}</a>
         <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
