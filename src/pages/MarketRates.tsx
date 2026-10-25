@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { markSeen } from "@/lib/central";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loadMedia, saveMedia, loadBoards, saveBoards, type BoardPreset } from "@/lib/digital/media";
@@ -20,6 +21,13 @@ type Item = { id: string; name: string; price?: string; qty?: number; w?: number
 
 /** Member view of the owner's live বাজারদর with copy-to-own buttons. */
 export default function MarketRates() {
+  const { marketOk, accessLoading } = useAuth();
+  if (accessLoading) return <div className="container py-10 text-muted-foreground">তথ্য আসছে…</div>;
+  if (!marketOk) return <div className="container max-w-xl space-y-3 py-12 text-center"><h1 className="text-2xl font-bold">বাজারদর দেখতে প্ল্যান লাগবে</h1><p className="text-muted-foreground">ট্রায়াল বা সাবস্ক্রিপশন চালু থাকলে বাজারদর দেখা যাবে। "পুরো অ্যাপ" অথবা "শুধু বাজারদর" প্ল্যান নিতে আমাদের সাথে যোগাযোগ করুন।</p><Button asChild variant="outline"><Link to="/plans">প্ল্যান দেখুন</Link></Button></div>;
+  return <MarketRatesInner />;
+}
+
+function MarketRatesInner() {
   const [cache, setCache] = useState(loadCentralCache);
   const location = useLocation(), navigate = useNavigate();
   const [seg, part] = (location.hash.slice(1) || "offset").split("-");

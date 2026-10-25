@@ -309,6 +309,13 @@
       "when": 1792875765010,
       "tag": "0043_applicants_members_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1792920957109,
+      "tag": "0044_trial_rules_plan_scope",
+      "breakpoints": true
     }
   ]
 }
