@@ -3561,6 +3561,8 @@ export const TX: Record<string, string> = {
   "(শুধুমাত্র বাংলাদেশের জন্য)": "(Bangladesh only)",
   "আলাদা স্পেশাল রং (পেন্টোন) — অন্য কাজের প্লেটে মিশবে না": "Separate spot colour (Pantone) — will not share plates with other jobs",
   "পেন্টোন/আলাদা কালি — অন্য কাজের সঙ্গে এক প্লেটে ছাপা যাবে না": "Pantone / special ink — cannot share plates with other jobs",
+  "পেন্টোন/আলাদা কালি": "Pantone / special ink",
+  "অন্য কাজের সঙ্গে এক প্লেটে ছাপা যাবে না": "cannot share plates with other jobs",
   "শিট বা বই বাছুন। যেটা বাছবেন, শুধু সেটার অংশগুলো মিলিয়ে দাম হবে।": "Choose sheet or book. Only the parts of your choice are priced together.",
   "অংশ বাড়ান": "Add part",
   "এই অংশের অন্যান্য খরচ": "Other costs for this part",

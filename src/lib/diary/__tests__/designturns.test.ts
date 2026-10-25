@@ -4,7 +4,7 @@ import { compareDiaryRaw, designSectionRanges, diaryFacts, emptyDiary } from "..
 const eq = (v: unknown, w: unknown, m: string) => { if (JSON.stringify(v) !== JSON.stringify(w)) throw new Error(`${m}: expected ${JSON.stringify(w)}, got ${JSON.stringify(v)}`); console.log("pass", m); };
 const ms = [{ id: "dd", name: "Demai", w: 18, h: 23, plateRate: "300", printRate: "400", enabled: true }];
 for (const binding of ["loose", "forma"] as const) {
-  const base = { ...emptyDiary(), pageW: "8.5", pageH: "11", total: "96", copies: "500", sheetPrice: "8", innerFront: "1", innerBack: "1", binding };
+  const base = { ...emptyDiary(), sheetW: "23", sheetH: "36", pageW: "8.5", pageH: "11", total: "96", copies: "500", sheetPrice: "8", innerFront: "1", innerBack: "1", binding };
   const pair = compareDiaryRaw({ ...base, designMode: "pair" }, ms as any)[0];
   const cyc = compareDiaryRaw({ ...base, designMode: "cycle", cycleCount: 2 }, ms as any)[0];
   const plates = (c: any) => [c.inner, c.unique].reduce((a: number, p: any) => a + (p?.lines.reduce((x: number, l: any) => x + l.plates, 0) ?? 0), 0);

@@ -9,7 +9,7 @@ const machines = [
 const eq = (a: unknown, b: unknown, m: string) => { if (a !== b) throw new Error(`${m}: ${a} !== ${b}`); };
 
 // 9×7.5 leaflet ×5000, 4/4 on 23×36 at ৳5: double demai fits 12 → 417 sheets, ৳4,885, cheapest
-const s = { ...emptyAuto(), paperPrice: "5", items: [{ ...newOrderItem(), name: "leaflet", size: "custom", w: "9", h: "7.5", qty: "5000", colors: "4", back: "4", sides: "2" as const }] };
+const s = { ...emptyAuto(), sheetW: "23", sheetH: "36", paperPrice: "5", items: [{ ...newOrderItem(), name: "leaflet", size: "custom", w: "9", h: "7.5", qty: "5000", colors: "4", back: "4", sides: "2" as const }] };
 const g = autoPlans(s, machines)[0].groups[0];
 eq(g.machine.id, "dd", "cheapest machine");
 eq(g.fullSheets, 417, "full sheets");
