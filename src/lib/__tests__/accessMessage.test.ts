@@ -1,0 +1,11 @@
+import { accessKind } from '../accessMessage';
+const now = Date.parse('2026-10-25T10:00:00Z');
+const eq = (a: unknown, b: unknown, m: string) => { if (a !== b) throw new Error(`${m}: ${a} !== ${b}`); };
+const self = 'Self registration — subscription pending';
+eq(accessKind({ status: 'hold', hold_reason: self, trial_ends_at: '2026-10-28T10:00:00Z' }, now), 'trial', 'running trial is not "paused"');
+eq(accessKind({ status: 'hold', hold_reason: self, trial_ends_at: '2026-10-20T10:00:00Z' }, now), 'trial_over', 'ended trial');
+eq(accessKind({ status: 'active', subscription_end: '2026-10-01' }, now), 'expired', 'expired subscription');
+eq(accessKind({ status: 'active', subscription_end: '2026-11-01' }, now), 'ok', 'paid');
+eq(accessKind({ status: 'hold', hold_reason: 'late payment' }, now), 'hold', 'admin hold');
+eq(accessKind({ status: 'hold', hold_reason: self }, now), 'pending', 'no trial yet');
+console.log('accessMessage ok');
