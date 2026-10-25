@@ -229,7 +229,7 @@ export function calendarLineMethod(l: DLine): NonNullable<CalendarOpts["printMet
 export const emptyDiary = (): DiaryState => ({
   pageW: "", pageH: "", unit: "pages", total: "", copies: "", binding: "loose", unique: "0",
   innerFront: "1", innerBack: "1", uniFront: "4", uniBack: "4",
-  sheetW: "23", sheetH: "36", sheetPrice: "", picked: "", uniMethod: "", innerOnly: true,
+  sheetW: "", sheetH: "", sheetPrice: "", picked: "", uniMethod: "", innerOnly: true,
   designMode: "same", cycleCount: 2, pageNumbers: false, specialInstruction: "",
 });
 

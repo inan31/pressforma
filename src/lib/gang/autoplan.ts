@@ -20,14 +20,14 @@ export type OrderItem = {
 export type AutoState = { /** Own press-piece size (inch); blank = software picks per machine. */ cutW?: string; cutH?: string; name: string; customer: string; items: OrderItem[]; sheetW: string; sheetH: string; paperPrice: string; gripper: string; spare: string; /** Gap between products (inch); blank = 0. */ gap?: string; /** Margin on all four sides (inch); blank = 0. */ margin?: string; profitPct?: string; extraPct?: string; /** All two-sided jobs share one common back design → odd cell counts work in back-to-back (work-and-turn). */ sharedBack?: boolean; parts?: SegmentState[]; /** Shared costs for all jobs (cutting, tax...) — universal box lines, split across products. */ lines?: import("@/lib/gang/compute").ItemExtra[] };
 
 
-export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "A4", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
+export const newOrderItem = (): OrderItem => ({ id: newId(), name: "", size: "", w: "", h: "", qty: "", colors: "1", back: "", sides: "1" });
 /** Copy one Auto Gang product as an independent row, including independent own-cost lines. */
 export const duplicateOrderItem = (item: OrderItem): OrderItem => ({
   ...item,
   id: newId(),
   extras: item.extras?.map((extra) => ({ ...extra, id: newId() })),
 });
-export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "23", sheetH: "36", paperPrice: "", gripper: "0.5", spare: "" });
+export const emptyAuto = (): AutoState => ({ name: "", customer: "", items: [newOrderItem()], sheetW: "", sheetH: "", paperPrice: "", gripper: "0.5", spare: "" });
 
 /** Convert old book × page orders into the single piece count used by gang layouts. */
 export function normalizeAutoState(state: AutoState): AutoState {

@@ -300,7 +300,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                    <Input className="w-24 h-11 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
                 </label>
               )}
-              <label className="flex items-center gap-2 text-xs text-muted-foreground h-11"><input type="checkbox" checked={!!it.spot} onChange={(e) => upd(it.id, { spot: e.target.checked })} />আলাদা স্পেশাল রং (পেন্টোন) — অন্য কাজের প্লেটে মিশবে না</label>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground h-11"><input type="checkbox" checked={!!it.spot} onChange={(e) => upd(it.id, { spot: e.target.checked })} />পেন্টোন/আলাদা কালি — অন্য কাজের সঙ্গে এক প্লেটে ছাপা যাবে না</label>
                </div>
                 <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} pieces={orderNeed(it)} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
               </ProductLegendCard>;
@@ -555,7 +555,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             {gName.field}
             <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
             <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-            <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
             <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
           </div>
         </div>

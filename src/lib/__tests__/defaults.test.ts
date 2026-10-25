@@ -9,7 +9,7 @@ const c = mk(); if (firstRun("u3", {}, c) || c.m.get("pf.defaults.applied.v1")) 
 const d = mk({ "pf.presets.papers.v1": "[\"mine\"]" });
 startEditingDefaults(null, d);
 if (!isEditingDefaults(d)) throw new Error("edit mode on");
-const papers = JSON.parse(d.m.get("pf.presets.papers.v1")!); if (papers.length !== 2) throw new Error("samples: 2 papers");
+const papers = JSON.parse(d.m.get("pf.presets.papers.v1")!); if (papers.length !== 0) throw new Error("new members start with no paper samples");
 if (JSON.parse(d.m.get("pf.presets.plates.v1")!).length !== 3) throw new Error("samples: 3 plates");
 if (JSON.parse(d.m.get("mag-machines-v1")!).length !== 3) throw new Error("samples: 3 machines");
 d.m.set("pf.presets.papers.v1", "[\"edited\"]");

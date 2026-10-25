@@ -269,10 +269,13 @@ function Footer() {
 
 export default function Layout() {
   const loc = useLocation();
+  const p = loc.pathname.replace(/\/+$/, "");
+  const info = ["/about", "/terms-privacy", "/contact"].includes(p);
+  const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
   return (
     <div className="min-h-dvh flex flex-col">
       <Header />
-      <main className="min-h-[100dvh] flex-1 pb-48 lg:pb-80">
+      <main className={cn("min-h-[100dvh] flex-1", info && "info-dark-page", roomy ? "pb-[60vh] lg:pb-[70vh]" : "pb-48 lg:pb-80")}>
         {["/orders", "/parties", "/notes"].includes(loc.pathname.replace(/\/+$/, "")) && (
           <div className="container pt-3">
             <Link to="/books" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-4 py-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />ফিরে যান</Link>
