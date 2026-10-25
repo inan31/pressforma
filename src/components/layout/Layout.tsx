@@ -1,3 +1,4 @@
+import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
 import { BadgeDollarSign } from "lucide-react";
 import { SHOW_CUSTOMERS } from "@/lib/features";
 import { refreshCentral } from "@/lib/central";
@@ -145,6 +146,7 @@ function MoreDrawer() {
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
   const { user, signOut, isAdmin } = useAuth();
+  const biz = useBusinessInfo();
   const navigate = useNavigate();
   const accountItems = [
     ...(isAdmin ? [{ to: "/badmin", label: "PressForma Admin", sub: bn ? "ব্যবহারকারী ও হোমপেজ নিয়ন্ত্রণ" : "Users and home content", icon: ShieldCheck }] : []),
@@ -157,7 +159,7 @@ function MoreDrawer() {
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
-    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: "+8801850880083", icon: MessageCircleQuestion },
+    { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: biz.phone, icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },
   ];
   const menuRow = (it: typeof infoItems[number]) => (
@@ -234,6 +236,7 @@ function MobileNav() {
 
 function Footer() {
   const { t, lang } = useI18n();
+  const biz = useBusinessInfo();
   const bn = lang === "bn";
   const links = [
     { to: "/job", label: bn ? "নতুন জব" : "New job" },
@@ -253,7 +256,7 @@ function Footer() {
         </div>
         <div className="mt-10 grid gap-10 md:grid-cols-3">
           <div><h2 className="flex items-center gap-2 font-extrabold"><span className="h-5 w-1.5 rounded-full bg-accent" />{bn ? "দরকারি লিংক" : "Useful links"}</h2><nav className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-1">{links.map((link) => <Link key={link.to} to={link.to} className="flex items-center gap-2 text-sm font-medium text-footer-foreground/90 transition hover:translate-x-1 hover:text-accent"><ChevronRight className="h-4 w-4 text-accent" />{link.label}</Link>)}</nav></div>
-          <div><h2 className="flex items-center gap-2 font-extrabold"><span className="h-5 w-1.5 rounded-full bg-accent" />{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm font-medium leading-6 text-footer-foreground/90"><p className="flex items-start gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15"><MapPin className="h-4 w-4 text-accent" /></span>Dhanmondi 32, Dhaka, Bangladesh</p><a className="flex items-center gap-3 hover:text-accent" href="mailto:pressforma.online@gmail.com"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15"><Mail className="h-4 w-4 text-accent" /></span>pressforma.online@gmail.com</a><a className="flex items-center gap-3 hover:text-accent" href="tel:+8801850880083"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15"><Phone className="h-4 w-4 text-accent" /></span>+8801850880083</a></div></div>
+          <div><h2 className="flex items-center gap-2 font-extrabold"><span className="h-5 w-1.5 rounded-full bg-accent" />{bn ? "যোগাযোগের তথ্য" : "Contact details"}</h2><div className="mt-4 space-y-3 text-sm font-medium leading-6 text-footer-foreground/90"><p className="flex items-start gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15"><MapPin className="h-4 w-4 text-accent" /></span><span data-no-tx>{biz.address}</span></p><a className="flex items-center gap-3 hover:text-accent" href={`mailto:${biz.email}`}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15"><Mail className="h-4 w-4 text-accent" /></span><span data-no-tx>{biz.email}</span></a><a className="flex items-center gap-3 hover:text-accent" href={`tel:${biz.phone}`}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15"><Phone className="h-4 w-4 text-accent" /></span><span data-no-tx>{biz.phone}</span></a></div></div>
           <div><h2 className="flex items-center gap-2 font-extrabold"><span className="h-5 w-1.5 rounded-full bg-accent" />{bn ? "অ্যাপ" : "App"}</h2><a href="/" className="mt-4 inline-flex items-center gap-3 rounded-xl bg-navbar px-5 py-3 text-navbar-foreground transition hover:scale-105"><Globe2 className="h-8 w-8" /><span><span className="block text-[10px] uppercase">Available on the</span><strong className="block leading-none">Browser</strong></span></a></div>
         </div>
       </div>

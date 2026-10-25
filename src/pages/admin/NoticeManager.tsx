@@ -1,3 +1,4 @@
+import { useBusinessInfo, fillTemplate } from '@/lib/businessInfo';
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, MessageCircle, LogOut, Check } from "lucide-react";
@@ -113,6 +114,7 @@ function WarnDaysBox() {
 }
 
 function RenewReminders({ members }: { members: Member[] }) {
+  const biz = useBusinessInfo();
   const [warnDays, setWarnDays] = useState(7);
   useEffect(() => { const f = () => void fetchWarnDays().then(setWarnDays); f(); window.addEventListener("pf:warn-days", f); return () => window.removeEventListener("pf:warn-days", f); }, []);
   const [rows, setRows] = useState<{ user_id: string; subscription_end: string }[]>([]);
@@ -129,7 +131,7 @@ function RenewReminders({ members }: { members: Member[] }) {
       const days = Math.round((Date.parse(subscription_end) - Date.parse(td)) / 86400000);
       const phone = (m!.phones?.[0] || m!.phone || "").replace(/\D/g, "");
       const wa = phone ? (phone.startsWith("880") ? phone : "88" + phone) : "";
-      const msg = days < 0 ? `আসসালামু আলাইকুম, আপনার PressForma সেবার মেয়াদ ${subscription_end} তারিখে শেষ হয়েছে। নবায়ন করতে যোগাযোগ করুন: +8801850880083` : `আসসালামু আলাইকুম, আপনার PressForma সেবার মেয়াদ আর ${days} দিন বাকি (${subscription_end})। নবায়ন করতে যোগাযোগ করুন: +8801850880083`;
+      const msg = fillTemplate(days < 0 ? biz.remind_expired : biz.remind_soon, { days, date: subscription_end, phone: biz.phone, email: biz.email });
       return <div key={m!.id} className="flex items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
         <div className="min-w-0 flex-1"><p data-no-tx className="font-semibold">{m!.full_name || m!.email}</p>
           <p className={`text-xs ${days < 0 ? "text-destructive" : "text-muted-foreground"}`}>{days < 0 ? `মেয়াদ শেষ: ${subscription_end}` : `${days} দিন বাকি · ${subscription_end}`}</p></div>

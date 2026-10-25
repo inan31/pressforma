@@ -1,3 +1,4 @@
+import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
 import { Link, useSearchParams } from "react-router-dom";
 import { Check, CreditCard, Mail, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 /** Payment step. The online gateway is connected later; for now we confirm the order and offer contact. */
 export default function Checkout() {
+  const biz = useBusinessInfo();
   const [params] = useSearchParams();
   const plans = usePlans();
   const plan = planById(params.get("plan"), plans);
@@ -30,8 +32,8 @@ export default function Checkout() {
           </div>
           <Button disabled className="mt-6 h-12 w-full rounded-xl"><CreditCard className="h-5 w-5" />Pay ${plan.price} — coming soon</Button>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <Button asChild className="h-11 rounded-xl bg-whatsapp text-social-foreground hover:bg-whatsapp/90"><a href={`https://wa.me/8801850880083?text=${msg}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={20} />WhatsApp us</a></Button>
-            <Button asChild variant="outline" className="h-11 rounded-xl"><a href={`mailto:pressforma.online@gmail.com?subject=PressForma%20${plan.name}%20plan&body=${msg}`}><Mail className="h-4 w-4" />Email us</a></Button>
+            <Button asChild className="h-11 rounded-xl bg-whatsapp text-social-foreground hover:bg-whatsapp/90"><a href={`https://wa.me/${waDigits(biz.whatsapp)}?text=${msg}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={20} />WhatsApp us</a></Button>
+            <Button asChild variant="outline" className="h-11 rounded-xl"><a href={`mailto:${biz.email}?subject=PressForma%20${plan.name}%20plan&body=${msg}`}><Mail className="h-4 w-4" />Email us</a></Button>
           </div>
         </div>
       </div>
