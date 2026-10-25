@@ -555,7 +555,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             {gName.field}
             <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
             <Button variant="outline" size="sm" onClick={() => doSave("final")}><Save className="h-4 w-4" /> ফাইনাল সেভ</Button>
-            <Button variant="outline" size="sm" onClick={async () => { const d = await makePdf(); if (d) setPreview(d.output("arraybuffer") as ArrayBuffer); else toast.error("আগে সাজানো ঠিক করুন"); }}><Eye className="h-4 w-4" /> PDF দেখুন</Button>
             <Button size="sm" onClick={download}><FileDown className="h-4 w-4" /> PDF ডাউনলোড</Button>
           </div>
         </div>

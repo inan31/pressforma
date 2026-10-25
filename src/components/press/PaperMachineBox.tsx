@@ -21,7 +21,6 @@ export default function PaperMachineBox({ sheetW, sheetH, sheetPrice, onSheet, n
   const { unit } = useUnit();
   const missingRates = noRate.length > 0;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  useEffect(() => { if (missingRates) setSettingsOpen(true); }, [missingRates]);
   const ms = useMachines();
   const { papers } = usePresetLists();
   const setMs = (n: Machine[]) => saveMachines(n);

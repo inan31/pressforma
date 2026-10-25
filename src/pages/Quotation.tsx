@@ -28,7 +28,6 @@ import AiAssistDialog from "@/components/quotation/AiAssistDialog";
 import AiLinesDialog from "@/components/quotation/AiLinesDialog";
 
 import NumField from "@/components/ui/NumField";
-import brandLogo from "@/assets/brand-logo.png";
 import { useAuth } from "@/hooks/useAuth";
 import { rememberMemoFrom } from "@/lib/shopHeader";
 import { lineAmount } from "@/lib/quotation";
@@ -420,11 +419,11 @@ export default function Quotation() {
                 />
               </Field>
               <div className="flex items-center gap-2">
-                <img
-                  src={q.logoDataUrl || brandLogo}
+                {q.logoDataUrl && <img
+                  src={q.logoDataUrl}
                   alt="PressForma logo"
                   className="h-12 w-12 object-contain rounded border border-border bg-white"
-                />
+                />}
                 {q.logoDataUrl ? (
                   <button
                     onClick={() => setQ((p) => ({ ...p, logoDataUrl: undefined }))}
@@ -434,7 +433,7 @@ export default function Quotation() {
                   </button>
                 ) : (
                   <span className="text-[11px] text-muted-foreground">
-                    {bn ? "ডিফল্ট লোগো" : "Default logo"}
+                    {bn ? "লোগো নেই" : "No logo"}
                   </span>
                 )}
               </div>

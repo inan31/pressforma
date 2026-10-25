@@ -1,7 +1,6 @@
 // Quotation data model + PDF generator (jsPDF, no autotable dep).
 // v2 — Bangla-safe text, optional signature, editable terms, refreshed layout.
 import jsPDF from "jspdf";
-import brandLogoImg from "@/assets/brand-logo.png?inline";
 import { formatBDT } from "@/lib/cost";
 import { drawText, splitText, ensureBnFont, textWidth } from "./pdfText";
 import { containSignature, linesOnPage } from "./pdfLayout";
