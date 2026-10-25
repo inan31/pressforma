@@ -7,9 +7,10 @@ import { useI18n } from "@/lib/i18n";
 import { expiryNotice, DEFAULT_WARN_DAYS, mustSignOut } from "@/lib/adminRules";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { accessKind, accessText } from "@/lib/accessMessage";
 
 export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string };
-type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger" };
+type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger"; plans?: boolean };
 const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
 const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
 const putSet = (k: string, s: Set<string>) => localStorage.setItem(k, JSON.stringify([...s].slice(-200)));
@@ -37,8 +38,10 @@ function useItems() {
   return useMemo<Item[]>(() => {
     const out: Item[] = [];
     const ex = !isAdmin && access ? expiryNotice(access.subscription_end, undefined, warn) : null;
-    if (access && !isAdmin && access.status === "hold") out.push({ id: "hold", level: "danger", title: bn ? "সেবা স্থগিত" : "Service on hold", body: bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। চালু করতে যোগাযোগ করুন: +8801850880083" : "You can view and download old work; new saving is off. Contact +8801850880083." });
-    else if (ex) out.push({ id: `exp-${access?.subscription_end}-${ex.days}`, level: ex.expired ? "danger" : "warn",
+    const kind = access && !isAdmin ? accessKind(access) : "ok";
+    const msg = accessText(kind, bn, access?.trial_ends_at);
+    if (msg && kind !== "ok") out.push({ id: `acc-${kind}-${access?.trial_ends_at ?? ""}`, level: kind === "trial" ? "info" : kind === "pending" ? "warn" : "danger", title: msg.title, body: msg.body, plans: kind !== "hold" });
+    if (kind === "ok" && ex) out.push({ id: `exp-${access?.subscription_end}-${ex.days}`, level: ex.expired ? "danger" : "warn",
       title: ex.expired ? (bn ? "মেয়াদ শেষ" : "Membership expired") : (bn ? `আপনার সেবার মেয়াদ ${ex.days} দিন বাকি` : `${ex.days} day(s) left in your membership`),
       body: ex.expired ? (bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Old work stays viewable and downloadable; new saving is off. Renew: +8801850880083")
         : (bn ? "নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Contact +8801850880083 to renew.") });
