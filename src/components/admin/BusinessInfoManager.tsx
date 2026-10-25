@@ -23,7 +23,7 @@ export default function BusinessInfoManager() {
     <label className="block text-sm font-semibold"><span className="mb-1 block">{label}</span>{area ? <Textarea rows={3} value={d[k] as string} onChange={set(k)} data-no-tx /> : <Input value={d[k] as string} onChange={set(k)} data-no-tx />}</label>
   );
   const M = (label: string, many: keyof BusinessInfo) => {
-    const list = d[many] as string[];
+    const list = (d[many] as string[] | undefined) ?? [d[MULTI.find(m => m[1] === many)![0]] as string];
     const put = (l: string[]) => setD((x) => { const one = MULTI.find(m => m[1] === many)![0]; return { ...x, [many]: l, [one]: l[0] ?? "" }; });
     return <div className="space-y-2 rounded-xl border-2 border-border p-3 text-sm font-semibold"><span className="block">{label}</span>
       {list.map((v, i) => <div key={i} className="flex gap-2"><Input data-no-tx value={v} onChange={e => put(list.map((x, j) => j === i ? e.target.value : x))} />
