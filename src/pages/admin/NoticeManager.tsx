@@ -18,6 +18,8 @@ const db = (t: string) => (supabase as any).from(t);
 const t = () => db("notices");
 const AUD: [string, string][] = [["all", "সবাই"], ["selected", "বাছাই করা সদস্য"], ["expired", "মেয়াদ শেষ যাদের"], ["hold", "হোল্ড করা সদস্য"]];
 const audLabel = (a: string, n: number) => a === "selected" ? `${n} জন বাছাই করা` : (AUD.find(x => x[0] === a)?.[1] ?? "সবাই");
+/** One details box: first line becomes the short title, the rest the body (older notices keep their separate fields). */
+export const splitDetails = (d: string) => { const [first, ...rest] = d.trim().split("\n"); return { title_bn: first.trim().slice(0, 200), body_bn: rest.join("\n").trim() }; };
 const today = () => new Date().toISOString().slice(0, 10);
 
 function useMembers() {
@@ -40,17 +42,20 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
   useEffect(() => { void load(); }, []);
   const shown = useMemo(() => { const s = q.trim().toLowerCase(); return members.filter(m => !s || `${m.full_name} ${m.email} ${m.phone}`.toLowerCase().includes(s)).slice(0, 50); }, [members, q]);
   const add = async () => {
-    if (!f.title_bn.trim()) { toast.error("বাংলা শিরোনাম দিন"); return; }
+    if (!f.body_bn.trim()) { toast.error("বিস্তারিত লিখুন"); return; }
     if (f.starts_on && f.ends_on && f.starts_on > f.ends_on) { toast.error("শুরু শেষের পরে হতে পারে না"); return; }
     if (f.audience === "selected" && !targets.length) { toast.error("অন্তত একজন সদস্য বাছুন"); return; }
     setBusy(true);
-    const { error } = await t().insert({ ...f, target_ids: f.audience === "selected" ? targets : [], starts_on: f.starts_on || null, ends_on: f.ends_on || null });
+    const { error } = await t().insert({ ...f, ...splitDetails(f.body_bn), title_en: "", body_en: "", target_ids: f.audience === "selected" ? targets : [], starts_on: f.starts_on || null, ends_on: f.ends_on || null });
     setBusy(false);
     if (error) { toast.error("সেভ হয়নি"); return; }
     toast.success("নোটিশ পাঠানো হয়েছে"); setF(presetTarget ? { ...empty, audience: "selected" } : empty); if (!presetTarget) setTargets([]); void load();
   };
+  const [more, setMore] = useState(5);
+  const byId = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
+  const who = (r: Row) => r.audience === "selected" ? (r.target_ids ?? []).map(x => byId.get(x)?.email || "অজানা").join(", ") : audLabel(r.audience, 0);
   const td = today();
-  const list = presetTarget ? rows.filter(r => r.audience === "all" || r.target_ids?.includes(presetTarget)) : rows;
+  const all = presetTarget ? rows.filter(r => r.audience === "all" || r.target_ids?.includes(presetTarget)) : rows;
   return (
     <div className="space-y-6">
       {!presetTarget && <WarnDaysBox />}
@@ -66,10 +71,7 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
             <input type="checkbox" checked={targets.includes(m.id)} onChange={e => setTargets(e.target.checked ? [...targets, m.id] : targets.filter(x => x !== m.id))} />
             <span data-no-tx className="font-semibold">{m.full_name || m.email}</span><span data-no-tx className="text-xs text-muted-foreground">{m.phone || m.email}</span></label>)}</div>
         </div>}
-        <Input placeholder="শিরোনাম (বাংলা) — যেমন: আজ রাত ১২টায় মেইনটেন্যান্স" value={f.title_bn} maxLength={200} onChange={e => setF({ ...f, title_bn: e.target.value })} />
-        <Textarea placeholder="বিস্তারিত (বাংলা, ঐচ্ছিক)" value={f.body_bn} maxLength={2000} onChange={e => setF({ ...f, body_bn: e.target.value })} />
-        <Input placeholder="Title (English, optional)" value={f.title_en} maxLength={200} onChange={e => setF({ ...f, title_en: e.target.value })} />
-        <Textarea placeholder="Details (English, optional)" value={f.body_en} maxLength={2000} onChange={e => setF({ ...f, body_en: e.target.value })} />
+        <Textarea aria-label="বিস্তারিত" rows={4} placeholder="বিস্তারিত লিখুন — যেমন: আজ রাত ১২টায় মেইনটেন্যান্স" value={f.body_bn} maxLength={2000} onChange={e => setF({ ...f, body_bn: e.target.value })} />
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm font-semibold">ধরন
             <div className="mt-1 grid grid-cols-2 gap-1">{[["info", "সাধারণ"], ["urgent", "জরুরি (ব্যানার)"]].map(([k, l]) => <Button key={k} type="button" size="sm" aria-pressed={f.level === k} variant={f.level === k ? "default" : "outline"} className={f.level === k ? "" : "border-border text-foreground"} onClick={() => setF({ ...f, level: k })}>{f.level === k && <Check className="h-4 w-4" />}{l}</Button>)}</div></label>
@@ -81,19 +83,20 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
       </section>
       <section className="space-y-2">
         <h2 className="text-lg font-bold">{presetTarget ? "এই সদস্যের কাছে যাওয়া নোটিশ" : "সব নোটিশ"}</h2>
-        {list.length === 0 && <p className="py-6 text-center text-muted-foreground">এখনো কোনো নোটিশ নেই।</p>}
-        {list.map(r => {
+        {all.length === 0 && <p className="py-6 text-center text-muted-foreground">এখনো কোনো নোটিশ নেই।</p>}
+        {all.slice(0, more).map(r => {
           const live = r.enabled && (!r.starts_on || r.starts_on <= td) && (!r.ends_on || r.ends_on >= td);
           return <article key={r.id} className="flex items-start gap-3 rounded-lg border-2 border-border bg-card p-3">
             <div className="min-w-0 flex-1">
               <p className="font-bold"><span data-no-tx>{r.title_bn}</span> <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${r.level === "urgent" ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary"}`}>{r.level === "urgent" ? "জরুরি" : "সাধারণ"}</span> <span className="text-xs text-muted-foreground">{live ? "· এখন দেখাচ্ছে" : "· দেখাচ্ছে না"}</span></p>
               {r.body_bn && <p data-no-tx className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{r.body_bn}</p>}
-              <p className="mt-1 text-xs text-muted-foreground">{r.created_at.slice(0, 10)} · কাকে: {audLabel(r.audience, r.target_ids?.length ?? 0)} · পড়েছে: {reads[r.id] || 0} জন{r.starts_on ? ` · শুরু ${r.starts_on}` : ""}{r.ends_on ? ` · শেষ ${r.ends_on}` : ""}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{r.created_at.slice(0, 10)} · কাকে: <span data-no-tx className="break-all font-semibold text-foreground">{who(r)}</span> · পড়েছে: {reads[r.id] || 0} জন{r.starts_on ? ` · শুরু ${r.starts_on}` : ""}{r.ends_on ? ` · শেষ ${r.ends_on}` : ""}</p>
             </div>
             <Switch aria-label="চালু" checked={r.enabled} onCheckedChange={async enabled => { await t().update({ enabled }).eq("id", r.id); void load(); }} />
             <Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={async () => { if (!window.confirm("নোটিশটি মুছবেন?")) return; await t().delete().eq("id", r.id); void load(); }}><Trash2 className="h-4 w-4" /></Button>
           </article>;
         })}
+        {all.length > more && <Button variant="outline" size="sm" onClick={() => setMore(more + 10)}>আরও দেখুন (বাকি {all.length - more} টা)</Button>}
       </section>
     </div>
   );
