@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       account_access: {
         Row: {
+          addon_market: boolean
+          app_full: boolean
           hold_reason: string
           plan_scope: string
           started_at: string
@@ -28,6 +30,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          addon_market?: boolean
+          app_full?: boolean
           hold_reason?: string
           plan_scope?: string
           started_at?: string
@@ -40,6 +44,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          addon_market?: boolean
+          app_full?: boolean
           hold_reason?: string
           plan_scope?: string
           started_at?: string
@@ -1025,7 +1031,9 @@ export type Database = {
       profiles: {
         Row: {
           address: string
+          city: string
           company: string
+          country: string
           created_at: string
           customer_no: number | null
           email: string
@@ -1034,10 +1042,13 @@ export type Database = {
           phone: string
           phones: Json
           updated_at: string
+          zip: string
         }
         Insert: {
           address?: string
+          city?: string
           company?: string
+          country?: string
           created_at?: string
           customer_no?: number | null
           email?: string
@@ -1046,10 +1057,13 @@ export type Database = {
           phone?: string
           phones?: Json
           updated_at?: string
+          zip?: string
         }
         Update: {
           address?: string
+          city?: string
           company?: string
+          country?: string
           created_at?: string
           customer_no?: number | null
           email?: string
@@ -1058,6 +1072,7 @@ export type Database = {
           phone?: string
           phones?: Json
           updated_at?: string
+          zip?: string
         }
         Relationships: []
       }
@@ -1270,6 +1285,33 @@ export type Database = {
           data?: Json
           slug?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_cancel_requests: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          resolved_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reason?: string
+          resolved_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          resolved_at?: string | null
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1497,6 +1539,10 @@ export type Database = {
         Args: { p_on: boolean; p_user: string }
         Returns: undefined
       }
+      admin_set_plan: {
+        Args: { p_full: boolean; p_market: boolean; p_user: string }
+        Returns: undefined
+      }
       admin_set_plan_scope: {
         Args: { p_scope: string; p_user: string }
         Returns: undefined
@@ -1556,6 +1602,7 @@ export type Database = {
       }
       reset_app_pin: { Args: never; Returns: undefined }
       resolve_account_support: { Args: { p_id: string }; Returns: undefined }
+      resolve_cancel_request: { Args: { p_id: string }; Returns: undefined }
       set_app_locks: {
         Args: { p_locks: Json; p_new: string; p_old: string }
         Returns: undefined
