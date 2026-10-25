@@ -97,7 +97,12 @@ contextHost.__printingsunI18nContext = I18nContext;
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = React.useState<Lang>(() => {
     if (typeof window === "undefined") return "en";
-    return (localStorage.getItem("pf.lang") as Lang) || "en";
+    const saved = localStorage.getItem("pf.lang") as Lang | null;
+    if (saved) return saved;
+    // First visit: Bangladesh (Dhaka time zone or Bangla browser) gets Bangla, everyone else English.
+    let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* ignore */ }
+    const langs = (navigator.languages || [navigator.language || ""]).join(",");
+    return tz === "Asia/Dhaka" || tz === "Asia/Dacca" || /(^|,)bn/i.test(langs) ? "bn" : "en";
   });
   const setLang = (l: Lang) => {
     setLangState(l);
