@@ -43,16 +43,16 @@ export function ListTable({ heads, children }: { heads: string[]; children: Reac
   );
 }
 
-export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], favorite, onFav, onUp, onDown, onEdit, onDelete, extra }: {
+export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], favorite, onFav, onUp, onDown, onEdit, onDelete, extra, wrap }: {
   rank: number; to?: string; icon?: ReactNode; title: ReactNode; sub?: ReactNode; col1?: ReactNode; col2?: ReactNode;
-  badges?: Badge[]; favorite?: boolean; onFav?: () => void; onUp?: () => void; onDown?: () => void; onEdit?: () => void; onDelete?: () => void; extra?: ReactNode;
+  badges?: Badge[]; favorite?: boolean; onFav?: () => void; onUp?: () => void; onDown?: () => void; onEdit?: () => void; onDelete?: () => void; extra?: ReactNode; /** Show full title/sub text (wraps instead of '...'); on mobile the text gets its own full-width line. */ wrap?: boolean;
 }) {
   const main = (
     <div className="flex min-w-0 items-center gap-3">
-      {icon && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">{icon}</span>}
+      {icon && <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary", wrap && "hidden sm:grid")}>{icon}</span>}
       <div className="min-w-0">
-        <div className="truncate font-semibold">{favorite && <Star className="mr-1 inline h-4 w-4 fill-current text-warning" />}{title}</div>
-        {sub && <div className="truncate text-xs text-muted-foreground">{sub}</div>}
+        <div className={cn("font-semibold", wrap ? "break-all" : "truncate")}>{favorite && <Star className="mr-1 inline h-4 w-4 fill-current text-warning" />}{title}</div>
+        {sub && <div className={cn("text-xs text-muted-foreground", wrap ? "break-words" : "truncate")}>{sub}</div>}
       </div>
     </div>
   );
@@ -64,7 +64,7 @@ export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], f
         <button className="hover:text-foreground disabled:opacity-30" disabled={!onUp} onClick={onUp} aria-label="Up"><ArrowUp className="h-4 w-4" /></button>
         <button className="hover:text-foreground disabled:opacity-30" disabled={!onDown} onClick={onDown} aria-label="Down"><ArrowDown className="h-4 w-4" /></button>
       </div>
-      {to ? <Link to={to} className="min-w-0 hover:text-primary">{main}</Link> : main}
+      {(() => { const pos = wrap ? "col-span-2 col-start-2 row-start-2 md:col-span-1 md:col-start-auto md:row-auto" : ""; return to ? <Link to={to} className={cn("min-w-0 hover:text-primary", pos)}>{main}</Link> : <div className={cn("min-w-0", pos)}>{main}</div>; })()}
       <div className="col-start-2 text-sm md:col-start-auto md:row-auto">{col1}</div>
       <div className="col-start-2 text-sm md:col-start-auto">{col2}</div>
       <div className="col-start-2 flex flex-wrap gap-1 md:col-start-auto">
