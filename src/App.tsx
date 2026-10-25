@@ -37,6 +37,7 @@ const OurCustomers = page(() => import("@/pages/OurCustomers"));
 const Contact = page(() => import("@/pages/Contact"));
 const TermsPrivacy = page(() => import("@/pages/TermsPrivacy"));
 const Account = page(() => import("@/pages/Account"));
+const Notices = page(() => import("@/pages/Notices"));
 const PaperCutting = page(() => import("@/pages/PaperCutting"));
 const SettingsPage = page(() => import("@/pages/Settings"));
 const MarketRates = page(() => import("@/pages/MarketRates"));
@@ -142,6 +143,7 @@ const App = () => (
                 <Route path="/settings" element={<PinGate area="settings"><SettingsPage /></PinGate>} />
                 <Route path="/market-rates" element={<MarketRates />} />
                 <Route path="/account" element={<Account />} />
+                <Route path="/notices" element={<Notices />} />
                 {LEGACY_REDIRECTS.map((p) => (
                   <Route key={p} path={p} element={<Navigate to="/job" replace />} />
                 ))}
