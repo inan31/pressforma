@@ -57,3 +57,4 @@
 - Contact phone/WhatsApp/email/address and reminder wording come from site_pages slug 'business-info' via lib/businessInfo (code defaults as fallback); never hardcode contact details in components.
 - Public (anon) SELECT policies must never call has_role(): anon lacks EXECUTE, so the whole read fails; put admin reads in a separate authenticated policy.
 - Plans come only from subscription_plans (no code fallback), monthly only; Plans page has no yearly/monthly switch.
+- Access state is cached per user in localStorage (pf-access-cache:<uid>) and used only when the access fetch fails (offline); dates are still checked against the device clock, so offline paid users keep working and expired/trial-over users stay locked.
