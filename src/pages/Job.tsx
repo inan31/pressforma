@@ -24,7 +24,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 // Each segment (cover / inside pages / insert …) has its own full costing,
 // and every segment rolls up into one grand total.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
 import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Scissors, Package, CalendarDays, Printer, Settings } from "lucide-react";
@@ -134,6 +134,16 @@ function JobWorkspace() {
     else navigate("/job", { replace: true });
   };
   const mine = store.orders.filter((o) => orderMode(o) === curMode);
+  // Keep the open order's tab visible on narrow screens (new orders land at the end of the strip).
+  useEffect(() => {
+    const p = tabStripRef.current; if (!p) return;
+    const id = requestAnimationFrame(() => {
+      const el = p.querySelector<HTMLElement>("[data-tab-on]"); if (!el) return;
+      const left = el.offsetLeft - p.offsetLeft, right = left + el.offsetWidth;
+      if (left < p.scrollLeft || right > p.scrollLeft + p.clientWidth) p.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [store.activeId, mine.length]);
   const tabs = (
     <div className="mb-4 rounded-2xl border-[3px] border-foreground/35 bg-card p-3 shadow-[0_2px_6px_hsl(var(--foreground)/0.08)]">
       <div className="mb-2 flex items-center justify-between gap-2">
