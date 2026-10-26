@@ -67,9 +67,10 @@ export default function Register() {
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
     const chosenPlan = plan && PLANS.length ? planById(plan, PLANS).id : "";
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
+    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
     setBusy(false);
     if (error) { setFail(/registered|exists/i.test(error.message) ? (l ? "This email already has an account. Please sign in." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।") : (l ? "Could not create the account. Please try again." : "অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন।")); return; }
+    if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }
     if (region === "intl" && chosenPlan) { navigate(`/checkout?plan=${chosenPlan}&email=${encodeURIComponent(email)}`); return; }
     setDone(email);
   }
@@ -129,7 +130,7 @@ export default function Register() {
               <span className={cn("mt-1 block text-xs", errors[k] ? "font-medium text-destructive" : "text-muted-foreground")}>{errors[k] || (k === "password" ? msg.pass[l] : "")}</span></label>)}
           </div>
           <label className="mt-6 flex items-start gap-3 text-sm"><input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" /><span>{l ? <>I agree to the <Link to="/terms-privacy" className="font-semibold text-primary hover:underline">Terms, Privacy and Refund policy</Link>.</> : <><Link to="/terms-privacy" className="font-semibold text-primary hover:underline">শর্ত, গোপনীয়তা ও রিফান্ড নীতি</Link>-তে আমি সম্মত।</>}{errors.agree && <span className="block text-xs font-medium text-destructive">{errors.agree}</span>}</span></label>
-          {fail && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{fail}</p>}
+          {fail && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{fail}{/আগেই|already/.test(fail) && <span className="mt-2 flex flex-wrap gap-3"><Link to="/auth" className="font-bold underline">{l ? "Sign in" : "সাইন ইন করুন"}</Link><Link to="/auth?forgot=1" className="font-bold underline">{l ? "Forgot password" : "পাসওয়ার্ড ভুলে গেছেন?"}</Link></span>}</p>}
           <Button type="submit" disabled={busy} className="mt-6 h-12 w-full rounded-xl text-base font-bold">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}{l ? "Create account" : "অ্যাকাউন্ট খুলুন"}<ArrowRight className="h-4 w-4" /></Button>
           <p className="mt-4 text-center text-sm text-muted-foreground">{l ? "Already have an account? " : "আগেই অ্যাকাউন্ট আছে? "}<Link to="/auth" className="font-semibold text-primary hover:underline">{l ? "Sign in" : "সাইন ইন"}</Link></p>
         </form>

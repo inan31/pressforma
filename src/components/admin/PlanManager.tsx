@@ -56,7 +56,7 @@ export default function PlanManager() {
           <Button variant="outline" onClick={saveTrial}><Save />সেভ</Button>
           <p className="text-xs text-muted-foreground">ইমেইল যাচাইয়ের পর এত দিন সব কাজ খোলা থাকবে।</p>
         </div>
-        <div className="flex w-full gap-2">{(["bd", "intl"] as const).map(k => <Button key={k} variant={region === k ? "default" : "outline"} onClick={() => setRegion(k)}>{k === "bd" ? "দেশীয় (৳)" : "আন্তর্জাতিক ($)"}</Button>)}</div>
+        <div className="flex w-full gap-2">{(["bd", "intl"] as const).map(k => <Button key={k} variant={region === k ? "default" : "outline"} onClick={() => setRegion(k)}>{k === "bd" ? "দেশীয়" : "আন্তর্জাতিক"}</Button>)}</div>
         <div><h2 className="text-lg font-bold">{region === "bd" ? "দেশীয় প্ল্যান" : "আন্তর্জাতিক প্ল্যান"}</h2><p className="text-sm text-muted-foreground">এখানে যা থাকবে, Plans ও Register পাতায় সেটাই দেখাবে। কোনো প্ল্যান না থাকলে নমুনা দাম দেখায়।</p></div>
         <div className="flex gap-2">
           {!rows.length && !loading && region === "intl" && <Button variant="outline" onClick={() => setRows(PLANS.map(p => toRow(p, true)))}>নমুনা থেকে শুরু</Button>}

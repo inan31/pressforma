@@ -21,7 +21,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('backup-data'),id:z.string().uuid(),tables:z.array(z.enum(['note_groups','note_folders','notes','parties','party_notes','party_bills','shop_orders','shop_tasks','order_payments','custom_quotations'])).min(1).max(10)}),
  z.object({action:z.literal('backup-links'),id:z.string().uuid(),refs:z.array(z.object({bucket:z.enum(['note-images','note-audio','work-videos','order-files']),path:z.string().min(1).max(2048)})).max(200)}),
  z.object({action:z.literal('delete-member'),id:z.string().uuid(),email:z.string().max(254),pin:z.string().max(8).default('')}),
- z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default('')}),
+ z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default(''),images:z.array(z.string().min(1).max(2048)).max(10).default([])}),
  z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
  z.object({action:z.literal('admins')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
