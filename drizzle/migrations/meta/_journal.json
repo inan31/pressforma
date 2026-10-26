@@ -351,6 +351,13 @@
       "when": 1793025377034,
       "tag": "0049_plans_public_read_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793043806584,
+      "tag": "0050_admin_shift_trial",
+      "breakpoints": true
     }
   ]
 }

@@ -1550,6 +1550,10 @@ export type Database = {
         Args: { p_scope: string; p_user: string }
         Returns: undefined
       }
+      admin_shift_trial: {
+        Args: { p_days: number; p_user: string }
+        Returns: string
+      }
       bin_cycle_start: { Args: never; Returns: string }
       check_app_pin: { Args: { p_pin: string }; Returns: boolean }
       get_app_locks: { Args: never; Returns: Json }
