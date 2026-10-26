@@ -1,3 +1,4 @@
+import InstallAppBar from "@/components/InstallAppBar";
 import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
 import { BadgeDollarSign } from "lucide-react";
 import { SHOW_CUSTOMERS } from "@/lib/features";
@@ -287,6 +288,7 @@ export default function Layout() {
       </main>
       <DeletePinHost />
       <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>
+      <InstallAppBar />
       <MobileNav />
     </div>
   );
