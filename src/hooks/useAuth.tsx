@@ -18,9 +18,21 @@ export function AuthProvider({children}:{children:ReactNode}){
  async function refreshAccess(){
   const id=uidRef.current,req=++reqRef.current;
   if(!id){setAdmin(false);setAccess(null);setAccessUserId(null);return;}
-  const [{data:roles},{data:a}]=await Promise.all([supabase.from('user_roles').select('role').eq('user_id',id),supabase.from('account_access').select('status,started_at,hold_reason,subscription_start,subscription_end,trial_ends_at,trial_starts_at,plan_scope,app_full,addon_market').eq('user_id',id).maybeSingle()]);
+  const CK='pf-access-cache:'+id;
+  let res;
+  try{res=await Promise.all([supabase.from('user_roles').select('role').eq('user_id',id),supabase.from('account_access').select('status,started_at,hold_reason,subscription_start,subscription_end,trial_ends_at,trial_starts_at,plan_scope,app_full,addon_market').eq('user_id',id).maybeSingle()]);}catch{res=null;}
   if(req!==reqRef.current||uidRef.current!==id)return; // stale answer
-  setAdmin(roles?.some(r=>r.role==='admin')??false);setAccess(a);setAccessUserId(id);
+  const failed=!res||!!res[0].error||!!res[1].error;
+  if(failed){
+   // No internet / server unreachable: use the last known access so paid users keep working;
+   // dates (subscription_end, trial_ends_at) are still checked against the phone clock.
+   try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c){setAdmin(!!c.admin);setAccess(c.access);setAccessUserId(id);return;}}catch{/* ignore */}
+   if(accessUserId!==id){setAdmin(false);setAccess(null);setAccessUserId(id);}
+   return;
+  }
+  const admin=res![0].data?.some(r=>r.role==='admin')??false,a=res![1].data;
+  try{localStorage.setItem(CK,JSON.stringify({admin,access:a}));}catch{/* ignore */}
+  setAdmin(admin);setAccess(a);setAccessUserId(id);
  }
  useEffect(()=>{const {data:sub}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setLoading(false);});supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});return()=>sub.subscription.unsubscribe();},[]);
  useEffect(()=>{if(loading)return;void refreshAccess();const timer=window.setInterval(()=>void refreshAccess(),90000);const focus=()=>void refreshAccess();window.addEventListener('focus',focus);return()=>{clearInterval(timer);window.removeEventListener('focus',focus)};},[uid,loading]);
