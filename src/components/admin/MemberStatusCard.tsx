@@ -43,13 +43,15 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     hold: "আপনি নিজে হোল্ড করেছেন — শুধু দেখতে পারছেন।", admin: "প্রশাসক — সব সময় চালু।",
   };
 
-  async function shift(d: number) {
-    setWork("shift");
-    const { error } = await supabase.rpc("admin_shift_trial", { p_user: member.id, p_days: d });
+  const [act, setAct] = useState<{ start: string; end: string; amount: string } | null>(null);
+  async function activate() {
+    if (!act?.start || !act.end || act.end < act.start) return toast.error("মেয়াদ শুরু ও শেষের ঠিক তারিখ দিন");
+    setWork("act");
+    const { error } = await supabase.rpc("admin_activate_member" as never, { p_user: member.id, p_start: act.start, p_end: act.end, p_amount: Number(act.amount) || 0, p_note: "সদস্য করা হয়েছে" } as never);
     setWork("");
-    if (error) return toast.error("ট্রায়াল বদলানো যায়নি");
-    toast.success(d > 0 ? "ট্রায়াল ১ দিন বাড়ানো হয়েছে" : "ট্রায়াল ১ দিন কমানো হয়েছে");
-    setN(x => x + 1); onChanged();
+    if (error) return toast.error("সদস্য করা যায়নি");
+    toast.success("সদস্য করা হয়েছে — এখন ব্যবহারকারী তালিকায়");
+    setAct(null); onChanged(); onDeleted?.();
   }
   async function trial() {
     const d = Number(days);
@@ -102,18 +104,23 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
       {badges}
       <p className="text-sm text-muted-foreground">{help[st]}</p>
       {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
-        {mode === "auto" && <Button type="button" size="sm" onClick={onMoney}><Wallet className="h-4 w-4" />সদস্য করুন (টাকা পেয়েছি)</Button>}
+        {mode === "auto" && <Button type="button" size="sm" onClick={() => { const t = new Date().toISOString().slice(0, 10); const e = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10); setAct(act ? null : { start: t, end: e, amount: "" }); }}><Wallet className="h-4 w-4" />সদস্য করুন (টাকা পেয়েছি)</Button>}
         {!manualHold && !paid && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
-        {!manualHold && !paid && trialEnd && <span className="flex items-center gap-1 text-sm">ট্রায়াল:<Button type="button" size="sm" variant="outline" disabled={work === "shift"} onClick={() => void shift(-1)}>− ১ দিন</Button><Button type="button" size="sm" variant="outline" disabled={work === "shift"} onClick={() => void shift(1)}>+ ১ দিন</Button></span>}
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
+        {mode === "auto" && <Button type="button" size="sm" variant={manualHold ? "default" : "destructive"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন (কাজ বন্ধ)</>}</Button>}
         {applicant && mode === "auto" && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}
       </div>}
-      {!member.is_admin && <div className="space-y-2 rounded-xl border-2 border-primary/30 bg-primary/5 p-3">
+      {act && <div className="grid gap-2 rounded-xl border-2 border-success bg-success/5 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+        <label className="text-sm font-semibold">মেয়াদ শুরু<Input type="date" value={act.start} onChange={e => setAct({ ...act, start: e.target.value })} /></label>
+        <label className="text-sm font-semibold">মেয়াদ শেষ<Input type="date" value={act.end} onChange={e => setAct({ ...act, end: e.target.value })} /></label>
+        <label className="text-sm font-semibold">টাকা (ঐচ্ছিক)<Input inputMode="numeric" value={act.amount} onChange={e => setAct({ ...act, amount: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
+        <Button type="button" disabled={work === "act"} onClick={() => void activate()}>{work === "act" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}নিশ্চিত — সদস্য করুন</Button>
+      </div>}
+      {!member.is_admin && mode === "auto" && <div className="space-y-2 rounded-xl border-2 border-primary/30 bg-primary/5 p-3">
         <p className="text-sm font-bold">প্ল্যান — এখন আছে: <span className="text-primary">{planText}</span></p>
         <div className="grid gap-2 sm:grid-cols-2">{planCard("full")}{planCard("market")}</div>
         <p className="text-xs text-muted-foreground">যিনি পুরো অ্যাপের টাকা দিয়েছেন তাকে "পুরো অ্যাপ" চালু করুন। যিনি বাজারদরের টাকাও দিয়েছেন, তার জন্য "বাজারদর"ও চালু করুন। দুটো আলাদা — যেকোনো সময় চালু/বন্ধ করা যায়।</p>
       </div>}
-      {!member.is_admin && <div className="border-t border-border pt-3"><Button type="button" size="sm" variant={manualHold ? "default" : "destructive"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন (কাজ বন্ধ)</>}</Button></div>}
       {showInfo && <p data-no-tx className="text-sm"><span className="text-muted-foreground">প্রথম ডিভাইস / IP: </span>{dev ? <b>{[dev.label, dev.last_ip, dev.last_place, new Date(dev.first_seen).toLocaleString("en-GB")].filter(Boolean).join(" · ")}</b> : <span className="text-muted-foreground">এখনো লগইন করেননি</span>}</p>}
       {showInfo && signup && <dl data-no-tx className="grid gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm sm:grid-cols-2"><dt className="col-span-full text-xs font-bold text-muted-foreground">আবেদনের ফর্মে যা দিয়েছেন</dt>{([["ব্যবসা", signup.business], ["দেশ", signup.country], ["শহর", signup.city], ["ঠিকানা", [signup.address, signup.zip].filter(Boolean).join(", ")], ["ফোন", signup.phone], ["প্ল্যান", signup.plan], ["আবেদনের সময়", new Date(signup.created_at).toLocaleString("en-GB")]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k}><span className="text-muted-foreground">{k}: </span><b className="break-words">{v}</b></div>)}</dl>}
     </div>
@@ -122,4 +129,26 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
 
 export function planLabel(p: { full: boolean; market: boolean }) {
   return p.full && p.market ? "পুরো অ্যাপ + বাজারদর" : p.full ? "শুধু পুরো অ্যাপ" : "শুধু বাজারদর";
+}
+
+/** Plan switches (full app / market add-on) for the member's account-control section. */
+export function PlanBox({ id }: { id: string }) {
+  const [plan, setP] = useState<{ full: boolean; market: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void supabase.from("account_access").select("app_full,addon_market").eq("user_id", id).maybeSingle().then(({ data }) => setP({ full: !!data?.app_full, market: !!data?.addon_market })); }, [id]);
+  if (!plan) return null;
+  async function set(next: { full: boolean; market: boolean }) {
+    if (!next.full && !next.market) return toast.error("অন্তত একটি প্ল্যান চালু রাখুন");
+    setBusy(true);
+    const { error } = await supabase.rpc("admin_set_plan", { p_user: id, p_full: next.full, p_market: next.market });
+    setBusy(false);
+    if (error) return toast.error("প্ল্যান বদলানো যায়নি");
+    setP(next); toast.success("প্ল্যান বদলানো হয়েছে");
+  }
+  const card = (k: "full" | "market") => { const on = plan[k]; return <button key={k} type="button" disabled={busy} aria-pressed={on} onClick={() => void set({ ...plan, [k]: !on })} className={cn("flex items-start justify-between gap-3 rounded-xl border-2 p-3 text-left transition", on ? "border-primary bg-card shadow-sm" : "border-border bg-card/60 opacity-80")}><span><b className="block">{k === "full" ? "পুরো অ্যাপ" : "বাজারদর অ্যাড-অন"}</b><span className="block text-xs text-muted-foreground">{k === "full" ? "সব হিসাব, কোটেশন, অর্ডার, নোট, ব্যাকআপ" : "কাগজ, প্লেট, লেমিনেশনের হালনাগাদ দাম"}</span></span><span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold", on ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}>{on ? "চালু" : "বন্ধ"}</span></button>; };
+  return <div className="space-y-2 rounded-xl border-2 border-primary/30 bg-primary/5 p-3">
+    <p className="text-sm font-bold">প্ল্যান — এখন আছে: <span className="text-primary">{planLabel(plan)}</span></p>
+    <div className="grid gap-2 sm:grid-cols-2">{card("full")}{card("market")}</div>
+    <p className="text-xs text-muted-foreground">যিনি পুরো অ্যাপের টাকা দিয়েছেন তাকে "পুরো অ্যাপ" চালু করুন। যিনি বাজারদরের টাকাও দিয়েছেন, তার জন্য "বাজারদর"ও চালু করুন।</p>
+  </div>;
 }

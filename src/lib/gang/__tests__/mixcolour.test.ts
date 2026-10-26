@@ -29,4 +29,12 @@ if (sp.groups.length !== 2) { console.error("FAIL: special ink must not merge");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const msAll = autoPlans(memo({}, true) as any, m3 as any), ms = msAll.find((p) => p.groups.length === 1) ?? msAll[0];
 if (ms.groups.length !== 1 || ms.groups[0].mode !== "b2b") { console.error("FAIL: one-sided job should ride the two-sided sheet", ms.groups.length); process.exit(1); }
+// Shop case: two 1-colour cash memos 5.5×8.5, 2000 each, one marked special ink → two separate runs.
+const same = (a: boolean, b: boolean) => ({ sheetW: "23", sheetH: "36", paperPrice: "18", gripper: "0.4", spare: "0", items: [
+  { id: "a", name: "m1", size: "", w: "5.5", h: "8.5", qty: "2000", colors: "1", sides: "1", spot: a },
+  { id: "b", name: "m2", size: "", w: "5.5", h: "8.5", qty: "2000", colors: "1", sides: "1", spot: b }] });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+for (const [a, b] of [[false, true], [true, true]] as const) for (const p of autoPlans(same(a, b) as any, m3 as any)) if (p.groups.length !== 2) { console.error("FAIL: special ink shared a plate", a, b); process.exit(1); }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+if (autoPlans(same(false, false) as any, m3 as any)[0].groups.length !== 1) { console.error("FAIL: plain memos should share"); process.exit(1); }
 console.log("cash memo / spot / mixed sides ok");

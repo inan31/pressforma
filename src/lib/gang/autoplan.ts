@@ -317,9 +317,9 @@ export function autoPlans(s: AutoState, allMachines: Machine[], fixed?: string):
   // separate colour classes, plus a merged try: lower-colour jobs ride on the higher-colour plates
   // (e.g. 1-colour on the black plate of a 4-colour run) — kept only when strictly cheaper.
   // Special (spot) inks never ride on other plates, so they keep their own class.
-  const ck = (j: Job) => classKey(j, !!s.sharedBack);
-  const sideKey = (j: Job) => (j.spot ? `spot-${ck(j)}` : j.sides === 2 ? `2-${s.sharedBack ? "shared" : "own"}` : "1");
-  const allKey = (j: Job) => (j.spot ? `spot-${ck(j)}` : "all");
+  const ck = (j: Job) => (j.spot ? `spot-${j.id}` : classKey(j, !!s.sharedBack));
+  const sideKey = (j: Job) => (j.spot ? ck(j) : j.sides === 2 ? `2-${s.sharedBack ? "shared" : "own"}` : "1");
+  const allKey = (j: Job) => (j.spot ? ck(j) : "all");
   const nC = new Set(jobs.map(ck)).size;
   const sep = runClasses(jobs, ck, machines, s, cache);
   const merged = new Set(jobs.map(sideKey)).size < nC ? runClasses(jobs, sideKey, machines, s, cache) : [];

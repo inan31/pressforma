@@ -358,6 +358,20 @@
       "when": 1793043806584,
       "tag": "0050_admin_shift_trial",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1793047503906,
+      "tag": "0051_members_soon_3_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1793047539578,
+      "tag": "0052_admin_activate_member",
+      "breakpoints": true
     }
   ]
 }

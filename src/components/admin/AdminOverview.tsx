@@ -26,7 +26,7 @@ export default function AdminOverview({ summary, go }: { summary: Summary; go: (
     { k: 'intl', l: 'নতুন বিদেশি আবেদন', n: summary.app_intl ?? 0, icon: UserPlus, tone: 'border-warning bg-warning/10 text-warning', to: app('intl') },
     { k: 'trial', l: 'ট্রায়ালে চলছে', n: summary.app_trial ?? 0, icon: Users, tone: 'border-primary bg-primary/10 text-primary', to: app('bd', 'trial') },
     { k: 'trial_over', l: 'ট্রায়াল শেষ · টাকা দেননি', n: summary.app_trial_over ?? 0, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: app('bd', 'trial_over') },
-    { k: 'soon', l: '৭ দিনে মেয়াদ শেষ', n: summary.soon, icon: CalendarClock, tone: 'border-warning bg-warning/10 text-warning', to: { tab: 'users', filter: 'soon', page: '1' } },
+    { k: 'soon', l: '৩ দিনে মেয়াদ শেষ', n: summary.soon, icon: CalendarClock, tone: 'border-warning bg-warning/10 text-warning', to: { tab: 'users', filter: 'soon', page: '1' } },
     { k: 'expired', l: 'মেয়াদ শেষ', n: summary.expired, icon: AlertTriangle, tone: 'border-destructive bg-destructive/10 text-destructive', to: { tab: 'users', filter: 'expired', page: '1' } },
   ];
   const stats = [
@@ -49,7 +49,7 @@ export default function AdminOverview({ summary, go }: { summary: Summary; go: (
         {soon.length ? <ul className="divide-y divide-border">{soon.map(m => { const d = daysLeft(m.access.subscription_end); const ph = (m.phones?.[0]?.number || m.phone || '').replace(/\D/g, ''); return <li key={m.id} className="flex items-center justify-between gap-2 py-2">
           <button type="button" className="min-w-0 text-left" onClick={() => go({ tab: 'users', user: m.id })}><b className="block truncate">{m.full_name || m.email}</b><span className="text-xs text-warning">আর {d} দিন বাকি</span></button>
           {ph && <a className="flex shrink-0 items-center gap-1 rounded-lg border-2 border-success px-2 py-1 text-xs font-semibold text-success" target="_blank" rel="noreferrer" href={`https://wa.me/${ph.startsWith('0') ? '88' + ph : ph}?text=${encodeURIComponent(`আসসালামু আলাইকুম, আপনার PressForma মেয়াদ আর ${d} দিনে শেষ হবে। নবায়ন করতে যোগাযোগ করুন।`)}`}><MessageCircle className="h-4 w-4" />মনে করান</a>}
-        </li>; })}</ul> : <p className="text-sm text-muted-foreground">৭ দিনের মধ্যে কারো মেয়াদ শেষ হচ্ছে না।</p>}
+        </li>; })}</ul> : <p className="text-sm text-muted-foreground">৩ দিনের মধ্যে কারো মেয়াদ শেষ হচ্ছে না।</p>}
       </div>
       <div className="rounded-xl border-2 border-border bg-card p-4"><h3 className="mb-2 font-bold">সাম্প্রতিক ঘটনা</h3>
         {recent.length ? <ul className="divide-y divide-border">{recent.map(r => <li key={String(r.id)} className="flex justify-between gap-2 py-2 text-sm"><span>{ACTIONS[String(r.action)] || String(r.action)}</span><span className="shrink-0 text-xs text-muted-foreground">{new Date(String(r.created_at)).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">এখনো কিছু নেই।</p>}
