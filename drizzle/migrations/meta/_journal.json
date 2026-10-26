@@ -344,6 +344,13 @@
       "when": 1792957971945,
       "tag": "0048_site_pages_slugs_note_order",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793025377034,
+      "tag": "0049_plans_public_read_fix",
+      "breakpoints": true
     }
   ]
 }
