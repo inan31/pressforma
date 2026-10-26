@@ -14,6 +14,7 @@ export default function Checkout() {
   const plans = usePlans();
   const plan = planById(params.get("plan"), plans);
   const email = params.get("email") ?? "";
+  if (!plan) return <AuthShell><p className="py-16 text-center text-muted-foreground">Loading…</p></AuthShell>;
   const msg = encodeURIComponent(`Hello PressForma, I registered${email ? ` (${email})` : ""} for the ${plan.name} plan and want to pay.`);
   return (
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">Sign in</Link></Button>}>
