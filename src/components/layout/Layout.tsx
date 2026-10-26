@@ -188,6 +188,8 @@ function MoreDrawer() {
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
         {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
+        {!isInstalled() && <Button variant="outline" data-ro-ok className="mt-2 w-full" onClick={async () => { const r = await installApp(); if (r !== "ok") setInstallHelp(r); }}><Download />{bn ? "অ্যাপ ইনস্টল করুন" : "Install app"}</Button>}
+        {installHelp && <InstallHelp kind={installHelp} onClose={() => setInstallHelp(null)} />}
         <div className="mt-5 text-center"><p className="text-base font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>
       </SheetContent>
     </Sheet>
