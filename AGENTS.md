@@ -55,3 +55,5 @@
 - Admin member state is one derived value (admin_members_list `state`, mirrored by src/lib/memberState.ts + test): unverified > manual hold > paid active/soon > trial > expired > trial_over > new. Payment (admin_extend_membership) is the only way to 'active'; manual hold clears trial; sign-up requests show inside the users list, not a separate tab, so states never contradict.
 - Admin splits self sign-ups (intl_signups row, never paid, no subscription_end, not admin) into the Applications tab via admin_members_list p_scope; payment moves them to Users automatically, and delete-applicant refuses anyone who has paid.
 - Contact phone/WhatsApp/email/address and reminder wording come from site_pages slug 'business-info' via lib/businessInfo (code defaults as fallback); never hardcode contact details in components.
+- Public (anon) SELECT policies must never call has_role(): anon lacks EXECUTE, so the whole read fails; put admin reads in a separate authenticated policy.
+- Plans come only from subscription_plans (no code fallback), monthly only; Plans page has no yearly/monthly switch.

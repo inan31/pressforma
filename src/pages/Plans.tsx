@@ -3,14 +3,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ArrowRight, ArrowLeft, ShieldCheck, Globe2, Headphones, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/AuthShell";
-import { usePlans, curSign, type Plan, type Region } from "@/lib/plans";
+import { usePlans, curSign, type Region } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import MyPlanCard from "@/components/account/MyPlanCard";
-
-const cycle = (p: Plan) => /year|annual/i.test(p.per) ? "year" : /month/i.test(p.per) ? "month" : "any";
 
 export default function Plans() {
   const [params, setParams] = useSearchParams();
@@ -25,9 +23,7 @@ export default function Plans() {
   const bd = region === "bd";
   const all = usePlans(region);
   const navigate = useNavigate();
-  const hasBoth = all.some(p => cycle(p) === "year") && all.some(p => cycle(p) === "month");
-  const [bill, setBill] = useState<"month" | "year">("year");
-  const shown = hasBoth && all.filter(p => cycle(p) === bill || cycle(p) === "any").length > 1 ? all.filter(p => cycle(p) === bill || cycle(p) === "any") : all;
+  const shown = all;
   const featured = shown.findIndex(p => p.badge) >= 0 ? shown.findIndex(p => p.badge) : Math.floor(shown.length / 2);
 
   return (
@@ -41,9 +37,6 @@ export default function Plans() {
           </div>}
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{bd ? "আপনার প্ল্যান বেছে নিন" : "Choose your plan"}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{bd ? "সব হিসাবের টুল এক অ্যাকাউন্টে। সহজ ও সাশ্রয়ী।" : "Every costing tool in one account. Affordable and simple."}</p>
-          {hasBoth && <div role="tablist" className="mx-auto mt-7 inline-flex rounded-full border-2 border-border bg-surface p-1 shadow-sm">
-            {(["year", "month"] as const).map(k => <button key={k} role="tab" aria-selected={bill === k} onClick={() => setBill(k)} className={cn("flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition", bill === k ? "bg-navbar text-navbar-foreground shadow" : "text-muted-foreground")}>{k === "year" ? "Bill yearly" : "Bill monthly"}{k === "year" && <span className={cn("rounded-full px-2 py-0.5 text-[10px]", bill === k ? "bg-accent text-accent-foreground" : "bg-accent/15 text-accent")}>SAVE</span>}</button>)}
-          </div>}
         </div>
 
         {!shown.length && <p className="mx-auto mt-12 max-w-md rounded-2xl border-2 border-border bg-surface p-6 text-center font-semibold">{bd ? "প্ল্যানের দাম জানতে WhatsApp-এ যোগাযোগ করুন।" : "Plans coming soon."}</p>}
