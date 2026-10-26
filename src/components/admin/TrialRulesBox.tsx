@@ -33,6 +33,7 @@ export default function TrialRulesBox() {
     <section className="space-y-3 rounded-xl border-2 border-border bg-card p-4">
       <h2 className="text-lg font-bold">স্বয়ংক্রিয় ট্রায়াল নিয়ম</h2>
       <p className="text-sm text-muted-foreground">নতুন কেউ রেজিস্ট্রেশন করে ইমেইল যাচাই করলে এই নিয়মে ট্রায়াল পাবে। "আমি অনুমোদন দিলে" বাছলে আপনি সদস্যের পাতা থেকে ট্রায়াল দেবেন। ট্রায়াল শুরু ও শেষ হলে সদস্যের নোটিশে খবর যাবে।</p>
+      <p className="rounded-md border-2 border-destructive/40 bg-destructive/5 p-2 text-sm font-semibold">ট্রায়ালের সময় শেষ হওয়ার সাথে সাথেই অ্যাকাউন্ট নিজে থেকে বন্ধ (হোল্ড) হয়ে যায় — ফোনে নেট বন্ধ থাকলেও। কারো সময় বাড়াতে/কমাতে সদস্যের পাতায় "+ ১ দিন / − ১ দিন" চাপুন।</p>
       {row("bd", "দেশীয়")}
       {row("intl", "বিদেশি")}
       <Button type="button" size="sm" disabled={busy} onClick={save}>সংরক্ষণ করুন</Button>

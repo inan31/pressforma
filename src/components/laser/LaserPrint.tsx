@@ -1,3 +1,4 @@
+import { spineMm as spineCalcMm } from "@/lib/spine";
 import UnitToggle from "@/components/UnitToggle";
 import UnitInput from "@/components/UnitInput";
 import StoredUnitInput from "@/components/StoredUnitInput";
@@ -45,11 +46,17 @@ const pin = (p?: LaserPaper): PaperIn => ({ paperId: p?.id ?? "", w: String(p?.w
 const blank = (): SheetItem => ({ id: nid(), name: "", w: "", h: "", qty: "", sides: "1" });
 
 function freshSheet(): SheetIn { return { ...pin(), items: [blank()], margin: "", gap: "", waste: "", packing: "together" }; }
+/** New books start blank: no paper, rate or binding is pre-selected — the user fills every box. */
 function freshBook(): BookIn {
-  const r = loadRates();
-  const art = r.papers.find((p) => p.kind === "art" && p.w === 13 && p.h === 19) ?? r.papers[0];
-  const a4 = r.papers.find((p) => p.kind === "offset") ?? r.papers[0];
-  return { packing: "repeat", creaseOn: false, creaseCost: "", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "", gap: "", spineMm: "", gsm: "", spineExtra: "", coverBleedMm: "", pages: "", bookW: "", bookH: "", copies: "", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: false, coverPaper: pin(art), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: "0" };
+  return { packing: "repeat", creaseOn: false, creaseCost: "", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "", gap: "", spineMm: "", gsm: "", spineExtra: "", coverBleedMm: "", pages: "", bookW: "", bookH: "", copies: "", duplex: true, mode: "color", colorPages: "", inner: pin(), bwOne: "", bwTwo: "", cover: false, coverPaper: pin(), coverSides: "1", lam: false, lamRate: "", bindingId: "", bindingRate: "" };
+}
+/** Spine mm: typed value wins; otherwise pages × GSM ÷ 2000 + extra (shop rule). Size only, never price. */
+function effSpineMm(bk: BookIn): number {
+  const typed = parseNum(bk.spineMm);
+  if (bk.spineMm && bk.spineMm.trim() !== "") return typed;
+  const pages = parseNum(bk.pages), gsm = parseNum(bk.gsm);
+  if (!(pages > 0) || !(gsm > 0)) return 0;
+  return Math.round((spineCalcMm(pages, gsm) + Math.max(0, parseNum(bk.spineExtra))) * 10) / 10;
 }
 const newPart = (kind: Part["kind"]): Part => ({ id: nid(), kind, name: "", sheet: freshSheet(), book: freshBook() });
 function fresh(): Draft {
@@ -79,7 +86,7 @@ const bookInput = (bk: BookIn) => ({
   pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex,
   mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo),
   cover: bk.cover ? { paper: paperOf(bk.coverPaper), sides: (bk.coverSides === "2" ? 2 : 1) as 1 | 2, lam: bk.lam, lamPerSheet: parseNum(bk.lamRate) } : null,
-  bindingRate: parseNum(bk.bindingRate), arrangement: bk.arrangement ?? "cut", colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap), spineMm: parseNum(bk.spineMm), coverBleedMm: parseNum(bk.coverBleedMm),
+  bindingRate: parseNum(bk.bindingRate), arrangement: bk.arrangement ?? "cut", colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap), spineMm: effSpineMm(bk), coverBleedMm: parseNum(bk.coverBleedMm),
   packing: bk.packing ?? "sequential", crease: { on: !!bk.creaseOn, cost: parseNum(bk.creaseCost), per: bk.creasePer ?? "copy" },
 });
 /** Everything one part costs and draws — pure, from saved inputs only. */
@@ -102,7 +109,7 @@ function calcPrint(p: Part, fmt: Fmt) {
   }
   const bk = p.book, br = computeBook(bookInput(bk));
   const drawings: DrawingPlan[] = (br.rep ? br.rep.forms : br.plan.sheets).flatMap((s) => s.back ? [s.front, s.back] : [s.front]);
-  if (bk.cover && br.coverUps) drawings.push(coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), parseNum(bk.spineMm), parseNum(bk.coverBleedMm), fmt));
+  if (bk.cover && br.coverUps) drawings.push(coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), effSpineMm(bk), parseNum(bk.coverBleedMm), fmt));
   return { sr: null, br, cost: br.total, ready: br.pages > 0 && br.copies > 0 && br.fits, drawings };
 }
 /** Part title numbered within its own kind (sheet parts and book parts are counted separately). */
@@ -177,7 +184,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   const br = res.br ?? computeBook(bookInput(bk));
   const bookOpts = useMemo(() => kind !== "book" || bk.mode === "bw" || !(parseNum(bk.pages) > 0) ? [] : rankBookOptions({ pages: parseNum(bk.pages), bookW: parseNum(bk.bookW), bookH: parseNum(bk.bookH), copies: parseNum(bk.copies), duplex: bk.duplex, mode: bk.mode, colorPages: parseNum(bk.colorPages), inner: paperOf(bk.inner), bwOne: parseNum(bk.bwOne), bwTwo: parseNum(bk.bwTwo), bindingRate: 0, colorPageNumbers: bk.colorPageNumbers, margin: parseNum(bk.margin), gap: parseNum(bk.gap) }, rates.papers).slice(0, 6), [kind, bk, rates]);
   const drawings = res.drawings;
-  const coverDescription = `মলাট ${formatIn(br.cover.openW,unit)}×${formatIn(br.cover.openH,unit)} ${UNIT_LABEL[unit]} · স্পাইন ${formatIn(parseNum(bk.spineMm)/25.4,unit)} ${UNIT_LABEL[unit]}`;
+  const coverDescription = `মলাট ${formatIn(br.cover.openW,unit)}×${formatIn(br.cover.openH,unit)} ${UNIT_LABEL[unit]} · স্পাইন ${formatIn(effSpineMm(bk)/25.4,unit)} ${UNIT_LABEL[unit]}`;
   const bindName = rates.bindings.find((b) => b.id === bk.bindingId)?.name ?? "বাঁধাই";
   const extrasSum = d.extras.reduce((a, e) => a + parseNum(e.amount), 0);
   const partsSum = vis.reduce((a, x) => a + results[x.i].cost, 0);
@@ -251,7 +258,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     ? (bk.arrangement === "fold" ? "ভাঁজের জন্য দুই পৃষ্ঠার খোলা অংশ এই শিটে বসছে না — বড় কাগজ বাছুন" : "বইয়ের এক পাতার মাপ এই শিটে বসছে না — বড় কাগজ বাছুন")
     : bk.cover && !br.coverUps ? "খোলা মলাট এই কাগজে বসছে না — মলাটের বড় কাগজ বাছুন" : "";
   const n0 = kind === "sheet" ? 4 : 5; // layout step number
-  const coverPlan = kind === "book" && bk.cover && br.coverUps ? coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), parseNum(bk.spineMm), parseNum(bk.coverBleedMm), fmt) : null;
+  const coverPlan = kind === "book" && bk.cover && br.coverUps ? coverDrawing(parseNum(bk.coverPaper.w), parseNum(bk.coverPaper.h), parseNum(bk.bookW), parseNum(bk.bookH), effSpineMm(bk), parseNum(bk.coverBleedMm), fmt) : null;
   void sizeText;
 
   return (

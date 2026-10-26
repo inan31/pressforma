@@ -36,12 +36,12 @@ const nid = () => Math.random().toString(36).slice(2, 10);
 const blankItem = (unit: "in" | "ft" = "ft"): DigitalItem => ({ id: nid(), name: "", w: "", h: "", unit, qty: "" });
 const blankBoard = (): Board => ({ on: false, size: "custom", wFt: "", hFt: "", label: "", price: "", gapIn: "0.25", pasteRate: "" });
 
+/** New parts start blank: the user picks media/rates themselves (no pre-filled choice). */
 function freshPart(): Part {
-  const m = loadMedia()[0];
   return {
-    id: nid(), name: "", mediaId: m?.id ?? "",
-    widthFt: String(m?.widthFt ?? 3.25), lengthFt: String(m?.lengthFt ?? 164),
-    buyRate: m?.buyRate ? String(m.buyRate) : "", sellRate: m?.sellRate ? String(m.sellRate) : "",
+    id: nid(), name: "", mediaId: "",
+    widthFt: "", lengthFt: "",
+    buyRate: "", sellRate: "",
     items: [blankItem()], waste: loadWaste(), board: blankBoard(),
   };
 }
