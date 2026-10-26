@@ -67,9 +67,10 @@ export default function Register() {
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
     const chosenPlan = plan && PLANS.length ? planById(plan, PLANS).id : "";
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
+    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
     setBusy(false);
     if (error) { setFail(/registered|exists/i.test(error.message) ? (l ? "This email already has an account. Please sign in." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।") : (l ? "Could not create the account. Please try again." : "অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন।")); return; }
+    if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }
     if (region === "intl" && chosenPlan) { navigate(`/checkout?plan=${chosenPlan}&email=${encodeURIComponent(email)}`); return; }
     setDone(email);
   }

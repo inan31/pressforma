@@ -37,7 +37,7 @@ export default function Plans() {
         <div className="mx-auto max-w-2xl text-center">
           {user && <div className="mx-auto mb-6 max-w-xl text-left"><MyPlanCard bn={bd} showPlansLink={false} /></div>}
           {!user && <div role="tablist" className="mx-auto inline-flex rounded-full border-2 border-navbar/30 bg-surface p-1">
-            {(["bd", "intl"] as const).map(k => <button key={k} role="tab" aria-selected={region === k} onClick={() => setParams({ region: k }, { replace: true })} className={cn("rounded-full px-5 py-2 text-sm font-bold", region === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "bd" ? "বাংলাদেশ (৳)" : "International ($)"}</button>)}
+            {(["bd", "intl"] as const).map(k => <button key={k} role="tab" aria-selected={region === k} onClick={() => setParams({ region: k }, { replace: true })} className={cn("rounded-full px-5 py-2 text-sm font-bold", region === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "bd" ? "বাংলাদেশ" : "International"}</button>)}
           </div>}
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{bd ? "আপনার প্ল্যান বেছে নিন" : "Choose your plan"}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{bd ? "সব হিসাবের টুল এক অ্যাকাউন্টে। সহজ ও সাশ্রয়ী।" : "Every costing tool in one account. Affordable and simple."}</p>
