@@ -16,6 +16,17 @@ type Item = { id: string; title: string; body: string; level: "info" | "urgent" 
 const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
 const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
 const putSet = (k: string, s: Set<string>) => localStorage.setItem(k, JSON.stringify([...s].slice(-200)));
+/** Notices already seen on any device (server notice_reads) count as seen here too. */
+function useServerReads(uid: string | undefined, key: string, set: (s: Set<string>) => void) {
+  useEffect(() => {
+    if (!uid) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    void (supabase as any).from("notice_reads").select("notice_id").eq("user_id", uid).then(({ data }: { data: { notice_id: string }[] | null }) => {
+      if (!data?.length) return;
+      const s = getSet(key); data.forEach(r => s.add(r.notice_id)); putSet(key, s); set(new Set(s));
+    });
+  }, [uid, key, set]);
+}
 
 /** Admin-chosen expiry warning days live in app_defaults row 2 (row 1 is the member settings snapshot). */
 export async function fetchWarnDays(): Promise<number> {
@@ -59,6 +70,7 @@ const bar = (l: Item["level"]) => l === "info" || l === "urgent" ? "border-prima
 export function NoticeBell() {
   const items = useItems(); const { user } = useAuth(); const { lang } = useI18n(); const bn = lang === "bn";
   const [read, setRead] = useState(() => getSet(READ));
+  useServerReads(user?.id, READ, setRead);
   const unread = items.filter(i => !read.has(i.id)).length;
   return (
     <Popover onOpenChange={o => { if (o) { const s = new Set([...read, ...items.map(i => i.id)]); putSet(READ, s); setRead(s);
@@ -82,15 +94,18 @@ export function NoticeBell() {
 }
 
 export function NoticeBanners() {
-  const items = useItems(); const { lang } = useI18n(); const bn = lang === "bn";
+  const items = useItems(); const { user } = useAuth(); const { lang } = useI18n(); const bn = lang === "bn";
   const [hidden, setHidden] = useState(() => getSet(HIDE));
+  useServerReads(user?.id, HIDE, setHidden);
   const show = items.filter(i => (i.level !== "info" || i.id.startsWith("acc-")) && !hidden.has(i.id));
   if (!show.length) return null;
   return <div className="w-full">{show.map(i => (
     <div key={i.id} className={cn("w-full border-b-2", bar(i.level))}><div className="container flex items-start gap-2 py-2.5">
       {i.level === "urgent" || i.level === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
       <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="text-xs">{i.body}</p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
-      <button aria-label="close" onClick={() => { const s = new Set(hidden); s.add(i.id); putSet(HIDE, s); setHidden(s); }}><X className="h-4 w-4" /></button>
+      <button aria-label="close" onClick={() => { const s = new Set(hidden); s.add(i.id); putSet(HIDE, s); setHidden(s);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (user && /^[0-9a-f-]{36}$/.test(i.id)) void (supabase as any).from("notice_reads").upsert([{ notice_id: i.id, user_id: user.id }], { onConflict: "notice_id,user_id", ignoreDuplicates: true }); }}><X className="h-4 w-4" /></button>
     </div></div>))}</div>;
 }
 
