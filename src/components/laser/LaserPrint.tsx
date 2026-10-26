@@ -52,7 +52,7 @@ function freshBook(): BookIn {
 }
 /** Spine mm: typed value wins; otherwise pages × GSM ÷ 2000 + extra (shop rule). Size only, never price. */
 function effSpineMm(bk: BookIn): number {
-  const typed = effSpineMm(bk);
+  const typed = parseNum(bk.spineMm);
   if (bk.spineMm && bk.spineMm.trim() !== "") return typed;
   const pages = parseNum(bk.pages), gsm = parseNum(bk.gsm);
   if (!(pages > 0) || !(gsm > 0)) return 0;
