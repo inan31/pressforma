@@ -1,4 +1,5 @@
-import InstallAppBar from "@/components/InstallAppBar";
+import InstallAppBar, { InstallHelp, installApp, isInstalled } from "@/components/InstallAppBar";
+import { Download } from "lucide-react";
 import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
 import { BadgeDollarSign } from "lucide-react";
 import { SHOW_CUSTOMERS } from "@/lib/features";
