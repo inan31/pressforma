@@ -45,11 +45,17 @@ const pin = (p?: LaserPaper): PaperIn => ({ paperId: p?.id ?? "", w: String(p?.w
 const blank = (): SheetItem => ({ id: nid(), name: "", w: "", h: "", qty: "", sides: "1" });
 
 function freshSheet(): SheetIn { return { ...pin(), items: [blank()], margin: "", gap: "", waste: "", packing: "together" }; }
+/** New books start blank: no paper, rate or binding is pre-selected — the user fills every box. */
 function freshBook(): BookIn {
-  const r = loadRates();
-  const art = r.papers.find((p) => p.kind === "art" && p.w === 13 && p.h === 19) ?? r.papers[0];
-  const a4 = r.papers.find((p) => p.kind === "offset") ?? r.papers[0];
-  return { packing: "repeat", creaseOn: false, creaseCost: "", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "", gap: "", spineMm: "", gsm: "", spineExtra: "", coverBleedMm: "", pages: "", bookW: "", bookH: "", copies: "", duplex: true, mode: "color", colorPages: "", inner: pin(a4), bwOne: String(r.bwOne), bwTwo: String(r.bwTwo), cover: false, coverPaper: pin(art), coverSides: "1", lam: false, lamRate: String(r.lamPerSheet), bindingId: r.bindings[0]?.id ?? "", bindingRate: "0" };
+  return { packing: "repeat", creaseOn: false, creaseCost: "", creasePer: "copy", arrangement: "cut", colorPageNumbers: "", margin: "", gap: "", spineMm: "", gsm: "", spineExtra: "", coverBleedMm: "", pages: "", bookW: "", bookH: "", copies: "", duplex: true, mode: "color", colorPages: "", inner: pin(), bwOne: "", bwTwo: "", cover: false, coverPaper: pin(), coverSides: "1", lam: false, lamRate: "", bindingId: "", bindingRate: "" };
+}
+/** Spine mm: typed value wins; otherwise pages × GSM ÷ 2000 + extra (shop rule). Size only, never price. */
+function effSpineMm(bk: BookIn): number {
+  const typed = parseNum(bk.spineMm);
+  if (bk.spineMm && bk.spineMm.trim() !== "") return typed;
+  const pages = parseNum(bk.pages), gsm = parseNum(bk.gsm);
+  if (!(pages > 0) || !(gsm > 0)) return 0;
+  return Math.round((spineCalcMm(pages, gsm) + Math.max(0, parseNum(bk.spineExtra))) * 10) / 10;
 }
 const newPart = (kind: Part["kind"]): Part => ({ id: nid(), kind, name: "", sheet: freshSheet(), book: freshBook() });
 function fresh(): Draft {
