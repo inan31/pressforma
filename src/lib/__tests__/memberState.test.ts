@@ -12,8 +12,9 @@ same(memberState({ emailOk: true, status: 'hold', holdReason: self, trialEnd: '2
 same(memberState({ emailOk: true, status: 'hold', holdReason: self }, now), 'new');
 // Paid: active until a date more than 7 days away
 same(memberState({ emailOk: true, status: 'active', subEnd: '2026-12-01' }, now), 'active');
-// Ends within 7 days
-same(memberState({ emailOk: true, status: 'active', subEnd: '2026-10-30' }, now), 'soon');
+// 3 days left = ending soon; 4 days left = still active
+same(memberState({ emailOk: true, status: 'active', subEnd: '2026-10-27' }, now), 'soon');
+same(memberState({ emailOk: true, status: 'active', subEnd: '2026-10-28' }, now), 'active');
 // Expired subscription
 same(memberState({ emailOk: true, status: 'active', subEnd: '2026-10-01' }, now), 'expired');
 // Owner hold wins over a running trial
