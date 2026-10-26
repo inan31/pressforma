@@ -43,6 +43,14 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     hold: "আপনি নিজে হোল্ড করেছেন — শুধু দেখতে পারছেন।", admin: "প্রশাসক — সব সময় চালু।",
   };
 
+  async function shift(d: number) {
+    setWork("shift");
+    const { error } = await supabase.rpc("admin_shift_trial", { p_user: member.id, p_days: d });
+    setWork("");
+    if (error) return toast.error("ট্রায়াল বদলানো যায়নি");
+    toast.success(d > 0 ? "ট্রায়াল ১ দিন বাড়ানো হয়েছে" : "ট্রায়াল ১ দিন কমানো হয়েছে");
+    setN(x => x + 1); onChanged();
+  }
   async function trial() {
     const d = Number(days);
     if (!Number.isFinite(d) || d < 0 || d > 365) return toast.error("০ থেকে ৩৬৫ দিনের মধ্যে লিখুন");
@@ -96,6 +104,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
       {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
         {mode === "auto" && <Button type="button" size="sm" onClick={onMoney}><Wallet className="h-4 w-4" />সদস্য করুন (টাকা পেয়েছি)</Button>}
         {!manualHold && !paid && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
+        {!manualHold && !paid && trialEnd && <span className="flex items-center gap-1 text-sm">ট্রায়াল:<Button type="button" size="sm" variant="outline" disabled={work === "shift"} onClick={() => void shift(-1)}>− ১ দিন</Button><Button type="button" size="sm" variant="outline" disabled={work === "shift"} onClick={() => void shift(1)}>+ ১ দিন</Button></span>}
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
         {applicant && mode === "auto" && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}
       </div>}
