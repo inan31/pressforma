@@ -1480,6 +1480,16 @@ export type Database = {
     }
     Functions: {
       account_is_active: { Args: never; Returns: boolean }
+      admin_activate_member: {
+        Args: {
+          p_amount: number
+          p_end: string
+          p_note: string
+          p_start: string
+          p_user: string
+        }
+        Returns: Json
+      }
       admin_customer_owns_media: {
         Args: { _bucket: string; _path: string; _user: string }
         Returns: boolean
