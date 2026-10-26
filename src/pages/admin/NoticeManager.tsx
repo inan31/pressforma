@@ -169,6 +169,5 @@ export function MemberDevices({ id }: { id: string }) {
     </div>)}
     {rows.length > 5 && <Button variant="outline" size="sm" onClick={() => setAll(!all)}>{all ? "কম দেখুন" : `আরও দেখুন (বাকি ${rows.length - 5} টা)`}</Button>}
     <Button variant="outline" size="sm" className="text-destructive" onClick={signout}><LogOut className="mr-1 h-4 w-4" />সব ডিভাইস থেকে বের করে দিন</Button>
-    <div className="pt-3"><NoticeManager presetTarget={id} /></div>
   </div>;
 }
