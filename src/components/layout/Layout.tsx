@@ -147,6 +147,7 @@ function MoreDrawer() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
   const [open, setOpen] = useState(false);
+  const [installHelp, setInstallHelp] = useState<"ios" | "none" | null>(null);
   const { user, signOut, isAdmin } = useAuth();
   const biz = useBusinessInfo();
   const navigate = useNavigate();
