@@ -93,6 +93,7 @@ function JobWorkspace() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const tabStripRef = useRef<HTMLDivElement>(null);
   const [store, setStore] = useState<OrderStore>(() => {
     const s = loadOrders();
     const urlMode = new URLSearchParams(window.location.search).get("mode");
@@ -150,12 +151,12 @@ function JobWorkspace() {
         <h2 className="text-base font-bold">{bn ? "চলমান অর্ডার (প্রতি কাস্টমার আলাদা ট্যাব)" : "Open orders"}</h2>
         <span className="text-xs text-muted-foreground">{bn ? "ট্যাবে চাপলে সেই কাস্টমারের হিসাব খুলবে" : "Tap a tab to open"}</span>
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div ref={tabStripRef} className="flex gap-2 overflow-x-auto pb-1">
         {mine.map((o, i) => {
           const { title } = orderLabel(o, i);
           const on = o.id === store.activeId;
           return (
-            <div key={o.id} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
+            <div key={o.id} data-tab-on={on ? "1" : undefined} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
               <button type="button" onClick={() => !on && go((s) => switchTo(s, o.id))} className="min-w-32 max-w-56 px-3 py-2.5 pr-8 text-left">
                 <span className="block truncate text-sm font-bold">{title}</span>
               </button>
