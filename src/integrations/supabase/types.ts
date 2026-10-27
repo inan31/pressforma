@@ -744,6 +744,24 @@ export type Database = {
           },
         ]
       }
+      notice_seen_keys: {
+        Row: {
+          item_key: string
+          seen_at: string
+          user_id: string
+        }
+        Insert: {
+          item_key: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          item_key?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notices: {
         Row: {
           audience: string
