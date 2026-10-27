@@ -114,11 +114,10 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
         {mode === "auto" && <Button type="button" size="sm" variant={manualHold ? "destructive" : "success"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন (কাজ বন্ধ)</>}</Button>}
         {applicant && mode === "auto" && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}
       </div>}
-      {act && <div className="grid gap-2 rounded-xl border-2 border-success bg-success/5 p-3 sm:grid-cols-[1fr_6rem_1fr] lg:grid-cols-[1fr_6rem_1fr_8rem_2fr_auto] sm:items-end">
+      {act && <div className="grid gap-2 rounded-xl border-2 border-success bg-success/5 p-3 sm:grid-cols-[1fr_6rem_1fr] lg:grid-cols-[1fr_6rem_1fr_2fr_auto] sm:items-end">
         <label className="text-sm font-semibold">মেয়াদ শুরু<Input type="date" value={act.start} onChange={e => { const st = e.target.value; const d = Number(act.days); setAct({ ...act, start: st, end: st && d > 0 ? addDays(st, d) : act.end }); }} /></label>
         <label className="text-sm font-semibold">কত দিন<Input inputMode="numeric" placeholder="ঐচ্ছিক" value={act.days} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4); const d = Number(v); setAct({ ...act, days: v, end: act.start && d > 0 ? addDays(act.start, d) : act.end }); }} /></label>
         <label className="text-sm font-semibold">মেয়াদ শেষ<Input type="date" value={act.end} onChange={e => { const en = e.target.value; const d = daysBetween(act.start, en); setAct({ ...act, end: en, days: d != null && d > 0 ? String(d) : "" }); }} /></label>
-        <label className="text-sm font-semibold">টাকা (ঐচ্ছিক)<Input inputMode="numeric" value={act.amount} onChange={e => setAct({ ...act, amount: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
         <label className="text-sm font-semibold">কী হলো<Input maxLength={2000} placeholder="যেমন: ৫০০ টাকা বিকাশে দিলেন" value={act.note} onChange={e => setAct({ ...act, note: e.target.value })} /></label>
         <Button type="button" disabled={work === "act"} onClick={() => void activate()}>{work === "act" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}নিশ্চিত — সদস্য করুন</Button>
       </div>}
