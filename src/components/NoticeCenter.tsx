@@ -15,18 +15,65 @@ import { accessKind, accessText, noticeForMe } from "@/lib/accessMessage";
 export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string; audience?: string; target_ids?: string[]; starts_on?: string | null; ends_on?: string | null };
 type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger"; plans?: boolean };
 const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
-const getSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) || "[]"));
-const putSet = (k: string, s: Set<string>) => localStorage.setItem(k, JSON.stringify([...s].slice(-200)));
-/** Notices already seen on any device (server notice_reads) count as seen here too. */
-function useServerReads(uid: string | undefined, key: string, set: (s: Set<string>) => void) {
+const SEEN_EVT = "pf-notice-seen";
+const getSet = (k: string, legacy?: string) => new Set<string>(JSON.parse(localStorage.getItem(k) ?? (legacy ? localStorage.getItem(legacy) : null) ?? "[]"));
+const putSet = (k: string, s: Set<string>) => localStorage.setItem(k, JSON.stringify([...s].slice(-300)));
+const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+/** Saves "seen" marks online so every phone of this member agrees. Admin notices go to notice_reads, reminders/banners to notice_seen_keys. */
+async function pushSeen(uid: string, ids: string[]): Promise<boolean> {
+  const u = ids.filter(isUuid), o = ids.filter(i => !isUuid(i));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = (t: string) => (supabase as any).from(t);
+  const [a, b] = await Promise.all([
+    u.length ? db("notice_reads").upsert(u.map(id => ({ notice_id: id, user_id: uid })), { onConflict: "notice_id,user_id", ignoreDuplicates: true }) : { error: null },
+    o.length ? db("notice_seen_keys").upsert(o.map(k => ({ user_id: uid, item_key: k.slice(0, 200) })), { onConflict: "user_id,item_key", ignoreDuplicates: true }) : { error: null },
+  ]).catch(() => [{ error: true }, { error: true }]);
+  return !a.error && !b.error;
+}
+
+/**
+ * Seen marks for one member: local copy (works offline) merged with the online copy.
+ * `ready` stays false until the online copy arrives (or 4s / offline), so a new phone never flashes old notices as new.
+ * Marks seen only on this phone (e.g. saved while offline) are uploaded later.
+ */
+function useSeen(uid: string | undefined, base: string, items: Item[]) {
+  const k = uid ? `${base}:${uid}` : base;
+  const [seen, setSeen] = useState(() => getSet(k, base));
+  const [server, setServer] = useState<Set<string> | null>(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!uid) return;
+    setSeen(getSet(k, base)); setReady(false); setServer(null);
+    let alive = true;
+    const t = window.setTimeout(() => alive && setReady(true), 4000);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    void (supabase as any).from("notice_reads").select("notice_id").eq("user_id", uid).then(({ data }: { data: { notice_id: string }[] | null }) => {
-      if (!data?.length) return;
-      const s = getSet(key); data.forEach(r => s.add(r.notice_id)); putSet(key, s); set(new Set(s));
-    });
-  }, [uid, key, set]);
+    const db = (tb: string) => (supabase as any).from(tb);
+    void Promise.all([db("notice_reads").select("notice_id").eq("user_id", uid), db("notice_seen_keys").select("item_key").eq("user_id", uid)])
+      .then(([a, b]: { data: Record<string, string>[] | null; error: unknown }[]) => {
+        if (!alive) return;
+        if (a.error || b.error) { setReady(true); return; }
+        const srv = new Set<string>([...(a.data ?? []).map(r => r.notice_id), ...(b.data ?? []).map(r => r.item_key)]);
+        const s = getSet(k, base); srv.forEach(id => s.add(id)); putSet(k, s);
+        setSeen(s); setServer(srv); setReady(true);
+      }).catch(() => alive && setReady(true));
+    const sync = () => setSeen(getSet(k, base));
+    window.addEventListener(SEEN_EVT, sync);
+    return () => { alive = false; clearTimeout(t); window.removeEventListener(SEEN_EVT, sync); };
+  }, [uid, k, base]);
+  // Upload marks this phone has but the server lacks (only for notices that still exist).
+  useEffect(() => {
+    if (!uid || !server) return;
+    const miss = items.filter(i => seen.has(i.id) && !server.has(i.id)).map(i => i.id);
+    if (miss.length) void pushSeen(uid, miss).then(ok => { if (ok) setServer(p => new Set([...(p ?? []), ...miss])); });
+  }, [uid, server, items, seen]);
+  const mark = (ids: string[]) => {
+    const s = getSet(k, base); ids.forEach(id => s.add(id)); putSet(k, s); setSeen(new Set(s));
+    window.dispatchEvent(new Event(SEEN_EVT));
+    const nw = ids.filter(id => !server?.has(id));
+    if (uid && nw.length) void pushSeen(uid, nw).then(ok => { if (ok) setServer(p => new Set([...(p ?? []), ...nw])); });
+  };
+  return { seen, ready, mark };
 }
 
 /** Admin-chosen expiry warning days live in app_defaults row 2 (row 1 is the member settings snapshot). */
