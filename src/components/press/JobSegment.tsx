@@ -182,7 +182,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </div>
         )}
           </div>
-        </details>
+        </details>}
         {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ব্যাক টু ব্যাক হয় না (1 টুকরায় সামনে-পিছন 2টা বসে না) — জুরি নিন।" : "Back-to-back is not possible — use Juri."}</p>}
         {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
