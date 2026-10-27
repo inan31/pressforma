@@ -564,7 +564,7 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
     const nm = l.name ? `পেস্টিং স্তর ${i + 2} (${l.name})` : `পেস্টিং স্তর ${i + 2}`;
     if (l.same) {
       const amt = round2(printedSheets * num(s.sheetPrice));
-      rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (একই কাগজ, ${printedSheets} শিট × ৳${num(s.sheetPrice)})`, amount: amt, sheets: printedSheets });
+      rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (একই কাগজ, ${printedSheets} শিট × ৳${num(s.sheetPrice)})`, amount: amt, sheets: printedSheets, name: nm });
       if (l.printed && l.design) pushPrint({ ...s, id: `p-${l.id}`, kind: "print", name: nm, colorsFront: l.design === "same" ? s.colorsFront : (l.colors || s.colorsFront), colorsBack: "", printMode: "single",
         plateCount: "", printK: "", charges: [], extras: [], cutting: "", paste: undefined, backing: undefined }, l, nm);
       return;
@@ -574,7 +574,7 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
     const sh = l.sheetH.trim() ? l.sheetH : s.sheetH;
     if (!l.sheetW.trim() && !l.sheetH.trim() && !l.printed) {
       // Same sheet size as the printed paper: same sheet count.
-      rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (${printedSheets} শিট × ৳${price})`, amount: round2(printedSheets * price), sheets: printedSheets });
+      rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (${printedSheets} শিট × ৳${price})`, amount: round2(printedSheets * price), sheets: printedSheets, name: nm });
       return;
     }
     const seg: SegmentState = l.printed
