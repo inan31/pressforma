@@ -20,6 +20,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
   const [work, setWork] = useState("");
   const [n, setN] = useState(0);
   const [plan, setPlanState] = useState<{ full: boolean; market: boolean }>({ full: true, market: false });
+  const [afterManual, setAfterManual] = useState(false);
   const [dev, setDev] = useState<{ label: string; last_ip: string; last_place: string; first_seen: string } | null>(null);
   useEffect(() => {
     let live = true;
@@ -27,9 +28,12 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     void supabase.from("intl_signups").select("business,country,city,address,zip,phone,plan,region,created_at").eq("user_id", member.id).maybeSingle().then(({ data }) => { if (live) setSignup(data as Signup | null); });
     void supabase.from("account_access").select("app_full,addon_market").eq("user_id", member.id).maybeSingle().then(({ data }) => { if (live && data) setPlanState({ full: !!data.app_full, market: !!data.addon_market }); });
     void supabase.from("user_devices").select("label,last_ip,last_place,first_seen").eq("user_id", member.id).order("first_seen", { ascending: true }).limit(1).maybeSingle().then(({ data }) => { if (live) setDev(data as typeof dev); });
+    void supabase.from("site_pages").select("data").eq("slug", "trial-rules").maybeSingle().then(({ data }) => { if (live) setRules((data?.data as Record<string, string> | null) ?? {}); });
     return () => { live = false; };
   }, [member.id, n]);
 
+  const [rules, setRules] = useState<Record<string, string>>({});
+  useEffect(() => { setAfterManual(rules[`${signup?.region === "intl" ? "intl" : "bd"}_after`] === "manual"); }, [rules, signup]);
   const trialEnd = ver?.trial_ends_at ?? member.access.trial_ends_at ?? null;
   const st = memberState({ isAdmin: member.is_admin, emailOk: ver?.confirmed ?? true, status: member.access.status, holdReason: member.access.hold_reason, trialEnd, subEnd: member.access.subscription_end });
   const manualHold = st === "hold";
@@ -38,7 +42,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     unverified: "ইমেইলের লিংকে চাপ দেননি — কিছু সেভ করতে পারবেন না। দরকার হলে যাচাইয়ের ইমেইল আবার পাঠান।",
     new: "ইমেইল যাচাই হয়েছে, এখনো টাকা দেননি। টাকা পেলে 'মেয়াদ দিন' চাপুন, বা চাইলে ট্রায়াল দিন।",
     trial: "ট্রায়ালে সব কাজ করতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
-    trial_over: member.access.trial_grace ? "ট্রায়াল শেষ, টাকা দেননি — নিয়ম অনুযায়ী আপনি হোল্ড না করা পর্যন্ত কাজ করতে পারছেন।" : "ট্রায়াল শেষ, টাকা দেননি — শুধু দেখতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
+    trial_over: afterManual ? "ট্রায়াল শেষ, টাকা দেননি — নিয়ম অনুযায়ী আপনি হোল্ড না করা পর্যন্ত কাজ করতে পারছেন।" : "ট্রায়াল শেষ, টাকা দেননি — শুধু দেখতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
     active: "মেয়াদ চালু — সব কাজ করতে পারছেন।", soon: "মেয়াদ শীঘ্রই শেষ — নবায়নের কথা মনে করিয়ে দিন।",
     expired: "মেয়াদ শেষ — শুধু দেখতে পারছেন। টাকা পেলে 'মেয়াদ দিন' চাপুন।",
     hold: "আপনি নিজে হোল্ড করেছেন — শুধু দেখতে পারছেন।", admin: "প্রশাসক — সব সময় চালু।",
