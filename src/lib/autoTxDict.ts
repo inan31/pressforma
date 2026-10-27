@@ -806,6 +806,8 @@ export const TX: Record<string, string> = {
   "ডাই কাটিং": "Die cutting",
   "ফোম": "Foam",
   "কাটিং": "Cutting",
+  "সব কাজের পেছনে একই ছাপা": "Same back print for all jobs",
+  "টিক দিলে পেছনের প্লেট একটাই লাগবে": "tick = one back plate",
   "ছাপার অংশ": "Print part",
   "শিটের ছবি": "Sheet picture",
   "কাজের নাম": "Job name",
