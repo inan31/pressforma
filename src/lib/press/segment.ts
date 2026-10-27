@@ -579,7 +579,7 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
     }
     const seg: SegmentState = l.printed
       ? { ...s, id: `p-${l.id}`, kind: "print", name: nm, sheetW: sw, sheetH: sh, sheetPrice: String(price),
-          colorsFront: l.colors, colorsBack: "", printMode: "single", plateCount: "", printK: "", pickedKey: null,
+          colorsFront: l.design === "same" ? s.colorsFront : l.colors, colorsBack: "", printMode: "single", plateCount: "", printK: "", pickedKey: null,
           charges: [], extras: [], cutting: "", paste: undefined, backing: undefined }
       : { ...s, id: `p-${l.id}`, kind: "material", name: nm, sheetW: sw, sheetH: sh, sheetPrice: String(price),
           extras: [], layers: undefined, paste: undefined, backing: undefined };
