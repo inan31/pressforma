@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { fetchWarnDays } from "@/components/NoticeCenter";
+import { reminderFor, loadReminders, useReminders, REMINDER_KEYS, REMINDER_LABEL, type ReminderKey, type Reminders } from "@/lib/reminders";
 
 type Row = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; starts_on: string | null; ends_on: string | null; enabled: boolean; created_at: string; audience: string; target_ids: string[] };
 type Member = { id: string; email: string; full_name: string; phone: string; phones: string[] | null };
@@ -60,6 +61,7 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
     <div className="space-y-6">
       {!presetTarget && <WarnDaysBox />}
       {!presetTarget && <RenewReminders members={members} />}
+      {!presetTarget && <ReminderTexts />}
       <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
         <h2 className="text-lg font-bold">{presetTarget ? "এই সদস্যকে নোটিশ" : "নতুন নোটিশ"}</h2>
         {!presetTarget && <div className="text-sm font-semibold">কাকে পাঠাবেন
@@ -116,31 +118,64 @@ function WarnDaysBox() {
   </section>;
 }
 
+type AccRow = { user_id: string; status: string; hold_reason: string; subscription_start: string | null; subscription_end: string | null; trial_starts_at: string | null; trial_ends_at: string | null };
 function RenewReminders({ members }: { members: Member[] }) {
-  const biz = useBusinessInfo();
+  const biz = useBusinessInfo(); const rems = useReminders();
   const [warnDays, setWarnDays] = useState(7);
   useEffect(() => { const f = () => void fetchWarnDays().then(setWarnDays); f(); window.addEventListener("pf:warn-days", f); return () => window.removeEventListener("pf:warn-days", f); }, []);
-  const [rows, setRows] = useState<{ user_id: string; subscription_end: string }[]>([]);
+  const [rows, setRows] = useState<AccRow[]>([]);
+  const [admins, setAdmins] = useState<Set<string>>(new Set());
+  const [only, setOnly] = useState<ReminderKey | "all">("all");
   useEffect(() => {
-    const end = new Date(Date.now() + warnDays * 86400000).toISOString().slice(0, 10);
-    void db("account_access").select("user_id,subscription_end").not("subscription_end", "is", null).lte("subscription_end", end).order("subscription_end").then(({ data }: { data: typeof rows | null }) => setRows(data ?? []));
-  }, [warnDays]);
+    void db("account_access").select("user_id,status,hold_reason,subscription_start,subscription_end,trial_starts_at,trial_ends_at").then(({ data }: { data: AccRow[] | null }) => setRows(data ?? []));
+    void db("user_roles").select("user_id").eq("role", "admin").then(({ data }: { data: { user_id: string }[] | null }) => setAdmins(new Set((data ?? []).map(x => x.user_id))));
+  }, []);
   const byId = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
-  const td = today();
-  const list = rows.map(r => ({ ...r, m: byId.get(r.user_id) })).filter(r => r.m);
-  return <section className="max-w-3xl space-y-2 rounded-2xl border-2 border-border bg-card p-4">
-    <h2 className="text-lg font-bold">যাদের মেয়াদ শেষ বা {warnDays} দিনের মধ্যে শেষ হবে</h2>
-    {list.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : list.map(({ m, subscription_end }) => {
-      const days = Math.round((Date.parse(subscription_end) - Date.parse(td)) / 86400000);
+  const list = useMemo(() => rows.filter(r => !admins.has(r.user_id)).map(r => ({ r, m: byId.get(r.user_id), rem: reminderFor(r, Date.now(), warnDays) })).filter(x => x.m && x.rem).sort((x, y) => REMINDER_KEYS.indexOf(x.rem!.key) - REMINDER_KEYS.indexOf(y.rem!.key)), [rows, admins, byId, warnDays]);
+  const counts = (k: ReminderKey) => list.filter(x => x.rem!.key === k).length;
+  const shown = only === "all" ? list : list.filter(x => x.rem!.key === only);
+  const tone = (k: ReminderKey) => k.endsWith("start") ? "bg-success/15 text-success" : k.endsWith("soon") ? "bg-warning/20 text-warning" : "bg-destructive/10 text-destructive";
+  return <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
+    <h2 className="text-lg font-bold">রিমাইন্ডার — এখন কার কী অবস্থা</h2>
+    <p className="text-xs text-muted-foreground">সদস্যের ঘণ্টা আইকনে এই রিমাইন্ডার নিজে থেকেই যায়। চাইলে WhatsApp-এও পাঠাতে পারেন।</p>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant={only === "all" ? "default" : "outline"} onClick={() => setOnly("all")}>সব ({list.length})</Button>
+      {REMINDER_KEYS.map(k => <Button key={k} size="sm" variant={only === k ? "default" : "outline"} onClick={() => setOnly(k)}>{REMINDER_LABEL[k]} ({counts(k)})</Button>)}
+    </div>
+    {shown.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : shown.map(({ m, rem }) => {
       const phone = (m!.phones?.[0] || m!.phone || "").replace(/\D/g, "");
-      const wa = phone ? (phone.startsWith("880") ? phone : "88" + phone) : "";
-      const msg = fillTemplate(days < 0 ? biz.remind_expired : biz.remind_soon, { days, date: subscription_end, phone: biz.phone, email: biz.email });
-      return <div key={m!.id} className="flex items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
+      const wa = phone ? (phone.startsWith("880") ? phone : "88" + phone.replace(/^0?/, "0")) : "";
+      const dateTxt = rem!.date.split("-").reverse().join("/");
+      const msg = fillTemplate(rems[rem!.key], { days: rem!.days, date: dateTxt, total: rem!.total, phone: biz.phone, email: biz.email });
+      return <div key={m!.id} className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
         <div className="min-w-0 flex-1"><p data-no-tx className="font-semibold">{m!.full_name || m!.email}</p>
-          <p className={`text-xs ${days < 0 ? "text-destructive" : "text-muted-foreground"}`}>{days < 0 ? `মেয়াদ শেষ: ${subscription_end}` : `${days} দিন বাকি · ${subscription_end}`}</p></div>
+          <p className="text-xs"><span className={`rounded-full px-2 py-0.5 font-bold ${tone(rem!.key)}`}>{REMINDER_LABEL[rem!.key]}</span> <span className="text-muted-foreground">{rem!.key.endsWith("soon") ? `${rem!.days} দিন বাকি · ` : ""}{dateTxt}</span></p></div>
         <Button size="sm" disabled={!wa} onClick={() => window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank")}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
       </div>;
     })}
+  </section>;
+}
+
+function ReminderTexts() {
+  const [r, setR] = useState<Reminders | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { void loadReminders(true).then(setR); }, []);
+  if (!r) return null;
+  const save = async () => {
+    setBusy(true);
+    const { error } = await db("site_pages").upsert({ slug: "reminders", data: r, updated_at: new Date().toISOString() });
+    setBusy(false);
+    if (error) { toast.error("সেভ হয়নি"); return; }
+    void loadReminders(true); toast.success("রিমাইন্ডারের লেখা সেভ হয়েছে");
+  };
+  return <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
+    <h2 className="text-lg font-bold">রিমাইন্ডারের লেখা</h2>
+    <p className="text-xs text-muted-foreground" data-no-tx>{"{days} = কত দিন বাকি, {date} = শেষের তারিখ, {total} = মোট কত দিনের, {phone} = আপনার ফোন, {email} = আপনার ইমেইল"}</p>
+    {REMINDER_KEYS.map(k => <div key={k} className="space-y-1 rounded-lg border border-border p-2">
+      <b className="text-sm">{REMINDER_LABEL[k]}</b>
+      <Textarea data-no-tx rows={2} maxLength={1000} value={r[k]} onChange={e => setR({ ...r, [k]: e.target.value })} />
+      <details><summary className="cursor-pointer text-xs text-muted-foreground">ইংরেজি লেখা</summary><Textarea data-no-tx rows={2} maxLength={1000} value={r[`${k}_en`]} onChange={e => setR({ ...r, [`${k}_en`]: e.target.value })} /></details>
+    </div>)}
+    <Button disabled={busy} onClick={save}>সেভ করুন</Button>
   </section>;
 }
 
