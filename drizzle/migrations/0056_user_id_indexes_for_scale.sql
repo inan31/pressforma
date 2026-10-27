@@ -1,0 +1,12 @@
+CREATE INDEX IF NOT EXISTS idx_custom_quotations_user ON public.custom_quotations(user_id);
+CREATE INDEX IF NOT EXISTS idx_digital_jobs_user ON public.digital_jobs(user_id);
+CREATE INDEX IF NOT EXISTS idx_gang_layouts_user ON public.gang_layouts(user_id);
+CREATE INDEX IF NOT EXISTS idx_magazine_plans_user ON public.magazine_plans(user_id);
+CREATE INDEX IF NOT EXISTS idx_notes_user ON public.notes(user_id);
+CREATE INDEX IF NOT EXISTS idx_notice_reads_user ON public.notice_reads(user_id);
+CREATE INDEX IF NOT EXISTS idx_order_payments_user ON public.order_payments(user_id);
+CREATE INDEX IF NOT EXISTS idx_parties_user ON public.parties(user_id);
+CREATE INDEX IF NOT EXISTS idx_party_bills_user ON public.party_bills(user_id);
+CREATE INDEX IF NOT EXISTS idx_party_notes_user ON public.party_notes(user_id);
+CREATE INDEX IF NOT EXISTS idx_password_link_codes_user ON public.password_link_codes(user_id);
+CREATE INDEX IF NOT EXISTS idx_shop_tasks_user ON public.shop_tasks(user_id);

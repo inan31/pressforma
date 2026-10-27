@@ -61,3 +61,4 @@
 - Membership reminders (trial start/soon/over, subscription start/soon/expired) derive from account state via lib/reminders reminderFor (tested); wording lives in site_pages slug 'reminders' (legacy business-info remind_* as fallback), edited on the notice board.
 - Trial-rules `<region>_after` = auto|manual: manual keeps an expired-trial account working until an admin hold, mirrored by trial_grace()/my_trial_grace() in account_is_active() and useAuth.
 - Notice seen marks sync per user online (notice_reads for admin notices, notice_seen_keys for reminders/banners) with a per-user local copy; the bell badge waits for the online copy so new devices never re-flag read notices.
+- Home opening popup wording lives in site_pages slug 'disclaimer' (lib/disclaimerContent defaults as fallback), edited in admin info pages; empty fields fall back so the popup never goes blank.
