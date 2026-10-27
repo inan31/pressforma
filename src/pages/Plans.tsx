@@ -44,10 +44,10 @@ export default function Plans() {
           {shown.map((p, i) => {
             const hot = i === featured;
             return (
-              <article key={p.id} className={cn("relative flex flex-col overflow-hidden rounded-3xl border-2 bg-surface p-7 shadow-[var(--shadow-card)] transition hover:-translate-y-1", hot ? "border-navbar shadow-2xl md:-my-3 md:pt-12" : "border-border")}>
-                {hot && <span className="absolute inset-x-0 top-0 bg-navbar py-1.5 text-center text-xs font-bold text-navbar-foreground"><Sparkles className="mr-1 inline h-3.5 w-3.5" />{p.badge || "Recommended for you"}</span>}
-                <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border-[14px] border-navbar/5" />
-                <h2 className="text-2xl font-bold">{p.name}</h2>
+              <article key={p.id} className={cn("relative flex flex-col overflow-hidden rounded-3xl border-2 bg-surface p-6 shadow-[var(--shadow-card)] transition hover:-translate-y-1 sm:p-7", hot ? "border-[3px] border-navbar pt-0 shadow-2xl sm:pt-0 md:-my-3" : "border-border")}>
+                {hot && <div className="-mx-6 mb-6 flex items-center justify-center gap-2 bg-navbar py-3.5 text-base font-bold text-navbar-foreground sm:-mx-7"><Sparkles className="h-5 w-5" />{p.badge || "Recommended for you"}</div>}
+                <span aria-hidden className="pointer-events-none absolute -right-10 top-16 h-36 w-36 rounded-full border-[14px] border-navbar/5" />
+                <h2 className="text-3xl font-extrabold leading-tight">{p.name}</h2>
                 <p className="mt-1 min-h-[2.5rem] text-sm text-muted-foreground">{p.note}</p>
                 <p className="mt-5 flex items-end gap-1"><span className="text-5xl font-extrabold tracking-tight">{curSign(p)}{p.price}</span><span className="pb-1.5 font-semibold text-muted-foreground">{p.per}</span></p>
                 <div className="my-6 h-px bg-border" />
