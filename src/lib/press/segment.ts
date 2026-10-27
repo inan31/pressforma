@@ -11,7 +11,7 @@ import {
   type CostResult,
 } from "./engine";
 import { fitMaterial } from "./material";
-import { layersPerSheet, layerSheetPrice, round2, pasteFromBacking, pasteLayerPrice, type Layer, type Backing, type Paste } from "./pasting";
+import { layersPerSheet, layerSheetPrice, round2, pasteFromBacking, pasteLayerPrice, type Layer, type Backing, type Paste, type PasteLayer } from "./pasting";
 import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/gang/compute";
 import { computeDiarySegment, emptyDiary, type DiaryState } from "@/lib/diary/compute";
 import { computeBox, emptyBox, type BoxState } from "@/lib/box/compute";
@@ -539,7 +539,9 @@ export function normalizeSegment(s: SegmentState): SegmentState {
 
 export type PasteFit = { sheetW: number; sheetH: number; pieceW: number; pieceH: number; across: number; down: number; perSheet: number };
 /** fit: presentation-only cut picture for an other-paper/board layer (never changes amounts). */
-export type PasteRow = { id: string; label: string; amount: number; sheets: number; fit?: PasteFit; name?: string };
+/** print: presentation-only cut/machine info for a printed layer (never changes amounts). */
+export type PastePrint = { sheetW: number; sheetH: number; cutsX: number; cutsY: number; pieceW: number; pieceH: number; ups: number; machineW: number; machineH: number; pressSheets: number; plates: number; reused: boolean };
+export type PasteRow = { id: string; label: string; amount: number; sheets: number; fit?: PasteFit; name?: string; print?: PastePrint };
 
 /** Cost lines for a printed part's pasted layers. Each different layer is its own
  *  ordinary segment (print or material) priced by computeSegment — engines untouched. */
@@ -547,11 +549,24 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
   const p = s.paste ?? pasteFromBacking(s.backing);
   if (!p?.on || p.layers.length === 0) return [];
   const rows: PasteRow[] = [];
+  // Printed layer: same artwork reuses the main plates (printing only); different artwork gets its own plates.
+  const pushPrint = (seg: SegmentState, l: PasteLayer, nm: string, pre?: SegmentResult) => {
+    const r = pre ?? computeSegment(seg), c = r.cost;
+    if (!c) return;
+    const reused = l.design === "same";
+    const o = r.picked;
+    const print: PastePrint | undefined = o ? { sheetW: num(seg.sheetW), sheetH: num(seg.sheetH), cutsX: o.cutsX, cutsY: o.cutsY, pieceW: o.pieceW, pieceH: o.pieceH, ups: o.upsPerPiece,
+      machineW: num(seg.machineW), machineH: num(seg.machineH), pressSheets: r.cutPieces, plates: reused ? 0 : r.effPlateCount, reused } : undefined;
+    if (!reused && c.plate > 0) rows.push({ id: `pp-${l.id}`, label: `${nm} — প্লেট (${r.effPlateCount}টা)`, amount: round2(c.plate), sheets: 0, name: nm, print });
+    rows.push({ id: `pr-${l.id}`, label: `${nm} — ছাপা (${r.cutPieces} শিট${reused ? ", উপরের প্লেটেই" : ""})`, amount: round2(c.printing), sheets: 0, name: nm, print: reused || c.plate <= 0 ? print : undefined });
+  };
   p.layers.forEach((l, i) => {
-    const nm = l.name || `স্তর ${i + 2}`;
+    const nm = l.name ? `পেস্টিং স্তর ${i + 2} (${l.name})` : `পেস্টিং স্তর ${i + 2}`;
     if (l.same) {
       const amt = round2(printedSheets * num(s.sheetPrice));
-      rows.push({ id: `pl-${l.id}`, label: `${nm} — একই কাগজ ${printedSheets} শিট × ৳${num(s.sheetPrice)}`, amount: amt, sheets: printedSheets });
+      rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (একই কাগজ, ${printedSheets} শিট × ৳${num(s.sheetPrice)})`, amount: amt, sheets: printedSheets });
+      if (l.printed) pushPrint({ ...s, id: `p-${l.id}`, kind: "print", name: nm, colorsFront: l.design === "same" ? s.colorsFront : (l.colors || s.colorsFront), colorsBack: "", printMode: "single",
+        plateCount: "", printK: "", charges: [], extras: [], cutting: "", paste: undefined, backing: undefined }, l, nm);
       return;
     }
     const price = round2(pasteLayerPrice(l));
@@ -559,7 +574,7 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
     const sh = l.sheetH.trim() ? l.sheetH : s.sheetH;
     if (!l.sheetW.trim() && !l.sheetH.trim() && !l.printed) {
       // Same sheet size as the printed paper: same sheet count.
-      rows.push({ id: `pl-${l.id}`, label: `${nm} — ${printedSheets} শিট × ৳${price}`, amount: round2(printedSheets * price), sheets: printedSheets });
+      rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (${printedSheets} শিট × ৳${price})`, amount: round2(printedSheets * price), sheets: printedSheets });
       return;
     }
     const seg: SegmentState = l.printed
@@ -568,16 +583,16 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
           charges: [], extras: [], cutting: "", paste: undefined, backing: undefined }
       : { ...s, id: `p-${l.id}`, kind: "material", name: nm, sheetW: sw, sheetH: sh, sheetPrice: String(price),
           extras: [], layers: undefined, paste: undefined, backing: undefined };
-    const c = computeSegment(seg).cost;
+    const full = computeSegment(seg), c = full.cost;
     const sheets = c?.totalSheets ?? 0;
     const f = !l.printed ? fitMaterial(num(sw), num(sh), num(s.prodW), num(s.prodH), num(s.gap)) : null;
-    rows.push({ id: `pl-${l.id}`, label: `${nm} — ${sw}×${sh} ${sheets} শিট × ৳${price}`, amount: round2(c?.paper ?? 0), sheets, name: nm,
+    rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (${sw}×${sh}, ${sheets} শিট × ৳${price})`, amount: round2(c?.paper ?? 0), sheets, name: nm,
       fit: f ? { sheetW: num(sw), sheetH: num(sh), pieceW: f.pieceW, pieceH: f.pieceH, across: f.across, down: f.down, perSheet: f.perSheet } : undefined });
-    if (l.printed && c) rows.push({ id: `pp-${l.id}`, label: `${nm} — প্লেট ও ছাপা`, amount: round2(c.plate + c.printing), sheets });
+    if (l.printed) pushPrint(seg, l, nm, full);
   });
   const joins = p.layers.length;
   const paste = round2(printedSheets * joins * num(p.rate));
-  if (paste > 0) rows.push({ id: "paste", label: `পেস্টিং — ${printedSheets} শিট × ${joins} জোড়া × ৳${num(p.rate)}`, amount: paste, sheets: 0 });
+  if (paste > 0) rows.push({ id: "paste", label: `পেস্টিং মজুরি — ${printedSheets} শিট × ${joins} জোড়া × ৳${num(p.rate)}`, amount: paste, sheets: 0 });
   p.extras.forEach((e) => { const a = num(e.amount); if (a) rows.push({ id: `pe-${e.id}`, label: e.label || "বাড়তি খরচ", amount: round2(a), sheets: 0 }); });
   return rows;
 }

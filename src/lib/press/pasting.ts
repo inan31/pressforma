@@ -28,6 +28,8 @@ export function backingRows(b: Backing | undefined, sheets: number) {
 export type PasteLayer = {
   id: string; same: boolean; printed: boolean; name: string;
   sheetW: string; sheetH: string; sheetPrice: string; packPrice: string; packQty: string; colors: string;
+  /** Printed layer artwork: "same" reuses the main plates (printing only); "different" needs its own plates. Absent = legacy (different). */
+  design?: "same" | "different";
 };
 export type PasteExtra = { id: string; label: string; amount: string };
 export type Paste = { on: boolean; layers: PasteLayer[]; rate: string; extras: PasteExtra[] };
