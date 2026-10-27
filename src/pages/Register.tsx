@@ -115,7 +115,7 @@ export default function Register() {
             {field("city", { autoComplete: "address-level2" }, true)}
             <div className="sm:col-span-2">{field("address", { autoComplete: "street-address" }, true)}</div>
             {field("zip", { autoComplete: "postal-code" }, true)}
-            {field("email", { type: "email", autoComplete: "email", placeholder: "you@company.com" })}
+            {field("email", { type: "email", name: "email", autoComplete: "username", placeholder: "you@company.com" })}
             <label className="block sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{T.phone[l]}</span>
               <span className="flex gap-2">{customDial
                 ? <Input value={f.dial} onChange={e => setF({ ...f, dial: "+" + e.target.value.replace(/[^0-9]/g, "").slice(0, 4) })} inputMode="numeric" aria-label={l ? "Country code" : "দেশের কোড"} className={cn("h-11 w-24 shrink-0 rounded-xl font-bold", errors.dial && "border-destructive")} data-no-tx />
@@ -125,7 +125,7 @@ export default function Register() {
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
             {(["password", "confirm"] as const).map(k => <label key={k} className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k][l]}</span>
-              <span className="relative block"><Input type={show ? "text" : "password"} autoComplete="new-password" value={f[k]} onChange={set(k)} className={cn("h-11 rounded-xl pr-12", errors[k] && "border-destructive")} />
+              <span className="relative block"><Input type={show ? "text" : "password"} name={k} autoComplete="new-password" value={f[k]} onChange={set(k)} className={cn("h-11 rounded-xl pr-12", errors[k] && "border-destructive")} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>
               <span className={cn("mt-1 block text-xs", errors[k] ? "font-medium text-destructive" : "text-muted-foreground")}>{errors[k] || (k === "password" ? msg.pass[l] : "")}</span></label>)}
           </div>

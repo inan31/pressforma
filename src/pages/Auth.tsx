@@ -45,6 +45,9 @@ export default function Auth() {
     setBusy(false);
     if (error) { setError(/confirm/i.test(error.message) ? (bn ? "ইমেইল এখনো নিশ্চিত হয়নি — ইমেইলের লিংকে চাপ দিন" : "Please confirm your email first") : (bn ? "ইমেইল বা পাসওয়ার্ড মিলছে না" : "Email or password is wrong")); return; }
     toast.success(bn ? "লগইন হয়েছে" : "Signed in");
+    // Let the browser offer to save this login so the email is suggested next time.
+    try { const PC = (window as unknown as { PasswordCredential?: new (d: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
+      if (PC && navigator.credentials?.store) await navigator.credentials.store(new PC({ id: email.trim(), password, name: email.trim() })); } catch { /* not supported */ }
     navigate(dest, { replace: true });
   }
 
@@ -59,14 +62,14 @@ export default function Auth() {
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
           <p className="mt-2 text-base text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার দেখতে লগইন করুন।" : "Sign in to open your jobs, bills, notes and orders."}</p>
-          <form onSubmit={submit} className="mt-8 space-y-5">
+          <form onSubmit={submit} method="post" action="/auth" className="mt-8 space-y-5">
             <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "ইমেইল" : "Email"}</span>
-              <span className="relative block"><Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 pl-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" /></span>
+              <span className="relative block"><Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 pl-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" /></span>
             </label>
             <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "পাসওয়ার্ড" : "Password"}</span>
               <span className="relative block">
                 <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                <Input type={show ? "text" : "password"} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={bn ? "পাসওয়ার্ড লিখুন" : "Enter your password"} className="h-12 rounded-xl border-2 pl-12 pr-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
+                <Input type={show ? "text" : "password"} id="password" name="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={bn ? "পাসওয়ার্ড লিখুন" : "Enter your password"} className="h-12 rounded-xl border-2 pl-12 pr-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
               </span>
               <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={sendReset} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
