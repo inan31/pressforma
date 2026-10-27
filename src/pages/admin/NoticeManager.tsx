@@ -55,7 +55,7 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
   const byId = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
   const who = (r: Row) => r.audience === "selected" ? (r.target_ids ?? []).map(x => byId.get(x)?.email || "অজানা").join(", ") : audLabel(r.audience, 0);
   const td = today();
-  const all = presetTarget ? rows.filter(r => r.audience === "all" || r.target_ids?.includes(presetTarget)) : rows;
+  const all = presetTarget ? rows.filter(r => r.target_ids?.includes(presetTarget)) : rows;
   return (
     <div className="space-y-6">
       {!presetTarget && <WarnDaysBox />}
