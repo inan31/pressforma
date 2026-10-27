@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { reminderFor, normalizeReminders } from "./reminders";
+function expect(a: any) { return { toBe(b: unknown) { if (a !== b) throw new Error(`Expected ${b}, got ${a}`); }, toBeNull() { if (a !== null) throw new Error(`Expected null, got ${JSON.stringify(a)}`); }, toMatchObject(o: Record<string, unknown>) { for (const k in o) if (a?.[k] !== o[k]) throw new Error(`Expected ${k}=${o[k]}, got ${a?.[k]}`); } }; }
+function describe(_n: string, f: () => void) { f(); }
+function it(n: string, f: () => void) { f(); console.log('pass', n); }
+import { reminderFor, normalizeReminders } from "../reminders";
 
 const now = Date.parse("2026-10-27T06:00:00Z"); // 12:00 Dhaka
 const day = 86400000;
