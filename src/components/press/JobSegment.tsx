@@ -153,7 +153,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </Field></div>}
         </div>
         {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — 1 রং = 1 প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
-        <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
+        {mode === "single" ? <p className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">{bn ? "ভাঁজ (বাই-ফোল্ড/ট্রাই-ফোল্ড): ভাঁজ করা লিফলেটে দুই পাশে ছাপা লাগে — দুই পাশ ছাপা বাছলে ভাঁজের অপশন আসবে।" : "Fold (bi/tri-fold): folded leaflets need both sides printed — choose two-sided printing to see fold options."}</p> : <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
           <summary className="cursor-pointer text-sm font-semibold">{bn ? "ভাঁজ (ঐচ্ছিক)" : "Fold (optional)"}{foldKind !== "flat" && <span className="ml-2 text-primary">· {foldKind === "bifold" ? (bn ? "বাই-ফোল্ড · 4 পৃষ্ঠা" : "Bi-fold · 4 pages") : foldKind === "trifold" ? (bn ? "ট্রাই-ফোল্ড · 6 পৃষ্ঠা" : "Tri-fold · 6 pages") : (bn ? "4 প্যানেল · 8 পৃষ্ঠা" : "4 panels · 8 pages")}</span>}</summary>
           <div className="mt-2 space-y-2">
           <div className="flex flex-wrap gap-1">

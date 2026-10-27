@@ -57,7 +57,7 @@ export default function SheetPlan(p: Props) {
         <PressPiece {...p} />
       </div>
       {p.mode !== "single" && <TwoSideLayout {...p} />}
-      {p.foldKind && p.foldKind !== "flat" && <FoldGuide {...p} />}
+      {p.foldKind && p.foldKind !== "flat" && p.mode !== "single" && <FoldGuide {...p} />}
       {p.mode === "b2b" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
           {bnOr(p.bn, "জুরি: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। 4+4 রঙে মোট 8 প্লেট।", "Juri: print with front plates, turn over, then print with separate back plates. 4+4 colours use 8 plates.")}
