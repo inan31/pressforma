@@ -338,11 +338,13 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     `কাটিং: ${picked.cutsX}×${picked.cutsY} = ${parts} ভাগ — প্রতিটা কাটা কাগজ ${pressW}×${pressH}"`,
                     `মেশিন: ${machine ? machine.name : "—"} — কাটা কাগজে ${effectiveUpsPerPiece}টা প্রোডাক্ট`,
                     `ছাপার ধরন: ${styleTxt}`,
+                    ...pasteSummary(pasteRows(s, totalSheets), machine?.name),
                   ] : [
                     `Paper: big sheet ${s.sheetW}×${s.sheetH}" — ${totalSheets.toLocaleString("en-US")} sheets`,
                     `Cutting: ${picked.cutsX}×${picked.cutsY} = ${parts} parts — each ${pressW}×${pressH}"`,
                     `Machine: ${machine ? machine.name : "—"} — ${effectiveUpsPerPiece} products per cut sheet`,
                     `Print style: ${styleTxt}`,
+                    ...pasteSummary(pasteRows(s, totalSheets), machine?.name),
                   ]}
                   stats={[
                     { label: bn ? "মোট বড় শিট কিনতে হবে" : "Big sheets to buy", value: totalSheets.toLocaleString("en-US"), sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
@@ -414,4 +416,20 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       )}
     </div>
   );
+}
+
+/** Summary lines for pasted layers (presentation only; amounts come from pasteRows). */
+function pasteSummary(rows: ReturnType<typeof pasteRows>, machineName?: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (r.id.startsWith("pl-")) out.push(`${r.name ?? r.label.split(" — ")[0]}: ${r.sheets} শিট কাগজ`);
+    if (r.print && !seen.has(r.id.slice(3))) {
+      seen.add(r.id.slice(3));
+      const p = r.print;
+      out.push(`${r.name}: ছাপা ${p.pressSheets} শিট, মেশিন ${machineName ?? `${p.machineW}×${p.machineH}`} — ${p.reused ? "উপরের প্লেটেই" : `প্লেট ${p.plates}টা`}`);
+    }
+    if (r.id === "paste") out.push(r.label);
+  }
+  return out;
 }
