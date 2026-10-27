@@ -18,6 +18,7 @@ const buttonVariants = cva(
         premium: "bg-gradient-to-r from-primary via-purple-600 to-primary-light text-white shadow-colored-primary hover:shadow-lg hover:-translate-y-0.5",
         accent: "bg-gradient-to-r from-accent to-amber-500 text-white shadow-colored-accent hover:shadow-lg hover:from-amber-600 hover:to-amber-500 hover:-translate-y-0.5",
         soft: "bg-muted text-foreground hover:bg-muted/80 shadow-soft",
+        success: "bg-success text-primary-foreground shadow-md hover:bg-success/90 hover:shadow-lg",
       },
       size: {
         default: "h-10 px-5 py-2",

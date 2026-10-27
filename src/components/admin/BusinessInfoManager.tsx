@@ -36,10 +36,7 @@ export default function BusinessInfoManager() {
       <div className="grid gap-3 md:grid-cols-2">
         {M("ফোন", "phones")}{M("WhatsApp নম্বর", "whatsapps")}{M("ইমেইল", "emails")}{M("ঠিকানা", "addresses")}
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {F("রিমাইন্ডার — মেয়াদ শেষ হওয়ার আগে", "remind_soon", true)}{F("রিমাইন্ডার — মেয়াদ শেষ হয়ে গেলে", "remind_expired", true)}
-      </div>
-      <p className="text-xs text-muted-foreground" data-no-tx>{"{days} = কত দিন বাকি, {date} = মেয়াদের তারিখ, {phone} = আপনার ফোন, {email} = আপনার ইমেইল"}</p>
+      <p className="text-sm text-muted-foreground">রিমাইন্ডারের লেখা এখন "নোটিশ বোর্ড" পাতায়।</p>
       <Button onClick={save} disabled={busy}><Save />সেভ করুন</Button>
     </div>
   );

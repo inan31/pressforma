@@ -1,6 +1,6 @@
 // Member-facing access state for banners/notices. Mirrors account_is_active(): trial counts only while running.
 export type AccessKind = 'trial' | 'trial_over' | 'expired' | 'hold' | 'pending' | 'ok';
-export type AccessLike = { status: string; hold_reason?: string | null; subscription_end?: string | null; trial_ends_at?: string | null; trial_starts_at?: string | null };
+export type AccessLike = { status: string; hold_reason?: string | null; subscription_end?: string | null; trial_ends_at?: string | null; trial_starts_at?: string | null; trial_grace?: boolean };
 
 export function accessKind(a: AccessLike | null | undefined, now = Date.now()): AccessKind {
   if (!a) return 'ok';
@@ -13,6 +13,7 @@ export function accessKind(a: AccessLike | null | undefined, now = Date.now()): 
   const tEnd = a.trial_ends_at ? Date.parse(a.trial_ends_at) : NaN;
   const tStart = a.trial_starts_at ? Date.parse(a.trial_starts_at) : NaN;
   if (Number.isFinite(tEnd) && tEnd > now && !(Number.isFinite(tStart) && tStart > now)) return 'trial';
+  if (a.trial_grace) return 'ok';
   if (a.status === 'active' && a.subscription_end) return 'expired';
   if (Number.isFinite(tEnd) && tEnd <= now) return 'trial_over';
   return 'pending';

@@ -58,3 +58,5 @@
 - Public (anon) SELECT policies must never call has_role(): anon lacks EXECUTE, so the whole read fails; put admin reads in a separate authenticated policy.
 - Plans come only from subscription_plans (no code fallback), monthly only; Plans page has no yearly/monthly switch.
 - Access state is cached per user in localStorage (pf-access-cache:<uid>) and used only when the access fetch fails (offline); dates are still checked against the device clock, so offline paid users keep working and expired/trial-over users stay locked.
+- Membership reminders (trial start/soon/over, subscription start/soon/expired) derive from account state via lib/reminders reminderFor (tested); wording lives in site_pages slug 'reminders' (legacy business-info remind_* as fallback), edited on the notice board.
+- Trial-rules `<region>_after` = auto|manual: manual keeps an expired-trial account working until an admin hold, mirrored by trial_grace()/my_trial_grace() in account_is_active() and useAuth.

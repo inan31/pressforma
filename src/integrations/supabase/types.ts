@@ -1600,6 +1600,7 @@ export type Database = {
         }[]
       }
       log_password_change: { Args: never; Returns: undefined }
+      my_trial_grace: { Args: never; Returns: boolean }
       notice_visible: {
         Args: { p_audience: string; p_targets: string[] }
         Returns: boolean
@@ -1630,6 +1631,7 @@ export type Database = {
         Returns: Json
       }
       trial_days: { Args: never; Returns: number }
+      trial_grace: { Args: { p_user: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "staff"
