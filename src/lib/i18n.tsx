@@ -104,6 +104,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     const langs = (navigator.languages || [navigator.language || ""]).join(",");
     return tz === "Asia/Dhaka" || tz === "Asia/Dacca" || /(^|,)bn/i.test(langs) ? "bn" : "en";
   });
+  // Remember the auto-detected language so non-React readers (order names, autoTx) agree with the screen.
+  React.useEffect(() => { try { if (!localStorage.getItem("pf.lang")) localStorage.setItem("pf.lang", lang); } catch { /* ignore */ } }, [lang]);
   const setLang = (l: Lang) => {
     setLangState(l);
     if (typeof window !== "undefined") localStorage.setItem("pf.lang", l);
