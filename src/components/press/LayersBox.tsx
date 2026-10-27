@@ -111,13 +111,24 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
                 <button type="button" className={btn(l.same)} onClick={() => up(l.id, { same: true })}>একই কাগজ</button>
                 <button type="button" className={btn(!l.same)} onClick={() => up(l.id, { same: false })}>অন্য কাগজ/বোর্ড</button>
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">এই স্তরে ছাপা আছে?</span>
+                <button type="button" className={btn(!l.printed)} onClick={() => up(l.id, { printed: false })}>না</button>
+                <button type="button" className={btn(l.printed)} onClick={() => up(l.id, { printed: true, design: l.design ?? "different" })}>হ্যাঁ</button>
+              </div>
+              {l.printed && (
+                <div className="space-y-2 rounded-md bg-muted/40 p-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm">ডিজাইন উপরের স্তরের মতো?</span>
+                    <button type="button" className={btn(l.design === "same")} onClick={() => up(l.id, { design: "same" })}>একই ডিজাইন</button>
+                    <button type="button" className={btn(l.design !== "same")} onClick={() => up(l.id, { design: "different" })}>আলাদা ডিজাইন</button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{l.design === "same" ? "একই প্লেট দিয়ে আবার ছাপা হবে — নতুন প্লেট লাগবে না, শুধু ছাপা ধরা হবে।" : "যেমন বক্সের সামনে-পিছনে আলাদা ছাপা: এই স্তরের জন্য আলাদা প্লেট ও আলাদা ছাপা ধরা হবে।"}</p>
+                  {l.same && l.design !== "same" && <L t="এই স্তরের ছাপার রং"><input className={inp} inputMode="decimal" value={l.colors} onChange={(e) => up(l.id, { colors: clean(e.target.value) })} /></L>}
+                </div>
+              )}
               {!l.same && (
                 <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm">ছাপা আছে?</span>
-                    <button type="button" className={btn(!l.printed)} onClick={() => up(l.id, { printed: false })}>না</button>
-                    <button type="button" className={btn(l.printed)} onClick={() => up(l.id, { printed: true })}>হ্যাঁ</button>
-                  </div>
                   {papers.length > 0 && (
                     <select className={inp} value="" onChange={(e) => { const pp = papers.find((x) => x.id === e.target.value); if (pp) up(l.id, { name: pp.name, sheetW: String(pp.w ?? ""), sheetH: String(pp.h ?? ""), sheetPrice: paperSheetPrice(pp), packPrice: "", packQty: "" }); }}>
                       <option value="">সেটিং থেকে কাগজ বাছুন…</option>
@@ -129,7 +140,7 @@ export function PasteBox({ p, printedSheets, onChange }: { p: Paste | undefined;
                     <L t="ফুল শিট চওড়া"><UnitInput className={inp} value={l.sheetW} onChange={(v) => up(l.id, { sheetW: v })} /></L>
                     <L t="ফুল শিট লম্বা"><UnitInput className={inp} value={l.sheetH} onChange={(v) => up(l.id, { sheetH: v })} /></L>
                     <L t="প্রতি শিটের দাম ৳"><input className={inp} inputMode="decimal" value={l.sheetPrice} onChange={(e) => up(l.id, { sheetPrice: clean(e.target.value) })} /></L>
-                    {l.printed && <L t="ছাপার রং"><input className={inp} inputMode="decimal" value={l.colors} onChange={(e) => up(l.id, { colors: clean(e.target.value) })} /></L>}
+                    {l.printed && l.design !== "same" && <L t="ছাপার রং"><input className={inp} inputMode="decimal" value={l.colors} onChange={(e) => up(l.id, { colors: clean(e.target.value) })} /></L>}
                   </div>
                   <div className="rounded-md border border-dashed border-muted-foreground/40 bg-muted/30 p-2">
                     <div className="mb-1 text-xs font-semibold text-muted-foreground">ঐচ্ছিক — প্রতি শিটের দাম না জানলে বান্ডেলের হিসাব দিন</div>

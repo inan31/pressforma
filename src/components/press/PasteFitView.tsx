@@ -1,6 +1,6 @@
 // Pasting: short cut sentence + optional "লেআউট দেখুন" picture for an other-paper/board layer. Presentation only.
 import { useState } from "react";
-import type { PasteFit } from "@/lib/press/segment";
+import type { PasteFit, PastePrint } from "@/lib/press/segment";
 
 const f = (n: number) => String(Math.round(n * 100) / 100);
 

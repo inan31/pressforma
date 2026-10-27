@@ -2,7 +2,7 @@ import { effectiveUpsForMode } from "@/lib/press/sides";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
 import { PasteBox } from "./LayersBox";
-import PasteFitView from "./PasteFitView";
+import PasteFitView, { PastePrintView } from "./PasteFitView";
 import { pasteFromBacking } from "@/lib/press/pasting";
 // One segment of a job (cover / inside pages / insert …).
 // Same calculator UI as before, now driven by props so several can live on one page.
@@ -302,7 +302,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         <StepBox n={4} title={bn ? "পেস্টিং ও অন্যান্য খরচ" : "Pasting & other costs"} hint={bn ? "স্তর, পেস্টিং রেট, লেমিনেশন, ডাই ইত্যাদি এখানে দিন — দাম পরের ধাপে দেখাবে" : "Layers and extra costs — totals shown in the next step"}>
             <div className="space-y-3 text-sm">
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
-                {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="pt-1"><div className="flex justify-between text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>{x.fit && <PasteFitView fit={x.fit} name={x.name} sheets={x.sheets} />}</div>)}
+                {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="pt-1"><div className="flex justify-between text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>{x.fit && <PasteFitView fit={x.fit} name={x.name} sheets={x.sheets} />}{x.print && <PastePrintView p={x.print} name={x.name} />}</div>)}
               </div>
             </div>
             <div className="mt-3 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
