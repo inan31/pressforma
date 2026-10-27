@@ -367,6 +367,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 />
               );
             })()}
+            {pasteLayerSummaries(pasteRows(s, totalSheets), bn).map((x) => (
+              <ProductionSummary key={x.name} className="mt-4" title={x.name + (bn ? " — শিট, কাটিং ও ছাপার সারাংশ" : " — sheet, cutting & print summary")}
+                steps={x.steps} stats={x.stats} prices={x.prices} />
+            ))}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
             </div>
@@ -416,6 +420,33 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       )}
     </div>
   );
+}
+
+/** One summary box per pasted layer (presentation only; numbers come from pasteRows). */
+function pasteLayerSummaries(rows: ReturnType<typeof pasteRows>, bn: boolean) {
+  const groups = new Map<string, ReturnType<typeof pasteRows>>();
+  for (const r of rows) { if (!r.name) continue; groups.set(r.name, [...(groups.get(r.name) ?? []), r]); }
+  return [...groups.entries()].map(([name, rs]) => {
+    const paper = rs.find((r) => r.id.startsWith("pl-"));
+    const print = rs.find((r) => r.print)?.print;
+    const steps: string[] = [];
+    const stats: { label: string; value: string | number; sub?: string }[] = [];
+    if (paper) {
+      steps.push(bn ? `কাগজ আনা: মোট ${paper.sheets.toLocaleString("en-US")}টা বড় শিট` : `Paper: ${paper.sheets.toLocaleString("en-US")} big sheets`);
+      stats.push({ label: bn ? "মোট বড় শিট কিনতে হবে" : "Big sheets to buy", value: paper.sheets.toLocaleString("en-US"), sub: `${(paper.sheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` });
+    }
+    if (print) {
+      const parts = print.cutsX * print.cutsY;
+      steps.push(bn ? `কাটিং: ${print.cutsX}×${print.cutsY} = ${parts} ভাগ — প্রতিটা কাটা কাগজ ${print.pieceW}×${print.pieceH}"` : `Cutting: ${print.cutsX}×${print.cutsY} = ${parts} parts — each ${print.pieceW}×${print.pieceH}"`);
+      steps.push(bn ? `ছাপা: ${print.pressSheets} শিট — ${print.reused ? "উপরের প্লেটেই" : `প্লেট ${print.plates}টা`}` : `Printing: ${print.pressSheets} sheets — ${print.reused ? "same plates" : `${print.plates} plates`}`);
+      stats.push({ label: bn ? "প্রতিটা বড় শিট থেকে কয়টা কাগজ কাটা যায়" : "Cut sheets per big sheet", value: parts });
+      stats.push({ label: bn ? "কাটিং করা কাগজে কয়টা প্রোডাক্ট বসবে" : "Products per cut sheet", value: print.ups });
+      stats.push({ label: bn ? "মেশিনে ছাপার কাগজ" : "Sheets on machine", value: print.pressSheets.toLocaleString("en-US") });
+      stats.push({ label: bn ? "মোট প্লেট" : "Plates", value: print.reused ? (bn ? "উপরের প্লেটেই" : "Same plates") : print.plates });
+    }
+    const prices = rs.map((r) => ({ label: r.label.split(" — ").slice(1).join(" — ") || r.label, amount: r.amount }));
+    return { name, steps, stats, prices };
+  }).filter((x) => x.stats.length > 0);
 }
 
 /** Summary lines for pasted layers (presentation only; amounts come from pasteRows). */

@@ -484,7 +484,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         if (s.kind === "gang" && s.gang && r.gang) {
           const g = s.gang, gr = r.gang;
           return [{
-            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet"),
+            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ (ছাপার অংশ)" : "Many jobs, one sheet (print part)"),
             qty: gr.rows.reduce((a, row) => a + row.need, 0), prodW: 0, prodH: 0,
             sheetW: num(g.sheetW), sheetH: num(g.sheetH), sheetPrice: num(g.paperPrice), machineW: 0, machineH: 0,
             pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
