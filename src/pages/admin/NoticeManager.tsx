@@ -143,7 +143,7 @@ function RenewReminders({ members }: { members: Member[] }) {
       {REMINDER_KEYS.map(k => <Button key={k} size="sm" variant={only === k ? "default" : "outline"} onClick={() => setOnly(k)}>{REMINDER_LABEL[k]} ({counts(k)})</Button>)}
     </div>
     {shown.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : shown.map(({ m, rem }) => {
-      const phone = (m!.phones?.[0] || m!.phone || "").replace(/\D/g, "");
+      const p0 = m!.phones?.[0] as unknown; const phone = String((p0 && typeof p0 === "object" ? (p0 as { number?: string }).number : p0) || m!.phone || "").replace(/\D/g, "");
       const wa = phone ? (phone.startsWith("880") ? phone : "88" + phone.replace(/^0?/, "0")) : "";
       const dateTxt = rem!.date.split("-").reverse().join("/");
       const msg = fillTemplate(rems[rem!.key], { days: rem!.days, date: dateTxt, total: rem!.total, phone: biz.phone, email: biz.email });
