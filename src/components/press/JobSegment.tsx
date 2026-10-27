@@ -2,7 +2,7 @@ import { effectiveUpsForMode } from "@/lib/press/sides";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
 import { PasteBox } from "./LayersBox";
-import PasteFitView from "./PasteFitView";
+import PasteFitView, { PastePrintView } from "./PasteFitView";
 import { pasteFromBacking } from "@/lib/press/pasting";
 // One segment of a job (cover / inside pages / insert …).
 // Same calculator UI as before, now driven by props so several can live on one page.
@@ -153,7 +153,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </Field></div>}
         </div>
         {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — 1 রং = 1 প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
-        <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
+        {mode === "single" ? <p className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">{bn ? "ভাঁজ (বাই-ফোল্ড/ট্রাই-ফোল্ড): ভাঁজ করা লিফলেটে দুই পাশে ছাপা লাগে — দুই পাশ ছাপা বাছলে ভাঁজের অপশন আসবে।" : "Fold (bi/tri-fold): folded leaflets need both sides printed — choose two-sided printing to see fold options."}</p> : <details className="rounded-lg border border-border px-3 py-2" open={foldKind !== "flat"}>
           <summary className="cursor-pointer text-sm font-semibold">{bn ? "ভাঁজ (ঐচ্ছিক)" : "Fold (optional)"}{foldKind !== "flat" && <span className="ml-2 text-primary">· {foldKind === "bifold" ? (bn ? "বাই-ফোল্ড · 4 পৃষ্ঠা" : "Bi-fold · 4 pages") : foldKind === "trifold" ? (bn ? "ট্রাই-ফোল্ড · 6 পৃষ্ঠা" : "Tri-fold · 6 pages") : (bn ? "4 প্যানেল · 8 পৃষ্ঠা" : "4 panels · 8 pages")}</span>}</summary>
           <div className="mt-2 space-y-2">
           <div className="flex flex-wrap gap-1">
@@ -182,7 +182,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
           </div>
         )}
           </div>
-        </details>
+        </details>}
         {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ব্যাক টু ব্যাক হয় না (1 টুকরায় সামনে-পিছন 2টা বসে না) — জুরি নিন।" : "Back-to-back is not possible — use Juri."}</p>}
         {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
@@ -302,7 +302,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         <StepBox n={4} title={bn ? "পেস্টিং ও অন্যান্য খরচ" : "Pasting & other costs"} hint={bn ? "স্তর, পেস্টিং রেট, লেমিনেশন, ডাই ইত্যাদি এখানে দিন — দাম পরের ধাপে দেখাবে" : "Layers and extra costs — totals shown in the next step"}>
             <div className="space-y-3 text-sm">
               <div className="py-2"><PasteBox p={s.paste ?? pasteFromBacking(s.backing)} printedSheets={totalSheets} onChange={(paste) => upd({ paste, backing: undefined })} />
-                {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="pt-1"><div className="flex justify-between text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>{x.fit && <PasteFitView fit={x.fit} name={x.name} sheets={x.sheets} />}</div>)}
+                {pasteRows(s, totalSheets).map((x) => <div key={x.id} className="pt-1"><div className="flex justify-between text-sm"><span>{x.label}</span><b className="tabular-nums">৳{x.amount.toLocaleString("en-US")}</b></div>{x.fit && <PasteFitView fit={x.fit} name={x.name} sheets={x.sheets} />}{x.print && <PastePrintView p={x.print} name={x.name} />}</div>)}
               </div>
             </div>
             <div className="mt-3 space-y-2 rounded-lg border-[3px] border-primary bg-card p-3">
@@ -338,11 +338,13 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     `কাটিং: ${picked.cutsX}×${picked.cutsY} = ${parts} ভাগ — প্রতিটা কাটা কাগজ ${pressW}×${pressH}"`,
                     `মেশিন: ${machine ? machine.name : "—"} — কাটা কাগজে ${effectiveUpsPerPiece}টা প্রোডাক্ট`,
                     `ছাপার ধরন: ${styleTxt}`,
+                    ...pasteSummary(pasteRows(s, totalSheets), machine?.name),
                   ] : [
                     `Paper: big sheet ${s.sheetW}×${s.sheetH}" — ${totalSheets.toLocaleString("en-US")} sheets`,
                     `Cutting: ${picked.cutsX}×${picked.cutsY} = ${parts} parts — each ${pressW}×${pressH}"`,
                     `Machine: ${machine ? machine.name : "—"} — ${effectiveUpsPerPiece} products per cut sheet`,
                     `Print style: ${styleTxt}`,
+                    ...pasteSummary(pasteRows(s, totalSheets), machine?.name),
                   ]}
                   stats={[
                     { label: bn ? "মোট বড় শিট কিনতে হবে" : "Big sheets to buy", value: totalSheets.toLocaleString("en-US"), sub: `${(totalSheets / 500).toFixed(2)} ${bn ? "রিম" : "ream"}` },
@@ -414,4 +416,20 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       )}
     </div>
   );
+}
+
+/** Summary lines for pasted layers (presentation only; amounts come from pasteRows). */
+function pasteSummary(rows: ReturnType<typeof pasteRows>, machineName?: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (r.id.startsWith("pl-")) out.push(`${r.name ?? r.label.split(" — ")[0]}: ${r.sheets} শিট কাগজ`);
+    if (r.print && !seen.has(r.id.slice(3))) {
+      seen.add(r.id.slice(3));
+      const p = r.print;
+      out.push(`${r.name}: ছাপা ${p.pressSheets} শিট, মেশিন ${machineName ?? `${p.machineW}×${p.machineH}`} — ${p.reused ? "উপরের প্লেটেই" : `প্লেট ${p.plates}টা`}`);
+    }
+    if (r.id === "paste") out.push(r.label);
+  }
+  return out;
 }

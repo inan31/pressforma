@@ -127,13 +127,13 @@ export function removeOrder(s: OrderStore, id: string): OrderStore {
   return n;
 }
 
-export function orderLabel(o: Order, i: number): { title: string; sub: string } {
+export function orderLabel(o: Order, i: number, bnArg?: boolean): { title: string; sub: string } {
   let jobName = "", customer = "";
   try { const m = JSON.parse(o.data["job-meta-v1"] || "{}"); jobName = m.jobName || ""; customer = m.customer || ""; } catch { /* ignore */ }
   if (orderMode(o) === "laser" || orderMode(o) === "digital") {
     try { const d = JSON.parse(o.data[orderMode(o) === "digital" ? "digital-draft-v1" : "laser-draft-v1"] || "{}"); jobName = d.jobName || ""; customer = d.customer || ""; } catch { /* ignore */ }
   }
-  const bn = typeof localStorage !== "undefined" && localStorage.getItem("pf.lang") === "bn";
+  const bn = bnArg ?? (typeof localStorage !== "undefined" && localStorage.getItem("pf.lang") === "bn");
   const modes: Record<string, string> = bn
     ? { single: "একক জব", many: "এক শিটে অনেক কাজ", auto: "অনেক কাজ — অটো লেআউট", magazine: "ম্যাগাজিন", diary: "ডাইরি / নোটবুক", calendar: "ক্যালেন্ডার", box: "বক্স / পেস্টিং", blank: "ব্ল্যাংক" }
     : { single: "Single job", many: "Many jobs on one sheet", auto: "Auto gang", magazine: "Magazine", diary: "Diary / notebook", calendar: "Calendar", box: "Box / pasting", blank: "Blank" };

@@ -173,6 +173,7 @@ export default function ManualGang({ s, setS }: Props) {
           {s.items.map((it, i) => {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
+            const upStep = (s.mode ?? "single") === "wt" && !s.sharedBack ? 2 : 1;
             const aw = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
              const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
              const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
@@ -218,10 +219,11 @@ export default function ManualGang({ s, setS }: Props) {
                    <summary className="cursor-pointer text-sm font-medium text-foreground">বদলান: শিটে কয় ঘর ({row?.ups ?? 0}{row?.autoUps ? " অটো" : ""}) · দিক · ক্রম</summary>
                    <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-4 text-sm">
                     <div className="flex items-center gap-1">ঘর
-                      <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setItem(it.id, { ups: String(Math.max(0, (row?.ups ?? 0) - 1)) })}><Minus className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => { const n = (row?.ups ?? 0) - upStep; setItem(it.id, { ups: n > 0 ? String(n) : "" }); }}><Minus className="h-3.5 w-3.5" /></Button>
                       <span className={`w-7 text-center font-bold ${row?.autoUps ? "" : "text-primary"}`}>{row?.ups ?? 0}</span>
-                      <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setItem(it.id, { ups: String((row?.ups ?? 0) + 1) })}><Plus className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setItem(it.id, { ups: String((row?.ups ?? 0) + upStep) })}><Plus className="h-3.5 w-3.5" /></Button>
                       {!row?.autoUps && <button className="underline text-muted-foreground" onClick={() => setItem(it.id, { ups: "" })}>অটো</button>}
+                      {upStep === 2 && <span className="text-xs text-muted-foreground">ঘুরিয়ে ছাপায় ঘর জোড় হয়</span>}
                     </div>
                     <div className="flex items-center gap-1">দিক
                       <div className="inline-flex rounded-md border border-border overflow-hidden">
@@ -237,7 +239,7 @@ export default function ManualGang({ s, setS }: Props) {
                   </div>
                 </details>
                   {row?.autoUps && <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={it.allowExtra !== false} onCheckedChange={(checked) => setItem(it.id, { allowExtra: checked === true })} />এই কাজে বাড়তি পিস চলবে</label>}
-                  {notPlaced && <div className="mt-3 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি</div>}
+                  {notPlaced && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি{row.placed > 0 && <Button size="sm" variant="outline" onClick={() => setItem(it.id, { ups: String(row.placed) })}>যতগুলো বসে ততগুলো করুন</Button>}</div>}
                   <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3"><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} pieces={num(it.need)} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
                </ProductLegendCard>
             );

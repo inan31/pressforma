@@ -153,7 +153,7 @@ function JobWorkspace() {
       </div>
       <div ref={tabStripRef} className="flex gap-2 overflow-x-auto pb-1">
         {mine.map((o, i) => {
-          const { title } = orderLabel(o, i);
+          const { title } = orderLabel(o, i, bn);
           const on = o.id === store.activeId;
           return (
             <div key={o.id} data-tab-on={on ? "1" : undefined} className={`relative flex shrink-0 items-stretch rounded-xl border-[3px] ${on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/30 bg-card hover:border-primary"}`}>
