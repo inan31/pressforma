@@ -173,6 +173,7 @@ export default function ManualGang({ s, setS }: Props) {
           {s.items.map((it, i) => {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
+            const upStep = (s.mode ?? "single") === "wt" && !s.sharedBack ? 2 : 1;
             const aw = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
              const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
              const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
