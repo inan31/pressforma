@@ -7,7 +7,7 @@ import { Bell, X, AlertTriangle, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/lib/i18n";
-import { expiryNotice, DEFAULT_WARN_DAYS, mustSignOut } from "@/lib/adminRules";
+import { DEFAULT_WARN_DAYS, mustSignOut } from "@/lib/adminRules";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { accessKind, accessText, noticeForMe } from "@/lib/accessMessage";
