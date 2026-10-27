@@ -1,4 +1,5 @@
-import { useBusinessInfo, withContact } from "@/lib/businessInfo";
+import { useBusinessInfo, withContact, fillTemplate } from "@/lib/businessInfo";
+import { reminderFor, useReminders, REMINDER_LABEL, REMINDER_TITLE_EN } from "@/lib/reminders";
 // Member notices: admin-written notices + own membership expiry warning, shown as a bell list and top banners.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -38,7 +39,7 @@ export async function fetchWarnDays(): Promise<number> {
 
 export function useItems() {
   const { user, access, isAdmin } = useAuth();
-  const { lang } = useI18n(); const bn = lang === "bn"; const biz = useBusinessInfo();
+  const { lang } = useI18n(); const bn = lang === "bn"; const biz = useBusinessInfo(); const rems = useReminders();
   const [rows, setRows] = useState<Notice[]>([]);
   const [warn, setWarn] = useState(DEFAULT_WARN_DAYS);
   useEffect(() => {
@@ -50,17 +51,19 @@ export function useItems() {
   }, [user]);
   return useMemo<Item[]>(() => {
     const out: Item[] = [];
-    const ex = !isAdmin && access ? expiryNotice(access.subscription_end, undefined, warn) : null;
     const kind = access && !isAdmin ? accessKind(access) : "ok";
-    const msg = accessText(kind, bn, access?.trial_ends_at);
-    if (msg && kind !== "ok") out.push({ id: `acc-${kind}-${access?.trial_ends_at ?? ""}`, level: kind === "trial" ? "info" : kind === "pending" ? "warn" : "danger", title: msg.title, body: msg.body, plans: kind !== "hold" });
-    if (kind === "ok" && ex) out.push({ id: `exp-${access?.subscription_end}-${ex.days}`, level: ex.expired ? "danger" : "warn",
-      title: ex.expired ? (bn ? "মেয়াদ শেষ" : "Membership expired") : (bn ? `আপনার সেবার মেয়াদ ${ex.days} দিন বাকি` : `${ex.days} day(s) left in your membership`),
-      body: ex.expired ? (bn ? "পুরোনো কাজ দেখা ও ডাউনলোড করা যাবে, নতুন সেভ বন্ধ। নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Old work stays viewable and downloadable; new saving is off. Renew: +8801850880083")
-        : (bn ? "নবায়ন করতে যোগাযোগ করুন: +8801850880083" : "Contact +8801850880083 to renew.") });
+    const rem = access && !isAdmin ? reminderFor(access, Date.now(), warn) : null;
+    if (rem) {
+      const tpl = bn ? rems[rem.key] : rems[`${rem.key}_en`];
+      out.push({ id: `rem-${rem.key}-${rem.date}-${rem.days}`, level: rem.key === "trial_start" || rem.key === "sub_start" ? "info" : rem.key === "trial_soon" || rem.key === "sub_soon" ? "warn" : "danger",
+        title: bn ? REMINDER_LABEL[rem.key] : REMINDER_TITLE_EN[rem.key], body: fillTemplate(tpl, { days: rem.days, date: rem.date.split("-").reverse().join("/"), total: rem.total, phone: biz.phone, email: biz.email }), plans: rem.key !== "sub_start" });
+    } else {
+      const msg = accessText(kind, bn, access?.trial_ends_at);
+      if (msg && kind !== "ok") out.push({ id: `acc-${kind}-${access?.trial_ends_at ?? ""}`, level: kind === "trial" ? "info" : kind === "pending" ? "warn" : "danger", title: msg.title, body: msg.body, plans: kind !== "hold" });
+    }
     for (const r of rows.filter(r => user && noticeForMe(r, user.id, access))) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
     return out.map((o) => ({ ...o, body: withContact(o.body, biz) }));
-  }, [rows, access, isAdmin, bn, warn, biz, user]);
+  }, [rows, access, isAdmin, bn, warn, biz, user, rems]);
 }
 
 const tone = (l: Item["level"]) => l === "info" ? "border-primary/40 bg-primary/10 text-foreground" : l === "warn" ? "border-warning/60 bg-warning/15 text-foreground" : "border-destructive/60 bg-destructive/10 text-foreground";
