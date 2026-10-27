@@ -484,7 +484,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         if (s.kind === "gang" && s.gang && r.gang) {
           const g = s.gang, gr = r.gang;
           return [{
-            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ" : "Many jobs, one sheet"),
+            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ (ছাপার অংশ)" : "Many jobs, one sheet (print part)"),
             qty: gr.rows.reduce((a, row) => a + row.need, 0), prodW: 0, prodH: 0,
             sheetW: num(g.sheetW), sheetH: num(g.sheetH), sheetPrice: num(g.paperPrice), machineW: 0, machineH: 0,
             pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
@@ -704,7 +704,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
-              ...(mode === "many" ? [["gang", bn ? "ছাপার অংশ" : "Print part", bn ? "এক শিটে অনেক কাজ সাজিয়ে ছাপা" : "Print many jobs on one sheet"]] : [["print", bn ? "ছাপার অংশ" : "Print part", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
+              ...(mode === "many" ? [["gang", bn ? "এক শিটে অনেক কাজ (ছাপার অংশ)" : "Many jobs, one sheet (print part)", bn ? "এক শিটে অনেক কাজ সাজিয়ে ছাপা" : "Print many jobs on one sheet"]] : [["print", bn ? "ছাপার অংশ" : "Print part", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
               ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
               ["cost", bn ? "বাড়তি খরচ" : "Extra costs", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
             ] as [SegmentKind, string, string][]).map(([k, l, d]) => (

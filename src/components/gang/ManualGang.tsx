@@ -139,7 +139,7 @@ export default function ManualGang({ s, setS }: Props) {
         {(s.mode ?? "single") !== "single" && (
           <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
             <Checkbox checked={!!s.sharedBack} onCheckedChange={(v) => set({ sharedBack: v === true })} />
-            সবার পেছন এক ডিজাইন (শুধু সামনের কাজ আলাদা)
+            সব কাজের পেছনে একই ছাপা? (টিক দিলে পেছনের প্লেট একটাই লাগবে)
           </label>
         )}
         {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
