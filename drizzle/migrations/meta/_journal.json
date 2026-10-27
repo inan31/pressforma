@@ -372,6 +372,13 @@
       "when": 1793047539578,
       "tag": "0052_admin_activate_member",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1793086193993,
+      "tag": "0053_trial_after_manual_and_activate_log",
+      "breakpoints": true
     }
   ]
 }
