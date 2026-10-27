@@ -565,7 +565,7 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
     if (l.same) {
       const amt = round2(printedSheets * num(s.sheetPrice));
       rows.push({ id: `pl-${l.id}`, label: `${nm} — কাগজ (একই কাগজ, ${printedSheets} শিট × ৳${num(s.sheetPrice)})`, amount: amt, sheets: printedSheets });
-      if (l.printed) pushPrint({ ...s, id: `p-${l.id}`, kind: "print", name: nm, colorsFront: l.design === "same" ? s.colorsFront : (l.colors || s.colorsFront), colorsBack: "", printMode: "single",
+      if (l.printed && l.design) pushPrint({ ...s, id: `p-${l.id}`, kind: "print", name: nm, colorsFront: l.design === "same" ? s.colorsFront : (l.colors || s.colorsFront), colorsBack: "", printMode: "single",
         plateCount: "", printK: "", charges: [], extras: [], cutting: "", paste: undefined, backing: undefined }, l, nm);
       return;
     }
