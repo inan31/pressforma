@@ -1,9 +1,9 @@
-import { useItems } from "@/components/NoticeCenter";
+import { useItems, useMarkPageSeen } from "@/components/NoticeCenter";
 import { useI18n } from "@/lib/i18n";
 
 /** Every notice for the signed-in member; the bell shows only the latest five. */
 export default function Notices() {
-  const items = useItems(); const { lang } = useI18n(); const bn = lang === "bn";
+  const items = useItems(); useMarkPageSeen(items); const { lang } = useI18n(); const bn = lang === "bn";
   return <div className="container max-w-3xl space-y-3 py-6">
     <h1 className="text-2xl font-bold">{bn ? "সব নোটিশ" : "All notices"}</h1>
     {items.length === 0 ? <p className="py-10 text-center text-muted-foreground">{bn ? "কোনো নোটিশ নেই" : "No notices"}</p>

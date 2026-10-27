@@ -179,3 +179,15 @@ export function DeviceHeartbeat() {
   }, [user]);
   return null;
 }
+
+/** Opening the full notice page counts as reading every notice shown (on all phones). */
+export function useMarkPageSeen(items: Item[]) {
+  const { user } = useAuth();
+  const { ready, seen, mark } = useSeen(user?.id, READ, items);
+  useEffect(() => {
+    if (!ready) return;
+    const nw = items.filter(i => !seen.has(i.id)).map(i => i.id);
+    if (nw.length) mark(nw);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, items]);
+}
