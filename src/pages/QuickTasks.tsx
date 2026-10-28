@@ -100,16 +100,14 @@ function DuePicker({ value, onChange }: { value: string; onChange: (v: string) =
   const set = (d: string, t: string) => onChange(d ? `${d}T${t || "10:00"}` : "");
   const done = () => { (document.activeElement as HTMLElement | null)?.blur(); if (value) toast.success("সময় ঠিক হয়েছে"); };
   return <div className="space-y-2 rounded-lg border-2 border-border p-2">
-    <div className="text-sm font-semibold">সময়</div>
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" variant={date === day(0) ? "default" : "outline"} onClick={() => set(day(0), time)}>আজ</Button>
-      <Button type="button" size="sm" variant={date === day(1) ? "default" : "outline"} onClick={() => set(day(1), time)}>কাল</Button>
-      {value && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => onChange("")}>সময় মুছুন</Button>}
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-sm font-semibold">সময়</span>
+      {value && <button type="button" className="text-xs font-semibold text-destructive underline" onClick={() => onChange("")}>সময় মুছুন</button>}
     </div>
-    <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+    <div className="grid grid-cols-2 gap-2">
       <Input type="date" aria-label="তারিখ" value={date} onChange={(e) => set(e.target.value, time)} />
       <Input type="time" aria-label="ঘণ্টা-মিনিট" value={time} onChange={(e) => set(date || day(0), e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") done(); }} />
-      <Button type="button" onClick={done}><Check className="mr-1 h-4 w-4" />ঠিক আছে</Button>
     </div>
+    <Button type="button" variant="outline" className="w-full" onClick={done}><Check className="mr-1 h-4 w-4" />ঠিক আছে</Button>
   </div>;
 }

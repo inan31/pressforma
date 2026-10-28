@@ -2,7 +2,7 @@ import MemberStatusCard from './MemberStatusCard';
 import { jobType, workLabel, type WorkType } from '@/lib/savedWork';
 const JOB_SUBS:WorkType[]=['single','many','diary','box','calendar','magazine','blank'];
 import { SELF_SIGNUP_REASON } from '@/lib/memberState';
-import { MemberDevices } from "@/pages/admin/NoticeManager";
+import { MemberDevices, MemberNoticeHistory } from "@/pages/admin/NoticeManager";
 import { AdminBackupButton } from '@/components/admin/AdminBackup';
 import { UsageView } from "@/pages/MemoryUsage";
 import { useEffect, useState } from 'react';
@@ -60,7 +60,7 @@ export default function MemberDetail({id,onBack,onDirty}:{id:string;onBack:()=>v
  <Section title="আমার মন্তব্য" hide={pane!=='id'}><MemberNoteList id={id} legacy={[note,paymentNote,arrearsNote].filter(Boolean).join('\n')}/></Section>
  <Section title="দৈনিক হিসাব" hide={pane!=='money'}><p className="text-muted-foreground">প্রতিদিন কী হলো — তারিখ দিয়ে লিখে রাখুন, চাইলে ছবিও দিন</p><div className="grid gap-3 rounded-lg border-2 border-border p-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end"><Field label="তারিখ"><Input type="date" value={logDay} onChange={e=>setLogDay(e.target.value)}/></Field><Field label="কী হলো"><Input value={payNote} maxLength={2000} placeholder="যেমন: ৫০০ টাকা দিল, বাকি ২০০" onChange={e=>setPayNote(e.target.value)}/></Field><Button type="button" disabled={busy} onClick={addLog}><Plus/>আজকের হিসাব লিখুন</Button><div className="sm:col-span-3"><LogImagePicker id={id} paths={logImgs} setPaths={setLogImgs}/></div></div>{paymentError?<p className="text-destructive">{paymentError}</p>:!payments.length?<p className="text-muted-foreground">এখনো কিছু লেখা হয়নি</p>:<><div className="divide-y divide-border rounded-lg border border-border">{payments.map(p=><div key={p.id} className="flex flex-wrap items-center gap-3 p-3"><span className="w-24 font-semibold">{date(p.paid_on)}</span>{Number(p.amount)>0&&<strong className="text-success">৳{Number(p.amount).toLocaleString('en-US')}</strong>}<span className="min-w-0 flex-1 break-words">{p.note}{p.days_added>0&&<span className="block text-xs text-muted-foreground">মেয়াদ +{p.days_added} দিন</span>}<LogImages paths={p.images||[]}/></span><Button type="button" size="icon" variant="ghost" aria-label="মুছুন" onClick={()=>delLog(p.id)}><Trash2/></Button></div>)}</div></>}</Section>
  <div className="space-y-8">
- <Section title="এই সদস্যের নোটিশ" hide={pane!=='notice'}><NoticeManager presetTarget={id}/></Section>
+ <Section title="এই সদস্যের নোটিশ" hide={pane!=='notice'}><MemberNoticeHistory userId={id} access={member.access as any}/><NoticeManager presetTarget={id}/></Section>
 <Section title="ডিভাইস ও অনলাইন" hide={pane!=='safe'}><MemberDevices id={id} /></Section>
  <Section title="ব্যাকআপ" hide={pane!=='data'}><p className="text-sm text-muted-foreground">এই সদস্যের নোট, অর্ডার, কর্মচারী খাতা ও ক্যাশ মেমো ZIP করে নামান।</p><AdminBackupButton id={id} name={member.full_name||member.email}/></Section>
  <Section title="মেমোরি ব্যবহার" hide={pane!=='data'}><UsageView userId={id} bn /></Section>

@@ -123,12 +123,12 @@ function WarnDaysBox() {
 
 type AccRow = { user_id: string; status: string; hold_reason: string; subscription_start: string | null; subscription_end: string | null; trial_starts_at: string | null; trial_ends_at: string | null };
 function RenewReminders({ members }: { members: Member[] }) {
-  const biz = useBusinessInfo(); const rems = useReminders();
   const [warnDays, setWarnDays] = useState(7);
   useEffect(() => { const f = () => void fetchWarnDays().then(setWarnDays); f(); window.addEventListener("pf:warn-days", f); return () => window.removeEventListener("pf:warn-days", f); }, []);
   const [rows, setRows] = useState<AccRow[]>([]);
   const [admins, setAdmins] = useState<Set<string>>(new Set());
   const [only, setOnly] = useState<ReminderKey | "all">("all");
+  const [more, setMore] = useState(10);
   useEffect(() => {
     void db("account_access").select("user_id,status,hold_reason,subscription_start,subscription_end,trial_starts_at,trial_ends_at").then(({ data }: { data: AccRow[] | null }) => setRows(data ?? []));
     void db("user_roles").select("user_id").eq("role", "admin").then(({ data }: { data: { user_id: string }[] | null }) => setAdmins(new Set((data ?? []).map(x => x.user_id))));
@@ -140,22 +140,19 @@ function RenewReminders({ members }: { members: Member[] }) {
   const tone = (k: ReminderKey) => k.endsWith("start") ? "bg-success/15 text-success" : k.endsWith("soon") ? "bg-warning/20 text-warning" : "bg-destructive/10 text-destructive";
   return <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
     <h2 className="text-lg font-bold">রিমাইন্ডার — এখন কার কী অবস্থা</h2>
-    <p className="text-xs text-muted-foreground">সদস্যের ঘণ্টা আইকনে এই রিমাইন্ডার নিজে থেকেই যায়। চাইলে WhatsApp-এও পাঠাতে পারেন।</p>
+    <p className="text-xs text-muted-foreground">সদস্যের ঘণ্টা আইকনে এই রিমাইন্ডার নিজে থেকেই যায়।</p>
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant={only === "all" ? "default" : "outline"} onClick={() => setOnly("all")}>সব ({list.length})</Button>
       {REMINDER_KEYS.map(k => <Button key={k} size="sm" variant={only === k ? "default" : "outline"} onClick={() => setOnly(k)}>{REMINDER_LABEL[k]} ({counts(k)})</Button>)}
     </div>
-    {shown.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : shown.map(({ m, rem }) => {
-      const p0 = m!.phones?.[0] as unknown; const phone = String((p0 && typeof p0 === "object" ? (p0 as { number?: string }).number : p0) || m!.phone || "").replace(/\D/g, "");
-      const wa = phone ? (phone.startsWith("880") ? phone : "88" + phone.replace(/^0?/, "0")) : "";
+    {shown.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : shown.slice(0, more).map(({ m, rem }) => {
       const dateTxt = rem!.date.split("-").reverse().join("/");
-      const msg = fillTemplate(rems[rem!.key], { days: rem!.days, date: dateTxt, total: rem!.total, phone: biz.phone, email: biz.email });
-      return <div key={m!.id} className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm">
-        <div className="min-w-0 flex-1"><p data-no-tx className="font-semibold">{m!.full_name || m!.email}</p>
-          <p className="text-xs"><span className={`rounded-full px-2 py-0.5 font-bold ${tone(rem!.key)}`}>{REMINDER_LABEL[rem!.key]}</span> <span className="text-muted-foreground">{rem!.key.endsWith("soon") ? `${rem!.days} দিন বাকি · ` : ""}{dateTxt}</span></p></div>
-        <Button size="sm" disabled={!wa} onClick={() => window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank")}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
+      return <div key={m!.id} className="rounded-lg border-2 border-border px-3 py-2 text-sm">
+        <p data-no-tx className="font-semibold">{m!.full_name || m!.email}</p>
+        <p className="text-xs"><span className={`rounded-full px-2 py-0.5 font-bold ${tone(rem!.key)}`}>{REMINDER_LABEL[rem!.key]}</span> <span className="text-muted-foreground">{rem!.key.endsWith("soon") ? `${rem!.days} দিন বাকি · ` : ""}{dateTxt}</span></p>
       </div>;
     })}
+    {shown.length > more && <Button variant="outline" size="sm" onClick={() => setMore(more + 10)}>আরও দেখুন (বাকি {shown.length - more} জন)</Button>}
   </section>;
 }
 
@@ -208,4 +205,25 @@ export function MemberDevices({ id }: { id: string }) {
     {rows.length > 5 && <Button variant="outline" size="sm" onClick={() => setAll(!all)}>{all ? "কম দেখুন" : `আরও দেখুন (বাকি ${rows.length - 5} টা)`}</Button>}
     <Button variant="outline" size="sm" className="text-destructive" onClick={signout}><LogOut className="mr-1 h-4 w-4" />সব ডিভাইস থেকে বের করে দিন</Button>
   </div>;
+}
+
+// What this member has received: notices visible to them (same rule as notice_visible) with read status, plus their current reminder.
+export function MemberNoticeHistory({ userId, access }: { userId: string; access: Partial<AccRow> | null | undefined }) {
+  const [rows, setRows] = useState<Row[]>([]); const [read, setRead] = useState<Map<string, string>>(new Map()); const [more, setMore] = useState(10);
+  useEffect(() => {
+    void db("notices").select("*").order("created_at", { ascending: false }).limit(200).then(({ data }: { data: Row[] | null }) => setRows(data ?? []));
+    void db("notice_reads").select("notice_id,read_at").eq("user_id", userId).then(({ data }: { data: { notice_id: string; read_at: string }[] | null }) => setRead(new Map((data ?? []).map(x => [x.notice_id, x.read_at]))));
+  }, [userId]);
+  const today = new Date().toISOString().slice(0, 10);
+  const mine = rows.filter(r => r.audience === "all" || (r.audience === "selected" && r.target_ids?.includes(userId)) || (r.audience === "hold" && access?.status === "hold") || (r.audience === "expired" && !!access?.subscription_end && access.subscription_end < today));
+  const rem = access ? reminderFor({ user_id: userId, status: "", hold_reason: "", subscription_start: null, subscription_end: null, trial_starts_at: null, trial_ends_at: null, ...access } as AccRow, Date.now(), 7) : null;
+  return <section className="max-w-3xl space-y-2 rounded-2xl border-2 border-border bg-card p-4">
+    <h2 className="text-lg font-bold">এই সদস্য যা পেয়েছে</h2>
+    {rem && <p className="text-sm">এখনকার রিমাইন্ডার: <span className="font-bold">{REMINDER_LABEL[rem.key]}</span> <span className="text-muted-foreground">{rem.date.split("-").reverse().join("/")}</span></p>}
+    {mine.length === 0 ? <p className="text-sm text-muted-foreground">কোনো নোটিশ যায়নি।</p> : mine.slice(0, more).map(r => <div key={r.id} className="rounded-lg border-2 border-border px-3 py-2 text-sm">
+      <p data-no-tx className="font-semibold break-words">{r.title_bn}</p>
+      <p className="text-xs text-muted-foreground">{r.created_at.slice(0, 10).split("-").reverse().join("/")} · {r.audience === "selected" ? "শুধু তাকে" : "সবাইকে"}{!r.enabled ? " · বন্ধ" : ""} · <span className={read.has(r.id) ? "font-bold text-success" : "font-bold text-destructive"}>{read.has(r.id) ? "পড়েছে" : "পড়েনি"}</span></p>
+    </div>)}
+    {mine.length > more && <Button variant="outline" size="sm" onClick={() => setMore(more + 10)}>আরও দেখুন (বাকি {mine.length - more} টা)</Button>}
+  </section>;
 }
