@@ -68,7 +68,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     setWork("");
     if (error) return toast.error("ট্রায়াল দেওয়া যায়নি");
     const label = [d ? `${d} দিন` : "", h ? `${h} ঘণ্টা` : ""].filter(Boolean).join(" ");
-    toast.success(label ? `${label}ের ট্রায়াল দেওয়া হয়েছে` : "ট্রায়াল বন্ধ করা হয়েছে");
+    toast.success(label ? `ট্রায়াল দেওয়া হয়েছে: ${label}` : "ট্রায়াল বন্ধ করা হয়েছে");
     setN(x => x + 1); onChanged();
   }
   const applicant = !!signup && !member.is_admin && !member.access.subscription_end;
