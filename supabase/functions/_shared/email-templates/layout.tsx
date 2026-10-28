@@ -10,9 +10,11 @@ interface Props { preview: string; bn: Block; en: Block; button?: { bn: string; 
 
 export const BrandEmail = ({ preview, bn, en, button, code, note }: Props) => (
   <Html lang="bn" dir="ltr">
-    <Head />
+    <Head>
+      <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;700&display=swap" rel="stylesheet" />
+    </Head>
     <Preview>{preview}</Preview>
-    <Body style={{ backgroundColor: '#ffffff', fontFamily: "'Hind Siliguri', Arial, sans-serif", margin: 0 }}>
+    <Body style={{ backgroundColor: '#ffffff', fontFamily: "'Hind Siliguri','Noto Sans Bengali','Nirmala UI','Vrinda',Arial,sans-serif", margin: 0 }}>
       <Container style={{ maxWidth: '560px', margin: '0 auto', border: '1px solid #e5e7eb', borderRadius: '14px', overflow: 'hidden' }}>
         <Section style={{ backgroundColor: GREEN, padding: '22px', textAlign: 'center' as const }}>
           <Img src={LOGO} width="56" height="56" alt="PressForma" style={{ margin: '0 auto', borderRadius: '50%', backgroundColor: '#ffffff' }} />
