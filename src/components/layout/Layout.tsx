@@ -72,7 +72,7 @@ function AuthControl() {
   if (!user) {
     return (
       <Link
-        to="/auth"
+        to="/signin"
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition"
       >
         <LogIn className="h-3.5 w-3.5" />
@@ -86,7 +86,7 @@ function AuthControl() {
         {user.email}
       </span>
       <button
-        onClick={async () => { await signOut(); navigate("/auth"); }}
+        onClick={async () => { await signOut(); navigate("/signin"); }}
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition"
       >
         <LogOut className="h-3.5 w-3.5" />
@@ -153,7 +153,7 @@ function MoreDrawer() {
   const navigate = useNavigate();
   const accountItems = [
     ...(isAdmin ? [{ to: "/badmin", label: "PressForma Admin", sub: bn ? "ব্যবহারকারী ও হোমপেজ নিয়ন্ত্রণ" : "Users and home content", icon: ShieldCheck }] : []),
-    { to: user ? "/account" : "/auth", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
+    { to: user ? "/account" : "/signin", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
     ...(user ? [{ to: "/plans", label: bn ? "প্ল্যান ও দাম" : "Plans & Pricing", sub: bn ? "আপনার প্ল্যান ও সাবস্ক্রিপশন" : "Your plan and subscription", icon: BadgeDollarSign }] : []),
     { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
     { to: "/recycle-bin", label: bn ? "রিসাইকেল বিন" : "Recycle bin", sub: bn ? "মুছে ফেলা কোটেশন" : "Deleted quotations", icon: Trash2 },
@@ -189,7 +189,7 @@ function MoreDrawer() {
         </SheetHeader>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
-        {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/auth"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
+        {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/signin"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
         {!isInstalled() && <Button variant="outline" data-ro-ok className="mt-2 w-full" onClick={async () => { const r = await installApp(); if (r !== "ok") setInstallHelp(r); }}><Download />{bn ? "অ্যাপ ইনস্টল করুন" : "Install app"}</Button>}
         {installHelp && <InstallHelp kind={installHelp} onClose={() => setInstallHelp(null)} />}
         <div className="mt-5 text-center"><p className="text-base font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>

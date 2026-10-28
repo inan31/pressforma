@@ -106,7 +106,7 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/r/:code" element={<ShortLink />} />
             <Route path="/reset/:code" element={<ShortLink />} />
-            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/signin" element={<AuthPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />

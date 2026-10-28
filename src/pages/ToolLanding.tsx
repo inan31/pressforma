@@ -24,7 +24,7 @@ export default function ToolLanding() {
       <p className="mt-1 font-bn text-xl font-semibold text-primary">{t.h1bn}</p>
       <p className="mt-4 text-muted-foreground">{t.intro}</p>
       <p className="mt-1 font-bn text-muted-foreground">{t.introBn}</p>
-      <Button asChild size="lg" className="mt-6"><Link to="/auth" state={{ from: t.target }}><LogIn /> Start now — শুরু করুন</Link></Button>
+      <Button asChild size="lg" className="mt-6"><Link to="/signin" state={{ from: t.target }}><LogIn /> Start now — শুরু করুন</Link></Button>
       <ul className="mt-8 grid gap-3 sm:grid-cols-2">
         {t.features.map(([en, bn]) => (
           <li key={en} className="flex gap-3 rounded-xl border-2 border-border bg-card p-4">

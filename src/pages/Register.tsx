@@ -47,7 +47,7 @@ export default function Register() {
   const [lang, setLang] = useState<Lang>(region === "bd" ? "bn" : "en");
   const l = lang === "bn" ? 0 : 1;
   const plan: PlanId = params.get("plan") || "";
-  const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/auth"));
+  const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/signin"));
   const [contact, setContact] = useState(false);
   const [customDial, setCustomDial] = useState(false);
   const [f, setF] = useState<Form>({ full_name: "", business: "", country: region === "bd" ? "BD" : "", other: "", dial: region === "bd" ? (countryByCode("BD")?.dial ?? "+880") : "", city: "", address: "", zip: "", email: "", phone: "", password: "", confirm: "", agree: false });
@@ -83,20 +83,20 @@ export default function Register() {
   );
 
   if (done) return (
-    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
+    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
       <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-8 text-center shadow-[var(--shadow-card)]">
         <MailCheck className="mx-auto h-12 w-12 text-navbar" />
         <h1 className="mt-4 text-2xl font-extrabold">{l ? "Check your email" : "ইমেইল দেখুন"}</h1>
         <p className="mt-2 text-muted-foreground" data-no-tx>{l ? `We sent a confirmation link to ${done}. Confirm it, then sign in.` : `${done} ঠিকানায় একটি যাচাইয়ের লিংক পাঠানো হয়েছে। লিংকে চাপ দিয়ে যাচাই করুন, তারপর সাইন ইন করুন।`}</p>
         <p className="mt-3 text-sm text-muted-foreground">{l ? "Your account is switched on once your subscription is complete." : "সাবস্ক্রিপশন সম্পন্ন হলে আপনার অ্যাকাউন্ট পুরোপুরি চালু হবে।"}</p>
-        <Button asChild className="mt-6 h-11 rounded-xl font-bold"><Link to="/auth">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}</Link></Button>
+        <Button asChild className="mt-6 h-11 rounded-xl font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}</Link></Button>
       </div>
     </AuthShell>
   );
 
 
   return (
-    <AuthShell right={<div className="flex gap-2"><Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={navBack}><ArrowLeft className="h-4 w-4" />{l ? "Back" : "ফিরে যান"}</Button><Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/auth">{l ? "Sign in" : "সাইন ইন"}</Link></Button></div>}>
+    <AuthShell right={<div className="flex gap-2"><Button type="button" variant="outline" size="sm" className="rounded-full border-2 font-bold" onClick={navBack}><ArrowLeft className="h-4 w-4" />{l ? "Back" : "ফিরে যান"}</Button><Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">{l ? "Sign in" : "সাইন ইন"}</Link></Button></div>}>
       <div lang={lang} className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         <form onSubmit={submit} noValidate className="rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -130,9 +130,9 @@ export default function Register() {
               <span className={cn("mt-1 block text-xs", errors[k] ? "font-medium text-destructive" : "text-muted-foreground")}>{errors[k] || (k === "password" ? msg.pass[l] : "")}</span></label>)}
           </div>
           <label className="mt-6 flex items-start gap-3 text-sm"><input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" /><span>{l ? <>I agree to the <Link to="/terms-privacy" className="font-semibold text-primary hover:underline">Terms, Privacy and Refund policy</Link>.</> : <><Link to="/terms-privacy" className="font-semibold text-primary hover:underline">শর্ত, গোপনীয়তা ও রিফান্ড নীতি</Link>-তে আমি সম্মত।</>}{errors.agree && <span className="block text-xs font-medium text-destructive">{errors.agree}</span>}</span></label>
-          {fail && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{fail}{/আগেই|already/.test(fail) && <span className="mt-2 flex flex-wrap gap-3"><Link to="/auth" className="font-bold underline">{l ? "Sign in" : "সাইন ইন করুন"}</Link><Link to="/auth?forgot=1" className="font-bold underline">{l ? "Forgot password" : "পাসওয়ার্ড ভুলে গেছেন?"}</Link></span>}</p>}
+          {fail && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{fail}{/আগেই|already/.test(fail) && <span className="mt-2 flex flex-wrap gap-3"><Link to="/signin" className="font-bold underline">{l ? "Sign in" : "সাইন ইন করুন"}</Link><Link to="/signin?forgot=1" className="font-bold underline">{l ? "Forgot password" : "পাসওয়ার্ড ভুলে গেছেন?"}</Link></span>}</p>}
           <Button type="submit" disabled={busy} className="mt-6 h-12 w-full rounded-xl text-base font-bold">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}{l ? "Create account" : "অ্যাকাউন্ট খুলুন"}<ArrowRight className="h-4 w-4" /></Button>
-          <p className="mt-4 text-center text-sm text-muted-foreground">{l ? "Already have an account? " : "আগেই অ্যাকাউন্ট আছে? "}<Link to="/auth" className="font-semibold text-primary hover:underline">{l ? "Sign in" : "সাইন ইন"}</Link></p>
+          <p className="mt-4 text-center text-sm text-muted-foreground">{l ? "Already have an account? " : "আগেই অ্যাকাউন্ট আছে? "}<Link to="/signin" className="font-semibold text-primary hover:underline">{l ? "Sign in" : "সাইন ইন"}</Link></p>
         </form>
 
         <aside className="grid gap-4 lg:sticky lg:top-6">
