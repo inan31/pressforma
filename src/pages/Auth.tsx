@@ -1,3 +1,4 @@
+import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock } from "lucide-react";
@@ -57,7 +58,7 @@ export default function Auth() {
         <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-border bg-background px-3 py-2 shadow-sm">
           <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="inline-flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1.5 text-sm font-bold hover:border-navbar hover:text-navbar"><ArrowLeft className="h-4 w-4" />{bn ? "ফিরে যান" : "Back"}</button>
           <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2"><img src={pressformaLogo} alt="PressForma" className="h-9 w-9 shrink-0 rounded-xl object-contain" /><span className="whitespace-nowrap text-lg font-extrabold tracking-tight sm:text-xl">Press<span className="text-navbar">Forma</span></span></Link>
-          <Button type="button" variant="outline" size="sm" className="shrink-0 rounded-full border-2 font-bold" onClick={() => setLang(bn ? "en" : "bn")} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
+          <Button type="button" variant="outline" size="sm" className="shrink-0 rounded-full border-2 font-bold" onClick={() => { markManualLang(); setLang(bn ? "en" : "bn"); }} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
