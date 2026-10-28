@@ -1,5 +1,5 @@
 import { SEO_TOOLS } from './seoTools';
-export const SITE_URL = 'https://sunprinting.lovable.app';
+export const SITE_URL = 'https://pressforma.online';
 const HOME_KW = 'PressForma, printing press cost calculator, printing shop quotation software, quotation generator, layout, printing and packaging, printing job costing, paper cutting calculator, printing imposition calculator, offset printing calculator, book printing cost calculator, box printing cost calculator, packaging design Bangladesh, প্রিন্টিং কস্ট ক্যালকুলেটর, প্রিন্টিং কোটেশন সফটওয়্যার, কাগজ কাটিং হিসাব, বই ছাপার খরচ, বক্স ছাপার খরচ';
 type Page = { route: string; label: string; title: string; description: string; keywords: string };
 export const SEO_PAGES: Page[] = [
@@ -11,7 +11,7 @@ export const SEO_PAGES: Page[] = [
   { route: '/refund-policy', label: 'ফেরত নীতিমালা', title: 'PressForma ফেরত নীতিমালা | Refund Policy', description: 'PressForma সাবস্ক্রিপশনের টাকা ফেরতের শর্ত ও আবেদন করার নিয়ম জানুন। Read the refund policy and claim process for PressForma printing software.', keywords: 'PressForma refund policy, সাবস্ক্রিপশন ফেরত, ফেরত নীতিমালা' },
   ...SEO_TOOLS.map(t => ({ route: t.slug, label: t.label, title: t.title, description: t.description, keywords: t.keywords })),
 ];
-export const PUBLIC_PAGES = SEO_PAGES.filter(p => ['/', '/about', '/terms-privacy'].includes(p.route));
+export const PUBLIC_PAGES = SEO_PAGES.filter(p => ['/', '/about', '/terms-privacy', '/contact'].includes(p.route));
 export const SITE_KEY = '_site';
 export const SEO_TITLE_MAX = 60;
 export const SEO_DESCRIPTION_MAX = 160;

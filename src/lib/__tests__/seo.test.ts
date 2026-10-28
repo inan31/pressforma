@@ -8,11 +8,11 @@ same(isPublicRoute('/about'), true);
 same(isPublicRoute('/orders'), false); // private pages never indexed
 same(isPublicRoute('/printing-cost-calculator'), false); // all tool URLs require login
 same(isPublicRoute('/job'), false); // the calculator itself stays private
-same(PUBLIC_PAGES.length, 3);
-for (const path of ['/', '/about', '/terms-privacy']) same(isPublicRoute(path), true);
+same(PUBLIC_PAGES.length, 4);
+for (const path of ['/', '/about', '/terms-privacy', '/contact']) same(isPublicRoute(path), true);
 same(isPublicRoute('/refund-policy'), false); // old URL redirects to combined policy
 for (const page of SEO_PAGES.filter(p => !PUBLIC_PAGES.includes(p))) same(isPublicRoute(page.route), false);
-same(isPublicRoute('/contact'), false);
+same(isPublicRoute('/admin'), false); // admin never public
 same(isPublicRoute('/our-customers'), false);
 same(seoWithinLimits('x'.repeat(60), 'y'.repeat(160)), true);
 same(seoWithinLimits('x'.repeat(61), 'y'.repeat(160)), false);

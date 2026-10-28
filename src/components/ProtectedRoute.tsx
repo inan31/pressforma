@@ -21,7 +21,7 @@ export default function ProtectedRoute() {
       </div>
     );
   }
-  if (!user) return <Navigate to="/auth" replace state={{ from: location.pathname + location.search + location.hash }} />;
+  if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname + location.search + location.hash }} />;
   if (readOnly && !readOnlyAllowed(location.pathname, location.search)) {
     return (
       <div className="mx-auto my-16 max-w-md space-y-4 rounded-2xl border-2 border-destructive/50 bg-card p-6 text-center">

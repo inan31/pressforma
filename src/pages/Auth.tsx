@@ -62,7 +62,7 @@ export default function Auth() {
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
           <p className="mt-2 text-base text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার দেখতে লগইন করুন।" : "Sign in to open your jobs, bills, notes and orders."}</p>
-          <form onSubmit={submit} method="post" action="/auth" className="mt-8 space-y-5">
+          <form onSubmit={submit} method="post" action="/signin" className="mt-8 space-y-5">
             <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "ইমেইল" : "Email"}</span>
               <span className="relative block"><Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 pl-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" /></span>
             </label>

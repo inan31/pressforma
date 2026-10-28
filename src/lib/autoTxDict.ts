@@ -3,6 +3,15 @@
 // A value starting with "~" also removes a hyphen right before the phrase
 // (Bangla suffixes like "Demai-এ").
 export const TX: Record<string, string> = {
+  "এই পাসওয়ার্ডটা আগে কোথাও ফাঁস হয়েছে বা খুব সহজ, তাই নিরাপত্তার জন্য নেওয়া হয়নি। অন্য একটা কঠিন পাসওয়ার্ড দিন": "This password has appeared in a leak or is too easy, so it was refused. Choose a stronger password",
+  "অক্ষর, সংখ্যা ও চিহ্ন মিলিয়ে": "mix letters, numbers and symbols",
+  "এই ইমেইল ঠিকানাটা গ্রহণ করা যায়নি। বানান দেখে নিন বা অন্য ইমেইল দিন": "This email address was not accepted. Check the spelling or use another email",
+  "অল্প সময়ে অনেকবার চেষ্টা হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন, অথবা": "Too many attempts. Try again in an hour, or",
+  "এখন নতুন অ্যাকাউন্ট খোলা বন্ধ আছে": "New sign-ups are closed right now",
+  "ইন্টারনেট সংযোগ পাওয়া যায়নি। নেট চালু করে আবার চেষ্টা করুন": "No internet connection. Reconnect and try again",
+  "অ্যাকাউন্ট খোলা যায়নি": "Could not create the account",
+  "এ জানান": "tell us",
+
   "নতুন": "New",
   "নিজের মাপ দিন (কাটা কাগজের মাপ)": "Your own cut size",
   "খালি রাখলে সফটওয়্যার নিজে সেরা কাটিং বাছবে।": "Leave blank to let the software pick the best cut.",

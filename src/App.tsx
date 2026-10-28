@@ -3,7 +3,7 @@ import { SHOW_CUSTOMERS } from "@/lib/features";
 import PinGate from "@/components/PinGate";
 import { HelmetProvider } from 'react-helmet-async';
 import SeoHead from '@/components/SeoHead';
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -106,21 +106,22 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/r/:code" element={<ShortLink />} />
             <Route path="/reset/:code" element={<ShortLink />} />
-            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/signin" element={<AuthPage />} />
+            <Route path="/auth" element={<LegacyAuthRedirect />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route element={<ProtectedRoute />}>
-              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/admin" element={<Navigate to="/badmin" replace />} /></Route>
+              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /></Route>
             </Route>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/terms-privacy" element={<TermsPrivacy />} />
+              <Route path="/contact" element={<Contact />} />
               <Route path="/refund-policy" element={<Navigate to="/terms-privacy#refund" replace />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/our-customers" element={SHOW_CUSTOMERS ? <OurCustomers /> : <Navigate to="/" replace />} />
-                <Route path="/contact" element={<Contact />} />
                 {SEO_TOOLS.map((t) => <Route key={t.slug} path={t.slug} element={<ToolLanding />} />)}
                 <Route path="/cutting" element={<PaperCutting />} />
                 <Route path="/spine" element={<Navigate to="/job?mode=spine" replace />} />
@@ -161,5 +162,7 @@ const App = () => (
   </QueryClientProvider>
 );
 
+
+function LegacyAuthRedirect() { const l = useLocation(); return <Navigate to={`/signin${l.search}${l.hash}`} replace state={l.state} />; }
 
 export default App;

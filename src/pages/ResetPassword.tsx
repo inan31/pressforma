@@ -54,6 +54,6 @@ export default function ResetPassword() {
         <label className="block space-y-1"><span className="text-sm">আবার দিন</span><Input required type="password" minLength={8} maxLength={128} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
         <Button className="w-full" disabled={busy}>পাসওয়ার্ড সেভ করুন</Button>
       </form>
-      : <><p>লিংকটা পুরোনো বা ভুল। লগইন পাতা থেকে "পাসওয়ার্ড ভুলে গেছেন?" চেপে নতুন লিংক নিন।</p><Button asChild variant="outline"><Link to="/auth">লগইন পাতায় যান</Link></Button></>}
+      : <><p>লিংকটা পুরোনো বা ভুল। লগইন পাতা থেকে "পাসওয়ার্ড ভুলে গেছেন?" চেপে নতুন লিংক নিন।</p><Button asChild variant="outline"><Link to="/signin">লগইন পাতায় যান</Link></Button></>}
   </main>;
 }

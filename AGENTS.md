@@ -35,7 +35,7 @@
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
-- PUBLIC_PAGES allowlists public content; the rest is ProtectedRoute. Auth/recovery are public; login returns keep validated path/query/hash.
+- PUBLIC_PAGES allowlists public content (Home, About, Terms, Contact); the rest is ProtectedRoute. Sign-in lives at /signin (legacy /auth redirects keeping query/hash); /admin is a plain 404 and robots.txt never names hidden routes, so admin paths aren't advertised—server roles remain the real guard.
 
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
