@@ -1547,6 +1547,10 @@ export type Database = {
         Args: { p_days: number; p_user: string }
         Returns: undefined
       }
+      admin_grant_trial_hours: {
+        Args: { p_days: number; p_hours: number; p_user: string }
+        Returns: undefined
+      }
       admin_members_list: {
         Args: {
           p_filter?: string
@@ -1592,6 +1596,10 @@ export type Database = {
       }
       admin_shift_trial: {
         Args: { p_days: number; p_user: string }
+        Returns: string
+      }
+      admin_shift_trial_hours: {
+        Args: { p_days: number; p_hours: number; p_user: string }
         Returns: string
       }
       bin_cycle_start: { Args: never; Returns: string }
