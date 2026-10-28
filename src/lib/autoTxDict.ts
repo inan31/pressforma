@@ -4228,4 +4228,13 @@ export const TX: Record<string, string> = {
   "কোন প্ল্যান": "Which plan",
   "আমাদের সাথে যোগাযোগ": "Contact us",
   "যেকোনো একটি মাধ্যম বেছে নিন": "Choose any option",
+  "কাল": "Tomorrow",
+  "সময় মুছুন": "Clear time",
+  "সময় (দরকার না হলে ফাঁকা রাখুন)": "Time (leave empty if not needed)",
+  "সময় ঠিক হয়েছে": "Time set",
+  "বিবরণ / লিখিত নোট": "Details / written notes",
+  "অর্ডারের নোট": "Order notes",
+  "এই নোট মুছবেন?": "Delete this note?",
+  "নতুন নোট": "New note",
+  "ঘণ্টা-মিনিট": "Time",
 };
