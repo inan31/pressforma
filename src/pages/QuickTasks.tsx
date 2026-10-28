@@ -28,6 +28,11 @@ export default function QuickTasks() {
   const shown = tab === "open" ? open.filter((t) => matches(t, filter, now)) : done;
   const count = (f: QuickFilter) => open.filter((t) => matches(t, f, now)).length;
 
+  const removeTask = async (t: QuickTask) => {
+    if (!window.confirm(`"${t.title}" কাজটি একেবারে মুছে ফেলবেন? আর ফেরত আনা যাবে না।`)) return;
+    setTasks((l) => l.filter((x) => x.id !== t.id));
+    try { await deleteTask(t.id); toast.success("মুছে ফেলা হয়েছে"); } catch { toast.error("মোছা গেল না"); void refresh(); }
+  };
   const toggle = async (t: QuickTask) => {
     const done_at = t.done_at ? null : new Date().toISOString();
     setTasks((l) => l.map((x) => (x.id === t.id ? { ...x, done_at } : x)));
