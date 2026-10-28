@@ -1,4 +1,5 @@
 import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
+import { GmailIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { Navigate, Outlet, useLocation, Link } from "react-router-dom";
 import { Loader2, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,7 +15,6 @@ export default function ProtectedRoute() {
   const biz = useBusinessInfo();
 
   if (loading || accessLoading) {
-import { GmailIcon, WhatsAppIcon } from "@/components/BrandIcons";
     return (
       <div className="grid place-items-center py-24 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />
