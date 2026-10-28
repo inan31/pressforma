@@ -12,6 +12,7 @@ import { removeNoteMedia } from "@/lib/notes/store";
 import { formatBDT } from "@/lib/job/cost";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 import { WORK_TYPES, workLabel, type WorkType } from "@/lib/savedWork";
 
 type Rec = Record<string, unknown>;
@@ -69,6 +70,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
 }
 
 export default function RecycleBin() {
+  const { access } = useAuth();
   const { lang } = useI18n(); const bn = lang !== "en";
   const [items,setItems] = useState<TrashItem[]>([]);
   const [loading,setLoading] = useState(true); const [error,setError] = useState(false);
@@ -136,7 +138,7 @@ export default function RecycleBin() {
           <p className="text-xs font-semibold text-primary">{itemLabel(item)}</p>
           <h2 className="break-words text-base font-bold">{item.title || item.customer || labels[item.kind]}</h2>
           {item.customer && <p className="break-words text-sm text-muted-foreground">{item.customer}</p>}
-          <p className="mt-2 text-xs text-muted-foreground">{bn ? "মুছে ফেলা: " : "Deleted: "}{new Date(item.deleted_at).toLocaleDateString("en-GB")} · <span className={cn(!available && "text-destructive")}>{available ? `${remainingDays(item.deleted_at,now)} ${bn ? "দিন বাকি" : "days left"}` : (bn ? "সময় শেষ" : "Expired")}</span></p>
+          <p className="mt-2 text-xs text-muted-foreground">{bn ? "মুছে ফেলা: " : "Deleted: "}{new Date(item.deleted_at).toLocaleDateString("en-GB")} · <span className={cn(!available && "text-destructive")}>{available ? `${Math.min(remainingDays(item.deleted_at,now), nextBinEmpty(access?.started_at, now).daysLeft)} ${bn ? "দিন বাকি" : "days left"}` : (bn ? "সময় শেষ" : "Expired")}</span></p>
           {Number(item.grand_total) > 0 && <p className="mt-1 text-sm font-semibold">{formatBDT(Number(item.grand_total))}</p>}
         </button>
         <div className="mt-auto grid grid-cols-3 gap-1.5"><Button size="sm" variant="outline" className="px-1" onClick={() => open(item)}><Eye />{bn ? "দেখুন" : "View"}</Button><Button size="sm" variant="outline" className="px-1" disabled={busy || !available} onClick={()=>restore(item)}><RotateCcw />{bn ? "ফেরত" : "Restore"}</Button><Button size="sm" variant="destructive" className="px-1" disabled={busy} onClick={()=>setConfirm(item)}><Trash2 />{bn ? "মুছুন" : "Delete"}</Button></div>

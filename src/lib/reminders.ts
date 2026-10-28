@@ -54,7 +54,7 @@ export function reminderFor(a: ReminderAccess | null | undefined, now = Date.now
     const endMs = Date.parse(a.trial_ends_at), startMs = a.trial_starts_at ? Date.parse(a.trial_starts_at) : NaN;
     if (Number.isFinite(startMs) && startMs > now) return null;
     const date = dhakaDay(endMs);
-    const total = Number.isFinite(startMs) ? Math.round((endMs - startMs) / 86400000) : 0;
+    const total = Math.max(1, Math.round((endMs - (Number.isFinite(startMs) ? startMs : (a.started_at ? Date.parse(a.started_at) : NaN))) / 86400000) || Math.ceil((endMs - now) / 86400000));
     if (endMs <= now) return { key: "trial_over", days: 0, date, total };
     const left = Math.ceil((endMs - now) / 86400000);
     if (left <= Math.min(warnDays, 2)) return { key: "trial_soon", days: left, date, total };
