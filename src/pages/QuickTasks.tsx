@@ -100,7 +100,7 @@ function DuePicker({ value, onChange }: { value: string; onChange: (v: string) =
   const set = (d: string, t: string) => onChange(d ? `${d}T${t || "10:00"}` : "");
   const done = () => { (document.activeElement as HTMLElement | null)?.blur(); if (value) toast.success("সময় ঠিক হয়েছে"); };
   return <div className="space-y-2 rounded-lg border-2 border-border p-2">
-    <div className="text-sm font-semibold">সময় (দরকার না হলে ফাঁকা রাখুন)</div>
+    <div className="text-sm font-semibold">সময়</div>
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant={date === day(0) ? "default" : "outline"} onClick={() => set(day(0), time)}>আজ</Button>
       <Button type="button" size="sm" variant={date === day(1) ? "default" : "outline"} onClick={() => set(day(1), time)}>কাল</Button>
