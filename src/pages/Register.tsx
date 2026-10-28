@@ -36,6 +36,18 @@ const makeSchema = (l: number) => z.object({
 }).refine(v => v.password === v.confirm, { path: ["confirm"], message: msg.match[l] })
   .refine(v => v.country !== OTHER || v.other.length >= 2, { path: ["other"], message: msg.other[l] });
 const OTHER = "XX";
+/** Explain exactly why the server refused the account, in the visitor's language. */
+function signupError(e: { message: string; code?: string }, l: number): string {
+  const c = e.code || "", m = e.message || "";
+  const t = (bn: string, en: string) => (l ? en : bn);
+  if (/registered|exists/i.test(m) || c === "user_already_exists") return t("এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।", "This email already has an account. Please sign in.");
+  if (c === "weak_password" || /pwned|weak/i.test(m)) return t("এই পাসওয়ার্ডটা আগে কোথাও ফাঁস হয়েছে বা খুব সহজ, তাই নিরাপত্তার জন্য নেওয়া হয়নি। অন্য একটা কঠিন পাসওয়ার্ড দিন (অক্ষর, সংখ্যা ও চিহ্ন মিলিয়ে)।", "This password has appeared in a data leak or is too easy, so it was refused for safety. Choose a different, stronger password.");
+  if (c === "email_address_invalid" || /invalid.*email|email.*invalid/i.test(m)) return t("এই ইমেইল ঠিকানাটা গ্রহণ করা যায়নি। বানান দেখে নিন বা অন্য ইমেইল দিন।", "This email address was not accepted. Check the spelling or use another email.");
+  if (c === "over_email_send_rate_limit" || c === "over_request_rate_limit" || /rate limit|too many/i.test(m)) return t("অল্প সময়ে অনেকবার চেষ্টা হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন, অথবা WhatsApp-এ যোগাযোগ করুন।", "Too many attempts in a short time. Please try again in an hour or contact us on WhatsApp.");
+  if (c === "signup_disabled") return t("এখন নতুন অ্যাকাউন্ট খোলা বন্ধ আছে। WhatsApp-এ যোগাযোগ করুন।", "New sign-ups are closed right now. Please contact us on WhatsApp.");
+  if (/fetch|network/i.test(m)) return t("ইন্টারনেট সংযোগ পাওয়া যায়নি। নেট চালু করে আবার চেষ্টা করুন।", "No internet connection. Please reconnect and try again.");
+  return t(`অ্যাকাউন্ট খোলা যায়নি (${m})। আবার চেষ্টা করুন বা WhatsApp-এ জানান।`, `Could not create the account (${m}). Try again or tell us on WhatsApp.`);
+}
 const DIALS = [...new Set(COUNTRIES.map(c => c.dial).filter(Boolean))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 type Form = { full_name: string; business: string; country: string; other: string; dial: string; city: string; address: string; zip: string; email: string; phone: string; password: string; confirm: string; agree: boolean };
 
@@ -69,7 +81,7 @@ export default function Register() {
     const chosenPlan = plan && PLANS.length ? (planById(plan, PLANS)?.id ?? "") : "";
     const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/account`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
     setBusy(false);
-    if (error) { setFail(/registered|exists/i.test(error.message) ? (l ? "This email already has an account. Please sign in." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।") : (l ? "Could not create the account. Please try again." : "অ্যাকাউন্ট খোলা যায়নি। আবার চেষ্টা করুন।")); return; }
+    if (error) { setFail(signupError(error, l)); return; }
     if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }
     if (region === "intl" && chosenPlan) { navigate(`/checkout?plan=${chosenPlan}&email=${encodeURIComponent(email)}`); return; }
     setDone(email);
