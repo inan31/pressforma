@@ -6,3 +6,10 @@ export function remainingDays(deletedAt: string, now = Date.now()): number {
 export function canRestore(deletedAt: string, now = Date.now()): boolean {
   return Number.isFinite(Date.parse(deletedAt)) && now < Date.parse(deletedAt) + RETENTION_MS;
 }
+/** Each member's bin empties every 30 days, counted from the day their account opened. */
+export function nextBinEmpty(accountStart: string | null | undefined, now = Date.now()): { at: number; daysLeft: number } {
+  const d = RETENTION_MS; const a = accountStart ? Date.parse(accountStart) : NaN;
+  const base = Number.isFinite(a) && a <= now ? a : now;
+  const at = base + (Math.floor((now - base) / d) + 1) * d;
+  return { at, daysLeft: Math.max(1, Math.ceil((at - now) / 86400000)) };
+}
