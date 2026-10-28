@@ -206,3 +206,24 @@ export function MemberDevices({ id }: { id: string }) {
     <Button variant="outline" size="sm" className="text-destructive" onClick={signout}><LogOut className="mr-1 h-4 w-4" />সব ডিভাইস থেকে বের করে দিন</Button>
   </div>;
 }
+
+// What this member has received: notices visible to them (same rule as notice_visible) with read status, plus their current reminder.
+export function MemberNoticeHistory({ userId, access }: { userId: string; access: Partial<AccRow> | null | undefined }) {
+  const [rows, setRows] = useState<Row[]>([]); const [read, setRead] = useState<Map<string, string>>(new Map()); const [more, setMore] = useState(10);
+  useEffect(() => {
+    void db("notices").select("*").order("created_at", { ascending: false }).limit(200).then(({ data }: { data: Row[] | null }) => setRows(data ?? []));
+    void db("notice_reads").select("notice_id,read_at").eq("user_id", userId).then(({ data }: { data: { notice_id: string; read_at: string }[] | null }) => setRead(new Map((data ?? []).map(x => [x.notice_id, x.read_at]))));
+  }, [userId]);
+  const today = new Date().toISOString().slice(0, 10);
+  const mine = rows.filter(r => r.audience === "all" || (r.audience === "selected" && r.target_ids?.includes(userId)) || (r.audience === "hold" && access?.status === "hold") || (r.audience === "expired" && !!access?.subscription_end && access.subscription_end < today));
+  const rem = access ? reminderFor({ user_id: userId, status: "", hold_reason: "", subscription_start: null, subscription_end: null, trial_starts_at: null, trial_ends_at: null, ...access } as AccRow, Date.now(), 7) : null;
+  return <section className="max-w-3xl space-y-2 rounded-2xl border-2 border-border bg-card p-4">
+    <h2 className="text-lg font-bold">এই সদস্য যা পেয়েছে</h2>
+    {rem && <p className="text-sm">এখনকার রিমাইন্ডার: <span className="font-bold">{REMINDER_LABEL[rem.key]}</span> <span className="text-muted-foreground">{rem.date.split("-").reverse().join("/")}</span></p>}
+    {mine.length === 0 ? <p className="text-sm text-muted-foreground">কোনো নোটিশ যায়নি।</p> : mine.slice(0, more).map(r => <div key={r.id} className="rounded-lg border-2 border-border px-3 py-2 text-sm">
+      <p data-no-tx className="font-semibold break-words">{r.title_bn}</p>
+      <p className="text-xs text-muted-foreground">{r.created_at.slice(0, 10).split("-").reverse().join("/")} · {r.audience === "selected" ? "শুধু তাকে" : "সবাইকে"}{!r.enabled ? " · বন্ধ" : ""} · <span className={read.has(r.id) ? "font-bold text-success" : "font-bold text-destructive"}>{read.has(r.id) ? "পড়েছে" : "পড়েনি"}</span></p>
+    </div>)}
+    {mine.length > more && <Button variant="outline" size="sm" onClick={() => setMore(more + 10)}>আরও দেখুন (বাকি {mine.length - more} টা)</Button>}
+  </section>;
+}
