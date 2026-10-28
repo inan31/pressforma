@@ -107,9 +107,8 @@ Deno.serve(async req=>{
   const {data:isAdm}=await db.rpc('has_role',{_user_id:p.id,_role:'admin'});if(isAdm||p.id===user.id)return json({error:'এই অ্যাকাউন্ট মোছা যাবে না'},400);
   const {data:su}=await db.from('intl_signups').select('user_id').eq('user_id',p.id).maybeSingle();const {data:acc}=await db.from('account_access').select('subscription_end').eq('user_id',p.id).maybeSingle();const {count}=await db.from('subscription_payments').select('id',{count:'exact',head:true}).eq('user_id',p.id).gt('amount',0);
   if(!su||acc?.subscription_end||(count??0)>0)return json({error:'ইনি টাকা দেওয়া সদস্য — আবেদন হিসেবে মোছা যাবে না'},400);
-  for(const t of ['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','quick_tasks','notice_reads','user_devices','forced_signouts','app_locks','account_support_requests','subscription_payments','admin_customer_notes','admin_member_notes','intl_signups','account_access'])await db.from(t).delete().eq('user_id',p.id);
-  const {error}=await db.auth.admin.deleteUser(p.id);if(error)return json({error:'আবেদন মোছা যায়নি'},400);
-  await db.from('profiles').delete().eq('id',p.id);await audit('applicant_deleted',p.id,{email:target.email});return json({ok:true});
+  {const e=await purgeUser(p.id);if(e)return json({error:'আবেদন মোছা যায়নি: '+e},400);}
+  await audit('applicant_deleted',p.id,{email:target.email});return json({ok:true});
  }
  if(p.action==='delete-member'){
   if(p.id===user.id)return json({error:'নিজের অ্যাকাউন্ট মোছা যাবে না'},400);
@@ -117,14 +116,7 @@ Deno.serve(async req=>{
   if(String(target.email||'').toLowerCase()!==p.email.trim().toLowerCase())return json({error:'ইমেইল মেলেনি'},400);
   const {data:lk}=await auth.rpc('get_app_locks');
   if(lk?.has_pin&&lk?.locks?.member_delete){const {data:ok}=await auth.rpc('check_app_pin',{p_pin:p.pin});if(!ok)return json({error:'পিন ভুল'},403);}
-  for(const b of ['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']){
-   const walk=async(prefix:string):Promise<string[]>=>{const {data}=await db.storage.from(b).list(prefix,{limit:1000});const out:string[]=[];for(const f of data??[]){const path=prefix?`${prefix}/${f.name}`:f.name;if(f.id)out.push(path);else out.push(...await walk(path));}return out;};
-   try{const files=await walk(p.id);for(let i=0;i<files.length;i+=100)await db.storage.from(b).remove(files.slice(i,i+100));}catch{/* ignore */}
-  }
-  for(const t of ['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','notice_reads','user_devices','forced_signouts','app_locks','account_support_requests','subscription_payments','admin_customer_notes','account_access'])
-   await db.from(t).delete().eq('user_id',p.id);
-  const {error}=await db.auth.admin.deleteUser(p.id);if(error)return json({error:'অ্যাকাউন্ট মোছা যায়নি'},400);
-  await db.from('profiles').delete().eq('id',p.id);
+  {const e=await purgeUser(p.id);if(e)return json({error:'অ্যাকাউন্ট মোছা যায়নি: '+e},400);}
   await audit('member_deleted',p.id,{email:target.email});return json({ok:true});
  }
  if(p.action==='backup-data'){
@@ -143,3 +135,17 @@ Deno.serve(async req=>{
  return json({error:'অনুরোধ সঠিক নয়'},400);
  }catch{return json({error:'অনুরোধ সম্পন্ন হয়নি। আবার চেষ্টা করুন।'},500)}
 });
+
+const USER_TABLES=['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','quick_tasks','user_settings','notice_reads','notice_seen_keys','user_devices','forced_signouts','app_locks','account_support_requests','subscription_cancel_requests','password_link_codes','subscription_payments','admin_customer_notes','admin_member_notes','intl_signups','user_roles','account_access'];
+const USER_BUCKETS=['note-images','note-audio','work-videos','order-files','quotation-files','quick-media','admin-files'];
+// Removes every trace of one user (files, rows, login, profile). Returns an error label or null.
+async function purgeUser(id:string):Promise<string|null>{
+ for(const b of USER_BUCKETS){
+  const walk=async(prefix:string):Promise<string[]>=>{const {data}=await db.storage.from(b).list(prefix,{limit:1000});const out:string[]=[];for(const f of data??[]){const path=prefix?`${prefix}/${f.name}`:f.name;if(f.id)out.push(path);else out.push(...await walk(path));}return out;};
+  try{const files=await walk(id);for(let i=0;i<files.length;i+=100)await db.storage.from(b).remove(files.slice(i,i+100));}catch{/* bucket may be missing */}
+ }
+ for(const t of USER_TABLES){const {error}=await db.from(t).delete().eq('user_id',id);if(error)return t;}
+ const {error}=await db.auth.admin.deleteUser(id);if(error&&!/not.?found/i.test(error.message))return 'login';
+ const {error:pe}=await db.from('profiles').delete().eq('id',id);if(pe)return 'profiles';
+ return null;
+}
