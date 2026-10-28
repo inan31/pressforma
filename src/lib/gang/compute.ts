@@ -1,3 +1,4 @@
+import { clampInput } from "@/lib/inputLimits";
 import { costLineAmount, costLineCalc } from "@/lib/press/costLine";
 // Gang layout — many jobs on one press sheet. Pure calculation, no UI.
 // Packing is guillotine-style so every layout can be cut on a real cutter.
@@ -72,7 +73,7 @@ export type GangState = {
 export const newId = () => Math.random().toString(36).slice(2, 9);
 export const num = (s: string | undefined) => {
   const v = parseFloat(s ?? "");
-  return Number.isFinite(v) ? v : 0;
+  return Number.isFinite(v) ? clampInput(v) : 0;
 };
 
 export function newItem(): GangItem {

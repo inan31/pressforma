@@ -4262,4 +4262,8 @@ export const TX: Record<string, string> = {
   "দুটোই দেখতে বলুন": "both",
   "৫ মিনিটে না এলে": "If it doesn't arrive in 5 minutes, use",
   "দিয়ে": "via",
+  "সর্বোচ্চ ১,০০,০০,০০০": "Maximum 10,000,000",
+  "সর্বোচ্চ ১,০০,০০,০০০ (১ কোটি) পর্যন্ত লেখা যাবে": "Maximum allowed is 10,000,000 (1 crore)",
+  "১ কোটি": "1 crore",
+  "পর্যন্ত লেখা যাবে": "is the maximum allowed",
 };

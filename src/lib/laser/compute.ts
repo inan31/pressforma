@@ -1,3 +1,4 @@
+import { clampInput } from "@/lib/inputLimits";
 // Colour laser / photocopy calculator — pure engine. Priced per cut sheet (one side / both sides),
 // no plates or colour counts. Never touches press/segment engines. Sizes are inches.
 import { fitCount, coverSize, type DrawingPlan, type PlanCell } from "./geometry";
@@ -11,7 +12,7 @@ export type Layout = { margin: number; gap: number; wastePct: number };
 
 export const parseNum = (v: string | number | undefined) => {
   const n = parseFloat(String(v ?? "").replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/।/g, "."));
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) ? clampInput(n) : 0;
 };
 
 export type SheetLine = { id: string; name: string; w: number; h: number; qty: number; sides: 1 | 2; ups: number; cols: number; rows: number; turned: boolean; sheets: number; wasteSheets: number; rate: number; cost: number };

@@ -1,4 +1,6 @@
-import InstallAppBar, { InstallHelp, installApp, isInstalled } from "@/components/InstallAppBar";
+import { toast } from "sonner";
+import { isOverLimit } from "@/lib/inputLimits";
+import { InstallHelp, installApp, isInstalled } from "@/components/InstallAppBar";
 import { Download } from "lucide-react";
 import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
 import { BadgeDollarSign } from "lucide-react";
@@ -146,7 +148,17 @@ function Header() {
 function MoreDrawer() {
   const { t, lang } = useI18n();
   const bn = lang === "bn";
-  const [open, setOpen] = useState(false);
+  const [open, setOpenRaw] = useState(false);
+  // Phone Back closes the menu instead of leaving the site: opening adds one history step.
+  const setOpen = (v: boolean) => {
+    if (v && !open) { window.history.pushState({ ...(window.history.state || {}), pfMenu: 1 }, ""); setOpenRaw(true); }
+    else if (!v && open) { setOpenRaw(false); if (window.history.state?.pfMenu) window.history.back(); }
+  };
+  useEffect(() => {
+    const onPop = () => setOpenRaw(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [installHelp, setInstallHelp] = useState<"ios" | "none" | null>(null);
   const { user, signOut, isAdmin } = useAuth();
   const biz = useBusinessInfo();
@@ -166,7 +178,7 @@ function MoreDrawer() {
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },
   ];
   const menuRow = (it: typeof infoItems[number]) => (
-    <NavLink key={it.to} to={it.to} onClick={() => setOpen(false)} className={({ isActive }) => cn("flex min-w-0 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
+    <NavLink key={it.to} to={it.to} replace onClick={() => setOpenRaw(false)} className={({ isActive }) => cn("flex min-w-0 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0", isActive && "bg-primary/10 text-primary")}>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><it.icon className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1"><span className="block font-semibold">{it.label}</span><span className="block truncate text-xs text-muted-foreground">{it.sub}</span></span>
       <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -189,13 +201,29 @@ function MoreDrawer() {
         </SheetHeader>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{accountItems.map(menuRow)}</div>
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-border bg-surface">{infoItems.map(menuRow)}</div>
-        {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpen(false); navigate("/signin"); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
+        {user && <Button variant="outline" className="mt-4 w-full" onClick={async () => { await signOut(); setOpenRaw(false); navigate("/signin", { replace: true }); }}><LogOut />{bn ? "লগ-আউট" : "Sign out"}</Button>}
         {!isInstalled() && <Button variant="outline" data-ro-ok className="mt-2 w-full" onClick={async () => { const r = await installApp(); if (r !== "ok") setInstallHelp(r); }}><Download />{bn ? "অ্যাপ ইনস্টল করুন" : "Install app"}</Button>}
         {installHelp && <InstallHelp kind={installHelp} onClose={() => setInstallHelp(null)} />}
         <div className="mt-5 text-center"><p className="text-base font-bold"><span className="text-primary">Press</span><span className="text-accent">Forma</span></p><p className="mt-1 text-xs text-muted-foreground">Version 1.0</p></div>
       </SheetContent>
     </Sheet>
   );
+}
+
+// Warn once when a typed number passes the calculation ceiling (engines clamp it anyway).
+function NumberLimitWatch() {
+  useEffect(() => {
+    let last = 0;
+    const on = (e: Event) => {
+      const el = e.target as HTMLInputElement;
+      if (!(el instanceof HTMLInputElement) || !isOverLimit(el.value)) return;
+      if (Date.now() - last < 3000) return; last = Date.now();
+      toast.error("সর্বোচ্চ ১,০০,০০,০০০ (১ কোটি) পর্যন্ত লেখা যাবে");
+    };
+    document.addEventListener("input", on, true);
+    return () => document.removeEventListener("input", on, true);
+  }, []);
+  return null;
 }
 
 function MobileNav() {
@@ -292,8 +320,8 @@ export default function Layout() {
       </main>
       <DeletePinHost />
       <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>
-      <InstallAppBar />
       <MobileNav />
+      <NumberLimitWatch />
     </div>
   );
 }
