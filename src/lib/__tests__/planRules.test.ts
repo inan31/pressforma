@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
+function expect(a: any) { return { toBe(b: unknown) { if (a !== b) throw new Error(`Expected ${b}, got ${a}`); }, toBeNull() { if (a !== null) throw new Error(`Expected null, got ${JSON.stringify(a)}`); }, toEqual(o: unknown) { if (JSON.stringify(a) !== JSON.stringify(o)) throw new Error(`Expected ${JSON.stringify(o)}, got ${JSON.stringify(a)}`); }, toMatchObject(o: Record<string, unknown>) { for (const k in o) if (a?.[k] !== o[k]) throw new Error(`Expected ${k}=${o[k]}, got ${a?.[k]}`); } }; }
+function describe(_n: string, f: () => void) { f(); }
+function it(n: string, f: () => void) { f(); console.log('pass', n); }
 import { nextBinEmpty } from "@/lib/recycleRules";
+import { marketAllowed } from "@/lib/recycleRules";
 import { splitLinks } from "@/lib/linkify";
 
 describe("recycle bin cycle starts from each member's own account day", () => {
@@ -24,7 +27,7 @@ describe("links become tappable", () => {
   });
 });
 
-import { marketAllowed } from "@/lib/recycleRules";
+
 describe("market rates access", () => {
   it("main app plan alone cannot open market rates", () => { expect(marketAllowed(false, false, true)).toBe(false); });
   it("market package opens it", () => { expect(marketAllowed(false, true, true)).toBe(true); });
