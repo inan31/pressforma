@@ -4235,6 +4235,7 @@ export const TX: Record<string, string> = {
   "বিবরণ / লিখিত নোট": "Details / written notes",
   "অর্ডারের নোট": "Order notes",
   "এই নোট মুছবেন?": "Delete this note?",
+  "এই নোট মুছবেন": "Delete this note",
   "নতুন নোট": "New note",
   "ঘণ্টা-মিনিট": "Time",
 };
