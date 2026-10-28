@@ -1,6 +1,7 @@
 import type { ReactNode, SyntheticEvent } from 'react';
 import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { GmailIcon, WhatsAppIcon } from '@/components/BrandIcons';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/hooks/useAuth';

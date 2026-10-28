@@ -14,6 +14,7 @@ export default function ProtectedRoute() {
   const biz = useBusinessInfo();
 
   if (loading || accessLoading) {
+import { GmailIcon, WhatsAppIcon } from "@/components/BrandIcons";
     return (
       <div className="grid place-items-center py-24 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />

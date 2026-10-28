@@ -272,7 +272,6 @@ ${rows || "<p style='color:#888'>—</p>"}
     <div className="container max-w-5xl py-6 space-y-4">
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" onClick={() => navigate("/parties")}><ArrowLeft className="h-4 w-4 mr-1" />{bn ? "সবাই" : "Everyone"}</Button>
-        <Button onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => toast.success(bn ? "সেভ হয়েছে" : "Saved"), 50); }}><Check className="h-4 w-4 mr-1" />{bn ? "সেভ করুন" : "Save"}</Button>
         {ptName.field}
         <Button data-ro-ok variant="outline" onClick={pdf}><FileDown className="h-4 w-4 mr-1" />{bn ? "PDF ডাউনলোড" : "Download PDF"}</Button>
         {p.phone && <Button variant="outline" asChild><a href={`tel:${p.phone}`}><Phone className="h-4 w-4 mr-1" />{bn ? "ফোন" : "Call"}</a></Button>}
@@ -296,8 +295,7 @@ ${rows || "<p style='color:#888'>—</p>"}
             <option value="__new">{bn ? "+ নতুন ভাগ" : "+ New group"}</option>
           </select>
         </label>
-        <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
-        <LinksIn text={p.note} />
+        <WrittenNotes bn={bn} value={p.note ?? ""} onChange={(note) => patch({ note })} title={bn ? "বিবরণ / লিখিত নোট" : "Details / written notes"} />
         <PhotoBox images={p.images ?? []} folder={`people/${p.id}/profile`} bn={bn} onChange={(images) => patch({ images })} />
       </div>
 
@@ -347,12 +345,8 @@ ${rows || "<p style='color:#888'>—</p>"}
         ))}
       </div>
 
-      <div className="pt-4 text-center">
-        <button className="text-xs text-muted-foreground underline" onClick={async () => {
-          if (!window.confirm(bn ? "এই লোক আর তার সব লেখা মুছে যাবে। নিশ্চিত?" : "Delete this person and all entries?")) return;
-          notes.forEach((n) => n.images.forEach(removeOrderImage));
-          try { await deleteParty(p.id); navigate("/parties", { replace: true }); } catch { toast.error(bn ? "মোছা গেল না (পুরোনো টাকার লেখা আছে)" : "Could not delete"); }
-        }}>{bn ? "মুছে ফেলুন" : "Delete person"}</button>
+      <div className="pt-2">
+        <Button size="lg" className="w-full" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => toast.success(bn ? "সেভ হয়েছে" : "Saved"), 50); }}><Check className="h-4 w-4 mr-1" />{bn ? "সেভ করুন" : "Save"}</Button>
       </div>
       <Zoom url={zoom} onClose={() => setZoom(null)} />
     </div>

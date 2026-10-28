@@ -364,8 +364,7 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
         </div>
         <div className="space-y-1">
           <div className="text-sm text-muted-foreground">{bn ? "অর্ডারের বিবরণ — কাস্টমার, কবে কত টাকা দিল, অন্যান্য তথ্য" : "Order details — customer, payments, anything else"}</div>
-          <Textarea rows={4} defaultValue={order.note} onBlur={(e) => e.target.value !== ref.current?.note && patch({ note: e.target.value })} />
-          <LinksIn text={order.note} />
+          <WrittenNotes bn={bn} value={order.note ?? ""} onChange={(note) => patch({ note })} title={bn ? "অর্ডারের নোট" : "Order notes"} />
         </div>
         <PhotoBox images={order.images ?? []} folder={order.id} bn={bn} onChange={(images) => patch({ images })} />
       </div>
