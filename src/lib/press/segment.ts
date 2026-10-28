@@ -1,3 +1,4 @@
+import { clampInput } from "@/lib/inputLimits";
 import { pressExtrasSeed } from "@/lib/settings/pressExtras";
 import { costLineAmount, type CostFields, type CostCtx } from "./costLine";
 // One job segment (cover / inside pages / insert …) — state + derived costing.
@@ -92,7 +93,7 @@ export const newId = () => Math.random().toString(36).slice(2, 9);
 
 export const num = (s: string) => {
   const v = parseFloat(s);
-  return Number.isFinite(v) ? v : 0;
+  return Number.isFinite(v) ? clampInput(v) : 0;
 };
 
 /** New segment; sheet / machine / allowance fields are inherited from `base` when given. */

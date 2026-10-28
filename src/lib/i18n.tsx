@@ -19,7 +19,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "nav.quote": { en: "Bill", bn: "বিল / মেমো" },
   "nav.about": { en: "About", bn: "পরিচিতি" },
   "nav.menu": { en: "Menu", bn: "মেনু" },
-  "nav.more": { en: "More", bn: "আরও" },
+  "nav.more": { en: "Menu", bn: "মেনু" },
 
   "home.eyebrow": { en: "PressForma · v0.4 — Phase 4", bn: "PressForma · v0.4 — ফেজ 4" },
   "home.title": { en: "The world's smartest printing cutting calculator.", bn: "বিশ্বের সবচেয়ে স্মার্ট প্রিন্টিং কাটিং ক্যালকুলেটর।" },

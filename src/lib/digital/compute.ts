@@ -1,3 +1,4 @@
+import { clampInput } from "@/lib/inputLimits";
 // Digital (roll) printing — banner, PVC, vinyl / inkjet sticker — priced per square foot.
 // Pure engine, all lengths in INCHES internally. Never touches offset/press engines.
 
@@ -40,7 +41,7 @@ export function parseLength(raw: string, unit: "in" | "ft"): number {
 
 export const parseNum = (s: string) => {
   const v = parseFloat(bnDigits(s).replace(/,/g, ""));
-  return Number.isFinite(v) && v > 0 ? v : 0;
+  return Number.isFinite(v) && v > 0 ? clampInput(v) : 0;
 };
 
 export type ItemPlan = {

@@ -1,3 +1,4 @@
+import { clampInput } from "@/lib/inputLimits";
 // Blank sheet — a free-form printing cost pad.
 // No cut plan, no machine: just named lines (qty × rate), subtotals and a grand total.
 
@@ -25,7 +26,7 @@ export const newId = () => Math.random().toString(36).slice(2, 9);
 
 export const num = (s: string) => {
   const v = parseFloat(s);
-  return Number.isFinite(v) ? v : 0;
+  return Number.isFinite(v) ? clampInput(v) : 0;
 };
 
 /** Product of the filled boxes; empty boxes are ignored. */
