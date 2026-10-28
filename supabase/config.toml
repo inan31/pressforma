@@ -1,3 +1,7 @@
 project_id = "phawxwpaiiprcvsrpdzk"
-[functions.short-link]
-verify_jwt = false
+
+[functions]
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.short-link]
+    verify_jwt = false
