@@ -23,9 +23,8 @@ import { FacebookIcon } from "@/components/icons/SocialIcons";
 import { DeletePinHost } from "@/lib/deletePin";
 import { accountLang, hasManualLang, markManualLang } from "@/lib/accountLang";
 import { supabase } from "@/integrations/supabase/client";
+import { FACEBOOK_URL } from "@/lib/social";
 
-/** Our Facebook page — the footer "Facebook" button and any share link point here. */
-export const FACEBOOK_URL = "https://www.facebook.com/pressforma.online";
 
 
 function UserBell() { const { user } = useAuth(); return user ? <NoticeBell /> : null; }
