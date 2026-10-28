@@ -52,6 +52,8 @@ export const loadPlates = () => mergeWithCentral("plates", read(PLATE_KEY, DEFAU
 export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY, JSON.stringify(stripCentral(l))); emit(); };
 export const saveSizes = (l: SizePreset[]) => { localStorage.setItem(SIZE_KEY, JSON.stringify(stripCentral(l))); emit(); };
 export const savePapers = (l: PaperPreset[]) => { localStorage.setItem(PAPER_KEY, JSON.stringify(stripCentral(l))); emit(); };
+/** Reset = blank lists (not the starting defaults); "শুরুর সেটিং" is the separate way back to defaults. */
+export const clearPresetLists = () => { for (const k of [SIZE_KEY, PAPER_KEY, PLATE_KEY, NOTE_KEY]) localStorage.setItem(k, "[]"); emit(); };
 export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); localStorage.removeItem(PLATE_KEY); localStorage.removeItem(NOTE_KEY); emit(); };
 
 /** Pack size: explicit qty, else legacy unit (ream = 500, sheet = 1). */

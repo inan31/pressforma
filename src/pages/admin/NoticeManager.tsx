@@ -53,15 +53,17 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
     toast.success("নোটিশ পাঠানো হয়েছে"); setF(presetTarget ? { ...empty, audience: "selected" } : empty); if (!presetTarget) setTargets([]); void load();
   };
   const [more, setMore] = useState(5);
+  const [pane, setPane] = useState<"notice" | "remind">(() => (typeof window !== "undefined" && window.location.hash === "#reminders" ? "remind" : "notice"));
+  const pick = (k: "notice" | "remind") => { setPane(k); try { history.replaceState(null, "", `${location.pathname}${location.search}${k === "remind" ? "#reminders" : "#notices"}`); } catch { /* ignore */ } };
   const byId = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
   const who = (r: Row) => r.audience === "selected" ? (r.target_ids ?? []).map(x => byId.get(x)?.email || "অজানা").join(", ") : audLabel(r.audience, 0);
   const td = today();
   const all = presetTarget ? rows.filter(r => r.target_ids?.includes(presetTarget)) : rows;
   return (
     <div className="space-y-6">
-      {!presetTarget && <WarnDaysBox />}
-      {!presetTarget && <RenewReminders members={members} />}
-      {!presetTarget && <ReminderTexts />}
+      {!presetTarget && <div className="grid max-w-3xl grid-cols-2 gap-2">{([["notice", "নোটিশ"], ["remind", "রিমাইন্ডার"]] as const).map(([k, l]) => <Button key={k} type="button" size="lg" variant={pane === k ? "default" : "outline"} aria-pressed={pane === k} onClick={() => pick(k)}>{l}</Button>)}</div>}
+      {!presetTarget && pane === "remind" && <><WarnDaysBox /><RenewReminders members={members} /><ReminderTexts /></>}
+      {(presetTarget || pane === "notice") && <>
       <section className="max-w-3xl space-y-3 rounded-2xl border-2 border-border bg-card p-4">
         <h2 className="text-lg font-bold">{presetTarget ? "এই সদস্যকে নোটিশ" : "নতুন নোটিশ"}</h2>
         {!presetTarget && <div className="text-sm font-semibold">কাকে পাঠাবেন
@@ -100,6 +102,7 @@ export default function NoticeManager({ presetTarget }: { presetTarget?: string 
         })}
         {all.length > more && <Button variant="outline" size="sm" onClick={() => setMore(more + 10)}>আরও দেখুন (বাকি {all.length - more} টা)</Button>}
       </section>
+      </>}
     </div>
   );
 }

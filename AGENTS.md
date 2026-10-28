@@ -63,3 +63,6 @@
 - Notice seen marks sync per user online (notice_reads for admin notices, notice_seen_keys for reminders/banners) with a per-user local copy; the bell badge waits for the online copy so new devices never re-flag read notices.
 - Home opening popup wording lives in site_pages slug 'disclaimer' (lib/disclaimerContent defaults as fallback), edited in admin info pages; empty fields fall back so the popup never goes blank.
 - Party/order descriptions hold several written notes in the existing `note` text via lib/writtenNotes (marker line ⸻), so old single notes, search, backups and PDFs keep working without a schema change.
+- Settings "রিসেট" clears preset lists to [] and blanks machine rates (clearPresetLists); only "শুরুর সেটিং" restores app_defaults, so the two never overlap.
+- Trial length = days + hours (0-23) via trial-rules `<region>_hours` and admin_grant_trial_hours/admin_shift_trial_hours; old day-only RPCs stay for compatibility.
+- Quotation/Cash memo PDF download never changes saved stage; only Draft/Final save buttons do.

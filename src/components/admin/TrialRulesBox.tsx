@@ -4,8 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type Rules = { bd_days: string; bd_start: string; intl_days: string; intl_start: string; bd_after: string; intl_after: string; bd_plan: string; intl_plan: string };
-const DEF: Rules = { bd_days: "3", bd_start: "now", intl_days: "3", intl_start: "manual", bd_after: "auto", intl_after: "auto", bd_plan: "app", intl_plan: "app" };
+type Rules = { bd_days: string; bd_start: string; intl_days: string; intl_start: string; bd_after: string; intl_after: string; bd_plan: string; intl_plan: string; bd_hours: string; intl_hours: string };
+const DEF: Rules = { bd_days: "3", bd_start: "now", intl_days: "3", intl_start: "manual", bd_after: "auto", intl_after: "auto", bd_plan: "app", intl_plan: "app", bd_hours: "0", intl_hours: "0" };
 const STARTS: [string, string][] = [["now", "ইমেইল যাচাইয়ের সাথে সাথে"], ["1", "১ দিন পরে"], ["2", "২ দিন পরে"], ["3", "৩ দিন পরে"], ["manual", "আমি অনুমোদন দিলে"]];
 
 /** Automatic trial rules for self sign-ups, separate for Bangladesh and abroad. Read by the email-confirmation trigger. */
@@ -23,7 +23,9 @@ export default function TrialRulesBox() {
     <div className="flex flex-wrap items-center gap-2">
       <b className="w-24">{title}</b>
       <Input aria-label="দিন" inputMode="numeric" className="h-9 w-16" value={r[`${k}_days`]} onChange={e => setR({ ...r, [`${k}_days`]: e.target.value.replace(/[^0-9]/g, "") })} />
-      <span>দিনের ট্রায়াল, শুরু:</span>
+      <span>দিন</span>
+      <Input aria-label="ঘণ্টা" inputMode="numeric" className="h-9 w-14" value={r[`${k}_hours`]} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, ""); setR({ ...r, [`${k}_hours`]: v && Number(v) > 23 ? "23" : v }); }} />
+      <span>ঘণ্টার ট্রায়াল, শুরু:</span>
       <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={r[`${k}_start`]} onChange={e => setR({ ...r, [`${k}_start`]: e.target.value })}>
         {STARTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>

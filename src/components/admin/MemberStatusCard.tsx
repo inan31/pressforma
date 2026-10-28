@@ -17,6 +17,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
   const [ver, setVer] = useState<{ confirmed: boolean; trial_ends_at: string | null } | null>(null);
   const [signup, setSignup] = useState<Signup | null>(null);
   const [days, setDays] = useState("3");
+  const [hours, setHours] = useState("0");
   const [work, setWork] = useState("");
   const [n, setN] = useState(0);
   const [plan, setPlanState] = useState<{ full: boolean; market: boolean }>({ full: true, market: false });
@@ -59,13 +60,15 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     setAct(null); onChanged(); onDeleted?.();
   }
   async function trial() {
-    const d = Number(days);
+    const d = Number(days || 0), h = Number(hours || 0);
     if (!Number.isFinite(d) || d < 0 || d > 365) return toast.error("০ থেকে ৩৬৫ দিনের মধ্যে লিখুন");
+    if (!Number.isFinite(h) || h < 0 || h > 23) return toast.error("ঘণ্টা ০ থেকে ২৩ লিখুন");
     setWork("trial");
-    const { error } = await supabase.rpc("admin_grant_trial", { p_user: member.id, p_days: d });
+    const { error } = await supabase.rpc("admin_grant_trial_hours", { p_user: member.id, p_days: d, p_hours: h });
     setWork("");
     if (error) return toast.error("ট্রায়াল দেওয়া যায়নি");
-    toast.success(d ? `${d} দিনের ট্রায়াল দেওয়া হয়েছে` : "ট্রায়াল বন্ধ করা হয়েছে");
+    const label = [d ? `${d} দিন` : "", h ? `${h} ঘণ্টা` : ""].filter(Boolean).join(" ");
+    toast.success(label ? `ট্রায়াল দেওয়া হয়েছে: ${label}` : "ট্রায়াল বন্ধ করা হয়েছে");
     setN(x => x + 1); onChanged();
   }
   const applicant = !!signup && !member.is_admin && !member.access.subscription_end;
@@ -109,7 +112,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
       <p className="text-sm text-muted-foreground">{help[st]}</p>
       {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
         {mode === "auto" && <Button type="button" size="sm" onClick={() => { const t = todayLocal(); setAct(act ? null : { start: t, days: "30", end: addDays(t, 30), amount: "", note: "", plan: (member.access as { addon_market?: boolean }).addon_market ? ((member.access as { app_full?: boolean }).app_full === false ? "market" : "both") : "app" }); }}><Wallet className="h-4 w-4" />সদস্য করুন (টাকা পেয়েছি)</Button>}
-        {!manualHold && !paid && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
+        {!manualHold && !paid && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><span className="text-sm">দিন</span><Input value={hours} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, ""); setHours(v && Number(v) > 23 ? "23" : v); }} inputMode="numeric" aria-label="ট্রায়ালের ঘণ্টা" className="h-9 w-14" /><span className="text-sm">ঘণ্টা</span><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}ট্রায়াল দিন</Button></span>}
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
         {mode === "auto" && <Button type="button" size="sm" variant={manualHold ? "destructive" : "success"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন (কাজ বন্ধ)</>}</Button>}
         {applicant && mode === "auto" && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}

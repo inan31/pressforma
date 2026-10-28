@@ -272,11 +272,8 @@ export default function Quotation() {
     try {
       const doc = await buildQuotationPDF(q);
       doc.save(qName.fileName);
-      // Downloading the PDF confirms the quotation → save it as Final.
-      await handleSave("final", true);
-      toast.success(
-        bn ? "PDF ডাউনলোড — ফাইনাল হিসেবে সেভ হয়েছে" : "PDF downloaded — saved as Final",
-      );
+      // Download only gives the file; the saved stage changes only via the Draft/Final save buttons.
+      toast.success(bn ? "PDF ডাউনলোড হয়েছে" : "PDF downloaded");
     } catch (e) {
       console.error(e);
       toast.error(bn ? "PDF তৈরি ব্যর্থ" : "PDF generation failed");

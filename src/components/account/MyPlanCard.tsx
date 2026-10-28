@@ -46,7 +46,7 @@ export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: b
     [bn ? "সদস্য হয়েছিলেন" : "Member since", fmt(access.started_at)],
     [bn ? "সর্বশেষ নবায়ন" : "Last renewal", !trialish && renewed ? fmt(renewed) : "—"],
     [bn ? "মেয়াদ শেষ" : "Expires", end ? endTxt(end) : "—"],
-    [bn ? "বাকি" : "Left", left != null && left >= 0 ? (bn ? `${left} দিন` : `${left} day(s)`) : "—"],
+    [bn ? "বাকি" : "Left", (() => { if (!end || left == null || left < 0) return "—"; const ms = Date.parse(end.length === 10 ? end + "T23:59:59+06:00" : end) - Date.now(); if (ms <= 0) return "—"; const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); if (d === 0) return bn ? `${Math.max(1, h)} ঘণ্টা` : `${Math.max(1, h)} hour(s)`; return bn ? `${d} দিন${h ? ` ${h} ঘণ্টা` : ""}` : `${d} day(s)${h ? ` ${h} h` : ""}`; })()],
   ];
   return (
     <section data-ro-ok className={`rounded-2xl border-2 p-4 text-sm ${tone}`}>
