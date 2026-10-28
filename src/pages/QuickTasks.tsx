@@ -86,9 +86,30 @@ export default function QuickTasks() {
         <div className="flex items-center justify-between"><h2 className="font-bold">{form.id ? "কাজ বদলান" : "নতুন কুইক কাজ"}</h2><button onClick={() => setForm(null)} aria-label="Close"><X className="h-5 w-5" /></button></div>
         <Input data-no-tx autoFocus value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="যেমন: জসিম ভাইয়ের সাথে কথা" />
         <Textarea data-no-tx rows={3} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder="বিবরণ (যেমন: প্লেটের টাকা বাকি)" />
-        <label className="block text-sm font-semibold">সময়<Input type="datetime-local" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} className="mt-1" /></label>
+        <DuePicker value={form.due} onChange={(due) => setForm({ ...form, due })} />
         <Button className="w-full" onClick={() => void save()}>সেভ</Button>
       </div>
     </div>}
+  </div>;
+}
+
+// Separate date + time boxes with clear buttons, so nobody has to tap outside to close a picker.
+function DuePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [date, time] = value ? value.split("T") : ["", ""];
+  const day = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const set = (d: string, t: string) => onChange(d ? `${d}T${t || "10:00"}` : "");
+  const done = () => { (document.activeElement as HTMLElement | null)?.blur(); if (value) toast.success("সময় ঠিক হয়েছে"); };
+  return <div className="space-y-2 rounded-lg border-2 border-border p-2">
+    <div className="text-sm font-semibold">সময়</div>
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" size="sm" variant={date === day(0) ? "default" : "outline"} onClick={() => set(day(0), time)}>আজ</Button>
+      <Button type="button" size="sm" variant={date === day(1) ? "default" : "outline"} onClick={() => set(day(1), time)}>কাল</Button>
+      {value && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => onChange("")}>সময় মুছুন</Button>}
+    </div>
+    <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+      <Input type="date" aria-label="তারিখ" value={date} onChange={(e) => set(e.target.value, time)} />
+      <Input type="time" aria-label="ঘণ্টা-মিনিট" value={time} onChange={(e) => set(date || day(0), e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") done(); }} />
+      <Button type="button" onClick={done}><Check className="mr-1 h-4 w-4" />ঠিক আছে</Button>
+    </div>
   </div>;
 }

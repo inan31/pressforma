@@ -62,3 +62,4 @@
 - Trial-rules `<region>_after` = auto|manual: manual keeps an expired-trial account working until an admin hold, mirrored by trial_grace()/my_trial_grace() in account_is_active() and useAuth.
 - Notice seen marks sync per user online (notice_reads for admin notices, notice_seen_keys for reminders/banners) with a per-user local copy; the bell badge waits for the online copy so new devices never re-flag read notices.
 - Home opening popup wording lives in site_pages slug 'disclaimer' (lib/disclaimerContent defaults as fallback), edited in admin info pages; empty fields fall back so the popup never goes blank.
+- Party/order descriptions hold several written notes in the existing `note` text via lib/writtenNotes (marker line ⸻), so old single notes, search, backups and PDFs keep working without a schema change.

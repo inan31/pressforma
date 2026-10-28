@@ -1,6 +1,7 @@
 import type { ReactNode, SyntheticEvent } from 'react';
 import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { GmailIcon, WhatsAppIcon } from '@/components/BrandIcons';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/hooks/useAuth';
@@ -20,8 +21,8 @@ export function ReadOnlyBanner() {
       <div className="container flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-sm">
         <Lock className="h-4 w-4 shrink-0 text-warning" />
         <span className="font-semibold">{bn ? 'আপনার সেবা স্থগিত — শুধু দেখা ও ডাউনলোড করা যাবে। নবায়নের জন্য যোগাযোগ করুন:' : 'Your service is paused — you can only view and download. Contact us to renew:'}</span>
-        <a href={`https://wa.me/${CONTACT_PHONE.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="rounded-md bg-success px-2.5 py-1 text-xs font-bold text-success-foreground">WhatsApp {CONTACT_PHONE}</a>
-        <a href={`mailto:${CONTACT_EMAIL}`} className="text-xs font-semibold underline">{CONTACT_EMAIL}</a>
+        <a href={`https://wa.me/${CONTACT_PHONE.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" data-ro-ok className="inline-flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1 text-xs font-bold text-success-foreground"><WhatsAppIcon className="h-4 w-4" />WhatsApp {CONTACT_PHONE}</a>
+        {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} data-ro-ok className="inline-flex items-center gap-1.5 rounded-md border-2 border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground"><GmailIcon className="h-4 w-4" />{CONTACT_EMAIL}</a>}
       </div>
     </div>
   );

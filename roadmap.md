@@ -14,3 +14,9 @@
 - [ ] Member message wording editable (expired/trial/hold)
 - [ ] Sign-up on/off switch per region
 - [ ] Home headline editable
+
+## 2026-10-28
+- [x] সেবা স্থগিত ঘরে Gmail/WhatsApp চিহ্নসহ বোতাম
+- [x] কর্মচারীর পাতা: সেভ নিচে, মুছে ফেলুন বাদ, লিখিত নোট (একাধিক)
+- [x] নতুন অর্ডারের বর্ণনা: লিখিত নোট (একাধিক)
+- [x] Quick Job সময়ে OK বোতাম
