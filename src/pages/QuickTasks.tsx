@@ -92,3 +92,24 @@ export default function QuickTasks() {
     </div>}
   </div>;
 }
+
+// Separate date + time boxes with clear buttons, so nobody has to tap outside to close a picker.
+function DuePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [date, time] = value ? value.split("T") : ["", ""];
+  const day = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const set = (d: string, t: string) => onChange(d ? `${d}T${t || "10:00"}` : "");
+  const done = () => { (document.activeElement as HTMLElement | null)?.blur(); if (value) toast.success("সময় ঠিক হয়েছে"); };
+  return <div className="space-y-2 rounded-lg border-2 border-border p-2">
+    <div className="text-sm font-semibold">সময় (দরকার না হলে ফাঁকা রাখুন)</div>
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" size="sm" variant={date === day(0) ? "default" : "outline"} onClick={() => set(day(0), time)}>আজ</Button>
+      <Button type="button" size="sm" variant={date === day(1) ? "default" : "outline"} onClick={() => set(day(1), time)}>কাল</Button>
+      {value && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => onChange("")}>সময় মুছুন</Button>}
+    </div>
+    <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+      <Input type="date" aria-label="তারিখ" value={date} onChange={(e) => set(e.target.value, time)} />
+      <Input type="time" aria-label="ঘণ্টা-মিনিট" value={time} onChange={(e) => set(date || day(0), e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") done(); }} />
+      <Button type="button" onClick={done}><Check className="mr-1 h-4 w-4" />ঠিক আছে</Button>
+    </div>
+  </div>;
+}
