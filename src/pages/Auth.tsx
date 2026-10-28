@@ -30,8 +30,17 @@ export default function Auth() {
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
 
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(t); }, []);
+  const loginLock = lockLeft("login");
+  const resetLock = lockLeft("reset");
+  const waitMsg = (ms: number) => bn ? `অনেকবার চেষ্টা হয়েছে। ${fmtWait(ms)} মিনিট পরে আবার চেষ্টা করুন।` : `Too many attempts. Try again in ${fmtWait(ms)}.`;
+
   async function sendReset() {
     if (!email.trim()) { setError(bn ? "আগে ইমেইল লিখুন, তারপর লিংক নিন" : "Enter your email first"); return; }
+    if (resetLock) { setError(waitMsg(resetLock)); return; }
+    recordFail("reset");
     setBusy(true); setError("");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
     setBusy(false);
@@ -41,10 +50,16 @@ export default function Auth() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setError("");
+    if (loginLock) { setError(waitMsg(loginLock)); return; }
+    setBusy(true); setError(""); setUnconfirmed(false);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) { setError(/confirm/i.test(error.message) ? (bn ? "ইমেইল এখনো নিশ্চিত হয়নি — ইমেইলের লিংকে চাপ দিন" : "Please confirm your email first") : (bn ? "ইমেইল বা পাসওয়ার্ড মিলছে না" : "Email or password is wrong")); return; }
+    if (error) {
+      if (/confirm/i.test(error.message)) { setUnconfirmed(true); setError(bn ? "ইমেইল এখনো নিশ্চিত হয়নি — ইমেইলের লিংকে চাপ দিন" : "Please confirm your email first"); return; }
+      const locked = recordFail("login");
+      setError(locked ? waitMsg(locked) : (bn ? "ইমেইল বা পাসওয়ার্ড মিলছে না" : "Email or password is wrong")); return;
+    }
+    clearFails("login");
     toast.success(bn ? "লগইন হয়েছে" : "Signed in");
     // Let the browser offer to save this login so the email is suggested next time.
     try { const PC = (window as unknown as { PasswordCredential?: new (d: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
