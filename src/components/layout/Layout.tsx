@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { NoticeBell, NoticeBanners, DeviceHeartbeat } from "@/components/NoticeCenter";
 import { FacebookIcon } from "@/components/icons/SocialIcons";
 import { DeletePinHost } from "@/lib/deletePin";
+import { accountLang, hasManualLang, markManualLang } from "@/lib/accountLang";
+import { supabase } from "@/integrations/supabase/client";
 function UserBell() { const { user } = useAuth(); return user ? <NoticeBell /> : null; }
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -33,7 +35,7 @@ function LangToggle() {
   const { lang, setLang } = useI18n();
   return (
     <button
-      onClick={() => setLang(lang === "en" ? "bn" : "en")}
+      onClick={() => { markManualLang(); setLang(lang === "en" ? "bn" : "en"); }}
       className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
       aria-label="Toggle language"
     >
@@ -61,7 +63,22 @@ function ThemeToggle() {
 
 function CentralSync() {
   const { user } = useAuth();
+  const { lang, setLang } = useI18n();
   useEffect(() => { if (user) void refreshCentral(); }, [user]);
+  // Signed-in members see their region's language (intl → English) unless they pressed the language button.
+  useEffect(() => {
+    if (!user || hasManualLang()) return;
+    let off = false;
+    const meta = (user.user_metadata as { signup?: string } | undefined)?.signup;
+    void (async () => {
+      let region: string | null = meta === "intl" ? "intl" : null;
+      if (!region) { const { data } = await supabase.from("intl_signups").select("region").eq("user_id", user.id).maybeSingle(); region = data?.region ?? null; }
+      const next = accountLang(region, hasManualLang());
+      if (!off && next && next !== lang) setLang(next);
+    })();
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
   return null;
 }
 
