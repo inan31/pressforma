@@ -1498,16 +1498,28 @@ export type Database = {
     }
     Functions: {
       account_is_active: { Args: never; Returns: boolean }
-      admin_activate_member: {
-        Args: {
-          p_amount: number
-          p_end: string
-          p_note: string
-          p_start: string
-          p_user: string
-        }
-        Returns: Json
-      }
+      admin_activate_member:
+        | {
+            Args: {
+              p_amount: number
+              p_end: string
+              p_note: string
+              p_start: string
+              p_user: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_amount: number
+              p_end: string
+              p_note: string
+              p_plan: string
+              p_start: string
+              p_user: string
+            }
+            Returns: Json
+          }
       admin_customer_owns_media: {
         Args: { _bucket: string; _path: string; _user: string }
         Returns: boolean
@@ -1583,6 +1595,7 @@ export type Database = {
         Returns: string
       }
       bin_cycle_start: { Args: never; Returns: string }
+      bin_cycle_start_for: { Args: { p_user: string }; Returns: string }
       check_app_pin: { Args: { p_pin: string }; Returns: boolean }
       get_app_locks: { Args: never; Returns: Json }
       has_role: {
@@ -1621,6 +1634,10 @@ export type Database = {
       my_trial_grace: { Args: never; Returns: boolean }
       notice_visible: {
         Args: { p_audience: string; p_targets: string[] }
+        Returns: boolean
+      }
+      notice_visible_at: {
+        Args: { p_audience: string; p_created: string; p_targets: string[] }
         Returns: boolean
       }
       notify_trial: {
