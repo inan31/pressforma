@@ -23,3 +23,10 @@ describe("links become tappable", () => {
     expect(splitLinks("www.pressforma.online")[0].href).toBe("https://www.pressforma.online");
   });
 });
+
+import { marketAllowed } from "@/lib/recycleRules";
+describe("market rates access", () => {
+  it("main app plan alone cannot open market rates", () => { expect(marketAllowed(false, false, true)).toBe(false); });
+  it("market package opens it", () => { expect(marketAllowed(false, true, true)).toBe(true); });
+  it("paused account cannot open it", () => { expect(marketAllowed(false, true, false)).toBe(false); });
+});

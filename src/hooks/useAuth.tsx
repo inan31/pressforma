@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { runFirstDefaults } from '@/lib/defaults';
 import { claimDevice } from '@/lib/deviceOwner';
 import { syncSettings, stopSettingsSync } from '@/lib/settingsSync';
+import { marketAllowed } from "@/lib/recycleRules";
 import { accountEnabled } from '@/lib/adminRules';
 type Access = { status: string; started_at: string; hold_reason: string; subscription_start?: string|null; subscription_end?: string|null; trial_ends_at?: string|null; trial_starts_at?: string|null; plan_scope?: string; app_full?: boolean; addon_market?: boolean; trial_grace?: boolean };
 type AuthValue = { marketOk:boolean; user:User|null;session:Session|null;loading:boolean;accessLoading:boolean;isAdmin:boolean;access:Access|null;readOnly:boolean;refreshAccess:()=>Promise<void>;signOut:()=>Promise<void> };
@@ -39,6 +40,6 @@ export function AuthProvider({children}:{children:ReactNode}){
  useEffect(()=>{if(uid){if(claimDevice(uid)){window.location.reload();return;}void runFirstDefaults(uid).then(()=>syncSettings(uid));}else stopSettingsSync();},[uid]);
  const accessLoading=loading||accessUserId!==uid;
  const trialEnd=access?.trial_grace?'9999-12-31T00:00:00Z':access?.trial_starts_at&&Date.parse(access.trial_starts_at)>Date.now()?null:access?.trial_ends_at;
- return <AuthCtx.Provider value={{session,user:session?.user??null,loading,accessLoading,isAdmin:accessLoading?false:isAdmin,access:accessLoading?null:access,readOnly:!accessLoading&&!!session&&!(isAdmin||(access?.app_full!==false&&accountEnabled(access?.status,false,access?.subscription_end,trialEnd))),marketOk:!accessLoading&&!!session&&(isAdmin||!!access?.addon_market)&&accountEnabled(access?.status,isAdmin,access?.subscription_end,trialEnd),refreshAccess,signOut:async()=>{await supabase.auth.signOut();}}}>{children}</AuthCtx.Provider>;
+ return <AuthCtx.Provider value={{session,user:session?.user??null,loading,accessLoading,isAdmin:accessLoading?false:isAdmin,access:accessLoading?null:access,readOnly:!accessLoading&&!!session&&!(isAdmin||(access?.app_full!==false&&accountEnabled(access?.status,false,access?.subscription_end,trialEnd))),marketOk:!accessLoading&&!!session&&marketAllowed(isAdmin,access?.addon_market,accountEnabled(access?.status,isAdmin,access?.subscription_end,trialEnd)),refreshAccess,signOut:async()=>{await supabase.auth.signOut();}}}>{children}</AuthCtx.Provider>;
 }
 export function useAuth(){return useContext(AuthCtx)}

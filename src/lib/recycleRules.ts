@@ -13,3 +13,6 @@ export function nextBinEmpty(accountStart: string | null | undefined, now = Date
   const at = base + (Math.floor((now - base) / d) + 1) * d;
   return { at, daysLeft: Math.max(1, Math.ceil((at - now) / 86400000)) };
 }
+
+/** Market rates open only for admins or members whose plan includes the market package. The main app alone never opens it. */
+export const marketAllowed = (isAdmin: boolean, addonMarket: boolean | undefined, enabled: boolean) => isAdmin || (!!addonMarket && enabled);
