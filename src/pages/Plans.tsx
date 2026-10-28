@@ -9,11 +9,13 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import MyPlanCard from "@/components/account/MyPlanCard";
+import ContactDialog from "@/components/auth/ContactDialog";
 
 export default function Plans() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const [mine, setMine] = useState<Region | null>(null);
+  const [contact, setContact] = useState(false);
   // Signed-in members only see their own country's plans (Bangladesh = ৳, everyone else = $).
   useEffect(() => { if (!user) { setMine(null); return; } void supabase.from("profiles").select("country").eq("id", user.id).maybeSingle().then(async ({ data }) => {
     let c = data?.country || "";
@@ -54,7 +56,7 @@ export default function Plans() {
                 <div className="my-6 h-px bg-border" />
                 <p className="text-sm font-bold">{bd ? "যা যা পাবেন:" : "What's included:"}</p>
                 <ul className="mt-3 flex-1 space-y-3 text-sm">{p.features.map(f => <li key={f} className={cn("flex gap-2.5", /^বাজারদর|^Market/i.test(f) && "font-extrabold text-accent")}><Check className={cn("mt-0.5 h-4 w-4 shrink-0", /^বাজারদর|^Market/i.test(f) ? "text-accent" : "text-navbar")} />{f}</li>)}</ul>
-                <Button asChild size="lg" className={cn("mt-7 h-12 rounded-xl font-bold", combo ? "bg-none bg-accent text-accent-foreground hover:bg-accent/90" : hot ? "bg-none bg-navbar text-navbar-foreground hover:bg-navbar/90" : "bg-none border-2 border-border bg-surface-2 text-foreground hover:bg-muted")}><Link to={`/register?plan=${p.id}&region=${region}`}>{bd ? "এই প্ল্যান নিন" : "Get started"}<ArrowRight className="h-4 w-4" /></Link></Button>
+                <Button asChild={!user} onClick={user ? () => setContact(true) : undefined} size="lg" className={cn("mt-7 h-12 rounded-xl font-bold", combo ? "bg-none bg-accent text-accent-foreground hover:bg-accent/90" : hot ? "bg-none bg-navbar text-navbar-foreground hover:bg-navbar/90" : "bg-none border-2 border-border bg-surface-2 text-foreground hover:bg-muted")}>{user ? <span className="inline-flex items-center gap-2">{bd ? "এই প্ল্যান নিন" : "Get started"}<ArrowRight className="h-4 w-4" /></span> : <Link to={`/register?plan=${p.id}&region=${region}`}>{bd ? "এই প্ল্যান নিন" : "Get started"}<ArrowRight className="h-4 w-4" /></Link>}</Button>
               </article>
             );
           })}
@@ -65,6 +67,7 @@ export default function Plans() {
         <div className="mx-auto mt-12 grid max-w-4xl gap-3 text-sm sm:grid-cols-3">{([[ShieldCheck, "Secure online payment"], [Globe2, "Use from any country"], [Headphones, "Email & WhatsApp support"]] as const).map(([Icon, t]) => <div key={t} className="flex items-center gap-3 rounded-2xl border-2 border-border bg-surface px-4 py-3 font-semibold"><Icon className="h-5 w-5 text-navbar" />{t}</div>)}</div>
         <p className="mt-6 text-center text-sm text-muted-foreground">{bd ? "সরাসরি কথা বলতে চান? " : "Prefer to talk first? "}<Link to="/signin" className="font-bold text-navbar hover:underline">{bd ? "WhatsApp/ইমেইলে যোগাযোগ করুন" : "Contact us on WhatsApp or email"}</Link></p>
       </div>
+    <ContactDialog open={contact} onOpenChange={setContact} bn={bd} intl={!bd} />
     </AuthShell>
   );
 }

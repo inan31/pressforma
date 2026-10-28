@@ -1,5 +1,5 @@
 import { SEO_TOOLS } from './seoTools';
-export const SITE_URL = 'https://sunprinting.lovable.app';
+export const SITE_URL = 'https://pressforma.online';
 const HOME_KW = 'PressForma, printing press cost calculator, printing shop quotation software, quotation generator, layout, printing and packaging, printing job costing, paper cutting calculator, printing imposition calculator, offset printing calculator, book printing cost calculator, box printing cost calculator, packaging design Bangladesh, প্রিন্টিং কস্ট ক্যালকুলেটর, প্রিন্টিং কোটেশন সফটওয়্যার, কাগজ কাটিং হিসাব, বই ছাপার খরচ, বক্স ছাপার খরচ';
 type Page = { route: string; label: string; title: string; description: string; keywords: string };
 export const SEO_PAGES: Page[] = [
