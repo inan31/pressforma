@@ -83,7 +83,7 @@ Deno.serve(async req=>{
  }
  if(p.action==='reset-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))origin='https://sunprinting.lovable.app';
- const {error}=await auth.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error)return json({error:'লিংক পাঠানো যায়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);await audit('password_reset_requested',p.id);return json({ok:true});
+ const {error}=await db.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error){console.error('reset-link failed',error.status,error.message);const limited=error.status===429||/rate|limit/i.test(error.message);return json({error:limited?'এক ঘণ্টায় ইমেইল পাঠানোর সীমা শেষ — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান':'ইমেইল পাঠানো যায়নি — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান'},400);}await audit('password_reset_requested',p.id);return json({ok:true});
  }
  if(p.action==='recovery-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://sunprinting.lovable.app';
