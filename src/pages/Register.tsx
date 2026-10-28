@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import ResendEmailButton from "@/components/auth/ResendEmailButton";
 import ContactDialog from "@/components/auth/ContactDialog";
 import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle } from "lucide-react";
 import { z } from "zod";

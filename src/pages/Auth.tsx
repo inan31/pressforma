@@ -12,6 +12,8 @@ import { loginDestination } from "@/lib/accessNavigation";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import ContactDialog from "@/components/auth/ContactDialog";
+import ResendEmailButton from "@/components/auth/ResendEmailButton";
+import { lockLeft, recordFail, clearFails, fmtWait } from "@/lib/attemptGuard";
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
@@ -91,8 +93,10 @@ export default function Auth() {
               <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={sendReset} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
             </label>
             {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
+            {unconfirmed && <ResendEmailButton email={email} kind="signup" en={!bn} />}
+            {forgot && <ResendEmailButton email={email} kind="recovery" en={!bn} />}
             {forgot && <p className="rounded-xl bg-navbar/10 px-3 py-2 text-sm text-navbar">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
-            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
+            <Button type="submit" disabled={busy || loginLock > 0} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{bn ? "লগইন করুন" : "Sign in"}
             </Button>
           </form>
