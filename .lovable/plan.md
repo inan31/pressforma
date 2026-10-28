@@ -17,5 +17,3 @@
 - MemberDetail saved-work tab: `jobType()` (savedWork taxonomy) দিয়ে job_quotations subtype filter; count via head queries; pagination আগের মতো।
 - কোনো database বা হিসাবের নিয়ম বদলাবে না।
 
-## Search Console যাচাই (নতুন)
-4. Google থেকে পাওয়া "HTML tag" (meta) লাইনটা ওয়েবসাইটের মাথায় বসাব, তারপর আপনি Publish → Update দেবেন, এরপর Google-এ "Verify" চাপবেন।
