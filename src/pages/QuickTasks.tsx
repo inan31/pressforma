@@ -86,7 +86,7 @@ export default function QuickTasks() {
         <div className="flex items-center justify-between"><h2 className="font-bold">{form.id ? "কাজ বদলান" : "নতুন কুইক কাজ"}</h2><button onClick={() => setForm(null)} aria-label="Close"><X className="h-5 w-5" /></button></div>
         <Input data-no-tx autoFocus value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="যেমন: জসিম ভাইয়ের সাথে কথা" />
         <Textarea data-no-tx rows={3} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder="বিবরণ (যেমন: প্লেটের টাকা বাকি)" />
-        <label className="block text-sm font-semibold">সময়<Input type="datetime-local" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} className="mt-1" /></label>
+        <DuePicker value={form.due} onChange={(due) => setForm({ ...form, due })} />
         <Button className="w-full" onClick={() => void save()}>সেভ</Button>
       </div>
     </div>}
