@@ -12,6 +12,8 @@ import { loginDestination } from "@/lib/accessNavigation";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import ContactDialog from "@/components/auth/ContactDialog";
+import ResendEmailButton from "@/components/auth/ResendEmailButton";
+import { lockLeft, recordFail, clearFails, fmtWait } from "@/lib/attemptGuard";
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
@@ -30,8 +32,17 @@ export default function Auth() {
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
 
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(t); }, []);
+  const loginLock = lockLeft("login");
+  const resetLock = lockLeft("reset");
+  const waitMsg = (ms: number) => bn ? `অনেকবার চেষ্টা হয়েছে। ${fmtWait(ms)} মিনিট পরে আবার চেষ্টা করুন।` : `Too many attempts. Try again in ${fmtWait(ms)}.`;
+
   async function sendReset() {
     if (!email.trim()) { setError(bn ? "আগে ইমেইল লিখুন, তারপর লিংক নিন" : "Enter your email first"); return; }
+    if (resetLock) { setError(waitMsg(resetLock)); return; }
+    recordFail("reset");
     setBusy(true); setError("");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
     setBusy(false);
@@ -41,10 +52,16 @@ export default function Auth() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setError("");
+    if (loginLock) { setError(waitMsg(loginLock)); return; }
+    setBusy(true); setError(""); setUnconfirmed(false);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) { setError(/confirm/i.test(error.message) ? (bn ? "ইমেইল এখনো নিশ্চিত হয়নি — ইমেইলের লিংকে চাপ দিন" : "Please confirm your email first") : (bn ? "ইমেইল বা পাসওয়ার্ড মিলছে না" : "Email or password is wrong")); return; }
+    if (error) {
+      if (/confirm/i.test(error.message)) { setUnconfirmed(true); setError(bn ? "ইমেইল এখনো নিশ্চিত হয়নি — ইমেইলের লিংকে চাপ দিন" : "Please confirm your email first"); return; }
+      const locked = recordFail("login");
+      setError(locked ? waitMsg(locked) : (bn ? "ইমেইল বা পাসওয়ার্ড মিলছে না" : "Email or password is wrong")); return;
+    }
+    clearFails("login");
     toast.success(bn ? "লগইন হয়েছে" : "Signed in");
     // Let the browser offer to save this login so the email is suggested next time.
     try { const PC = (window as unknown as { PasswordCredential?: new (d: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
@@ -76,8 +93,10 @@ export default function Auth() {
               <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={sendReset} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
             </label>
             {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
+            {unconfirmed && <ResendEmailButton email={email} kind="signup" en={!bn} />}
+            {forgot && <ResendEmailButton email={email} kind="recovery" en={!bn} />}
             {forgot && <p className="rounded-xl bg-navbar/10 px-3 py-2 text-sm text-navbar">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
-            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
+            <Button type="submit" disabled={busy || loginLock > 0} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{bn ? "লগইন করুন" : "Sign in"}
             </Button>
           </form>

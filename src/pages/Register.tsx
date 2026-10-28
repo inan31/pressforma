@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import ResendEmailButton from "@/components/auth/ResendEmailButton";
 import ContactDialog from "@/components/auth/ContactDialog";
 import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle } from "lucide-react";
 import { z } from "zod";
@@ -101,6 +102,7 @@ export default function Register() {
         <h1 className="mt-4 text-2xl font-extrabold">{l ? "Check your email" : "ইমেইল দেখুন"}</h1>
         <p className="mt-2 text-muted-foreground" data-no-tx>{l ? `We sent a confirmation link to ${done}. Confirm it, then sign in.` : `${done} ঠিকানায় একটি যাচাইয়ের লিংক পাঠানো হয়েছে। লিংকে চাপ দিয়ে যাচাই করুন, তারপর সাইন ইন করুন।`}</p>
         <p className="mt-3 text-sm text-muted-foreground">{l ? "Your account is switched on once your subscription is complete." : "সাবস্ক্রিপশন সম্পন্ন হলে আপনার অ্যাকাউন্ট পুরোপুরি চালু হবে।"}</p>
+        <ResendEmailButton email={done} kind="signup" en={!!l} />
         <Button asChild className="mt-6 h-11 rounded-xl font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}</Link></Button>
       </div>
     </AuthShell>
