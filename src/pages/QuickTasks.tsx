@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { addTask, deleteTask, editTask, reorderTasks, listTasks, matches, taskState, KEEP_DONE_DAYS, type QuickFilter, type QuickTask } from "@/lib/quickTasks";
 import { cn } from "@/lib/utils";
+import Linkify from "@/components/Linkify";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const toLocal = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -70,7 +71,7 @@ export default function QuickTasks() {
           <button onClick={() => void toggle(t)} aria-label={t.done_at ? "আবার চালু" : "শেষ"} className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2", t.done_at ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground text-transparent hover:text-muted-foreground")}>{t.done_at ? <Check className="h-4 w-4" /> : <Circle className="h-3 w-3" />}</button>
           <div className="min-w-0 flex-1">
             <p className={cn("break-words font-semibold", t.done_at && "text-muted-foreground line-through")}>{t.title}</p>
-            {t.details && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{t.details}</p>}
+            {t.details && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><Linkify text={t.details} /></p>}
             {t.due_at && <p className={cn("mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold", s === "late" ? "bg-destructive/10 text-destructive" : s === "soon" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground")}><Clock className="h-3 w-3" />{show(t.due_at)}{s === "late" ? " · সময় শেষ" : s === "soon" ? " · সময় বেশি নেই" : ""}</p>}
           </div>
           {!t.done_at && filter === "all" && <div className="flex flex-col"><button className="grid h-7 w-8 place-items-center rounded-md hover:bg-muted disabled:opacity-30" aria-label="ওপরে নিন" disabled={open[0]?.id === t.id} onClick={() => void move(t, -1)}><ArrowUp className="h-4 w-4" /></button><button className="grid h-7 w-8 place-items-center rounded-md hover:bg-muted disabled:opacity-30" aria-label="নিচে নিন" disabled={open[open.length - 1]?.id === t.id} onClick={() => void move(t, 1)}><ArrowDown className="h-4 w-4" /></button></div>}

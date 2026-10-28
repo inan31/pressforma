@@ -48,11 +48,11 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
     hold: "আপনি নিজে হোল্ড করেছেন — শুধু দেখতে পারছেন।", admin: "প্রশাসক — সব সময় চালু।",
   };
 
-  const [act, setAct] = useState<{ start: string; days: string; end: string; amount: string; note: string } | null>(null);
+  const [act, setAct] = useState<{ start: string; days: string; end: string; amount: string; note: string; plan: string } | null>(null);
   async function activate() {
     if (!act?.start || !act.end || act.end < act.start) return toast.error("মেয়াদ শুরু ও শেষের ঠিক তারিখ দিন");
     setWork("act");
-    const { error } = await supabase.rpc("admin_activate_member" as never, { p_user: member.id, p_start: act.start, p_end: act.end, p_amount: Number(act.amount) || 0, p_note: act.note.trim() } as never);
+    const { error } = await supabase.rpc("admin_activate_member" as never, { p_user: member.id, p_start: act.start, p_end: act.end, p_amount: Number(act.amount) || 0, p_note: act.note.trim(), p_plan: act.plan } as never);
     setWork("");
     if (error) return toast.error("সদস্য করা যায়নি");
     toast.success("সদস্য করা হয়েছে — এখন ব্যবহারকারী তালিকায়");
@@ -108,16 +108,17 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
       {badges}
       <p className="text-sm text-muted-foreground">{help[st]}</p>
       {!member.is_admin && <div className="flex flex-wrap items-center gap-2">
-        {mode === "auto" && <Button type="button" size="sm" onClick={() => { const t = todayLocal(); setAct(act ? null : { start: t, days: "30", end: addDays(t, 30), amount: "", note: "" }); }}><Wallet className="h-4 w-4" />সদস্য করুন (টাকা পেয়েছি)</Button>}
+        {mode === "auto" && <Button type="button" size="sm" onClick={() => { const t = todayLocal(); setAct(act ? null : { start: t, days: "30", end: addDays(t, 30), amount: "", note: "", plan: member.access.addon_market ? (member.access.app_full === false ? "market" : "both") : "app" }); }}><Wallet className="h-4 w-4" />সদস্য করুন (টাকা পেয়েছি)</Button>}
         {!manualHold && !paid && <span className="flex items-center gap-1"><Input value={days} onChange={e => setDays(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="ট্রায়ালের দিন" className="h-9 w-16" /><Button type="button" size="sm" variant="outline" disabled={work === "trial"} onClick={trial}>{work === "trial" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}দিনের ট্রায়াল দিন</Button></span>}
         {ver && !ver.confirmed && <Button type="button" size="sm" variant="outline" disabled={work === "mail"} onClick={resend}>{work === "mail" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}যাচাইয়ের ইমেইল আবার পাঠান</Button>}
         {mode === "auto" && <Button type="button" size="sm" variant={manualHold ? "destructive" : "success"} disabled={busy} onClick={onHold}>{manualHold ? <><PlayCircle className="h-4 w-4" />হোল্ড তুলুন</> : <><PauseCircle className="h-4 w-4" />হোল্ড করুন (কাজ বন্ধ)</>}</Button>}
         {applicant && mode === "auto" && <Button type="button" size="sm" variant="destructive" disabled={work === "del"} onClick={removeApplicant}>{work === "del" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}আবেদন বাতিল / মুছুন</Button>}
       </div>}
-      {act && <div className="grid gap-2 rounded-xl border-2 border-success bg-success/5 p-3 sm:grid-cols-[1fr_6rem_1fr] lg:grid-cols-[1fr_6rem_1fr_2fr_auto] sm:items-end">
+      {act && <div className="grid gap-2 rounded-xl border-2 border-success bg-success/5 p-3 sm:grid-cols-[1fr_6rem_1fr] lg:grid-cols-[1fr_6rem_1fr_1fr_2fr_auto] sm:items-end">
         <label className="text-sm font-semibold">মেয়াদ শুরু<Input type="date" value={act.start} onChange={e => { const st = e.target.value; const d = Number(act.days); setAct({ ...act, start: st, end: st && d > 0 ? addDays(st, d) : act.end }); }} /></label>
         <label className="text-sm font-semibold">কত দিন<Input inputMode="numeric" placeholder="ঐচ্ছিক" value={act.days} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4); const d = Number(v); setAct({ ...act, days: v, end: act.start && d > 0 ? addDays(act.start, d) : act.end }); }} /></label>
         <label className="text-sm font-semibold">মেয়াদ শেষ<Input type="date" value={act.end} onChange={e => { const en = e.target.value; const d = daysBetween(act.start, en); setAct({ ...act, end: en, days: d != null && d > 0 ? String(d) : "" }); }} /></label>
+        <label className="text-sm font-semibold">কোন প্ল্যান<select className="flex h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={act.plan} onChange={e => setAct({ ...act, plan: e.target.value })}><option value="app">পুরো অ্যাপ</option><option value="market">শুধু বাজারদর</option><option value="both">উভয় (অ্যাপ + বাজারদর)</option></select></label>
         <label className="text-sm font-semibold">কী হলো<Input maxLength={2000} placeholder="যেমন: ৫০০ টাকা বিকাশে দিলেন" value={act.note} onChange={e => setAct({ ...act, note: e.target.value })} /></label>
         <Button type="button" disabled={work === "act"} onClick={() => void activate()}>{work === "act" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}নিশ্চিত — সদস্য করুন</Button>
       </div>}
