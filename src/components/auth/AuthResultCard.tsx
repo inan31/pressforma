@@ -12,7 +12,7 @@ export function AuthResultCard({ ok, intl, bn, en, action }: { ok: boolean; intl
         <p className="mt-2 text-lg font-bold text-primary-foreground">PressForma</p>
       </div>
       <div className="p-6 space-y-4">
-        <div className={`mx-auto -mt-14 grid h-20 w-20 place-items-center rounded-full border-4 border-card ${ok ? 'bg-success text-success-foreground' : 'bg-warning text-warning-foreground'}`}><Icon className="h-11 w-11" /></div>
+        <div className={`relative z-10 mx-auto -mt-14 grid h-20 w-20 place-items-center rounded-full border-4 border-card ${ok ? 'bg-success text-success-foreground' : 'bg-warning text-warning-foreground'}`}><Icon className="h-11 w-11" /></div>
         {!intl && <div><h1 className="text-xl font-bold">{bn.title}</h1><p className="mt-1 text-muted-foreground">{bn.text}</p></div>}
         {!intl && <hr />}
         <div><h2 className={intl ? 'text-xl font-bold' : 'text-lg font-semibold'}>{en.title}</h2><p className="mt-1 text-muted-foreground">{en.text}</p></div>
