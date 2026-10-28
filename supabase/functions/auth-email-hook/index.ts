@@ -15,7 +15,7 @@ const corsHeaders = {
 }
 
 // Configuration
-const SITE_NAME = "Remix of Printingsun.com"
+const SITE_NAME = "PressForma"
 const SENDER_DOMAIN = "notify.pressforma.online"
 const ROOT_DOMAIN = "pressforma.online"
 const FROM_DOMAIN = "pressforma.online"
