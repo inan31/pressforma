@@ -123,7 +123,6 @@ function WarnDaysBox() {
 
 type AccRow = { user_id: string; status: string; hold_reason: string; subscription_start: string | null; subscription_end: string | null; trial_starts_at: string | null; trial_ends_at: string | null };
 function RenewReminders({ members }: { members: Member[] }) {
-  const biz = useBusinessInfo(); const rems = useReminders();
   const [warnDays, setWarnDays] = useState(7);
   useEffect(() => { const f = () => void fetchWarnDays().then(setWarnDays); f(); window.addEventListener("pf:warn-days", f); return () => window.removeEventListener("pf:warn-days", f); }, []);
   const [rows, setRows] = useState<AccRow[]>([]);
