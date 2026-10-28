@@ -46,6 +46,7 @@ const Books = page(() => import("@/pages/Books"));
 const RecycleBin = page(() => import("@/pages/RecycleBin"));
 const MemoryUsage = page(() => import("@/pages/MemoryUsage"));
 const Admin = page(() => import("@/pages/admin/Admin"));
+const Verified = page(() => import("@/pages/Verified"));
 const ResetPassword = page(() => import("@/pages/ResetPassword"));
 const ShortLink = page(() => import("@/pages/ShortLink"));
 const PlansPage = page(() => import("@/pages/Plans"));
@@ -103,6 +104,7 @@ const App = () => (
           <Suspense fallback={<PageWait />}>
           <Routes>
             {/* Public (indexable) pages; everything else requires login */}
+            <Route path="/verified" element={<Verified />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/r/:code" element={<ShortLink />} />
             <Route path="/reset/:code" element={<ShortLink />} />

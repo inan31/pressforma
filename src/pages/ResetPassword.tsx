@@ -4,12 +4,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { AuthResultCard } from '@/components/auth/AuthResultCard';
 
 /** Works with both link styles (?code=… and #access_token…&type=recovery). */
 export default function ResetPassword() {
   const navigate = useNavigate();
-  const [state, setState] = useState<'checking' | 'ready' | 'bad'>('checking');
-  const [pass, setPass] = useState(''), [confirm, setConfirm] = useState(''), [busy, setBusy] = useState(false);
+  const [state, setState] = useState<'checking' | 'ready' | 'bad' | 'done'>('checking');
+  const [pass, setPass] = useState(''), [confirm, setConfirm] = useState(''), [busy, setBusy] = useState(false), [intl, setIntl] = useState(false);
   useEffect(() => {
     let done = false;
     const ok = () => { done = true; setState('ready'); };
@@ -43,9 +44,15 @@ export default function ResetPassword() {
     setBusy(false);
     if (error) { toast.error(/same|different/i.test(error.message) ? 'আগের পাসওয়ার্ড থেকে আলাদা পাসওয়ার্ড দিন' : 'পাসওয়ার্ড বদলায়নি; নতুন লিংক নিন'); return; }
     await (supabase as any).rpc('log_password_change').then(() => {}, () => {});
-    toast.success('পাসওয়ার্ড বদলানো হয়েছে');
-    navigate('/', { replace: true });
+    const { data: u } = await supabase.auth.getUser();
+    setIntl(u.user?.user_metadata?.signup === 'intl');
+    await supabase.auth.signOut();
+    setState('done');
   }
+  if (state === 'done') return <AuthResultCard ok intl={intl}
+    bn={{ title: 'আপনার পাসওয়ার্ড বদলানো হয়েছে', text: 'নিরাপত্তার জন্য লগআউট করা হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।' }}
+    en={{ title: 'Your password has been changed successfully', text: 'For your security you have been signed out. Please sign in with your new password.' }}
+    action={{ bn: 'লগইন করুন', en: 'Sign in', to: '/signin' }} />;
   return <main className="container max-w-md py-16 space-y-5">
     <h1 className="text-2xl font-bold">নতুন পাসওয়ার্ড দিন</h1>
     {state === 'checking' ? <p className="text-muted-foreground">লিংক যাচাই হচ্ছে…</p>

@@ -4274,4 +4274,11 @@ export const TX: Record<string, string> = {
   "সর্বোচ্চ ১,০০,০০,০০০ (১ কোটি) পর্যন্ত লেখা যাবে": "Maximum allowed is 10,000,000 (1 crore)",
   "১ কোটি": "1 crore",
   "পর্যন্ত লেখা যাবে": "is the maximum allowed",
+  "আপনার পাসওয়ার্ড বদলানো হয়েছে": "Your password has been changed",
+  "নিরাপত্তার জন্য লগআউট করা হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন": "You have been signed out for security. Sign in with your new password",
+  "যাচাই হচ্ছে": "Verifying",
+  "আপনার ইমেইল যাচাই সম্পন্ন হয়েছে": "Your email has been verified",
+  "লিংকটি আর কাজ করছে না": "This link no longer works",
+  "লিংকের মেয়াদ শেষ বা আগেই ব্যবহার হয়েছে। লগইন করে": "The link expired or was already used. Sign in and tap",
+  "আগে যাচাই হয়ে থাকলে সরাসরি লগইন করুন": "if already verified, just sign in",
 };

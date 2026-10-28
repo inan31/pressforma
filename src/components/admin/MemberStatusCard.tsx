@@ -88,7 +88,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
   }
   async function resend() {
     setWork("mail");
-    const { error } = await supabase.auth.resend({ type: "signup", email: member.email, options: { emailRedirectTo: `${window.location.origin}/account` } });
+    const { error } = await supabase.auth.resend({ type: "signup", email: member.email, options: { emailRedirectTo: `${window.location.origin}/verified` } });
     setWork("");
     if (error) toast.error(/rate|seconds/i.test(error.message) ? "একটু পরে আবার চেষ্টা করুন" : "ইমেইল পাঠানো যায়নি"); else toast.success("যাচাইয়ের ইমেইল আবার পাঠানো হয়েছে");
   }
