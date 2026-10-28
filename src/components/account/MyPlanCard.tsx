@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { BadgeCheck, Clock, AlertTriangle, PauseCircle, MessageCircle } from "lucide-react";
-import { useBusinessInfo, waDigits } from "@/lib/businessInfo";
+import { BadgeCheck, Clock, AlertTriangle, PauseCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -13,7 +12,6 @@ import { planLabel } from "@/components/admin/MemberStatusCard";
 /** Member's own plan: main app + market add-on, trial/subscription, end date and days left, plus cancel request. */
 export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: boolean; showPlansLink?: boolean }) {
   const { user, access, isAdmin } = useAuth();
-  const biz = useBusinessInfo();
   const [pending, setPending] = useState<boolean | null>(null);
   useEffect(() => { if (user) void supabase.from("subscription_cancel_requests").select("id").eq("user_id", user.id).eq("status", "pending").maybeSingle().then(({ data }) => setPending(!!data)); }, [user]);
   if (!user || !access || isAdmin) return null;
