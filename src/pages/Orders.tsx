@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PhotoBox } from "@/components/orders/Photos";
 import { ListRow, ListTable, ListToolbar, type Badge } from "@/components/ListTable";
+import { LinksIn } from "@/components/Linkify";
 import {
   listOrders, getOrder, createOrder, updateOrder, deleteOrder, removeOrderImage,
   loadStepPresets, saveStepPresets, newItem,
@@ -225,6 +226,7 @@ function ItemCard({ item, idx = 0, bn, folder, onChange, onRemove }: { item: Ord
         <div className="text-sm text-muted-foreground">{bn ? "বিবরণ — যা খুশি লিখুন" : "Details — write anything"}</div>
         <Textarea rows={5} value={note} onChange={(e) => setNoteLater(e.target.value)} onBlur={() => { window.clearTimeout(t.current); if (note !== item.note) onChange({ note }); }}
           placeholder={bn ? "যেমন: কাগজ এসেছে, প্লেট করিমের কাছে, কাস্টমার রং বদলাতে বলেছে..." : "Anything about this product..."} />
+        <LinksIn text={note} />
       </div>
       <PhotoBox images={item.images} folder={folder} bn={bn} pasteActive={focus} onChange={(images) => onChange({ images })} />
     </div>
@@ -363,6 +365,7 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
         <div className="space-y-1">
           <div className="text-sm text-muted-foreground">{bn ? "অর্ডারের বিবরণ — কাস্টমার, কবে কত টাকা দিল, অন্যান্য তথ্য" : "Order details — customer, payments, anything else"}</div>
           <Textarea rows={4} defaultValue={order.note} onBlur={(e) => e.target.value !== ref.current?.note && patch({ note: e.target.value })} />
+          <LinksIn text={order.note} />
         </div>
         <PhotoBox images={order.images ?? []} folder={order.id} bn={bn} onChange={(images) => patch({ images })} />
       </div>

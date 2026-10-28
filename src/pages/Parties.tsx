@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoBox, Thumb, Zoom } from "@/components/orders/Photos";
 import { ListRow, ListTable, ListToolbar } from "@/components/ListTable";
-import Linkify from "@/components/Linkify";
+import Linkify, { LinksIn } from "@/components/Linkify";
 import {
   listParties, createParty, updateParty, deleteParty, listPartyNotes, addPartyNote, updatePartyNote, deletePartyNote,
   orderImageUrl, removeOrderImage, todayStr, type Party, type PartyNote,
@@ -297,6 +297,7 @@ ${rows || "<p style='color:#888'>—</p>"}
           </select>
         </label>
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
+        <LinksIn text={p.note} />
         <PhotoBox images={p.images ?? []} folder={`people/${p.id}/profile`} bn={bn} onChange={(images) => patch({ images })} />
       </div>
 
