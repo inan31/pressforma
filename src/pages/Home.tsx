@@ -18,6 +18,7 @@ import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "@/componen
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import { cn } from "@/lib/utils";
 import pressformaLogo from "@/assets/brand-logo.png";
+import Linkify from "@/components/Linkify";
 import HomeDisclaimer from '@/components/home/HomeDisclaimer';
 
 const homeIconTones: Record<string, string> = {
@@ -149,7 +150,7 @@ export default function Home() {
         <SectionHeading eyebrow={bn ? "সাহায্য ও শেখা" : "Help and learning"} title={bn ? "কীভাবে ব্যবহার করবেন? ও সচরাচর জিজ্ঞাসা" : "How to use it & frequently asked questions"} body={bn ? "ভিডিও দেখুন এবং সাধারণ প্রশ্নের উত্তর জানুন" : "Watch the guide and find answers to common questions"} />
         <div className="grid items-start gap-8 lg:grid-cols-2">
           {video && <div className="space-y-3"><div className="aspect-video overflow-hidden rounded-lg bg-navbar border border-border"><iframe key={video.id} title={video.title_bn} src={`https://www.youtube-nocookie.com/embed/${youtubeId(video.link)}`} className="w-full h-full" allow="encrypted-media; picture-in-picture" allowFullScreen /></div><div className="flex items-center justify-between gap-3"><strong>{bn ? video.title_bn : video.title_en || video.title_bn}</strong>{videos.length > 1 && <div className="flex gap-2"><Button variant="outline" size="icon" aria-label="আগের ভিডিও" onClick={()=>setVideoIndex((videoIndex-1+videos.length)%videos.length)}><ChevronLeft/></Button><Button variant="outline" size="icon" aria-label="পরের ভিডিও" onClick={()=>setVideoIndex((videoIndex+1)%videos.length)}><ChevronRight/></Button></div>}</div></div>}
-          <Accordion type="single" collapsible className="space-y-2">{faqs.map((faq, index) => <AccordionItem key={faq.title_en} value={`faq-${index}`} className="rounded-xl border border-border bg-surface px-5 shadow-sm"><AccordionTrigger className="gap-3 text-left text-sm font-semibold hover:no-underline"><span className="mr-auto flex items-center gap-3"><span className="h-2 w-2 shrink-0 rounded-full bg-primary" />{bn ? faq.title_bn : faq.title_en}</span></AccordionTrigger><AccordionContent className="pl-5 leading-7 text-muted-foreground">{bn ? faq.body_bn : faq.body_en}</AccordionContent></AccordionItem>)}</Accordion>
+          <Accordion type="single" collapsible className="space-y-2">{faqs.map((faq, index) => <AccordionItem key={faq.title_en} value={`faq-${index}`} className="rounded-xl border border-border bg-surface px-5 shadow-sm"><AccordionTrigger className="gap-3 text-left text-sm font-semibold hover:no-underline"><span className="mr-auto flex items-center gap-3"><span className="h-2 w-2 shrink-0 rounded-full bg-primary" />{bn ? faq.title_bn : faq.title_en}</span></AccordionTrigger><AccordionContent className="pl-5 leading-7 text-muted-foreground"><Linkify text={bn ? faq.body_bn : faq.body_en} /></AccordionContent></AccordionItem>)}</Accordion>
         </div>
       </div></section>}
 

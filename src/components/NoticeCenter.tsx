@@ -10,6 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { DEFAULT_WARN_DAYS, mustSignOut } from "@/lib/adminRules";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import Linkify from "@/components/Linkify";
 import { accessKind, accessText, noticeForMe } from "@/lib/accessMessage";
 
 export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string; audience?: string; target_ids?: string[]; starts_on?: string | null; ends_on?: string | null };
@@ -132,7 +133,7 @@ export function NoticeBell() {
       <PopoverContent align="end" className="w-80 max-h-[70vh] overflow-y-auto p-2">
         <p className="px-2 py-1 text-sm font-bold">{bn ? "নোটিশ বোর্ড" : "Notice board"}</p>
         {items.length === 0 ? <p className="px-2 py-6 text-center text-sm text-muted-foreground">{bn ? "কোনো নোটিশ নেই" : "No notices"}</p>
-          : items.slice(0, 5).map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="mt-1 whitespace-pre-line text-xs">{i.body}</p>}</div>)}
+          : items.slice(0, 5).map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="mt-1 whitespace-pre-line break-words text-xs"><Linkify text={i.body} /></p>}</div>)}
         <Link to="/notices" className="mt-2 block rounded-md border-2 border-border py-2 text-center text-sm font-bold hover:bg-muted">{bn ? "সব নোটিশ দেখুন" : "All notices"}{items.length > 5 ? ` (${items.length})` : ""}</Link>
       </PopoverContent>
     </Popover>
@@ -147,7 +148,7 @@ export function NoticeBanners() {
   return <div className="w-full">{show.map(i => (
     <div key={i.id} className={cn("w-full border-b-2", bar(i.level))}><div className="container flex items-start gap-2 py-2.5">
       {i.level === "urgent" || i.level === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
-      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="text-xs">{i.body}</p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
+      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="break-words text-xs"><Linkify text={i.body} /></p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
       <button aria-label="close" onClick={() => mark([i.id])}><X className="h-4 w-4" /></button>
     </div></div>))}</div>;
 }
