@@ -1,4 +1,5 @@
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
+import WrittenNotes from "@/components/WrittenNotes";
 import SectionBackupButton from '@/components/account/SectionBackupButton';
 // Staff & others: name, phone, details; dated notes with photos listed newest first; printable PDF history.
 import { useCallback, useEffect, useState } from "react";

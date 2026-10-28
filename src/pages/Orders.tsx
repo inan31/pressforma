@@ -1,5 +1,6 @@
 // Orders: running / done lists with name-phone search, and one order's products (note, photos, own work steps).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import WrittenNotes from "@/components/WrittenNotes";
 import SectionBackupButton from '@/components/account/SectionBackupButton';
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Plus, Trash2, Loader2, Check, FileText, Search, X, Pencil } from "lucide-react";
