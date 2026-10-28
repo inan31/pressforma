@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { acceptDisclaimer, disclaimerAccepted, DISCLAIMER_DELAY_MS, disclaimerDue } from '@/lib/homeDisclaimer';
 import logo from '@/assets/brand-logo.png';
 import { supabase } from '@/integrations/supabase/client';
+import Linkify from "@/components/Linkify";
 import { DISCLAIMER_DEFAULT, normalizeDisclaimer, type DisclaimerContent } from '@/lib/disclaimerContent';
 
 export default function HomeDisclaimer() {
@@ -45,7 +46,7 @@ export default function HomeDisclaimer() {
                 <p className="text-sm leading-7 text-muted-foreground">{notice.intro}</p>
                 <p className="mt-4 text-sm font-semibold leading-7">{notice.lead}</p>
                 <ul className="mt-3 space-y-4 text-sm leading-7">
-                  {notice.items.map(([title, body], i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="text-accent">•</span><p><strong className="font-semibold">{title}</strong>{' '}<span className="text-muted-foreground">{body}</span></p></li>)}
+                  {notice.items.map(([title, body], i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="text-accent">•</span><p><strong className="font-semibold">{title}</strong>{' '}<span className="text-muted-foreground"><Linkify text={body} /></span></p></li>)}
                 </ul>
                 <p className="mt-5 border-t border-border pt-4 text-sm font-semibold leading-7">{notice.agreement}</p>
               </section>

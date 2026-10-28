@@ -4,8 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type Rules = { bd_days: string; bd_start: string; intl_days: string; intl_start: string; bd_after: string; intl_after: string };
-const DEF: Rules = { bd_days: "3", bd_start: "now", intl_days: "3", intl_start: "manual", bd_after: "auto", intl_after: "auto" };
+type Rules = { bd_days: string; bd_start: string; intl_days: string; intl_start: string; bd_after: string; intl_after: string; bd_plan: string; intl_plan: string };
+const DEF: Rules = { bd_days: "3", bd_start: "now", intl_days: "3", intl_start: "manual", bd_after: "auto", intl_after: "auto", bd_plan: "app", intl_plan: "app" };
 const STARTS: [string, string][] = [["now", "ইমেইল যাচাইয়ের সাথে সাথে"], ["1", "১ দিন পরে"], ["2", "২ দিন পরে"], ["3", "৩ দিন পরে"], ["manual", "আমি অনুমোদন দিলে"]];
 
 /** Automatic trial rules for self sign-ups, separate for Bangladesh and abroad. Read by the email-confirmation trigger. */
@@ -31,6 +31,12 @@ export default function TrialRulesBox() {
       <select aria-label="ট্রায়াল শেষে" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={r[`${k}_after`]} onChange={e => setR({ ...r, [`${k}_after`]: e.target.value })}>
         <option value="auto">নিজে থেকে হোল্ড</option>
         <option value="manual">আমি নিজে হোল্ড করব</option>
+      </select>
+      <span>শুরুতে প্যাকেজ:</span>
+      <select aria-label="শুরুতে প্যাকেজ" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={r[`${k}_plan`]} onChange={e => setR({ ...r, [`${k}_plan`]: e.target.value })}>
+        <option value="app">শুধু মূল অ্যাপ</option>
+        <option value="market">শুধু বাজারদর</option>
+        <option value="both">উভয় (অ্যাপ + বাজারদর)</option>
       </select>
     </div>
   );

@@ -138,7 +138,7 @@ const App = () => (
                 <Route path="/today" element={<Today />} />
                 <Route path="/orders/:orderId" element={<PinGate area="orders"><Orders /></PinGate>} />
                 <Route path="/notes" element={<PinGate area="notes"><Notes /></PinGate>} />
-                <Route path="/quick-tasks" element={<PinGate area="notes"><QuickTasks /></PinGate>} />
+                <Route path="/quick-tasks" element={<PinGate area="quick"><QuickTasks /></PinGate>} />
                 <Route path="/notes/:folderId" element={<PinGate area="notes"><Notes /></PinGate>} />
                 <Route path="/settings" element={<PinGate area="settings"><SettingsPage /></PinGate>} />
                 <Route path="/market-rates" element={<MarketRates />} />

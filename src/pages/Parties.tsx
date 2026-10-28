@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoBox, Thumb, Zoom } from "@/components/orders/Photos";
 import { ListRow, ListTable, ListToolbar } from "@/components/ListTable";
+import Linkify, { LinksIn } from "@/components/Linkify";
 import {
   listParties, createParty, updateParty, deleteParty, listPartyNotes, addPartyNote, updatePartyNote, deletePartyNote,
   orderImageUrl, removeOrderImage, todayStr, type Party, type PartyNote,
@@ -296,6 +297,7 @@ ${rows || "<p style='color:#888'>—</p>"}
           </select>
         </label>
         <Textarea rows={2} defaultValue={p.note} placeholder={bn ? "বিবরণ (কী কাজ করে, ঠিকানা...)" : "Details"} onBlur={(e) => patch({ note: e.target.value })} />
+        <LinksIn text={p.note} />
         <PhotoBox images={p.images ?? []} folder={`people/${p.id}/profile`} bn={bn} onChange={(images) => patch({ images })} />
       </div>
 
@@ -334,7 +336,7 @@ ${rows || "<p style='color:#888'>—</p>"}
               {n.images.length > 0 && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs">{bn ? `${n.images.length}টা ছবি` : `${n.images.length} photos`}</span>}
             </button>
             {openId === n.id && <div className="space-y-2 bg-muted/30 px-3 pb-3 pt-1">
-              {n.details && <p className="whitespace-pre-line">{n.details}</p>}
+              {n.details && <p className="whitespace-pre-line break-words"><Linkify text={n.details} /></p>}
               {n.images.length > 0 && <div className="flex flex-wrap gap-2">{n.images.map((x) => <Thumb key={x} path={x} onOpen={setZoom} />)}</div>}
               <span className="flex gap-3 text-xs">
                 <button className="text-primary underline" onClick={() => { setForm({ id: n.id, on_date: n.on_date, at_time: n.at_time ?? "", details: n.details, images: n.images }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{bn ? "ঠিক করুন" : "Edit"}</button>

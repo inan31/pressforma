@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { BadgeCheck, Clock, AlertTriangle, PauseCircle, MessageCircle } from "lucide-react";
-import { useBusinessInfo, waDigits } from "@/lib/businessInfo";
+import { BadgeCheck, Clock, AlertTriangle, PauseCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { accessKind, dhakaTime } from "@/lib/accessMessage";
+import ContactChooser from "@/components/account/ContactChooser";
 import { planLabel } from "@/components/admin/MemberStatusCard";
 
 /** Member's own plan: main app + market add-on, trial/subscription, end date and days left, plus cancel request. */
 export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: boolean; showPlansLink?: boolean }) {
   const { user, access, isAdmin } = useAuth();
-  const biz = useBusinessInfo();
   const [pending, setPending] = useState<boolean | null>(null);
   useEffect(() => { if (user) void supabase.from("subscription_cancel_requests").select("id").eq("user_id", user.id).eq("status", "pending").maybeSingle().then(({ data }) => setPending(!!data)); }, [user]);
   if (!user || !access || isAdmin) return null;
@@ -55,7 +54,7 @@ export default function MyPlanCard({ bn = true, showPlansLink = true }: { bn?: b
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">{rows.map(([k, v]) => <div key={k} className="rounded-lg bg-background/70 p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-bold" data-no-tx>{v}</dd></div>)}</dl>
       <div className="mt-3 flex flex-wrap gap-2">
         {showPlansLink && kind !== "hold" && <Button asChild size="sm"><Link to="/plans">{bn ? "প্ল্যান ও দাম" : "Plans & pricing"}</Link></Button>}
-        {biz.whatsapp && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${waDigits(biz.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle />{bn ? "যোগাযোগ" : "Contact"}</a></Button>}
+        <ContactChooser bn={bn} />
         {paid && (pending ? <span className="rounded-lg bg-warning/15 px-3 py-1.5 font-semibold">{bn ? "বাতিলের অনুরোধ পাঠানো হয়েছে" : "Cancellation requested"}</span>
           : pending === false && <Button size="sm" variant="outline" onClick={cancel}>{bn ? "সাবস্ক্রিপশন বাতিলের অনুরোধ" : "Request cancellation"}</Button>)}
       </div>

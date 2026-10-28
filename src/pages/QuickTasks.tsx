@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Circle, Clock, Loader2, Pencil, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Circle, Clock, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { addTask, editTask, reorderTasks, listTasks, matches, taskState, KEEP_DONE_DAYS, type QuickFilter, type QuickTask } from "@/lib/quickTasks";
+import { addTask, deleteTask, editTask, reorderTasks, listTasks, matches, taskState, KEEP_DONE_DAYS, type QuickFilter, type QuickTask } from "@/lib/quickTasks";
 import { cn } from "@/lib/utils";
+import Linkify from "@/components/Linkify";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const toLocal = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -28,6 +29,11 @@ export default function QuickTasks() {
   const shown = tab === "open" ? open.filter((t) => matches(t, filter, now)) : done;
   const count = (f: QuickFilter) => open.filter((t) => matches(t, f, now)).length;
 
+  const removeTask = async (t: QuickTask) => {
+    if (!window.confirm(`"${t.title}" কাজটি একেবারে মুছে ফেলবেন? আর ফেরত আনা যাবে না।`)) return;
+    setTasks((l) => l.filter((x) => x.id !== t.id));
+    try { await deleteTask(t.id); toast.success("মুছে ফেলা হয়েছে"); } catch { toast.error("মোছা গেল না"); void refresh(); }
+  };
   const toggle = async (t: QuickTask) => {
     const done_at = t.done_at ? null : new Date().toISOString();
     setTasks((l) => l.map((x) => (x.id === t.id ? { ...x, done_at } : x)));
@@ -48,7 +54,7 @@ export default function QuickTasks() {
 
   return <div className="container max-w-3xl py-6 pb-40 font-bn">
     <div className="mb-4 flex items-center gap-3">
-      <Button size="icon" variant="outline" asChild><Link to="/notes" aria-label="Back"><ArrowLeft className="h-4 w-4" /></Link></Button>
+      <Button size="icon" variant="outline" asChild><Link to="/books" aria-label="Back"><ArrowLeft className="h-4 w-4" /></Link></Button>
       <div className="min-w-0 flex-1"><h1 className="font-display text-xl font-bold">কুইক কাজ</h1><p className="text-xs text-muted-foreground">ছোট ছোট কাজ মনে রাখুন, গোল ঘরে চাপলে শেষ</p></div>
       <Button className="hidden md:inline-flex" size="lg" onClick={() => { setTab("open"); setForm({ title: "", details: "", due: "" }); }}><Plus className="h-5 w-5" />নতুন কুইক কাজ</Button>
     </div>
@@ -65,11 +71,12 @@ export default function QuickTasks() {
           <button onClick={() => void toggle(t)} aria-label={t.done_at ? "আবার চালু" : "শেষ"} className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2", t.done_at ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground text-transparent hover:text-muted-foreground")}>{t.done_at ? <Check className="h-4 w-4" /> : <Circle className="h-3 w-3" />}</button>
           <div className="min-w-0 flex-1">
             <p className={cn("break-words font-semibold", t.done_at && "text-muted-foreground line-through")}>{t.title}</p>
-            {t.details && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{t.details}</p>}
+            {t.details && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><Linkify text={t.details} /></p>}
             {t.due_at && <p className={cn("mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold", s === "late" ? "bg-destructive/10 text-destructive" : s === "soon" ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground")}><Clock className="h-3 w-3" />{show(t.due_at)}{s === "late" ? " · সময় শেষ" : s === "soon" ? " · সময় বেশি নেই" : ""}</p>}
           </div>
           {!t.done_at && filter === "all" && <div className="flex flex-col"><button className="grid h-7 w-8 place-items-center rounded-md hover:bg-muted disabled:opacity-30" aria-label="ওপরে নিন" disabled={open[0]?.id === t.id} onClick={() => void move(t, -1)}><ArrowUp className="h-4 w-4" /></button><button className="grid h-7 w-8 place-items-center rounded-md hover:bg-muted disabled:opacity-30" aria-label="নিচে নিন" disabled={open[open.length - 1]?.id === t.id} onClick={() => void move(t, 1)}><ArrowDown className="h-4 w-4" /></button></div>}
           {!t.done_at && <button className="grid h-8 w-8 place-items-center rounded-md hover:bg-muted" aria-label="Edit" onClick={() => setForm({ id: t.id, title: t.title, details: t.details, due: toLocal(t.due_at) })}><Pencil className="h-4 w-4" /></button>}
+          <button className="grid h-8 w-8 place-items-center rounded-md text-destructive hover:bg-destructive/10" aria-label="মুছুন" onClick={() => void removeTask(t)}><Trash2 className="h-4 w-4" /></button>
         </div>; })}
       </div>}
 

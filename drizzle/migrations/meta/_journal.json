@@ -400,6 +400,13 @@
       "when": 1793099352832,
       "tag": "0056_user_id_indexes_for_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1793169486077,
+      "tag": "0057_plans_trial_bin_notices_quick",
+      "breakpoints": true
     }
   ]
 }

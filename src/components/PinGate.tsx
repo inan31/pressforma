@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { forgetDeleteLock } from "@/lib/deletePin";
 
-export type LockArea = "settings" | "orders" | "parties" | "notes" | "delete" | "member_delete";
-export const LOCK_AREAS: [LockArea, string][] = [["settings", "সেটিং পাতা"], ["orders", "অর্ডারের খাতা"], ["parties", "কর্মচারীর খাতা"], ["notes", "নোট"], ["delete", "কিছু মুছতে পিন চাইবে"]];
+export type LockArea = "settings" | "orders" | "parties" | "notes" | "quick" | "delete" | "member_delete";
+export const LOCK_AREAS: [LockArea, string][] = [["settings", "সেটিং পাতা"], ["orders", "অর্ডারের খাতা"], ["parties", "কর্মচারীর খাতা"], ["notes", "নোট"], ["quick", "কুইক কাজ"], ["delete", "কিছু মুছতে পিন চাইবে"]];
 type LockInfo = { has_pin: boolean; locks: Partial<Record<LockArea, boolean>> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as any).rpc(fn, args);

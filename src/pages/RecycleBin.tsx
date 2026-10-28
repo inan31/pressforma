@@ -7,11 +7,12 @@ import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { listTrash, trashAction, trashDetail, TRASH_KINDS, type TrashItem, type TrashKind } from "@/lib/recycleBin";
-import { canRestore, remainingDays } from "@/lib/recycleRules";
+import { canRestore, nextBinEmpty, remainingDays } from "@/lib/recycleRules";
 import { removeNoteMedia } from "@/lib/notes/store";
 import { formatBDT } from "@/lib/job/cost";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 import { WORK_TYPES, workLabel, type WorkType } from "@/lib/savedWork";
 
 type Rec = Record<string, unknown>;
@@ -69,6 +70,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
 }
 
 export default function RecycleBin() {
+  const { access } = useAuth();
   const { lang } = useI18n(); const bn = lang !== "en";
   const [items,setItems] = useState<TrashItem[]>([]);
   const [loading,setLoading] = useState(true); const [error,setError] = useState(false);
@@ -124,7 +126,7 @@ export default function RecycleBin() {
   return <div className="container max-w-5xl py-6">
     <Button asChild variant="outline"><Link to="/quotes"><ArrowLeft />{bn ? "সেভ করা কাজে ফিরুন" : "Back to saved work"}</Link></Button>
     <div className="my-6 flex flex-wrap items-center justify-between gap-4"><h1 className="flex items-center gap-3 text-2xl font-bold"><Trash2 className="text-primary" />{bn ? "রিসাইকেল বিন" : "Recycle bin"}</h1><Button variant="destructive" disabled={busy || loading || error || !items.length} onClick={() => setConfirm("all")}><Trash2 />{bn ? "বিন খালি করুন" : "Empty bin"}</Button></div>
-    {(() => { const a = Date.UTC(2026, 10, 22), d = 30 * 864e5, now = Date.now(); const next = now < a ? a : a + Math.ceil((now - a + 1) / d) * d; const left = Math.max(0, Math.ceil((next - now) / 864e5)); const dt = new Date(next); const s = `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}`; return <div className="mb-3 rounded-xl border-2 border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">{bn ? `প্রতি ৩০ দিন পর পর এই বিন নিজে থেকে পুরো খালি হয়ে যাবে — পরের খালি হবে: ${s} (আর ${left} দিন)` : `This bin empties itself every 30 days — next: ${s} (${left} days left)`}</div>; })()}
+    {(() => { const { at, daysLeft: left } = nextBinEmpty(access?.started_at); const dt = new Date(at); const s = `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}`; return <div className="mb-3 rounded-xl border-2 border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">{bn ? `প্রতি ৩০ দিন পর পর (আপনার অ্যাকাউন্ট খোলার দিন থেকে গুনে) এই বিন নিজে থেকে পুরো খালি হয়ে যাবে — পরের খালি হবে: ${s} (আর ${left} দিন)` : `This bin empties itself every 30 days, counted from when your account opened — next: ${s} (${left} days left)`}</div>; })()}
     <p className="mb-5 text-sm text-muted-foreground">{bn ? "মুছে ফেলা কাজ, বিল আর নোট খালি হওয়ার আগে পর্যন্ত ফেরত আনতে পারবেন। কোনোটাতে চাপ দিলে ভেতরে কী ছিল দেখা যাবে।" : "Deleted work, bills and notes can be restored until the bin empties. Tap one to see inside."}</p>
     <div className="mb-4 flex flex-wrap gap-1 border-b border-border">{(["job", "custom", "notes"] as const).map(t => <Button key={t} variant="ghost" aria-pressed={tab === t} className={cn("rounded-none border-b-2", tab === t ? "border-primary text-primary" : "border-transparent")} onClick={() => changeParam("tab", t)}>{t === "job" ? (bn ? "হিসাবের কাজ" : "Calculations") : t === "custom" ? labels.custom : (bn ? "নোট" : "Notes")}</Button>)}</div>
     {filters.length > 0 && <div className="mb-3 flex flex-wrap gap-1.5">{["all", ...filters].map(k => <Button key={k} size="sm" className="h-auto whitespace-normal rounded-lg border-2 px-3 py-1.5 text-xs" variant={kindFilter === k ? "default" : "outline"} onClick={() => changeParam("type", k)}>{k === "all" ? (bn ? "সব" : "All") : tab === "notes" ? noteLabels[k] : workLabel(k as WorkType,bn)} <span className="opacity-70">({k === "all" ? inTab.length : inTab.filter(i => i.subtype === k).length})</span></Button>)}</div>}
@@ -136,7 +138,7 @@ export default function RecycleBin() {
           <p className="text-xs font-semibold text-primary">{itemLabel(item)}</p>
           <h2 className="break-words text-base font-bold">{item.title || item.customer || labels[item.kind]}</h2>
           {item.customer && <p className="break-words text-sm text-muted-foreground">{item.customer}</p>}
-          <p className="mt-2 text-xs text-muted-foreground">{bn ? "মুছে ফেলা: " : "Deleted: "}{new Date(item.deleted_at).toLocaleDateString("en-GB")} · <span className={cn(!available && "text-destructive")}>{available ? `${remainingDays(item.deleted_at,now)} ${bn ? "দিন বাকি" : "days left"}` : (bn ? "সময় শেষ" : "Expired")}</span></p>
+          <p className="mt-2 text-xs text-muted-foreground">{bn ? "মুছে ফেলা: " : "Deleted: "}{new Date(item.deleted_at).toLocaleDateString("en-GB")} · <span className={cn(!available && "text-destructive")}>{available ? `${Math.min(remainingDays(item.deleted_at,now), nextBinEmpty(access?.started_at, now).daysLeft)} ${bn ? "দিন বাকি" : "days left"}` : (bn ? "সময় শেষ" : "Expired")}</span></p>
           {Number(item.grand_total) > 0 && <p className="mt-1 text-sm font-semibold">{formatBDT(Number(item.grand_total))}</p>}
         </button>
         <div className="mt-auto grid grid-cols-3 gap-1.5"><Button size="sm" variant="outline" className="px-1" onClick={() => open(item)}><Eye />{bn ? "দেখুন" : "View"}</Button><Button size="sm" variant="outline" className="px-1" disabled={busy || !available} onClick={()=>restore(item)}><RotateCcw />{bn ? "ফেরত" : "Restore"}</Button><Button size="sm" variant="destructive" className="px-1" disabled={busy} onClick={()=>setConfirm(item)}><Trash2 />{bn ? "মুছুন" : "Delete"}</Button></div>

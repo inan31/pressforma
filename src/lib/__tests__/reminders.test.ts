@@ -36,3 +36,11 @@ describe("membership reminders", () => {
     expect(normalizeReminders({}, { remind_soon: "পুরোনো লেখা" }).sub_soon).toBe("পুরোনো লেখা");
   });
 });
+
+describe("trial total days never shows 0", () => {
+  it("uses days left when the trial start is unknown", () => {
+    const now = Date.parse("2026-10-28T06:00:00Z");
+    const r = reminderFor({ status: "hold", hold_reason: "Self registration", trial_ends_at: new Date(now + 3 * 86400000).toISOString() }, now);
+    expect(r?.total).toBe(3);
+  });
+});
