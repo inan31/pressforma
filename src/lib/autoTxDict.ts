@@ -4281,4 +4281,12 @@ export const TX: Record<string, string> = {
   "লিংকটি আর কাজ করছে না": "This link no longer works",
   "লিংকের মেয়াদ শেষ বা আগেই ব্যবহার হয়েছে। লগইন করে": "The link expired or was already used. Sign in and tap",
   "আগে যাচাই হয়ে থাকলে সরাসরি লগইন করুন": "if already verified, just sign in",
+  "অনেকবার চেষ্টা হয়েছে": "Too many attempts",
+  "মিনিট পরে আবার চেষ্টা করুন": "minutes, then try again",
+  "অনেকবার চাওয়া হয়েছে": "Too many requests",
+  "মেইল পাঠানো যায়নি": "Could not send the email",
+  "মেইল আবার পাঠানো হয়েছে": "Email sent again",
+  "মেইল পাননি": "Didn't get the email",
+  "সেকেন্ড": "seconds",
+  "মেইল আবার পাঠান": "Resend email",
 };
