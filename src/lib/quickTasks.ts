@@ -35,6 +35,11 @@ export async function editTask(id: string, patch: Partial<Omit<QuickTask, "id" |
   if (error) throw error;
 }
 
+export async function deleteTask(id: string) {
+  const { error } = await db.from("quick_tasks").delete().eq("id", id);
+  if (error) throw error;
+}
+
 /** Save a new manual order for the running list (index = position). */
 export async function reorderTasks(ids: string[]) {
   const res = await Promise.all(ids.map((id, i) => db.from("quick_tasks").update({ sort_order: i + 1 }).eq("id", id)));
