@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { isOverLimit } from "@/lib/inputLimits";
+import { exceeds, limitForLabel } from "@/lib/inputLimits";
 import { InstallHelp, installApp, isInstalled } from "@/components/InstallAppBar";
 import { Download } from "lucide-react";
 import { useBusinessInfo, waDigits, withContact } from '@/lib/businessInfo';
@@ -231,18 +231,35 @@ function MoreDrawer() {
   );
 }
 
-// Warn once when a typed number passes the calculation ceiling (engines clamp it anyway).
+// Hard stop: digits past a field's ceiling never enter the box (protects every calculator).
+function fieldText(el: HTMLInputElement): string {
+  const lab = el.closest("label")?.textContent || (el.id ? document.querySelector(`label[for="${el.id}"]`)?.textContent : "") || "";
+  return [el.dataset.limitLabel, el.getAttribute("aria-label"), el.placeholder, el.name, lab].filter(Boolean).join(" ");
+}
 function NumberLimitWatch() {
   useEffect(() => {
     let last = 0;
     const on = (e: Event) => {
-      const el = e.target as HTMLInputElement;
-      if (!(el instanceof HTMLInputElement) || !isOverLimit(el.value)) return;
-      if (Date.now() - last < 3000) return; last = Date.now();
-      toast.error("সর্বোচ্চ ১,০০,০০,০০০ (১ কোটি) পর্যন্ত লেখা যাবে");
+      const ev = e as InputEvent;
+      const el = ev.target as HTMLInputElement;
+      if (!(el instanceof HTMLInputElement) || el.type === "tel" || el.type === "email" || el.type === "password" || el.dataset.noLimit != null) return;
+      const im = el.getAttribute("inputmode");
+      const numeric = el.type === "number" || im === "decimal" || im === "numeric";
+      if (!numeric && el.type !== "text" && el.type !== "") return;
+      if (!ev.inputType?.startsWith("insert")) return;
+      const data = ev.data ?? ev.dataTransfer?.getData("text") ?? "";
+      let next: string;
+      try { const st = el.selectionStart ?? el.value.length, en = el.selectionEnd ?? el.value.length; next = el.value.slice(0, st) + data + el.value.slice(en); }
+      catch { next = el.value + data; }
+      const max = el.dataset.max ? Number(el.dataset.max) : limitForLabel(fieldText(el));
+      if (!numeric && (!/^[\d.,\s-]+$/.test(next) || (!el.dataset.max && max === 10_000_000 && !/কপি|copies|qty|পরিমাণ|quantity/i.test(fieldText(el))))) return;
+      if (!exceeds(next, max)) return;
+      e.preventDefault();
+      if (Date.now() - last < 2000) return; last = Date.now();
+      toast.error(`এই ঘরে সর্বোচ্চ ${max.toLocaleString("en-IN")} পর্যন্ত লেখা যাবে`);
     };
-    document.addEventListener("input", on, true);
-    return () => document.removeEventListener("input", on, true);
+    document.addEventListener("beforeinput", on, true);
+    return () => document.removeEventListener("beforeinput", on, true);
   }, []);
   return null;
 }

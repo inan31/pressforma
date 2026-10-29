@@ -507,8 +507,8 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                     </label>
                     {!(num(paperOf(b.paper).sheetW) > 0 && num(paperOf(b.paper).sheetH) > 0 && num(paperOf(b.paper).sheetPrice) > 0) && <p className="text-xs font-semibold text-destructive">অংশ {j + 1}-এর কাগজের মাপ ও দাম দিন — না দিলে হিসাব হবে না</p>}
                     <div className="grid grid-cols-3 gap-2">
-                      <label className="text-xs text-muted-foreground">কাগজ চওড়া<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetW} onChange={(value) => setPartPaper(j, { sheetW: value })} /></label>
-                      <label className="text-xs text-muted-foreground">কাগজ লম্বা<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetH} onChange={(value) => setPartPaper(j, { sheetH: value })} /></label>
+                      <label className="text-xs text-muted-foreground">ফুল কাগজের চওড়া<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetW} onChange={(value) => setPartPaper(j, { sheetW: value })} /></label>
+                      <label className="text-xs text-muted-foreground">ফুল কাগজের লম্বা<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetH} onChange={(value) => setPartPaper(j, { sheetH: value })} /></label>
                       <label className="text-xs text-muted-foreground">দাম ৳/শিট<DraftNum className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetPrice} onChange={(v) => setPartPaper(j, { sheetPrice: v })} /></label>
                     </div>
                     <div><p className="mb-1 text-xs text-muted-foreground">ডিজাইন কেমন</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -690,7 +690,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 const base = sumL((l) => l.paper + l.plateCost + l.printCost);
                 const rest = Math.round((chosen.total - base) * 100) / 100;
                 return [
-                  { label: "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
+                  { label: num(d.spare ?? "") > 0 ? `কাগজ (মোট ওয়েস্টেজ ${int(num(d.spare ?? "") * allLines.length)} বড় শিট যুক্ত)` : "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
                   ...(Math.abs(rest) > 0.01 ? [{ label: "বাঁধাই ও অন্যান্য (ভাগের ভেতরে)", amount: rest }] : []),
                   ...extras.filter((e) => e.total > 0).map((e, k) => ({ label: (e as { name?: string }).name || `ইনসার্ট ${k + 1}`, amount: e.total })),
                   ...s.extras.map((e) => ({ label: e.label || "বাড়তি খরচ", amount: costLineAmount(e, costCtx) })),
