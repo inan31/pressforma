@@ -704,7 +704,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
-              ...[["print", bn ? "একক যেকোনো কাজে ছাপার অংশ" : "Single print part (any job)", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
+              ["print", bn ? "একক যেকোনো কাজে ছাপার অংশ" : "Single print part (any job)", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")],
               ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
               ["cost", bn ? "বাড়তি খরচ" : "Extra costs", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
             ] as [SegmentKind, string, string][]).map(([k, l, d]) => (
