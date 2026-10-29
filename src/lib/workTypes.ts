@@ -10,7 +10,7 @@ export function jobTypes(bn: boolean) {
     { k: "calendar" as const, icon: CalendarDays, l: bn ? "ক্যালেন্ডার" : "Calendar", d: bn ? "ওয়াল / ডেস্ক — পাতা, মাস, টপ শিট দিন; লে-আউট নিজে হবে" : "Wall / desk — leaves, months, top sheet; layout is automatic" },
     { k: "laser" as const, icon: Printer, l: bn ? "কালার লেজার / ফটোকপি — শিট ও বই" : "Colour laser / photocopy — sheets & books", d: bn ? "প্লেট নেই — কাটা শিটের এক পিঠ / দুই পিঠ দাম; বইয়ের পৃষ্ঠা, মলাট, বাঁধাই" : "Per-sheet one/two-side pricing; book pages, cover, binding" },
     { k: "digital" as const, icon: Printer, l: bn ? "ডিজিটাল প্রিন্ট — ব্যানার / স্টিকার" : "Digital print — banner / sticker", d: bn ? "স্কয়ার ফিট হিসাব, রোলের মিডিয়া, নষ্ট ও জোড়া — ইঞ্চি বা ফুটে" : "Square-foot pricing on roll media, waste and joints" },
-    { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
+    { k: "spine" as const, icon: Ruler, l: bn ? "স্পাইন / বইয়ের কভার / পুট মাপ" : "Spine / book cover size", d: bn ? "পৃষ্ঠা ও কাগজের gsm দিন, পুট আর খোলা কভারের মাপ পাবেন" : "Pages and gsm give spine and open cover size" },
     { k: "blank" as const, icon: NotebookPen, l: bn ? "ব্ল্যাংক হিসাব" : "Blank pad", d: bn ? "খালি খাতায় নিজের মতো হিসাব" : "Freehand scratch calc" },
   ];
 }
