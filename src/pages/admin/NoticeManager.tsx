@@ -129,12 +129,21 @@ function RenewReminders({ members }: { members: Member[] }) {
   const [admins, setAdmins] = useState<Set<string>>(new Set());
   const [only, setOnly] = useState<ReminderKey | "all">("all");
   const [more, setMore] = useState(10);
+  const [hidden, setHidden] = useState<Record<string, string>>({});
+  useEffect(() => { void db("site_pages").select("data").eq("slug", "reminder-hidden").maybeSingle().then(({ data }: { data: { data: { hidden?: Record<string, string> } } | null }) => setHidden(data?.data?.hidden ?? {})); }, []);
+  const hide = async (uid: string, mark: string) => {
+    if (!window.confirm("এই রিমাইন্ডারটি মুছবেন? সদস্যের কাছেও আর দেখাবে না।")) return;
+    const next = { ...hidden, [uid]: mark };
+    const { error } = await db("site_pages").upsert({ slug: "reminder-hidden", data: { hidden: next }, updated_at: new Date().toISOString() });
+    if (error) return toast.error("মোছা যায়নি");
+    setHidden(next); toast.success("রিমাইন্ডার মুছে ফেলা হয়েছে");
+  };
   useEffect(() => {
     void db("account_access").select("user_id,status,hold_reason,subscription_start,subscription_end,trial_starts_at,trial_ends_at").then(({ data }: { data: AccRow[] | null }) => setRows(data ?? []));
     void db("user_roles").select("user_id").eq("role", "admin").then(({ data }: { data: { user_id: string }[] | null }) => setAdmins(new Set((data ?? []).map(x => x.user_id))));
   }, []);
   const byId = useMemo(() => new Map(members.map(m => [m.id, m])), [members]);
-  const list = useMemo(() => rows.filter(r => !admins.has(r.user_id)).map(r => ({ r, m: byId.get(r.user_id), rem: reminderFor(r, Date.now(), warnDays) })).filter(x => x.m && x.rem).sort((x, y) => REMINDER_KEYS.indexOf(x.rem!.key) - REMINDER_KEYS.indexOf(y.rem!.key)), [rows, admins, byId, warnDays]);
+  const list = useMemo(() => rows.filter(r => !admins.has(r.user_id)).map(r => ({ r, m: byId.get(r.user_id), rem: reminderFor(r, Date.now(), warnDays) })).filter(x => x.m && x.rem && hidden[x.r.user_id] !== `${x.rem.key}:${x.rem.date}`).sort((x, y) => REMINDER_KEYS.indexOf(x.rem!.key) - REMINDER_KEYS.indexOf(y.rem!.key)), [rows, admins, byId, warnDays, hidden]);
   const counts = (k: ReminderKey) => list.filter(x => x.rem!.key === k).length;
   const shown = only === "all" ? list : list.filter(x => x.rem!.key === only);
   const tone = (k: ReminderKey) => k.endsWith("start") ? "bg-success/15 text-success" : k.endsWith("soon") ? "bg-warning/20 text-warning" : "bg-destructive/10 text-destructive";
@@ -147,10 +156,10 @@ function RenewReminders({ members }: { members: Member[] }) {
     </div>
     {shown.length === 0 ? <p className="text-sm text-muted-foreground">এখন কেউ নেই।</p> : shown.slice(0, more).map(({ m, rem }) => {
       const dateTxt = rem!.date.split("-").reverse().join("/");
-      return <div key={m!.id} className="rounded-lg border-2 border-border px-3 py-2 text-sm">
+      return <div key={m!.id} className="flex items-start gap-2 rounded-lg border-2 border-border px-3 py-2 text-sm"><div className="min-w-0 flex-1">
         <p data-no-tx className="font-semibold">{m!.full_name || m!.email}</p>
         <p className="text-xs"><span className={`rounded-full px-2 py-0.5 font-bold ${tone(rem!.key)}`}>{REMINDER_LABEL[rem!.key]}</span> <span className="text-muted-foreground">{rem!.key.endsWith("soon") ? `${rem!.days} দিন বাকি · ` : ""}{dateTxt}</span></p>
-      </div>;
+      </div><Button size="icon" variant="ghost" className="text-destructive" aria-label="মুছুন" onClick={() => void hide(m!.id, `${rem!.key}:${rem!.date}`)}><Trash2 className="h-4 w-4" /></Button></div>;
     })}
     {shown.length > more && <Button variant="outline" size="sm" onClick={() => setMore(more + 10)}>আরও দেখুন (বাকি {shown.length - more} জন)</Button>}
   </section>;

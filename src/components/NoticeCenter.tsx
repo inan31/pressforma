@@ -91,9 +91,11 @@ export function useItems() {
   const { lang } = useI18n(); const bn = lang === "bn"; const biz = useBusinessInfo(); const rems = useReminders();
   const [rows, setRows] = useState<Notice[]>([]);
   const [warn, setWarn] = useState(DEFAULT_WARN_DAYS);
+  const [hiddenRem, setHiddenRem] = useState("");
   useEffect(() => {
     if (!user) { setRows([]); return; }
     void fetchWarnDays().then(setWarn).catch(() => {});
+    void supabase.from("site_pages").select("data").eq("slug", "reminder-hidden").maybeSingle().then(({ data }) => setHiddenRem(String(((data?.data as { hidden?: Record<string, string> } | null)?.hidden ?? {})[user.id] ?? "")));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const load = () => (supabase as any).from("notices").select("id,title_bn,body_bn,title_en,body_en,level,created_at,audience,target_ids,starts_on,ends_on").eq("enabled", true).order("created_at", { ascending: false }).limit(30).then(({ data }: { data: Notice[] | null }) => setRows(data ?? []));
     load(); const t = window.setInterval(load, 120000); return () => clearInterval(t);
@@ -102,7 +104,7 @@ export function useItems() {
     const out: Item[] = [];
     const kind = access && !isAdmin ? accessKind(access) : "ok";
     const rem = access && !isAdmin ? reminderFor(access, Date.now(), warn) : null;
-    if (rem) {
+    if (rem && hiddenRem !== `${rem.key}:${rem.date}`) {
       const tpl = bn ? rems[rem.key] : rems[`${rem.key}_en`];
       out.push({ id: `rem-${rem.key}-${rem.date}-${rem.days}`, level: rem.key === "trial_start" || rem.key === "sub_start" ? "info" : rem.key === "trial_soon" || rem.key === "sub_soon" ? "warn" : "danger",
         title: bn ? REMINDER_LABEL[rem.key] : REMINDER_TITLE_EN[rem.key], body: fillTemplate(tpl, { days: rem.days, date: rem.date.split("-").reverse().join("/"), total: rem.total, phone: biz.phone, email: biz.email }), plans: rem.key !== "sub_start" });
