@@ -26,7 +26,6 @@
 - Trash: owner RPCs/server deleted_at; active reads/updates exclude it; expiry leaves orders/media. Saved Work/bin share savedWork taxonomy and subtype metadata for parity.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.
 - Backup: lib/backup.ts builds folder-wise ZIPs (Notepad .txt + media + restore JSON, no CSV) for notes/orders/staff/memos only, never layout calculations; admins use audited admin-control backup-data/backup-links via the same builder, so formats stay identical.
-- Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
 - Central uses atomic, concurrency-checked admin_publish_market plus history. Members explicitly copy independent own presets; auto-merge is retired. Cache survives offline/expiry; grouped legacy costs stay intact.
 - Digital roll and colour laser rules live in src/lib/laser/AGENTS.md.
 - Home/Job share workTypes order.
@@ -52,8 +51,6 @@
 - Self sign-ups (email unconfirmed at creation) start on hold via handle_new_user and land in intl_signups; admin-created users stay active, so public signup never grants write access.
 - Info pages (About, one combined Terms+Privacy+Refund page under slug 'terms', Contact) render through InfoPageShell from site_pages rows (admin 'তথ্য পাতা' tab, AI via site-page-ai) with src/lib/sitePages defaults as fallback; slug 'refund' is legacy, so the policy never splits again.
 - Access = active subscription OR unexpired trial_ends_at (not blocked), mirrored in account_is_active() and accountEnabled(); trial days live in site_pages slug 'trial' and start on email confirmation via auth trigger. Plans/sign-up requests carry region bd|intl.
-- Admin member state is one derived value (admin_members_list `state`, mirrored by src/lib/memberState.ts + test): unverified > manual hold > paid active/soon > trial > expired > trial_over > new. Payment (admin_extend_membership) is the only way to 'active'; manual hold clears trial; sign-up requests show inside the users list, not a separate tab, so states never contradict.
-- Admin splits self sign-ups (intl_signups row, never paid, no subscription_end, not admin) into the Applications tab via admin_members_list p_scope; payment moves them to Users automatically, and delete-applicant refuses anyone who has paid.
 - Contact phone/WhatsApp/email/address and reminder wording come from site_pages slug 'business-info' via lib/businessInfo (code defaults as fallback); never hardcode contact details in components.
 - Public (anon) SELECT policies must never call has_role(): anon lacks EXECUTE, so the whole read fails; put admin reads in a separate authenticated policy.
 - Plans come only from subscription_plans (no code fallback), monthly only; Plans page has no yearly/monthly switch.
