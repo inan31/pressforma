@@ -242,10 +242,10 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
             className={`rounded-md px-4 py-1.5 text-sm font-bold uppercase ${du === u ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>{u === "ft" ? "Foot" : u === "in" ? "Inch" : "CM"}</button>
         ))}
       </div>
-      <StepBox n={1} title="কাস্টমারের জন্য — কাজের নাম ও কাস্টমার">
+      <StepBox n={1} title="কাস্টমারের জন্য — কাস্টমার ও কাজের নাম">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="কাজের নাম (যেমন দোকানের ব্যানার)" className="h-11" />
           <Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} placeholder="কাস্টমারের নাম" className="h-11" />
+          <Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="কাজের নাম (যেমন দোকানের ব্যানার)" className="h-11" />
         </div>
         <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="অংশ">
           {d.parts.map((p, i) => (
