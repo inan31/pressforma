@@ -817,7 +817,7 @@ export const TX: Record<string, string> = {
   "মান / দাম": "Value / price",
   "সব কাজের পেছনে একই ছাপা? (টিক দিলে পেছনের প্লেট একটাই লাগবে)": "Same back print for all jobs? (tick = one back plate)",
   "অনেক কাজ — অটো লেআউট (ছাপার অংশ)": "Many jobs — Auto layout (print part)",
-  "এক শিটে অনেক কাজ (ছাপার অংশ)": "Many jobs, one sheet (print part)",
+  
   "আরেকটা কাগজে ছাপা হবে এমন কিছু": "Another printed item on paper",
   "ফোম": "Foam",
   "সব কাজের পেছনে একই ছাপা": "Same back print for all jobs",
