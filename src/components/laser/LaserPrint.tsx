@@ -35,7 +35,7 @@ const nid = () => Math.random().toString(36).slice(2, 10);
 type Extra = { id: string; label: string; amount: string };
 type PaperIn = { paperId: string; w: string; h: string; one: string; two: string };
 type SheetIn = PaperIn & { items: SheetItem[]; margin: string; gap: string; waste: string; packing?: "together" | "separate" };
-type BookIn = { packing?: "repeat" | "sequential"; creaseOn?: boolean; creaseCost?: string; creasePer?: "copy" | "job"; arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: string; gap?: string; spineMm?: string; gsm?: string; spineExtra?: string; coverBleedMm?: string; pages: string; bookW: string; bookH: string; copies: string; duplex: boolean; mode: "color" | "bw" | "mixed"; colorPages: string; inner: PaperIn; bwOne: string; bwTwo: string; cover: boolean; coverPaper: PaperIn; coverSides: "1" | "2"; lam: boolean; lamRate: string; bindingId: string; bindingRate: string; coverExtras?: Extra[] };
+type BookIn = { packing?: "repeat" | "sequential"; creaseOn?: boolean; creaseCost?: string; creasePer?: "copy" | "job"; arrangement?: "cut" | "fold"; colorPageNumbers?: string; margin?: string; gap?: string; spineMm?: string; gsm?: string; spineExtra?: string; bindType?: "pin" | "glue"; coverBleedMm?: string; pages: string; bookW: string; bookH: string; copies: string; duplex: boolean; mode: "color" | "bw" | "mixed"; colorPages: string; inner: PaperIn; bwOne: string; bwTwo: string; cover: boolean; coverPaper: PaperIn; coverSides: "1" | "2"; lam: boolean; lamRate: string; bindingId: string; bindingRate: string; coverExtras?: Extra[] };
 type Part = { id: string; kind: "sheet" | "book"; name: string; sheet: SheetIn; book: BookIn; extras?: Extra[] };
 type Draft = {
   jobName: string; customer: string; parts: Part[]; active: string;
@@ -52,6 +52,7 @@ function freshBook(): BookIn {
 }
 /** Spine mm: typed value wins; otherwise pages × GSM ÷ 2000 + extra (shop rule). Size only, never price. */
 function effSpineMm(bk: BookIn): number {
+  if (bk.bindType === "pin") return 0;
   const typed = parseNum(bk.spineMm);
   if (bk.spineMm && bk.spineMm.trim() !== "") return typed;
   const pages = parseNum(bk.pages), gsm = parseNum(bk.gsm);
@@ -410,10 +411,14 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
               <select className="h-10 rounded-md border-2 border-border bg-background px-2 text-sm" value={bk.coverSides} onChange={(e) => setBook({ coverSides: e.target.value as "1" | "2" })}><option value="1">মলাট এক পিঠে ছাপা</option><option value="2">মলাট দুই পিঠে ছাপা</option></select>
               <p className="text-sm">খোলা মলাট {formatIn(br.cover.printW,unit)}×{formatIn(br.cover.printH,unit)} {UNIT_LABEL[unit]}{br.coverUps ? ` · এক শিটে ${br.coverUps}টা` : ""}</p>
               <div className="flex flex-wrap items-end gap-3 text-xs text-muted-foreground">
-                <label className="flex flex-col gap-1">স্পাইন ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.spineMm ?? "0"} onChange={v => setBook({ spineMm: v })} /></label>
+                <label className="flex flex-col gap-1">বাঁধাই<select className="h-10 rounded-md border-2 border-border bg-background px-2 text-sm" value={bk.bindType ?? "glue"} onChange={(e) => setBook({ bindType: e.target.value as "pin" | "glue" })}><option value="glue">গ্লু / পারফেক্ট (স্পাইন আছে)</option><option value="pin">পিন / স্টেপলার (স্পাইন নেই)</option></select></label>
+                {bk.bindType !== "pin" && <label className="flex flex-col gap-1">ভেতরের কাগজের GSM<input inputMode="decimal" className="h-10 w-24 rounded-md border-2 border-border bg-background px-2 text-sm" value={bk.gsm ?? ""} placeholder="80" onChange={(e) => setBook({ gsm: e.target.value })} /></label>}
+                {bk.bindType !== "pin" && <label className="flex flex-col gap-1">স্পাইন নিজে লিখুন ({UNIT_LABEL[unit]}) — ফাঁকা = নিজে হিসাব<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.spineMm ?? ""} onChange={v => setBook({ spineMm: v })} /></label>}
                 <label className="flex flex-col gap-1">চারপাশে কাটার বাড়তি ({UNIT_LABEL[unit]})<StoredUnitInput className="w-24" inchesPerUnit={1 / 25.4} value={bk.coverBleedMm ?? "0"} onChange={v => setBook({ coverBleedMm: v })} /></label>
               </div>
-              <p className="text-xs text-muted-foreground">পিনের (স্টেপলার) বইয়ে স্পাইন 0 রাখুন। {coverDescription}</p>
+              <p className="text-sm font-semibold">{bk.bindType === "pin" ? "পিন বাঁধাই — স্পাইন লাগে না।" : effSpineMm(bk) > 0 ? `স্পাইন: ${formatIn(effSpineMm(bk)/25.4,unit)} ${UNIT_LABEL[unit]}${!(bk.spineMm ?? "").trim() ? ` (${parseNum(bk.pages)} পৃষ্ঠা, ${parseNum(bk.gsm)} GSM থেকে)` : ""} — মলাটের মাপে যোগ হয়েছে` : "স্পাইন হিসাব করতে ভেতরের কাগজের GSM দিন।"}</p>
+              {bk.bindType === "pin" && parseNum(bk.pages) > 200 && <p className="text-xs font-semibold text-destructive">২০০-র বেশি পৃষ্ঠায় পিন বাঁধাই কঠিন — গ্লু বাঁধাই ভালো।</p>}
+              <p className="text-xs text-muted-foreground">{coverDescription}</p>
               {coverPlan && <div>
                 <button type="button" data-ro-ok className="rounded-md border-2 border-primary/60 px-3 py-1.5 text-sm font-semibold text-primary" onClick={() => setShowCover((v) => !v)}>{showCover ? "মলাটের লেআউট বন্ধ করুন" : "মলাটের লেআউট দেখুন"}</button>
                 {showCover && <div className="mt-2"><LaserLayout plans={[coverPlan]} framed /></div>}

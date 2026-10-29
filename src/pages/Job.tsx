@@ -484,7 +484,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         if (s.kind === "gang" && s.gang && r.gang) {
           const g = s.gang, gr = r.gang;
           return [{
-            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ (ছাপার অংশ)" : "Many jobs, one sheet (print part)"),
+            kind: "gang" as const, name: s.name || (bn ? "এক শিটে অনেক কাজ — ছাপার অংশ" : "Many jobs, one sheet — print part"),
             qty: gr.rows.reduce((a, row) => a + row.need, 0), prodW: 0, prodH: 0,
             sheetW: num(g.sheetW), sheetH: num(g.sheetH), sheetPrice: num(g.paperPrice), machineW: 0, machineH: 0,
             pieceW: 0, pieceH: 0, parts: 0, cutsX: 0, cutsY: 0, upsPerPiece: 0, upsPerSheet: 0, cost: r.cost,
@@ -554,7 +554,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
         }
         return [{
         kind: s.kind ?? "print",
-        name: s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : (bn ? "ছাপার অংশ" : "Print part")),
+        name: s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : (bn ? "একক যেকোনো কাজে ছাপার অংশ" : "Single print part (any job)")),
         qty: num(s.qty),
         prodW: num(s.prodW), prodH: num(s.prodH),
         sheetW: num(s.sheetW), sheetH: num(s.sheetH), sheetPrice: num(s.sheetPrice),
@@ -666,7 +666,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           {segments.map((s, i) => ({ s, i })).filter(({ s }) => mode === "many" ? s.kind === "gang" || s.kind === "material" || s.kind === "cost" : mode === "single" ? s.kind !== "gang" && s.kind !== "diary" && s.kind !== "box" : true).sort((a, b) => mode === "many" ? Number(b.s.kind === "gang") - Number(a.s.kind === "gang") : (mode === "diary" || mode === "calendar") ? Number(b.s.kind === "diary") - Number(a.s.kind === "diary") : mode === "box" ? Number(b.s.kind === "box") - Number(a.s.kind === "box") : 0).map(({ s, i }, displayIndex) => {
             const isActive = s.id === active?.id;
             const total = results[i]?.cost?.grandTotal ?? 0;
-            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : s.kind === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"));
+            const label = s.name || (s.kind === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : s.kind === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : s.kind === "gang" ? (bn ? "এক শিটে অনেক কাজ — ছাপার অংশ" : "Many jobs, one sheet — print part") : s.kind === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : s.kind === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "একক যেকোনো কাজে ছাপার অংশ" : "Single print part (any job)"));
             return (
               <div key={s.id} className="relative">
                 <button type="button" onClick={() => { rough.close(); setActiveId(s.id); }} aria-current={isActive ? "true" : undefined}
@@ -704,7 +704,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
-              ...(mode === "many" ? [["gang", bn ? "এক শিটে অনেক কাজ (ছাপার অংশ)" : "Many jobs, one sheet (print part)", bn ? "এক শিটে অনেক কাজ সাজিয়ে ছাপা" : "Print many jobs on one sheet"]] : [["print", bn ? "ছাপার অংশ" : "Print part", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
+              ...[["print", bn ? "একক যেকোনো কাজে ছাপার অংশ" : "Single print part (any job)", (mode === "diary" || mode === "calendar") ? (bn ? "কভার বা অন্য ছাপা" : "Cover or other print") : (bn ? "কাগজে ছাপা হবে এমন কিছু" : "Something printed on paper")]]),
               ["material", bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)", bn ? "শিটে কত পিস কাটবে ও কাগজ/মালের দাম" : "Pieces cut from each sheet and material cost"],
               ["cost", bn ? "বাড়তি খরচ" : "Extra costs", bn ? "বাঁধাই, ডেলিভারি ইত্যাদি খরচ" : "Binding, delivery and other costs"],
             ] as [SegmentKind, string, string][]).map(([k, l, d]) => (
@@ -758,7 +758,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
             <tbody className="divide-y divide-border/70">
               {totals.rows.map((r) => (
                 <tr key={r.id}>
-                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "ছাপার অংশ" : "Print part") : k === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : k === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "ছাপার অংশ" : "Print part"); })()}</td>
+                   <td className="py-2 pr-2 font-semibold">{r.name || (() => { const k = segments.find((x) => x.id === r.id)?.kind; return k === "material" ? (bn ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "Paper/material cutting, no printing (box, carton, foam etc.)") : k === "cost" ? (bn ? "বাড়তি খরচ" : "Extra costs") : k === "gang" ? (bn ? "এক শিটে অনেক কাজ — ছাপার অংশ" : "Many jobs, one sheet — print part") : k === "diary" ? (bn ? "ডাইরি / নোটবুক" : "Diary / notebook") : k === "box" ? (bn ? "বক্স / পেস্টিং" : "Box / pasting") : (bn ? "একক যেকোনো কাজে ছাপার অংশ" : "Single print part (any job)"); })()}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{r.fullSheets}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.paper)}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{taka(r.plate)}</td>
