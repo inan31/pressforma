@@ -101,8 +101,8 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
               <Input inputMode="decimal" value={m.printRate} placeholder="ছাপা ৳/1000" onChange={(e) => upM(m.id, { printRate: e.target.value })} className="h-10 w-28" />
               <button type="button" className="text-xs text-primary underline" onClick={() => setMore((o) => ({ ...o, [m.id]: !o[m.id] }))}>{more[m.id] || m.minW || m.minH ? "কম দেখান" : "আরো কিছু"}</button>
               {(more[m.id] || !!m.minW || !!m.minH) && <>
-              <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-64 rounded-md border border-border bg-background px-2 text-sm" placeholder="মেশিনে কাগজের সর্বনিম্ন প্রস্থ" ariaLabel="মেশিনে কাগজের সর্বনিম্ন প্রস্থ" />
-              <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-64 rounded-md border border-border bg-background px-2 text-sm" placeholder="মেশিনে কাগজের সর্বনিম্ন দৈর্ঘ্য" ariaLabel="মেশিনে কাগজের সর্বনিম্ন দৈর্ঘ্য" />
+              <UnitInput value={m.minW ? String(m.minW) : ""} onChange={(v) => upM(m.id, { minW: n(v) || undefined })} className="h-10 w-64 rounded-md border border-border bg-background px-2 text-sm" placeholder="মেশিনে কাগজ ঢোকার সর্বনিম্ন প্রস্থ" ariaLabel="মেশিনে কাগজ ঢোকার সর্বনিম্ন প্রস্থ" />
+              <UnitInput value={m.minH ? String(m.minH) : ""} onChange={(v) => upM(m.id, { minH: n(v) || undefined })} className="h-10 w-64 rounded-md border border-border bg-background px-2 text-sm" placeholder="মেশিনে কাগজ ঢোকার সর্বনিম্ন দৈর্ঘ্য" ariaLabel="মেশিনে কাগজ ঢোকার সর্বনিম্ন দৈর্ঘ্য" />
               </>}
               <Button size="icon" variant="ghost" className="text-destructive" onClick={() => del(() => upMs(ms.filter((y) => y.id !== m.id)))}><Trash2 className="h-4 w-4" /></Button>
             </div>

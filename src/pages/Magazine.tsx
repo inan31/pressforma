@@ -494,7 +494,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
             {plan.lines.map((l, li) => {
               const firstPage = 1 + plan.lines.slice(0, li).reduce((sum, line) => sum + line.size * line.count, 0);
               return (
-              <div key={li} className="rounded-lg bg-muted/40 p-3 space-y-2">
+              <div key={li} className="rounded-xl border-2 border-foreground/50 bg-muted/40 p-3 space-y-2 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{l.size} পৃষ্ঠার ফর্মা × {l.count} (সামনে {l.size / 2} + পিছনে {l.size / 2})</p>
                   {!manual && calc.on && (
@@ -516,7 +516,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   ফর্মার মাপ {formatIn(l.block.w, unit)} × {formatIn(l.block.h, unit)} {u} · ফুল শিট {formatIn(num(s.sheetW), unit)}×{formatIn(num(s.sheetH), unit)} {u} → {pieceCutText(l.piece, bn, unit)} মেশিনে যাবে
                 </p>
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
-                <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b> → কেনা ফুল শিট {int(l.fullSheets)}</p>
+                <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b>{num(s.spare ?? "") > 0 ? <> + ওয়েস্টেজ প্রতি ফর্মায় {int(num(s.spare ?? ""))} বড় শিট × {l.count} = {int(num(s.spare ?? "") * l.count)}</> : null} → কেনা ফুল শিট {int(l.fullSheets)}</p>
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
                 {l.style && l.style !== "back-to-back" && <p className="font-semibold text-primary">• {formaStyleLabel(l.style)}: {isSamePlateStyle(l.style) ? "একই প্লেট ও একই গ্রিপার রেখে কাগজ ঘুরবে — এক শিট থেকে মাঝে কেটে 2 কপি" : "সামনে ও পিছনের জন্য আলাদা প্লেট-সেট লাগবে"}</p>}
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
@@ -599,7 +599,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                 const ex = extras.map((e) => ({ label: e.name || "অন্যান্য খরচ", amount: costLineAmount(e, ctx) }));
                 const known = plan.paper + fin.plateCost + fin.printCost + ex.reduce((a, b) => a + b.amount, 0);
                 const rest = Math.round((fin.total - known) * 100) / 100;
-                return [{ label: "কাগজ", amount: plan.paper }, { label: "প্লেট", amount: fin.plateCost }, { label: "ছাপা", amount: fin.printCost }, ...ex,
+                return [{ label: num(s.spare ?? "") > 0 ? `কাগজ (মোট ওয়েস্টেজ ${int(num(s.spare ?? "") * plan.formas)} বড় শিট যুক্ত)` : "কাগজ", amount: plan.paper }, { label: "প্লেট", amount: fin.plateCost }, { label: "ছাপা", amount: fin.printCost }, ...ex,
                   ...(Math.abs(rest) > 0.01 ? [{ label: "অন্যান্য", amount: rest }] : [])];
               })()}
               total={fin.total}
