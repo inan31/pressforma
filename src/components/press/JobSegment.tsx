@@ -374,7 +374,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                   </ProductionSummary>
                 ))}
                 {layers.length > 0 && (
-                  <ProductionSummary className="mt-4" title={bn ? "সব দাম এক জায়গায়" : "All prices"} stats={[]}
+                  <ProductionSummary className="mt-4" title={bn ? "মোট দামের হিসাব" : "Price summary"} stats={[]}
                     prices={priceList}
                     total={cost.grandTotal} />
                 )}
