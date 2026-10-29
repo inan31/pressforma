@@ -690,7 +690,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 const base = sumL((l) => l.paper + l.plateCost + l.printCost);
                 const rest = Math.round((chosen.total - base) * 100) / 100;
                 return [
-                  { label: "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
+                  { label: num(d.spare ?? "") > 0 ? `কাগজ (মোট ওয়েস্টেজ ${int(num(d.spare ?? "") * allLines.length)} বড় শিট যুক্ত)` : "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
                   ...(Math.abs(rest) > 0.01 ? [{ label: "বাঁধাই ও অন্যান্য (ভাগের ভেতরে)", amount: rest }] : []),
                   ...extras.filter((e) => e.total > 0).map((e, k) => ({ label: (e as { name?: string }).name || `ইনসার্ট ${k + 1}`, amount: e.total })),
                   ...s.extras.map((e) => ({ label: e.label || "বাড়তি খরচ", amount: costLineAmount(e, costCtx) })),
