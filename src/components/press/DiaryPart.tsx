@@ -123,6 +123,15 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   });
   // One list for every notebook: older saves are turned into book parts once (same pages and prices).
   useEffect(() => { if (!cal && !hasBook) startCustomBook(); }, [cal, hasBook]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Drafts where every part moved to its own paper left the main paper blank, so nothing priced: give the first part's paper back to the main paper.
+  useEffect(() => {
+    if (cal || !hasBook || book.some((x) => x.paper === -1) || num(d.sheetW) > 0) return;
+    const p0 = book[0]?.paper ?? -1; const src = inserts[p0]; if (!src) return;
+    const alone = !book.some((x, k) => k !== 0 && x.paper === p0);
+    const ins = alone ? inserts.filter((_, i) => i !== p0) : inserts;
+    set({ sheetW: src.sheetW, sheetH: src.sheetH, sheetPrice: src.sheetPrice, inserts: ins,
+      book: book.map((x, k) => k === 0 ? { ...x, paper: -1 } : alone && x.paper > p0 ? { ...x, paper: x.paper - 1 } : x) });
+  }, [cal, hasBook, JSON.stringify(book), d.sheetW]); // eslint-disable-line react-hooks/exhaustive-deps
   const paperOf = (p: number) => p < 0 ? { sheetW: d.sheetW, sheetH: d.sheetH, sheetPrice: d.sheetPrice } : inserts[p] ?? { sheetW: "", sheetH: "", sheetPrice: "" };
   // Paper is typed on each part; equal size+price parts share one paper so they are priced together.
   const setPartPaper = (j: number, patch: { sheetW?: string; sheetH?: string; sheetPrice?: string }) => {
