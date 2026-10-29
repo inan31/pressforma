@@ -2,7 +2,9 @@ import UnitToggle from "@/components/UnitToggle";
 import StoredUnitInput from "@/components/StoredUnitInput";
 import { useUnit } from "@/lib/useUnit";
 import { formatInWithUnit, UNIT_LABEL } from "@/lib/units";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import NumField from "@/components/ui/NumField";
 import { Step } from "@/components/press/StepUI";
@@ -22,23 +24,37 @@ function Field({ label, v, set }: { label: string; v: number; set: (n: number) =
   );
 }
 
+export const SPINE_KEY = "pf-spine-v1";
+export const SPINE_START = { pages: 64, gsm: 120, extra: 1 };
+type SpineSaved = { pages: number; gsm: number; extra: number; pw: number; ph: number };
+/** Last values the user left (even all cleared); null only on the very first visit. */
+export function loadSpine(): SpineSaved | null {
+  try { const o = JSON.parse(localStorage.getItem(SPINE_KEY) || "null"); return o && typeof o === "object" ? o : null; } catch { return null; }
+}
+
 export default function Spine() {
   const { lang } = useI18n();
   const bn = lang === "bn";
-  const [pages, setPages] = useState(64);
-  const [gsm, setGsm] = useState(120);
-  const [extra, setExtra] = useState(1);
+  const saved = loadSpine();
+  const [pages, setPages] = useState(saved?.pages ?? SPINE_START.pages);
+  const [gsm, setGsm] = useState(saved?.gsm ?? SPINE_START.gsm);
+  const [extra, setExtra] = useState(saved?.extra ?? SPINE_START.extra);
   const { unit } = useUnit();
   const both = (mm: number) => formatInWithUnit(mm / 25.4, unit);
-  const [pw, setPw] = useState(0);
-  const [ph, setPh] = useState(0);
+  const [pw, setPw] = useState(saved?.pw ?? 0);
+  const [ph, setPh] = useState(saved?.ph ?? 0);
+  useEffect(() => { localStorage.setItem(SPINE_KEY, JSON.stringify({ pages, gsm, extra, pw, ph })); }, [pages, gsm, extra, pw, ph]);
+  const reset = () => { setPages(0); setGsm(0); setExtra(0); setPw(0); setPh(0); };
   const k = MM_PER_IN;
   const r = calcSpine({ pages, gsm, extraMm: extra, pageWmm: pw * k, pageHmm: ph * k });
 
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4">
-      <h1 className="text-2xl font-bold">{bn ? "স্পাইন / বইয়ের কভার" : "Spine / Book cover"}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">{bn ? "স্পাইন / বইয়ের কভার / পুট" : "Spine / Book cover"}</h1>
+        <Button variant="outline" size="sm" onClick={reset}><RotateCcw className="h-4 w-4" /> {bn ? "রিসেট" : "Reset"}</Button>
+      </div>
 
       <UnitToggle />
       <section className="space-y-3 rounded-lg border-2 border-border bg-card p-4">
@@ -73,9 +89,9 @@ export default function Spine() {
                 <p>{bn ? `চারপাশে ${COVER_BLEED_MM} মিলি কাটার বাড়তি সহ` : `With ${COVER_BLEED_MM} mm trim each side`}: <b>{both(r.withBleedW)} × {both(r.withBleedH)}</b></p>
                 <div className="flex h-32 overflow-hidden rounded border-2 border-foreground/60 text-xs">
                   <div className="grid flex-1 place-items-center bg-muted">{bn ? "ব্যাক পেজ" : "Back"}</div>
-                  <div className="grid place-items-center border-x-2 border-dashed border-primary bg-primary/20"
+                  <div className="relative flex items-center justify-center overflow-hidden border-x-2 border-dashed border-primary bg-primary/20"
                     style={{ width: `${Math.max(4, (r.spine / r.openW) * 100)}%` }}>
-                    <span className="[writing-mode:vertical-rl]">{bn ? "স্পাইন" : "Spine"}</span>
+                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap leading-none">{bn ? "স্পাইন" : "Spine"}</span>
                   </div>
                   <div className="grid flex-1 place-items-center bg-accent/20">{bn ? "কভার পেজ" : "Front"}</div>
                 </div>

@@ -22,3 +22,4 @@
 - BookPart.sides "front" forces back colour "0" in partKey, so front-only leaves price as single-side runs via the existing back-0 path; absent sides = both (old saves unchanged).
 - Calendar picture cells use calendarCellLabel (short names) and src/lib/magazine/cellText.ts (max 2 lines, width+height fit); full names stay in lists/PDF via calendarSideLabel.
 - DiaryState spare/gripper/margin/gap: withSpare adds spare per forma (count) or per loose line in compareDiaryRaw; gripper/margin/gap flow to wtSeg, forma ignores gap except calendar. UI uses shared PressExtrasRow, same as Gang.
+- Notebook parts: the main paper is the pricing anchor — a part that is the only main-paper user (or any part when none uses it) edits the main paper instead of splitting into an insert; drafts left with a blank main paper get the first part's paper back.

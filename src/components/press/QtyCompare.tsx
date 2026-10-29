@@ -64,6 +64,8 @@ export default function QtyCompare({ baseQty: printQty, costAt, profit, extra }:
   const hasExtras = rows.some((r) => r.ex > 0);
   if (printQty <= 0) return null;
   const basePer = rows.find((r) => r.q === baseQty)?.per ?? 0;
+  const baseRow = rows.find((r) => r.q === baseQty);
+  const basePressPer = baseRow && baseRow.q > 0 ? baseRow.press / baseRow.q : 0;
   const r2 = (n: number) => Math.round(n * 100) / 100;
 
   if (!unlocked) return (
@@ -88,21 +90,22 @@ export default function QtyCompare({ baseQty: printQty, costAt, profit, extra }:
           {custom && <button type="button" className="underline" onClick={() => setCustom(null)}>{bn ? "আগের মতো" : "Default"}</button>}
         </div>
         {hasExtras && <div className="rounded-lg border-2 border-accent bg-accent/15 p-2 text-xs font-semibold">
-          {bn ? "সাবধান: বাইন্ডিং, ল্যামিনেশন ইত্যাদি অতিরিক্ত খরচ কপি বদলালে বদলাতে পারে। সঠিক দাম পেতে প্রতিটা কপির জন্য অতিরিক্ত খরচ নিজে বসান।"
-            : "Careful: binding, lamination and other extra costs may change with quantity. Enter the extra cost for each quantity for an accurate price."}
+          {bn ? "আপনার অর্ডারে বাইন্ডিং/ল্যামিনেশন ইত্যাদি অতিরিক্ত খরচ আছে। অন্য পরিমাণে সেটা আপনার অর্ডার দেখে আন্দাজ করে বসানো হয়েছে — আসল খরচ জানলে ঘরে বদলে দিন। “কম/বেশি” লেখা শুধু কাগজ + প্লেট + ছাপার হিসাবে।"
+            : "Your order has extra costs (binding, lamination…). For other quantities they are estimated from your order — change the box if you know the real cost. “More/less” is based only on paper + plate + print."}
         </div>}
         <div className="grid gap-2">
           {rows.map((r) => {
             const mine = r.q === baseQty;
-            const diff = r2(r.per - basePer);
+            const diff = hasExtras ? r2((r.q > 0 ? r.press / r.q : 0) - basePressPer) : r2(r.per - basePer);
+            const why = hasExtras ? (bn ? "কাগজ+প্লেট+ছাপায় " : "Paper+plate+print: ") : "";
             return (
               <div key={r.q} className={`grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border-2 p-2 text-sm sm:grid-cols-4 ${mine ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
                 <div className="font-bold tabular-nums">{r.q} {bn ? "কপি" : "copies"}{mine && <span className="ml-1 rounded bg-primary px-1.5 text-[10px] text-primary-foreground">{bn ? "আপনার অর্ডার" : "Your order"}</span>}</div>
                 <div className="text-right sm:text-left"><span className="text-xs text-muted-foreground">{bn ? "মোট " : "Total "}</span><b className="tabular-nums">{taka(r2(r.total))}</b></div>
                 <div><span className="text-xs text-muted-foreground">{bn ? "প্রতি কপি " : "Per copy "}</span><b className="tabular-nums">{taka(r2(r.per))}</b></div>
                 <div className="text-right text-xs sm:text-left">{mine ? "—" : diff === 0 ? (bn ? "একই" : "Same") : diff > 0
-                  ? <span className="text-destructive">{bn ? `প্রতি কপি ${taka(diff)} বেশি` : `${taka(diff)} more per copy`}</span>
-                  : <span className="text-primary">{bn ? `প্রতি কপি ${taka(-diff)} কম` : `${taka(-diff)} less per copy`}</span>}</div>
+                  ? <span className="text-destructive">{why}{bn ? `প্রতি কপি ${taka(diff)} বেশি` : `${taka(diff)} more per copy`}</span>
+                  : <span className="text-primary">{why}{bn ? `প্রতি কপি ${taka(-diff)} কম` : `${taka(-diff)} less per copy`}</span>}</div>
                 {hasExtras && <div className="col-span-2 flex flex-wrap items-center gap-2 border-t border-border pt-1 text-xs sm:col-span-4">
                   <span>{bn ? "কাগজ+প্লেট+ছাপা " : "Paper+plate+print "}<b className="tabular-nums">{taka(r2(r.press))}</b></span>
                   <span className="text-muted-foreground">·</span>
@@ -112,7 +115,7 @@ export default function QtyCompare({ baseQty: printQty, costAt, profit, extra }:
                       onChange={(e) => setOwn((o) => ({ ...o, [r.q]: e.target.value }))}
                       className="w-24 rounded-md border-2 border-border bg-background px-2 py-1 text-sm tabular-nums" />}
                   {!mine && <span className={r.typed !== null ? "font-semibold text-primary" : "text-destructive"}>
-                    {r.typed !== null ? (bn ? "আপনার বসানো" : "Your entry") : (bn ? "আন্দাজ — যাচাই করুন" : "Estimate — check it")}</span>}
+                    {r.typed !== null ? (bn ? "আপনার বসানো" : "Your entry") : (bn ? "আপনার অর্ডার দেখে আন্দাজ — দরকার হলে বদলান" : "Estimated from your order — change if needed")}</span>}
                 </div>}
               </div>
             );

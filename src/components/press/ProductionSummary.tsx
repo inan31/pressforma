@@ -1,3 +1,4 @@
+import type React from "react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -23,12 +24,14 @@ type Props = {
   perPiece?: number;
   summary?: string;
   className?: string;
+  /** Optional pictures shown after the numbers (presentation only). */
+  children?: React.ReactNode;
 };
 
 const tk = (v: number) => `৳${(Math.round(v * 100) / 100).toLocaleString("en-US")}`;
 
 /** Shared shop-floor summary used by Job, Magazine and Gang. */
-export default function ProductionSummary({ title, instruction, note, steps, stats, prices, total, perPiece, summary, className }: Props) {
+export default function ProductionSummary({ title, instruction, note, steps, stats, prices, total, perPiece, summary, className, children }: Props) {
   const bn = useI18n().lang === "bn";
   const hasBn = (t?: string) => !!t && /[\u0980-\u09FF]/.test(t);
   const shown = title && (bn || !hasBn(title)) ? title : bn ? "শিট, কাটিং ও ছাপার সারাংশ" : "Sheet, cutting & print summary";
@@ -56,6 +59,7 @@ export default function ProductionSummary({ title, instruction, note, steps, sta
           </div>
         ))}
       </div>
+      {children}
       {shownPrices.length > 0 && (
         <div className="rounded-lg border border-border bg-background">
           <div className="border-b border-border px-3 py-1.5 text-xs font-bold">{bn ? "সব দাম এক জায়গায়" : "All prices"}</div>

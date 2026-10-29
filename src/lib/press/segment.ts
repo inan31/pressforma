@@ -541,7 +541,9 @@ export function normalizeSegment(s: SegmentState): SegmentState {
 export type PasteFit = { sheetW: number; sheetH: number; pieceW: number; pieceH: number; across: number; down: number; perSheet: number };
 /** fit: presentation-only cut picture for an other-paper/board layer (never changes amounts). */
 /** print: presentation-only cut/machine info for a printed layer (never changes amounts). */
-export type PastePrint = { sheetW: number; sheetH: number; cutsX: number; cutsY: number; pieceW: number; pieceH: number; ups: number; machineW: number; machineH: number; pressSheets: number; plates: number; reused: boolean };
+export type PastePrint = { sheetW: number; sheetH: number; cutsX: number; cutsY: number; pieceW: number; pieceH: number; ups: number; machineW: number; machineH: number; pressSheets: number; plates: number; reused: boolean;
+  /** Picture-only data so the layer can draw the same full-sheet + press-sheet layout as the main job. */
+  plan?: { cols: number; rows: number; stripCols?: number; stripRows?: number; prodW: number; prodH: number; rotated: boolean; gripper: number; margin: number; gap: number; wastePct: number } };
 export type PasteRow = { id: string; label: string; amount: number; sheets: number; fit?: PasteFit; name?: string; print?: PastePrint };
 
 /** Cost lines for a printed part's pasted layers. Each different layer is its own
@@ -557,7 +559,8 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
     const reused = l.design === "same";
     const o = r.picked;
     const print: PastePrint | undefined = o ? { sheetW: num(seg.sheetW), sheetH: num(seg.sheetH), cutsX: o.cutsX, cutsY: o.cutsY, pieceW: o.pieceW, pieceH: o.pieceH, ups: o.upsPerPiece,
-      machineW: num(seg.machineW), machineH: num(seg.machineH), pressSheets: r.cutPieces, plates: reused ? 0 : r.effPlateCount, reused } : undefined;
+      machineW: num(seg.machineW), machineH: num(seg.machineH), pressSheets: r.cutPieces, plates: reused ? 0 : r.effPlateCount, reused,
+      plan: { cols: o.cols, rows: o.rows, stripCols: o.strip?.cols, stripRows: o.strip?.rows, prodW: num(seg.prodW), prodH: num(seg.prodH), rotated: o.rotated, gripper: num(seg.gripper), margin: num(seg.margin), gap: num(seg.gap), wastePct: o.wastePct } } : undefined;
     if (!reused && c.plate > 0) rows.push({ id: `pp-${l.id}`, label: `${nm} — প্লেট (${r.effPlateCount}টা)`, amount: round2(c.plate), sheets: 0, name: nm, print });
     rows.push({ id: `pr-${l.id}`, label: `${nm} — ছাপা (${r.cutPieces} শিট${reused ? ", উপরের প্লেটেই" : ""})`, amount: round2(c.printing), sheets: 0, name: nm, print: reused || c.plate <= 0 ? print : undefined });
   };

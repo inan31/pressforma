@@ -74,11 +74,13 @@ export function recoverOwnSettings(url: string, s: Store = localStorage) {
 export const editedSnapshot = (s: Store = localStorage) => withSamples(snapshot(s));
 
 /** First visit on this device: copy defaults only when the member has no own settings yet. Never overwrites. */
-export function firstRun(userId: string, snap: DefaultsSnapshot | null, s: Store = localStorage): boolean {
+export function firstRun(userId: string, snap: DefaultsSnapshot | null, s: Store = localStorage, cloudEmpty = false): boolean {
   const flags: string[] = JSON.parse(s.getItem(FLAG) || "[]");
   if (flags.includes(userId)) return false;
   const mark = () => s.setItem(FLAG, JSON.stringify([...flags, userId]));
-  if (hasOwnSettings(s)) { mark(); return false; }
+  // A brand-new account (no settings saved online yet) always starts from the admin's defaults,
+  // even if this browser already holds sample/leftover settings from before sign-in.
+  if (hasOwnSettings(s) && !cloudEmpty) { mark(); return false; }
   if (!snap || !Object.keys(snap).length) return false; // try again once admin publishes
   applySnapshot(snap, s); mark(); return true;
 }
@@ -94,7 +96,11 @@ export async function publishDefaults(snap: DefaultsSnapshot) {
   if (error) throw error;
 }
 export async function runFirstDefaults(userId: string) {
-  try { const d = await fetchDefaults(); if (firstRun(userId, d?.data ?? null)) notifySettings(); } catch { /* offline */ }
+  try {
+    const [d, own] = await Promise.all([fetchDefaults(), supabase.from("user_settings").select("user_id").eq("user_id", userId).maybeSingle()]);
+    const cloudEmpty = !own.error && !own.data;
+    if (firstRun(userId, d?.data ?? null, localStorage, cloudEmpty)) notifySettings();
+  } catch { /* offline */ }
 }
 /** Member asked to reset to the admin's defaults. */
 export async function resetToDefaults(): Promise<boolean> {

@@ -197,6 +197,13 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
   const fitting = compare.filter((x) => x.res.items.length && x.res.items.every((i) => i.fits));
   const okCompare = fitting.some((x) => !x.res.joints) ? fitting.filter((x) => !x.res.joints) : fitting;
   const bestW = okCompare.length ? okCompare.reduce((a, b) => (b.res.mediaSqft < a.res.mediaSqft ? b : a)).w : 0;
+  void bestW;
+  const mediaHint = useMemo(() => [3, 4, 5, 6, 8, 10].map((w) => {
+    const res = computeDigital(cur.items, { widthFt: w, lengthFt: roll.lengthFt, buyRate: 0 }, 0, cur.waste);
+    return { w, res, ok: res.items.length > 0 && !res.joints };
+  }), [cur.items, cur.waste, roll.lengthFt]);
+  const hintOk = mediaHint.filter((x) => x.ok);
+  const hintBest = hintOk.length ? hintOk.reduce((a, b) => (b.res.mediaSqft < a.res.mediaSqft ? b : a)).w : 0;
 
   const check = () => {
     if (!ready) { toast.error("প্রতিটা অংশে কাজের মাপ ও সংখ্যা লিখুন"); return false; }
@@ -242,10 +249,10 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
             className={`rounded-md px-4 py-1.5 text-sm font-bold uppercase ${du === u ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>{u === "ft" ? "Foot" : u === "in" ? "Inch" : "CM"}</button>
         ))}
       </div>
-      <StepBox n={1} title="কাস্টমারের জন্য — কাজের নাম ও কাস্টমার">
+      <StepBox n={1} title="কাস্টমারের জন্য — কাস্টমার ও কাজের নাম">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="কাজের নাম (যেমন দোকানের ব্যানার)" className="h-11" />
           <Input value={d.customer} onChange={(e) => set({ customer: e.target.value })} placeholder="কাস্টমারের নাম" className="h-11" />
+          <Input value={d.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="কাজের নাম (যেমন দোকানের ব্যানার)" className="h-11" />
         </div>
         <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="অংশ">
           {d.parts.map((p, i) => (
@@ -263,26 +270,32 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
         <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">{partTitle(cur, ci)} — নাম (ইচ্ছা হলে)<Input className="h-9 max-w-xs" value={cur.name} onChange={(e) => setPart({ name: e.target.value })} placeholder="যেমন দোকানের সাইনবোর্ড" /></label>
       </StepBox>
 
-      <StepBox n={2} title={`${partTitle(cur, ci)} — মিডিয়া ও রেট`}>
+      <StepBox n={2} title={`${partTitle(cur, ci)} — কাস্টমারের রেট`}>
         <div className="space-y-3">
+          <label className="block rounded-xl border-[3px] border-primary bg-primary/10 p-3 text-base font-bold text-primary">কাস্টমারের রেট ৳ / sq ft
+            <Input inputMode="decimal" value={cur.sellRate} onChange={(e) => setPart({ sellRate: e.target.value })} placeholder="যেমন 18" className="mt-2 h-14 border-2 border-primary bg-background text-xl font-normal placeholder:font-normal placeholder:text-muted-foreground/60" />
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">এই রেট দিয়েই কাস্টমারের দাম হিসাব হবে। নিচের মিডিয়ার ঘর ইচ্ছা হলে।</span>
+          </label>
+          <details className="rounded-xl border-2 border-foreground/15 p-3" open={!!(cur.widthFt || cur.mediaId)}>
+            <summary className="cursor-pointer text-sm font-semibold">মিডিয়া ও রোল (ইচ্ছা হলে — যাদের মেশিন আছে)</summary>
+            <div className="mt-3 space-y-3">
           <select value={cur.mediaId} onChange={(e) => pickMedia(e.target.value)} aria-label="মিডিয়া বাছুন"
             className="h-11 w-full rounded-md border-2 border-input bg-background px-3 text-base">
             <option value="">নিজের মাপ / দাম</option>
             {media.map((m) => <option key={m.id} value={m.id}>{m.name}{m.name.includes(String(m.widthFt)) ? "" : ` · ${m.widthFt} ফুট`}{m.buyRate ? ` · ৳${m.buyRate}/sq ft` : ""}</option>)}
           </select>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <label className="text-xs font-semibold text-muted-foreground">রোলের চওড়া (ফুট)<Input inputMode="decimal" value={cur.widthFt} onChange={(e) => setPart({ widthFt: e.target.value, mediaId: "" })} className="mt-1 h-11 text-base" /></label>
-            <label className="text-xs font-semibold text-muted-foreground">রোলের লম্বা (ফুট)<Input inputMode="decimal" value={cur.lengthFt} onChange={(e) => setPart({ lengthFt: e.target.value })} className="mt-1 h-11 text-base" /></label>
-            <label className="text-xs font-semibold text-muted-foreground">মিডিয়া কেনা ৳ / sq ft<Input inputMode="decimal" value={cur.buyRate} onChange={(e) => setPart({ buyRate: e.target.value })} placeholder="যেমন 7.20" className="mt-1 h-11 text-base" /></label>
-            <label className="text-xs font-bold text-primary">কাস্টমারের রেট ৳ / sq ft<Input inputMode="decimal" value={cur.sellRate} onChange={(e) => setPart({ sellRate: e.target.value })} placeholder="যেমন 18" className="mt-1 h-11 border-primary text-base" /></label>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <label className="text-xs font-semibold text-muted-foreground">রোলের চওড়া (ফুট)<Input inputMode="decimal" value={cur.widthFt} onChange={(e) => setPart({ widthFt: e.target.value, mediaId: "" })} placeholder="যেমন 3, 6, 10" className="mt-1 h-11 text-base font-normal placeholder:text-muted-foreground/60" /></label>
+            <label className="text-xs font-semibold text-muted-foreground">রোলের লম্বা (ফুট)<Input inputMode="decimal" value={cur.lengthFt} onChange={(e) => setPart({ lengthFt: e.target.value })} className="mt-1 h-11 text-base font-normal" /></label>
+            <label className="text-xs font-semibold text-muted-foreground">মিডিয়া কেনা ৳ / sq ft<Input inputMode="decimal" value={cur.buyRate} onChange={(e) => setPart({ buyRate: e.target.value })} placeholder="যেমন 7.20" className="mt-1 h-11 text-base font-normal placeholder:text-muted-foreground/60" /></label>
           </div>
-          {!(roll.widthFt > 0) && <p className="text-sm font-semibold text-destructive">রোলের চওড়া লিখুন — তাহলে রোলে সাজানোর হিসাব আসবে</p>}
+          {!(roll.widthFt > 0) && <p className="text-xs text-muted-foreground">রোলের চওড়া না দিলেও চলবে — তখন শুধু স্কয়ার ফুট × কাস্টমারের রেট দিয়ে আনুমানিক দাম হবে।</p>}
           {roll.widthFt > 0 && <p className="text-xs text-muted-foreground">পুরো রোল: {roll.widthFt} × {roll.lengthFt} = {rollSqft(roll)} sq ft{roll.buyRate ? ` · রোলের দাম প্রায় ${taka(Math.round(rollSqft(roll) * roll.buyRate))}` : ""}</p>}
-          <Button type="button" variant="outline" onClick={() => setShowWaste((v) => !v)} className="min-h-11 w-full justify-between border-2 sm:w-auto" aria-expanded={showWaste}>
+          {roll.widthFt > 0 && <Button type="button" variant="outline" onClick={() => setShowWaste((v) => !v)} className="h-auto min-h-11 w-full flex-col items-start gap-0.5 whitespace-normal border-2 py-2 text-left sm:w-auto" aria-expanded={showWaste}>
             <span>রোলের নষ্ট ও ফাঁক সেটিং</span>
             <span className="text-xs font-normal text-muted-foreground">{showWaste ? "বন্ধ করুন" : `শুরু ${cur.waste.startFt || 0} ফুট · কিনারা ${cur.waste.sideIn || 0}" · ফাঁক ${cur.waste.gapIn || 0}" · জোড়া ${cur.waste.overlapIn || 0}"`}</span>
-          </Button>
-          {showWaste && (
+          </Button>}
+          {roll.widthFt > 0 && showWaste && (
             <div className="grid grid-cols-2 gap-2 rounded-xl border-2 border-foreground/15 p-3 sm:grid-cols-4">
               {([["startFt", "রোল শুরুতে বাদ (ফুট)"], ["sideIn", "রোলের দুই ধারে খালি (ইঞ্চি)"], ["gapIn", "কাজের মাঝে কাটার জায়গা (ইঞ্চি)"], ["overlapIn", "জোড়া লাগাতে বাড়তি (ইঞ্চি)"]] as const).map(([k, l]) => (
                 <label key={k} className="text-xs font-semibold text-muted-foreground">{l}
@@ -291,6 +304,8 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
               ))}
             </div>
           )}
+            </div>
+          </details>
         </div>
       </StepBox>
 
@@ -341,7 +356,8 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
         </div>
       </StepBox>
 
-      <StepBox n={4} title="রোলে সাজানোর ছবি">{r.items.length ? <div className="space-y-4">
+      <StepBox n={4} title={roll.widthFt > 0 ? "রোলে সাজানোর ছবি" : "আনুমানিক হিসাব"}>{r.items.length ? <div className="space-y-4">
+        {roll.widthFt > 0 ? <>
         <div>
           <p className="mb-2 text-sm font-bold">রোলে কাজগুলো কীভাবে বসবে (লে-আউট)</p>
           {r.needsJoin ? (
@@ -356,6 +372,25 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
           <p className="font-bold">আমার মিডিয়া খরচ: {roll.buyRate ? taka(r.mediaCost) : "—"}</p>
           <p>রোল থেকে লাগবে {lenText(r.usedLengthIn, true)} ({r.usedLengthFt} ফুট) × {roll.widthFt} ফুট = {r.mediaSqft} sq ft · নষ্ট {r.wastePct}% · {r.rolls > 1 ? `${r.rolls} টা রোল লাগবে` : "এক রোলেই হবে"}</p>
         </div>
+        </> : (
+          <div className="rounded-xl border-[3px] border-primary bg-primary/10 p-4">
+            <p className="text-sm">মোট কাজ: <b>{r.totalSqft} sq ft</b> × কাস্টমারের রেট {sellRate ? `৳${sellRate}` : "—"}</p>
+            <p className="mt-1 text-2xl font-bold text-primary">{sellRate ? taka(r.sell) : "কাস্টমারের রেট লিখুন"}</p>
+            <p className="mt-1 text-xs text-muted-foreground">এটা আনুমানিক দাম। রোলে সাজানোর ছবি দেখতে উপরে রোলের চওড়া দিন।</p>
+          </div>
+        )}
+        <details className="rounded-xl border-2 border-foreground/15 p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">কোন মিডিয়াতে কম পড়ত? (দেখতে চাপুন)</summary>
+          <p className="mt-2 text-xs text-muted-foreground">কোন চওড়ার রোলে ছাপলে মিডিয়া কম নষ্ট হয় — শুধু পরামর্শ, দাম বদলায় না।</p>
+          <ul className="mt-2 space-y-1">
+            {mediaHint.map((x) => (
+              <li key={x.w} className={`flex flex-wrap justify-between gap-2 rounded-md px-2 py-1 ${x.w === hintBest ? "bg-success/15 font-bold" : ""}`}>
+                <span>{x.w} ফুট রোল{x.w === hintBest ? " — সবচেয়ে কম নষ্ট" : ""}</span>
+                <span className="tabular-nums">{x.ok ? `লাগবে ${x.res.mediaSqft} sq ft · নষ্ট ${x.res.wastePct}%` : "জোড়া লাগবে"}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       </div> : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখুন।</p>}</StepBox>
 
       <StepBox n={5} title="PVC / ফোম বোর্ডে লাগানো" hint="স্টিকার ছেপে বোর্ডে পেস্ট করলে — কয়টা বোর্ড কিনতে হবে">

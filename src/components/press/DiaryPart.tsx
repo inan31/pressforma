@@ -123,11 +123,30 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   });
   // One list for every notebook: older saves are turned into book parts once (same pages and prices).
   useEffect(() => { if (!cal && !hasBook) startCustomBook(); }, [cal, hasBook]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Drafts where every part moved to its own paper left the main paper blank, so nothing priced: give the first part's paper back to the main paper.
+  useEffect(() => {
+    if (cal || !hasBook || book.some((x) => x.paper === -1) || num(d.sheetW) > 0) return;
+    const p0 = book[0]?.paper ?? -1; const src = inserts[p0]; if (!src) return;
+    const alone = !book.some((x, k) => k !== 0 && x.paper === p0);
+    const ins = alone ? inserts.filter((_, i) => i !== p0) : inserts;
+    set({ sheetW: src.sheetW, sheetH: src.sheetH, sheetPrice: src.sheetPrice, inserts: ins,
+      book: book.map((x, k) => k === 0 ? { ...x, paper: -1 } : alone && x.paper > p0 ? { ...x, paper: x.paper - 1 } : x) });
+  }, [cal, hasBook, JSON.stringify(book), d.sheetW]); // eslint-disable-line react-hooks/exhaustive-deps
   const paperOf = (p: number) => p < 0 ? { sheetW: d.sheetW, sheetH: d.sheetH, sheetPrice: d.sheetPrice } : inserts[p] ?? { sheetW: "", sheetH: "", sheetPrice: "" };
   // Paper is typed on each part; equal size+price parts share one paper so they are priced together.
   const setPartPaper = (j: number, patch: { sheetW?: string; sheetH?: string; sheetPrice?: string }) => {
     const want = { ...paperOf(book[j].paper), ...patch };
     const key = (x: { sheetW: string; sheetH: string; sheetPrice: string }) => `${num(x.sheetW)}|${num(x.sheetH)}|${num(x.sheetPrice)}`;
+    // The main paper is the book's anchor (pricing needs it): a part that is the only user of the main paper,
+    // or any part while no part uses the main paper, edits the main paper itself instead of splitting off.
+    const mainFree = !book.some((x, k) => k !== j && x.paper === -1);
+    if (mainFree) {
+      const cur0 = book[j].paper;
+      const parts0 = book.map((x, k) => (k === j ? { ...x, paper: -1 } : x));
+      const ins0 = cur0 >= 0 && !book.some((x, k) => k !== j && x.paper === cur0) ? inserts.filter((_, i) => i !== cur0) : inserts;
+      const fixed = cur0 >= 0 && ins0 !== inserts ? parts0.map((x) => (x.paper > cur0 ? { ...x, paper: x.paper - 1 } : x)) : parts0;
+      return set({ sheetW: want.sheetW, sheetH: want.sheetH, sheetPrice: want.sheetPrice, inserts: ins0, book: fixed });
+    }
     const ins = [...inserts]; const parts = [...book]; const cur = book[j].paper;
     let idx = key(paperOf(-1)) === key(want) ? -1 : ins.findIndex((x) => key(x) === key(want));
     if (idx === -1 && key(paperOf(-1)) !== key(want)) {
@@ -475,6 +494,18 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                         <input aria-label={`অংশ ${j + 1} সংখ্যা`} className="h-11 min-w-0 w-24 rounded-r-md border-2 border-border bg-background px-3 text-base text-foreground outline-none focus:border-primary" inputMode="numeric" value={b.pages} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, pages: clean(ev.target.value) } : x))} />
                       </div></fieldset>
                     </div>
+                    <label className="block text-xs text-muted-foreground">কাগজের মাপ — সেটিং থেকে বাছুন
+                      <select className={`${inp} mt-1 w-full text-foreground`} value="" onChange={(ev) => {
+                        if (ev.target.value === "own") return setPartPaper(j, { sheetW: "", sheetH: "", sheetPrice: "" });
+                        const pp = papers.find((x) => x.id === ev.target.value);
+                        if (pp) setPartPaper(j, { sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: paperSheetPrice(pp) || paperOf(b.paper).sheetPrice });
+                      }}>
+                        <option value="">{papers.length ? "প্রচলিত কাগজ বাছুন" : "সেটিং-এ কাগজের তালিকা নেই"}</option>
+                        {papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name || `${pp.w}×${pp.h}`} · {pp.w}×{pp.h}</option>)}
+                        <option value="own">নিজের মাপ/দাম</option>
+                      </select>
+                    </label>
+                    {!(num(paperOf(b.paper).sheetW) > 0 && num(paperOf(b.paper).sheetH) > 0 && num(paperOf(b.paper).sheetPrice) > 0) && <p className="text-xs font-semibold text-destructive">অংশ {j + 1}-এর কাগজের মাপ ও দাম দিন — না দিলে হিসাব হবে না</p>}
                     <div className="grid grid-cols-3 gap-2">
                       <label className="text-xs text-muted-foreground">কাগজ চওড়া<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetW} onChange={(value) => setPartPaper(j, { sheetW: value })} /></label>
                       <label className="text-xs text-muted-foreground">কাগজ লম্বা<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetH} onChange={(value) => setPartPaper(j, { sheetH: value })} /></label>

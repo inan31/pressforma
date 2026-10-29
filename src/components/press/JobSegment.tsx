@@ -317,6 +317,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
 
             {(() => {
+              const layers = pasteLayerSummaries(pasteRows(s, totalSheets), bn);
               const passes = sides?.passes ?? cutPieces;
               const parts = picked.cutsX * picked.cutsY;
               const pressW = picked.pieceW, pressH = picked.pieceH;
@@ -329,7 +330,14 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               const known = cost.paper + cost.plate + cost.printing + listed.reduce((a, b) => a + b.amount, 0);
               const rest = Math.round((cost.grandTotal - known) * 100) / 100;
               const styleTxt = mode === "single" ? (bn ? "শুধু সামনে (1 পাশ)" : "Front only (1 side)") : modeLabel(mode, bn);
-              return (
+              const priceList = [
+                    { label: bn ? "কাগজ" : "Paper", amount: cost.paper },
+                    { label: bn ? "প্লেট" : "Plates", amount: cost.plate },
+                    { label: bn ? "ছাপা" : "Printing", amount: cost.printing },
+                    ...listed,
+                    ...(Math.abs(rest) > 0.01 ? [{ label: bn ? "পেস্টিং ও অন্যান্য" : "Pasting & other", amount: rest }] : []),
+                  ];
+              return (<>
                 <ProductionSummary
                   className="mt-4"
                   note={num(s.sheetW) - picked.cutsX * picked.pieceW > 0.05 || num(s.sheetH) - picked.cutsY * picked.pieceH > 0.05 ? trimPaperNote(bn) : undefined}
@@ -356,21 +364,22 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     { label: bn ? "মেশিনে মোট ছাপা" : "Total impressions", value: passText(cutPieces, passes), sub: mode === "single" ? (bn ? "1 পাশ" : "One side") : (bn ? "সামনে + পিছনে" : "Front + back") },
                     { label: bn ? "মোট প্লেট" : "Plates", value: bn ? `${effPlateCount}টা ${machine?.name ?? ""} প্লেট` : `${effPlateCount} ${machine?.name ?? ""} plates`, sub: `${effBlocks} ${bn ? "হাজার ছাপা প্রতি প্লেট" : "k per plate"}` },
                   ]}
-                  prices={[
-                    { label: bn ? "কাগজ" : "Paper", amount: cost.paper },
-                    { label: bn ? "প্লেট" : "Plates", amount: cost.plate },
-                    { label: bn ? "ছাপা" : "Printing", amount: cost.printing },
-                    ...listed,
-                    ...(Math.abs(rest) > 0.01 ? [{ label: bn ? "পেস্টিং ও অন্যান্য" : "Pasting & other", amount: rest }] : []),
-                  ]}
-                  total={cost.grandTotal}
+                  prices={layers.length ? [] : priceList}
+                  total={layers.length ? undefined : cost.grandTotal}
                 />
-              );
+                {layers.map((x) => (
+                  <ProductionSummary key={x.name} className="mt-4" title={x.name + (bn ? " — শিট, কাটিং ও ছাপার সারাংশ" : " — sheet, cutting & print summary")}
+                    steps={x.steps} stats={x.stats}>
+                    {x.print && <PastePrintView p={x.print} name={x.name} />}
+                  </ProductionSummary>
+                ))}
+                {layers.length > 0 && (
+                  <ProductionSummary className="mt-4" title={bn ? "মোট দামের হিসাব" : "Price summary"} stats={[]}
+                    prices={priceList}
+                    total={cost.grandTotal} />
+                )}
+              </>);
             })()}
-            {pasteLayerSummaries(pasteRows(s, totalSheets), bn).map((x) => (
-              <ProductionSummary key={x.name} className="mt-4" title={x.name + (bn ? " — শিট, কাটিং ও ছাপার সারাংশ" : " — sheet, cutting & print summary")}
-                steps={x.steps} stats={x.stats} prices={x.prices} />
-            ))}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
               <div><div className="text-xs opacity-80">{bn ? "এই অংশের মোট খরচ" : "Part cost"}</div><div className="text-3xl font-extrabold tabular-nums">{taka(cost.grandTotal)}</div></div>
             </div>
@@ -445,7 +454,7 @@ function pasteLayerSummaries(rows: ReturnType<typeof pasteRows>, bn: boolean) {
       stats.push({ label: bn ? "মোট প্লেট" : "Plates", value: print.reused ? (bn ? "উপরের প্লেটেই" : "Same plates") : print.plates });
     }
     const prices = rs.map((r) => ({ label: r.label.split(" — ").slice(1).join(" — ") || r.label, amount: r.amount }));
-    return { name, steps, stats, prices };
+    return { name, steps, stats, prices, print };
   }).filter((x) => x.stats.length > 0);
 }
 
