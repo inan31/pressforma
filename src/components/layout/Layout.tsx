@@ -244,13 +244,15 @@ function NumberLimitWatch() {
       const el = ev.target as HTMLInputElement;
       if (!(el instanceof HTMLInputElement) || el.type === "tel" || el.type === "email" || el.type === "password" || el.dataset.noLimit != null) return;
       const im = el.getAttribute("inputmode");
-      if (!(el.type === "number" || im === "decimal" || im === "numeric")) return;
+      const numeric = el.type === "number" || im === "decimal" || im === "numeric";
+      if (!numeric && el.type !== "text" && el.type !== "") return;
       if (!ev.inputType?.startsWith("insert")) return;
       const data = ev.data ?? ev.dataTransfer?.getData("text") ?? "";
       let next: string;
       try { const st = el.selectionStart ?? el.value.length, en = el.selectionEnd ?? el.value.length; next = el.value.slice(0, st) + data + el.value.slice(en); }
       catch { next = el.value + data; }
       const max = el.dataset.max ? Number(el.dataset.max) : limitForLabel(fieldText(el));
+      if (!numeric && (!/^[\d.,\s-]+$/.test(next) || (!el.dataset.max && max === 10_000_000 && !/কপি|copies|qty|পরিমাণ|quantity/i.test(fieldText(el))))) return;
       if (!exceeds(next, max)) return;
       e.preventDefault();
       if (Date.now() - last < 2000) return; last = Date.now();
