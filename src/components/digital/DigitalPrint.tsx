@@ -197,6 +197,13 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
   const fitting = compare.filter((x) => x.res.items.length && x.res.items.every((i) => i.fits));
   const okCompare = fitting.some((x) => !x.res.joints) ? fitting.filter((x) => !x.res.joints) : fitting;
   const bestW = okCompare.length ? okCompare.reduce((a, b) => (b.res.mediaSqft < a.res.mediaSqft ? b : a)).w : 0;
+  void bestW;
+  const mediaHint = useMemo(() => [3, 4, 5, 6, 8, 10].map((w) => {
+    const res = computeDigital(cur.items, { widthFt: w, lengthFt: roll.lengthFt, buyRate: 0 }, 0, cur.waste);
+    return { w, res, ok: res.items.length > 0 && !res.joints };
+  }), [cur.items, cur.waste, roll.lengthFt]);
+  const hintOk = mediaHint.filter((x) => x.ok);
+  const hintBest = hintOk.length ? hintOk.reduce((a, b) => (b.res.mediaSqft < a.res.mediaSqft ? b : a)).w : 0;
 
   const check = () => {
     if (!ready) { toast.error("প্রতিটা অংশে কাজের মাপ ও সংখ্যা লিখুন"); return false; }
@@ -349,7 +356,8 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
         </div>
       </StepBox>
 
-      <StepBox n={4} title="রোলে সাজানোর ছবি">{r.items.length ? <div className="space-y-4">
+      <StepBox n={4} title={roll.widthFt > 0 ? "রোলে সাজানোর ছবি" : "আনুমানিক হিসাব"}>{r.items.length ? <div className="space-y-4">
+        {roll.widthFt > 0 ? <>
         <div>
           <p className="mb-2 text-sm font-bold">রোলে কাজগুলো কীভাবে বসবে (লে-আউট)</p>
           {r.needsJoin ? (
@@ -364,6 +372,25 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
           <p className="font-bold">আমার মিডিয়া খরচ: {roll.buyRate ? taka(r.mediaCost) : "—"}</p>
           <p>রোল থেকে লাগবে {lenText(r.usedLengthIn, true)} ({r.usedLengthFt} ফুট) × {roll.widthFt} ফুট = {r.mediaSqft} sq ft · নষ্ট {r.wastePct}% · {r.rolls > 1 ? `${r.rolls} টা রোল লাগবে` : "এক রোলেই হবে"}</p>
         </div>
+        </> : (
+          <div className="rounded-xl border-[3px] border-primary bg-primary/10 p-4">
+            <p className="text-sm">মোট কাজ: <b>{r.totalSqft} sq ft</b> × কাস্টমারের রেট {sellRate ? `৳${sellRate}` : "—"}</p>
+            <p className="mt-1 text-2xl font-bold text-primary">{sellRate ? taka(r.sell) : "কাস্টমারের রেট লিখুন"}</p>
+            <p className="mt-1 text-xs text-muted-foreground">এটা আনুমানিক দাম। রোলে সাজানোর ছবি দেখতে উপরে রোলের চওড়া দিন।</p>
+          </div>
+        )}
+        <details className="rounded-xl border-2 border-foreground/15 p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">কোন মিডিয়াতে কম পড়ত? (দেখতে চাপুন)</summary>
+          <p className="mt-2 text-xs text-muted-foreground">কোন চওড়ার রোলে ছাপলে মিডিয়া কম নষ্ট হয় — শুধু পরামর্শ, দাম বদলায় না।</p>
+          <ul className="mt-2 space-y-1">
+            {mediaHint.map((x) => (
+              <li key={x.w} className={`flex flex-wrap justify-between gap-2 rounded-md px-2 py-1 ${x.w === hintBest ? "bg-success/15 font-bold" : ""}`}>
+                <span>{x.w} ফুট রোল{x.w === hintBest ? " — সবচেয়ে কম নষ্ট" : ""}</span>
+                <span className="tabular-nums">{x.ok ? `লাগবে ${x.res.mediaSqft} sq ft · নষ্ট ${x.res.wastePct}%` : "জোড়া লাগবে"}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       </div> : <p className="text-sm text-muted-foreground">কাজের মাপ ও সংখ্যা লিখুন।</p>}</StepBox>
 
       <StepBox n={5} title="PVC / ফোম বোর্ডে লাগানো" hint="স্টিকার ছেপে বোর্ডে পেস্ট করলে — কয়টা বোর্ড কিনতে হবে">
