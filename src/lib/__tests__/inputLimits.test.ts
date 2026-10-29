@@ -11,7 +11,8 @@ eq(isOverLimit("10000000"), false, "limit allowed");
 console.log("input limits ok");
 
 import { limitForLabel, exceeds } from "../inputLimits";
-import { test as t2, expect as e2 } from "vitest";
-t2("pages max 10,000", () => { e2(limitForLabel("মোট পৃষ্ঠা")).toBe(10000); e2(exceeds("10001", 10000)).toBe(true); });
-t2("sizes max 999", () => { e2(limitForLabel("ফুল কাগজের চওড়া")).toBe(999); e2(limitForLabel("মেশিনে কাগজ ঢোকার সর্বনিম্ন প্রস্থ")).toBe(999); });
-t2("copies max 1 crore", () => { e2(limitForLabel("কপি")).toBe(10000000); e2(exceeds("10000000", 10000000)).toBe(false); });
+const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
+ok(limitForLabel("মোট পৃষ্ঠা") === 10000 && exceeds("10001", 10000), "pages max 10,000");
+ok(limitForLabel("ফুল কাগজের চওড়া") === 999 && limitForLabel("মেশিনে কাগজ ঢোকার সর্বনিম্ন প্রস্থ") === 999, "sizes max 999");
+ok(limitForLabel("কপি") === 10000000 && !exceeds("10000000", 10000000), "copies max 1 crore");
+console.log("limit rules ok");
