@@ -192,8 +192,8 @@ export function repeatBook(b: BookInput) {
   const forms = one.sheets.map((s, i) => {
     const pagesText = [...s.front.cells, ...(s.back?.cells ?? [])].map(c => c.page).filter((p): p is number => p != null).sort((a, b) => a - b).join("-");
     return { ...s, pagesText, sheets: per, total: Math.round(per * s.cost * 100) / 100,
-      front: tile(s.front, "front", `অংশ ${i + 1} (${pagesText}) — সামনে · ${per} শিট`),
-      back: s.back ? tile(s.back, "back", `অংশ ${i + 1} (${pagesText}) — পেছনে`) : undefined };
+      front: tile(s.front, "front", `অংশ ${i + 1} (${pagesText}) — সামনে · এই শিট ${per}টা ছাপতে হবে${s.back ? ` — সামনে ${per} বার + পেছনে ${per} বার (মোট ${per * 2} বার ছাপা)` : ` — শুধু সামনে ${per} বার`}`),
+      back: s.back ? tile(s.back, "back", `অংশ ${i + 1} (${pagesText}) — পেছনে · একই ${per}টা শিটের পেছনে ${per} বার ছাপা`) : undefined };
   });
   return { fit, forms, perForm: per, plan: one, sheets: forms.length * per, cost: Math.round(forms.reduce((a, f) => a + f.total, 0) * 100) / 100 };
 }
