@@ -421,6 +421,13 @@
       "when": 1793305327058,
       "tag": "0059_set_my_region_from_country",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793305445128,
+      "tag": "0060_signup_extra_phones",
+      "breakpoints": true
     }
   ]
 }
