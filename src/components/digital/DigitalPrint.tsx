@@ -272,7 +272,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
 
       <StepBox n={2} title={`${partTitle(cur, ci)} — কাস্টমারের রেট`}>
         <div className="space-y-3">
-          <label className="block rounded-xl border-[3px] border-primary bg-primary/10 p-3 text-base font-bold text-primary">কাস্টমারের রেট (প্রতি স্কয়ার ফুট ৳)
+          <label className="block rounded-xl border-[3px] border-primary bg-primary/10 p-3 text-base font-bold text-primary">কাস্টমারের রেট ৳ / sq ft
             <Input inputMode="decimal" value={cur.sellRate} onChange={(e) => setPart({ sellRate: e.target.value })} placeholder="যেমন 18" className="mt-2 h-14 border-2 border-primary bg-background text-xl font-normal placeholder:font-normal placeholder:text-muted-foreground/60" />
             <span className="mt-1 block text-xs font-normal text-muted-foreground">এই রেট দিয়েই কাস্টমারের দাম হিসাব হবে। নিচের মিডিয়ার ঘর ইচ্ছা হলে।</span>
           </label>
