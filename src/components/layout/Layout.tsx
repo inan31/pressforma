@@ -75,8 +75,9 @@ function CentralSync() {
     let off = false;
     const meta = (user.user_metadata as { signup?: string } | undefined)?.signup;
     void (async () => {
-      let region: string | null = meta === "intl" ? "intl" : null;
-      if (!region) { const { data } = await supabase.from("intl_signups").select("region").eq("user_id", user.id).maybeSingle(); region = data?.region ?? null; }
+      // The saved region wins (it follows the profile country); sign-up metadata is only a fallback.
+      const { data } = await supabase.from("intl_signups").select("region").eq("user_id", user.id).maybeSingle();
+      const region: string | null = data?.region ?? (meta === "intl" ? "intl" : null);
       const next = accountLang(region, hasManualLang());
       if (!off && next && next !== lang) setLang(next);
     })();

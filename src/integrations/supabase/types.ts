@@ -1668,6 +1668,7 @@ export type Database = {
         Args: { p_locks: Json; p_new: string; p_old: string }
         Returns: undefined
       }
+      set_my_region: { Args: never; Returns: string }
       storage_usage: { Args: { p_user?: string }; Returns: Json }
       trash_item_detail: {
         Args: { p_id: string; p_kind: string }

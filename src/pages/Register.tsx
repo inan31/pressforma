@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
 import ContactDialog from "@/components/auth/ContactDialog";
-import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle, Plus, X } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,7 @@ export default function Register() {
   const [show, setShow] = useState(false);
   const [fail, setFail] = useState("");
   const [done, setDone] = useState("");
+  const [extras, setExtras] = useState<string[]>([]);
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
   const pickCountry = (e: React.ChangeEvent<HTMLSelectElement>) => { const c = e.target.value; const d = countryByCode(c)?.dial; setF({ ...f, country: c, dial: d || f.dial }); if (d) setCustomDial(false); };
 
@@ -78,9 +79,10 @@ export default function Register() {
     if (!r.success) { const m: Record<string, string> = {}; r.error.issues.forEach(i => { m[String(i.path[0])] ??= i.message; }); setErrors(m); return; }
     setErrors({}); setBusy(true);
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
+    const extra_phones = extras.map(x => x.trim()).filter(Boolean).slice(0, 4).map(x => `${dial} ${x}`);
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
     const chosenPlan = plan && PLANS.length ? (planById(plan, PLANS)?.id ?? "") : "";
-    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region } } });
+    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region, extra_phones } } });
     setBusy(false);
     if (error) { setFail(signupError(error, l)); return; }
     if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }
@@ -138,6 +140,8 @@ export default function Register() {
                   </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
+            {extras.map((x, i) => <div key={i} className="flex gap-2 sm:col-span-2"><span className="grid h-11 w-28 shrink-0 place-items-center rounded-xl border border-input bg-muted text-sm font-bold" data-no-tx>{f.dial || "+"}</span><Input type="tel" inputMode="numeric" value={x} onChange={e => setExtras(extras.map((y, j) => j === i ? e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20) : y))} className="h-11 rounded-xl" aria-label={l ? "Another number" : "আরেকটা নম্বর"} /><button type="button" aria-label={l ? "Remove number" : "নম্বর বাদ দিন"} onClick={() => setExtras(extras.filter((_, j) => j !== i))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-border text-destructive"><X className="h-4 w-4" /></button></div>)}
+            {extras.length < 4 && <button type="button" onClick={() => setExtras([...extras, ""])} className="inline-flex items-center gap-1 text-sm font-semibold text-primary sm:col-span-2"><Plus className="h-4 w-4" />{l ? "Add another number" : "আরেকটা নম্বর"}</button>}
             {(["password", "confirm"] as const).map(k => <label key={k} className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k][l]}</span>
               <span className="relative block"><Input type={show ? "text" : "password"} name={k} autoComplete="new-password" value={f[k]} onChange={set(k)} className={cn("h-11 rounded-xl pr-12", errors[k] && "border-destructive")} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>

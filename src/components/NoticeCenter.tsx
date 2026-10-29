@@ -14,7 +14,8 @@ import Linkify from "@/components/Linkify";
 import { accessKind, accessText, noticeForMe } from "@/lib/accessMessage";
 
 export type Notice = { id: string; title_bn: string; body_bn: string; title_en: string; body_en: string; level: string; created_at: string; audience?: string; target_ids?: string[]; starts_on?: string | null; ends_on?: string | null };
-type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger"; plans?: boolean };
+type Item = { id: string; title: string; body: string; level: "info" | "urgent" | "warn" | "danger"; plans?: boolean; at?: string };
+const whenText = (iso?: string) => { if (!iso) return ""; const d = new Date(iso); if (isNaN(d.getTime())) return ""; const p = (n: number) => String(n).padStart(2, "0"); let h = d.getHours(); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}, ${h}:${p(d.getMinutes())} ${ap}`; };
 const READ = "pf.notice.read", HIDE = "pf.notice.hidden";
 const SEEN_EVT = "pf-notice-seen";
 const getSet = (k: string, legacy?: string) => new Set<string>(JSON.parse(localStorage.getItem(k) ?? (legacy ? localStorage.getItem(legacy) : null) ?? "[]"));
@@ -90,9 +91,11 @@ export function useItems() {
   const { lang } = useI18n(); const bn = lang === "bn"; const biz = useBusinessInfo(); const rems = useReminders();
   const [rows, setRows] = useState<Notice[]>([]);
   const [warn, setWarn] = useState(DEFAULT_WARN_DAYS);
+  const [hiddenRem, setHiddenRem] = useState("");
   useEffect(() => {
     if (!user) { setRows([]); return; }
     void fetchWarnDays().then(setWarn).catch(() => {});
+    void supabase.from("site_pages").select("data").eq("slug", "reminder-hidden").maybeSingle().then(({ data }) => setHiddenRem(String(((data?.data as { hidden?: Record<string, string> } | null)?.hidden ?? {})[user.id] ?? "")));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const load = () => (supabase as any).from("notices").select("id,title_bn,body_bn,title_en,body_en,level,created_at,audience,target_ids,starts_on,ends_on").eq("enabled", true).order("created_at", { ascending: false }).limit(30).then(({ data }: { data: Notice[] | null }) => setRows(data ?? []));
     load(); const t = window.setInterval(load, 120000); return () => clearInterval(t);
@@ -101,7 +104,7 @@ export function useItems() {
     const out: Item[] = [];
     const kind = access && !isAdmin ? accessKind(access) : "ok";
     const rem = access && !isAdmin ? reminderFor(access, Date.now(), warn) : null;
-    if (rem) {
+    if (rem && hiddenRem !== `${rem.key}:${rem.date}`) {
       const tpl = bn ? rems[rem.key] : rems[`${rem.key}_en`];
       out.push({ id: `rem-${rem.key}-${rem.date}-${rem.days}`, level: rem.key === "trial_start" || rem.key === "sub_start" ? "info" : rem.key === "trial_soon" || rem.key === "sub_soon" ? "warn" : "danger",
         title: bn ? REMINDER_LABEL[rem.key] : REMINDER_TITLE_EN[rem.key], body: fillTemplate(tpl, { days: rem.days, date: rem.date.split("-").reverse().join("/"), total: rem.total, phone: biz.phone, email: biz.email }), plans: rem.key !== "sub_start" });
@@ -109,7 +112,7 @@ export function useItems() {
       const msg = accessText(kind, bn, access?.trial_ends_at);
       if (msg && kind !== "ok") out.push({ id: `acc-${kind}-${access?.trial_ends_at ?? ""}`, level: kind === "trial" ? "info" : kind === "pending" ? "warn" : "danger", title: msg.title, body: msg.body, plans: kind !== "hold" });
     }
-    for (const r of rows.filter(r => user && noticeForMe(r, user.id, access))) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn });
+    for (const r of rows.filter(r => user && noticeForMe(r, user.id, access))) out.push({ id: r.id, level: r.level === "urgent" ? "urgent" : "info", title: (!bn && r.title_en) || r.title_bn, body: (!bn && r.body_en) || r.body_bn, at: r.created_at });
     return out.map((o) => ({ ...o, body: withContact(o.body, biz) }));
   }, [rows, access, isAdmin, bn, warn, biz, user, rems]);
 }
@@ -133,7 +136,7 @@ export function NoticeBell() {
       <PopoverContent align="end" className="w-80 max-h-[70vh] overflow-y-auto p-2">
         <p className="px-2 py-1 text-sm font-bold">{bn ? "নোটিশ বোর্ড" : "Notice board"}</p>
         {items.length === 0 ? <p className="px-2 py-6 text-center text-sm text-muted-foreground">{bn ? "কোনো নোটিশ নেই" : "No notices"}</p>
-          : items.slice(0, 5).map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="mt-1 whitespace-pre-line break-words text-xs"><Linkify text={i.body} /></p>}</div>)}
+          : items.slice(0, 5).map(i => <div key={i.id} className={cn("mt-2 rounded-lg border-2 p-2.5", tone(i.level))}><p className="text-sm font-bold">{i.title}</p>{i.at && <p className="text-[11px] text-muted-foreground" data-no-tx>{whenText(i.at)}</p>}{i.body && <p className="mt-1 whitespace-pre-line break-words text-xs"><Linkify text={i.body} /></p>}</div>)}
         <Link to="/notices" className="mt-2 block rounded-md border-2 border-border py-2 text-center text-sm font-bold hover:bg-muted">{bn ? "সব নোটিশ দেখুন" : "All notices"}{items.length > 5 ? ` (${items.length})` : ""}</Link>
       </PopoverContent>
     </Popover>
@@ -148,7 +151,7 @@ export function NoticeBanners() {
   return <div className="w-full">{show.map(i => (
     <div key={i.id} className={cn("w-full border-b-2", bar(i.level))}><div className="container flex items-start gap-2 py-2.5">
       {i.level === "urgent" || i.level === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
-      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.body && <p className="break-words text-xs"><Linkify text={i.body} /></p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
+      <div className="min-w-0 flex-1"><p className="text-sm font-bold">{i.title}</p>{i.at && <p className="text-[11px] text-muted-foreground" data-no-tx>{whenText(i.at)}</p>}{i.body && <p className="break-words text-xs"><Linkify text={i.body} /></p>}{i.plans && <Link to="/plans" className="mt-1.5 inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">{bn ? "প্ল্যান ও দাম দেখুন" : "View plans & pricing"}</Link>}</div>
       <button aria-label="close" onClick={() => mark([i.id])}><X className="h-4 w-4" /></button>
     </div></div>))}</div>;
 }

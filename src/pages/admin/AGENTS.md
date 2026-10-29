@@ -1,0 +1,4 @@
+# Admin pages
+- Admin uses database-paginated admin_members_list, atomic admin_save_member and request-idempotent admin_extend_membership; MemberDetail separates editing, payments and work. URL filters preserve list position.
+- Admin member state is one derived value (admin_members_list `state`, mirrored by src/lib/memberState.ts + test): unverified > manual hold > paid active/soon > trial > expired > trial_over > new. Payment (admin_extend_membership) is the only way to 'active'; manual hold clears trial; sign-up requests show inside the users list, not a separate tab, so states never contradict.
+- Admin splits self sign-ups (intl_signups row, never paid, no subscription_end, not admin) into the Applications tab via admin_members_list p_scope; payment moves them to Users automatically, and delete-applicant refuses anyone who has paid.

@@ -38,11 +38,11 @@ export function packedDrawings(forms: import("./compute").PackForm[], lines: She
     const legend = Object.keys(f.items).map((i) => ({ label: `${+i + 1}. ${name(+i)} (${fmt(lines[+i].w)} × ${fmt(lines[+i].h)}) — ${f.items[+i]}টা`, tone: +i }));
     const head = `ছাপার শিট ${k + 1}`;
     const facts = `শিট সংখ্যা: ${f.count} · কাগজের ${pct}% কাজে লাগছে, ${100 - pct}% খালি`;
-    out.push({ title: f.sides === 2 ? `${head} — সামনের পিঠ` : head, W, H, legend,
+    out.push({ title: f.sides === 2 ? `${head} — সামনের পিঠ · এই শিট ${f.count}টা ছাপতে হবে — সামনে ${f.count} বার + পেছনে ${f.count} বার (মোট ${f.count * 2} বার ছাপা)` : `${head} · এই শিট ${f.count}টা ছাপতে হবে — শুধু সামনে ${f.count} বার`, W, H, legend,
       cells: f.cells.map(c => ({ x: c.x, y: c.y, w: c.w, h: c.h, label: String(c.item + 1), turned: c.turned, tone: c.item })),
       note: facts });
     if (f.sides === 2) {
-      out.push({ title: `${head} — পেছনের পিঠ (শিট উল্টে, বাম-ডান বদলানো)`, W, H, legend,
+      out.push({ title: `${head} — পেছনের পিঠ (শিট উল্টে, বাম-ডান বদলানো) · একই ${f.count}টা শিটের পেছনে ${f.count} বার ছাপা`, W, H, legend,
         cells: f.cells.map(c => ({ x: W - c.x - c.w, y: c.y, w: c.w, h: c.h, label: lines[c.item]?.sides === 2 ? String(c.item + 1) : "", turned: c.turned, tone: c.item, empty: lines[c.item]?.sides !== 2 })),
         note: f.cells.some(c => lines[c.item]?.sides !== 2) ? "সাদা ঘর: এক পিঠের কাজ — পেছনে কিছু ছাপা হবে না" : "প্রতিটা কাজের পেছন ঠিক তার সামনের ঘরের উল্টো দিকে" });
     }
