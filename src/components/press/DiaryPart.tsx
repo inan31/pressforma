@@ -128,6 +128,16 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const setPartPaper = (j: number, patch: { sheetW?: string; sheetH?: string; sheetPrice?: string }) => {
     const want = { ...paperOf(book[j].paper), ...patch };
     const key = (x: { sheetW: string; sheetH: string; sheetPrice: string }) => `${num(x.sheetW)}|${num(x.sheetH)}|${num(x.sheetPrice)}`;
+    // The main paper is the book's anchor (pricing needs it): a part that is the only user of the main paper,
+    // or any part while no part uses the main paper, edits the main paper itself instead of splitting off.
+    const mainFree = !book.some((x, k) => k !== j && x.paper === -1);
+    if (mainFree) {
+      const cur0 = book[j].paper;
+      const parts0 = book.map((x, k) => (k === j ? { ...x, paper: -1 } : x));
+      const ins0 = cur0 >= 0 && !book.some((x, k) => k !== j && x.paper === cur0) ? inserts.filter((_, i) => i !== cur0) : inserts;
+      const fixed = cur0 >= 0 && ins0 !== inserts ? parts0.map((x) => (x.paper > cur0 ? { ...x, paper: x.paper - 1 } : x)) : parts0;
+      return set({ sheetW: want.sheetW, sheetH: want.sheetH, sheetPrice: want.sheetPrice, inserts: ins0, book: fixed });
+    }
     const ins = [...inserts]; const parts = [...book]; const cur = book[j].paper;
     let idx = key(paperOf(-1)) === key(want) ? -1 : ins.findIndex((x) => key(x) === key(want));
     if (idx === -1 && key(paperOf(-1)) !== key(want)) {
