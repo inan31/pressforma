@@ -475,6 +475,18 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                         <input aria-label={`অংশ ${j + 1} সংখ্যা`} className="h-11 min-w-0 w-24 rounded-r-md border-2 border-border bg-background px-3 text-base text-foreground outline-none focus:border-primary" inputMode="numeric" value={b.pages} onChange={(ev) => setBook(book.map((x, k) => k === j ? { ...x, pages: clean(ev.target.value) } : x))} />
                       </div></fieldset>
                     </div>
+                    <label className="block text-xs text-muted-foreground">কাগজের মাপ — সেটিং থেকে বাছুন
+                      <select className={`${inp} mt-1 w-full text-foreground`} value="" onChange={(ev) => {
+                        if (ev.target.value === "own") return setPartPaper(j, { sheetW: "", sheetH: "", sheetPrice: "" });
+                        const pp = papers.find((x) => x.id === ev.target.value);
+                        if (pp) setPartPaper(j, { sheetW: String(pp.w), sheetH: String(pp.h), sheetPrice: paperSheetPrice(pp) || paperOf(b.paper).sheetPrice });
+                      }}>
+                        <option value="">{papers.length ? "প্রচলিত কাগজ বাছুন" : "সেটিং-এ কাগজের তালিকা নেই"}</option>
+                        {papers.map((pp) => <option key={pp.id} value={pp.id}>{pp.name || `${pp.w}×${pp.h}`} · {pp.w}×{pp.h}</option>)}
+                        <option value="own">নিজের মাপ/দাম</option>
+                      </select>
+                    </label>
+                    {!(num(paperOf(b.paper).sheetW) > 0 && num(paperOf(b.paper).sheetH) > 0 && num(paperOf(b.paper).sheetPrice) > 0) && <p className="text-xs font-semibold text-destructive">অংশ {j + 1}-এর কাগজের মাপ ও দাম দিন — না দিলে হিসাব হবে না</p>}
                     <div className="grid grid-cols-3 gap-2">
                       <label className="text-xs text-muted-foreground">কাগজ চওড়া<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetW} onChange={(value) => setPartPaper(j, { sheetW: value })} /></label>
                       <label className="text-xs text-muted-foreground">কাগজ লম্বা<UnitInput className={`${inp} mt-1 w-full text-foreground`} value={paperOf(b.paper).sheetH} onChange={(value) => setPartPaper(j, { sheetH: value })} /></label>
