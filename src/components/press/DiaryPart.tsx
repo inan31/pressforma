@@ -736,7 +736,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 <span className="text-2xl font-extrabold text-primary tabular-nums">{money(chosen.total + extraTotal + extrasAdded)}</span>
               </div>
             )}
-            {!cal && <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "ছাপার অংশ" যোগ করুন — সব মোটে যোগ হবে।</p>}
+            {!cal && <p className="text-xs text-muted-foreground">কভার লাগলে নিচে "একক যেকোনো কাজে ছাপার অংশ" যোগ করুন — সব মোটে যোগ হবে।</p>}
           </div>
         </StepBox>
       )}

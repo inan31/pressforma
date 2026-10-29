@@ -123,7 +123,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const totalPiecesAll = s.items.reduce((sum, it) => sum + orderNeed(it), 0);
   const totalSheetsAll = (plan?.groups ?? []).reduce((sum, g) => sum + g.fullSheets, 0);
   const linesTotal = (s.lines ?? []).reduce((sum, l) => sum + costLineCalc(l, { pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }).amount, 0);
-  const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "print" ? "ছাপার অংশ" : p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "বাড়তি খরচ");
+  const partLabel = (p: typeof parts[number]) => p.name || (p.kind === "print" ? "একক যেকোনো কাজে ছাপার অংশ" : p.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "বাড়তি খরচ");
   const addPart = (kind: SegmentKind) => {
     const part = newSegment("", undefined, kind);
     setS((prev) => ({ ...prev, parts: [...(prev.parts ?? []), part] }));
@@ -215,7 +215,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <p className="mb-3 text-xs text-muted-foreground">ব্ল্যাংক বাদে বাকি তিন ধরনের অংশের দাম শেষের মোট হিসাবে যোগ হবে।</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {([
-              ["print", "ছাপার অংশ", "আরেকটা কাগজে ছাপা হবে এমন কিছু"],
+              ["print", "একক যেকোনো কাজে ছাপার অংশ", "আরেকটা কাগজে ছাপা হবে এমন কিছু"],
               ["material", "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)", "শিটে কত পিস কাটবে ও কাগজ/মালের দাম"],
               ["cost", "বাড়তি খরচ", "বাঁধাই, ডেলিভারি ইত্যাদি খরচ"],
             ] as ["print" | "material" | "cost", string, string][]).map(([kind, label, description]) => (

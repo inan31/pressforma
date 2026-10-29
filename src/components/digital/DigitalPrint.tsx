@@ -198,7 +198,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
   const okCompare = fitting.some((x) => !x.res.joints) ? fitting.filter((x) => !x.res.joints) : fitting;
   const bestW = okCompare.length ? okCompare.reduce((a, b) => (b.res.mediaSqft < a.res.mediaSqft ? b : a)).w : 0;
   void bestW;
-  const mediaHint = useMemo(() => [3, 4, 5, 6, 8, 10].map((w) => {
+  const mediaHint = useMemo(() => [3, 4, 5, 6, 7, 8, 9, 10].map((w) => {
     const res = computeDigital(cur.items, { widthFt: w, lengthFt: roll.lengthFt, buyRate: 0 }, 0, cur.waste);
     return { w, res, ok: res.items.length > 0 && !res.joints };
   }), [cur.items, cur.waste, roll.lengthFt]);

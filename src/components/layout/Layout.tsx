@@ -141,7 +141,7 @@ function Header() {
     <header className="bg-navbar text-navbar-foreground shadow-lg">
       <div className="mx-auto flex h-[52px] max-w-[1600px] items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
         <Link to="/" className="flex items-center gap-2 group shrink-0">
-          <img src={pressformaLogo} alt="PressForma" className="h-9 w-9 rounded-full object-contain" />
+          <img src={pressformaLogo} alt="PressForma" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full object-contain" />
           <span className="flex flex-col leading-none">
             <span className="text-base font-bold">PressForma</span>
           </span>
