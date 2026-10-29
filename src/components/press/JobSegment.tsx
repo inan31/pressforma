@@ -375,8 +375,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 ))}
                 {layers.length > 0 && (
                   <ProductionSummary className="mt-4" title={bn ? "সব দাম এক জায়গায়" : "All prices"} stats={[]}
-                    prices={[...priceList.filter((p) => !/^(পেস্টিং ও অন্যান্য|Pasting & other)$/.test(p.label)), ...layers.flatMap((x) => x.prices.map((p) => ({ label: `${x.name} — ${p.label}`, amount: p.amount }))),
-                      ...(() => { const lp = layers.reduce((a, x) => a + x.prices.reduce((b, p) => b + p.amount, 0), 0); const left = Math.round((rest - lp) * 100) / 100; return Math.abs(left) > 0.01 ? [{ label: bn ? "পেস্টিং ও অন্যান্য" : "Pasting & other", amount: left }] : []; })()]}
+                    prices={priceList}
                     total={cost.grandTotal} />
                 )}
               </>);
