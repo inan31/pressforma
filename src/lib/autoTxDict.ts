@@ -2123,7 +2123,6 @@ export const TX: Record<string, string> = {
   "নিজের মাপ/দাম": "Custom Size/Rate",
   "হিসাব খোলা হয়েছে": "Calculation opened",
   "মলাট": "Cover",
-  "বাঁধাই": "Binding",
   "কালার প্রিন্ট": "Color Print",
   "দুই পিঠ": "Both sides",
   "এক পিঠ": "Single side",
