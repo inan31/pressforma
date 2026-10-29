@@ -66,3 +66,5 @@
 - Settings "রিসেট" clears preset lists to [] and blanks machine rates (clearPresetLists); only "শুরুর সেটিং" restores app_defaults, so the two never overlap.
 - Trial length = days + hours (0-23) via trial-rules `<region>_hours` and admin_grant_trial_hours/admin_shift_trial_hours; old day-only RPCs stay for compatibility.
 - Quotation/Cash memo PDF download never changes saved stage; only Draft/Final save buttons do.
+- Profile contact (country list, dial code, several phones, city, ZIP, address) uses one shared ContactFields for Account and admin create, mirroring Register; saving the profile calls set_my_region() so region/language follow the country.
+- Admin-deleted reminders are stored per member in site_pages slug 'reminder-hidden' as "key:date"; a new reminder state shows again automatically.
