@@ -108,6 +108,5 @@ function DuePicker({ value, onChange }: { value: string; onChange: (v: string) =
       <Input type="date" aria-label="তারিখ" value={date} onChange={(e) => set(e.target.value, time)} />
       <Input type="time" aria-label="ঘণ্টা-মিনিট" value={time} onChange={(e) => set(date || day(0), e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") done(); }} />
     </div>
-    <Button type="button" variant="outline" className="w-full" onClick={done}><Check className="mr-1 h-4 w-4" />ঠিক আছে</Button>
   </div>;
 }

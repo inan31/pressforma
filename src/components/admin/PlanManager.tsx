@@ -16,12 +16,6 @@ export default function PlanManager() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [region, setRegion] = useState<Region>("bd");
-  const [trial, setTrial] = useState("");
-  useEffect(() => { void supabase.from("site_pages").select("data").eq("slug", "trial").maybeSingle().then(({ data }) => setTrial(String((data?.data as { days?: string } | null)?.days ?? ""))); }, []);
-  const saveTrial = async () => {
-    const { error } = await supabase.from("site_pages").upsert({ slug: "trial", data: { days: trial.replace(/[^0-9]/g, "") }, updated_at: new Date().toISOString() });
-    if (error) toast.error("সেভ হয়নি"); else toast.success("ট্রায়াল সেভ হয়েছে");
-  };
   const load = async () => {
     setLoading(true);
     const { data, error } = await supabase.from("subscription_plans").select("*").eq("region", region).order("sort_order");
@@ -51,11 +45,6 @@ export default function PlanManager() {
     <div className="space-y-4">
       <BdSignupManager />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex w-full flex-wrap items-end gap-2 rounded-xl border-2 border-border bg-surface p-3">
-          <label className="text-xs font-semibold">নতুন গ্রাহকের ট্রায়াল (দিন, ০ = বন্ধ)<Input inputMode="numeric" value={trial} onChange={e => setTrial(e.target.value.replace(/[^0-9]/g, ""))} className="w-32" /></label>
-          <Button variant="outline" onClick={saveTrial}><Save />সেভ</Button>
-          <p className="text-xs text-muted-foreground">ইমেইল যাচাইয়ের পর এত দিন সব কাজ খোলা থাকবে।</p>
-        </div>
         <div className="flex w-full gap-2">{(["bd", "intl"] as const).map(k => <Button key={k} variant={region === k ? "default" : "outline"} onClick={() => setRegion(k)}>{k === "bd" ? "দেশীয়" : "আন্তর্জাতিক"}</Button>)}</div>
         <div><h2 className="text-lg font-bold">{region === "bd" ? "দেশীয় প্ল্যান" : "আন্তর্জাতিক প্ল্যান"}</h2><p className="text-sm text-muted-foreground">এখানে যা থাকবে, Plans ও Register পাতায় সেটাই দেখাবে। কোনো প্ল্যান না থাকলে নমুনা দাম দেখায়।</p></div>
         <div className="flex gap-2">

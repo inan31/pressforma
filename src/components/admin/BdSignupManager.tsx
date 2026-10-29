@@ -23,11 +23,10 @@ export default function BdSignupManager() {
   );
   return (
     <div className="space-y-3 rounded-2xl border-2 border-border bg-surface p-4">
-      <div><h2 className="text-lg font-bold">বাংলাদেশ থেকে অ্যাকাউন্ট খোলা</h2><p className="text-sm text-muted-foreground">সাইন-ইন পাতার "বাংলাদেশ থেকে" জানালায় এই লেখা ও যোগাযোগ দেখাবে।</p></div>
+      <div><h2 className="text-lg font-bold">বাংলাদেশ থেকে অ্যাকাউন্ট খোলা</h2><p className="text-sm text-muted-foreground">সাইন-ইন পাতার "বাংলাদেশ থেকে" জানালায় এই লেখা দেখাবে। ফোন/WhatsApp/ইমেইল আসে "যোগাযোগ" অংশ থেকে।</p></div>
       <div className="grid gap-3 md:grid-cols-2">
         {F({ label: "শিরোনাম (বাংলা)", k: "title_bn" })}{F({ label: "Title (English)", k: "title_en" })}
         {F({ label: "বিবরণ (বাংলা)", k: "body_bn", area: true })}{F({ label: "Description (English)", k: "body_en", area: true })}
-        {F({ label: "WhatsApp নম্বর", k: "whatsapp" })}{F({ label: "ইমেইল", k: "email" })}{F({ label: "ফোন", k: "phone" })}
       </div>
       <Button onClick={save} disabled={busy}><Save />সেভ করুন</Button>
     </div>
