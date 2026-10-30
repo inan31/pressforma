@@ -197,6 +197,7 @@ function MoreDrawer() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: biz.phone, icon: MessageCircleQuestion },
+    { to: "/faq", label: bn ? "সাধারণ প্রশ্ন ও উত্তর" : "FAQ", sub: "FAQ", icon: CircleHelp },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },
   ];
   const menuRow = (it: typeof infoItems[number]) => (
@@ -317,6 +318,7 @@ function Footer() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
+    { to: "/faq", label: bn ? "সাধারণ প্রশ্ন ও উত্তর" : "FAQ" },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund" },
   ];
   return (
