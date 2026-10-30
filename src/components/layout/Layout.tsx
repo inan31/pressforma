@@ -32,12 +32,12 @@ function UserBell() { const { user } = useAuth(); return user ? <NoticeBell /> :
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { readyLangs, baseLang } from "@/lib/languages";
+import { readyLangs } from "@/lib/languages";
 import pressformaLogo from "@/assets/brand-logo.png";
 
 
 function LangToggle() {
-  const { lang, setLang } = useI18n();
+  const { uiLang, setLang } = useI18n();
   const langs = readyLangs();
   return (
     <DropdownMenu>
@@ -48,12 +48,12 @@ function LangToggle() {
           data-no-tx
         >
           <Languages className="h-3.5 w-3.5" />
-          {lang === "en" ? "EN" : "বাংলা"}
+          {uiLang === "bn" ? "বাংলা" : uiLang.toUpperCase()}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" data-no-tx>
         {langs.map(l => (
-          <DropdownMenuItem key={l.code} onClick={() => { markManualLang(); setLang(baseLang(l.code)); }} className={l.code === lang ? "font-bold" : ""}>
+          <DropdownMenuItem key={l.code} onClick={() => { markManualLang(); setLang(l.code); }} className={l.code === uiLang ? "font-bold" : ""}>
             {l.label}
           </DropdownMenuItem>
         ))}

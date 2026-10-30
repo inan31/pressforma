@@ -65,4 +65,4 @@
 - Quotation/Cash memo PDF download never changes saved stage; only Draft/Final save buttons do.
 - Profile contact (country list, dial code, several phones, city, ZIP, address) uses one shared ContactFields for Account and admin create, mirroring Register; saving the profile calls set_my_region() so region/language follow the country.
 - Admin-deleted reminders are stored per member in site_pages slug 'reminder-hidden' as "key:date"; a new reminder state shows again automatically.
-- Interface languages come from src/lib/languages.ts LANGS; a language appears in the picker only when ready (dictionary complete), unfinished ones fall back to English so screens never show half translations.
+- Interface languages come from src/lib/languages.ts LANGS; a language shows only when ready and src/lib/tx/<code>.json (English phrase → translation, lazy-loaded by autoTx) passes langCoverage.test.ts. Screens keep lang = bn/en base (uiLang is the real pick), so existing bn/en checks never change.

@@ -7,9 +7,48 @@ import { TX as RAW } from "@/lib/autoTxDict";
 // names/notes the user typed in Bangla stay untouched.
 const RUN = /[\u0980-\u09FF](?:[\u0980-\u09FF\u200c\u200d]|[ \-/,।](?=[ \-/,।]*[\u0980-\u09FF]))*/g;
 const BN = /[\u0980-\u09FF]/;
-const TX: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => k.endsWith("।") ? [k.slice(0, -1).normalize("NFC"), v.replace(/\.$/, "")] : [k.normalize("NFC"), v]));
-const KEYS = Object.keys(TX);
-const MAXW = Math.max(...KEYS.map((k) => k.split(" ").length));
+const normalise = (raw: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(raw).map(([k, v]) => k.endsWith("।") ? [k.slice(0, -1).normalize("NFC"), v.replace(/\.$/, "")] : [k.normalize("NFC"), v]));
+const EN_TX = normalise(RAW);
+const MAXW = Math.max(...Object.keys(EN_TX).map((k) => k.split(" ").length));
+// The active table: English by default, swapped for another language once its file loads.
+// Other languages translate the English wording, keyed by the same Bangla text, so the
+// phrase-joining rules stay identical; anything missing falls back to English.
+let TX: Record<string, string> = EN_TX;
+let RAWX: Record<string, string> = RAW;
+const LOADED: Record<string, [Record<string, string>, Record<string, string>]> = {};
+const LOADERS: Record<string, () => Promise<{ default: Record<string, string> }>> = {
+  hi: () => import("./tx/hi.json"),
+  ar: () => import("./tx/ar.json"),
+};
+export function buildTable(raw: Record<string, string>, tr: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k in raw) {
+    const v = raw[k]; const tilde = /^~\s?/.exec(v)?.[0] ?? ""; const en = v.slice(tilde.length);
+    out[k] = tilde + (tr[en] ?? en);
+  }
+  return out;
+}
+// English → other language, for labels the screens already write in English.
+let ENX: Record<string, string> | null = null;
+const ENX_BY: Record<string, Record<string, string>> = {};
+function useTableFor(code: string) {
+  const t = LOADED[code];
+  if (t) { RAWX = t[0]; TX = t[1]; ENX = ENX_BY[code]; } else { RAWX = RAW; TX = EN_TX; ENX = null; }
+}
+/** Exact English label → chosen language (only for languages other than Bangla/English). */
+function txEnglish(s: string): string {
+  if (!ENX) return s;
+  const k = s.trim();
+  const r = k && ENX[k];
+  return r ? s.slice(0, s.length - s.trimStart().length) + r + s.slice(s.trimEnd().length) : s;
+}
+/** Load (once) and switch the translation table for a language; Bangla/English need nothing. */
+export async function loadTxLang(code: string): Promise<void> {
+  if (LOADERS[code] && !LOADED[code]) {
+    try { const tr = (await LOADERS[code]()).default; const raw = buildTable(RAW, tr); LOADED[code] = [raw, normalise(raw)]; ENX_BY[code] = tr; } catch { /* stay English */ }
+  }
+  useTableFor(code);
+}
 
 function trRun(run: string): string | null {
   if (run in TX) return TX[run];
@@ -34,9 +73,10 @@ function trRun(run: string): string | null {
 }
 
 export function txText(s: string): string {
-  if (!s || !BN.test(s)) return s;
+  if (!s) return s;
+  if (!BN.test(s)) return txEnglish(s);
   const key = s.trim().normalize("NFC");
-  const exact = RAW[key] ?? TX[key];
+  const exact = RAWX[key] ?? TX[key];
   if (exact !== undefined && !exact.startsWith("~")) {
     return s.slice(0, s.length - s.trimStart().length) + exact + s.slice(s.trimEnd().length);
   }
@@ -89,7 +129,7 @@ function restoreAll() {
 function fixNode(n: Node) {
   if (n.nodeType === 3) {
     const v = n.nodeValue || "";
-    if (BN.test(v) && !skip(n.parentElement)) {
+    if ((BN.test(v) || (ENX && /[A-Za-z]/.test(v))) && !skip(n.parentElement)) {
       const r = txText(v);
       if (r !== v) { ORIG_TEXT.set(n, [v, r]); n.nodeValue = r; }
     }
@@ -100,7 +140,7 @@ function fixNode(n: Node) {
   if (skip(el)) return;
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
-    if (v && BN.test(v)) { const r = txText(v); if (r !== v) setAttr(el, a, v, r); }
+    if (v && (BN.test(v) || ENX)) { const r = txText(v); if (r !== v) setAttr(el, a, v, r); }
   }
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let c: Node | null = w.nextNode();
@@ -108,16 +148,19 @@ function fixNode(n: Node) {
     if (c.nodeType === 3) fixNode(c);
     else for (const a of ATTRS) {
       const e = c as Element; const v = e.getAttribute(a);
-      if (v && BN.test(v) && !skip(e)) { const r = txText(v); if (r !== v) setAttr(e, a, v, r); }
+      if (v && (BN.test(v) || ENX) && !skip(e)) { const r = txText(v); if (r !== v) setAttr(e, a, v, r); }
     }
     c = w.nextNode();
   }
 }
 
 export function AutoTranslate() {
-  const { lang } = useI18n();
+  const { lang, uiLang } = useI18n();
+  // Extra languages load their table on demand; translate again once it arrives.
+  const [ready, setReady] = React.useState("");
+  React.useEffect(() => { let off = false; void loadTxLang(uiLang).then(() => { if (!off) setReady(uiLang); }); return () => { off = true; }; }, [uiLang]);
   React.useEffect(() => {
-    if (lang === "bn") return;
+    if (lang === "bn" || ready !== uiLang) return;
     fixNode(document.body);
     const oc = window.confirm, oa = window.alert;
     window.confirm = (m?: string) => oc.call(window, txText(String(m ?? "")));
@@ -131,6 +174,6 @@ export function AutoTranslate() {
     });
     ob.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     return () => { ob.disconnect(); window.confirm = oc; window.alert = oa; restoreAll(); };
-  }, [lang]);
+  }, [lang, uiLang, ready]);
   return null;
 }
