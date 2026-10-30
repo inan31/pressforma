@@ -25,6 +25,8 @@ const LOADERS: Record<string, () => Promise<{ default: Record<string, string> }>
   es: () => import("./tx/es.json"),
   pt: () => import("./tx/pt.json"),
   fr: () => import("./tx/fr.json"),
+  vi: () => import("./tx/vi.json"),
+  tr: () => import("./tx/tr.json"),
 };
 export function buildTable(raw: Record<string, string>, tr: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
