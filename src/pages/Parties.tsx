@@ -114,10 +114,10 @@ function PeopleList({ bn }: { bn: boolean }) {
       ) : (
         <ListTable heads={bn ? ["ক্রম", "নাম", "ভাগ", "কাজ / বিবরণ", "", "অ্যাকশন"] : ["#", "Name", "Group", "Role / details", "", "Actions"]}>
           {rows.map((p, i) => (
-            <ListRow key={p.id} rank={i + 1} to={`/parties/${p.id}`} icon={<UserRound className="h-5 w-5" />}
+            <ListRow wrap key={p.id} rank={i + 1} to={`/parties/${p.id}`} icon={<UserRound className="h-5 w-5" />}
               title={p.name || (bn ? "নাম নেই" : "No name")} sub={p.phone}
               col1={(p.group_label || "").trim() || <span className="text-muted-foreground">—</span>}
-              col2={<span className="line-clamp-2 text-muted-foreground">{[p.role, p.note].filter(Boolean).join(" · ") || "—"}</span>}
+              col2={<span className="whitespace-pre-line break-words text-muted-foreground">{[p.role, p.note].filter(Boolean).join(" · ") || "—"}</span>}
               badges={[...(p.favorite ? [{ text: bn ? "ফেভারিট" : "Favorite", tone: "star" as const }] : [])]}
               favorite={!!p.favorite}
               onFav={async () => { await updateParty(p.id, { favorite: !p.favorite }); reload(); }}
@@ -331,7 +331,7 @@ ${rows || "<p style='color:#888'>—</p>"}
           <div key={n.id} className="text-sm">
             <button data-ro-ok type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setOpenId(openId === n.id ? null : n.id)}>
               <b className="shrink-0 tabular-nums">{fmtDate(n.on_date)}{n.at_time ? <span className="font-normal text-muted-foreground"> · {n.at_time}</span> : null}</b>
-              <span className="min-w-0 flex-1 truncate">{n.details || "—"}</span>
+              <span className="min-w-0 flex-1 whitespace-pre-line break-words">{n.details || "—"}</span>
               {n.images.length > 0 && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs">{bn ? `${n.images.length}টা ছবি` : `${n.images.length} photos`}</span>}
             </button>
             {openId === n.id && <div className="space-y-2 bg-muted/30 px-3 pb-3 pt-1">

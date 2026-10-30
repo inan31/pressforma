@@ -51,7 +51,7 @@ export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], f
     <div className="flex min-w-0 items-center gap-3">
       {icon && <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary", wrap && "hidden sm:grid")}>{icon}</span>}
       <div className="min-w-0">
-        <div className={cn("font-semibold", wrap ? "break-all" : "truncate")}>{favorite && <Star className="mr-1 inline h-4 w-4 fill-current text-warning" />}{title}</div>
+        <div className={cn("font-semibold", wrap ? "break-words" : "truncate")}>{favorite && <Star className="mr-1 inline h-4 w-4 fill-current text-warning" />}{title}</div>
         {sub && <div className={cn("text-xs text-muted-foreground", wrap ? "break-words" : "truncate")}>{sub}</div>}
       </div>
     </div>
