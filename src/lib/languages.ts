@@ -35,22 +35,6 @@ export const langInfo = (c: string | null | undefined): LangInfo =>
 /** The base the existing screens understand: Bangla stays Bangla, everything else uses English wording. */
 export const baseLang = (c: UiLang): "bn" | "en" => (c === "bn" ? "bn" : "en");
 
-const COUNTRY_LANG: Record<string, UiLang> = {
-  bangladesh: "bn",
-  india: "hi",
-  pakistan: "ur",
-  "saudi arabia": "ar", egypt: "ar", "united arab emirates": "ar", uae: "ar", qatar: "ar", kuwait: "ar",
-  oman: "ar", bahrain: "ar", jordan: "ar", iraq: "ar", morocco: "ar", algeria: "ar", tunisia: "ar", yemen: "ar",
-  indonesia: "id",
-  malaysia: "ms", brunei: "ms",
-  spain: "es", mexico: "es", colombia: "es", argentina: "es", peru: "es", chile: "es",
-  brazil: "pt", portugal: "pt", angola: "pt", mozambique: "pt",
-  france: "fr", senegal: "fr", "ivory coast": "fr", "côte d'ivoire": "fr", cameroon: "fr",
-  vietnam: "vi", "viet nam": "vi",
-  turkey: "tr", "türkiye": "tr", turkiye: "tr",
-};
-
-/** Language for a profile country: its own language when ready, otherwise English (null if unknown country). */
 export function countryLang(country: string | null | undefined): UiLang | null {
   const k = (country || "").trim().toLowerCase();
   if (!k) return null;

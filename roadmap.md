@@ -14,7 +14,6 @@
 
 ## Admin self-service (2026-10-25)
 - [x] Business contact info + renewal reminder wording editable in admin (Info pages tab)
-- [ ] Member message wording editable (expired/trial/hold)
 - [ ] Sign-up on/off switch per region
 - [ ] Home headline editable
 
