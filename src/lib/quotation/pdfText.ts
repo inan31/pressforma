@@ -10,7 +10,8 @@ import { txPdf } from "@/lib/autoTx";
 // Scripts the built-in PDF font cannot draw: Bangla, Devanagari (Hindi), Arabic/Urdu.
 const BN_RE = /[\u0980-\u09FF\u0900-\u097F\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 const RTL_RE = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-export const hasBn = (s: string) => BN_RE.test(s);
+// Also letters the built-in PDF font lacks (outside Latin-1, e.g. œ, Vietnamese/Turkish marks) after the usual swaps.
+export const hasBn = (s: string) => BN_RE.test(s) || /[^\x00-\xFF]/.test(latinSafe(s));
 
 const BN_FAMILY = '"Hind Siliguri", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Naskh Arabic", sans-serif';
 // Urdu reads best in Nastaliq; chosen only when Urdu is the app language.

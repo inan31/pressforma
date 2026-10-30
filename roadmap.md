@@ -34,5 +34,5 @@
 - [x] Hindi + Arabic (অ্যাপের লেখা ও PDF; অ্যাডমিনের লেখা তথ্য পাতা English-এ থাকে)
 - [x] Urdu + Indonesian
 - [x] Malay + Spanish
-- [ ] Portuguese + French
+- [x] Portuguese + French
 - [ ] Vietnamese + Turkish
