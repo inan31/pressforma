@@ -32,7 +32,7 @@
 ## নতুন ভাষা (2026-10-30) — দুইটা দুইটা করে, প্রতিবার আলাদা plan
 - [x] ধাপ ক: ভাষা তালিকা, দেশ অনুযায়ী ভাষা, ডান-থেকে-বাম (PDF font আসবে Hindi+Arabic ধাপে)
 - [x] Hindi + Arabic (অ্যাপের লেখা ও PDF; অ্যাডমিনের লেখা তথ্য পাতা English-এ থাকে)
-- [ ] Urdu + Indonesian
+- [x] Urdu + Indonesian
 - [ ] Malay + Spanish
 - [ ] Portuguese + French
 - [ ] Vietnamese + Turkish
