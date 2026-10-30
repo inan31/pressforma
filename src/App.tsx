@@ -33,7 +33,6 @@ const Parties = page(() => import("@/pages/Parties"));
 const Today = page(() => import("@/pages/Today"));
 const Quotation = page(() => import("@/pages/Quotation"));
 const About = page(() => import("@/pages/About"));
-const Faq = page(() => import("@/pages/Faq"));
 
 const OurCustomers = page(() => import("@/pages/OurCustomers"));
 const Contact = page(() => import("@/pages/Contact"));
@@ -121,7 +120,7 @@ const App = () => (
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
-              <Route path="/faq" element={<Faq />} />
+              <Route path="/faq" element={<Navigate to="/" replace />} />
 
               <Route path="/terms-privacy" element={<TermsPrivacy />} />
               <Route path="/contact" element={<Contact />} />

@@ -3,7 +3,6 @@
 // A value starting with "~" also removes a hyphen right before the phrase
 // (Bangla suffixes like "Demai-এ").
 export const TX: Record<string, string> = {
-  "সাধারণ প্রশ্ন ও উত্তর": "FAQ",
   "কী, দাম কত, ট্রায়াল, পেমেন্ট ও নিরাপদত্তা সম্পরকে সাধারণ প্রশ্নের উত্তর": "what PressForma is, its price, trial, payment and safety",
   "এই পাসওয়ার্ডটা আগে কোথাও ফাঁস হয়েছে বা খুব সহজ, তাই নিরাপত্তার জন্য নেওয়া হয়নি। অন্য একটা কঠিন পাসওয়ার্ড দিন": "This password has appeared in a leak or is too easy, so it was refused. Choose a stronger password",
   "অক্ষর, সংখ্যা ও চিহ্ন মিলিয়ে": "mix letters, numbers and symbols",
