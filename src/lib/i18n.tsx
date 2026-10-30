@@ -1,6 +1,5 @@
 import * as React from "react";
 import { langInfo, baseLang, type UiLang } from "./languages";
-import { loadTxLang } from "./autoTx";
 
 export type Lang = "en" | "bn";
 
@@ -110,9 +109,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     return tz === "Asia/Dhaka" || tz === "Asia/Dacca" || /(^|,)bn/i.test(langs) ? "bn" : "en";
   });
   const lang: Lang = baseLang(uiLang);
-  // Translations for the extra language load on demand; the screen re-translates once they arrive.
-  const [, setLoaded] = React.useState(0);
-  React.useEffect(() => { void loadTxLang(uiLang).then(() => setLoaded(n => n + 1)); }, [uiLang]);
   // Remember the auto-detected language so non-React readers (order names, autoTx) agree with the screen.
   React.useEffect(() => { try { if (!localStorage.getItem("pf.lang")) localStorage.setItem("pf.lang", uiLang); } catch { /* ignore */ } }, [uiLang]);
   // Page direction and language follow the chosen language (Arabic/Urdu read right to left).

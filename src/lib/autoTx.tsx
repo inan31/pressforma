@@ -144,9 +144,12 @@ function fixNode(n: Node) {
 }
 
 export function AutoTranslate() {
-  const { lang } = useI18n();
+  const { lang, uiLang } = useI18n();
+  // Extra languages load their table on demand; translate again once it arrives.
+  const [ready, setReady] = React.useState("");
+  React.useEffect(() => { let off = false; void loadTxLang(uiLang).then(() => { if (!off) setReady(uiLang); }); return () => { off = true; }; }, [uiLang]);
   React.useEffect(() => {
-    if (lang === "bn") return;
+    if (lang === "bn" || ready !== uiLang) return;
     fixNode(document.body);
     const oc = window.confirm, oa = window.alert;
     window.confirm = (m?: string) => oc.call(window, txText(String(m ?? "")));
@@ -160,6 +163,6 @@ export function AutoTranslate() {
     });
     ob.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     return () => { ob.disconnect(); window.confirm = oc; window.alert = oa; restoreAll(); };
-  }, [lang]);
+  }, [lang, uiLang, ready]);
   return null;
 }
