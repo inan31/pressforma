@@ -8,10 +8,11 @@ export const SEO_PAGES: Page[] = [
   { route: '/our-customers', label: 'আমাদের কাস্টমার', title: 'PressForma কাস্টমার | Print Shops', description: 'PressForma ব্যবহারকারী প্রেস ও দোকানের পরিচিতি। Print shops using PressForma for costing and quotations.', keywords: 'PressForma customers, প্রিন্টিং প্রেস' },
   { route: '/contact', label: 'যোগাযোগ', title: 'PressForma যোগাযোগ | Printing Software Support', description: 'PressForma সাবস্ক্রিপশন ও সহায়তার জন্য WhatsApp বা ইমেইলে যোগাযোগ করুন। Printing software support in Bangladesh.', keywords: 'PressForma subscription, PressForma support, প্রেস সফটওয়্যার' },
   { route: '/terms-privacy', label: 'শর্ত ও গোপনীয়তা', title: 'PressForma – Terms of Use, Privacy & Refund Policy', description: 'PressForma-এর ব্যবহারবিধি, তথ্যের গোপনীয়তা, সাবস্ক্রিপশন ও রিফান্ড নীতি। Read the terms of use, privacy policy, subscription and refund policy for PressForma.', keywords: HOME_KW },
+  { route: '/faq', label: 'সাধারণ প্রশ্ন ও উত্তর', title: 'PressForma FAQ | Printing Software Questions', description: 'PressForma কী, দাম কত, ট্রায়াল, পেমেন্ট ও নিরাপদত্তা সম্পরকে সাধারণ প্রশ্নের উত্তর। Answers to common PressForma questions.', keywords: 'PressForma FAQ, printing software questions, printing press costing faq' },
   { route: '/refund-policy', label: 'ফেরত নীতিমালা', title: 'PressForma ফেরত নীতিমালা | Refund Policy', description: 'PressForma সাবস্ক্রিপশনের টাকা ফেরতের শর্ত ও আবেদন করার নিয়ম জানুন। Read the refund policy and claim process for PressForma printing software.', keywords: 'PressForma refund policy, সাবস্ক্রিপশন ফেরত, ফেরত নীতিমালা' },
   ...SEO_TOOLS.map(t => ({ route: t.slug, label: t.label, title: t.title, description: t.description, keywords: t.keywords })),
 ];
-export const PUBLIC_PAGES = SEO_PAGES.filter(p => ['/', '/about', '/terms-privacy', '/contact'].includes(p.route));
+export const PUBLIC_PAGES = SEO_PAGES.filter(p => ['/', '/about', '/faq', '/terms-privacy', '/contact'].includes(p.route));
 export const SITE_KEY = '_site';
 export const SEO_TITLE_MAX = 60;
 export const SEO_DESCRIPTION_MAX = 160;

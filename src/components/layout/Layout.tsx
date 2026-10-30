@@ -13,7 +13,7 @@ import {
   FileText, Menu,
   Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
-  Globe2, Mail, ArrowLeft, MapPin, Phone, Trash2, HardDrive, ChevronDown } from "lucide-react";
+  Globe2, Mail, ArrowLeft, MapPin, Phone, Trash2, HardDrive, ChevronDown, CircleHelp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -197,6 +197,7 @@ function MoreDrawer() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: biz.phone, icon: MessageCircleQuestion },
+    { to: "/faq", label: bn ? "সাধারণ প্রশ্ন ও উত্তর" : "FAQ", sub: "FAQ", icon: CircleHelp },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },
   ];
   const menuRow = (it: typeof infoItems[number]) => (
@@ -317,6 +318,7 @@ function Footer() {
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
+    { to: "/faq", label: bn ? "সাধারণ প্রশ্ন ও উত্তর" : "FAQ" },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund" },
   ];
   return (
@@ -342,7 +344,7 @@ function Footer() {
 export default function Layout() {
   const loc = useLocation();
   const p = loc.pathname.replace(/\/+$/, "");
-  const info = ["/about", "/terms-privacy", "/contact"].includes(p);
+  const info = ["/about", "/terms-privacy", "/contact", "/faq"].includes(p);
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
   return (
     <div className="min-h-dvh flex flex-col">
