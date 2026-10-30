@@ -6,6 +6,18 @@ import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 
 export type PresetOpt = { id: string; label: string; w: number; h: number };
 
+/** Clear English name for each size box, picked from what the box is for. */
+export function enLabel(label?: string): string {
+  const l = label ?? "";
+  if (/^[A-Za-z]/.test(l) && !/common|^Size$|^Paper$|^Machine$|Big sheet/i.test(l)) return l;
+  if (/মেশিন|Machine/i.test(l)) return "Machine Print Size";
+  if (/কাগজ|ফুল শিট|বড় শিট|Paper|Big sheet/i.test(l)) return "Full Sheet Size";
+  if (/খোলা/.test(l)) return "Open (Flat) Size";
+  if (/পাতার|পৃষ্ঠার|Page/i.test(l)) return "Finished Page Size";
+  if (/কাজের|Size/i.test(l)) return "Finished Job Size";
+  return "Size (pick a saved size or type it)";
+}
+
 const same = (a: string, b: number) => Math.abs((parseFloat(a) || 0) - b) < 0.001;
 
 /** One "প্রচলিত মাপ" dropdown (list from settings) + W×H boxes that are ALWAYS visible.
@@ -22,7 +34,7 @@ export default function PresetSelect({ label, options, w, h, onPick, onW, onH, w
   const u = UNIT_LABEL_SHORT[unit];
   return (
     <div className="space-y-1">
-      <div className="text-xs text-muted-foreground">{bn ? (label ?? "প্রচলিত মাপ") : "Common sizes"}</div>
+      <div className="text-xs text-muted-foreground">{bn ? (label ?? "প্রচলিত মাপ") : enLabel(label)}</div>
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={value}
@@ -33,7 +45,7 @@ export default function PresetSelect({ label, options, w, h, onPick, onW, onH, w
           }}
           className={`h-10 rounded-md border-2 border-border bg-background px-2 text-sm ${wide ? "w-full sm:w-56" : "w-48"}`}
         >
-          <option value="__custom">{bn ? "নিজের মাপ" : "Custom size"}</option>
+          <option value="__custom">{bn ? "নিজের মাপ" : "Enter size manually"}</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label} ({formatIn(o.w, unit)}×{formatIn(o.h, unit)} {u})</option>)}
         </select>
         <div className="flex items-center gap-1">
