@@ -1,6 +1,8 @@
 # Roadmap
 - [x] 2026-10-30: About ও একত্রিত শর্ত/গোপনীয়তা/রিফান্ড পাতায় মালিকের সম্পূর্ণ বাংলা–ইংরেজি লেখা বসানো ও যাচাই
+- [x] 2026-10-30: FAQ পাতা (/faq) — ১১টি দ্বিভাষিক প্রশ্নোত্তর, ফুটার ও মেনু লিংক, অ্যাডমিনে সম্পাদনযোগ্য
 - [x] Currency: two boxes under market rates
+
 - [x] Per-copy button after profit/VAT everywhere
 - [x] Calendar: remove hint + special instruction box
 - [x] No prefilled numbers in new work (calendar, notebook sheet, laser book, digital)
