@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] 2026-10-30: About ও একত্রিত শর্ত/গোপনীয়তা/রিফান্ড পাতায় মালিকের সম্পূর্ণ বাংলা–ইংরেজি লেখা বসানো ও যাচাই
+- [x] 2026-10-30: About ও একত্রিত শর্ত/গোপনীয়তা/রিফান্ড পাতায় মালিকের সম্পূর্ণ বাংলা–ইংরেজি লেখা বসানো ও যাচাই
 - [x] Currency: two boxes under market rates
 - [x] Per-copy button after profit/VAT everywhere
 - [x] Calendar: remove hint + special instruction box
