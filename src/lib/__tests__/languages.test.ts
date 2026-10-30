@@ -1,20 +1,14 @@
-import { describe, it, expect } from "vitest";
+// Run: bun ./src/lib/__tests__/languages.test.ts
+import assert from "node:assert/strict";
 import { countryLang, readyLangs, langInfo, baseLang } from "../languages";
 
-describe("language registry", () => {
-  it("only Bangla and English are offered until other languages are finished", () => {
-    expect(readyLangs().map(l => l.code)).toEqual(["bn", "en"]);
-  });
-  it("country picks its language only when ready, else English", () => {
-    expect(countryLang("Bangladesh")).toBe("bn");
-    expect(countryLang("India")).toBe("en");
-    expect(countryLang("Saudi Arabia")).toBe("en");
-    expect(countryLang("Germany")).toBe("en");
-    expect(countryLang("")).toBeNull();
-  });
-  it("unfinished language codes fall back to English", () => {
-    expect(langInfo("ar").code).toBe("en");
-    expect(baseLang("hi")).toBe("en");
-    expect(baseLang("bn")).toBe("bn");
-  });
-});
+assert.deepEqual(readyLangs().map(l => l.code), ["bn", "en"]); // unfinished languages hidden
+assert.equal(countryLang("Bangladesh"), "bn");
+assert.equal(countryLang("India"), "en"); // Hindi not ready yet
+assert.equal(countryLang("Saudi Arabia"), "en");
+assert.equal(countryLang("Germany"), "en");
+assert.equal(countryLang(""), null);
+assert.equal(langInfo("ar").code, "en");
+assert.equal(baseLang("hi"), "en");
+assert.equal(baseLang("bn"), "bn");
+console.log("languages ok");
