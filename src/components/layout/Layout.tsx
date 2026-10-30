@@ -37,15 +37,27 @@ import pressformaLogo from "@/assets/brand-logo.png";
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
+  const langs = readyLangs();
   return (
-    <button
-      onClick={() => { markManualLang(); setLang(lang === "en" ? "bn" : "en"); }}
-      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
-      aria-label="Toggle language"
-    >
-      <Languages className="h-3.5 w-3.5" />
-      {lang === "en" ? "বাংলা" : "EN"}
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
+          aria-label="Choose language"
+          data-no-tx
+        >
+          <Languages className="h-3.5 w-3.5" />
+          {lang === "en" ? "EN" : "বাংলা"}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" data-no-tx>
+        {langs.map(l => (
+          <DropdownMenuItem key={l.code} onClick={() => { markManualLang(); setLang(baseLang(l.code)); }} className={l.code === lang ? "font-bold" : ""}>
+            {l.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
