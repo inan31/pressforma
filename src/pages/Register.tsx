@@ -1,3 +1,4 @@
+import PhoneCodeBox from "@/components/auth/PhoneCodeBox";
 import { normalizeSignupSwitch, signupOpen } from "@/lib/sitePages/homeSignup";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -147,6 +148,7 @@ export default function Register() {
                   </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
+            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span><PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" /></div>}
             <div className="sm:col-span-2 text-sm">
               <button type="button" onClick={() => setNoPhone(v => !v)} className="font-semibold text-primary underline">{l ? "I don't have a mobile number" : "আমার মোবাইল নম্বর নেই"}</button>
               {noPhone && (() => { const msg = `${l ? "I don't have a mobile number. I want to open a PressForma account." : "আমার মোবাইল নম্বর নেই, PressForma অ্যাকাউন্ট খুলতে চাই।"}\n${f.full_name}\n${f.email}`; return (
