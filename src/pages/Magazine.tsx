@@ -55,7 +55,7 @@ const newInner = (base?: Inner): Inner => ({
   ...(!base ? pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) : {}),
   pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
   formaStyle: base?.formaStyle ?? "auto",
-  extras: [{ id: newId(), name: "কাটিং", amount: "" }, { id: newId(), name: "ভাঁজ", amount: "" }, { id: newId(), name: "বাইন্ডিং", amount: "" }],
+  extras: [],
 });
 
 const colors = (v: string) => (v.trim() === "" ? 1 : num(v));
