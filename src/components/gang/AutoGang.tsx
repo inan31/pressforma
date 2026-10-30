@@ -527,13 +527,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
-              }))} />
-              {plan && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-5 py-4 text-primary-foreground">
-                  <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{(ownSum > 0 || linesTotal > 0) && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)}{ownSum > 0 && ` + নিজের খরচ ${tk(ownSum)}`}{linesTotal > 0 && ` + সবার খরচ ${tk(linesTotal)}`}</span>}</div>
-                  <div className="text-3xl font-extrabold tabular-nums">{tk(plan.total + ownSum + linesTotal)}</div>
-                </div>
-              )}
+              }))} summary={{ sharedLines: linesTotal, profitPct: s.profitPct, extraPct: s.extraPct }} />
             </>
           );
         })()}

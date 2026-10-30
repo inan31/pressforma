@@ -359,7 +359,7 @@ export default function ManualGang({ s, setS }: Props) {
             pct: sh.pct, sharedBase: r.cost.shared, shared: sh.shared, ownLines: sh.ownLines,
             total: sh.amount, perPiece: sh.perPiece, sell: sh.sell, sellPerPiece: sh.sellPerPiece, markup: r.cost.markup,
           };
-        })} />
+        })} summary={{ sharedLines: r.cost.others, profitPct: s.markup, extraPct: s.extraPct }} />
 
         <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
           <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — রেট বদলাতে ধাপ 1-এর মেশিন দেখুন</div>

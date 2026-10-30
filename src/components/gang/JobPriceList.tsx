@@ -14,10 +14,13 @@ export type JobPriceRow = {
   unfit?: boolean;
 };
 
-export default function JobPriceList({ rows }: { rows: JobPriceRow[] }) {
+export type PriceSummary = { sharedLines?: number; profitPct?: string; extraPct?: string };
+const pctNum = (v?: string) => { const n = parseFloat(v ?? ""); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+
+export default function JobPriceList({ rows, summary }: { rows: JobPriceRow[]; summary?: PriceSummary }) {
   if (!rows.length) return null;
   return (
-    <section className="overflow-hidden rounded-lg border-[3px] border-primary/60 bg-card">
+    <section className="overflow-hidden rounded-xl border-[3px] border-primary bg-card shadow-md">
       <div className="border-b-2 border-primary/30 bg-primary/10 px-4 py-3">
         <h3 className="text-lg font-bold">প্রতিটা কাজের দাম</h3>
         <p className="text-xs text-muted-foreground">রঙের বাক্স শিটের ছবির রঙের সাথে মিলিয়ে দেখুন। শিটের খরচ ভাগ হয় শিটে যে কাজ যত জায়গা নেয় সেই হিসাবে।</p>
@@ -41,7 +44,7 @@ export default function JobPriceList({ rows }: { rows: JobPriceRow[] }) {
               )}
             </div>
             {!r.unfit && (
-              <div className="mt-3 space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
+              <div className="mt-3 space-y-1 rounded-lg border-2 border-primary/30 bg-primary/5 p-3 text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
                   <span>কাগজ + প্লেট + ছাপার ভাগ <span className="text-muted-foreground">({tk(r.sharedBase)}-এর {r.pct.toFixed(0)}%)</span></span>
                   <span className="font-semibold tabular-nums">{tk(r.shared)}</span>
@@ -59,6 +62,27 @@ export default function JobPriceList({ rows }: { rows: JobPriceRow[] }) {
             )}
           </ProductLegendCard>
         ))}
+        {summary && (() => {
+          const ok = rows.filter((r) => !r.unfit);
+          const cost = ok.reduce((a, r) => a + r.total, 0);
+          const pp = pctNum(summary.profitPct), ep = pctNum(summary.extraPct);
+          const profit = cost * pp / 100; const vat = (cost + profit) * ep / 100;
+          return (
+            <div className="rounded-xl border-[3px] border-primary/70 bg-primary/5 p-4 text-sm">
+              <h4 className="mb-2 text-base font-bold">সব দাম এক জায়গায়</h4>
+              <div className="space-y-1">
+                {ok.map((r) => (
+                  <div key={r.id} className="flex flex-wrap justify-between gap-2"><span><b>{r.name}</b> <span className="text-muted-foreground">({r.pieces.toLocaleString("en-US")} পিস)</span></span><span className="font-semibold tabular-nums">{tk(r.total)}</span></div>
+                ))}
+                {(summary.sharedLines ?? 0) > 0.005 && <div className="text-xs text-muted-foreground">সব কাজের জন্য খরচ {tk(summary.sharedLines!)} — উপরের প্রতিটা কাজের দামে ভাগ করে ধরা আছে</div>}
+                <div className="flex justify-between border-t-2 border-border pt-2 font-bold"><span>মোট খরচ</span><span className="tabular-nums">{tk(cost)}</span></div>
+                {pp > 0 && <div className="flex justify-between"><span>লাভ ({pp}%)</span><span className="tabular-nums">+ {tk(profit)}</span></div>}
+                {ep > 0 && <div className="flex justify-between"><span>ভ্যাট / বাড়তি ({ep}%)</span><span className="tabular-nums">+ {tk(vat)}</span></div>}
+                <div className="mt-2 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-primary-foreground"><span className="font-bold">সব মিলিয়ে মোট দাম</span><span className="text-2xl font-extrabold tabular-nums">{tk(cost + profit + vat)}</span></div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </section>
   );
