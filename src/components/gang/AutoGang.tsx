@@ -517,7 +517,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             const own = extrasTotal(it.extras, pieces);
             return { it, i, g, pct: sh?.pct ?? 0, pieces, share: share + lineShare, own, total: share + lineShare + own };
           });
-          const ownSum = prod.reduce((a, p) => a + p.own, 0);
           if (!prod.length) return null;
           return (
             <>
