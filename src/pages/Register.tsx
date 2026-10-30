@@ -12,6 +12,8 @@ import AuthShell from "@/components/auth/AuthShell";
 import { usePlans, planById, type PlanId, type Region } from "@/lib/plans";
 import { COUNTRIES, countryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+import { toE164 } from "@/lib/phone";
+import { useBusinessInfo, waDigits } from "@/lib/businessInfo";
 
 type Lang = "bn" | "en";
 const T = {
@@ -60,6 +62,8 @@ export default function Register() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<Lang>(region === "bd" ? "bn" : "en");
   const l = lang === "bn" ? 0 : 1;
+  const biz = useBusinessInfo();
+  const [noPhone, setNoPhone] = useState(false);
   const plan: PlanId = params.get("plan") || "";
   const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/signin"));
   const [contact, setContact] = useState(false);
@@ -86,7 +90,7 @@ export default function Register() {
     const extra_phones = extras.map(x => x.trim()).filter(Boolean).slice(0, 4).map(x => `${dial} ${x}`);
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
     const chosenPlan = plan && PLANS.length ? (planById(plan, PLANS)?.id ?? "") : "";
-    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region, extra_phones } } });
+    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: toE164(dial, phone) || `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region, extra_phones } } });
     setBusy(false);
     if (error) { setFail(signupError(error, l)); return; }
     if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }
@@ -144,6 +148,17 @@ export default function Register() {
                   </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
+            <div className="sm:col-span-2 text-sm">
+              <button type="button" onClick={() => setNoPhone(v => !v)} className="font-semibold text-primary underline">{l ? "I don't have a mobile number" : "আমার মোবাইল নম্বর নেই"}</button>
+              {noPhone && (() => { const msg = `${l ? "I don't have a mobile number. I want to open a PressForma account." : "আমার মোবাইল নম্বর নেই, PressForma অ্যাকাউন্ট খুলতে চাই।"}\n${f.full_name}\n${f.email}`; return (
+                <div className="mt-2 rounded-xl border-2 border-border bg-muted/40 p-3">
+                  <p className="font-semibold">{l ? "Please contact us — we will open your account." : "আমাদের সাথে যোগাযোগ করুন — আমরা অ্যাকাউন্ট খুলে দেব।"}</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <a href={`https://wa.me/${waDigits(biz.whatsapp || biz.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="grid h-11 place-items-center rounded-xl bg-primary font-bold text-primary-foreground">{l ? "Message on WhatsApp" : "WhatsApp-এ মেসেজ দিন"}</a>
+                    <a href={`mailto:${biz.email}?subject=${encodeURIComponent("PressForma account")}&body=${encodeURIComponent(msg)}`} className="grid h-11 place-items-center rounded-xl border-2 border-primary font-bold text-primary">{l ? "Send an email" : "ইমেইল করুন"}</a>
+                  </div>
+                </div>); })()}
+            </div>
             {extras.map((x, i) => <div key={i} className="flex gap-2 sm:col-span-2"><span className="grid h-11 w-28 shrink-0 place-items-center rounded-xl border border-input bg-muted text-sm font-bold" data-no-tx>{f.dial || "+"}</span><Input type="tel" inputMode="numeric" value={x} onChange={e => setExtras(extras.map((y, j) => j === i ? e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20) : y))} className="h-11 rounded-xl" aria-label={l ? "Another number" : "আরেকটা নম্বর"} /><button type="button" aria-label={l ? "Remove number" : "নম্বর বাদ দিন"} onClick={() => setExtras(extras.filter((_, j) => j !== i))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-border text-destructive"><X className="h-4 w-4" /></button></div>)}
             {extras.length < 4 && <button type="button" onClick={() => setExtras([...extras, ""])} className="inline-flex items-center gap-1 text-sm font-semibold text-primary sm:col-span-2"><Plus className="h-4 w-4" />{l ? "Add another number" : "আরেকটা নম্বর"}</button>}
             {(["password", "confirm"] as const).map(k => <label key={k} className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k][l]}</span>

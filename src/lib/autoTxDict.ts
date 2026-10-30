@@ -4370,4 +4370,13 @@ export const TX: Record<string, string> = {
   "হোমপেজের বড় শিরোনাম": "Home page headline",
   "ঘর খালি রাখলে আগের লেখাই দেখাবে": "Empty boxes keep the current wording",
   "নিচের লাইন (বাংলা)": "Sub line (Bangla)",
+  "আমার মোবাইল নম্বর নেই": "I don't have a mobile number",
+  "অ্যাকাউন্ট খুলতে চাই": "want to open an account",
+  "আমরা অ্যাকাউন্ট খুলে দেব": "we will open your account",
+  "এ মেসেজ দিন": "Message on",
+  "যাচাই হয়েছে": "Verified",
+  "যাচাই হয়নি": "Not verified",
+  "ইমেইলে লিংক পাঠানো হয়েছে": "Link sent to your email",
+  "মোবাইল যাচাই হয়েছে": "Mobile verified",
+  "মোবাইল যাচাই হয়নি": "Mobile not verified",
 };
