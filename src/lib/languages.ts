@@ -24,8 +24,8 @@ export const LANGS: LangInfo[] = [
   { code: "es", label: "Español", dir: "ltr", pdfFont: "latin", ready: true },
   { code: "pt", label: "Português", dir: "ltr", pdfFont: "latin", ready: true },
   { code: "fr", label: "Français", dir: "ltr", pdfFont: "latin", ready: true },
-  { code: "vi", label: "Tiếng Việt", dir: "ltr", pdfFont: "latin", ready: false },
-  { code: "tr", label: "Türkçe", dir: "ltr", pdfFont: "latin", ready: false },
+  { code: "vi", label: "Tiếng Việt", dir: "ltr", pdfFont: "latin", ready: true },
+  { code: "tr", label: "Türkçe", dir: "ltr", pdfFont: "latin", ready: true },
 ];
 
 export const readyLangs = () => LANGS.filter(l => l.ready);
