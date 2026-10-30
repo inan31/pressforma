@@ -563,6 +563,9 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           <PressExtrasRow spare={d.spare} gripper={d.gripper} margin={d.margin} gap={d.gap} onChange={(p) => set(p as Partial<DiaryState>)}
             gapOff={!d.calendar && d.binding === "forma" ? "ফর্মায় গ্যাপ লাগে না — এটা হিসাবে কাজ করবে না (স্পাইরাল/খোলা পাতায় কাজ করে)" : undefined} />
         </PaperMachineBox>
+        {((num(d.sheetW) > 0 && Math.min(num(d.sheetW), num(d.sheetH) || 99) < 3) || (num(d.pageW) > 0 && Math.min(num(d.pageW), num(d.pageH) || 99) < 1)) && (
+          <p className="mt-2 rounded-md border-2 border-destructive bg-destructive/10 p-2 text-sm font-bold text-destructive">{lang === "bn" ? "মাপ খুব ছোট দেখাচ্ছে — মাপ কি ইঞ্চিতে দিয়েছেন? উপরের একক (in / mm / cm) একবার দেখে নিন।" : "The size looks too small — did you enter it in inches? Please check the unit above (in / mm / cm)."}</p>
+        )}
         {!ready && <p className="mt-2 text-sm text-muted-foreground">{d.calendar ? "পাতার মাপ, কপি আর বড় শিটের মাপ ও দাম দিলেই নিচে মেশিনের তুলনা আসবে।" : "পাতার মাপ, কপি এবং প্রতিটি অংশের পৃষ্ঠা ও কাগজ দিলেই নিচে মেশিনের তুলনা আসবে।"}</p>}
       </StepBox>
 

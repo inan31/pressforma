@@ -63,7 +63,7 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
         {pressMarks && <>
           <path d={`M ${ox - pad * 0.65} ${oy + block.h / 2} h ${pad * 0.5} M ${ox - pad * 0.4} ${oy + block.h / 2 - pad * 0.25} v ${pad * 0.5}`} className="stroke-primary" strokeWidth={W * 0.008} />
           <path d={`M ${ox + block.w + pad * 0.15} ${oy + block.h / 2} h ${pad * 0.5} M ${ox + block.w + pad * 0.4} ${oy + block.h / 2 - pad * 0.25} v ${pad * 0.5}`} className="stroke-primary" strokeWidth={W * 0.008} />
-          <rect x={ox} y={oy + block.h + pad * 0.12} width={block.w} height={Math.max(0.6, pad * 0.16)} className="fill-destructive/40" />
+          <rect x={ox} y={oy + block.h + pad * 0.12} width={block.w} height={pad * 0.16} className="fill-destructive/40" />
         </>}
       </svg>
     </div>

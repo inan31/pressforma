@@ -179,7 +179,7 @@ export function generateScenarios(job: BrainJob, rates: Rates = DEFAULT_RATES): 
     out.push({
       id: "B", rank: "B",
       title: "Full sheet 23×36 — rotated",
-      strategy: "Turn 90°. Often fits more ups on long edge.",
+      strategy: "Turn the job 90°. This often fits more pieces along the long side.",
       sheet: fullSheet, ups, rotated: true, workAndTurn: false,
       sheetsToRun: ups > 0 ? Math.ceil(job.qty / ups) : 0,
       fullSheetsConsumed: 0, notes: [], warnings: ups <= 0 ? ["Doesn't fit rotated"] : [],
@@ -193,7 +193,7 @@ export function generateScenarios(job: BrainJob, rates: Rates = DEFAULT_RATES): 
     const a = upsOnSheet(fullSheet, job.pieceW, job.pieceH, job.bleed, true);
     out.push({
       id: "C", rank: "C",
-      title: "Full sheet 23×36 — max ups",
+      title: "Full sheet 23×36 — most pieces per sheet",
       strategy: "Best of normal vs rotated, maximum tiling.",
       sheet: fullSheet, ups: a.ups, rotated: a.rotated, workAndTurn: false,
       sheetsToRun: a.ups > 0 ? Math.ceil(job.qty / a.ups) : 0,
@@ -277,7 +277,7 @@ export function generateScenarios(job: BrainJob, rates: Rates = DEFAULT_RATES): 
       sheetsToRun: ups > 0 ? Math.ceil(job.qty / ups) : 0,
       fullSheetsConsumed: 0,
       notes: ["Plates halved", "Same paper goes through twice"],
-      warnings: ups <= 0 ? ["Not enough ups for W&T"] : ["Needs same colors front+back"],
+      warnings: ups <= 0 ? ["Not enough pieces on the sheet for work-and-turn"] : ["Needs same colors front+back"],
       feasible: ups > 0,
       cost: priceCost({ rates, sheet: fullSheet, paper: job.paper, plates: plates.front, ups, qty: job.qty, sides: job.sides, workAndTurn: true, cutFromFull: false }),
     });

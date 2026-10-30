@@ -116,7 +116,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   return (
     <div className="space-y-5">
       <div className="mb-14 flex items-center justify-between gap-3 flex-wrap">
-        <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting", "Cost & price"]} />
+        <StepGuide steps={bn ? ["কাজ", "কাগজ ও মেশিন", "কাটিং ও ছবি", "হিসাব ও দাম"] : ["Job", "Paper & machine", "Cutting & layout", "Cost & price"]} />
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -194,14 +194,14 @@ function PrintSegment({ s, r, bn, upd }: Props) {
       </StepBox>
 
       {/* Step 2 */}
-      <StepBox n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and press"}>
+      <StepBox n={2} title={bn ? "কাগজ ও মেশিন" : "Paper & machine"} hint={bn ? "বাজারের ফুল শিটের মাপ আর কোন মেশিনে ছাপবেন" : "Full sheet size and printing machine"}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border-2 border-foreground/30 bg-card p-4">
             <PresetSelect label={bn ? "কাগজ / ফুল শিট — প্রচলিত মাপ" : "Paper"} options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
               w={s.sheetW} h={s.sheetH}
               onPick={(o) => { const p = papers.find((x) => x.id === o.id); const pr = p ? paperSheetPrice(p) : ""; upd({ sheetW: String(o.w), sheetH: String(o.h), pickedKey: null, ...(pr ? { sheetPrice: pr } : {}) }); }}
               onW={(v) => upd({ sheetW: v, pickedKey: null })} onH={(v) => upd({ sheetH: v, pickedKey: null })} />
-            <div className="mt-3 w-40"><Field label={bn ? "শিটের দাম (প্রতি ফুল শিট)" : "Sheet price"}><NumInput value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} /></Field></div>
+            <div className="mt-3 w-40"><Field label={bn ? "শিটের দাম (প্রতি ফুল শিট)" : "Price per full sheet"}><NumInput value={s.sheetPrice} onChange={(v) => upd({ sheetPrice: v })} /></Field></div>
           </div>
           <div className="rounded-xl border-2 border-foreground/30 bg-card p-4">
             <PresetSelect label={bn ? "মেশিন — প্রচলিত মাপ" : "Machine"} options={machines.map((m) => ({ id: m.id, label: m.name, w: m.w, h: m.h }))}
@@ -209,8 +209,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               onPick={(o) => { const m = machines.find((x) => x.id === o.id); upd({ machineW: String(o.w), machineH: String(o.h), pickedKey: null, minW: m?.minW ? String(m.minW) : "", minH: m?.minH ? String(m.minH) : "", ...(m?.plateRate ? { plateRate: m.plateRate } : {}), ...(m?.printRate ? { printRate: m.printRate } : {}) }); }}
               onW={(v) => upd({ machineW: v, pickedKey: null })} onH={(v) => upd({ machineH: v, pickedKey: null })} />
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <Field label={bn ? "প্লেট রেট" : "Plate rate"}><NumInput value={s.plateRate} onChange={(v) => upd({ plateRate: v })} /></Field>
-              <Field label={bn ? "ছাপা /1000" : "Print /1000"}><NumInput value={s.printRate} onChange={(v) => upd({ printRate: v })} /></Field>
+              <Field label={bn ? "প্লেট রেট" : "Plate cost (each)"}><NumInput value={s.plateRate} onChange={(v) => upd({ plateRate: v })} /></Field>
+              <Field label={bn ? "ছাপা /1000" : "Printing rate (per 1000 sheets)"}><NumInput value={s.printRate} onChange={(v) => upd({ printRate: v })} /></Field>
             </div>
           </div>
         </div>
