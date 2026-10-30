@@ -303,13 +303,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               )}
               <label className="flex items-center gap-2 text-xs text-muted-foreground h-11"><input type="checkbox" checked={!!it.spot} onChange={(e) => upd(it.id, { spot: e.target.checked })} />নিজস্ব আলাদা রং (যেমন পেন্টোন সবুজ) — এই কাজ অন্য কাজের প্লেটে বসবে না, নিজের আলাদা প্লেট লাগবে</label>
                </div>
-                <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} pieces={orderNeed(it)} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
+                <details className="mt-4 rounded-md border-2 border-primary/50 bg-primary/10 px-3 py-3 shadow-sm" open={(it.extras?.length ?? 0) > 0}><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন...){it.extras?.length ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-3"><ExtrasEditor extras={it.extras ?? []} pieces={orderNeed(it)} onChange={(x) => upd(it.id, { extras: x })} /></div></details>
               </ProductLegendCard>;
           })}
         </div>
         <Button className="mt-2" variant="outline" size="sm" onClick={() => setS({ ...s, items: [...s.items, newOrderItem()] })}><Plus className="h-4 w-4" /> কাজ যোগ</Button>
-        <div className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3">
-          <p className="text-sm font-bold text-primary">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
+        <div className="mt-6 rounded-xl border-[3px] border-accent bg-accent/15 px-4 py-4 shadow-md">
+          <p className="text-sm font-bold text-foreground">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
           <div className="mt-3">
             <CostLinesEditor lines={s.lines ?? []} onChange={(lines) => setS({ ...s, lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
               ctx={{ pieces: totalPiecesAll, sheets: totalSheetsAll, w: num(s.sheetW), h: num(s.sheetH) }} />
@@ -517,7 +517,6 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
             const own = extrasTotal(it.extras, pieces);
             return { it, i, g, pct: sh?.pct ?? 0, pieces, share: share + lineShare, own, total: share + lineShare + own };
           });
-          const ownSum = prod.reduce((a, p) => a + p.own, 0);
           if (!prod.length) return null;
           return (
             <>
@@ -527,13 +526,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
-              }))} />
-              {plan && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-5 py-4 text-primary-foreground">
-                  <div className="text-sm font-semibold opacity-90">সব মিলিয়ে মোট{(ownSum > 0 || linesTotal > 0) && <span className="block text-xs font-normal opacity-80">ছাপা {tk(plan.total)}{ownSum > 0 && ` + নিজের খরচ ${tk(ownSum)}`}{linesTotal > 0 && ` + সবার খরচ ${tk(linesTotal)}`}</span>}</div>
-                  <div className="text-3xl font-extrabold tabular-nums">{tk(plan.total + ownSum + linesTotal)}</div>
-                </div>
-              )}
+              }))} summary={{ sharedLines: linesTotal, profitPct: s.profitPct, extraPct: s.extraPct }} />
             </>
           );
         })()}

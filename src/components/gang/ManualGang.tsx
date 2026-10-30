@@ -240,14 +240,14 @@ export default function ManualGang({ s, setS }: Props) {
                 </details>
                   {row?.autoUps && <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={it.allowExtra !== false} onCheckedChange={(checked) => setItem(it.id, { allowExtra: checked === true })} />এই কাজে বাড়তি পিস চলবে</label>}
                   {notPlaced && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-destructive">{row.ups - row.placed}টা ঘর শিটে বসেনি{row.placed > 0 && <Button size="sm" variant="outline" onClick={() => setItem(it.id, { ups: String(row.placed) })}>যতগুলো বসে ততগুলো করুন</Button>}</div>}
-                  <details className="mt-4 rounded-md border-2 border-primary/25 bg-primary/5 px-3 py-3"><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} pieces={num(it.need)} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
+                  <details className="mt-4 rounded-md border-2 border-primary/50 bg-primary/10 px-3 py-3 shadow-sm"><summary className="cursor-pointer text-sm font-bold text-primary">এই কাজের নিজের খরচ (বাইন্ডিং, ল্যামিনেশন…){(it.extras?.length ?? 0) > 0 ? ` · ${it.extras.length}টা` : ""}</summary><div className="mt-4"><ExtrasEditor extras={it.extras ?? []} pieces={num(it.need)} onChange={(x) => setItem(it.id, { extras: x })} /></div></details>
                </ProductLegendCard>
             );
           })}
         </div>
         <Button variant="outline" onClick={() => set({ items: [...s.items, newItem()] })}><Plus className="h-4 w-4" /> আরেকটা কাজ যোগ করুন</Button>
-        <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-4">
-          <p className="mb-2 text-sm font-bold text-primary">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
+        <div className="mt-2 rounded-xl border-[3px] border-accent bg-accent/15 p-4 shadow-md">
+          <p className="mb-2 text-sm font-bold text-foreground">সব কাজের জন্য খরচ (কাটিং, কর...) — সব প্রোডাক্টের দামে ভাগ হয়ে যাবে</p>
           <CostLinesEditor lines={s.lines} onChange={(lines) => set({ lines })} addLabel="অন্য খরচ যোগ (সবার জন্য)"
             ctx={{ pieces: r.cost.shares.reduce((a, x) => a + x.pieces, 0), sheets: r.fullSheets, w: num(s.sheetW), h: num(s.sheetH) }} />
         </div>
@@ -359,7 +359,7 @@ export default function ManualGang({ s, setS }: Props) {
             pct: sh.pct, sharedBase: r.cost.shared, shared: sh.shared, ownLines: sh.ownLines,
             total: sh.amount, perPiece: sh.perPiece, sell: sh.sell, sellPerPiece: sh.sellPerPiece, markup: r.cost.markup,
           };
-        })} />
+        })} summary={{ sharedLines: r.cost.others, profitPct: s.markup, extraPct: s.extraPct }} />
 
         <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4">
           <div className="text-sm text-muted-foreground">কাগজ {money(r.cost.paper)} · প্লেট {money(r.cost.plate)} · ছাপা {money(r.cost.printing)} — রেট বদলাতে ধাপ 1-এর মেশিন দেখুন</div>
