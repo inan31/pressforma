@@ -32,5 +32,5 @@ export function wrap2(label: string): string[] {
 /** Font size so every line fits zoneW wide and all lines fit zoneH tall. */
 export function fitText(lines: string[], zoneW: number, zoneH: number, base: number): number {
   const longest = Math.max(...lines.map(textEm));
-  return Math.max(0.1, Math.min(base, (zoneW * 0.88) / longest, zoneH / (lines.length * 1.2)));
+  return Math.max(1e-4, Math.min(base, (zoneW * 0.88) / longest, zoneH / (lines.length * 1.2)));
 }
