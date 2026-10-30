@@ -1642,6 +1642,7 @@ export type Database = {
         }[]
       }
       log_password_change: { Args: never; Returns: undefined }
+      login_emails_for_phone: { Args: { p_key: string }; Returns: string[] }
       my_trial_grace: { Args: never; Returns: boolean }
       notice_visible: {
         Args: { p_audience: string; p_targets: string[] }
