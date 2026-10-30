@@ -35,4 +35,4 @@
 - [x] Urdu + Indonesian
 - [x] Malay + Spanish
 - [x] Portuguese + French
-- [ ] Vietnamese + Turkish
+- [x] Vietnamese + Turkish (১০টি নতুন ভাষা সম্পূর্ণ)
