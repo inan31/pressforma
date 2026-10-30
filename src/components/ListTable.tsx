@@ -43,7 +43,7 @@ export function ListTable({ heads, children }: { heads: string[]; children: Reac
   );
 }
 
-export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], favorite, onFav, onUp, onDown, onEdit, onDelete, extra, wrap }: {
+export function ListRow({ rank, to, icon, title, sub, col1, col2, badges = [], favorite, onFav, onUp, onDown, onEdit, onDelete, extra, wrap = true }: {
   rank: number; to?: string; icon?: ReactNode; title: ReactNode; sub?: ReactNode; col1?: ReactNode; col2?: ReactNode;
   badges?: Badge[]; favorite?: boolean; onFav?: () => void; onUp?: () => void; onDown?: () => void; onEdit?: () => void; onDelete?: () => void; extra?: ReactNode; /** Show full title/sub text (wraps instead of '...'); on mobile the text gets its own full-width line. */ wrap?: boolean;
 }) {
