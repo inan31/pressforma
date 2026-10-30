@@ -235,3 +235,4 @@
 [dir="rtl"] input[inputmode="decimal"], [dir="rtl"] input[inputmode="numeric"],
 [dir="rtl"] svg, [dir="rtl"] canvas, [dir="rtl"] .font-mono, [dir="rtl"] .tabular-nums { direction: ltr; }
 [dir="rtl"] body { font-family: "Noto Naskh Arabic", "Hind Siliguri", sans-serif; }
+html[lang="ur"] body { font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif; line-height: 1.9; }

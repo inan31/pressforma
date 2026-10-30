@@ -13,6 +13,8 @@ const RTL_RE = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 export const hasBn = (s: string) => BN_RE.test(s);
 
 const BN_FAMILY = '"Hind Siliguri", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Naskh Arabic", sans-serif';
+// Urdu reads best in Nastaliq; chosen only when Urdu is the app language.
+const familyFor = () => { try { return localStorage.getItem("pf.lang") === "ur" ? '"Noto Nastaliq Urdu", ' + BN_FAMILY : BN_FAMILY; } catch { return BN_FAMILY; } };
 const SCALE = 4; // rasterisation oversampling
 
 let fontsReady: Promise<void> | null = null;
@@ -27,6 +29,7 @@ export function ensureBnFont(): Promise<void> {
           f.load('700 20px "Hind Siliguri"'),
           f.load('400 20px "Noto Sans Devanagari"', "क"),
           f.load('400 20px "Noto Naskh Arabic"', "ع"),
+          f.load('400 20px "Noto Nastaliq Urdu"', "ع"),
         ]);
         await f.ready;
       } catch {
@@ -44,7 +47,7 @@ function ctxFor(size: number, bold: boolean) {
     measureCtx = c.getContext("2d");
   }
   if (!measureCtx) return null;
-  measureCtx.font = `${bold ? 700 : 400} ${size * SCALE}px ${BN_FAMILY}`;
+  measureCtx.font = `${bold ? 700 : 400} ${size * SCALE}px ${familyFor()}`;
   return measureCtx;
 }
 
@@ -111,7 +114,7 @@ export function drawText(
   canvas.height = hPx;
   const c = canvas.getContext("2d");
   if (!c) return;
-  c.font = `${o.bold ? 700 : 400} ${size * SCALE}px ${BN_FAMILY}`;
+  c.font = `${o.bold ? 700 : 400} ${size * SCALE}px ${familyFor()}`;
   c.textBaseline = "alphabetic";
   if (RTL_RE.test(text)) { c.direction = "rtl"; c.textAlign = "right"; }
   c.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
