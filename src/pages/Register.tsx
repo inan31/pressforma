@@ -34,7 +34,7 @@ const makeSchema = (l: number) => z.object({
   email: z.string().trim().email(msg.email[l]).max(255),
   phone: z.string().trim().regex(/^[0-9 ]{6,15}$/, msg.phone[l]),
   password: z.string().min(8, msg.pass[l]).max(72), confirm: z.string(),
-  agree: z.literal(true, { errorMap: () => ({ message: msg.agree[l] }) }),
+  agree: z.literal(true, { error: () => msg.agree[l] }),
 }).refine(v => v.password === v.confirm, { path: ["confirm"], message: msg.match[l] })
   .refine(v => v.country !== OTHER || v.other.length >= 2, { path: ["other"], message: msg.other[l] });
 const OTHER = "XX";
