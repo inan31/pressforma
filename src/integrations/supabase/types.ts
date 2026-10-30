@@ -1061,6 +1061,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string
+          phone_verified_at: string | null
           phones: Json
           updated_at: string
           zip: string
@@ -1076,6 +1077,7 @@ export type Database = {
           full_name?: string
           id: string
           phone?: string
+          phone_verified_at?: string | null
           phones?: Json
           updated_at?: string
           zip?: string
@@ -1091,6 +1093,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string
+          phone_verified_at?: string | null
           phones?: Json
           updated_at?: string
           zip?: string
