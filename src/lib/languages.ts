@@ -22,8 +22,8 @@ export const LANGS: LangInfo[] = [
   { code: "id", label: "Bahasa Indonesia", dir: "ltr", pdfFont: "latin", ready: true },
   { code: "ms", label: "Bahasa Melayu", dir: "ltr", pdfFont: "latin", ready: true },
   { code: "es", label: "Español", dir: "ltr", pdfFont: "latin", ready: true },
-  { code: "pt", label: "Português", dir: "ltr", pdfFont: "latin", ready: false },
-  { code: "fr", label: "Français", dir: "ltr", pdfFont: "latin", ready: false },
+  { code: "pt", label: "Português", dir: "ltr", pdfFont: "latin", ready: true },
+  { code: "fr", label: "Français", dir: "ltr", pdfFont: "latin", ready: true },
   { code: "vi", label: "Tiếng Việt", dir: "ltr", pdfFont: "latin", ready: false },
   { code: "tr", label: "Türkçe", dir: "ltr", pdfFont: "latin", ready: false },
 ];
