@@ -42,7 +42,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: st
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
         {wait > 0 ? `আবার পাঠান (${wait}s)` : sentAt ? "আবার কোড পাঠান" : "কোড পাঠান"}
       </Button>
-      <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-12 w-full rounded-xl border-2 text-center text-lg font-bold tracking-[0.3em]" />
+      <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-12 w-full rounded-xl border-2 text-center text-lg font-bold tracking-[0.3em] placeholder:tracking-normal placeholder:font-medium" />
       <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="h-11 w-full rounded-xl font-bold">কোড মিলান</Button>
       {note && <p className="text-sm font-medium text-muted-foreground">{note}</p>}
     </div>
