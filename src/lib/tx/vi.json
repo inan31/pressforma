@@ -4792,5 +4792,8 @@
 "Enter code": "Nhập mã",
 "Cannot sign in right now, try later": "Không thể đăng nhập lúc này, thử lại sau",
 "Use a longer new password": "Dùng mật khẩu dài hơn",
-"Get a link by email": "Nhận liên kết qua email"
+"Get a link by email": "Nhận liên kết qua email",
+"Recover your password": "Khôi phục mật khẩu",
+"Get a code on mobile": "Nhận mã qua điện thoại",
+"Send reset link": "Gửi liên kết đặt lại"
 }

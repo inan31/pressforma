@@ -4792,5 +4792,8 @@
 "Enter code": "أدخل الرمز",
 "Cannot sign in right now, try later": "لا يمكن تسجيل الدخول الآن، حاول لاحقًا",
 "Use a longer new password": "استخدم كلمة مرور أطول",
-"Get a link by email": "احصل على رابط بالبريد"
+"Get a link by email": "احصل على رابط بالبريد",
+"Recover your password": "استعادة كلمة المرور",
+"Get a code on mobile": "احصل على رمز على الجوال",
+"Send reset link": "إرسال رابط إعادة التعيين"
 }

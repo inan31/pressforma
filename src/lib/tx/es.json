@@ -4792,5 +4792,8 @@
 "Enter code": "Escribe el código",
 "Cannot sign in right now, try later": "No se puede iniciar sesión ahora, inténtalo más tarde",
 "Use a longer new password": "Usa una contraseña más larga",
-"Get a link by email": "Recibir un enlace por correo"
+"Get a link by email": "Recibir un enlace por correo",
+"Recover your password": "Recupera tu contraseña",
+"Get a code on mobile": "Recibir código en el móvil",
+"Send reset link": "Enviar enlace de restablecimiento"
 }
