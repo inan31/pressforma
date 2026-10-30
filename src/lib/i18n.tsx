@@ -112,7 +112,16 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   // Remember the auto-detected language so non-React readers (order names, autoTx) agree with the screen.
   React.useEffect(() => { try { if (!localStorage.getItem("pf.lang")) localStorage.setItem("pf.lang", uiLang); } catch { /* ignore */ } }, [uiLang]);
   // Page direction and language follow the chosen language (Arabic/Urdu read right to left).
-  React.useEffect(() => { const i = langInfo(uiLang); document.documentElement.lang = i.code; document.documentElement.dir = i.dir; }, [uiLang]);
+  React.useEffect(() => { const i = langInfo(uiLang); document.documentElement.lang = i.code; document.documentElement.dir = i.dir;
+    // Hindi/Arabic letters for screen and PDF load only when that language is chosen.
+    const fam = i.pdfFont === "devanagari" ? "Noto+Sans+Devanagari" : i.pdfFont === "arabic" ? "Noto+Naskh+Arabic" : "";
+    const id = "pf-font-" + i.pdfFont;
+    if (fam && !document.getElementById(id)) {
+      const l = document.createElement("link"); l.id = id; l.rel = "stylesheet";
+      l.href = `https://fonts.googleapis.com/css2?family=${fam}:wght@400;700&display=swap`;
+      document.head.appendChild(l);
+    }
+  }, [uiLang]);
   const setLang = (l: UiLang) => {
     setUi(l);
     if (typeof window !== "undefined") localStorage.setItem("pf.lang", l);

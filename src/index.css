@@ -228,3 +228,10 @@
       linear-gradient(160deg, hsl(var(--navbar)), hsl(var(--info-background)));
   }
 }
+
+/* Right-to-left languages: page flows right to left, but sizes, numbers,
+   prices and layout drawings keep left-to-right so nothing reads backwards. */
+[dir="rtl"] input:not([type="text"]):not([type="search"]):not([type="email"]):not([type="password"]),
+[dir="rtl"] input[inputmode="decimal"], [dir="rtl"] input[inputmode="numeric"],
+[dir="rtl"] svg, [dir="rtl"] canvas, [dir="rtl"] .font-mono, [dir="rtl"] .tabular-nums { direction: ltr; }
+[dir="rtl"] body { font-family: "Noto Naskh Arabic", "Hind Siliguri", sans-serif; }

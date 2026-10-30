@@ -16,8 +16,8 @@ export type LangInfo = {
 export const LANGS: LangInfo[] = [
   { code: "bn", label: "বাংলা", dir: "ltr", pdfFont: "bengali", ready: true },
   { code: "en", label: "English", dir: "ltr", pdfFont: "latin", ready: true },
-  { code: "hi", label: "हिन्दी", dir: "ltr", pdfFont: "devanagari", ready: false },
-  { code: "ar", label: "العربية", dir: "rtl", pdfFont: "arabic", ready: false },
+  { code: "hi", label: "हिन्दी", dir: "ltr", pdfFont: "devanagari", ready: true },
+  { code: "ar", label: "العربية", dir: "rtl", pdfFont: "arabic", ready: true },
   { code: "ur", label: "اردو", dir: "rtl", pdfFont: "arabic", ready: false },
   { code: "id", label: "Bahasa Indonesia", dir: "ltr", pdfFont: "latin", ready: false },
   { code: "ms", label: "Bahasa Melayu", dir: "ltr", pdfFont: "latin", ready: false },
