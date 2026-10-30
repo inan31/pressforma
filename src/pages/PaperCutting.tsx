@@ -93,7 +93,7 @@ export default function PaperCutting() {
             {bn ? "শিটের সাইজ" : "Sheet size"} ({UNIT_LABEL[unit]})
           </div>
           <PresetSelect
-            label={bn ? "প্রচলিত মাপ" : "Common sizes"}
+            label={bn ? "প্রচলিত মাপ" : "Full Sheet Size"}
             options={papers.map((p) => ({ id: p.id, label: p.name, w: p.w, h: p.h }))}
             w={w} h={h}
             onPick={(p) => { setW(String(p.w)); setH(String(p.h)); }}
