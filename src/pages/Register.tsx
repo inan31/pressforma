@@ -12,7 +12,6 @@ import AuthShell from "@/components/auth/AuthShell";
 import { usePlans, planById, type PlanId, type Region } from "@/lib/plans";
 import { COUNTRIES, countryByCode } from "@/lib/countries";
 import { cn } from "@/lib/utils";
-import { toE164 } from "@/lib/phone";
 import { useBusinessInfo, waDigits } from "@/lib/businessInfo";
 
 type Lang = "bn" | "en";
@@ -90,7 +89,7 @@ export default function Register() {
     const extra_phones = extras.map(x => x.trim()).filter(Boolean).slice(0, 4).map(x => `${dial} ${x}`);
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
     const chosenPlan = plan && PLANS.length ? (planById(plan, PLANS)?.id ?? "") : "";
-    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: toE164(dial, phone) || `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region, extra_phones } } });
+    const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region, extra_phones } } });
     setBusy(false);
     if (error) { setFail(signupError(error, l)); return; }
     if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }

@@ -66,4 +66,4 @@
 - Profile contact (country list, dial code, several phones, city, ZIP, address) uses one shared ContactFields for Account and admin create, mirroring Register; saving the profile calls set_my_region() so region/language follow the country.
 - Admin-deleted reminders are stored per member in site_pages slug 'reminder-hidden' as "key:date"; a new reminder state shows again automatically.
 - Interface languages come from src/lib/languages.ts LANGS; a language shows only when ready and src/lib/tx/<code>.json (English phrase → translation, lazy-loaded by autoTx) passes langCoverage.test.ts. Screens keep lang = bn/en base (uiLang is the real pick), so existing bn/en checks never change.
-- Phone numbers are stored E.164 via src/lib/phone.ts (toE164, phoneSearchKey); admin search matches the last 10 digits so 0-, +880- and plain forms find the same member.
+- Phone numbers are stored exactly as typed (dial + full number, leading 0 kept); src/lib/phone.ts toE164 derives E.164 only for SMS sending/matching; admin search matches the last 10 digits so 0-, +880- and plain forms find the same member.
