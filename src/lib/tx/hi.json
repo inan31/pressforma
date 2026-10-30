@@ -4792,5 +4792,8 @@
 "Enter code": "कोड लिखें",
 "Cannot sign in right now, try later": "अभी साइन इन नहीं हो रहा, बाद में कोशिश करें",
 "Use a longer new password": "नया पासवर्ड और लंबा रखें",
-"Get a link by email": "ईमेल से लिंक पाएं"
+"Get a link by email": "ईमेल से लिंक पाएं",
+"Recover your password": "अपना पासवर्ड वापस पाएं",
+"Get a code on mobile": "मोबाइल पर कोड पाएं",
+"Send reset link": "रीसेट लिंक भेजें"
 }

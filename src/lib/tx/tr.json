@@ -4792,5 +4792,8 @@
 "Enter code": "Kodu girin",
 "Cannot sign in right now, try later": "Şu an giriş yapılamıyor, sonra deneyin",
 "Use a longer new password": "Daha uzun bir şifre kullanın",
-"Get a link by email": "E-postayla bağlantı al"
+"Get a link by email": "E-postayla bağlantı al",
+"Recover your password": "Şifrenizi kurtarın",
+"Get a code on mobile": "Telefona kod al",
+"Send reset link": "Sıfırlama bağlantısı gönder"
 }
