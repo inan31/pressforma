@@ -4362,4 +4362,12 @@ export const TX: Record<string, string> = {
   "শুধু পরামর্শ, দাম বদলায় না": "suggestion only, price unchanged",
   "লাগবে": "needs",
   "জোড়া লাগবে": "needs joining",
+  "এখন নতুন আবেদন বন্ধ আছে, পরে চেষ্টা করুন": "New sign-ups are closed right now. Please try again later",
+  "নতুন আবেদন চালু / বন্ধ": "New sign-ups on / off",
+  "বন্ধ থাকলে ওই দেশের কেউ নিজে অ্যাকাউন্ট খোলার আবেদন করতে পারবে না। আপনি নিজে অ্যাকাউন্ট খুলতে পারবেন": "When off, people from there cannot apply for an account themselves. You can still create accounts yourself",
+  "বাংলাদেশ থেকে নতুন আবেদন": "New sign-ups from Bangladesh",
+  "বিদেশ থেকে নতুন আবেদন": "New sign-ups from abroad",
+  "হোমপেজের বড় শিরোনাম": "Home page headline",
+  "ঘর খালি রাখলে আগের লেখাই দেখাবে": "Empty boxes keep the current wording",
+  "নিচের লাইন (বাংলা)": "Sub line (Bangla)",
 };

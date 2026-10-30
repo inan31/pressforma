@@ -1,3 +1,4 @@
+import { normalizeSignupSwitch, signupOpen } from "@/lib/sitePages/homeSignup";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
@@ -77,7 +78,10 @@ export default function Register() {
     e.preventDefault(); setFail("");
     const r = makeSchema(l).safeParse(f);
     if (!r.success) { const m: Record<string, string> = {}; r.error.issues.forEach(i => { m[String(i.path[0])] ??= i.message; }); setErrors(m); return; }
-    setErrors({}); setBusy(true);
+    setErrors({});
+    const { data: swRow } = await supabase.from("site_pages").select("data").eq("slug", "signup-switch").maybeSingle();
+    if (!signupOpen(normalizeSignupSwitch(swRow?.data), r.data.country)) { setFail(l ? "New sign-ups are closed right now. Please try again later." : "এখন নতুন আবেদন বন্ধ আছে, পরে চেষ্টা করুন।"); return; }
+    setBusy(true);
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
     const extra_phones = extras.map(x => x.trim()).filter(Boolean).slice(0, 4).map(x => `${dial} ${x}`);
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);

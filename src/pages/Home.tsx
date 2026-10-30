@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import pressformaLogo from "@/assets/brand-logo.png";
 import Linkify from "@/components/Linkify";
 import HomeDisclaimer from '@/components/home/HomeDisclaimer';
+import { HOME_HERO_DEFAULT, normalizeHomeHero } from "@/lib/sitePages/homeSignup";
 
 const homeIconTones: Record<string, string> = {
   cutting: "home-icon-red", single: "home-icon-violet", many: "home-icon-pink",
@@ -75,6 +76,8 @@ function PromoCarousel({ bn, banners }: { bn: boolean; banners: HomeContent[] })
 export default function Home() {
   const { lang } = useI18n();
   const biz = useBusinessInfo();
+  const [hero, setHero] = useState(HOME_HERO_DEFAULT);
+  useEffect(() => { supabase.from("site_pages").select("data").eq("slug", "home-hero").maybeSingle().then(({ data }) => { if (data) setHero(normalizeHomeHero(data.data)); }); }, []);
   const bn = lang === "bn";
   const tools = jobTypes(bn).map(t => ({ icon: t.icon, to: `/job?mode=${t.k}`, bn: jobTypes(true).find(x => x.k === t.k)?.l ?? t.l, en: jobTypes(false).find(x => x.k === t.k)?.l ?? t.l, tone: homeIconTones[t.k] }));
   const [content, setContent] = useState<HomeContent[]>([]);
@@ -95,8 +98,8 @@ export default function Home() {
         <div className="container relative flex min-h-[430px] flex-col items-center justify-center py-12 text-center md:min-h-[500px]">
           <img src={pressformaLogo} alt="PressForma" className="mb-4 h-24 w-24 rounded-full object-contain drop-shadow-lg" />
           <h1 className="text-4xl font-bold md:text-6xl"><span className="text-[hsl(var(--press-word))]">Press</span><span className="text-accent">Forma</span></h1>
-          <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? "প্রিন্টিং প্রেসের হিসাব, কাটিং ও কোটেশন—সব এক জায়গায়" : "Printing press costing, cutting and quotations — all in one place"}</p>
-          <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? "বাংলাদেশের প্রেস মালিক, দোকানদার ও অপারেটরের বাস্তব কাজ সহজ, দ্রুত ও পরিষ্কার করার সফটওয়্যার।" : "Practical software helping Bangladesh's press owners, shops and operators work faster with clarity."}</p>
+          <p className="home-golden-text mt-3 max-w-3xl text-xl font-bold md:text-3xl">{bn ? hero.title_bn : hero.title_en}</p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 opacity-80 md:text-base">{bn ? hero.sub_bn : hero.sub_en}</p>
           <p className="mt-2 max-w-2xl text-xs leading-6 opacity-80" lang={bn ? 'en' : 'bn'}>{bn ? 'Printing cost calculator, sheet layout and quotation software for print shops in Bangladesh and worldwide.' : 'প্রিন্টিং প্রেসের হিসাব, ছাপার খরচ ও কোটেশন—বাংলাদেশ ও বিশ্বের প্রেসের জন্য PressForma।'}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="accent" size="lg"><Link to="/job"><Zap />{bn ? "নতুন জব শুরু করুন" : "Start a new job"}</Link></Button><Button asChild variant="outline" size="lg" className="border-navbar-foreground/95 bg-navbar-foreground/5 text-navbar-foreground hover:bg-navbar-foreground hover:text-navbar"><Link to="/quotation"><ReceiptText />{bn ? "বিল / মেমো বানান" : "Make a bill"}</Link></Button></div>
         </div>
