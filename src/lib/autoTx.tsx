@@ -7,9 +7,38 @@ import { TX as RAW } from "@/lib/autoTxDict";
 // names/notes the user typed in Bangla stay untouched.
 const RUN = /[\u0980-\u09FF](?:[\u0980-\u09FF\u200c\u200d]|[ \-/,।](?=[ \-/,।]*[\u0980-\u09FF]))*/g;
 const BN = /[\u0980-\u09FF]/;
-const TX: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => k.endsWith("।") ? [k.slice(0, -1).normalize("NFC"), v.replace(/\.$/, "")] : [k.normalize("NFC"), v]));
-const KEYS = Object.keys(TX);
-const MAXW = Math.max(...KEYS.map((k) => k.split(" ").length));
+const normalise = (raw: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(raw).map(([k, v]) => k.endsWith("।") ? [k.slice(0, -1).normalize("NFC"), v.replace(/\.$/, "")] : [k.normalize("NFC"), v]));
+const EN_TX = normalise(RAW);
+const MAXW = Math.max(...Object.keys(EN_TX).map((k) => k.split(" ").length));
+// The active table: English by default, swapped for another language once its file loads.
+// Other languages translate the English wording, keyed by the same Bangla text, so the
+// phrase-joining rules stay identical; anything missing falls back to English.
+let TX: Record<string, string> = EN_TX;
+let RAWX: Record<string, string> = RAW;
+const LOADED: Record<string, [Record<string, string>, Record<string, string>]> = {};
+const LOADERS: Record<string, () => Promise<{ default: Record<string, string> }>> = {
+  hi: () => import("./tx/hi.json"),
+  ar: () => import("./tx/ar.json"),
+};
+export function buildTable(raw: Record<string, string>, tr: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k in raw) {
+    const v = raw[k]; const tilde = /^~\s?/.exec(v)?.[0] ?? ""; const en = v.slice(tilde.length);
+    out[k] = tilde + (tr[en] ?? en);
+  }
+  return out;
+}
+function useTableFor(code: string) {
+  const t = LOADED[code];
+  if (t) { RAWX = t[0]; TX = t[1]; } else { RAWX = RAW; TX = EN_TX; }
+}
+/** Load (once) and switch the translation table for a language; Bangla/English need nothing. */
+export async function loadTxLang(code: string): Promise<void> {
+  if (LOADERS[code] && !LOADED[code]) {
+    try { const tr = (await LOADERS[code]()).default; const raw = buildTable(RAW, tr); LOADED[code] = [raw, normalise(raw)]; } catch { /* stay English */ }
+  }
+  useTableFor(code);
+}
 
 function trRun(run: string): string | null {
   if (run in TX) return TX[run];
@@ -36,7 +65,7 @@ function trRun(run: string): string | null {
 export function txText(s: string): string {
   if (!s || !BN.test(s)) return s;
   const key = s.trim().normalize("NFC");
-  const exact = RAW[key] ?? TX[key];
+  const exact = RAWX[key] ?? TX[key];
   if (exact !== undefined && !exact.startsWith("~")) {
     return s.slice(0, s.length - s.trimStart().length) + exact + s.slice(s.trimEnd().length);
   }
