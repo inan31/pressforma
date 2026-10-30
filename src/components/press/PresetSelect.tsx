@@ -13,8 +13,8 @@ export function enLabel(label?: string): string {
   if (/মেশিন|Machine/i.test(l)) return "Machine Print Size";
   if (/কাগজ|ফুল শিট|বড় শিট|Paper|Big sheet/i.test(l)) return "Full Sheet Size";
   if (/খোলা/.test(l)) return "Open (Flat) Size";
-  if (/পাতার|পৃষ্ঠার|Page/i.test(l)) return "Finished Page Size";
-  if (/কাজের|Size/i.test(l)) return "Finished Job Size";
+  if (/\u09AA\u09BE\u09A4\u09BE\u09B0|পৃষ্ঠার|Page/i.test(l)) return "Finished Page Size";
+  if (/\u0995\u09BE\u099C\u09C7\u09B0|Size/i.test(l)) return "Finished Job Size";
   return "Size (pick a saved size or type it)";
 }
 
