@@ -38,14 +38,12 @@ export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: st
 
   return (
     <div className="space-y-2 rounded-xl border-2 border-border p-3">
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={busy || wait > 0} onClick={send} className="h-10 rounded-xl border-2 font-bold">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
-          {wait > 0 ? `আবার পাঠান (${wait}s)` : sentAt ? "আবার কোড পাঠান" : "কোড পাঠান"}
-        </Button>
-        <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-10 w-36 rounded-xl text-center font-bold tracking-widest" />
-        <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="h-10 rounded-xl font-bold">কোড মিলান</Button>
-      </div>
+      <Button type="button" variant="outline" disabled={busy || wait > 0} onClick={send} className="h-11 w-full rounded-xl border-2 font-bold">
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
+        {wait > 0 ? `আবার পাঠান (${wait}s)` : sentAt ? "আবার কোড পাঠান" : "কোড পাঠান"}
+      </Button>
+      <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-12 w-full rounded-xl border-2 text-center text-lg font-bold tracking-[0.3em]" />
+      <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="h-11 w-full rounded-xl font-bold">কোড মিলান</Button>
       {note && <p className="text-sm font-medium text-muted-foreground">{note}</p>}
     </div>
   );

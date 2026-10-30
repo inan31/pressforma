@@ -1,7 +1,7 @@
 import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock, Smartphone } from "lucide-react";
+import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock, Smartphone , X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -36,6 +36,7 @@ export default function Auth() {
   const [dial, setDial] = useState("+880");
   const [phone, setPhone] = useState("");
   const [phoneForgot, setPhoneForgot] = useState(false);
+  const [resetBy, setResetBy] = useState<"email" | "phone">("email");
   const [phoneCode, setPhoneCode] = useState("");
   const [newPass, setNewPass] = useState("");
   const [bdOpen, setBdOpen] = useState(() => new URLSearchParams(window.location.search).get("contact") === "1");
@@ -130,20 +131,33 @@ export default function Auth() {
                 <Input type={show ? "text" : "password"} id="password" name="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={bn ? "পাসওয়ার্ড লিখুন" : "Enter your password"} className="h-12 rounded-xl border-2 pl-12 pr-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
               </span>
-              <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={() => mode === "phone" ? setPhoneForgot(!phoneForgot) : sendReset()} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
+              <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={() => { setPhoneForgot(!phoneForgot); setResetBy("email"); setError(""); }} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
             </label>
-            {mode === "phone" && phoneForgot && <div className="space-y-3 rounded-2xl border-2 border-navbar/30 bg-navbar/5 p-3">
-              <p className="text-sm font-bold">{bn ? "মোবাইলে কোড পাঠিয়ে নতুন পাসওয়ার্ড দিন" : "Get a code on your mobile and set a new password"}</p>
-              <PhoneCodeBox phone={`${dial}${phone}`} purpose="reset" onVerified={setPhoneCode} />
-              {phoneCode && <div className="flex gap-2"><Input type="password" autoComplete="new-password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder={bn ? "নতুন পাসওয়ার্ড" : "New password"} className="h-10 rounded-xl" /><Button type="button" disabled={busy} onClick={phoneReset} className="h-10 rounded-xl font-bold">{bn ? "সংরক্ষণ" : "Save"}</Button></div>}
-              <button type="button" onClick={() => { setMode("email"); setPhoneForgot(false); }} className="text-sm font-bold text-navbar hover:underline">{bn ? "ইমেইলে লিংক নিন" : "Get a link by email"}</button>
+            {phoneForgot && <div className="space-y-4 rounded-2xl border-2 border-navbar/30 bg-background p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-base font-extrabold">{bn ? "পাসওয়ার্ড ফিরে পান" : "Recover your password"}</p>
+                <button type="button" onClick={() => setPhoneForgot(false)} aria-label={bn ? "বন্ধ" : "Close"} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(["email", "phone"] as const).map(m => <button key={m} type="button" aria-pressed={resetBy === m} onClick={() => { setResetBy(m); setError(""); }} className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-3 text-sm font-bold", resetBy === m ? "border-navbar bg-navbar/10 text-navbar" : "border-border text-muted-foreground hover:text-foreground")}>{m === "email" ? <Mail className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}{m === "email" ? (bn ? "ইমেইলে লিংক নিন" : "Get a link by email") : (bn ? "মোবাইলে কোড নিন" : "Get a code on mobile")}</button>)}
+              </div>
+              {resetBy === "email" ? <div className="space-y-3">
+                <Input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 text-base" />
+                <Button type="button" disabled={busy} onClick={sendReset} className="h-12 w-full rounded-xl text-base font-bold">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}{bn ? "রিসেট লিংক পাঠান" : "Send reset link"}</Button>
+                {forgot && <p className="rounded-xl bg-navbar/10 px-3 py-2 text-sm text-navbar">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
+                {forgot && <ResendEmailButton email={email} kind="recovery" en={!bn} />}
+              </div> : <div className="space-y-3">
+                <span className="flex gap-2">
+                  <select value={dial} onChange={e => setDial(e.target.value)} aria-label={bn ? "দেশের কোড" : "Country code"} className="h-12 w-28 shrink-0 rounded-xl border-2 border-input bg-muted px-2 text-sm font-bold" data-no-tx>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}</select>
+                  <Input type="tel" inputMode="numeric" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20))} placeholder={bn ? "যেমন 01850 880083" : "e.g. 01850 880083"} className="h-12 rounded-xl border-2 text-base" />
+                </span>
+                <PhoneCodeBox phone={`${dial}${phone}`} purpose="reset" onVerified={setPhoneCode} />
+                {phoneCode && <div className="space-y-2"><Input type="password" autoComplete="new-password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder={bn ? "নতুন পাসওয়ার্ড" : "New password"} className="h-12 rounded-xl border-2" /><Button type="button" disabled={busy} onClick={phoneReset} className="h-12 w-full rounded-xl font-bold">{bn ? "সংরক্ষণ" : "Save"}</Button></div>}
+              </div>}
+              {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
             </div>}
-            <label className="hidden">
-            </label>
-            {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
+            {error && !phoneForgot && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
             {unconfirmed && <ResendEmailButton email={email} kind="signup" en={!bn} />}
-            {forgot && <ResendEmailButton email={email} kind="recovery" en={!bn} />}
-            {forgot && <p className="rounded-xl bg-navbar/10 px-3 py-2 text-sm text-navbar">{bn ? "ইমেইল (Spam ফোল্ডারও) দেখুন, লিংকে চাপ দিয়ে নতুন পাসওয়ার্ড দিন।" : "Check your email (and Spam), open the link and set a new password."}</p>}
             <Button type="submit" disabled={busy || loginLock > 0} className="h-12 w-full rounded-xl bg-none bg-navbar text-base font-bold text-navbar-foreground hover:bg-navbar/90">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}{bn ? "লগইন করুন" : "Sign in"}
             </Button>
