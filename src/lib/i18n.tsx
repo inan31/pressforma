@@ -114,8 +114,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   // Page direction and language follow the chosen language (Arabic/Urdu read right to left).
   React.useEffect(() => { const i = langInfo(uiLang); document.documentElement.lang = i.code; document.documentElement.dir = i.dir;
     // Hindi/Arabic letters for screen and PDF load only when that language is chosen.
-    const fam = i.pdfFont === "devanagari" ? "Noto+Sans+Devanagari" : i.pdfFont === "arabic" ? "Noto+Naskh+Arabic" : "";
-    const id = "pf-font-" + i.pdfFont;
+    const fam = i.pdfFont === "devanagari" ? "Noto+Sans+Devanagari" : i.pdfFont === "arabic" ? (i.code === "ur" ? "Noto+Nastaliq+Urdu&family=Noto+Naskh+Arabic" : "Noto+Naskh+Arabic") : "";
+    const id = "pf-font-" + i.pdfFont + (i.code === "ur" ? "-ur" : "");
     if (fam && !document.getElementById(id)) {
       const l = document.createElement("link"); l.id = id; l.rel = "stylesheet";
       l.href = `https://fonts.googleapis.com/css2?family=${fam}:wght@400;700&display=swap`;
