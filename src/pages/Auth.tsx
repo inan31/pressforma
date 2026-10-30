@@ -1,7 +1,7 @@
 import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock } from "lucide-react";
+import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +13,11 @@ import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import ContactDialog from "@/components/auth/ContactDialog";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
+import PhoneCodeBox, { SMS_NOT_READY } from "@/components/auth/PhoneCodeBox";
+import { COUNTRIES } from "@/lib/countries";
 import { lockLeft, recordFail, clearFails, fmtWait } from "@/lib/attemptGuard";
+
+const DIALS = [...new Set(COUNTRIES.map(c => c.dial))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
@@ -28,6 +32,12 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"email" | "phone">("email");
+  const [dial, setDial] = useState("+880");
+  const [phone, setPhone] = useState("");
+  const [phoneForgot, setPhoneForgot] = useState(false);
+  const [phoneCode, setPhoneCode] = useState("");
+  const [newPass, setNewPass] = useState("");
   const [bdOpen, setBdOpen] = useState(() => new URLSearchParams(window.location.search).get("contact") === "1");
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
