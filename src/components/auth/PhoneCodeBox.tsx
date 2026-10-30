@@ -24,10 +24,10 @@ export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: st
     setBusy(false);
     if (data?.error === "sms_not_ready") { setNote(SMS_NOT_READY); return; }
     if (data?.error) { setNote("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
-    setSentAt(Date.now()); setNote("মোবাইলে ৬ সংখ্যার কোড পাঠানো হয়েছে");
+    setSentAt(Date.now()); setNote("মোবাইলে 6 সংখ্যার কোড পাঠানো হয়েছে");
   }
   async function verify() {
-    if (!/^\d{6}$/.test(code)) { setNote("৬ সংখ্যার কোড লিখুন"); return; }
+    if (!/^\d{6}$/.test(code)) { setNote("6 সংখ্যার কোড লিখুন"); return; }
     setBusy(true);
     const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "verify_code", phone, purpose, code } });
     setBusy(false);
@@ -43,7 +43,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: st
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
           {wait > 0 ? `আবার পাঠান (${wait}s)` : sentAt ? "আবার কোড পাঠান" : "কোড পাঠান"}
         </Button>
-        <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="৬ সংখ্যার কোড" aria-label="৬ সংখ্যার কোড" className="h-10 w-36 rounded-xl text-center font-bold tracking-widest" />
+        <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6 সংখ্যার কোড" aria-label="6 সংখ্যার কোড" className="h-10 w-36 rounded-xl text-center font-bold tracking-widest" />
         <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="h-10 rounded-xl font-bold">কোড মিলান</Button>
       </div>
       {note && <p className="text-sm font-medium text-muted-foreground">{note}</p>}
