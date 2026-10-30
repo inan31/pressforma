@@ -7,10 +7,12 @@ import { pdfCur } from "@/lib/currency";
 import type jsPDF from "jspdf";
 import { txPdf } from "@/lib/autoTx";
 
-const BN_RE = /[\u0980-\u09FF]/;
+// Scripts the built-in PDF font cannot draw: Bangla, Devanagari (Hindi), Arabic/Urdu.
+const BN_RE = /[\u0980-\u09FF\u0900-\u097F\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const RTL_RE = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 export const hasBn = (s: string) => BN_RE.test(s);
 
-const BN_FAMILY = '"Hind Siliguri", "Noto Sans Bengali", sans-serif';
+const BN_FAMILY = '"Hind Siliguri", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Naskh Arabic", sans-serif';
 const SCALE = 4; // rasterisation oversampling
 
 let fontsReady: Promise<void> | null = null;
@@ -23,6 +25,8 @@ export function ensureBnFont(): Promise<void> {
         await Promise.all([
           f.load('400 20px "Hind Siliguri"'),
           f.load('700 20px "Hind Siliguri"'),
+          f.load('400 20px "Noto Sans Devanagari"', "क"),
+          f.load('400 20px "Noto Naskh Arabic"', "ع"),
         ]);
         await f.ready;
       } catch {
@@ -109,8 +113,9 @@ export function drawText(
   if (!c) return;
   c.font = `${o.bold ? 700 : 400} ${size * SCALE}px ${BN_FAMILY}`;
   c.textBaseline = "alphabetic";
+  if (RTL_RE.test(text)) { c.direction = "rtl"; c.textAlign = "right"; }
   c.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
-  c.fillText(text, SCALE, ascent);
+  c.fillText(text, c.direction === "rtl" ? wPx - SCALE : SCALE, ascent);
 
   const w = wPx / SCALE;
   const h = hPx / SCALE;

@@ -28,14 +28,24 @@ export function buildTable(raw: Record<string, string>, tr: Record<string, strin
   }
   return out;
 }
+// English → other language, for labels the screens already write in English.
+let ENX: Record<string, string> | null = null;
+const ENX_BY: Record<string, Record<string, string>> = {};
 function useTableFor(code: string) {
   const t = LOADED[code];
-  if (t) { RAWX = t[0]; TX = t[1]; } else { RAWX = RAW; TX = EN_TX; }
+  if (t) { RAWX = t[0]; TX = t[1]; ENX = ENX_BY[code]; } else { RAWX = RAW; TX = EN_TX; ENX = null; }
+}
+/** Exact English label → chosen language (only for languages other than Bangla/English). */
+function txEnglish(s: string): string {
+  if (!ENX) return s;
+  const k = s.trim();
+  const r = k && ENX[k];
+  return r ? s.slice(0, s.length - s.trimStart().length) + r + s.slice(s.trimEnd().length) : s;
 }
 /** Load (once) and switch the translation table for a language; Bangla/English need nothing. */
 export async function loadTxLang(code: string): Promise<void> {
   if (LOADERS[code] && !LOADED[code]) {
-    try { const tr = (await LOADERS[code]()).default; const raw = buildTable(RAW, tr); LOADED[code] = [raw, normalise(raw)]; } catch { /* stay English */ }
+    try { const tr = (await LOADERS[code]()).default; const raw = buildTable(RAW, tr); LOADED[code] = [raw, normalise(raw)]; ENX_BY[code] = tr; } catch { /* stay English */ }
   }
   useTableFor(code);
 }
@@ -63,7 +73,8 @@ function trRun(run: string): string | null {
 }
 
 export function txText(s: string): string {
-  if (!s || !BN.test(s)) return s;
+  if (!s) return s;
+  if (!BN.test(s)) return txEnglish(s);
   const key = s.trim().normalize("NFC");
   const exact = RAWX[key] ?? TX[key];
   if (exact !== undefined && !exact.startsWith("~")) {
@@ -118,7 +129,7 @@ function restoreAll() {
 function fixNode(n: Node) {
   if (n.nodeType === 3) {
     const v = n.nodeValue || "";
-    if (BN.test(v) && !skip(n.parentElement)) {
+    if ((BN.test(v) || (ENX && /[A-Za-z]/.test(v))) && !skip(n.parentElement)) {
       const r = txText(v);
       if (r !== v) { ORIG_TEXT.set(n, [v, r]); n.nodeValue = r; }
     }
@@ -129,7 +140,7 @@ function fixNode(n: Node) {
   if (skip(el)) return;
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
-    if (v && BN.test(v)) { const r = txText(v); if (r !== v) setAttr(el, a, v, r); }
+    if (v && (BN.test(v) || ENX)) { const r = txText(v); if (r !== v) setAttr(el, a, v, r); }
   }
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let c: Node | null = w.nextNode();
@@ -137,7 +148,7 @@ function fixNode(n: Node) {
     if (c.nodeType === 3) fixNode(c);
     else for (const a of ATTRS) {
       const e = c as Element; const v = e.getAttribute(a);
-      if (v && BN.test(v) && !skip(e)) { const r = txText(v); if (r !== v) setAttr(e, a, v, r); }
+      if (v && (BN.test(v) || ENX) && !skip(e)) { const r = txText(v); if (r !== v) setAttr(e, a, v, r); }
     }
     c = w.nextNode();
   }
