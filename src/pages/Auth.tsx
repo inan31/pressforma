@@ -1,7 +1,7 @@
 import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock } from "lucide-react";
+import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +13,11 @@ import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import ContactDialog from "@/components/auth/ContactDialog";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
+import PhoneCodeBox, { SMS_NOT_READY } from "@/components/auth/PhoneCodeBox";
+import { COUNTRIES } from "@/lib/countries";
 import { lockLeft, recordFail, clearFails, fmtWait } from "@/lib/attemptGuard";
+
+const DIALS = [...new Set(COUNTRIES.map(c => c.dial))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
@@ -28,6 +32,12 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"email" | "phone">("email");
+  const [dial, setDial] = useState("+880");
+  const [phone, setPhone] = useState("");
+  const [phoneForgot, setPhoneForgot] = useState(false);
+  const [phoneCode, setPhoneCode] = useState("");
+  const [newPass, setNewPass] = useState("");
   const [bdOpen, setBdOpen] = useState(() => new URLSearchParams(window.location.search).get("contact") === "1");
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
@@ -50,10 +60,32 @@ export default function Auth() {
     else { setForgot(true); toast.success(bn ? "ইমেইলে পাসওয়ার্ড বদলের লিংক পাঠানো হয়েছে" : "Reset link sent to your email"); }
   }
 
+  async function phoneLogin() {
+    const { data, error: fe } = await supabase.functions.invoke("phone-auth", { body: { action: "login", phone: `${dial}${phone}`, password } });
+    setBusy(false);
+    if (fe || data?.error === "server") { setError(bn ? "এখন লগইন করা যাচ্ছে না, একটু পরে চেষ্টা করুন" : "Cannot sign in right now, try later"); return; }
+    if (data?.error === "unconfirmed") { setError(bn ? "ইমেইল এখনো নিশ্চিত হয়নি — ইমেইলের লিংকে চাপ দিন" : "Please confirm your email first"); return; }
+    if (!data?.session) { const locked = recordFail("login"); setError(locked ? waitMsg(locked) : (bn ? "মোবাইল নম্বর বা পাসওয়ার্ড মিলছে না" : "Mobile number or password is wrong")); return; }
+    const { error } = await supabase.auth.setSession(data.session);
+    if (error) { setError(bn ? "লগইন হয়নি, আবার চেষ্টা করুন" : "Sign-in failed, try again"); return; }
+    clearFails("login"); toast.success(bn ? "লগইন হয়েছে" : "Signed in"); navigate(dest, { replace: true });
+  }
+
+  async function phoneReset() {
+    if (newPass.length < 8) { setError(bn ? "নতুন পাসওয়ার্ড আরও লম্বা দিন" : "New password must be at least 8 characters"); return; }
+    setBusy(true); setError("");
+    const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "reset_password", phone: `${dial}${phone}`, code: phoneCode, password: newPass } });
+    setBusy(false);
+    if (data?.error === "sms_not_ready") { setError(SMS_NOT_READY); return; }
+    if (data?.error) { setError(bn ? "পাসওয়ার্ড বদলানো যায়নি" : "Could not change the password"); return; }
+    toast.success(bn ? "পাসওয়ার্ড বদলানো হয়েছে, এখন লগইন করুন" : "Password changed, sign in now"); setPhoneForgot(false); setPhoneCode("");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (loginLock) { setError(waitMsg(loginLock)); return; }
     setBusy(true); setError(""); setUnconfirmed(false);
+    if (mode === "phone") { await phoneLogin(); return; }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (error) {
@@ -80,17 +112,33 @@ export default function Auth() {
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
           <p className="mt-2 text-base text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার দেখতে লগইন করুন।" : "Sign in to open your jobs, bills, notes and orders."}</p>
-          <form onSubmit={submit} method="post" action="/signin" className="mt-8 space-y-5">
-            <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "ইমেইল" : "Email"}</span>
+          <div role="tablist" className="mt-8 grid grid-cols-2 gap-1 rounded-xl border-2 border-border bg-background p-1">
+            {(["email", "phone"] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(""); setForgot(false); setPhoneForgot(false); }} className={cn("flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-bold", mode === m ? "bg-navbar text-navbar-foreground" : "text-muted-foreground hover:text-foreground")}>{m === "email" ? <Mail className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}{m === "email" ? (bn ? "ইমেইল" : "Email") : (bn ? "মোবাইল নম্বর" : "Mobile number")}</button>)}
+          </div>
+          <form onSubmit={submit} method="post" action="/signin" className="mt-5 space-y-5">
+            {mode === "email" ? <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "ইমেইল" : "Email"}</span>
               <span className="relative block"><Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 pl-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" /></span>
-            </label>
+            </label> : <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "মোবাইল নম্বর" : "Mobile number"}</span>
+              <span className="flex gap-2">
+                <select value={dial} onChange={e => setDial(e.target.value)} aria-label={bn ? "দেশের কোড" : "Country code"} className="h-12 w-28 shrink-0 rounded-xl border-2 border-input bg-muted px-2 text-sm font-bold" data-no-tx>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}</select>
+                <Input type="tel" inputMode="numeric" required autoComplete="tel-national" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20))} placeholder={bn ? "যেমন 01850 880083" : "e.g. 01850 880083"} className="h-12 rounded-xl border-2 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
+              </span>
+            </label>}
             <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "পাসওয়ার্ড" : "Password"}</span>
               <span className="relative block">
                 <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input type={show ? "text" : "password"} id="password" name="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={bn ? "পাসওয়ার্ড লিখুন" : "Enter your password"} className="h-12 rounded-xl border-2 pl-12 pr-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground hover:text-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
               </span>
-              <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={sendReset} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
+              <span className="mt-2 flex justify-end"><button type="button" disabled={busy} onClick={() => mode === "phone" ? setPhoneForgot(!phoneForgot) : sendReset()} className="text-sm font-bold text-navbar hover:underline">{bn ? "পাসওয়ার্ড ভুলে গেছেন?" : "Forgot password?"}</button></span>
+            </label>
+            {mode === "phone" && phoneForgot && <div className="space-y-3 rounded-2xl border-2 border-navbar/30 bg-navbar/5 p-3">
+              <p className="text-sm font-bold">{bn ? "মোবাইলে কোড পাঠিয়ে নতুন পাসওয়ার্ড দিন" : "Get a code on your mobile and set a new password"}</p>
+              <PhoneCodeBox phone={`${dial}${phone}`} purpose="reset" onVerified={setPhoneCode} />
+              {phoneCode && <div className="flex gap-2"><Input type="password" autoComplete="new-password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder={bn ? "নতুন পাসওয়ার্ড" : "New password"} className="h-10 rounded-xl" /><Button type="button" disabled={busy} onClick={phoneReset} className="h-10 rounded-xl font-bold">{bn ? "সংরক্ষণ" : "Save"}</Button></div>}
+              <button type="button" onClick={() => { setMode("email"); setPhoneForgot(false); }} className="text-sm font-bold text-navbar hover:underline">{bn ? "ইমেইলে লিংক নিন" : "Get a link by email"}</button>
+            </div>}
+            <label className="hidden">
             </label>
             {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
             {unconfirmed && <ResendEmailButton email={email} kind="signup" en={!bn} />}
