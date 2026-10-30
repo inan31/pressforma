@@ -4786,5 +4786,11 @@
 "Verify your mobile": "अपना मोबाइल सत्यापित करें",
 "New password must be at least 8 characters": "नया पासवर्ड कम से कम 8 अक्षर का हो",
 "Password changed, sign in now": "पासवर्ड बदल गया, अब साइन इन करें",
-"Could not change the password": "पासवर्ड नहीं बदला जा सका"
+"Could not change the password": "पासवर्ड नहीं बदला जा सका",
+"Code sent to your mobile": "मोबाइल पर कोड भेजा गया",
+"Enter the full code": "पूरा कोड लिखें",
+"Enter code": "कोड लिखें",
+"Cannot sign in right now, try later": "अभी साइन इन नहीं हो रहा, बाद में कोशिश करें",
+"Use a longer new password": "नया पासवर्ड और लंबा रखें",
+"Get a link by email": "ईमेल से लिंक पाएं"
 }

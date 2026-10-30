@@ -3,6 +3,14 @@
 // A value starting with "~" also removes a hyphen right before the phrase
 // (Bangla suffixes like "Demai-এ").
 export const TX: Record<string, string> = {
+  "মোবাইলে কোড পাঠানো হয়েছে": "Code sent to your mobile",
+  "পুরো কোডটা লিখুন": "Enter the full code",
+  "কোড লিখুন": "Enter code",
+  "এখন লগইন করা যাচ্ছে না, একটু পরে চেষ্টা করুন": "Cannot sign in right now, try later",
+  "মোবাইল নম্বর বা পাসওয়ার্ড মিলছে না": "Mobile number or password is wrong",
+  "নতুন পাসওয়ার্ড আরও লম্বা দিন": "Use a longer new password",
+  "মোবাইলে কোড পাঠিয়ে নতুন পাসওয়ার্ড দিন": "Get a code on your mobile and set a new password",
+  "সংরক্ষণ": "Save",
   "মোবাইলে কোড পাঠানো শীঘ্রই চালু হবে, এখন ইমেইল ব্যবহার করুন।": "Sending codes to mobile will start soon; please use email for now.",
   "আগে সঠিক মোবাইল নম্বর লিখুন": "Enter a valid mobile number first",
   "কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন": "Could not send the code, try again later",

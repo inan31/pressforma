@@ -72,7 +72,7 @@ export default function Auth() {
   }
 
   async function phoneReset() {
-    if (newPass.length < 8) { setError(bn ? "নতুন পাসওয়ার্ড অন্তত 8 অক্ষরের দিন" : "New password must be at least 8 characters"); return; }
+    if (newPass.length < 8) { setError(bn ? "নতুন পাসওয়ার্ড আরও লম্বা দিন" : "New password must be at least 8 characters"); return; }
     setBusy(true); setError("");
     const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "reset_password", phone: `${dial}${phone}`, code: phoneCode, password: newPass } });
     setBusy(false);
@@ -136,7 +136,7 @@ export default function Auth() {
               <p className="text-sm font-bold">{bn ? "মোবাইলে কোড পাঠিয়ে নতুন পাসওয়ার্ড দিন" : "Get a code on your mobile and set a new password"}</p>
               <PhoneCodeBox phone={`${dial}${phone}`} purpose="reset" onVerified={setPhoneCode} />
               {phoneCode && <div className="flex gap-2"><Input type="password" autoComplete="new-password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder={bn ? "নতুন পাসওয়ার্ড" : "New password"} className="h-10 rounded-xl" /><Button type="button" disabled={busy} onClick={phoneReset} className="h-10 rounded-xl font-bold">{bn ? "সংরক্ষণ" : "Save"}</Button></div>}
-              <button type="button" onClick={() => { setMode("email"); setPhoneForgot(false); }} className="text-sm font-bold text-navbar hover:underline">{bn ? "ইমেইলে লিংক নিতে চান? ইমেইল বেছে নিন" : "Prefer an email link? Switch to Email"}</button>
+              <button type="button" onClick={() => { setMode("email"); setPhoneForgot(false); }} className="text-sm font-bold text-navbar hover:underline">{bn ? "ইমেইলে লিংক নিন" : "Get a link by email"}</button>
             </div>}
             <label className="hidden">
             </label>

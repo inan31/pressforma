@@ -4786,5 +4786,11 @@
 "Verify your mobile": "Verifikasi ponsel Anda",
 "New password must be at least 8 characters": "Kata sandi baru minimal 8 karakter",
 "Password changed, sign in now": "Kata sandi diubah, masuk sekarang",
-"Could not change the password": "Kata sandi tidak dapat diubah"
+"Could not change the password": "Kata sandi tidak dapat diubah",
+"Code sent to your mobile": "Kode dikirim ke ponsel Anda",
+"Enter the full code": "Masukkan kode lengkap",
+"Enter code": "Masukkan kode",
+"Cannot sign in right now, try later": "Tidak bisa masuk sekarang, coba nanti",
+"Use a longer new password": "Gunakan kata sandi yang lebih panjang",
+"Get a link by email": "Dapatkan tautan lewat email"
 }

@@ -4786,5 +4786,11 @@
 "Verify your mobile": "Telefonunuzu doğrulayın",
 "New password must be at least 8 characters": "Yeni şifre en az 8 karakter olmalı",
 "Password changed, sign in now": "Şifre değişti, şimdi giriş yapın",
-"Could not change the password": "Şifre değiştirilemedi"
+"Could not change the password": "Şifre değiştirilemedi",
+"Code sent to your mobile": "Kod telefonunuza gönderildi",
+"Enter the full code": "Kodun tamamını girin",
+"Enter code": "Kodu girin",
+"Cannot sign in right now, try later": "Şu an giriş yapılamıyor, sonra deneyin",
+"Use a longer new password": "Daha uzun bir şifre kullanın",
+"Get a link by email": "E-postayla bağlantı al"
 }

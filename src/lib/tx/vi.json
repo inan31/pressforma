@@ -4786,5 +4786,11 @@
 "Verify your mobile": "Xác minh điện thoại",
 "New password must be at least 8 characters": "Mật khẩu mới ít nhất 8 ký tự",
 "Password changed, sign in now": "Đã đổi mật khẩu, hãy đăng nhập",
-"Could not change the password": "Không đổi được mật khẩu"
+"Could not change the password": "Không đổi được mật khẩu",
+"Code sent to your mobile": "Đã gửi mã đến điện thoại",
+"Enter the full code": "Nhập đầy đủ mã",
+"Enter code": "Nhập mã",
+"Cannot sign in right now, try later": "Không thể đăng nhập lúc này, thử lại sau",
+"Use a longer new password": "Dùng mật khẩu dài hơn",
+"Get a link by email": "Nhận liên kết qua email"
 }

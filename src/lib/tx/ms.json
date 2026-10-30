@@ -4786,5 +4786,11 @@
 "Verify your mobile": "Sahkan telefon anda",
 "New password must be at least 8 characters": "Kata laluan baharu sekurang-kurangnya 8 aksara",
 "Password changed, sign in now": "Kata laluan ditukar, log masuk sekarang",
-"Could not change the password": "Kata laluan tidak dapat ditukar"
+"Could not change the password": "Kata laluan tidak dapat ditukar",
+"Code sent to your mobile": "Kod dihantar ke telefon anda",
+"Enter the full code": "Masukkan kod penuh",
+"Enter code": "Masukkan kod",
+"Cannot sign in right now, try later": "Tidak dapat log masuk sekarang, cuba nanti",
+"Use a longer new password": "Gunakan kata laluan yang lebih panjang",
+"Get a link by email": "Dapatkan pautan melalui e-mel"
 }

@@ -4786,5 +4786,11 @@
 "Verify your mobile": "اپنا موبائل تصدیق کریں",
 "New password must be at least 8 characters": "نیا پاس ورڈ کم از کم 8 حروف کا ہو",
 "Password changed, sign in now": "پاس ورڈ بدل گیا، اب سائن ان کریں",
-"Could not change the password": "پاس ورڈ نہیں بدلا جا سکا"
+"Could not change the password": "پاس ورڈ نہیں بدلا جا سکا",
+"Code sent to your mobile": "موبائل پر کوڈ بھیجا گیا",
+"Enter the full code": "پورا کوڈ لکھیں",
+"Enter code": "کوڈ لکھیں",
+"Cannot sign in right now, try later": "ابھی سائن ان نہیں ہو رہا، بعد میں کوشش کریں",
+"Use a longer new password": "نیا پاس ورڈ لمبا رکھیں",
+"Get a link by email": "ای میل سے لنک لیں"
 }

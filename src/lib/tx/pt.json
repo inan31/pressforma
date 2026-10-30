@@ -4786,5 +4786,11 @@
 "Verify your mobile": "Verifique seu celular",
 "New password must be at least 8 characters": "A nova senha deve ter pelo menos 8 caracteres",
 "Password changed, sign in now": "Senha alterada, entre agora",
-"Could not change the password": "Não foi possível alterar a senha"
+"Could not change the password": "Não foi possível alterar a senha",
+"Code sent to your mobile": "Código enviado ao seu celular",
+"Enter the full code": "Digite o código completo",
+"Enter code": "Digite o código",
+"Cannot sign in right now, try later": "Não é possível entrar agora, tente mais tarde",
+"Use a longer new password": "Use uma senha mais longa",
+"Get a link by email": "Receber um link por e-mail"
 }

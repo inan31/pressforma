@@ -4786,5 +4786,11 @@
 "Verify your mobile": "تحقق من جوالك",
 "New password must be at least 8 characters": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
 "Password changed, sign in now": "تم تغيير كلمة المرور، سجّل الدخول الآن",
-"Could not change the password": "تعذر تغيير كلمة المرور"
+"Could not change the password": "تعذر تغيير كلمة المرور",
+"Code sent to your mobile": "تم إرسال الرمز إلى جوالك",
+"Enter the full code": "أدخل الرمز كاملًا",
+"Enter code": "أدخل الرمز",
+"Cannot sign in right now, try later": "لا يمكن تسجيل الدخول الآن، حاول لاحقًا",
+"Use a longer new password": "استخدم كلمة مرور أطول",
+"Get a link by email": "احصل على رابط بالبريد"
 }
