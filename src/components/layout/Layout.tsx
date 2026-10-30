@@ -13,7 +13,7 @@ import {
   FileText, Menu,
   Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
-  Globe2, Mail, ArrowLeft, MapPin, Phone, Trash2, HardDrive, ChevronDown } from "lucide-react";
+  Globe2, Mail, ArrowLeft, MapPin, Phone, Trash2, HardDrive, ChevronDown, CircleHelp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -342,7 +342,7 @@ function Footer() {
 export default function Layout() {
   const loc = useLocation();
   const p = loc.pathname.replace(/\/+$/, "");
-  const info = ["/about", "/terms-privacy", "/contact"].includes(p);
+  const info = ["/about", "/terms-privacy", "/contact", "/faq"].includes(p);
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
   return (
     <div className="min-h-dvh flex flex-col">
