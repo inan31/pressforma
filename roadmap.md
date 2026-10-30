@@ -33,6 +33,6 @@
 - [x] ধাপ ক: ভাষা তালিকা, দেশ অনুযায়ী ভাষা, ডান-থেকে-বাম (PDF font আসবে Hindi+Arabic ধাপে)
 - [x] Hindi + Arabic (অ্যাপের লেখা ও PDF; অ্যাডমিনের লেখা তথ্য পাতা English-এ থাকে)
 - [x] Urdu + Indonesian
-- [ ] Malay + Spanish
+- [x] Malay + Spanish
 - [ ] Portuguese + French
 - [ ] Vietnamese + Turkish
