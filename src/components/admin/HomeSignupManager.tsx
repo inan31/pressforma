@@ -20,7 +20,7 @@ export function SignupSwitchManager() {
   );
   return (
     <div className="space-y-3 rounded-2xl border-2 border-border bg-surface p-4">
-      <div><h2 className="text-lg font-bold">নতুন আবেদন চালু / বন্ধ</h2><p className="text-sm text-muted-foreground">বন্ধ থাকলে ওই দেশের কেউ নিজে অ্যাকাউন্ট খোলার আবেদন করতে পারবে না। আপনি Admin থেকে অ্যাকাউন্ট খুলতে পারবেন।</p></div>
+      <div><h2 className="text-lg font-bold">নতুন আবেদন চালু / বন্ধ</h2><p className="text-sm text-muted-foreground">বন্ধ থাকলে ওই দেশের কেউ নিজে অ্যাকাউন্ট খোলার আবেদন করতে পারবে না। আপনি নিজে অ্যাকাউন্ট খুলতে পারবেন।</p></div>
       <Row k="bd" label="বাংলাদেশ থেকে নতুন আবেদন" />
       <Row k="intl" label="বিদেশ থেকে নতুন আবেদন" />
     </div>
