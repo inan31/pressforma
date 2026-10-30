@@ -1,21 +1,21 @@
-# অবস্থা: ভাষার কাজ শেষ, বাকি ৩টি পুরোনো অ্যাডমিন কাজ
+# ভাষার নিয়ম সহজ করা + বাকি ছোট কাজ
 
-## যাচাই করা হয়েছে (এখনই)
-- ১০টি নতুন ভাষার ফাইল সব আছে: Hindi, Arabic, Urdu, Indonesian, Malay, Spanish, Portuguese, French, Vietnamese, Turkish।
-- চারটা পরীক্ষাই পাস করেছে: ভাষার তালিকা, সব লেখা অনুবাদ হয়েছে, English লেখা, দেশ অনুযায়ী ভাষা।
-- আগের ধাপে ১২টি ভাষায় পাতা খুলে দেখা হয়েছে, কোনো ভুল আসেনি।
-- আপনি নিজে যা দেখবেন: প্রতিটা ভাষায় একটা কোটেশন PDF বানিয়ে দেখা, আর স্থানীয় কাউকে দিয়ে শব্দগুলো একবার দেখানো।
+## আপনার দুইটা কথা যেভাবে বুঝেছি
+1. **দেশ বাছাই করলে শুধু দুইটা ভাষা:** বাংলাদেশ হলে বাংলা। বাংলাদেশ ছাড়া অন্য যেকোনো দেশ হলে ইন্টারন্যাশনাল, মানে English। স্প্যানিশ, হিন্দি ইত্যাদি দেশ দেখে নিজে থেকে আর বসবে না।
+2. **সদস্য নিজে ভাষা বাছাই করলে সেটাই থাকবে:** কেউ একবার Spanish বাছাই করলে যতবার ঢুকবেন, Spanish দেখবেন। প্রোফাইলে দেশ বদলালেও তার বাছাই বদলাবে না।
+3. **সদস্যদের বার্তা:** ইন্টারন্যাশনাল সদস্যরা মেয়াদ শেষ বা ট্রায়াল শেষের বার্তা English-এই দেখবেন। এটা নিয়ে আলাদা কোনো কাজ হবে না। তাই "সদস্যদের বার্তা নিজে লেখা" কাজটা তালিকা থেকে বাদ।
 
-## বাকি কাজ (আগে থেকে তালিকায় ছিল, এখনো করা হয়নি)
-1. **সদস্যদের বার্তা নিজে লেখা:** মেয়াদ শেষ, ট্রায়াল শেষ, আর হোল্ডে থাকা অ্যাকাউন্ট সদস্যরা যে লেখাগুলো দেখেন, সেগুলো অ্যাডমিন থেকে বাংলা ও ইংরেজিতে বদলানো যাবে। ঘর খালি রাখলে এখনকার লেখাই থাকবে।
-2. **দেশ অনুযায়ী নতুন রেজিস্ট্রেশন চালু/বন্ধ:** বাংলাদেশ আর বিদেশের জন্য আলাদা সুইচ। বন্ধ থাকলে রেজিস্ট্রেশন পাতায় "এখন নতুন রেজিস্ট্রেশন বন্ধ, যোগাযোগ করুন" লেখা আর আপনার WhatsApp/ইমেইল দেখাবে।
-3. **হোমপেজের বড় শিরোনাম নিজে বদলানো:** অ্যাডমিনের তথ্য পাতা থেকে বাংলা ও ইংরেজি শিরোনাম আর তার নিচের ছোট লেখা বদলানো যাবে। ঘর খালি রাখলে এখনকার লেখাই থাকবে।
+## এখন পর্যন্ত যা হয়েছে (কোনো বড় ঝামেলা নেই)
+- ১০টি নতুন ভাষা যোগ হয়েছে, সব পরীক্ষা পাস করেছে। কোনো হিসাব, দাম বা পুরোনো তথ্য বদলায়নি।
+- এই বদল একটা ছোট নিয়মের বদল। ভাষাগুলো তালিকায় থাকবে, শুধু দেশ দেখে নিজে থেকে বসবে না।
 
-হিসাব বা দাম কিছুই বদলাবে না।
+## বাকি দুইটা ছোট কাজ (চাইলে এখনই, না চাইলে পরে)
+- দেশ অনুযায়ী নতুন রেজিস্ট্রেশন চালু/বন্ধ সুইচ (বাংলাদেশ / বিদেশ)।
+- হোমপেজের বড় শিরোনাম অ্যাডমিন থেকে বদলানো।
+এই plan approve করলে শুধু উপরের ভাষার নিয়মটা ঠিক হবে। বাকি দুইটা আপনি বললে করব।
 
 ## Technical details
-- All three stored as site_pages slugs (`member-messages`, `signup-switch`, `home-hero`) edited in the admin info-pages tab, with code defaults as fallback; read through small lib helpers like businessInfo.
-- Member messages feed lib/accessMessage output (wording only; accessKind logic unchanged, its tests stay green).
-- Signup switch checked on Register/Plans UI and also in handle_new_user path is unnecessary (signups already start on hold); UI gate only, documented as such.
-- Add tests: empty field → default text; switch off → register form hidden for that region.
-- Update roadmap.
+- `countryLang`: Bangladesh → "bn", any other non-empty country → "en", empty → null (drop the per-country language map).
+- Manual choice (`markManualLang`) already blocks auto-switching in Account save and CentralSync; confirm the picker always marks manual and keep it.
+- Update languages.test: India/Spain/Saudi Arabia → "en"; manual choice kept.
+- Save memory rule: country auto-language is bn/en only; member's own pick persists; member messages stay English for intl. Remove the member-message item from roadmap.
