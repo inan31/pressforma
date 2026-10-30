@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { nationalDigits, toE164, phoneSearchKey, resendWait } from "../phone";
 
 describe("phone helpers", () => {
