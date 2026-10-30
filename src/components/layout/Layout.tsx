@@ -19,11 +19,11 @@ import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { NoticeBell, NoticeBanners, DeviceHeartbeat } from "@/components/NoticeCenter";
-import { FacebookIcon } from "@/components/icons/SocialIcons";
+import { FacebookIcon, YouTubeIcon } from "@/components/icons/SocialIcons";
 import { DeletePinHost } from "@/lib/deletePin";
 import { accountLang, hasManualLang, markManualLang } from "@/lib/accountLang";
 import { supabase } from "@/integrations/supabase/client";
-import { FACEBOOK_URL } from "@/lib/social";
+import { FACEBOOK_URL, YOUTUBE_URL } from "@/lib/social";
 
 
 
