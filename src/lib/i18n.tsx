@@ -1,11 +1,15 @@
 import * as React from "react";
-import { langInfo } from "./languages";
+import { langInfo, baseLang, type UiLang } from "./languages";
+import { loadTxLang } from "./autoTx";
 
 export type Lang = "en" | "bn";
 
 type Ctx = {
+  /** Base wording the screens use: "bn" or "en" (every other language starts from English). */
   lang: Lang;
-  setLang: (l: Lang) => void;
+  /** The language the member actually picked (hi, ar, ...). */
+  uiLang: UiLang;
+  setLang: (l: UiLang) => void;
   t: (key: string) => string;
 };
 
@@ -96,25 +100,29 @@ const I18nContext = contextHost.__printingsunI18nContext ?? React.createContext<
 contextHost.__printingsunI18nContext = I18nContext;
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = React.useState<Lang>(() => {
+  const [uiLang, setUi] = React.useState<UiLang>(() => {
     if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("pf.lang") as Lang | null;
-    if (saved) return saved;
+    const saved = localStorage.getItem("pf.lang");
+    if (saved) return langInfo(saved).code;
     // First visit: Bangladesh (Dhaka time zone or Bangla browser) gets Bangla, everyone else English.
     let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* ignore */ }
     const langs = (navigator.languages || [navigator.language || ""]).join(",");
     return tz === "Asia/Dhaka" || tz === "Asia/Dacca" || /(^|,)bn/i.test(langs) ? "bn" : "en";
   });
+  const lang: Lang = baseLang(uiLang);
+  // Translations for the extra language load on demand; the screen re-translates once they arrive.
+  const [, setLoaded] = React.useState(0);
+  React.useEffect(() => { void loadTxLang(uiLang).then(() => setLoaded(n => n + 1)); }, [uiLang]);
   // Remember the auto-detected language so non-React readers (order names, autoTx) agree with the screen.
-  React.useEffect(() => { try { if (!localStorage.getItem("pf.lang")) localStorage.setItem("pf.lang", lang); } catch { /* ignore */ } }, [lang]);
+  React.useEffect(() => { try { if (!localStorage.getItem("pf.lang")) localStorage.setItem("pf.lang", uiLang); } catch { /* ignore */ } }, [uiLang]);
   // Page direction and language follow the chosen language (Arabic/Urdu read right to left).
-  React.useEffect(() => { const i = langInfo(lang); document.documentElement.lang = i.code; document.documentElement.dir = i.dir; }, [lang]);
-  const setLang = (l: Lang) => {
-    setLangState(l);
+  React.useEffect(() => { const i = langInfo(uiLang); document.documentElement.lang = i.code; document.documentElement.dir = i.dir; }, [uiLang]);
+  const setLang = (l: UiLang) => {
+    setUi(l);
     if (typeof window !== "undefined") localStorage.setItem("pf.lang", l);
   };
   const t = React.useCallback((key: string) => dict[key]?.[lang] ?? key, [lang]);
-  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={{ lang, uiLang, setLang, t }}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n() {
