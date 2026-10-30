@@ -154,7 +154,7 @@ export default function Register() {
                 <div className="mt-2 rounded-xl border-2 border-border bg-muted/40 p-3">
                   <p className="font-semibold">{l ? "Please contact us — we will open your account." : "আমাদের সাথে যোগাযোগ করুন — আমরা অ্যাকাউন্ট খুলে দেব।"}</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    <a href={`https://wa.me/${waDigits(biz.whatsapp || biz.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="grid h-11 place-items-center rounded-xl bg-success font-bold text-success-foreground">{l ? "Message on WhatsApp" : "WhatsApp-এ মেসেজ দিন"}</a>
+                    <a href={`https://wa.me/${waDigits(biz.whatsapp || biz.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="grid h-11 place-items-center rounded-xl bg-primary font-bold text-primary-foreground">{l ? "Message on WhatsApp" : "WhatsApp-এ মেসেজ দিন"}</a>
                     <a href={`mailto:${biz.email}?subject=${encodeURIComponent("PressForma account")}&body=${encodeURIComponent(msg)}`} className="grid h-11 place-items-center rounded-xl border-2 border-primary font-bold text-primary">{l ? "Send an email" : "ইমেইল করুন"}</a>
                   </div>
                 </div>); })()}
