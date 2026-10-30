@@ -35,10 +35,10 @@ export const langInfo = (c: string | null | undefined): LangInfo =>
 /** The base the existing screens understand: Bangla stays Bangla, everything else uses English wording. */
 export const baseLang = (c: UiLang): "bn" | "en" => (c === "bn" ? "bn" : "en");
 
+/** Language for a profile country: Bangladesh → Bangla, any other country → English (international).
+ *  Other languages are only ever the member's own pick, which is kept on every visit. */
 export function countryLang(country: string | null | undefined): UiLang | null {
   const k = (country || "").trim().toLowerCase();
   if (!k) return null;
-  const l = COUNTRY_LANG[k];
-  if (!l) return "en";
-  return LANGS.find(x => x.code === l)?.ready ? l : "en";
+  return k === "bangladesh" ? "bn" : "en";
 }
