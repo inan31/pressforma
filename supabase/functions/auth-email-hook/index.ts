@@ -16,7 +16,7 @@ const corsHeaders = {
 
 // Configuration
 const SITE_NAME = "PressForma"
-const SENDER_DOMAIN = "notify.pressforma.online"
+const SENDER_DOMAIN = "mail.pressforma.online"
 const ROOT_DOMAIN = "pressforma.online"
 const FROM_DOMAIN = "pressforma.online"
 const SITE_URL = `https://${ROOT_DOMAIN}`
