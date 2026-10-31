@@ -494,6 +494,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 ]}
                 prices={[{ label: "কাগজ", amount: g.paper }, { label: "প্লেট", amount: g.plate }, { label: "ছাপা", amount: g.printing }]}
                 total={g.total}
+                keepZero
+                split={(() => { const m = groupShares(g); return g.jobs.map((j) => { const idx = s.items.findIndex((x) => x.id === j.id); return { label: s.items[idx]?.name || `কাজ ${idx + 1}`, amount: m.get(j.id)?.amount ?? 0 }; }); })()}
               />              <details className="rounded-md border border-border px-2 py-1">
                 <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
               <ul className="mt-1 space-y-0.5">
@@ -544,7 +546,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-primary/30 pt-3 font-bold"><span>সর্বমোট</span><span className="text-xl text-primary">{taka((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal)}</span></div>
           <PriceRow label="লাভ" unit="% (খরচের উপর)" value={s.profitPct ?? ""} onChange={(v) => setS({ ...s, profitPct: v })} />
           <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => setS({ ...s, extraPct: v })} />
-          {(num(s.profitPct ?? "") !== 0 || num(s.extraPct ?? "") !== 0) && <div className="flex justify-between border-t border-border pt-2 font-bold"><span>বিক্রি দাম</span><span>{taka(sellingPrice((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>}
+          <div className="mt-3 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-primary-foreground"><span className="font-bold">সব মিলিয়ে মোট দাম</span><span className="text-2xl font-extrabold tabular-nums">{taka(sellingPrice((plan?.total ?? 0) + ownTotal + linesTotal + extraTotal, s.profitPct, s.extraPct))}</span></div>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
             {gName.field}
             <Button variant="outline" size="sm" onClick={() => doSave("draft")}><Save className="h-4 w-4" /> ড্রাফট সেভ</Button>
