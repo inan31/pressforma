@@ -65,6 +65,8 @@ export default function Register() {
   const biz = useBusinessInfo();
   const [noPhone, setNoPhone] = useState(false);
   const [phoneDone, setPhoneDone] = useState("");
+  // SMS could not be sent (limit / country off): sign-up may continue, but no automatic trial (server requires a verified phone).
+  const [smsOff, setSmsOff] = useState("");
   const plan: PlanId = params.get("plan") || "";
   const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/signin"));
   const [contact, setContact] = useState(false);
@@ -87,7 +89,7 @@ export default function Register() {
     const { data: swRow } = await supabase.from("site_pages").select("data").eq("slug", "signup-switch").maybeSingle();
     if (!signupOpen(normalizeSignupSwitch(swRow?.data), r.data.country)) { setFail(l ? "New sign-ups are closed right now. Please try again later." : "এখন নতুন আবেদন বন্ধ আছে, পরে চেষ্টা করুন।"); return; }
     const fullPhone = `${r.data.dial}${r.data.phone}`;
-    const needCode = !noPhone;
+    const needCode = !noPhone && smsOff !== fullPhone;
     if (needCode && phoneDone !== fullPhone) { setFail(l ? "Please verify the code sent to your mobile first." : "আগে মোবাইলে আসা কোড মিলান"); return; }
     setBusy(true);
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
@@ -153,7 +155,7 @@ export default function Register() {
                   </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
-            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span>{phoneDone === `${f.dial}${f.phone}` ? <p className="rounded-xl border-2 border-success/40 bg-success/10 px-3 py-2 text-sm font-bold text-success">{l ? "✓ Mobile verified" : "✓ মোবাইল যাচাই হয়েছে"}</p> : <PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" onVerified={() => setPhoneDone(`${f.dial}${f.phone}`)} />}</div>}
+            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span>{phoneDone === `${f.dial}${f.phone}` ? <p className="rounded-xl border-2 border-success/40 bg-success/10 px-3 py-2 text-sm font-bold text-success">{l ? "✓ Mobile verified" : "✓ মোবাইল যাচাই হয়েছে"}</p> : <PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" onVerified={() => setPhoneDone(`${f.dial}${f.phone}`)} onUnavailable={() => setSmsOff(`${f.dial}${f.phone}`)} />}</div>}
             <div className="sm:col-span-2 text-sm">
               <button type="button" onClick={() => setNoPhone(v => !v)} className="font-semibold text-primary underline">{l ? "I don't have a mobile number" : "আমার মোবাইল নম্বর নেই"}</button>
               {noPhone && (() => { const msg = `${l ? "I don't have a mobile number. I want to open a PressForma account." : "আমার মোবাইল নম্বর নেই, PressForma অ্যাকাউন্ট খুলতে চাই।"}\n${f.full_name}\n${f.email}`; return (

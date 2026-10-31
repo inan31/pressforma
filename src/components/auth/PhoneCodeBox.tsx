@@ -8,7 +8,7 @@ import { resendWait } from "@/lib/phone";
 export const SMS_NOT_READY = "মোবাইলে কোড পাঠানো শীঘ্রই চালু হবে, এখন ইমেইল ব্যবহার করুন।";
 
 /** "Send code" + 6-digit code box with a 60s resend timer. Shared by sign-up, reset and profile. */
-export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: string; purpose: "reset" | "verify" | "signup"; onVerified?: (code: string) => void }) {
+export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable }: { phone: string; purpose: "reset" | "verify" | "signup"; onVerified?: (code: string) => void; onUnavailable?: () => void }) {
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [code, setCode] = useState("");
@@ -22,7 +22,8 @@ export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: st
     setBusy(true); setNote("");
     const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "send_code", phone, purpose } });
     setBusy(false);
-    if (data?.error === "sms_not_ready") { setNote(SMS_NOT_READY); return; }
+    if (data?.error === "sms_not_ready") { setNote(SMS_NOT_READY); onUnavailable?.(); return; }
+    if (data?.error === "intl_limit") { setNote("আজ এই দেশে মোবাইল যাচাই বন্ধ আছে। রেজিস্ট্রেশন করুন, আমরা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট চালু করব।"); onUnavailable?.(); return; }
     if (data?.error === "used") { setNote("এই নম্বর দিয়ে আগেই অ্যাকাউন্ট যাচাই হয়েছে"); return; }
     if (data?.error === "limit") { setNote("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন"); return; }
     if (data?.error) { setNote("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
