@@ -4880,5 +4880,13 @@
   "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
   "you will turn it on yourself": "you will turn it on yourself",
   "Save this number in your profile first, then verify it": "पहले यह नंबर प्रोफ़ाइल में सेव करें, फिर सत्यापित करें",
-  "Mobile not verified — the member can verify from My Account": "मोबाइल सत्यापित नहीं — सदस्य मेरा खाता से सत्यापित कर सकते हैं"
+  "Mobile not verified — the member can verify from My Account": "मोबाइल सत्यापित नहीं — सदस्य मेरा खाता से सत्यापित कर सकते हैं",
+  "Where to send": "कहाँ भेजें",
+  "By mobile": "मोबाइल पर",
+  "Where to send?": "कहाँ भेजें?",
+  "By email": "ईमेल से",
+  "By mobile (SMS)": "मोबाइल से (SMS)",
+  "Link sent by SMS": "SMS से लिंक भेजा गया",
+  "This member's profile has no valid mobile number": "इस सदस्य की प्रोफ़ाइल में सही मोबाइल नंबर नहीं है",
+  "SMS failed — use \"Copy password link\" and send it on WhatsApp": "SMS नहीं गया — \"पासवर्ड लिंक कॉपी करें\" दबाकर WhatsApp पर भेजें"
 }

@@ -4880,5 +4880,13 @@
   "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
   "you will turn it on yourself": "you will turn it on yourself",
   "Save this number in your profile first, then verify it": "احفظ هذا الرقم في ملفك الشخصي أولاً، ثم تحقق منه",
-  "Mobile not verified — the member can verify from My Account": "الجوال غير موثق — يمكن للعضو التحقق من حسابي"
+  "Mobile not verified — the member can verify from My Account": "الجوال غير موثق — يمكن للعضو التحقق من حسابي",
+  "Where to send": "أين ترسل",
+  "By mobile": "عبر الجوال",
+  "Where to send?": "أين ترسل؟",
+  "By email": "عبر البريد",
+  "By mobile (SMS)": "عبر الجوال (SMS)",
+  "Link sent by SMS": "تم إرسال الرابط عبر SMS",
+  "This member's profile has no valid mobile number": "لا يوجد رقم جوال صالح في ملف هذا العضو",
+  "SMS failed — use \"Copy password link\" and send it on WhatsApp": "فشل إرسال SMS — استخدم \"نسخ رابط كلمة المرور\" وأرسله عبر WhatsApp"
 }

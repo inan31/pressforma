@@ -4880,5 +4880,13 @@
   "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
   "you will turn it on yourself": "you will turn it on yourself",
   "Save this number in your profile first, then verify it": "Simpan nombor ini dalam profil dahulu, kemudian sahkan",
-  "Mobile not verified — the member can verify from My Account": "Telefon belum disahkan — ahli boleh sahkan dari Akaun Saya"
+  "Mobile not verified — the member can verify from My Account": "Telefon belum disahkan — ahli boleh sahkan dari Akaun Saya",
+  "Where to send": "Hantar ke mana",
+  "By mobile": "Melalui telefon",
+  "Where to send?": "Hantar ke mana?",
+  "By email": "Melalui e-mel",
+  "By mobile (SMS)": "Melalui telefon (SMS)",
+  "Link sent by SMS": "Pautan dihantar melalui SMS",
+  "This member's profile has no valid mobile number": "Profil ahli ini tiada nombor telefon yang sah",
+  "SMS failed — use \"Copy password link\" and send it on WhatsApp": "SMS gagal — guna \"Salin pautan kata laluan\" dan hantar melalui WhatsApp"
 }

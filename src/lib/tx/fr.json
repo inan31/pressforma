@@ -4880,5 +4880,13 @@
   "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
   "you will turn it on yourself": "you will turn it on yourself",
   "Save this number in your profile first, then verify it": "Enregistrez d'abord ce numéro dans votre profil, puis vérifiez-le",
-  "Mobile not verified — the member can verify from My Account": "Mobile non vérifié — le membre peut le vérifier depuis Mon compte"
+  "Mobile not verified — the member can verify from My Account": "Mobile non vérifié — le membre peut le vérifier depuis Mon compte",
+  "Where to send": "Où envoyer",
+  "By mobile": "Par mobile",
+  "Where to send?": "Où envoyer ?",
+  "By email": "Par e-mail",
+  "By mobile (SMS)": "Par mobile (SMS)",
+  "Link sent by SMS": "Lien envoyé par SMS",
+  "This member's profile has no valid mobile number": "Le profil de ce membre n'a pas de numéro mobile valide",
+  "SMS failed — use \"Copy password link\" and send it on WhatsApp": "Échec du SMS — utilisez « Copier le lien du mot de passe » et envoyez-le sur WhatsApp"
 }

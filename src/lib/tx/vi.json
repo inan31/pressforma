@@ -4880,5 +4880,13 @@
   "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
   "you will turn it on yourself": "you will turn it on yourself",
   "Save this number in your profile first, then verify it": "Hãy lưu số này vào hồ sơ trước, rồi xác minh",
-  "Mobile not verified — the member can verify from My Account": "Chưa xác minh di động — thành viên có thể xác minh tại Tài khoản của tôi"
+  "Mobile not verified — the member can verify from My Account": "Chưa xác minh di động — thành viên có thể xác minh tại Tài khoản của tôi",
+  "Where to send": "Gửi đến đâu",
+  "By mobile": "Qua di động",
+  "Where to send?": "Gửi đến đâu?",
+  "By email": "Qua email",
+  "By mobile (SMS)": "Qua di động (SMS)",
+  "Link sent by SMS": "Đã gửi liên kết qua SMS",
+  "This member's profile has no valid mobile number": "Hồ sơ thành viên này không có số di động hợp lệ",
+  "SMS failed — use \"Copy password link\" and send it on WhatsApp": "Gửi SMS thất bại — dùng \"Sao chép liên kết mật khẩu\" và gửi qua WhatsApp"
 }
