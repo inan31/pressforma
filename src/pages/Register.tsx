@@ -64,6 +64,7 @@ export default function Register() {
   const l = lang === "bn" ? 0 : 1;
   const biz = useBusinessInfo();
   const [noPhone, setNoPhone] = useState(false);
+  const [phoneDone, setPhoneDone] = useState("");
   const plan: PlanId = params.get("plan") || "";
   const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/signin"));
   const [contact, setContact] = useState(false);
@@ -85,12 +86,16 @@ export default function Register() {
     setErrors({});
     const { data: swRow } = await supabase.from("site_pages").select("data").eq("slug", "signup-switch").maybeSingle();
     if (!signupOpen(normalizeSignupSwitch(swRow?.data), r.data.country)) { setFail(l ? "New sign-ups are closed right now. Please try again later." : "এখন নতুন আবেদন বন্ধ আছে, পরে চেষ্টা করুন।"); return; }
+    const fullPhone = `${r.data.dial}${r.data.phone}`;
+    const needCode = r.data.dial === "+880" && !noPhone;
+    if (needCode && phoneDone !== fullPhone) { setFail(l ? "Please verify the code sent to your mobile first." : "আগে মোবাইলে আসা কোড মিলান"); return; }
     setBusy(true);
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
     const extra_phones = extras.map(x => x.trim()).filter(Boolean).slice(0, 4).map(x => `${dial} ${x}`);
     const cname = country === OTHER ? other : (countryByCode(country)?.name ?? country);
     const chosenPlan = plan && PLANS.length ? (planById(plan, PLANS)?.id ?? "") : "";
     const { data: su, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/verified`, data: { ...meta, country: cname, phone: `${dial} ${phone.trim()}`, plan: chosenPlan, signup: region, extra_phones } } });
+    if (!error && needCode && su?.user?.id) await supabase.functions.invoke("phone-auth", { body: { action: "claim_signup", phone: fullPhone, user_id: su.user.id } });
     setBusy(false);
     if (error) { setFail(signupError(error, l)); return; }
     if (su?.user && (su.user.identities?.length ?? 0) === 0) { setFail(l ? "This email already has an account. Please sign in, or use 'Forgot password'." : "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন, পাসওয়ার্ড মনে না থাকলে 'পাসওয়ার্ড ভুলে গেছেন?' চাপুন।"); return; }
@@ -148,7 +153,7 @@ export default function Register() {
                   </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
-            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span><PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" /></div>}
+            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span>{phoneDone === `${f.dial}${f.phone}` ? <p className="rounded-xl border-2 border-success/40 bg-success/10 px-3 py-2 text-sm font-bold text-success">{l ? "✓ Mobile verified" : "✓ মোবাইল যাচাই হয়েছে"}</p> : <PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" onVerified={() => setPhoneDone(`${f.dial}${f.phone}`)} />}</div>}
             <div className="sm:col-span-2 text-sm">
               <button type="button" onClick={() => setNoPhone(v => !v)} className="font-semibold text-primary underline">{l ? "I don't have a mobile number" : "আমার মোবাইল নম্বর নেই"}</button>
               {noPhone && (() => { const msg = `${l ? "I don't have a mobile number. I want to open a PressForma account." : "আমার মোবাইল নম্বর নেই, PressForma অ্যাকাউন্ট খুলতে চাই।"}\n${f.full_name}\n${f.email}`; return (

@@ -4795,5 +4795,8 @@
 "Get a link by email": "E-postayla bağlantı al",
 "Recover your password": "Şifrenizi kurtarın",
 "Get a code on mobile": "Telefona kod al",
-"Send reset link": "Sıfırlama bağlantısı gönder"
+"Send reset link": "Sıfırlama bağlantısı gönder",
+"Please verify the code sent to your mobile first": "Önce telefonunuza gelen kodu doğrulayın",
+"An account was already verified with this number": "Bu numarayla zaten bir hesap doğrulandı",
+"Too many codes requested today, please try again tomorrow": "Bugün çok fazla kod istendi, yarın tekrar deneyin"
 }

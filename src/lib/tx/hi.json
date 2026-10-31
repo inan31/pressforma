@@ -4795,5 +4795,8 @@
 "Get a link by email": "ईमेल से लिंक पाएं",
 "Recover your password": "अपना पासवर्ड वापस पाएं",
 "Get a code on mobile": "मोबाइल पर कोड पाएं",
-"Send reset link": "रीसेट लिंक भेजें"
+"Send reset link": "रीसेट लिंक भेजें",
+"Please verify the code sent to your mobile first": "पहले मोबाइल पर आया कोड सत्यापित करें",
+"An account was already verified with this number": "इस नंबर से पहले ही एक खाता सत्यापित है",
+"Too many codes requested today, please try again tomorrow": "आज बहुत बार कोड मांगा गया, कल फिर कोशिश करें"
 }

@@ -4795,5 +4795,8 @@
 "Get a link by email": "ای میل سے لنک لیں",
 "Recover your password": "اپنا پاس ورڈ واپس حاصل کریں",
 "Get a code on mobile": "موبائل پر کوڈ حاصل کریں",
-"Send reset link": "ری سیٹ لنک بھیجیں"
+"Send reset link": "ری سیٹ لنک بھیجیں",
+"Please verify the code sent to your mobile first": "پہلے موبائل پر آیا کوڈ تصدیق کریں",
+"An account was already verified with this number": "اس نمبر سے پہلے ہی ایک اکاؤنٹ تصدیق شدہ ہے",
+"Too many codes requested today, please try again tomorrow": "آج بہت بار کوڈ مانگا گیا، کل دوبارہ کوشش کریں"
 }

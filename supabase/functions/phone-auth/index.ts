@@ -6,6 +6,7 @@ import { z } from 'npm:zod@3';
 // SMS goes only to Bangladeshi numbers (24BulkSMSBD); other countries get sms_not_ready (use email).
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('login'), phone: z.string().min(6).max(30), password: z.string().min(1).max(200) }),
+  z.object({ action: z.literal('claim_signup'), phone: z.string().min(6).max(30), user_id: z.string().uuid() }),
   z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
 ]);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -44,9 +45,19 @@ Deno.serve(async (req) => {
     const local = bdLocal(p.data.phone);
     const custId = Deno.env.get('BULKSMS_CUSTOMER_ID'), apiKey = Deno.env.get('BULKSMS_API_KEY');
     if (!local || !custId || !apiKey) return json({ error: 'sms_not_ready' });
-    const purpose = p.data.purpose ?? 'verify';
+    const purpose = ('purpose' in p.data ? p.data.purpose : undefined) ?? 'verify';
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
 
+    if (p.data.action === 'claim_signup') {
+      const uid = p.data.user_id;
+      const { data: prof } = await db.from('profiles').select('id, phone, created_at, phone_verified_at').eq('id', uid).maybeSingle();
+      if (!prof || prof.phone_verified_at || key(prof.phone ?? '') !== k || Date.now() - new Date(prof.created_at).getTime() > 15 * MIN) return json({ error: 'no' });
+      const { data: otp } = await db.from('phone_otps').select('id, verified_at').eq('phone_key', k).eq('purpose', 'signup').is('used_at', null).not('verified_at', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (!otp || Date.now() - new Date(otp.verified_at).getTime() > 15 * MIN) return json({ error: 'no' });
+      await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', uid);
+      await db.from('phone_otps').update({ used_at: new Date().toISOString() }).eq('id', otp.id);
+      return json({ ok: true });
+    }
     if (p.data.action === 'send_code') {
       const since = new Date(Date.now() - 24 * 60 * MIN).toISOString();
       const { data: recent } = await db.from('phone_otps').select('created_at').eq('phone_key', k).gte('created_at', since).order('created_at', { ascending: false });
@@ -58,7 +69,7 @@ Deno.serve(async (req) => {
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
       }
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
-      const form = new URLSearchParams({ customer_id: custId, api_key: apiKey, message: `PressForma code: ${code}. 5 minutes valid. Do not share.`, mobile_no: local });
+      const form = new URLSearchParams({ customer_id: custId, api_key: apiKey, message: `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online`, mobile_no: local });
       const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
       const txt = await r.text();
       if (!r.ok || !/success/i.test(txt)) { console.error('sms failed', txt.slice(0, 200)); return json({ error: 'send_failed' }); }
