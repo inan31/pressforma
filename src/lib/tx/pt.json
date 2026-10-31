@@ -4870,5 +4870,13 @@
  "Steps section title": "Título da seção de etapas",
  "Questions section title": "Título da seção de perguntas",
  "Each job's share": "Parte de cada trabalho",
- "Mobile verification is paused today. Please register and we will contact you by email to activate your account.": "A verificação por celular está pausada hoje. Cadastre-se e entraremos em contato por e-mail para ativar sua conta."
+ "Mobile verification is paused today. Please register and we will contact you by email to activate your account.": "A verificação por celular está pausada hoje. Cadastre-se e entraremos em contato por e-mail para ativar sua conta.",
+ "limit not saved": "limit not saved",
+ "Max per day abroad": "Max per day abroad",
+ "No more codes than this per day across all foreign numbers, so nobody can keep requesting and drain": "No more codes than this per day across all foreign numbers, so nobody can keep requesting and drain",
+ "balance": "balance",
+ "turns off abroad": "turns off abroad",
+ "limit": "limit",
+ "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
+ "you will turn it on yourself": "you will turn it on yourself"
 }
