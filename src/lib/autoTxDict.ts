@@ -4482,4 +4482,8 @@ export const TX: Record<string, string> = {
   "এখন সাইন ইন পাতায় গিয়ে ইমেইল বা মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে লগইন করুন।": "Now go to the sign-in page and log in with your email or mobile number and password.",
   "অভিনন্দন": "Congratulations",
   "ঠিকানায় একটা যাচাইয়ের লিংকও পাঠানো হয়েছে, চাইলে যাচাই করে রাখতে পারেন": "a confirmation link was also sent; you may confirm it if you like",
+  "মোবাইল যাচাই": "Mobile verification",
+  "কোড পাননি?": "Didn't get the code?",
+  "কোড পাননি": "Didn't get the code?",
+  "কোড পাঠানো হয়েছে": "Code sent",
 };
