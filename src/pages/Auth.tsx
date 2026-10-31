@@ -122,7 +122,7 @@ export default function Auth() {
             </label> : <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "মোবাইল নম্বর" : "Mobile number"}</span>
               <span className="flex gap-2">
                 <select value={dial} onChange={e => setDial(e.target.value)} aria-label={bn ? "দেশের কোড" : "Country code"} className="h-12 w-28 shrink-0 rounded-xl border-2 border-input bg-muted px-2 text-sm font-bold" data-no-tx>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}</select>
-                <Input type="tel" inputMode="numeric" required autoComplete="tel-national" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20))} placeholder={bn ? "যেমন 01850 880083" : "e.g. 01850 880083"} className="h-12 rounded-xl border-2 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
+                <Input type="tel" inputMode="numeric" required autoComplete="tel-national" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 ]/g, "").replace(/^[0 ]+/, "").slice(0, 20))} placeholder={bn ? "যেমন 1850 880083" : "e.g. 1850 880083"} className="h-12 rounded-xl border-2 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" />
               </span>
             </label>}
             <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "পাসওয়ার্ড" : "Password"}</span>
@@ -149,7 +149,7 @@ export default function Auth() {
               </div> : <div className="space-y-3">
                 <span className="flex gap-2">
                   <select value={dial} onChange={e => setDial(e.target.value)} aria-label={bn ? "দেশের কোড" : "Country code"} className="h-12 w-28 shrink-0 rounded-xl border-2 border-input bg-muted px-2 text-sm font-bold" data-no-tx>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}</select>
-                  <Input type="tel" inputMode="numeric" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20))} placeholder={bn ? "যেমন 01850 880083" : "e.g. 01850 880083"} className="h-12 rounded-xl border-2 text-base" />
+                  <Input type="tel" inputMode="numeric" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 ]/g, "").replace(/^[0 ]+/, "").slice(0, 20))} placeholder={bn ? "যেমন 1850 880083" : "e.g. 1850 880083"} className="h-12 rounded-xl border-2 text-base" />
                 </span>
                 <PhoneCodeBox phone={`${dial}${phone}`} purpose="reset" onVerified={setPhoneCode} />
                 {phoneCode && <div className="space-y-2"><Input type="password" autoComplete="new-password" value={newPass} onChange={e => setNewPass(e.target.value)} placeholder={bn ? "নতুন পাসওয়ার্ড" : "New password"} className="h-12 rounded-xl border-2" /><Button type="button" disabled={busy} onClick={phoneReset} className="h-12 w-full rounded-xl font-bold">{bn ? "সংরক্ষণ" : "Save"}</Button></div>}
