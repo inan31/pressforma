@@ -1,4 +1,3 @@
-import { usePlansGuide, trialLabel } from "@/lib/plansGuide";
 import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -21,7 +20,6 @@ import { lockLeft, recordFail, clearFails, fmtWait } from "@/lib/attemptGuard";
 const DIALS = [...new Set(COUNTRIES.map(c => c.dial))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 
 export default function Auth() {
-  const { rules: trialRules } = usePlansGuide();
   const { lang, setLang } = useI18n();
   const bn = lang !== "en";
   const navigate = useNavigate();
@@ -177,7 +175,7 @@ export default function Auth() {
                 <button type="button" onClick={() => setBdOpen(true)} className={cn("mt-2 w-full rounded-xl border-2 border-border py-2 text-sm font-bold", c === "navbar" ? "hover:border-navbar" : "hover:border-accent")}>{isBd ? (bn ? "যোগাযোগের তথ্য দেখুন" : "Contact details") : "Contact us"}</button>
               </div>); })}
           </div>
-          <Link to={bn ? "/plans?region=bd" : "/plans"} className="mt-4 flex items-center justify-center gap-2 rounded-xl border-2 border-accent bg-accent/10 py-3 text-base font-extrabold text-accent hover:bg-accent/20"><span className="text-center leading-tight">{bn ? "প্ল্যান, দাম ও রেজিস্ট্রেশনের নিয়ম" : "Plans, pricing & how to register"}<span className="block text-xs font-bold text-foreground/80" data-no-tx>{bn ? `প্রথম ${trialLabel(trialRules, "bd", true)} দিন বিনামূল্যে ট্রায়াল` : `First ${trialLabel(trialRules, "intl", false)} days free trial`}</span></span><ArrowRight className="h-4 w-4 shrink-0" /></Link>
+          <Link to={bn ? "/plans?region=bd" : "/plans"} className="mt-4 flex items-center justify-center gap-2 rounded-xl border-2 border-accent bg-accent/10 py-3 text-base font-extrabold text-accent hover:bg-accent/20"><span className="text-center leading-tight">{bn ? "প্ল্যান, দাম ও রেজিস্ট্রেশনের নিয়ম" : "Plans, pricing & how to register"}</span><ArrowRight className="h-4 w-4 shrink-0" /></Link>
           <ContactDialog open={bdOpen} onOpenChange={setBdOpen} bn={bn} />
         </main>
       </div>
