@@ -4412,6 +4412,8 @@ export const TX: Record<string, string> = {
   "যাচাই হয়নি": "Not verified",
   "ইমেইলে লিংক পাঠানো হয়েছে": "Link sent to your email",
   "মোবাইল যাচাই হয়েছে": "Mobile verified",
+  "আগে এই নম্বরটা প্রোফাইলে সংরক্ষণ করুন, তারপর যাচাই করুন": "Save this number in your profile first, then verify it",
+  "মোবাইল যাচাই হয়নি — গ্রাহক My Account থেকে করতে পারবেন": "Mobile not verified \u2014 the member can verify from My Account",
   "মোবাইল যাচাই হয়নি": "Mobile not verified",
   "রেজিস্ট্রেশন করে মোবাইল যাচাই করলেই": "Register and verify your mobile to get a",
   "দিনের ফ্রি ট্রায়াল": "-day free trial",
