@@ -4891,5 +4891,7 @@
  "SMS failed — use \"Copy password link\" and send it on WhatsApp": "SMS नहीं गया — \"पासवर्ड लिंक कॉपी करें\" दबाकर WhatsApp पर भेजें",
  "A 6-digit code will be sent to this number": "A 6-digit code will be sent to this number",
  "Congratulations! Your account is ready": "Congratulations! Your account is ready",
- "Now go to the sign-in page and log in with your email or mobile number and password.": "Now go to the sign-in page and log in with your email or mobile number and password."
+ "Now go to the sign-in page and log in with your email or mobile number and password.": "Now go to the sign-in page and log in with your email or mobile number and password.",
+ "Congratulations": "Congratulations",
+ "a confirmation link was also sent; you may confirm it if you like": "a confirmation link was also sent; you may confirm it if you like"
 }
