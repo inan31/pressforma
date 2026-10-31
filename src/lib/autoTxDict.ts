@@ -4412,6 +4412,8 @@ export const TX: Record<string, string> = {
   "যাচাই হয়নি": "Not verified",
   "ইমেইলে লিংক পাঠানো হয়েছে": "Link sent to your email",
   "মোবাইল যাচাই হয়েছে": "Mobile verified",
+  "কোথায় পাঠাবেন": "Where to send",
+  "মোবাইলে": "By mobile",
   "কোথায় পাঠাবেন?": "Where to send?",
   "ইমেইলে": "By email",
   "মোবাইলে (SMS)": "By mobile (SMS)",
