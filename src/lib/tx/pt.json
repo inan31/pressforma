@@ -4896,5 +4896,9 @@
  "a confirmation link was also sent; you may confirm it if you like": "a confirmation link was also sent; you may confirm it if you like",
  "Mobile verification": "Verificação do celular",
  "Didn't get the code?": "Não recebeu o código?",
- "Code sent": "Código enviado"
+ "Code sent": "Código enviado",
+ "Email check": "Verificação de e-mail",
+ "Your account is ready": "Sua conta está pronta",
+ "Email check (optional)": "Verificação de e-mail (opcional)",
+ "A confirmation link has been sent": "Um link de confirmação foi enviado"
 }

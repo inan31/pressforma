@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 const WAIT = 60;
 
 /** "Didn't get the email? Resend" with a 60-second cooldown between presses. */
-export default function ResendEmailButton({ email, kind, en }: { email: string; kind: "signup" | "recovery"; en: boolean }) {
+export default function ResendEmailButton({ email, kind, en, strong }: { email: string; kind: "signup" | "recovery"; en: boolean; strong?: boolean }) {
   const [left, setLeft] = useState(WAIT);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft(left - 1), 1000); return () => clearTimeout(t); }, [left]);
@@ -25,9 +25,9 @@ export default function ResendEmailButton({ email, kind, en }: { email: string; 
   }
 
   return (
-    <div className="mt-4 text-center">
-      <p className="text-sm text-muted-foreground">{en ? "Didn't get the email? Check Spam / Promotions too." : "মেইল পাননি? Spam / Promotions ফোল্ডারও দেখুন।"}</p>
-      <Button type="button" variant="outline" disabled={busy || left > 0} onClick={send} className="mt-2 h-11 rounded-xl border-2 font-bold">
+    <div className={strong ? "mt-2" : "mt-4 text-center"}>
+      <p className={strong ? "text-sm text-foreground" : "text-sm text-muted-foreground"}>{en ? "Didn't get the email? Check Spam / Promotions too." : "মেইল পাননি? Spam / Promotions ফোল্ডারও দেখুন।"}</p>
+      <Button type="button" variant="outline" disabled={busy || left > 0} onClick={send} className={strong ? "mt-3 h-11 rounded-xl border-2 border-primary px-6 font-bold text-primary disabled:opacity-80" : "mt-2 h-11 rounded-xl border-2 font-bold"}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
         {left > 0 ? (en ? `Resend email (${left}s)` : `আবার পাঠান (${left} সেকেন্ড)`) : (en ? "Resend email" : "মেইল আবার পাঠান")}
       </Button>

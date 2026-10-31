@@ -4486,4 +4486,8 @@ export const TX: Record<string, string> = {
   "কোড পাননি?": "Didn't get the code?",
   "কোড পাননি": "Didn't get the code?",
   "কোড পাঠানো হয়েছে": "Code sent",
+  "ইমেইল যাচাই": "Email check",
+  "আপনার অ্যাকাউন্ট তৈরি হয়েছে": "Your account is ready",
+  "ইমেইল যাচাই (ইচ্ছা হলে)": "Email check (optional)",
+  "যাচাইয়ের লিংক পাঠানো হয়েছে": "A confirmation link has been sent",
 };

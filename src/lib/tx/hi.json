@@ -4896,5 +4896,9 @@
  "a confirmation link was also sent; you may confirm it if you like": "a confirmation link was also sent; you may confirm it if you like",
  "Mobile verification": "मोबाइल सत्यापन",
  "Didn't get the code?": "कोड नहीं मिला?",
- "Code sent": "कोड भेज दिया गया"
+ "Code sent": "कोड भेज दिया गया",
+ "Email check": "ईमेल सत्यापन",
+ "Your account is ready": "आपका खाता तैयार है",
+ "Email check (optional)": "ईमेल सत्यापन (वैकल्पिक)",
+ "A confirmation link has been sent": "पुष्टि लिंक भेजा गया है"
 }

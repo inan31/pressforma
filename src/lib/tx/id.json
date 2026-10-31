@@ -4896,5 +4896,9 @@
  "a confirmation link was also sent; you may confirm it if you like": "a confirmation link was also sent; you may confirm it if you like",
  "Mobile verification": "Verifikasi ponsel",
  "Didn't get the code?": "Tidak menerima kode?",
- "Code sent": "Kode terkirim"
+ "Code sent": "Kode terkirim",
+ "Email check": "Verifikasi email",
+ "Your account is ready": "Akun Anda siap",
+ "Email check (optional)": "Verifikasi email (opsional)",
+ "A confirmation link has been sent": "Tautan konfirmasi telah dikirim"
 }
