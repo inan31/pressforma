@@ -42,9 +42,12 @@ Deno.serve(async (req) => {
       return json({ error: 'wrong' });
     }
 
+    // Bangladesh → 24BulkSMSBD; every other country → Telnyx.
     const local = bdLocal(p.data.phone);
     const custId = Deno.env.get('BULKSMS_CUSTOMER_ID'), apiKey = Deno.env.get('BULKSMS_API_KEY');
-    if (!local || !custId || !apiKey) return json({ error: 'sms_not_ready' });
+    const tKey = Deno.env.get('TELNYX_API_KEY'), tFrom = Deno.env.get('TELNYX_FROM_NUMBER');
+    const intlTo = '+' + p.data.phone.replace(/\D/g, '');
+    if (local ? (!custId || !apiKey) : (!tKey || !tFrom || !/^\+[1-9]\d{7,14}$/.test(intlTo))) return json({ error: 'sms_not_ready' });
     const purpose = ('purpose' in p.data ? p.data.purpose : undefined) ?? 'verify';
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
 
@@ -69,10 +72,16 @@ Deno.serve(async (req) => {
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
       }
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
-      const form = new URLSearchParams({ customer_id: custId, api_key: apiKey, message: `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online`, mobile_no: local });
-      const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
-      const txt = await r.text();
-      if (!r.ok || !/success/i.test(txt)) { console.error('sms failed', txt.slice(0, 200)); return json({ error: 'send_failed' }); }
+      const text = `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online`;
+      if (local) {
+        const form = new URLSearchParams({ customer_id: custId!, api_key: apiKey!, message: text, mobile_no: local });
+        const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
+        const txt = await r.text();
+        if (!r.ok || !/success/i.test(txt)) { console.error('sms failed', txt.slice(0, 200)); return json({ error: 'send_failed' }); }
+      } else {
+        const r = await fetch('https://api.telnyx.com/v2/messages', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: tFrom, to: intlTo, text }) });
+        if (!r.ok) { console.error('telnyx failed', r.status, (await r.text()).slice(0, 300)); return json({ error: 'send_failed' }); }
+      }
       await db.from('phone_otps').insert({ phone_key: k, purpose, code_hash: await sha(`${k}:${code}`), expires_at: new Date(Date.now() + 5 * MIN).toISOString(), ip });
       return json({ ok: true });
     }
