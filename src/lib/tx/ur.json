@@ -4858,5 +4858,15 @@
  "If the code does not arrive": "اگر کوڈ موصول نہ ہو",
  "Wait a minute and press": "ایک منٹ انتظار کریں اور دبائیں",
  "again. If it still does not come, tell us on": "دوبارہ۔ اگر یہ پھر بھی نہ آئے تو ہمیں بتائیں",
- "or email with the transaction number": "یا ٹرانزیکشن نمبر کے ساتھ ای میل کریں"
+ "or email with the transaction number": "یا ٹرانزیکشن نمبر کے ساتھ ای میل کریں",
+ "To change trial rules": "آزمائشی قواعد تبدیل کرنے کے لیے",
+ "Change everything on the Plans page here. Pick a country first, then edit each part and press its": "یہاں پلانز کے صفحے پر موجود ہر چیز تبدیل کریں۔ پہلے کوئی ملک منتخب کریں، پھر ہر حصے میں ترمیم کریں اور اس کے",
+ "Page text, steps and questions": "صفحے کا متن، مراحل اور سوالات",
+ "The Plans page title, trial banner": "پلانز صفحے کا عنوان، آزمائشی بینر",
+ "are shown from here. Empty fields show the default text. Type": "یہاں سے دکھائے جاتے ہیں۔ خالی فیلڈز ڈیفالٹ متن دکھاتی ہیں۔ ٹائپ کریں",
+ "Top of the page": "صفحے کا اوپری حصہ",
+ "Small text under the title": "عنوان کے نیچے چھوٹا متن",
+ "Trial banner": "آزمائشی بینر",
+ "Steps section title": "مراحل کے سیکشن کا عنوان",
+ "Questions section title": "سوالات کے سیکشن کا عنوان"
 }

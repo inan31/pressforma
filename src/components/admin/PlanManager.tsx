@@ -6,18 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import BdSignupManager from "./BdSignupManager";
-import PlansGuideBox from "./PlansGuideBox";
-import TrialRulesBox from "./TrialRulesBox";
 import { PLANS, toPlan, type Plan, type Region } from "@/lib/plans";
 
 type Row = Plan & { featuresText: string; isNew?: boolean };
 const toRow = (p: Plan, isNew = false): Row => ({ ...p, enabled: p.enabled !== false, featuresText: p.features.join("\n"), isNew });
 
-export default function PlanManager() {
+export default function PlanManager({ region }: { region: Region }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [region, setRegion] = useState<Region>("bd");
   const load = async () => {
     setLoading(true);
     const { data, error } = await supabase.from("subscription_plans").select("*").eq("region", region).order("sort_order");
@@ -45,9 +41,7 @@ export default function PlanManager() {
   };
   return (
     <div className="space-y-4">
-      <BdSignupManager />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex w-full gap-2">{(["bd", "intl"] as const).map(k => <Button key={k} variant={region === k ? "default" : "outline"} onClick={() => setRegion(k)}>{k === "bd" ? "দেশীয়" : "আন্তর্জাতিক"}</Button>)}</div>
         <div><h2 className="text-lg font-bold">{region === "bd" ? "দেশীয় প্ল্যান" : "আন্তর্জাতিক প্ল্যান"}</h2><p className="text-sm text-muted-foreground">এখানে যা থাকবে, Plans ও Register পাতায় সেটাই দেখাবে। কোনো প্ল্যান না থাকলে নমুনা দাম দেখায়।</p></div>
         <div className="flex gap-2">
           {!rows.length && !loading && region === "intl" && <Button variant="outline" onClick={() => setRows(PLANS.map(p => toRow(p, true)))}>নমুনা থেকে শুরু</Button>}
@@ -78,8 +72,6 @@ export default function PlanManager() {
           </div>
         </article>
       ))}
-      <TrialRulesBox />
-      <PlansGuideBox key={region} region={region} />
     </div>
   );
 }

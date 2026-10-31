@@ -4858,5 +4858,15 @@
  "If the code does not arrive": "Nếu không nhận được mã",
  "Wait a minute and press": "Vui lòng đợi một phút và nhấn",
  "again. If it still does not come, tell us on": "lại. Nếu mã vẫn chưa tới, hãy thông báo cho chúng tôi qua",
- "or email with the transaction number": "hoặc email kèm theo mã giao dịch"
+ "or email with the transaction number": "hoặc email kèm theo mã giao dịch",
+ "To change trial rules": "Để thay đổi quy tắc dùng thử",
+ "Change everything on the Plans page here. Pick a country first, then edit each part and press its": "Thay đổi mọi thứ trên trang Gói tại đây. Trước tiên hãy chọn một quốc gia, sau đó chỉnh sửa từng phần và nhấn",
+ "Page text, steps and questions": "Văn bản trang, các bước và câu hỏi",
+ "The Plans page title, trial banner": "Tiêu đề trang Gói, biểu ngữ dùng thử",
+ "are shown from here. Empty fields show the default text. Type": "được hiển thị từ đây. Các trường để trống sẽ hiển thị văn bản mặc định. Nhập",
+ "Top of the page": "Đầu trang",
+ "Small text under the title": "Văn bản nhỏ dưới tiêu đề",
+ "Trial banner": "Biểu ngữ dùng thử",
+ "Steps section title": "Tiêu đề phần các bước",
+ "Questions section title": "Tiêu đề phần câu hỏi"
 }

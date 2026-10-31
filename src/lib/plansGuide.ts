@@ -2,12 +2,18 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type GuideRegion = "bd" | "intl";
-export type Guide = { steps: string[]; faq: [string, string][] };
+export type Guide = { title: string; subtitle: string; banner: string; stepsTitle: string; faqTitle: string; steps: string[]; faq: [string, string][] };
+const TEXTS = ["title", "subtitle", "banner", "stepsTitle", "faqTitle"] as const;
 export type PlansGuide = Record<GuideRegion, Guide>;
 
 /** Default "how to start" steps; admins override them in site_pages slug 'plans-guide'. {days} = trial days. */
 export const GUIDE_DEFAULT: PlansGuide = {
   bd: {
+    title: "আপনার প্ল্যান বেছে নিন",
+    subtitle: "সব হিসাবের টুল এক অ্যাকাউন্টে। সহজ ও সাশ্রয়ী।",
+    banner: "রেজিস্ট্রেশন করে মোবাইল যাচাই করলেই {days} দিনের ফ্রি ট্রায়াল",
+    stepsTitle: "কীভাবে শুরু করবেন",
+    faqTitle: "সাধারণ প্রশ্ন",
     steps: [
       "রেজিস্ট্রেশন করুন — নাম, দোকানের নাম, মোবাইল, ইমেইল, ঠিকানা ও পাসওয়ার্ড দিন",
       "মোবাইলে আসা ৬ সংখ্যার কোড (OTP) লিখে নম্বর যাচাই করুন",
@@ -23,6 +29,11 @@ export const GUIDE_DEFAULT: PlansGuide = {
     ],
   },
   intl: {
+    title: "Choose your plan",
+    subtitle: "Every costing tool in one account. Affordable and simple.",
+    banner: "Register and verify to get a free {days}-day trial",
+    stepsTitle: "How to get started",
+    faqTitle: "Questions",
     steps: [
       "Register with your name, business name, email, country and a password",
       "Open the link we email you to verify your address",
@@ -42,7 +53,8 @@ const clean = (g: unknown, d: Guide): Guide => {
   const o = (g ?? {}) as Partial<Guide>;
   const steps = Array.isArray(o.steps) ? o.steps.map(String).filter(s => s.trim()) : [];
   const faq = Array.isArray(o.faq) ? o.faq.filter(x => Array.isArray(x) && String(x[0] ?? "").trim()).map(x => [String(x[0]), String(x[1] ?? "")] as [string, string]) : [];
-  return { steps: steps.length ? steps : d.steps, faq: faq.length ? faq : d.faq };
+  const t = Object.fromEntries(TEXTS.map(k => [k, typeof o[k] === "string" && o[k]!.trim() ? o[k]! : d[k]])) as Pick<Guide, typeof TEXTS[number]>;
+  return { ...t, steps: steps.length ? steps : d.steps, faq: faq.length ? faq : d.faq };
 };
 export const normalizeGuide = (raw: unknown): PlansGuide => {
   const r = (raw ?? {}) as Partial<PlansGuide>;
