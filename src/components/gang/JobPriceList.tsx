@@ -15,9 +15,9 @@ export type JobPriceRow = {
 };
 
 export type PriceSummary = { sharedLines?: number; profitPct?: string; extraPct?: string };
-const pctNum = (v?: string) => { const n = parseFloat(v ?? ""); return Number.isFinite(n) ? Math.max(0, n) : 0; };
 
-export default function JobPriceList({ rows, summary }: { rows: JobPriceRow[]; summary?: PriceSummary }) {
+// `summary` is accepted for old callers but no longer drawn: totals live in the sheet summary and final blue bar.
+export default function JobPriceList({ rows }: { rows: JobPriceRow[]; summary?: PriceSummary }) {
   if (!rows.length) return null;
   return (
     <section className="overflow-hidden rounded-xl border-[3px] border-primary bg-card shadow-md">
@@ -62,27 +62,6 @@ export default function JobPriceList({ rows, summary }: { rows: JobPriceRow[]; s
             )}
           </ProductLegendCard>
         ))}
-        {summary && (() => {
-          const ok = rows.filter((r) => !r.unfit);
-          const cost = ok.reduce((a, r) => a + r.total, 0);
-          const pp = pctNum(summary.profitPct), ep = pctNum(summary.extraPct);
-          const profit = cost * pp / 100; const vat = (cost + profit) * ep / 100;
-          return (
-            <div className="rounded-xl border-[3px] border-primary/70 bg-primary/5 p-4 text-sm">
-              <h4 className="mb-2 text-base font-bold">সব দাম এক জায়গায়</h4>
-              <div className="space-y-1">
-                {ok.map((r) => (
-                  <div key={r.id} className="flex flex-wrap justify-between gap-2"><span><b>{r.name}</b> <span className="text-muted-foreground">({r.pieces.toLocaleString("en-US")} পিস)</span></span><span className="font-semibold tabular-nums">{tk(r.total)}</span></div>
-                ))}
-                {(summary.sharedLines ?? 0) > 0.005 && <div className="text-xs text-muted-foreground">সব কাজের জন্য খরচ {tk(summary.sharedLines!)} — উপরের প্রতিটা কাজের দামে ভাগ করে ধরা আছে</div>}
-                <div className="flex justify-between border-t-2 border-border pt-2 font-bold"><span>মোট খরচ</span><span className="tabular-nums">{tk(cost)}</span></div>
-                {pp > 0 && <div className="flex justify-between"><span>লাভ ({pp}%)</span><span className="tabular-nums">+ {tk(profit)}</span></div>}
-                {ep > 0 && <div className="flex justify-between"><span>ভ্যাট / বাড়তি ({ep}%)</span><span className="tabular-nums">+ {tk(vat)}</span></div>}
-                <div className="mt-2 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-primary-foreground"><span className="font-bold">সব মিলিয়ে মোট দাম</span><span className="text-2xl font-extrabold tabular-nums">{tk(cost + profit + vat)}</span></div>
-              </div>
-            </div>
-          );
-        })()}
       </div>
     </section>
   );
