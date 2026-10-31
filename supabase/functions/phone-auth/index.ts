@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const local = bdLocal(p.data.phone);
     const custId = Deno.env.get('BULKSMS_CUSTOMER_ID'), apiKey = Deno.env.get('BULKSMS_API_KEY');
     if (!local || !custId || !apiKey) return json({ error: 'sms_not_ready' });
-    const purpose = p.data.purpose ?? 'verify';
+    const purpose = ('purpose' in p.data ? p.data.purpose : undefined) ?? 'verify';
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
 
     if (p.data.action === 'claim_signup') {
