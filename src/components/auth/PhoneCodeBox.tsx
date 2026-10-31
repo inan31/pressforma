@@ -41,14 +41,17 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
   }
 
   return (
-    <div className="space-y-2 rounded-xl border-2 border-border p-3">
-      <Button type="button" variant="outline" disabled={busy || wait > 0} onClick={send} className="h-11 w-full rounded-xl border-2 font-bold">
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
-        {wait > 0 ? `আবার পাঠান (${wait}s)` : sentAt ? "আবার কোড পাঠান" : "কোড পাঠান"}
-      </Button>
-      <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-12 w-full rounded-xl border-2 text-center text-lg font-bold tracking-[0.3em] placeholder:tracking-normal placeholder:font-medium" />
-      <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="h-11 w-full rounded-xl font-bold">কোড মিলান</Button>
-      {note && <p className="text-sm font-medium text-muted-foreground">{note}</p>}
+    <div className="rounded-xl border border-border bg-muted/30 p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold"><MessageSquare className="h-4 w-4 text-primary" />এই নম্বরে ৬ সংখ্যার কোড যাবে</p>
+      <div className="mt-3 flex gap-2">
+        <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-11 flex-1 rounded-xl bg-background text-center text-base font-bold tracking-[0.3em] placeholder:tracking-normal placeholder:font-normal" />
+        <Button type="button" variant="outline" disabled={busy || wait > 0} onClick={send} className="h-11 shrink-0 rounded-xl px-4 font-semibold">
+          {busy && !sentAt ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {wait > 0 ? `আবার পাঠান (${wait}s)` : sentAt ? "আবার কোড পাঠান" : "কোড পাঠান"}
+        </Button>
+      </div>
+      {sentAt && <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="mt-2 h-11 w-full rounded-xl font-bold">কোড মিলান</Button>}
+      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }

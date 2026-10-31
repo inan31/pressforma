@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
 import ContactDialog from "@/components/auth/ContactDialog";
-import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle, Plus, X } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowRight, ArrowLeft, MailCheck, MessageCircle, Plus, X, CheckCircle2 } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -115,12 +115,14 @@ export default function Register() {
   if (done) return (
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
       <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-8 text-center shadow-[var(--shadow-card)]">
-        <MailCheck className="mx-auto h-12 w-12 text-navbar" />
-        <h1 className="mt-4 text-2xl font-extrabold">{l ? "Check your email" : "ইমেইল দেখুন"}</h1>
-        <p className="mt-2 text-muted-foreground" data-no-tx>{l ? `We sent a confirmation link to ${done}. Confirm it, then sign in.` : `${done} ঠিকানায় একটি যাচাইয়ের লিংক পাঠানো হয়েছে। লিংকে চাপ দিয়ে যাচাই করুন, তারপর সাইন ইন করুন।`}</p>
-        <p className="mt-3 text-sm text-muted-foreground">{l ? "Your account is switched on once your subscription is complete." : "সাবস্ক্রিপশন সম্পন্ন হলে আপনার অ্যাকাউন্ট পুরোপুরি চালু হবে।"}</p>
-        <ResendEmailButton email={done} kind="signup" en={!!l} />
-        <Button asChild className="mt-6 h-11 rounded-xl font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}</Link></Button>
+        <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
+        <h1 className="mt-4 text-2xl font-extrabold">{l ? "Congratulations! Your account is ready" : "অভিনন্দন! আপনার অ্যাকাউন্ট তৈরি হয়েছে"}</h1>
+        <p className="mt-2 text-muted-foreground">{l ? "Now go to the sign-in page and log in with your email or mobile number and password." : "এখন সাইন ইন পাতায় গিয়ে ইমেইল বা মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে লগইন করুন।"}</p>
+        <Button asChild className="mt-6 h-12 w-full rounded-xl text-base font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}<ArrowRight className="h-4 w-4" /></Link></Button>
+        <div className="mt-6 rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground">
+          <p className="flex items-center justify-center gap-1.5"><MailCheck className="h-4 w-4" /><span data-no-tx>{l ? `We also sent a confirmation link to ${done}. You may confirm it if you like.` : `${done} ঠিকানায় একটা যাচাইয়ের লিংকও পাঠানো হয়েছে, চাইলে যাচাই করে রাখতে পারেন।`}</span></p>
+          <ResendEmailButton email={done} kind="signup" en={!!l} />
+        </div>
       </div>
     </AuthShell>
   );
@@ -155,11 +157,12 @@ export default function Register() {
                   </select>}
               <Input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value.replace(/[^0-9 ]/g, "") })} className={cn("h-11 rounded-xl", errors.phone && "border-destructive")} /></span>
               {(errors.dial || errors.phone) && <span className="mt-1 block text-xs font-medium text-destructive">{errors.dial || errors.phone}</span>}</label>
-            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span>{phoneDone === `${f.dial}${f.phone}` ? <p className="rounded-xl border-2 border-success/40 bg-success/10 px-3 py-2 text-sm font-bold text-success">{l ? "✓ Mobile verified" : "✓ মোবাইল যাচাই হয়েছে"}</p> : <PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" onVerified={() => setPhoneDone(`${f.dial}${f.phone}`)} onUnavailable={() => setSmsOff(`${f.dial}${f.phone}`)} />}</div>}
+            {!noPhone && <div className="sm:col-span-2"><span className="mb-1.5 block text-sm font-semibold">{l ? "Verify your mobile" : "মোবাইল যাচাই করুন"}</span>{phoneDone === `${f.dial}${f.phone}` ? <p className="flex items-center gap-2 rounded-xl border border-success/40 bg-success/10 px-3 py-2.5 text-sm font-bold text-success"><CheckCircle2 className="h-4 w-4" />{l ? "Mobile verified" : "মোবাইল যাচাই হয়েছে"}</p> : <PhoneCodeBox phone={`${f.dial}${f.phone}`} purpose="signup" onVerified={() => setPhoneDone(`${f.dial}${f.phone}`)} onUnavailable={() => setSmsOff(`${f.dial}${f.phone}`)} />}</div>}
             <div className="sm:col-span-2 text-sm">
-              <button type="button" onClick={() => setNoPhone(v => !v)} className="font-semibold text-primary underline">{l ? "I don't have a mobile number" : "আমার মোবাইল নম্বর নেই"}</button>
+              {!noPhone && <button type="button" onClick={() => setNoPhone(true)} className="font-semibold text-primary underline">{l ? "I don't have a mobile number" : "আমার মোবাইল নম্বর নেই"}</button>}
               {noPhone && (() => { const msg = `${l ? "I don't have a mobile number. I want to open a PressForma account." : "আমার মোবাইল নম্বর নেই, PressForma অ্যাকাউন্ট খুলতে চাই।"}\n${f.full_name}\n${f.email}`; return (
-                <div className="mt-2 rounded-xl border-2 border-border bg-muted/40 p-3">
+                <div className="relative rounded-xl border-2 border-border bg-muted/40 p-3 pr-11">
+                  <button type="button" onClick={() => setNoPhone(false)} aria-label={l ? "Close" : "বন্ধ করুন"} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
                   <p className="font-semibold">{l ? "Please contact us — we will open your account." : "আমাদের সাথে যোগাযোগ করুন — আমরা অ্যাকাউন্ট খুলে দেব।"}</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     <a href={`https://wa.me/${waDigits(biz.whatsapp || biz.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="grid h-11 place-items-center rounded-xl bg-primary font-bold text-primary-foreground">{l ? "Message on WhatsApp" : "WhatsApp-এ মেসেজ দিন"}</a>
@@ -167,8 +170,6 @@ export default function Register() {
                   </div>
                 </div>); })()}
             </div>
-            {extras.map((x, i) => <div key={i} className="flex gap-2 sm:col-span-2"><span className="grid h-11 w-28 shrink-0 place-items-center rounded-xl border border-input bg-muted text-sm font-bold" data-no-tx>{f.dial || "+"}</span><Input type="tel" inputMode="numeric" value={x} onChange={e => setExtras(extras.map((y, j) => j === i ? e.target.value.replace(/[^0-9 ]/g, "").slice(0, 20) : y))} className="h-11 rounded-xl" aria-label={l ? "Another number" : "আরেকটা নম্বর"} /><button type="button" aria-label={l ? "Remove number" : "নম্বর বাদ দিন"} onClick={() => setExtras(extras.filter((_, j) => j !== i))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-border text-destructive"><X className="h-4 w-4" /></button></div>)}
-            {extras.length < 4 && <button type="button" onClick={() => setExtras([...extras, ""])} className="inline-flex items-center gap-1 text-sm font-semibold text-primary sm:col-span-2"><Plus className="h-4 w-4" />{l ? "Add another number" : "আরেকটা নম্বর"}</button>}
             {(["password", "confirm"] as const).map(k => <label key={k} className="block"><span className="mb-1.5 block text-sm font-semibold">{T[k][l]}</span>
               <span className="relative block"><Input type={show ? "text" : "password"} name={k} autoComplete="new-password" value={f[k]} onChange={set(k)} className={cn("h-11 rounded-xl pr-12", errors[k] && "border-destructive")} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>

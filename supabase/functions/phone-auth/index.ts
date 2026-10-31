@@ -58,6 +58,8 @@ Deno.serve(async (req) => {
       const { data: otp } = await db.from('phone_otps').select('id, verified_at').eq('phone_key', k).eq('purpose', 'signup').is('used_at', null).not('verified_at', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (!otp || Date.now() - new Date(otp.verified_at).getTime() > 15 * MIN) return json({ error: 'no' });
       await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', uid);
+      // Mobile code proves the person; email confirmation becomes optional so they can sign in right away.
+      await db.auth.admin.updateUserById(uid, { email_confirm: true });
       await db.from('phone_otps').update({ used_at: new Date().toISOString() }).eq('id', otp.id);
       return json({ ok: true });
     }

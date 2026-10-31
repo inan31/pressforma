@@ -4477,4 +4477,9 @@ export const TX: Record<string, string> = {
   "ট্রায়ালের ব্যানার": "Trial banner",
   "ধাপ অংশের শিরোনাম": "Steps section title",
   "প্রশ্ন অংশের শিরোনাম": "Questions section title",
+  "এই নম্বরে ৬ সংখ্যার কোড যাবে": "A 6-digit code will be sent to this number",
+  "অভিনন্দন! আপনার অ্যাকাউন্ট তৈরি হয়েছে": "Congratulations! Your account is ready",
+  "এখন সাইন ইন পাতায় গিয়ে ইমেইল বা মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে লগইন করুন।": "Now go to the sign-in page and log in with your email or mobile number and password.",
+  "অভিনন্দন": "Congratulations",
+  "ঠিকানায় একটা যাচাইয়ের লিংকও পাঠানো হয়েছে, চাইলে যাচাই করে রাখতে পারেন": "a confirmation link was also sent; you may confirm it if you like",
 };
