@@ -25,6 +25,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
     if (data?.error === "sms_not_ready") { setNote(SMS_NOT_READY); onUnavailable?.(); return; }
     if (data?.error === "intl_limit") { setNote("আজ এই দেশে মোবাইল যাচাই বন্ধ আছে। রেজিস্ট্রেশন করুন, আমরা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট চালু করব।"); onUnavailable?.(); return; }
     if (data?.error === "used") { setNote("এই নম্বর দিয়ে আগেই অ্যাকাউন্ট যাচাই হয়েছে"); return; }
+    if (data?.error === "not_profile_phone") { setNote("আগে এই নম্বরটা প্রোফাইলে সংরক্ষণ করুন, তারপর যাচাই করুন"); return; }
     if (data?.error === "limit") { setNote("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন"); return; }
     if (data?.error) { setNote("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
     setSentAt(Date.now()); setNote("মোবাইলে কোড পাঠানো হয়েছে");
