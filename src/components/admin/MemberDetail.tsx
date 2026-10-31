@@ -25,6 +25,7 @@ const workTypes:[string,string,string,string][] = [['job','job_quotations','','à
 function Section({title,children,hide}:{title:string;children:React.ReactNode;hide?:boolean}) { return <section className={`space-y-5 border-t-2 border-border pt-7 ${hide?'hidden':''}`}><h2 className="text-xl font-bold">{title}</h2>{children}</section>; }
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label className="block space-y-2"><span className="text-sm font-semibold">{label}</span>{children}</label>; }
 export default function MemberDetail({id,onBack,onDirty}:{id:string;onBack:()=>void;onDirty:(dirty:boolean)=>void}) {
+ const [resetPick,setResetPick]=useState(false);
  const [pane,setPane]=useState<'id'|'money'|'notice'|'safe'|'data'|'work'>('id');
  const [member,setMember]=useState<Customer|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false);
  const [form,setForm]=useState({full_name:'',company:'',address:'',city:'',zip:'',country:''}),[phones,setPhones]=useState<{label:string;number:string}[]>([]),[note,setNote]=useState(''),[paymentNote,setPaymentNote]=useState(''),[arrears,setArrears]=useState(false),[arrearsNote,setArrearsNote]=useState(''),[started,setStarted]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[reason,setReason]=useState('');
