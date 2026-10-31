@@ -3,13 +3,22 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 
 // Mobile-number sign-in and SMS code actions. Emails never leave the server.
-// SMS sending stays off until an SMS provider is connected (SMS_PROVIDER secret).
+// SMS goes only to Bangladeshi numbers (24BulkSMSBD); other countries get sms_not_ready (use email).
 const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('login'), phone: z.string().min(6).max(30), password: z.string().min(1).max(200) }),
   z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
 ]);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const key = (raw: string) => { const n = raw.replace(/\D/g, ''); return n.length >= 7 ? n.slice(-10) : ''; };
+// Bangladeshi mobile → local 01XXXXXXXXX, else null.
+const bdLocal = (raw: string) => {
+  let d = raw.replace(/\D/g, '');
+  if (d.startsWith('880')) d = d.slice(3);
+  if (d.length === 10 && d.startsWith('1')) d = '0' + d;
+  return /^01[3-9]\d{8}$/.test(d) ? d : null;
+};
+const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
+const MIN = 60_000;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -18,22 +27,75 @@ Deno.serve(async (req) => {
     if (!p.success) return json({ error: 'bad' }, 400);
     const k = key(p.data.phone);
     if (!k) return json({ error: 'bad_phone' }, 400);
-    if (p.data.action !== 'login') {
-      if (!Deno.env.get('SMS_PROVIDER')) return json({ error: 'sms_not_ready' });
-      return json({ error: 'sms_not_ready' });
-    }
     const url = Deno.env.get('SUPABASE_URL')!, anon = Deno.env.get('SUPABASE_ANON_KEY')!, svc = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const db = createClient(url, svc, { auth: { persistSession: false } });
+
+    if (p.data.action === 'login') {
+      const { data: emails } = await db.rpc('login_emails_for_phone', { p_key: k });
+      for (const email of (emails as string[] | null) ?? []) {
+        const a = createClient(url, anon, { auth: { persistSession: false } });
+        const { data, error } = await a.auth.signInWithPassword({ email, password: p.data.password });
+        if (!error && data.session) return json({ session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token } });
+        if (error && /confirm/i.test(error.message)) return json({ error: 'unconfirmed' });
+      }
+      return json({ error: 'wrong' });
+    }
+
+    const local = bdLocal(p.data.phone);
+    const custId = Deno.env.get('BULKSMS_CUSTOMER_ID'), apiKey = Deno.env.get('BULKSMS_API_KEY');
+    if (!local || !custId || !apiKey) return json({ error: 'sms_not_ready' });
+    const purpose = p.data.purpose ?? 'verify';
+    const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+
+    if (p.data.action === 'send_code') {
+      const since = new Date(Date.now() - 24 * 60 * MIN).toISOString();
+      const { data: recent } = await db.from('phone_otps').select('created_at').eq('phone_key', k).gte('created_at', since).order('created_at', { ascending: false });
+      if (recent?.[0] && Date.now() - new Date(recent[0].created_at).getTime() < MIN) return json({ error: 'wait' });
+      if ((recent?.length ?? 0) >= 5) return json({ error: 'limit' });
+      if (ip) { const { count } = await db.from('phone_otps').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since); if ((count ?? 0) >= 15) return json({ error: 'limit' }); }
+      if (purpose === 'signup') {
+        const { data: used } = await db.from('profiles').select('id, phone, phones').not('phone_verified_at', 'is', null);
+        if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
+      }
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      const form = new URLSearchParams({ customer_id: custId, api_key: apiKey, message: `PressForma code: ${code}. 5 minutes valid. Do not share.`, mobile_no: local });
+      const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
+      const txt = await r.text();
+      if (!r.ok || !/success/i.test(txt)) { console.error('sms failed', txt.slice(0, 200)); return json({ error: 'send_failed' }); }
+      await db.from('phone_otps').insert({ phone_key: k, purpose, code_hash: await sha(`${k}:${code}`), expires_at: new Date(Date.now() + 5 * MIN).toISOString(), ip });
+      return json({ ok: true });
+    }
+
+    // verify_code / reset_password both need the latest code for this number + purpose.
+    const { data: row } = await db.from('phone_otps').select('*').eq('phone_key', k).eq('purpose', purpose).is('used_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!row) return json({ error: 'no_code' });
+    const codeOk = /^\d{6}$/.test(p.data.code ?? '') && row.code_hash === await sha(`${k}:${p.data.code}`);
+
+    if (p.data.action === 'verify_code') {
+      if (new Date(row.expires_at).getTime() < Date.now() || row.attempts >= 5) return json({ error: 'expired' });
+      if (!codeOk) { await db.from('phone_otps').update({ attempts: row.attempts + 1 }).eq('id', row.id); return json({ error: 'wrong_code' }); }
+      await db.from('phone_otps').update({ verified_at: new Date().toISOString() }).eq('id', row.id);
+      if (purpose === 'verify') {
+        const auth = req.headers.get('Authorization') ?? '';
+        const { data: u } = await createClient(url, anon, { global: { headers: { Authorization: auth } } }).auth.getUser();
+        if (u?.user) await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', u.user.id);
+      }
+      return json({ ok: true });
+    }
+
+    // reset_password: code must be verified in the last 15 minutes.
+    if (!codeOk || !row.verified_at || Date.now() - new Date(row.verified_at).getTime() > 15 * MIN) return json({ error: 'wrong_code' });
+    const pw = p.data.password ?? '';
+    if (pw.length < 6) return json({ error: 'weak' });
     const { data: emails } = await db.rpc('login_emails_for_phone', { p_key: k });
     const list = (emails as string[] | null) ?? [];
-    for (const email of list) {
-      const a = createClient(url, anon, { auth: { persistSession: false } });
-      const { data, error } = await a.auth.signInWithPassword({ email, password: p.data.password });
-      if (!error && data.session) return json({ session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token } });
-      if (error && /confirm/i.test(error.message)) return json({ error: 'unconfirmed' });
-    }
-    return json({ error: 'wrong' });
-  } catch {
+    if (!list.length) return json({ error: 'no_account' });
+    const { data: profs } = await db.from('profiles').select('id').in('email', list);
+    for (const pr of profs ?? []) await db.auth.admin.updateUserById(pr.id, { password: pw });
+    await db.from('phone_otps').update({ used_at: new Date().toISOString() }).eq('id', row.id);
+    return json({ ok: true });
+  } catch (e) {
+    console.error(e);
     return json({ error: 'server' }, 500);
   }
 });
