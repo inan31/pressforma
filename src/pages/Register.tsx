@@ -114,14 +114,22 @@ export default function Register() {
 
   if (done) return (
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
-      <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-8 text-center shadow-[var(--shadow-card)]">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
-        <h1 className="mt-4 text-2xl font-extrabold">{l ? "Congratulations! Your account is ready" : "অভিনন্দন! আপনার অ্যাকাউন্ট তৈরি হয়েছে"}</h1>
-        <p className="mt-2 text-muted-foreground">{l ? "Now go to the sign-in page and log in with your email or mobile number and password." : "এখন সাইন ইন পাতায় গিয়ে ইমেইল বা মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে লগইন করুন।"}</p>
-        <Button asChild className="mt-6 h-12 w-full rounded-xl text-base font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}<ArrowRight className="h-4 w-4" /></Link></Button>
-        <div className="mt-6 rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground">
-          <p className="flex items-center justify-center gap-1.5"><MailCheck className="h-4 w-4" /><span data-no-tx>{l ? `We also sent a confirmation link to ${done}. You may confirm it if you like.` : `${done} ঠিকানায় একটা যাচাইয়ের লিংকও পাঠানো হয়েছে, চাইলে যাচাই করে রাখতে পারেন।`}</span></p>
-          <ResendEmailButton email={done} kind="signup" en={!!l} />
+      <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
+        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-success/15 shadow-[0_0_40px_hsl(var(--success)/0.35)]">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success"><Check className="h-11 w-11 text-success-foreground" strokeWidth={3.5} /></div>
+        </div>
+        <h1 className="mt-6 text-4xl font-extrabold text-foreground">{l ? "Congratulations!" : "অভিনন্দন!"}</h1>
+        <p className="mt-1 text-2xl font-bold text-foreground">{l ? "Your account is ready" : "আপনার অ্যাকাউন্ট তৈরি হয়েছে"}</p>
+        <p className="mt-4 text-base text-foreground">{l ? "Log in with your email or mobile number and password." : "ইমেইল বা মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে লগইন করুন"}</p>
+        <Button asChild className="mt-6 h-14 w-full rounded-xl text-lg font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}<ArrowRight className="h-5 w-5" /></Link></Button>
+        <div className="mt-6 flex flex-col items-center gap-4 rounded-2xl border-2 border-primary bg-primary/5 p-5 text-center sm:flex-row sm:items-start sm:text-left">
+          <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl bg-primary"><Mail className="h-8 w-8 text-primary-foreground" /></div>
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-bold text-foreground">{l ? "Email check (optional)" : "ইমেইল যাচাই (ইচ্ছা হলে)"}</p>
+            <p className="mt-1 break-all font-bold text-foreground" data-no-tx>{done}</p>
+            <p className="mt-1 text-foreground">{l ? "A confirmation link has been sent" : "যাচাইয়ের লিংক পাঠানো হয়েছে"}</p>
+            <ResendEmailButton email={done} kind="signup" en={!!l} strong />
+          </div>
         </div>
       </div>
     </AuthShell>
