@@ -23,6 +23,8 @@ export default function PhoneCodeBox({ phone, purpose, onVerified }: { phone: st
     const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "send_code", phone, purpose } });
     setBusy(false);
     if (data?.error === "sms_not_ready") { setNote(SMS_NOT_READY); return; }
+    if (data?.error === "used") { setNote("এই নম্বর দিয়ে আগেই অ্যাকাউন্ট যাচাই হয়েছে"); return; }
+    if (data?.error === "limit") { setNote("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন"); return; }
     if (data?.error) { setNote("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
     setSentAt(Date.now()); setNote("মোবাইলে কোড পাঠানো হয়েছে");
   }
