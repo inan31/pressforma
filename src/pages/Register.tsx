@@ -116,7 +116,7 @@ export default function Register() {
     <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
       <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
         <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-success/15 shadow-[0_0_40px_hsl(var(--success)/0.35)]">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success"><Check className="h-11 w-11 text-success-foreground" strokeWidth={3.5} /></div>
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success"><Check className="h-11 w-11 text-primary-foreground" strokeWidth={3.5} /></div>
         </div>
         <h1 className="mt-6 text-4xl font-extrabold text-foreground">{l ? "Congratulations!" : "অভিনন্দন!"}</h1>
         <p className="mt-1 text-2xl font-bold text-foreground">{l ? "Your account is ready" : "আপনার অ্যাকাউন্ট তৈরি হয়েছে"}</p>
