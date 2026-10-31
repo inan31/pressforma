@@ -13,10 +13,14 @@ const sel = "h-10 w-full rounded-md border border-input bg-background px-2 text-
 export default function TrialRulesBox() {
   const [r, setR] = useState<Rules>(DEF);
   const [busy, setBusy] = useState(false);
+  const [intlDaily, setIntlDaily] = useState("30");
+  useEffect(() => { void supabase.from("site_pages").select("data").eq("slug", "sms-limits").maybeSingle().then(({ data }) => { const v = (data?.data as { intl_daily?: string } | null)?.intl_daily; if (v != null) setIntlDaily(String(v)); }); }, []);
   useEffect(() => { void supabase.from("site_pages").select("data").eq("slug", "trial-rules").maybeSingle().then(({ data }) => { if (data?.data) setR({ ...DEF, ...(data.data as Partial<Rules>) }); }); }, []);
   const save = async () => {
     setBusy(true);
     const { error } = await supabase.from("site_pages").upsert({ slug: "trial-rules", data: r as never, updated_at: new Date().toISOString() });
+    const { error: e2 } = await supabase.from("site_pages").upsert({ slug: "sms-limits", data: { intl_daily: intlDaily || "0" } as never, updated_at: new Date().toISOString() });
+    if (e2) toast.error("SMS সীমা সংরক্ষণ হয়নি");
     setBusy(false);
     toast[error ? "error" : "success"](error ? "সংরক্ষণ হয়নি" : "ট্রায়াল নিয়ম সংরক্ষিত");
   };
@@ -48,6 +52,9 @@ export default function TrialRulesBox() {
       <h2 className="text-lg font-bold">ফ্রি ট্রায়ালের নিয়ম</h2>
       <p className="text-sm text-muted-foreground">নতুন কেউ রেজিস্ট্রেশন করে যাচাই করলে এই নিয়মে ট্রায়াল পাবে। বদলে "সংরক্ষণ করুন" চাপুন।</p>
       <div className="grid gap-3 md:grid-cols-2">{card("bd", "বাংলাদেশের গ্রাহক")}{card("intl", "বিদেশি গ্রাহক")}</div>
+      {field("বিদেশে দিনে সর্বোচ্চ কয়টা SMS কোড", "সব বিদেশি নম্বর মিলিয়ে দিনে এর বেশি কোড যাবে না, যাতে কেউ বারবার চেয়ে Telnyx-এর টাকা শেষ করতে না পারে। 0 দিলে বিদেশে SMS বন্ধ।",
+        <Input aria-label="বিদেশি SMS সীমা" inputMode="numeric" className="h-10 w-28" value={intlDaily} onChange={e => setIntlDaily(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />)}
+      <p className="text-xs text-muted-foreground">মোবাইল কোড মিলিয়ে যাচাই না হলে নিজে থেকে ট্রায়াল শুরু হবে না; তখন আপনি নিজে চালু করবেন।</p>
       <Button type="button" disabled={busy} onClick={save}>সংরক্ষণ করুন</Button>
     </section>
   );
