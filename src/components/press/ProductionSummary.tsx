@@ -26,16 +26,20 @@ type Props = {
   className?: string;
   /** Optional pictures shown after the numbers (presentation only). */
   children?: React.ReactNode;
+  /** Show price rows even when they are ৳0 (e.g. plate). */
+  keepZero?: boolean;
+  /** Per-job share rows shown before the total (presentation only). */
+  split?: SummaryPrice[];
 };
 
 const tk = (v: number) => `৳${(Math.round(v * 100) / 100).toLocaleString("en-US")}`;
 
 /** Shared shop-floor summary used by Job, Magazine and Gang. */
-export default function ProductionSummary({ title, instruction, note, steps, stats, prices, total, perPiece, summary, className, children }: Props) {
+export default function ProductionSummary({ title, instruction, note, steps, stats, prices, total, perPiece, summary, className, children, keepZero, split }: Props) {
   const bn = useI18n().lang === "bn";
   const hasBn = (t?: string) => !!t && /[\u0980-\u09FF]/.test(t);
   const shown = title && (bn || !hasBn(title)) ? title : bn ? "শিট, কাটিং ও ছাপার সারাংশ" : "Sheet, cutting & print summary";
-  const shownPrices = (prices ?? []).filter((p) => p.amount !== 0);
+  const shownPrices = (prices ?? []).filter((p) => keepZero || p.amount !== 0);
   return (
     <section className={cn("rounded-lg border-2 border-border bg-card p-3 space-y-3", className)}>
       <div>
@@ -67,6 +71,14 @@ export default function ProductionSummary({ title, instruction, note, steps, sta
             {shownPrices.map((p, i) => (
               <div key={i} className="flex justify-between gap-3 px-3 py-1.5"><span className="min-w-0">{p.label}</span><b className="tabular-nums">{tk(p.amount)}</b></div>
             ))}
+            {split && split.length > 0 && (
+              <div className="bg-muted/40 px-3 py-1.5">
+                <div className="text-xs font-semibold text-muted-foreground">{bn ? "প্রতিটা কাজের খরচের ভাগ" : "Each job's share"}</div>
+                {split.map((p, i) => (
+                  <div key={i} className="flex justify-between gap-3 py-0.5"><span className="min-w-0">{p.label}</span><b className="tabular-nums">{tk(p.amount)}</b></div>
+                ))}
+              </div>
+            )}
             {total != null && (
               <div className="flex justify-between gap-3 bg-primary/10 px-3 py-2 font-bold">
                 <span>{bn ? "মোট" : "Total"}</span>
