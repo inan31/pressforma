@@ -1058,6 +1058,7 @@ export type Database = {
           id: string
           ip: string
           phone_key: string
+          provider: string
           purpose: string
           used_at: string | null
           verified_at: string | null
@@ -1070,6 +1071,7 @@ export type Database = {
           id?: string
           ip?: string
           phone_key: string
+          provider?: string
           purpose: string
           used_at?: string | null
           verified_at?: string | null
@@ -1082,6 +1084,7 @@ export type Database = {
           id?: string
           ip?: string
           phone_key?: string
+          provider?: string
           purpose?: string
           used_at?: string | null
           verified_at?: string | null

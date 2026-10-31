@@ -4869,5 +4869,14 @@
  "Trial banner": "آزمائشی بینر",
  "Steps section title": "مراحل کے سیکشن کا عنوان",
  "Questions section title": "سوالات کے سیکشن کا عنوان",
- "Each job's share": "ہر کام کا حصہ"
+ "Each job's share": "ہر کام کا حصہ",
+ "Mobile verification is paused today. Please register and we will contact you by email to activate your account.": "آج موبائل تصدیق بند ہے۔ رجسٹر کریں، ہم اکاؤنٹ چالو کرنے کے لیے ای میل پر رابطہ کریں گے۔",
+ "limit not saved": "limit not saved",
+ "Max per day abroad": "Max per day abroad",
+ "No more codes than this per day across all foreign numbers, so nobody can keep requesting and drain": "No more codes than this per day across all foreign numbers, so nobody can keep requesting and drain",
+ "balance": "balance",
+ "turns off abroad": "turns off abroad",
+ "limit": "limit",
+ "Without mobile code verification the trial will not start automatically": "Without mobile code verification the trial will not start automatically",
+ "you will turn it on yourself": "you will turn it on yourself"
 }
