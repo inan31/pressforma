@@ -87,7 +87,7 @@ export default function Register() {
     const { data: swRow } = await supabase.from("site_pages").select("data").eq("slug", "signup-switch").maybeSingle();
     if (!signupOpen(normalizeSignupSwitch(swRow?.data), r.data.country)) { setFail(l ? "New sign-ups are closed right now. Please try again later." : "এখন নতুন আবেদন বন্ধ আছে, পরে চেষ্টা করুন।"); return; }
     const fullPhone = `${r.data.dial}${r.data.phone}`;
-    const needCode = r.data.dial === "+880" && !noPhone;
+    const needCode = !noPhone;
     if (needCode && phoneDone !== fullPhone) { setFail(l ? "Please verify the code sent to your mobile first." : "আগে মোবাইলে আসা কোড মিলান"); return; }
     setBusy(true);
     const { password, confirm: _c, agree: _agree, email, country, phone, other, dial, ...meta } = r.data;
