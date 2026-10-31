@@ -7,6 +7,7 @@ export const TX: Record<string, string> = {
   "আগে মোবাইলে আসা কোড মিলান": "Please verify the code sent to your mobile first",
   "এই নম্বর দিয়ে আগেই অ্যাকাউন্ট যাচাই হয়েছে": "An account was already verified with this number",
   "আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন": "Too many codes requested today, please try again tomorrow",
+  "আজ এই দেশে মোবাইল যাচাই বন্ধ আছে। রেজিস্ট্রেশন করুন, আমরা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট চালু করব।": "Mobile verification is paused today. Please register and we will contact you by email to activate your account.",
   "পুরো কোডটা লিখুন": "Enter the full code",
   "কোড লিখুন": "Enter code",
   "এখন লগইন করা যাচ্ছে না, একটু পরে চেষ্টা করুন": "Cannot sign in right now, try later",
