@@ -100,7 +100,7 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full border-2 px-3 py-1 text-sm font-bold", toneCls[STATE_TONE[st]])}>{STATE_LABEL[st]}{extra}</span>
         {ver && st !== "unverified" && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ver.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{ver.confirmed ? "ইমেইল যাচাই হয়েছে" : "ইমেইল যাচাই হয়নি"}</span>}
-        {!member.is_admin && phoneAt !== undefined && <span title={phoneAt ? new Date(phoneAt).toLocaleString("en-GB") : undefined} className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", phoneAt ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{phoneAt ? "মোবাইল যাচাই হয়েছে" : "মোবাইল যাচাই হয়নি — গ্রাহক My Account থেকে করতে পারবেন"}</span>}
+        {!member.is_admin && phoneAt !== undefined && <span title={phoneAt ? new Date(phoneAt).toLocaleString("en-GB") : undefined} className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", phoneAt ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{phoneAt ? "মোবাইল যাচাই হয়েছে" : "মোবাইল যাচাই হয়নি — গ্রাহক আমার অ্যাকাউন্ট পাতা থেকে করতে পারবেন"}</span>}
         {!member.is_admin && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">প্ল্যান: {planText}</span>}
         {signup && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{applicant ? (signup.region === "intl" ? "বিদেশি আবেদন" : "দেশীয় আবেদন") : (signup.region === "intl" ? "বিদেশ থেকে রেজিস্ট্রেশন" : "বাংলাদেশ থেকে রেজিস্ট্রেশন")}</span>}
       </div>);
