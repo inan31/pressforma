@@ -13,6 +13,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('status'),id:z.string().uuid(),status:z.enum(['active','hold']),reason:z.string().max(2000).default('')}),
  z.object({action:z.literal('work'),id:z.string().uuid(),table:z.enum(['job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','shop_orders','parties','party_notes','notes','note_folders','note_groups','shop_tasks']),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
+ z.object({action:z.literal('reset-sms'),id:z.string().uuid(),origin:z.string().url()}),
  z.object({action:z.literal('audit'),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('reset-link'),id:z.string().uuid(),origin:z.string().url()}),
  z.object({action:z.literal('recovery-link'),id:z.string().uuid(),origin:z.string().url()}),
@@ -84,6 +85,20 @@ Deno.serve(async req=>{
  if(p.action==='reset-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))origin='https://sunprinting.lovable.app';
  const {error}=await db.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error){console.error('reset-link failed',error.status,error.message);const limited=error.status===429||/rate|limit/i.test(error.message);return json({error:limited?'এক ঘণ্টায় ইমেইল পাঠানোর সীমা শেষ — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান':'ইমেইল পাঠানো যায়নি — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান'},400);}await audit('password_reset_requested',p.id);return json({ok:true});
+ }
+ if(p.action==='reset-sms'){
+ let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://sunprinting.lovable.app';
+ const {data:pr}=await db.from('profiles').select('phone').eq('id',p.id).maybeSingle();const raw=String(pr?.phone??'');let d=raw.replace(/\D/g,'');if(d.startsWith('880'))d=d.slice(3);if(d.length===10&&d.startsWith('1'))d='0'+d;const bd=/^01[3-9]\d{8}$/.test(d)?d:null;const intl='+'+raw.replace(/\D/g,'');
+ if(!bd&&!/^\+[1-9]\d{7,14}$/.test(intl))return json({error:'এই সদস্যের প্রোফাইলে সঠিক মোবাইল নম্বর নেই'},400);
+ const {data,error}=await db.auth.admin.generateLink({type:'recovery',email:target.email,options:{redirectTo:origin+'/reset-password'}});
+ if(error||!data?.properties?.action_link)return json({error:'লিংক তৈরি হয়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);
+ const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const rnd=crypto.getRandomValues(new Uint8Array(8));const code=Array.from(rnd,x=>abc[x%abc.length]).join('');checked(await db.from('password_link_codes').insert({code,user_id:p.id,action_link:data.properties.action_link}));
+ const text=`Your PressForma password reset link: ${origin}/reset/${code} Do not share.`;
+ let sent=false;
+ if(bd){const cid=Deno.env.get('BULKSMS_CUSTOMER_ID'),key=Deno.env.get('BULKSMS_API_KEY');if(cid&&key){const r=await fetch('https://www.24bulksmsbd.com/api/smsSendApi',{method:'POST',body:new URLSearchParams({customer_id:cid,api_key:key,message:text,mobile_no:bd})});const t=await r.text();sent=r.ok&&/success/i.test(t);if(!sent)console.error('reset sms bd',t.slice(0,200));}}
+ else{const tk=Deno.env.get('TELNYX_API_KEY'),from=Deno.env.get('TELNYX_FROM_NUMBER');if(tk&&from){const r=await fetch('https://api.telnyx.com/v2/messages',{method:'POST',headers:{Authorization:`Bearer ${tk}`,'Content-Type':'application/json'},body:JSON.stringify({from,to:intl,text})});sent=r.ok;if(!sent)console.error('reset sms intl',r.status,(await r.text()).slice(0,300));}}
+ if(!sent)return json({error:'SMS পাঠানো যায়নি — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান'},400);
+ await audit('password_reset_sms',p.id);return json({ok:true,phone:bd??intl});
  }
  if(p.action==='recovery-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://sunprinting.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://sunprinting.lovable.app';

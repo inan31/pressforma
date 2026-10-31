@@ -77,6 +77,14 @@ Deno.serve(async (req) => {
         const { count: allIntl } = await db.from('phone_otps').select('id', { count: 'exact', head: true }).eq('provider', 'intl').gte('created_at', since);
         if ((allIntl ?? 0) >= cap) return json({ error: 'intl_limit' });
       }
+      if (purpose === 'verify') {
+        const { data: u } = await createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } }).auth.getUser();
+        if (!u?.user) return json({ error: 'wrong' });
+        const { data: me } = await db.from('profiles').select('phone').eq('id', u.user.id).maybeSingle();
+        if (key(me?.phone ?? '') !== k) return json({ error: 'not_profile_phone' });
+        const { data: other } = await db.from('profiles').select('id, phone').not('phone_verified_at', 'is', null).neq('id', u.user.id);
+        if ((other ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
+      }
       if (purpose === 'signup') {
         const { data: used } = await db.from('profiles').select('id, phone, phones').not('phone_verified_at', 'is', null);
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
@@ -108,7 +116,11 @@ Deno.serve(async (req) => {
       if (purpose === 'verify') {
         const auth = req.headers.get('Authorization') ?? '';
         const { data: u } = await createClient(url, anon, { global: { headers: { Authorization: auth } } }).auth.getUser();
-        if (u?.user) await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', u.user.id);
+        if (u?.user) {
+          const { data: me } = await db.from('profiles').select('phone').eq('id', u.user.id).maybeSingle();
+          if (key(me?.phone ?? '') !== k) return json({ error: 'not_profile_phone' });
+          await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', u.user.id);
+        }
       }
       return json({ ok: true });
     }
