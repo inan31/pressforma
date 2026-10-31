@@ -351,6 +351,8 @@ export default function ManualGang({ s, setS }: Props) {
             ...(r.cost.own > 0.005 ? [{ label: "প্রতিটা কাজের নিজের খরচ", amount: r.cost.own }] : []),
           ]}
           total={r.cost.total}
+          keepZero
+          split={r.cost.shares.map((sh) => ({ label: sh.name, amount: sh.amount }))}
         />
         <JobPriceList rows={r.cost.shares.map((sh) => {
           const idx = s.items.findIndex((x) => x.id === sh.itemId);
@@ -367,11 +369,9 @@ export default function ManualGang({ s, setS }: Props) {
             <PriceRow label="লাভ" unit="%" value={s.markup ?? ""} onChange={(v) => set({ markup: v })} calc="সব কাজের উপর" />
             <PriceRow label="ভ্যাট / বাড়তি %" unit="লাভের পরের দামের উপর" value={s.extraPct ?? ""} onChange={(v) => set({ extraPct: v })} calc="বিক্রি দামে যোগ হবে" />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <div className="rounded-lg bg-card p-3"><div className="text-xs text-muted-foreground">মোট খরচ</div><div className="text-xl font-bold">{money(r.cost.total)}</div></div>
-            {Math.abs(r.cost.sell - r.cost.total) > 0.01 && <div className="rounded-lg bg-primary p-3 text-primary-foreground"><div className="text-xs opacity-80">বিক্রি দাম (লাভ ও ভ্যাটসহ)</div><div className="text-xl font-bold">{money(r.cost.sell)}</div></div>}
-            {r.alt && <div className="rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
-          </div>
+          {Math.abs(r.cost.sell - r.cost.total) > 0.01 && <div className="mt-3 text-sm text-muted-foreground">মোট খরচ {money(r.cost.total)}</div>}
+          <div className="mt-2 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-primary-foreground"><span className="font-bold">সব মিলিয়ে মোট দাম</span><span className="text-2xl font-extrabold tabular-nums">{money(r.cost.sell)}</span></div>
+          {r.alt && <div className="mt-2 rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
         </div>
       </StepBox>
       )}
