@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import BdSignupManager from "./BdSignupManager";
+import PlansGuideBox from "./PlansGuideBox";
+import TrialRulesBox from "./TrialRulesBox";
 import { PLANS, toPlan, type Plan, type Region } from "@/lib/plans";
 
 type Row = Plan & { featuresText: string; isNew?: boolean };
@@ -76,6 +78,8 @@ export default function PlanManager() {
           </div>
         </article>
       ))}
+      <TrialRulesBox />
+      <PlansGuideBox key={region} region={region} />
     </div>
   );
 }
