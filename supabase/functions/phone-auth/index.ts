@@ -67,6 +67,16 @@ Deno.serve(async (req) => {
       if (recent?.[0] && Date.now() - new Date(recent[0].created_at).getTime() < MIN) return json({ error: 'wait' });
       if ((recent?.length ?? 0) >= 5) return json({ error: 'limit' });
       if (ip) { const { count } = await db.from('phone_otps').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since); if ((count ?? 0) >= 15) return json({ error: 'limit' }); }
+      if (!local) {
+        // International SMS costs real money: cap per IP and app-wide per day (admin-editable via site_pages 'sms-limits').
+        if (!ip) return json({ error: 'intl_limit' });
+        const { count: ipIntl } = await db.from('phone_otps').select('id', { count: 'exact', head: true }).eq('provider', 'intl').eq('ip', ip).gte('created_at', since);
+        if ((ipIntl ?? 0) >= 3) return json({ error: 'intl_limit' });
+        const { data: lim } = await db.from('site_pages').select('data').eq('slug', 'sms-limits').maybeSingle();
+        const cap = Math.max(0, parseInt(String((lim?.data as Record<string, unknown> | null)?.intl_daily ?? '30'), 10) || 0);
+        const { count: allIntl } = await db.from('phone_otps').select('id', { count: 'exact', head: true }).eq('provider', 'intl').gte('created_at', since);
+        if ((allIntl ?? 0) >= cap) return json({ error: 'intl_limit' });
+      }
       if (purpose === 'signup') {
         const { data: used } = await db.from('profiles').select('id, phone, phones').not('phone_verified_at', 'is', null);
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
@@ -82,7 +92,7 @@ Deno.serve(async (req) => {
         const r = await fetch('https://api.telnyx.com/v2/messages', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: tFrom, to: intlTo, text }) });
         if (!r.ok) { console.error('telnyx failed', r.status, (await r.text()).slice(0, 300)); return json({ error: 'send_failed' }); }
       }
-      await db.from('phone_otps').insert({ phone_key: k, purpose, code_hash: await sha(`${k}:${code}`), expires_at: new Date(Date.now() + 5 * MIN).toISOString(), ip });
+      await db.from('phone_otps').insert({ phone_key: k, purpose, code_hash: await sha(`${k}:${code}`), expires_at: new Date(Date.now() + 5 * MIN).toISOString(), ip, provider: local ? 'bd' : 'intl' });
       return json({ ok: true });
     }
 
