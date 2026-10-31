@@ -4484,5 +4484,6 @@ export const TX: Record<string, string> = {
   "ঠিকানায় একটা যাচাইয়ের লিংকও পাঠানো হয়েছে, চাইলে যাচাই করে রাখতে পারেন": "a confirmation link was also sent; you may confirm it if you like",
   "মোবাইল যাচাই": "Mobile verification",
   "কোড পাননি?": "Didn't get the code?",
+  "কোড পাননি": "Didn't get the code?",
   "কোড পাঠানো হয়েছে": "Code sent",
 };
