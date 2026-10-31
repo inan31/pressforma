@@ -4858,5 +4858,15 @@
  "If the code does not arrive": "Jika kod tidak sampai",
  "Wait a minute and press": "Tunggu seminit dan tekan",
  "again. If it still does not come, tell us on": "sekali lagi. Jika ia masih tidak sampai, beritahu kami di",
- "or email with the transaction number": "atau e-mel berserta nombor transaksi"
+ "or email with the transaction number": "atau e-mel berserta nombor transaksi",
+ "To change trial rules": "Untuk menukar peraturan percubaan",
+ "Change everything on the Plans page here. Pick a country first, then edit each part and press its": "Ubah semua perkara di halaman Pelan di sini. Pilih negara dahulu, kemudian edit setiap bahagian dan tekan",
+ "Page text, steps and questions": "Teks halaman, langkah dan soalan",
+ "The Plans page title, trial banner": "Tajuk halaman Pelan, sepanduk percubaan",
+ "are shown from here. Empty fields show the default text. Type": "dipaparkan dari sini. Medan kosong menunjukkan teks lalai. Taip",
+ "Top of the page": "Bahagian atas halaman",
+ "Small text under the title": "Teks kecil di bawah tajuk",
+ "Trial banner": "Sepanduk percubaan",
+ "Steps section title": "Tajuk bahagian langkah",
+ "Questions section title": "Tajuk bahagian soalan"
 }

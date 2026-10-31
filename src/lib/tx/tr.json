@@ -4858,5 +4858,15 @@
  "If the code does not arrive": "Kod gelmezse",
  "Wait a minute and press": "Bir dakika bekleyin ve basın:",
  "again. If it still does not come, tell us on": "tekrar. Hâlâ gelmiyorsa bize bildirin:",
- "or email with the transaction number": "veya işlem numarasıyla e-posta gönderin"
+ "or email with the transaction number": "veya işlem numarasıyla e-posta gönderin",
+ "To change trial rules": "Deneme kurallarını değiştirmek için",
+ "Change everything on the Plans page here. Pick a country first, then edit each part and press its": "Planlar sayfasındaki her şeyi buradan değiştirin. Önce bir ülke seçin, ardından her bölümü düzenleyin ve şuna basın:",
+ "Page text, steps and questions": "Sayfa metni, adımlar ve sorular",
+ "The Plans page title, trial banner": "Planlar sayfası başlığı, deneme banner'ı",
+ "are shown from here. Empty fields show the default text. Type": "buradan gösterilir. Boş alanlar varsayılan metni gösterir. Yazın",
+ "Top of the page": "Sayfanın üst kısmı",
+ "Small text under the title": "Başlığın altındaki küçük metin",
+ "Trial banner": "Deneme banner'ı",
+ "Steps section title": "Adımlar bölümü başlığı",
+ "Questions section title": "Sorular bölümü başlığı"
 }

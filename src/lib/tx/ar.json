@@ -4858,5 +4858,15 @@
  "If the code does not arrive": "إذا لم يصل الرمز",
  "Wait a minute and press": "انتظر دقيقة ثم اضغط",
  "again. If it still does not come, tell us on": "مرة أخرى. وإذا لم يصل بعد ذلك، تواصل معنا عبر",
- "or email with the transaction number": "أو البريد الإلكتروني مع رقم المعاملة"
+ "or email with the transaction number": "أو البريد الإلكتروني مع رقم المعاملة",
+ "To change trial rules": "لتغيير قواعد الفترة التجريبية",
+ "Change everything on the Plans page here. Pick a country first, then edit each part and press its": "غيّر كل شيء في صفحة الخطط هنا. اختر دولة أولاً، ثم عدّل كل جزء واضغط على",
+ "Page text, steps and questions": "نص الصفحة والخطوات والأسئلة",
+ "The Plans page title, trial banner": "عنوان صفحة الخطط وشريط الفترة التجريبية",
+ "are shown from here. Empty fields show the default text. Type": "تُعرض من هنا. تُظهر الحقول الفارغة النص الافتراضي. اكتب",
+ "Top of the page": "أعلى الصفحة",
+ "Small text under the title": "نص صغير أسفل العنوان",
+ "Trial banner": "شريط الفترة التجريبية",
+ "Steps section title": "عنوان قسم الخطوات",
+ "Questions section title": "عنوان قسم الأسئلة"
 }

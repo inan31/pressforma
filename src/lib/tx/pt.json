@@ -4858,5 +4858,15 @@
  "If the code does not arrive": "Se o código não chegar",
  "Wait a minute and press": "Aguarde um minuto e pressione",
  "again. If it still does not come, tell us on": "novamente. Se ainda não chegar, avise-nos pelo",
- "or email with the transaction number": "ou por e-mail com o número da transação"
+ "or email with the transaction number": "ou por e-mail com o número da transação",
+ "To change trial rules": "Para alterar as regras do período de teste",
+ "Change everything on the Plans page here. Pick a country first, then edit each part and press its": "Altere tudo na página de Planos aqui. Escolha um país primeiro, depois edite cada parte e pressione o seu",
+ "Page text, steps and questions": "Texto da página, etapas e perguntas",
+ "The Plans page title, trial banner": "O título da página de Planos, banner do período de teste",
+ "are shown from here. Empty fields show the default text. Type": "são exibidos a partir daqui. Campos vazios mostram o texto padrão. Digite",
+ "Top of the page": "Topo da página",
+ "Small text under the title": "Texto pequeno abaixo do título",
+ "Trial banner": "Banner do período de teste",
+ "Steps section title": "Título da seção de etapas",
+ "Questions section title": "Título da seção de perguntas"
 }
