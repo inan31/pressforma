@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import MyPlanCard from "@/components/account/MyPlanCard";
 import ContactDialog from "@/components/auth/ContactDialog";
+import { usePlansGuide, fillDays, trialLabel } from "@/lib/plansGuide";
 
 export default function Plans() {
   const [params, setParams] = useSearchParams();
@@ -25,6 +26,9 @@ export default function Plans() {
   const bd = region === "bd";
   const all = usePlans(region);
   const navigate = useNavigate();
+  const { guide, rules } = usePlansGuide();
+  const g = guide[region];
+  const days = trialLabel(rules, region, bd);
   const shown = all;
   const featured = shown.findIndex(p => p.badge) >= 0 ? shown.findIndex(p => p.badge) : Math.floor(shown.length / 2);
 
@@ -39,6 +43,7 @@ export default function Plans() {
           </div>}
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{bd ? "আপনার প্ল্যান বেছে নিন" : "Choose your plan"}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{bd ? "সব হিসাবের টুল এক অ্যাকাউন্টে। সহজ ও সাশ্রয়ী।" : "Every costing tool in one account. Affordable and simple."}</p>
+          <p className="mx-auto mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-accent bg-accent/10 px-5 py-3 text-base font-bold"><Sparkles className="h-5 w-5 text-accent" />{bd ? <>রেজিস্ট্রেশন করে মোবাইল যাচাই করলেই <span className="text-accent" data-no-tx>{days} দিনের ফ্রি ট্রায়াল</span></> : <>Register and verify to get a <span className="text-accent" data-no-tx>free {days}-day trial</span></>}</p>
         </div>
 
         {!shown.length && <p className="mx-auto mt-12 max-w-md rounded-2xl border-2 border-border bg-surface p-6 text-center font-semibold">{bd ? "প্ল্যানের দাম জানতে WhatsApp-এ যোগাযোগ করুন।" : "Plans coming soon."}</p>}
@@ -62,10 +67,11 @@ export default function Plans() {
           })}
         </div>
 
-        {bd && <section className="mx-auto mt-12 max-w-4xl"><h2 className="text-center text-2xl font-bold">কীভাবে চালু করবেন</h2><ol className="mt-6 grid gap-4 sm:grid-cols-3">{["রেজিস্ট্রেশন করে ইমেইল যাচাই করুন", "বিকাশ, নগদ বা ব্যাংকে টাকা পাঠান", "WhatsApp-এ লেনদেন নম্বর জানান — অল্প সময়ে চালু"].map((t, i) => <li key={t} className="rounded-2xl border-2 border-border bg-surface p-5"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-navbar font-bold text-navbar-foreground">{i + 1}</span><p className="mt-3 font-semibold">{t}</p></li>)}</ol></section>}
-        <section className="mx-auto mt-12 max-w-3xl space-y-3"><h2 className="text-center text-2xl font-bold">{bd ? "সাধারণ প্রশ্ন" : "Questions"}</h2>{(bd ? [["টাকা কীভাবে দেব?", "বিকাশ, নগদ বা ব্যাংকে পাঠিয়ে WhatsApp-এ জানালেই হবে।"], ["কখন চালু হবে?", "টাকা পাওয়ার পর সাধারণত একই দিনে চালু করে দেওয়া হয়।"], ["বাজারদর কীভাবে পাব?", "বাজারদর পেতে \"মূল প্ল্যান + বাজারদর\" প্যাকেজটি নিন — মূল প্ল্যানের সব সুবিধার সাথে বাজারদর।"], ["বন্ধ করা যায়?", "যেকোনো সময় বন্ধ করতে পারেন; পরের মাসে আর টাকা দিতে হবে না।"]] : [["How do I pay?", "Register, then contact us and we will share the payment options."], ["When does it activate?", "Usually the same day your payment is received."], ["Can I cancel?", "Yes, any time. You will not be charged for the next period."]]).map(([q, a]) => <details key={q} className="rounded-2xl border-2 border-border bg-surface p-4"><summary className="cursor-pointer font-bold">{q}</summary><p className="mt-2 text-sm text-muted-foreground">{a}</p></details>)}</section>
+        <section className="mx-auto mt-12 max-w-4xl"><h2 className="text-center text-2xl font-bold">{bd ? "কীভাবে শুরু করবেন" : "How to get started"}</h2><ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{g.steps.map((t, n) => <li key={n} className="rounded-2xl border-2 border-border bg-surface p-5"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-navbar font-bold text-navbar-foreground">{n + 1}</span><p className="mt-3 font-semibold" data-no-tx>{fillDays(t, days)}</p></li>)}</ol>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">{!user && <Button asChild size="lg" className="rounded-xl font-bold"><Link to={`/register?region=${region}`}>{bd ? "এখনই রেজিস্ট্রেশন করুন" : "Register now"}</Link></Button>}<Button size="lg" variant="outline" className="rounded-xl border-2 font-bold" onClick={() => setContact(true)}>{bd ? "WhatsApp / ইমেইলে যোগাযোগ" : "Contact on WhatsApp / email"}</Button></div></section>
+        <section className="mx-auto mt-12 max-w-3xl space-y-3"><h2 className="text-center text-2xl font-bold">{bd ? "সাধারণ প্রশ্ন" : "Questions"}</h2>{g.faq.map(([q, a], n) => <details key={n} className="rounded-2xl border-2 border-border bg-surface p-4"><summary className="cursor-pointer font-bold" data-no-tx>{fillDays(q, days)}</summary><p className="mt-2 text-sm text-muted-foreground" data-no-tx>{fillDays(a, days)}</p></details>)}</section>
         <div className="mx-auto mt-12 grid max-w-4xl gap-3 text-sm sm:grid-cols-3">{([[ShieldCheck, "Secure online payment"], [Globe2, "Use from any country"], [Headphones, "Email & WhatsApp support"]] as const).map(([Icon, t]) => <div key={t} className="flex items-center gap-3 rounded-2xl border-2 border-border bg-surface px-4 py-3 font-semibold"><Icon className="h-5 w-5 text-navbar" />{t}</div>)}</div>
-        <p className="mt-6 text-center text-sm text-muted-foreground">{bd ? "সরাসরি কথা বলতে চান? " : "Prefer to talk first? "}<Link to="/signin" className="font-bold text-navbar hover:underline">{bd ? "WhatsApp/ইমেইলে যোগাযোগ করুন" : "Contact us on WhatsApp or email"}</Link></p>
+        <p className="mt-6 text-center text-sm text-muted-foreground">{bd ? "সরাসরি কথা বলতে চান? " : "Prefer to talk first? "}<button type="button" onClick={() => setContact(true)} className="font-bold text-navbar hover:underline">{bd ? "WhatsApp/ইমেইলে যোগাযোগ করুন" : "Contact us on WhatsApp or email"}</button></p>
       </div>
     <ContactDialog open={contact} onOpenChange={setContact} bn={bd} intl={!bd} />
     </AuthShell>
