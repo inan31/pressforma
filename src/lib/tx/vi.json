@@ -4795,5 +4795,8 @@
 "Get a link by email": "Nhận liên kết qua email",
 "Recover your password": "Khôi phục mật khẩu",
 "Get a code on mobile": "Nhận mã qua điện thoại",
-"Send reset link": "Gửi liên kết đặt lại"
+"Send reset link": "Gửi liên kết đặt lại",
+"Please verify the code sent to your mobile first": "Vui lòng xác minh mã gửi đến điện thoại trước",
+"An account was already verified with this number": "Đã có tài khoản xác minh bằng số này",
+"Too many codes requested today, please try again tomorrow": "Yêu cầu mã quá nhiều hôm nay, hãy thử lại ngày mai"
 }

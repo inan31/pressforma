@@ -4795,5 +4795,8 @@
 "Get a link by email": "Dapatkan pautan melalui e-mel",
 "Recover your password": "Pulihkan kata laluan anda",
 "Get a code on mobile": "Dapatkan kod di telefon",
-"Send reset link": "Hantar pautan tetapan semula"
+"Send reset link": "Hantar pautan tetapan semula",
+"Please verify the code sent to your mobile first": "Sila sahkan kod yang dihantar ke telefon anda dahulu",
+"An account was already verified with this number": "Akaun dengan nombor ini sudah disahkan",
+"Too many codes requested today, please try again tomorrow": "Terlalu banyak permintaan kod hari ini, cuba lagi esok"
 }

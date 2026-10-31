@@ -4795,5 +4795,8 @@
 "Get a link by email": "احصل على رابط بالبريد",
 "Recover your password": "استعادة كلمة المرور",
 "Get a code on mobile": "احصل على رمز على الجوال",
-"Send reset link": "إرسال رابط إعادة التعيين"
+"Send reset link": "إرسال رابط إعادة التعيين",
+"Please verify the code sent to your mobile first": "يرجى التحقق من الرمز المرسل إلى هاتفك أولاً",
+"An account was already verified with this number": "تم التحقق من حساب بهذا الرقم مسبقاً",
+"Too many codes requested today, please try again tomorrow": "طلبات رموز كثيرة اليوم، حاول غداً"
 }

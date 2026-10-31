@@ -4795,5 +4795,8 @@
 "Get a link by email": "Recevoir un lien par e-mail",
 "Recover your password": "Récupérez votre mot de passe",
 "Get a code on mobile": "Recevoir un code sur mobile",
-"Send reset link": "Envoyer le lien de réinitialisation"
+"Send reset link": "Envoyer le lien de réinitialisation",
+"Please verify the code sent to your mobile first": "Vérifiez d'abord le code envoyé sur votre mobile",
+"An account was already verified with this number": "Un compte a déjà été vérifié avec ce numéro",
+"Too many codes requested today, please try again tomorrow": "Trop de codes demandés aujourd'hui, réessayez demain"
 }
