@@ -4927,5 +4927,11 @@
   "status": "کی صورتحال",
   "Last 30 foreign codes": "آخری 30 بیرونی کوڈ",
   "which country, whether delivered, and the reason if not": "کون سا ملک، پہنچا یا نہیں، اور وجہ",
-  "No foreign": "ابھی کوئی بیرونی"
+  "No foreign": "ابھی کوئی بیرونی",
+  "Send code on WhatsApp": "WhatsApp پر کوڈ بھیجیں",
+  "Send code by SMS": "SMS سے کوڈ بھیجیں",
+  "Code sent on WhatsApp": "WhatsApp پر کوڈ بھیج دیا گیا",
+  "Could not send on WhatsApp, try SMS": "WhatsApp پر نہیں بھیجا جا سکا، SMS آزمائیں",
+  "Could not send code,": "کوڈ نہیں بھیجا جا سکا،",
+  "try": "آزمائیں"
 }

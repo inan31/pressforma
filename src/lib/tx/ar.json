@@ -4927,5 +4927,11 @@
   "status": "الحالة",
   "Last 30 foreign codes": "آخر 30 رمزاً دولياً",
   "which country, whether delivered, and the reason if not": "الدولة، هل وصل، والسبب إن لم يصل",
-  "No foreign": "لا توجد"
+  "No foreign": "لا توجد",
+  "Send code on WhatsApp": "أرسل الرمز عبر واتساب",
+  "Send code by SMS": "أرسل الرمز برسالة SMS",
+  "Code sent on WhatsApp": "تم إرسال الرمز عبر واتساب",
+  "Could not send on WhatsApp, try SMS": "تعذّر الإرسال عبر واتساب، جرّب SMS",
+  "Could not send code,": "تعذّر إرسال الرمز،",
+  "try": "جرّب"
 }
