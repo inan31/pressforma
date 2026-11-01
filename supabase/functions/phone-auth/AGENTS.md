@@ -1,0 +1,1 @@
+- Foreign SMS (Telnyx) attempts go to admin-only sms_log; 40306 retries with an alpha sender on the number's messaging profile; admin-control sms-log refreshes delivery status, because Telnyx acceptance does not mean delivery.

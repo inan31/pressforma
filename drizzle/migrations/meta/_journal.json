@@ -484,6 +484,13 @@
       "when": 1793475323450,
       "tag": "0068_reset_phone_verify_on_change",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1793518466882,
+      "tag": "0069_migration",
+      "breakpoints": true
     }
   ]
 }

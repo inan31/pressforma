@@ -92,19 +92,32 @@ Deno.serve(async (req) => {
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
       }
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
-      const text = `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online`;
+      const text = local ? `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online` : `PressForma code: ${code}. Valid 5 minutes. Do not share.`;
       if (local) {
         const form = new URLSearchParams({ customer_id: custId!, api_key: apiKey!, message: text, mobile_no: local });
         const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
         const txt = await r.text();
         if (!r.ok || !/success/i.test(txt)) { console.error('sms failed', txt.slice(0, 200)); return json({ error: 'send_failed' }); }
       } else {
-        const tx = (body: Record<string, string>) => fetch('https://api.telnyx.com/v2/messages', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, to: intlTo, text }) });
+        const tH = { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' };
+        const tx = (body: Record<string, string>) => fetch('https://api.telnyx.com/v2/messages', { method: 'POST', headers: tH, body: JSON.stringify({ ...body, to: intlTo, text }) });
+        const dial = intlTo.slice(0, 4);
         let r = await tx({ from: tFrom! });
-        // Some countries (e.g. South Korea) accept only a name sender; retry with it when configured.
-        const alpha = Deno.env.get('TELNYX_ALPHA_SENDER'), prof = Deno.env.get('TELNYX_MESSAGING_PROFILE_ID');
-        if (!r.ok && alpha && prof) { const t0 = await r.clone().text(); if (/40306|alpha/i.test(t0)) r = await tx({ from: alpha, messaging_profile_id: prof }); }
-        if (!r.ok) { const t = (await r.text()).slice(0, 400); console.error('telnyx failed', r.status, t); let reason = ''; try { reason = JSON.parse(t)?.errors?.[0]?.code ?? ''; } catch { /* ignore */ } return json({ error: 'send_failed_intl', status: r.status, reason }); }
+        let t = await r.text();
+        // Some countries (Korea, Australia…) accept only a name sender (Telnyx 40306): retry with "PressForma" on the number's messaging profile.
+        if (!r.ok && /40306|alpha/i.test(t)) {
+          const alpha = Deno.env.get('TELNYX_ALPHA_SENDER') || 'PressForma';
+          let prof = Deno.env.get('TELNYX_MESSAGING_PROFILE_ID') ?? '';
+          if (!prof) {
+            const pr = await fetch(`https://api.telnyx.com/v2/phone_numbers?filter[phone_number]=${encodeURIComponent(tFrom!)}`, { headers: tH });
+            prof = (await pr.json().catch(() => null))?.data?.[0]?.messaging_profile_id ?? '';
+          }
+          if (prof) { r = await tx({ from: alpha, messaging_profile_id: prof }); t = await r.text(); }
+        }
+        let reason = '', mid = '';
+        try { const j = JSON.parse(t); reason = String(j?.errors?.[0]?.code ?? ''); mid = String(j?.data?.id ?? ''); } catch { /* ignore */ }
+        await db.from('sms_log').insert({ dial, provider: 'telnyx', ok: r.ok, http_status: r.status, reason, detail: r.ok ? '' : t.slice(0, 400), message_id: mid });
+        if (!r.ok) { console.error('telnyx failed', r.status, t.slice(0, 400)); return json({ error: 'send_failed_intl', status: r.status, reason }); }
       }
       await db.from('phone_otps').insert({ phone_key: k, purpose, code_hash: await sha(`${k}:${code}`), expires_at: new Date(Date.now() + 5 * MIN).toISOString(), ip, provider: local ? 'bd' : 'intl' });
       return json({ ok: true });
