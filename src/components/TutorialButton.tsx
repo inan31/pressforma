@@ -27,12 +27,12 @@ const fetchOnce = async (): Promise<Tutorials> => {
 const load = async (): Promise<Tutorials> => {
   const my = ++seq;
   let lastError = "";
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     try { const t = await fetchOnce(); if (my >= seq) last = t; return t; }
     catch (e) {
       lastError = (e as { message?: string })?.message || String(e);
       console.error("[tutorials] load failed", lastError);
-      if (i < 2) await new Promise(r => setTimeout(r, 800 * (i + 1)));
+      if (i < 1) await new Promise(r => setTimeout(r, 800));
     }
   }
   throw new Error(lastError || "load failed");
