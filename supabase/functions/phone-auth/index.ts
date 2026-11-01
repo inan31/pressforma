@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
       }
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
-      const text = `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online`;
+      const text = local ? `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online` : `PressForma code: ${code}. Valid 5 minutes. Do not share.`;
       if (local) {
         const form = new URLSearchParams({ customer_id: custId!, api_key: apiKey!, message: text, mobile_no: local });
         const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
