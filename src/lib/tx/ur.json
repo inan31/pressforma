@@ -4921,5 +4921,11 @@
   "Could not send": "بھیجا نہیں جا سکا",
   "Delivered": "پہنچ گیا",
   "Not delivered": "نہیں پہنچا",
-  "On the way": "راستے میں"
+  "On the way": "راستے میں",
+  "Still nothing? Message us on": "پھر بھی نہیں آیا؟ ہمیں لکھیں",
+  "and we will give you a code": "پر، ہم کوڈ دیں گے",
+  "status": "کی صورتحال",
+  "Last 30 foreign codes": "آخری 30 بیرونی کوڈ",
+  "which country, whether delivered, and the reason if not": "کون سا ملک، پہنچا یا نہیں، اور وجہ",
+  "No foreign": "ابھی کوئی بیرونی"
 }

@@ -4921,5 +4921,11 @@
   "Could not send": "Tidak bisa dikirim",
   "Delivered": "Terkirim",
   "Not delivered": "Tidak terkirim",
-  "On the way": "Dalam perjalanan"
+  "On the way": "Dalam perjalanan",
+  "Still nothing? Message us on": "Masih belum? Hubungi kami di",
+  "and we will give you a code": "dan kami akan beri kode",
+  "status": "status",
+  "Last 30 foreign codes": "30 kode luar negeri terakhir",
+  "which country, whether delivered, and the reason if not": "negara, terkirim atau tidak, dan alasannya",
+  "No foreign": "Belum ada"
 }

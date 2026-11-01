@@ -4921,5 +4921,11 @@
   "Could not send": "Không gửi được",
   "Delivered": "Đã đến",
   "Not delivered": "Không đến",
-  "On the way": "Đang gửi"
+  "On the way": "Đang gửi",
+  "Still nothing? Message us on": "Vẫn chưa nhận? Nhắn chúng tôi qua",
+  "and we will give you a code": "và chúng tôi sẽ gửi mã",
+  "status": "tình trạng",
+  "Last 30 foreign codes": "30 mã quốc tế gần nhất",
+  "which country, whether delivered, and the reason if not": "quốc gia, đã đến chưa và lý do nếu không",
+  "No foreign": "Chưa có"
 }

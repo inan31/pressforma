@@ -4921,5 +4921,11 @@
   "Could not send": "Envoi impossible",
   "Delivered": "Livré",
   "Not delivered": "Non livré",
-  "On the way": "En cours"
+  "On the way": "En cours",
+  "Still nothing? Message us on": "Toujours rien ? Écrivez-nous sur",
+  "and we will give you a code": "et nous vous donnerons un code",
+  "status": "état",
+  "Last 30 foreign codes": "30 derniers codes internationaux",
+  "which country, whether delivered, and the reason if not": "pays, livré ou non, et la raison sinon",
+  "No foreign": "Aucun"
 }

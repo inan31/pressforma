@@ -4921,5 +4921,11 @@
   "Could not send": "Gönderilemedi",
   "Delivered": "Ulaştı",
   "Not delivered": "Ulaşmadı",
-  "On the way": "Yolda"
+  "On the way": "Yolda",
+  "Still nothing? Message us on": "Hâlâ gelmedi mi? Bize yazın:",
+  "and we will give you a code": "size kod verelim",
+  "status": "durumu",
+  "Last 30 foreign codes": "Son 30 yurt dışı kod",
+  "which country, whether delivered, and the reason if not": "ülke, ulaştı mı ve ulaşmadıysa nedeni",
+  "No foreign": "Henüz yok"
 }

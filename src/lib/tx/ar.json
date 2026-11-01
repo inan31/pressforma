@@ -4921,5 +4921,11 @@
   "Could not send": "تعذّر الإرسال",
   "Delivered": "وصلت",
   "Not delivered": "لم تصل",
-  "On the way": "في الطريق"
+  "On the way": "في الطريق",
+  "Still nothing? Message us on": "لم يصل بعد؟ راسلنا على",
+  "and we will give you a code": "وسنعطيك رمزاً",
+  "status": "الحالة",
+  "Last 30 foreign codes": "آخر 30 رمزاً دولياً",
+  "which country, whether delivered, and the reason if not": "الدولة، هل وصل، والسبب إن لم يصل",
+  "No foreign": "لا توجد"
 }
