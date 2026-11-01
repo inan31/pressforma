@@ -48,7 +48,15 @@ Deno.serve(async req=>{
  if(p.action==='list'){
  return json(checked(await auth.rpc('admin_members_list',{p_search:p.search,p_filter:p.filter,p_sort:p.sort,p_page:p.page,p_region:p.region,p_scope:p.scope})));
  }
+const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).filter(x=>x.length>=7))];
+ const taken=async(nums:string[],email:string|null,self:string|null)=>{const ks=keys(nums);
+ if(email){const {data:e}=await db.from('profiles').select('id,full_name,email').ilike('email',email).limit(1);const r=(e??[]).find((x:any)=>x.id!==self);if(r)return `এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে: ${r.full_name||r.email}`;}
+ if(!ks.length)return null;const {data:ps}=await db.from('profiles').select('id,full_name,email,phone,phones');
+ for(const r of (ps??[]) as any[]){if(r.id===self)continue;const mine=keys([r.phone??'',...(Array.isArray(r.phones)?r.phones.map((x:any)=>x?.number??''):[])]);if(mine.some(k=>ks.includes(k)))return `এই মোবাইল নম্বরে আগে থেকেই একটি অ্যাকাউন্ট আছে: ${r.full_name||r.email}`;}
+ const {data:ss}=await db.from('intl_signups').select('user_id,full_name,email,phone');for(const r of (ss??[]) as any[]){if(r.user_id===self)continue;if(keys([r.phone??'']).some(k=>ks.includes(k)))return `এই মোবাইল নম্বরে সদস্য-আবেদন আছে: ${r.full_name||r.email}`;}
+ return null;};
  if(p.action==='create'){
+ const dup=await taken([p.profile.phone,...p.profile.phones.map(x=>x.number)],p.email.toLowerCase(),null);if(dup)return json({error:dup},409);
  const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name}});
  if(error||!data.user)return json({error:error?.message?.includes('already')?'এই ইমেইলে অ্যাকাউন্ট আছে':'অ্যাকাউন্ট তৈরি হয়নি; ইমেইল ও পাসওয়ার্ড যাচাই করুন'},400);
  const id=data.user.id;
@@ -85,7 +93,7 @@ Deno.serve(async req=>{
   if(p.action==='payments'){return json({rows:checked(await db.from('subscription_payments').select('*').eq('user_id',p.id).order('paid_on',{ascending:false}).order('created_at',{ascending:false}))});}
  if(p.action==='extend'){
  return json(checked(await auth.rpc('admin_extend_membership',{p_user:p.id,p_days:p.days,p_amount:p.amount,p_note:p.note,p_request:p.request_id})));}
- if(p.action==='update'){if(p.subscription_start&&p.subscription_end&&p.subscription_start>p.subscription_end)return json({error:'মেয়াদের শুরু শেষের পরে হতে পারে না'},400);checked(await auth.rpc('admin_save_member',{p_user:p.id,p_profile:p.profile,p_notes:p.notes,p_started:p.started_at,p_start:p.subscription_start,p_end:p.subscription_end}));return json({ok:true});}
+ if(p.action==='update'){{const dup=await taken([p.profile.phone??'',...(p.profile.phones??[]).map((x:any)=>x.number)],null,p.id);if(dup)return json({error:dup},409);}if(p.subscription_start&&p.subscription_end&&p.subscription_start>p.subscription_end)return json({error:'মেয়াদের শুরু শেষের পরে হতে পারে না'},400);checked(await auth.rpc('admin_save_member',{p_user:p.id,p_profile:p.profile,p_notes:p.notes,p_started:p.started_at,p_start:p.subscription_start,p_end:p.subscription_end}));return json({ok:true});}
  if(p.action==='status'){
  const {data:roles}=await db.from('user_roles').select('role').eq('user_id',p.id);if(roles?.some(r=>r.role==='admin'))return json({error:'প্রশাসকের অ্যাকাউন্ট হোল্ড করা যাবে না'},400);
  // One state rule: a manual hold also stops any running trial; lifting a hold never turns a never-paid self sign-up into an unlimited account.
