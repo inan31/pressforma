@@ -298,7 +298,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               </label>
               {it.sides === "2" && (
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">পিছনে রং
-                   <Input className="w-24 h-11 text-foreground" inputMode="numeric" placeholder={it.colors} value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
+                   <Input className="w-24 h-11 text-foreground" inputMode="numeric" value={it.back ?? ""} onChange={(e) => upd(it.id, { back: e.target.value })} />
+                   {!(it.back ?? "").trim() && <span className="text-xs font-semibold text-destructive">পিছনে কয় রং, লিখুন</span>}
                 </label>
               )}
               <label className="flex items-center gap-2 text-xs text-muted-foreground h-11"><input type="checkbox" checked={!!it.spot} onChange={(e) => upd(it.id, { spot: e.target.checked })} />নিজস্ব আলাদা রং (যেমন পেন্টোন সবুজ) — এই কাজ অন্য কাজের প্লেটে বসবে না, নিজের আলাদা প্লেট লাগবে</label>

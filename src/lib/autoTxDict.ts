@@ -953,6 +953,7 @@ export const TX: Record<string, string> = {
   "মোট খরচ": "Total cost",
   "উপরের প্রতিটা কাজের দামে ভাগ করে ধরা আছে": "already split into each job price above",
   "সব মিলিয়ে মোট দাম": "Grand total price",
+  "পিছনে কয় রং, লিখুন": "Enter back colours",
   "প্রতিটা কাজের খরচের ভাগ": "Each job's share",
   "এক নজরে": "At a glance",
   "টা পাতা": "leaves",

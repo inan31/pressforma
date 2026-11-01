@@ -71,14 +71,6 @@ export default function ProductionSummary({ title, instruction, note, steps, sta
             {shownPrices.map((p, i) => (
               <div key={i} className="flex justify-between gap-3 px-3 py-1.5"><span className="min-w-0">{p.label}</span><b className="tabular-nums">{tk(p.amount)}</b></div>
             ))}
-            {split && split.length > 0 && (
-              <div className="bg-muted/40 px-3 py-1.5">
-                <div className="text-xs font-semibold text-muted-foreground">{bn ? "প্রতিটা কাজের খরচের ভাগ" : "Each job's share"}</div>
-                {split.map((p, i) => (
-                  <div key={i} className="flex justify-between gap-3 py-0.5"><span className="min-w-0">{p.label}</span><b className="tabular-nums">{tk(p.amount)}</b></div>
-                ))}
-              </div>
-            )}
             {total != null && (
               <div className="flex justify-between gap-3 bg-primary/10 px-3 py-2 font-bold">
                 <span>{bn ? "মোট" : "Total"}</span>

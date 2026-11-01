@@ -149,7 +149,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", printK: "" })} />
           </Field></div>
           {mode !== "single" && <div className="w-24"><Field label={bn ? "পিছনে রং" : "Back"}>
-            <NumInput value={s.colorsBack ?? ""} placeholder={s.colorsFront || "4"} onChange={(v) => upd({ colorsBack: v, plateCount: "", printK: "" })} />
+            <NumInput value={s.colorsBack ?? ""} onChange={(v) => upd({ colorsBack: v, plateCount: "", printK: "" })} />
+            {!(s.colorsBack ?? "").trim() && <span className="text-xs font-semibold text-destructive">{bn ? "পিছনে কয় রং, লিখুন" : "Enter back colours"}</span>}
           </Field></div>}
         </div>
         {colorFront === 0 && <p className="text-xs font-semibold text-destructive">{bn ? "রং লিখুন — 1 রং = 1 প্লেট, প্লেট নিজে গুনে দেবে।" : "Enter colours — 1 colour = 1 plate."}</p>}
