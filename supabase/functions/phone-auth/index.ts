@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     if (!p.success) return json({ error: 'bad' }, 400);
     const waFrom = Deno.env.get('TELNYX_WA_FROM'), waTpl = Deno.env.get('TELNYX_WA_TEMPLATE');
     // Tells the code box whether the WhatsApp button may show (only once the WhatsApp number and approved template are set).
-    if (p.data.action === 'channels') return json({ whatsapp: !!(waFrom && waTpl && Deno.env.get('TELNYX_API_KEY')) });
+    if (p.data.action === 'channels') return json({ whatsapp: !!(waFrom && waTpl && Deno.env.get('TELNYX_API_KEY')), call: !!(Deno.env.get('TELNYX_API_KEY') && Deno.env.get('TELNYX_FROM_NUMBER')) });
     const k = key(p.data.phone);
     if (!k) return json({ error: 'bad_phone' }, 400);
     const url = Deno.env.get('SUPABASE_URL')!, anon = Deno.env.get('SUPABASE_ANON_KEY')!, svc = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
