@@ -191,6 +191,7 @@ Deno.serve(async (req) => {
     const { data: emails } = await db.rpc('login_emails_for_phone', { p_key: k });
     const list = (emails as string[] | null) ?? [];
     if (!list.length) return json({ error: 'no_account' });
+    if (list.length > 1) return json({ error: 'ambiguous' });
     const { data: profs } = await db.from('profiles').select('id').in('email', list);
     for (const pr of profs ?? []) await db.auth.admin.updateUserById(pr.id, { password: pw });
     await db.from('phone_otps').update({ used_at: new Date().toISOString() }).eq('id', row.id);

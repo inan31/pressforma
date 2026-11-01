@@ -34,7 +34,7 @@
 - Settings sections use URL hashes, preserving preset storage.
 - Quotation PDF geometry helpers bound signatures and paginate content without changing amounts.
 - Admin exit uses WorkNavigation's validated same-app working-page target with home fallback; this session-only hint never authorizes access. Admin embeds Account without its redundant admin link.
-- PUBLIC_PAGES allowlists public content (Home, About, Terms, Contact); the rest is ProtectedRoute. Sign-in lives at /signin (legacy /auth redirects keeping query/hash); /admin is a plain 404 and robots.txt never names hidden routes, so admin paths aren't advertised—server roles remain the real guard.
+- PUBLIC_PAGES allowlists public content; rest is ProtectedRoute. Sign-in at /signin (legacy /auth redirects); /admin is a plain 404 and robots.txt names no hidden routes—server roles are the real guard.
 
 - UnitInput stores inches; StoredUnitInput adapts legacy mm/feet without changing storage.
 - app_defaults: copied once to new members; admin edits it in /badmin?tab=defaults (embedded Settings swap).
@@ -67,3 +67,4 @@
 - Admin-deleted reminders are stored per member in site_pages slug 'reminder-hidden' as "key:date"; a new reminder state shows again automatically.
 - Interface languages come from src/lib/languages.ts LANGS; a language shows only when ready and src/lib/tx/<code>.json (English phrase → translation, lazy-loaded by autoTx) passes langCoverage.test.ts. Screens keep lang = bn/en base (uiLang is the real pick), so existing bn/en checks never change.
 - Phones stored as typed (leading 0 kept); phone.ts toE164 only for SMS; matching uses last 10 digits. Mobile sign-in runs in the phone-auth function (service-role login_emails_for_phone) so emails never reach the browser; SMS rules: supabase/functions/phone-auth/AGENTS.md.
+- One phone (last 10 digits) per profile: guard_unique_phone trigger guards; admin-control pre-checks for messages.

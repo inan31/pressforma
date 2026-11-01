@@ -1737,6 +1737,10 @@ export type Database = {
         Args: { p_end: string; p_start: string; p_user: string }
         Returns: undefined
       }
+      profile_phone_keys: {
+        Args: { p_phone: string; p_phones: Json }
+        Returns: string[]
+      }
       purge_expired_quotations: { Args: never; Returns: undefined }
       quotation_trash_action: {
         Args: { p_action: string; p_id?: string; p_kind: string }
