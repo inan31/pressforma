@@ -356,6 +356,7 @@ function Footer() {
 
 export default function Layout() {
   const loc = useLocation();
+  const tutorialPlace = placeFor(loc.pathname, loc.search);
   const p = loc.pathname.replace(/\/+$/, "");
   const info = ["/about", "/terms-privacy", "/contact"].includes(p);
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
