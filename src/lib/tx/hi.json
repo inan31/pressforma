@@ -4900,5 +4900,18 @@
  "Email check": "ईमेल सत्यापन",
  "Your account is ready": "आपका खाता तैयार है",
  "Email check (optional)": "ईमेल सत्यापन (वैकल्पिक)",
- "A confirmation link has been sent": "पुष्टि लिंक भेजा गया है"
+ "A confirmation link has been sent": "पुष्टि लिंक भेजा गया है",
+ "Search: name or code, e.g. Malaysia, 82": "खोजें: नाम या कोड, जैसे Malaysia, 82",
+ "name or code, e.g.": "नाम या कोड, जैसे",
+ "SMS is not reaching this country right now. Contact us on WhatsApp and we will give you a code; type it below and check it.": "इस देश में अभी SMS नहीं जा रहा। WhatsApp पर संपर्क करें, हम कोड देंगे; उसे नीचे लिखकर जाँचें।",
+ "Right now to this country's numbers": "अभी इस देश के नंबरों पर",
+ "is not going. Our": "नहीं जा रहा। हमारे",
+ "contact us, we will give a code": "संपर्क करें, हम कोड देंगे",
+ "type it below and check": "नीचे लिखकर जाँचें",
+ "Already have a code? Type it and check": "कोड पहले से है? लिखकर जाँचें",
+ "No mobile number in profile": "प्रोफ़ाइल में मोबाइल नंबर नहीं",
+ "valid 30 minutes, copied": "30 मिनट मान्य, कॉपी हुआ",
+ "Could not make a code": "कोड नहीं बना",
+ "Make mobile code": "मोबाइल कोड बनाएँ",
+ "Mobile code": "मोबाइल कोड"
 }

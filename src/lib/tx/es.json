@@ -4900,5 +4900,18 @@
  "Email check": "Verificación de correo",
  "Your account is ready": "Tu cuenta está lista",
  "Email check (optional)": "Verificación de correo (opcional)",
- "A confirmation link has been sent": "Se envió un enlace de confirmación"
+ "A confirmation link has been sent": "Se envió un enlace de confirmación",
+ "Search: name or code, e.g. Malaysia, 82": "Buscar: nombre o código, p. ej. Malaysia, 82",
+ "name or code, e.g.": "nombre o código, p. ej.",
+ "SMS is not reaching this country right now. Contact us on WhatsApp and we will give you a code; type it below and check it.": "Los SMS no llegan a este país ahora. Contáctanos por WhatsApp y te daremos un código; escríbelo abajo y compruébalo.",
+ "Right now to this country's numbers": "Ahora a los números de este país",
+ "is not going. Our": "no llega. Nuestro",
+ "contact us, we will give a code": "contáctanos, te daremos un código",
+ "type it below and check": "escríbelo abajo y comprueba",
+ "Already have a code? Type it and check": "¿Ya tienes un código? Escríbelo y comprueba",
+ "No mobile number in profile": "No hay móvil en el perfil",
+ "valid 30 minutes, copied": "válido 30 minutos, copiado",
+ "Could not make a code": "No se pudo crear el código",
+ "Make mobile code": "Crear código móvil",
+ "Mobile code": "Código móvil"
 }

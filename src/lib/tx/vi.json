@@ -4900,5 +4900,18 @@
  "Email check": "Xác minh email",
  "Your account is ready": "Tài khoản của bạn đã sẵn sàng",
  "Email check (optional)": "Xác minh email (tùy chọn)",
- "A confirmation link has been sent": "Đã gửi liên kết xác nhận"
+ "A confirmation link has been sent": "Đã gửi liên kết xác nhận",
+ "Search: name or code, e.g. Malaysia, 82": "Tìm: tên hoặc mã, ví dụ Malaysia, 82",
+ "name or code, e.g.": "tên hoặc mã, ví dụ",
+ "SMS is not reaching this country right now. Contact us on WhatsApp and we will give you a code; type it below and check it.": "Hiện SMS không đến được quốc gia này. Liên hệ WhatsApp, chúng tôi sẽ gửi mã; nhập bên dưới để kiểm tra.",
+ "Right now to this country's numbers": "Hiện tới số của quốc gia này",
+ "is not going. Our": "không đến. Của chúng tôi",
+ "contact us, we will give a code": "liên hệ, chúng tôi sẽ gửi mã",
+ "type it below and check": "nhập bên dưới và kiểm tra",
+ "Already have a code? Type it and check": "Đã có mã? Nhập và kiểm tra",
+ "No mobile number in profile": "Hồ sơ chưa có số di động",
+ "valid 30 minutes, copied": "hiệu lực 30 phút, đã sao chép",
+ "Could not make a code": "Không tạo được mã",
+ "Make mobile code": "Tạo mã di động",
+ "Mobile code": "Mã di động"
 }

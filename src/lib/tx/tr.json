@@ -4900,5 +4900,18 @@
  "Email check": "E-posta doğrulama",
  "Your account is ready": "Hesabınız hazır",
  "Email check (optional)": "E-posta doğrulama (isteğe bağlı)",
- "A confirmation link has been sent": "Onay bağlantısı gönderildi"
+ "A confirmation link has been sent": "Onay bağlantısı gönderildi",
+ "Search: name or code, e.g. Malaysia, 82": "Ara: ad veya kod, örn. Malaysia, 82",
+ "name or code, e.g.": "ad veya kod, örn.",
+ "SMS is not reaching this country right now. Contact us on WhatsApp and we will give you a code; type it below and check it.": "Bu ülkeye şu an SMS gitmiyor. WhatsApp'tan bize yazın, kod verelim; aşağıya yazıp doğrulayın.",
+ "Right now to this country's numbers": "Şu an bu ülkenin numaralarına",
+ "is not going. Our": "gitmiyor. Bizim",
+ "contact us, we will give a code": "bize yazın, kod verelim",
+ "type it below and check": "aşağıya yazıp doğrulayın",
+ "Already have a code? Type it and check": "Kodunuz var mı? Yazıp doğrulayın",
+ "No mobile number in profile": "Profilde cep numarası yok",
+ "valid 30 minutes, copied": "30 dakika geçerli, kopyalandı",
+ "Could not make a code": "Kod oluşturulamadı",
+ "Make mobile code": "Mobil kod oluştur",
+ "Mobile code": "Mobil kod"
 }
