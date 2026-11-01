@@ -14,9 +14,14 @@ export const clearTutorialCache = () => {
 };
 const fetchOnce = async (): Promise<Tutorials> => {
   // The always-true slug filter changes the address every time so no browser/HTTP cache can serve an old copy.
-  const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").neq("slug", `nocache-${Date.now()}-${Math.random()}`).maybeSingle();
-  if (r.error) throw r.error;
-  return normalizeTutorials(r.data?.data);
+  // A time limit stops a dead connection from leaving the popup on "loading" forever.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").neq("slug", `nocache-${Date.now()}-${Math.random()}`).abortSignal(ctl.signal).maybeSingle();
+    if (r.error) throw r.error;
+    return normalizeTutorials(r.data?.data);
+  } finally { clearTimeout(timer); }
 };
 /** Fetch with retries; every call resolves with its OWN fresh result (never an older shared copy). */
 const load = async (): Promise<Tutorials> => {
