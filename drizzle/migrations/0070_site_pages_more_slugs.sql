@@ -1,0 +1,2 @@
+ALTER TABLE public.site_pages DROP CONSTRAINT site_pages_slug_check;
+ALTER TABLE public.site_pages ADD CONSTRAINT site_pages_slug_check CHECK (slug = ANY (ARRAY['about','terms','refund','contact','bd-signup','business-info','trial','trial-rules','disclaimer','home-hero','reminder-hidden','reminders','signup-switch','tutorials','code-help','plans-guide','sms-limits']::text[]));
