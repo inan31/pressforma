@@ -99,7 +99,11 @@ Deno.serve(async (req) => {
         const txt = await r.text();
         if (!r.ok || !/success/i.test(txt)) { console.error('sms failed', txt.slice(0, 200)); return json({ error: 'send_failed' }); }
       } else {
-        const r = await fetch('https://api.telnyx.com/v2/messages', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: tFrom, to: intlTo, text }) });
+        const tx = (body: Record<string, string>) => fetch('https://api.telnyx.com/v2/messages', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, to: intlTo, text }) });
+        let r = await tx({ from: tFrom! });
+        // Some countries (e.g. South Korea) accept only a name sender; retry with it when configured.
+        const alpha = Deno.env.get('TELNYX_ALPHA_SENDER'), prof = Deno.env.get('TELNYX_MESSAGING_PROFILE_ID');
+        if (!r.ok && alpha && prof) { const t0 = await r.clone().text(); if (/40306|alpha/i.test(t0)) r = await tx({ from: alpha, messaging_profile_id: prof }); }
         if (!r.ok) { const t = (await r.text()).slice(0, 400); console.error('telnyx failed', r.status, t); let reason = ''; try { reason = JSON.parse(t)?.errors?.[0]?.code ?? ''; } catch { /* ignore */ } return json({ error: 'send_failed_intl', status: r.status, reason }); }
       }
       await db.from('phone_otps').insert({ phone_key: k, purpose, code_hash: await sha(`${k}:${code}`), expires_at: new Date(Date.now() + 5 * MIN).toISOString(), ip, provider: local ? 'bd' : 'intl' });
