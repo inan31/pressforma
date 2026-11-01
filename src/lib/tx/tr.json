@@ -4968,5 +4968,7 @@
  "Registration / sign in": "Kayıt / giriş",
  "In some countries": "Bazı ülkelerde",
  "arrives late or is blocked. If the code does not arrive within 2 minutes, choose Phone call or": "geç ulaşır veya engellenir. Kod 2 dakika içinde gelmezse Telefon araması veya",
- "instead": "bunun yerine"
+ "instead": "bunun yerine",
+ "Could not load the video list. Check your internet and try again.": "Video listesi yüklenemedi. İnternetinizi kontrol edip tekrar deneyin.",
+ "No videos have been added to this page yet.": "Bu sayfaya henüz video eklenmedi."
 }

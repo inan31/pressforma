@@ -4968,5 +4968,7 @@
  "Registration / sign in": "Đăng ký / đăng nhập",
  "In some countries": "Ở một số quốc gia",
  "arrives late or is blocked. If the code does not arrive within 2 minutes, choose Phone call or": "đến trễ hoặc bị chặn. Nếu mã không đến trong vòng 2 phút, hãy chọn Cuộc gọi điện thoại hoặc",
- "instead": "để thay thế"
+ "instead": "để thay thế",
+ "Could not load the video list. Check your internet and try again.": "Không thể tải danh sách video. Hãy kiểm tra internet và thử lại.",
+ "No videos have been added to this page yet.": "Chưa có video nào được thêm vào trang này."
 }
