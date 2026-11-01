@@ -1,32 +1,27 @@
-# আমেরিকা/Canada-তে কোড না যাওয়ার সমাধান, আর বিদেশি SMS কতটা নির্ভরযোগ্য
+# আমেরিকা/Canada-তে কোড পাঠানো: Twilio না Telnyx toll-free
 
-## যা দেখা গেছে
-- আপনার আমেরিকার আত্মীয় দুবার কোড চেয়েছেন (দুপুর ১:৪৬ আর ১:৪৭)। দুবারই SMS কোম্পানি (Telnyx) পাঠানোর অনুরোধ নিয়েছে, কিন্তু ফোনে পৌঁছায়নি।
-- কারণ (খুব সম্ভাব্য, পরের ধাপে নিশ্চিত করব): আমেরিকার নিয়মে কোনো ব্যবসা সাধারণ আমেরিকান নম্বর থেকে SMS পাঠাতে চাইলে আগে নিবন্ধন (10DLC) করতে হয়। আমাদের নম্বরটা নিবন্ধিত না, তাই আমেরিকার মোবাইল কোম্পানিগুলো SMS আটকে দিচ্ছে। Canada-তেও একই সমস্যা হতে পারে।
-- Australia-তে এখন কোড পৌঁছাচ্ছে (আজ পরীক্ষা করা হয়েছে)।
+## সোজা পরামর্শ
+**Telnyx-এই থাকুন, আর একটা toll-free নম্বর (+1 8xx) কিনে যাচাই করান।** Twilio-তে গেলে লাভ নেই, কারণ:
+- আমেরিকার নিয়ম সব কোম্পানির জন্য একই। Twilio-তেও আমেরিকায় পাঠাতে হলে toll-free যাচাই বা 10DLC নিবন্ধন লাগে।
+- Twilio-তে শুরুতেই ২০ ডলার লাগে, প্রতি SMS-এ খরচও বেশি। Telnyx-এ টাকা আর সেটিং দুটোই আগে থেকে আছে।
 
-## সমাধানের পথ (সবচেয়ে সহজ আগে)
-1. **Toll-free নম্বর কেনা (পরামর্শ):** Telnyx থেকে একটা আমেরিকান toll-free নম্বর (+1 8xx) কিনে "Toll-free verification" ফর্ম পূরণ করতে হয়। সাধারণত কয়েক দিনে অনুমোদন হয়, মাসে প্রায় ১-২ ডলার লাগে। এতে আমেরিকা আর Canada দুই দেশেই কাজ করবে।
-2. **10DLC নিবন্ধন:** বর্তমান নম্বর দিয়ে ব্যবসা নিবন্ধন। কাগজপত্র বেশি লাগে, সময়ও বেশি।
-- আপনি নম্বর কিনে আমাকে দিলে আমি অ্যাপে বসিয়ে দেব। আমেরিকা/Canada-র নম্বরে অ্যাপ নিজে থেকে ওই নম্বর দিয়ে পাঠাবে, বাকি দেশে আগের মতো চলবে।
+## toll-free নিলে কি সবাই কোড পাবে?
+- **আমেরিকা আর Canada:** হ্যাঁ, যাচাই অনুমোদন হওয়ার পর পাওয়ার কথা। যাচাই হতে সাধারণত কয়েক দিন থেকে ২-৩ সপ্তাহ লাগে। তার আগে পাঠালে আটকে যাবে।
+- **অন্য দেশ:** toll-free নম্বর শুধু আমেরিকা আর Canada-র জন্য। বাকি দেশে আগের মতো চলবে: Australia, Korea-তে "PressForma" নামে, অন্য দেশে বর্তমান নম্বর দিয়ে।
+- **১০০% নিশ্চয়তা কোথাও নেই।** India, Saudi Arabia, UAE, China-র মতো কিছু দেশে আলাদা নিবন্ধন লাগে। সেখানে SMS না গেলে admin-এর "মোবাইল কোড বানান" দিয়ে WhatsApp-এ কোড দেবেন।
 
-## অনুমোদন না হওয়া পর্যন্ত
-- আমেরিকা/Canada-র গ্রাহককে admin পাতার "মোবাইল কোড বানান" দিয়ে WhatsApp-এ কোড দিন।
-- কোডের বক্সে আমেরিকা/Canada নম্বর দেখলে সরাসরি লেখা আসবে "এই দেশে SMS-এ দেরি হতে পারে, WhatsApp-এ কোড চাইতে পারেন"।
+## আপনার কাজ (Telnyx-এ)
+1. Numbers → Buy Numbers → Country: United States, Type: **Toll-free** → একটা নম্বর কিনুন (মাসে প্রায় ১-২ ডলার)।
+2. নম্বরটা আগের Messaging Profile-এ যোগ করুন।
+3. Messaging → **Toll-free Verification** ফর্ম পূরণ করুন: ব্যবসার নাম PressForma, ওয়েবসাইট pressforma.online, কাজ "One-time passcode / account verification", নমুনা বার্তা "PressForma code: 123456. Valid 5 minutes. Do not share."
+4. নম্বরটা আমাকে পাঠান।
 
-## সামনে কোনো সমস্যা হবে কিনা (সৎ উত্তর)
-- কোনো SMS কোম্পানি সব দেশে ১০০% নিশ্চয়তা দেয় না। দেশের নিয়ম বদলায়।
-- India, Saudi Arabia, UAE, Qatar, Egypt, Turkey, Vietnam, Indonesia, Philippines, China, Pakistan-এ আগে নাম নিবন্ধন না করলে আটকে যেতে পারে।
-- তাই তিনটা ব্যবস্থা থাকবে: নিজে থেকে "PressForma" নাম দিয়ে আবার পাঠানো, admin-এর "বিদেশি SMS-এর খবর"-এ কারণ দেখা, আর WhatsApp কোড।
-
-## Approve করলে যা করব
-1. আমেরিকার দুটো SMS-এর আসল কারণ Telnyx থেকে পড়ে নিশ্চিত করব।
-2. আমেরিকা/Canada নম্বরে আলাদা পাঠানোর নম্বর ব্যবহার করার ব্যবস্থা রাখব (নম্বর না দেওয়া পর্যন্ত বন্ধ থাকবে)।
-3. আমেরিকা/Canada নম্বরে বক্সে WhatsApp-এর কথা আগেই দেখাব।
-4. Toll-free নম্বর কেনা আর যাচাইয়ের ধাপ সহজ ভাষায় লিখে দেব।
-5. দেশভিত্তিক একটা তালিকা (PDF) দেব: কোন দেশে সহজে যায়, কোথায় নাম লাগে, কোথায় নিবন্ধন লাগে।
+## Approve করলে আমি যা করব
+1. আমেরিকার দুটো SMS কেন আটকেছে, Telnyx থেকে পড়ে নিশ্চিত করব।
+2. আমেরিকা/Canada নম্বরে অ্যাপ নিজে থেকে toll-free নম্বর দিয়ে পাঠাবে। নম্বর না দেওয়া পর্যন্ত বর্তমান নম্বর দিয়েই চলবে।
+3. আমেরিকা/Canada নম্বরের কোড বক্সে আগে থেকেই লেখা থাকবে "SMS না এলে WhatsApp-এ কোড চাইতে পারেন"।
 
 ## Technical details
-- Refresh delivery via admin-control `sms-log` for the two +1 rows; expect 40010 (not 10DLC registered) or similar.
-- New optional secret TELNYX_FROM_NANP; phone-auth uses it as `from` when intlTo starts with +1, otherwise TELNYX_FROM_NUMBER.
-- PhoneCodeBox: hint for +1 numbers; translations in autoTxDict + 10 tx files.
+- New optional secret TELNYX_FROM_NANP; phone-auth uses it as `from` when intlTo starts with +1.
+- Refresh +1 rows via admin-control sms-log to read the delivery error (expect 40010-type unregistered).
+- PhoneCodeBox hint for +1 numbers; translations in autoTxDict and 10 tx files.
