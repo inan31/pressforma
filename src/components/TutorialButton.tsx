@@ -5,16 +5,49 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { normalizeTutorials, youtubeId, type Tutorials } from "@/lib/tutorials";
 
 let last: Tutorials = {};
-export const clearTutorialCache = () => { last = {}; };
-const load = () => Promise.resolve(supabase.from("site_pages").select("data").eq("slug", "tutorials").maybeSingle())
-  .then(r => (last = normalizeTutorials(r.data?.data))).catch(() => last);
+let seq = 0;
+const EVT = "tutorials-updated";
+export const clearTutorialCache = () => {
+  last = {};
+  window.dispatchEvent(new Event(EVT));
+  try { localStorage.setItem("pf-tutorials-ping", String(Date.now())); } catch { /* ignore */ }
+};
+const fetchOnce = async (): Promise<Tutorials> => {
+  const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").maybeSingle();
+  if (r.error) throw r.error;
+  return normalizeTutorials(r.data?.data);
+};
+/** Fetch with retries; only the newest request may update the shared copy. */
+const load = async (): Promise<Tutorials> => {
+  const my = ++seq;
+  for (let i = 0; i < 3; i++) {
+    try { const t = await fetchOnce(); if (my === seq) last = t; return last; }
+    catch { await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+  return last;
+};
 
-/** Red "watch tutorial" button; opens a popup list of the place's YouTube videos. Grey and inactive when none yet. */
+/** Red "watch tutorial" button; opens a popup list of the place's YouTube videos. */
 export default function TutorialButton({ place, className = "" }: { place: string; className?: string }) {
   const [all, setAll] = useState<Tutorials>(last);
   const [open, setOpen] = useState(false);
   const [play, setPlay] = useState<string | null>(null);
-  useEffect(() => { void load().then(setAll); }, []);
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => { void load().then(t => { if (alive) setAll(t); }); };
+    refresh();
+    const onVis = () => { if (document.visibilityState === "visible") refresh(); };
+    const onStore = (e: StorageEvent) => { if (e.key === "pf-tutorials-ping") refresh(); };
+    window.addEventListener(EVT, refresh); window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh); window.addEventListener("storage", onStore);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      alive = false;
+      window.removeEventListener(EVT, refresh); window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh); window.removeEventListener("storage", onStore);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
   // Phone back button closes the popup.
   useEffect(() => {
     if (!open) return;
