@@ -4927,5 +4927,11 @@
   "status": "status",
   "Last 30 foreign codes": "30 kod luar negara terakhir",
   "which country, whether delivered, and the reason if not": "negara, sama ada sampai, dan sebab jika tidak",
-  "No foreign": "Belum ada"
+  "No foreign": "Belum ada",
+  "Send code on WhatsApp": "Hantar kod melalui WhatsApp",
+  "Send code by SMS": "Hantar kod melalui SMS",
+  "Code sent on WhatsApp": "Kod dihantar melalui WhatsApp",
+  "Could not send on WhatsApp, try SMS": "Gagal hantar melalui WhatsApp, cuba SMS",
+  "Could not send code,": "Kod gagal dihantar,",
+  "try": "cuba"
 }

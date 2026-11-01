@@ -4927,5 +4927,11 @@
   "status": "tình trạng",
   "Last 30 foreign codes": "30 mã quốc tế gần nhất",
   "which country, whether delivered, and the reason if not": "quốc gia, đã đến chưa và lý do nếu không",
-  "No foreign": "Chưa có"
+  "No foreign": "Chưa có",
+  "Send code on WhatsApp": "Gửi mã qua WhatsApp",
+  "Send code by SMS": "Gửi mã qua SMS",
+  "Code sent on WhatsApp": "Đã gửi mã qua WhatsApp",
+  "Could not send on WhatsApp, try SMS": "Không gửi được qua WhatsApp, thử SMS",
+  "Could not send code,": "Không gửi được mã,",
+  "try": "thử"
 }

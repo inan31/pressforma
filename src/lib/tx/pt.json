@@ -4927,5 +4927,11 @@
   "status": "status",
   "Last 30 foreign codes": "Últimos 30 códigos internacionais",
   "which country, whether delivered, and the reason if not": "país, se chegou e o motivo se não",
-  "No foreign": "Ainda não há"
+  "No foreign": "Ainda não há",
+  "Send code on WhatsApp": "Enviar código pelo WhatsApp",
+  "Send code by SMS": "Enviar código por SMS",
+  "Code sent on WhatsApp": "Código enviado pelo WhatsApp",
+  "Could not send on WhatsApp, try SMS": "Não foi possível enviar pelo WhatsApp, tente SMS",
+  "Could not send code,": "Não foi possível enviar o código,",
+  "try": "tente"
 }

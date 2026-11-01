@@ -4927,5 +4927,11 @@
   "status": "durumu",
   "Last 30 foreign codes": "Son 30 yurt dışı kod",
   "which country, whether delivered, and the reason if not": "ülke, ulaştı mı ve ulaşmadıysa nedeni",
-  "No foreign": "Henüz yok"
+  "No foreign": "Henüz yok",
+  "Send code on WhatsApp": "Kodu WhatsApp ile gönder",
+  "Send code by SMS": "Kodu SMS ile gönder",
+  "Code sent on WhatsApp": "Kod WhatsApp ile gönderildi",
+  "Could not send on WhatsApp, try SMS": "WhatsApp ile gönderilemedi, SMS deneyin",
+  "Could not send code,": "Kod gönderilemedi,",
+  "try": "deneyin"
 }

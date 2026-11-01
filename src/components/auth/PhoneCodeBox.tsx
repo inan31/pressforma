@@ -20,12 +20,15 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
   const wait = resendWait(sentAt, now);
   const [reason, setReason] = useState("");
   const pd = phone.replace(/\D/g, ""), intl = !(pd.startsWith("880") || /^01\d{9}$/.test(pd));
+  const [waOn, setWaOn] = useState(false);
+  useEffect(() => { void supabase.functions.invoke("phone-auth", { body: { action: "channels" } }).then(({ data }) => setWaOn(!!data?.whatsapp)); }, []);
+  const showWa = intl && waOn;
   const fail = (m: string, r = "") => { setOk(false); setNote(m); setReason(r); };
 
-  async function send() {
+  async function send(channel: "sms" | "whatsapp" = "sms") {
     if (phone.replace(/\D/g, "").length < 7) { fail("আগে সঠিক মোবাইল নম্বর লিখুন"); return; }
     setBusy(true); setNote(""); setReason("");
-    const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "send_code", phone, purpose } });
+    const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "send_code", phone, purpose, channel } });
     setBusy(false);
     if (data?.error === "sms_not_ready") { fail(SMS_NOT_READY); onUnavailable?.(); return; }
     if (data?.error === "intl_limit") { fail("আজ এই দেশে মোবাইল যাচাই বন্ধ আছে। রেজিস্ট্রেশন করুন, আমরা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট চালু করব।"); onUnavailable?.(); return; }
@@ -33,8 +36,9 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
     if (data?.error === "not_profile_phone") { fail("আগে এই নম্বরটা প্রোফাইলে সংরক্ষণ করুন, তারপর যাচাই করুন"); return; }
     if (data?.error === "limit") { fail("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন"); return; }
     if (data?.error === "send_failed_intl") { fail("এই দেশের নম্বরে এখন SMS যাচ্ছে না। আমাদের WhatsApp-এ যোগাযোগ করুন, আমরা কোড দেব; সেটা নিচের ঘরে লিখে মিলান।", data?.reason ? String(data.reason) : ""); return; }
+    if (data?.error === "wa_failed" || data?.error === "wa_not_ready") { fail("WhatsApp-এ কোড পাঠানো যায়নি, SMS-এ চেষ্টা করুন", data?.reason ? String(data.reason) : ""); return; }
     if (data?.error) { fail("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
-    setSentAt(Date.now()); setOk(true); setNote("মোবাইলে কোড পাঠানো হয়েছে");
+    setSentAt(Date.now()); setOk(true); setNote(channel === "whatsapp" ? "WhatsApp-এ কোড পাঠানো হয়েছে" : "মোবাইলে কোড পাঠানো হয়েছে");
   }
   async function verify() {
     if (!/^\d{6}$/.test(code)) { fail("পুরো কোডটা লিখুন"); return; }
@@ -61,10 +65,13 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
 
       <div className="mt-4 flex items-center gap-3">
         {step("1")}
-        <Button type="button" variant={sentAt ? "outline" : "default"} disabled={busy || !!sentAt} onClick={send} className="h-11 flex-1 rounded-xl border-2 border-primary font-bold">
+        <div className="flex flex-1 flex-col gap-2">
+        {showWa && <Button type="button" disabled={busy || !!sentAt} onClick={() => send("whatsapp")} className="h-11 w-full rounded-xl border-2 border-primary font-bold">WhatsApp-এ কোড পাঠান</Button>}
+        <Button type="button" variant={sentAt || showWa ? "outline" : "default"} disabled={busy || !!sentAt} onClick={() => send("sms")} className="h-11 w-full rounded-xl border-2 border-primary font-bold">
           {busy && !sentAt ? <Loader2 className="h-4 w-4 animate-spin" /> : sentAt ? <CheckCircle2 className="h-4 w-4" /> : null}
-          {sentAt ? "কোড পাঠানো হয়েছে" : "কোড পাঠান"}
+          {sentAt ? "কোড পাঠানো হয়েছে" : showWa ? "SMS-এ কোড পাঠান" : "কোড পাঠান"}
         </Button>
+        </div>
       </div>
 
       <div className="mt-3 flex items-center gap-3">
@@ -81,7 +88,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
       {sentAt && (
         <p className="mt-3 pl-10 text-xs text-muted-foreground">
           <span>কোড পাননি?</span>{" "}
-          <button type="button" disabled={busy || wait > 0} onClick={send} className="font-semibold text-primary underline underline-offset-2 disabled:no-underline disabled:opacity-60">
+          <button type="button" disabled={busy || wait > 0} onClick={() => send(showWa ? "whatsapp" : "sms")} className="font-semibold text-primary underline underline-offset-2 disabled:no-underline disabled:opacity-60">
             <span>আবার পাঠান</span>{wait > 0 ? <span data-no-tx> ({wait}s)</span> : null}
           </button>
           {intl && <span className="mt-1 block">তবুও না এলে আমাদের WhatsApp-এ জানান, আমরা কোড দেব</span>}

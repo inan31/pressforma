@@ -5,9 +5,10 @@ import { z } from 'npm:zod@3';
 // Mobile-number sign-in and SMS code actions. Emails never leave the server.
 // SMS goes only to Bangladeshi numbers (24BulkSMSBD); other countries get sms_not_ready (use email).
 const Body = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('channels') }),
   z.object({ action: z.literal('login'), phone: z.string().min(6).max(30), password: z.string().min(1).max(200) }),
   z.object({ action: z.literal('claim_signup'), phone: z.string().min(6).max(30), user_id: z.string().uuid() }),
-  z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
+  z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), channel: z.enum(['sms', 'whatsapp']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
 ]);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const key = (raw: string) => { const n = raw.replace(/\D/g, ''); return n.length >= 7 ? n.slice(-10) : ''; };
@@ -26,6 +27,9 @@ Deno.serve(async (req) => {
   try {
     const p = Body.safeParse(await req.json());
     if (!p.success) return json({ error: 'bad' }, 400);
+    const waFrom = Deno.env.get('TELNYX_WA_FROM'), waTpl = Deno.env.get('TELNYX_WA_TEMPLATE');
+    // Tells the code box whether the WhatsApp button may show (only once the WhatsApp number and approved template are set).
+    if (p.data.action === 'channels') return json({ whatsapp: !!(waFrom && waTpl && Deno.env.get('TELNYX_API_KEY')) });
     const k = key(p.data.phone);
     if (!k) return json({ error: 'bad_phone' }, 400);
     const url = Deno.env.get('SUPABASE_URL')!, anon = Deno.env.get('SUPABASE_ANON_KEY')!, svc = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -93,7 +97,18 @@ Deno.serve(async (req) => {
       }
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
       const text = local ? `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online` : `PressForma code: ${code}. Valid 5 minutes. Do not share.`;
-      if (local) {
+      const wa = !local && 'channel' in p.data && p.data.channel === 'whatsapp';
+      if (wa) {
+        if (!waFrom || !waTpl) return json({ error: 'wa_not_ready' });
+        // Meta authentication template: body {{1}} = code, plus the copy-code button carrying the same code.
+        const lang = Deno.env.get('TELNYX_WA_LANG') || 'en_US';
+        const r = await fetch('https://api.telnyx.com/v2/messages/whatsapp', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: waFrom, to: intlTo, whatsapp_message: { type: 'template', template: { name: waTpl, language: { policy: 'deterministic', code: lang }, components: [{ type: 'body', parameters: [{ type: 'text', text: code }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: code }] }] } } }) });
+        const t = await r.text();
+        let reason = '', mid = '';
+        try { const j = JSON.parse(t); reason = String(j?.errors?.[0]?.code ?? ''); mid = String(j?.data?.id ?? ''); } catch { /* ignore */ }
+        await db.from('sms_log').insert({ dial: intlTo.slice(0, 4), provider: 'telnyx-wa', ok: r.ok, http_status: r.status, reason, detail: r.ok ? '' : t.slice(0, 400), message_id: mid });
+        if (!r.ok) { console.error('whatsapp failed', r.status, t.slice(0, 400)); return json({ error: 'wa_failed', reason }); }
+      } else if (local) {
         const form = new URLSearchParams({ customer_id: custId!, api_key: apiKey!, message: text, mobile_no: local });
         const r = await fetch('https://www.24bulksmsbd.com/api/smsSendApi', { method: 'POST', body: form });
         const txt = await r.text();
