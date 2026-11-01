@@ -19,7 +19,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const wait = resendWait(sentAt, now);
   const [reason, setReason] = useState("");
-  const intl = !phone.replace(/\D/g, "").startsWith("880");
+  const pd = phone.replace(/\D/g, ""), intl = !(pd.startsWith("880") || /^01\d{9}$/.test(pd));
   const fail = (m: string, r = "") => { setOk(false); setNote(m); setReason(r); };
 
   async function send() {
