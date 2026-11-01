@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlayCircle, X, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -13,20 +13,21 @@ export const clearTutorialCache = () => {
   try { localStorage.setItem("pf-tutorials-ping", String(Date.now())); } catch { /* ignore */ }
 };
 const fetchOnce = async (): Promise<Tutorials> => {
-  const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").maybeSingle();
+  // The always-true slug filter changes the address every time so no browser/HTTP cache can serve an old copy.
+  const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").neq("slug", `nocache-${Date.now()}-${Math.random()}`).maybeSingle();
   if (r.error) throw r.error;
   return normalizeTutorials(r.data?.data);
 };
-/** Fetch with retries; only the newest request may update the shared copy. */
-let lastError = "";
+/** Fetch with retries; every call resolves with its OWN fresh result (never an older shared copy). */
 const load = async (): Promise<Tutorials> => {
   const my = ++seq;
+  let lastError = "";
   for (let i = 0; i < 3; i++) {
-    try { const t = await fetchOnce(); if (my === seq) { last = t; lastError = ""; } return last; }
+    try { const t = await fetchOnce(); if (my >= seq) last = t; return t; }
     catch (e) {
       lastError = (e as { message?: string })?.message || String(e);
       console.error("[tutorials] load failed", lastError);
-      await new Promise(r => setTimeout(r, 800 * (i + 1)));
+      if (i < 2) await new Promise(r => setTimeout(r, 800 * (i + 1)));
     }
   }
   throw new Error(lastError || "load failed");
@@ -37,19 +38,26 @@ export default function TutorialButton({ place, className = "" }: { place: strin
   const [all, setAll] = useState<Tutorials>(last);
   const [open, setOpen] = useState(false);
   const [play, setPlay] = useState<string | null>(null);
-  const [status, setStatus] = useState<"loading" | "ok" | "error">(Object.keys(last).length ? "ok" : "loading");
+  // "ok" only after a fresh server answer; the "no videos" text needs that confirmation.
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [err, setErr] = useState("");
-  const fetchNow = (alive: () => boolean = () => true) => {
-    if (!Object.keys(last).length) setStatus("loading");
+  const req = useRef(0);
+  const mounted = useRef(true);
+  const fetchNow = (fromClick = false) => {
+    const id = ++req.current;
+    if (fromClick) setStatus("loading");
     void load().then(t => {
-      if (!alive()) return;
+      if (!mounted.current || id !== req.current) return; // a newer request decides
       setAll(t); setStatus("ok"); setErr("");
       console.info("[tutorials]", place, (t[place]?.videos ?? []).length, "videos; places:", Object.keys(t).join(","));
-    }).catch(e => { if (alive()) { setStatus(Object.keys(last).length ? "ok" : "error"); setErr(String((e as Error)?.message || e)); } });
+    }).catch(e => {
+      if (!mounted.current || id !== req.current) return;
+      setStatus("error"); setErr(String((e as Error)?.message || e));
+    });
   };
   useEffect(() => {
-    let alive = true;
-    const refresh = () => fetchNow(() => alive);
+    mounted.current = true;
+    const refresh = () => fetchNow();
     refresh();
     const onVis = () => { if (document.visibilityState === "visible") refresh(); };
     const onStore = (e: StorageEvent) => { if (e.key === "pf-tutorials-ping") refresh(); };
@@ -57,7 +65,7 @@ export default function TutorialButton({ place, className = "" }: { place: strin
     window.addEventListener("online", refresh); window.addEventListener("storage", onStore);
     document.addEventListener("visibilitychange", onVis);
     return () => {
-      alive = false;
+      mounted.current = false;
       window.removeEventListener(EVT, refresh); window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh); window.removeEventListener("storage", onStore);
       document.removeEventListener("visibilitychange", onVis);
