@@ -63,8 +63,8 @@ export default function TutorialButton({ place, className = "" }: { place: strin
   const has = videos.length > 0;
   return (
     <>
-      <button type="button" data-ro-ok disabled={!has} onClick={() => setOpen(true)}
-        className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-bold ${has ? "border-destructive bg-destructive text-destructive-foreground hover:opacity-90" : "cursor-default border-border bg-muted text-muted-foreground opacity-60"} ${className}`}>
+      <button type="button" data-ro-ok onClick={() => { setOpen(true); void load().then(setAll); }}
+        className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-bold ${has ? "border-destructive bg-destructive text-destructive-foreground hover:opacity-90" : "border-destructive/60 bg-destructive/80 text-destructive-foreground"} ${className}`}>
         <PlayCircle className="h-4 w-4" />টিউটোরিয়াল ভিডিও দেখুন
       </button>
       <Dialog open={open} onOpenChange={o => (o ? setOpen(true) : close())}>
