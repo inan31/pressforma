@@ -30,6 +30,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
     if (data?.error === "used") { fail("এই নম্বর দিয়ে আগেই অ্যাকাউন্ট যাচাই হয়েছে"); return; }
     if (data?.error === "not_profile_phone") { fail("আগে এই নম্বরটা প্রোফাইলে সংরক্ষণ করুন, তারপর যাচাই করুন"); return; }
     if (data?.error === "limit") { fail("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন"); return; }
+    if (data?.error === "send_failed_intl") { fail("এই দেশের নম্বরে এখন SMS যাচ্ছে না। আমাদের WhatsApp-এ যোগাযোগ করুন, আমরা কোড দেব; সেটা নিচের ঘরে লিখে মিলান।"); return; }
     if (data?.error) { fail("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
     setSentAt(Date.now()); setOk(true); setNote("মোবাইলে কোড পাঠানো হয়েছে");
   }
@@ -68,12 +69,13 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
         {step("2")}
         <div className="flex flex-1 gap-2">
           <Input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="কোড লিখুন" aria-label="কোড লিখুন" className="h-11 min-w-0 flex-1 rounded-xl border-2 border-input bg-background text-center text-base font-bold tracking-[0.3em] placeholder:font-normal placeholder:tracking-normal focus-visible:border-primary" />
-          <Button type="button" disabled={busy || !sentAt || code.length !== 6} onClick={verify} className="h-11 shrink-0 rounded-xl border-2 border-primary px-4 font-bold">
-            {busy && sentAt ? <Loader2 className="h-4 w-4 animate-spin" /> : null}কোড মিলান
+          <Button type="button" disabled={busy || code.length !== 6} onClick={verify} className="h-11 shrink-0 rounded-xl border-2 border-primary px-4 font-bold">
+            {busy && code.length === 6 ? <Loader2 className="h-4 w-4 animate-spin" /> : null}কোড মিলান
           </Button>
         </div>
       </div>
 
+      {!sentAt && <p className="mt-2 pl-10 text-xs text-muted-foreground">কোড আগে থেকে হাতে থাকলে সরাসরি লিখে মিলান</p>}
       {sentAt && (
         <p className="mt-3 pl-10 text-xs text-muted-foreground">
           <span>কোড পাননি?</span>{" "}
