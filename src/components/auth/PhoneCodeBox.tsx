@@ -67,7 +67,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
         {step("1")}
         <div className="flex flex-1 flex-col gap-2">
         {showWa && <Button type="button" disabled={busy || !!sentAt} onClick={() => send("whatsapp")} className="h-11 w-full rounded-xl border-2 border-primary font-bold">WhatsApp-এ কোড পাঠান</Button>}
-        <Button type="button" variant={sentAt || showWa ? "outline" : "default"} disabled={busy || !!sentAt} onClick={() => send("sms")} className="h-11 flex-1 rounded-xl border-2 border-primary font-bold">
+        <Button type="button" variant={sentAt || showWa ? "outline" : "default"} disabled={busy || !!sentAt} onClick={() => send("sms")} className="h-11 w-full rounded-xl border-2 border-primary font-bold">
           {busy && !sentAt ? <Loader2 className="h-4 w-4 animate-spin" /> : sentAt ? <CheckCircle2 className="h-4 w-4" /> : null}
           {sentAt ? "কোড পাঠানো হয়েছে" : showWa ? "SMS-এ কোড পাঠান" : "কোড পাঠান"}
         </Button>
