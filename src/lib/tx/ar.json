@@ -4933,5 +4933,9 @@
   "Code sent on WhatsApp": "تم إرسال الرمز عبر واتساب",
   "Could not send on WhatsApp, try SMS": "تعذّر الإرسال عبر واتساب، جرّب SMS",
   "Could not send code,": "تعذّر إرسال الرمز،",
-  "try": "جرّب"
+  "try": "جرّب",
+  "Get the code by phone call": "احصل على الرمز عبر مكالمة",
+  "You will get a call now. Answer it, listen to the code and type it": "ستتلقى مكالمة الآن. أجب واستمع إلى الرمز واكتبه",
+  "Could not call, try SMS": "تعذر الاتصال، جرّب الرسائل القصيرة",
+  "Try again in a minute": "حاول مرة أخرى بعد دقيقة"
 }

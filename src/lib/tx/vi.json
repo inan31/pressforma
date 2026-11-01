@@ -4933,5 +4933,9 @@
   "Code sent on WhatsApp": "Đã gửi mã qua WhatsApp",
   "Could not send on WhatsApp, try SMS": "Không gửi được qua WhatsApp, thử SMS",
   "Could not send code,": "Không gửi được mã,",
-  "try": "thử"
+  "try": "thử",
+  "Get the code by phone call": "Nhận mã qua cuộc gọi",
+  "You will get a call now. Answer it, listen to the code and type it": "Bạn sẽ nhận cuộc gọi. Hãy nghe máy, nghe mã và nhập vào",
+  "Could not call, try SMS": "Không gọi được, hãy thử SMS",
+  "Try again in a minute": "Thử lại sau một phút"
 }

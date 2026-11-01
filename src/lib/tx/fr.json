@@ -4933,5 +4933,9 @@
   "Code sent on WhatsApp": "Code envoyé sur WhatsApp",
   "Could not send on WhatsApp, try SMS": "Envoi WhatsApp impossible, essayez SMS",
   "Could not send code,": "Envoi du code impossible,",
-  "try": "essayez"
+  "try": "essayez",
+  "Get the code by phone call": "Recevoir le code par appel",
+  "You will get a call now. Answer it, listen to the code and type it": "Vous allez recevoir un appel. Répondez, écoutez le code et saisissez-le",
+  "Could not call, try SMS": "Appel impossible, essayez par SMS",
+  "Try again in a minute": "Réessayez dans une minute"
 }
