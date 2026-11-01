@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, MessageSquare } from "lucide-react";
+import { CheckCircle2, Loader2, MessageSquare, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,8 +74,9 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
         {showWa && <Button type="button" disabled={busy || !!sentAt} onClick={() => send("whatsapp")} className="h-11 w-full rounded-xl border-2 border-primary font-bold">WhatsApp-এ কোড পাঠান</Button>}
         <Button type="button" variant={sentAt || showWa ? "outline" : "default"} disabled={busy || !!sentAt} onClick={() => send("sms")} className="h-11 w-full rounded-xl border-2 border-primary font-bold">
           {busy && !sentAt ? <Loader2 className="h-4 w-4 animate-spin" /> : sentAt ? <CheckCircle2 className="h-4 w-4" /> : null}
-          {sentAt ? "কোড পাঠানো হয়েছে" : showWa ? "SMS-এ কোড পাঠান" : "কোড পাঠান"}
+          {sentAt ? "কোড পাঠানো হয়েছে" : showWa || showCall ? "SMS-এ কোড পাঠান" : "কোড পাঠান"}
         </Button>
+        {showCall && <Button type="button" variant="outline" disabled={busy || wait > 0} onClick={() => send("call")} className="h-11 w-full rounded-xl border-2 border-primary font-bold"><Phone className="h-4 w-4" />ফোনে কল করে কোড শুনুন{wait > 0 ? <span data-no-tx> ({wait}s)</span> : null}</Button>}
         </div>
       </div>
 
@@ -93,7 +94,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
       {sentAt && (
         <p className="mt-3 pl-10 text-xs text-muted-foreground">
           <span>কোড পাননি?</span>{" "}
-          <button type="button" disabled={busy || wait > 0} onClick={() => send(showWa ? "whatsapp" : "sms")} className="font-semibold text-primary underline underline-offset-2 disabled:no-underline disabled:opacity-60">
+          <button type="button" disabled={busy || wait > 0} onClick={() => send(last)} className="font-semibold text-primary underline underline-offset-2 disabled:no-underline disabled:opacity-60">
             <span>আবার পাঠান</span>{wait > 0 ? <span data-no-tx> ({wait}s)</span> : null}
           </button>
           {intl && <span className="mt-1 block">তবুও না এলে আমাদের WhatsApp-এ জানান, আমরা কোড দেব</span>}
