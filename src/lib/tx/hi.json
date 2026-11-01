@@ -4933,5 +4933,9 @@
   "Code sent on WhatsApp": "WhatsApp पर कोड भेजा गया",
   "Could not send on WhatsApp, try SMS": "WhatsApp पर नहीं भेजा जा सका, SMS आज़माएँ",
   "Could not send code,": "कोड नहीं भेजा जा सका,",
-  "try": "आज़माएँ"
+  "try": "आज़माएँ",
+  "Get the code by phone call": "फ़ोन कॉल से कोड पाएं",
+  "You will get a call now. Answer it, listen to the code and type it": "आपको अभी कॉल आएगी। उठाएं, कोड सुनें और लिखें",
+  "Could not call, try SMS": "कॉल नहीं हो सकी, SMS आज़माएं",
+  "Try again in a minute": "एक मिनट बाद फिर कोशिश करें"
 }

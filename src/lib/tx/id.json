@@ -4933,5 +4933,9 @@
   "Code sent on WhatsApp": "Kode dikirim via WhatsApp",
   "Could not send on WhatsApp, try SMS": "Gagal kirim via WhatsApp, coba SMS",
   "Could not send code,": "Kode gagal dikirim,",
-  "try": "coba"
+  "try": "coba",
+  "Get the code by phone call": "Dapatkan kode lewat telepon",
+  "You will get a call now. Answer it, listen to the code and type it": "Anda akan ditelepon. Angkat, dengarkan kode lalu ketik",
+  "Could not call, try SMS": "Tidak bisa menelepon, coba SMS",
+  "Try again in a minute": "Coba lagi dalam satu menit"
 }

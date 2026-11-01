@@ -4933,5 +4933,9 @@
   "Code sent on WhatsApp": "Kod WhatsApp ile gönderildi",
   "Could not send on WhatsApp, try SMS": "WhatsApp ile gönderilemedi, SMS deneyin",
   "Could not send code,": "Kod gönderilemedi,",
-  "try": "deneyin"
+  "try": "deneyin",
+  "Get the code by phone call": "Kodu telefon aramasıyla al",
+  "You will get a call now. Answer it, listen to the code and type it": "Şimdi aranacaksınız. Açın, kodu dinleyin ve yazın",
+  "Could not call, try SMS": "Arama yapılamadı, SMS deneyin",
+  "Try again in a minute": "Bir dakika sonra tekrar deneyin"
 }
