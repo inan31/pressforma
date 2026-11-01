@@ -1,1 +1,2 @@
 - Foreign SMS (Telnyx) attempts go to admin-only sms_log; 40306 retries with an alpha sender on the number's messaging profile; admin-control sms-log refreshes delivery status, because Telnyx acceptance does not mean delivery.
+- WhatsApp codes: send_code channel 'whatsapp' uses a Telnyx Meta authentication template (TELNYX_WA_FROM, TELNYX_WA_TEMPLATE, optional TELNYX_WA_LANG); 'channels' action hides the button until set; OTP rows stay provider 'intl' so foreign limits apply.
