@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlayCircle, X, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -13,20 +13,26 @@ export const clearTutorialCache = () => {
   try { localStorage.setItem("pf-tutorials-ping", String(Date.now())); } catch { /* ignore */ }
 };
 const fetchOnce = async (): Promise<Tutorials> => {
-  const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").maybeSingle();
-  if (r.error) throw r.error;
-  return normalizeTutorials(r.data?.data);
+  // The always-true slug filter changes the address every time so no browser/HTTP cache can serve an old copy.
+  // A time limit stops a dead connection from leaving the popup on "loading" forever.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const r = await supabase.from("site_pages").select("data").eq("slug", "tutorials").neq("slug", `nocache-${Date.now()}-${Math.random()}`).abortSignal(ctl.signal).maybeSingle();
+    if (r.error) throw r.error;
+    return normalizeTutorials(r.data?.data);
+  } finally { clearTimeout(timer); }
 };
-/** Fetch with retries; only the newest request may update the shared copy. */
-let lastError = "";
+/** Fetch with retries; every call resolves with its OWN fresh result (never an older shared copy). */
 const load = async (): Promise<Tutorials> => {
   const my = ++seq;
-  for (let i = 0; i < 3; i++) {
-    try { const t = await fetchOnce(); if (my === seq) { last = t; lastError = ""; } return last; }
+  let lastError = "";
+  for (let i = 0; i < 2; i++) {
+    try { const t = await fetchOnce(); if (my >= seq) last = t; return t; }
     catch (e) {
       lastError = (e as { message?: string })?.message || String(e);
       console.error("[tutorials] load failed", lastError);
-      await new Promise(r => setTimeout(r, 800 * (i + 1)));
+      if (i < 1) await new Promise(r => setTimeout(r, 800));
     }
   }
   throw new Error(lastError || "load failed");
@@ -37,19 +43,26 @@ export default function TutorialButton({ place, className = "" }: { place: strin
   const [all, setAll] = useState<Tutorials>(last);
   const [open, setOpen] = useState(false);
   const [play, setPlay] = useState<string | null>(null);
-  const [status, setStatus] = useState<"loading" | "ok" | "error">(Object.keys(last).length ? "ok" : "loading");
+  // "ok" only after a fresh server answer; the "no videos" text needs that confirmation.
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [err, setErr] = useState("");
-  const fetchNow = (alive: () => boolean = () => true) => {
-    if (!Object.keys(last).length) setStatus("loading");
+  const req = useRef(0);
+  const mounted = useRef(true);
+  const fetchNow = (fromClick = false) => {
+    const id = ++req.current;
+    if (fromClick) setStatus("loading");
     void load().then(t => {
-      if (!alive()) return;
+      if (!mounted.current || id !== req.current) return; // a newer request decides
       setAll(t); setStatus("ok"); setErr("");
       console.info("[tutorials]", place, (t[place]?.videos ?? []).length, "videos; places:", Object.keys(t).join(","));
-    }).catch(e => { if (alive()) { setStatus(Object.keys(last).length ? "ok" : "error"); setErr(String((e as Error)?.message || e)); } });
+    }).catch(e => {
+      if (!mounted.current || id !== req.current) return;
+      setStatus("error"); setErr(String((e as Error)?.message || e));
+    });
   };
   useEffect(() => {
-    let alive = true;
-    const refresh = () => fetchNow(() => alive);
+    mounted.current = true;
+    const refresh = () => fetchNow();
     refresh();
     const onVis = () => { if (document.visibilityState === "visible") refresh(); };
     const onStore = (e: StorageEvent) => { if (e.key === "pf-tutorials-ping") refresh(); };
@@ -57,7 +70,7 @@ export default function TutorialButton({ place, className = "" }: { place: strin
     window.addEventListener("online", refresh); window.addEventListener("storage", onStore);
     document.addEventListener("visibilitychange", onVis);
     return () => {
-      alive = false;
+      mounted.current = false;
       window.removeEventListener(EVT, refresh); window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh); window.removeEventListener("storage", onStore);
       document.removeEventListener("visibilitychange", onVis);
@@ -78,7 +91,7 @@ export default function TutorialButton({ place, className = "" }: { place: strin
   const has = videos.length > 0;
   return (
     <>
-      <button type="button" data-ro-ok onClick={() => { setOpen(true); fetchNow(); }}
+      <button type="button" data-ro-ok onClick={() => { setOpen(true); fetchNow(true); }}
         className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-bold ${has ? "border-destructive bg-destructive text-destructive-foreground hover:opacity-90" : "border-destructive/60 bg-destructive/80 text-destructive-foreground"} ${className}`}>
         <PlayCircle className="h-4 w-4" />টিউটোরিয়াল ভিডিও দেখুন
       </button>
@@ -98,7 +111,7 @@ export default function TutorialButton({ place, className = "" }: { place: strin
             <div className="space-y-3 py-4 text-center">
               <p className="text-sm font-bold text-destructive">ভিডিওর তালিকা আনা যায়নি। নেট সংযোগ দেখে আবার চেষ্টা করুন।</p>
               {err && <p data-no-tx className="text-xs text-muted-foreground">{err}</p>}
-              <button type="button" onClick={() => fetchNow()} className="rounded-full border-2 border-destructive bg-destructive px-4 py-1.5 text-sm font-bold text-destructive-foreground">আবার চেষ্টা করুন</button>
+              <button type="button" onClick={() => fetchNow(true)} className="rounded-full border-2 border-destructive bg-destructive px-4 py-1.5 text-sm font-bold text-destructive-foreground">আবার চেষ্টা করুন</button>
             </div>
           ) : !has ? (
             <p className="py-6 text-center text-sm font-bold text-muted-foreground">এই পাতায় এখনো ভিডিও যোগ হয়নি।</p>
