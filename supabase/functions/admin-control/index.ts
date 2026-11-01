@@ -25,6 +25,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default(''),images:z.array(z.string().min(1).max(2048)).max(10).default([])}),
  z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
  z.object({action:z.literal('admins')}),
+ z.object({action:z.literal('phone-code'),phone:z.string().min(6).max(30)}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
 ]);
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})}
@@ -54,6 +55,14 @@ Deno.serve(async req=>{
  catch{await db.from('account_access').update({status:'hold',hold_reason:'পরিচিতি অসম্পূর্ণ'}).eq('user_id',id);return json({error:'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু পরিচিতি অসম্পূর্ণ। তালিকা থেকে সম্পাদনা করে চালু করুন।',id},409);}
  }
  if(p.action==='audit'){const r=await db.from('admin_audit').select('*',{count:'exact'}).order('created_at',{ascending:false}).range((p.page-1)*50,p.page*50-1);return json({rows:checked(r),total:r.count});}
+ if(p.action==='phone-code'){
+ const d=p.phone.replace(/\D/g,'');if(d.length<7)return json({error:'সঠিক মোবাইল নম্বর দিন'},400);const k=d.slice(-10);
+ const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1_000_000).padStart(6,'0');
+ const enc=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+ const h=await enc(`${k}:${code}`);const exp=new Date(Date.now()+30*60_000).toISOString();
+ checked(await db.from('phone_otps').insert(['signup','verify','reset'].map(purpose=>({phone_key:k,purpose,code_hash:h,expires_at:exp,ip:'admin',provider:'manual'}))));
+ await audit('phone_code_manual',user.id,{phone:p.phone});return json({code});
+ }
  if(p.action==='admins'){const roles=checked(await db.from('user_roles').select('user_id,created_at').eq('role','admin'));const ids=roles.map((r:any)=>r.user_id);const ps=ids.length?checked(await db.from('profiles').select('id,full_name,email,phone,company').in('id',ids)):[];const au=ids.length?checked(await db.from('admin_audit').select('actor_id,target_id,created_at').eq('action','admin_granted').in('target_id',ids).order('created_at',{ascending:false})):[];const actorIds=[...new Set(au.map((a:any)=>a.actor_id))];const an=actorIds.length?checked(await db.from('profiles').select('id,full_name,email').in('id',actorIds)):[];const nm=new Map(an.map((x:any)=>[x.id,x.full_name||x.email]));return json({rows:roles.map((r:any)=>{const pr=ps.find((x:any)=>x.id===r.user_id)||{};const g=au.find((a:any)=>a.target_id===r.user_id);return {id:r.user_id,name:(pr as any).full_name||(pr as any).email||'সদস্য',email:(pr as any).email||'',phone:(pr as any).phone||'',company:(pr as any).company||'',since:g?.created_at||r.created_at,by:g?nm.get(g.actor_id)||'':''};}),me:user.id});}
  const target=checked(await db.from('profiles').select('*').eq('id',p.id).single());
  if(p.action==='device-delete'){checked(await db.from('user_devices').delete().eq('user_id',p.id).eq('device_id',String(p.device)));await audit('device_removed',p.id,{device:p.device});return json({ok:true});}
