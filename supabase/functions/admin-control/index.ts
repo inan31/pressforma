@@ -26,6 +26,7 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
  z.object({action:z.literal('admins')}),
  z.object({action:z.literal('phone-code'),phone:z.string().min(6).max(30)}),
+ z.object({action:z.literal('sms-log')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
 ]);
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})}
@@ -55,6 +56,14 @@ Deno.serve(async req=>{
  catch{await db.from('account_access').update({status:'hold',hold_reason:'পরিচিতি অসম্পূর্ণ'}).eq('user_id',id);return json({error:'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু পরিচিতি অসম্পূর্ণ। তালিকা থেকে সম্পাদনা করে চালু করুন।',id},409);}
  }
  if(p.action==='audit'){const r=await db.from('admin_audit').select('*',{count:'exact'}).order('created_at',{ascending:false}).range((p.page-1)*50,p.page*50-1);return json({rows:checked(r),total:r.count});}
+ if(p.action==='sms-log'){
+ const rows=checked(await db.from('sms_log').select('*').order('created_at',{ascending:false}).limit(30));
+ const tk=Deno.env.get('TELNYX_API_KEY');
+ if(tk)for(const r of rows as any[]){if(!r.message_id||['delivered','delivery_failed','sending_failed','delivery_unconfirmed'].includes(r.delivery))continue;
+  try{const j=await (await fetch(`https://api.telnyx.com/v2/messages/${encodeURIComponent(r.message_id)}`,{headers:{Authorization:`Bearer ${tk}`}})).json();const to=j?.data?.to?.[0];const st=String(to?.status??'');const er=j?.data?.errors?.[0];
+  if(st){r.delivery=st;if(er){r.reason=String(er.code??r.reason);r.detail=String(er.title??er.detail??'').slice(0,400);}await db.from('sms_log').update({delivery:st,reason:r.reason,detail:r.detail}).eq('id',r.id);}}catch{/* keep old */}}
+ return json({rows});
+ }
  if(p.action==='phone-code'){
  const d=p.phone.replace(/\D/g,'');if(d.length<7)return json({error:'সঠিক মোবাইল নম্বর দিন'},400);const k=d.slice(-10);
  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1_000_000).padStart(6,'0');
