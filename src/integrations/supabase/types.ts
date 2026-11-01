@@ -1354,6 +1354,45 @@ export type Database = {
         }
         Relationships: []
       }
+      sms_log: {
+        Row: {
+          created_at: string
+          delivery: string
+          detail: string
+          dial: string
+          http_status: number | null
+          id: string
+          message_id: string
+          ok: boolean
+          provider: string
+          reason: string
+        }
+        Insert: {
+          created_at?: string
+          delivery?: string
+          detail?: string
+          dial?: string
+          http_status?: number | null
+          id?: string
+          message_id?: string
+          ok?: boolean
+          provider?: string
+          reason?: string
+        }
+        Update: {
+          created_at?: string
+          delivery?: string
+          detail?: string
+          dial?: string
+          http_status?: number | null
+          id?: string
+          message_id?: string
+          ok?: boolean
+          provider?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       subscription_cancel_requests: {
         Row: {
           created_at: string
