@@ -4491,6 +4491,7 @@ export const TX: Record<string, string> = {
   "ফোনে কল করে কোড শুনুন": "Get the code by phone call",
   "আপনার ফোনে কল আসছে, ধরুন, কোডটা শুনে লিখুন": "You will get a call now. Answer it, listen to the code and type it",
   "ফোন কল করা যায়নি, SMS-এ চেষ্টা করুন": "Could not call, try SMS",
+  "ফোন কল করা যায়নি": "Could not call",
   "এক মিনিট পরে আবার চেষ্টা করুন": "Try again in a minute",
   "এ কোড পাঠান": "Send code",
   "এ কোড পাঠানো হয়েছে": "Code sent",
