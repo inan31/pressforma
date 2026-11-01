@@ -8,7 +8,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('channels') }),
   z.object({ action: z.literal('login'), phone: z.string().min(6).max(30), password: z.string().min(1).max(200) }),
   z.object({ action: z.literal('claim_signup'), phone: z.string().min(6).max(30), user_id: z.string().uuid() }),
-  z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), channel: z.enum(['sms', 'whatsapp']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
+  z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), channel: z.enum(['sms', 'whatsapp', 'call']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
 ]);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const key = (raw: string) => { const n = raw.replace(/\D/g, ''); return n.length >= 7 ? n.slice(-10) : ''; };
@@ -25,6 +25,21 @@ const MIN = 60_000;
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
+    if (new URL(req.url).searchParams.get('action') === 'voice-webhook') {
+      // Telnyx call events: on answer, read the code twice slowly, then hang up.
+      const ev = await req.json().catch(() => null);
+      const type = ev?.data?.event_type, pl = ev?.data?.payload ?? {};
+      const id = String(pl.call_control_id ?? ''), vKey = Deno.env.get('TELNYX_API_KEY');
+      const act = (a: string, b: unknown = {}) => fetch(`https://api.telnyx.com/v2/calls/${encodeURIComponent(id)}/actions/${a}`, { method: 'POST', headers: { Authorization: `Bearer ${vKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+      if (id && vKey && type === 'call.answered') {
+        let c = ''; try { c = atob(String(pl.client_state ?? '')); } catch { /* ignore */ }
+        if (/^\d{6}$/.test(c)) {
+          const d = c.split('').join(', ');
+          await act('speak', { payload: `Hello. Your PressForma code is: ${d}. Again, your code is: ${d}. Goodbye.`, voice: 'female', language: 'en-US' });
+        } else await act('hangup');
+      } else if (id && vKey && type === 'call.speak.ended') await act('hangup');
+      return json({ ok: true });
+    }
     const p = Body.safeParse(await req.json());
     if (!p.success) return json({ error: 'bad' }, 400);
     const waFrom = Deno.env.get('TELNYX_WA_FROM'), waTpl = Deno.env.get('TELNYX_WA_TEMPLATE');
@@ -98,7 +113,17 @@ Deno.serve(async (req) => {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
       const text = local ? `Your PressForma OTP code is: ${code}. Valid for 5 minutes. Do not share. pressforma.online` : `PressForma code: ${code}. Valid 5 minutes. Do not share.`;
       const wa = !local && 'channel' in p.data && p.data.channel === 'whatsapp';
-      if (wa) {
+      const call = !local && 'channel' in p.data && p.data.channel === 'call';
+      if (call) {
+        // Telnyx Voice API call; the webhook speaks the code (carried in client_state) when answered.
+        const appId = Deno.env.get('TELNYX_VOICE_APP_ID') || '3083451572424803770';
+        const r = await fetch('https://api.telnyx.com/v2/calls', { method: 'POST', headers: { Authorization: `Bearer ${tKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ connection_id: appId, to: intlTo, from: tFrom, client_state: btoa(code), timeout_secs: 40 }) });
+        const t = await r.text();
+        let reason = '', mid = '';
+        try { const j = JSON.parse(t); reason = String(j?.errors?.[0]?.code ?? ''); mid = String(j?.data?.call_control_id ?? ''); } catch { /* ignore */ }
+        await db.from('sms_log').insert({ dial: intlTo.slice(0, 4), provider: 'telnyx-call', ok: r.ok, http_status: r.status, reason, detail: r.ok ? '' : t.slice(0, 400), message_id: mid });
+        if (!r.ok) { console.error('call failed', r.status, t.slice(0, 400)); return json({ error: 'call_failed', reason }); }
+      } else if (wa) {
         if (!waFrom || !waTpl) return json({ error: 'wa_not_ready' });
         // Meta authentication template: body {{1}} = code, plus the copy-code button carrying the same code.
         const lang = Deno.env.get('TELNYX_WA_LANG') || 'en_US';
