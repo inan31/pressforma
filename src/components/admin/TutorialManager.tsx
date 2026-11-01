@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TUTORIAL_PLACES, normalizeTutorials, youtubeId, type Tutorials } from "@/lib/tutorials";
+import { clearTutorialCache } from "@/components/TutorialButton";
 
 /** Admin: YouTube tutorial links for every app place. */
 export default function TutorialManager() {
@@ -26,6 +27,7 @@ export default function TutorialManager() {
     setBusy(true);
     const { error } = await supabase.from("site_pages").upsert({ slug: "tutorials", data: t as never, updated_at: new Date().toISOString() });
     setBusy(false);
+    if (!error) clearTutorialCache();
     toast[error ? "error" : "success"](error ? "সংরক্ষণ হয়নি" : "ভিডিও সংরক্ষিত");
   };
   return (
