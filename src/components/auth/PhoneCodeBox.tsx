@@ -21,13 +21,16 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
   const [reason, setReason] = useState("");
   const pd = phone.replace(/\D/g, ""), intl = !(pd.startsWith("880") || /^01\d{9}$/.test(pd));
   const [waOn, setWaOn] = useState(false);
-  useEffect(() => { void supabase.functions.invoke("phone-auth", { body: { action: "channels" } }).then(({ data }) => setWaOn(!!data?.whatsapp)); }, []);
+  const [callOn, setCallOn] = useState(false);
+  useEffect(() => { void supabase.functions.invoke("phone-auth", { body: { action: "channels" } }).then(({ data }) => { setWaOn(!!data?.whatsapp); setCallOn(!!data?.call); }); }, []);
   const showWa = intl && waOn;
+  const showCall = intl && callOn;
+  const [last, setLast] = useState<"sms" | "whatsapp" | "call">("sms");
   const fail = (m: string, r = "") => { setOk(false); setNote(m); setReason(r); };
 
-  async function send(channel: "sms" | "whatsapp" = "sms") {
+  async function send(channel: "sms" | "whatsapp" | "call" = "sms") {
     if (phone.replace(/\D/g, "").length < 7) { fail("আগে সঠিক মোবাইল নম্বর লিখুন"); return; }
-    setBusy(true); setNote(""); setReason("");
+    setBusy(true); setNote(""); setReason(""); setLast(channel);
     const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "send_code", phone, purpose, channel } });
     setBusy(false);
     if (data?.error === "sms_not_ready") { fail(SMS_NOT_READY); onUnavailable?.(); return; }
@@ -37,8 +40,10 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
     if (data?.error === "limit") { fail("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন"); return; }
     if (data?.error === "send_failed_intl") { fail("এই দেশের নম্বরে এখন SMS যাচ্ছে না। আমাদের WhatsApp-এ যোগাযোগ করুন, আমরা কোড দেব; সেটা নিচের ঘরে লিখে মিলান।", data?.reason ? String(data.reason) : ""); return; }
     if (data?.error === "wa_failed" || data?.error === "wa_not_ready") { fail("WhatsApp-এ কোড পাঠানো যায়নি, SMS-এ চেষ্টা করুন", data?.reason ? String(data.reason) : ""); return; }
+    if (data?.error === "call_failed") { fail("ফোন কল করা যায়নি, SMS-এ চেষ্টা করুন", data?.reason ? String(data.reason) : ""); return; }
+    if (data?.error === "wait") { fail("এক মিনিট পরে আবার চেষ্টা করুন"); return; }
     if (data?.error) { fail("কোড পাঠানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
-    setSentAt(Date.now()); setOk(true); setNote(channel === "whatsapp" ? "WhatsApp-এ কোড পাঠানো হয়েছে" : "মোবাইলে কোড পাঠানো হয়েছে");
+    setSentAt(Date.now()); setOk(true); setNote(channel === "whatsapp" ? "WhatsApp-এ কোড পাঠানো হয়েছে" : channel === "call" ? "আপনার ফোনে কল আসছে, ধরুন, কোডটা শুনে লিখুন" : "মোবাইলে কোড পাঠানো হয়েছে");
   }
   async function verify() {
     if (!/^\d{6}$/.test(code)) { fail("পুরো কোডটা লিখুন"); return; }
