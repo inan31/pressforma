@@ -1,3 +1,4 @@
+import TutorialButton from "@/components/TutorialButton";
 import PhoneCodeBox from "@/components/auth/PhoneCodeBox";
 import { normalizeSignupSwitch, signupOpen } from "@/lib/sitePages/homeSignup";
 import { useState } from "react";
@@ -143,6 +144,7 @@ export default function Register() {
       <div lang={lang} className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         <form onSubmit={submit} noValidate className="rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
+<div className="mb-2 flex justify-end"><TutorialButton place="register" /></div>
             <div><h1 className="text-2xl font-extrabold tracking-tight">{l ? "Create your account" : "নতুন অ্যাকাউন্ট খুলুন"}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{l ? "Takes about a minute." : "এক মিনিটেই হয়ে যাবে।"}</p></div>
             <div className="inline-flex rounded-full border-2 border-border p-0.5 text-xs font-bold">{(["bn", "en"] as const).map(k => <button key={k} type="button" onClick={() => setLang(k)} className={cn("rounded-full px-3 py-1", lang === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "bn" ? "বাংলা" : "English"}</button>)}</div>

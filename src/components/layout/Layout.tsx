@@ -1,3 +1,5 @@
+import TutorialButton from "@/components/TutorialButton";
+import { placeFor } from "@/lib/tutorials";
 import { toast } from "sonner";
 import { exceeds, limitForLabel } from "@/lib/inputLimits";
 import { InstallHelp, installApp, isInstalled } from "@/components/InstallAppBar";
@@ -354,6 +356,7 @@ function Footer() {
 
 export default function Layout() {
   const loc = useLocation();
+  const tutorialPlace = placeFor(loc.pathname, loc.search);
   const p = loc.pathname.replace(/\/+$/, "");
   const info = ["/about", "/terms-privacy", "/contact"].includes(p);
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
@@ -367,6 +370,7 @@ export default function Layout() {
           </div>
         )}
         <NoticeBanners />
+        {tutorialPlace && <div className="container flex justify-end pt-3"><TutorialButton key={tutorialPlace} place={tutorialPlace} /></div>}
         {/* Only the page restarts on a new address; header, notices and sync stay put (no repeat server calls). */}
         <Suspense key={loc.pathname} fallback={<div className="min-h-[50vh]" aria-busy="true" />}><Outlet /></Suspense>
       </main>

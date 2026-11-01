@@ -1,3 +1,4 @@
+import TutorialButton from "@/components/TutorialButton";
 import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -111,6 +112,7 @@ export default function Auth() {
           <Button type="button" variant="outline" size="sm" className="shrink-0 rounded-full border-2 font-bold" onClick={() => { markManualLang(); setLang(bn ? "en" : "bn"); }} aria-label="Change language"><Globe2 className="h-4 w-4" />{bn ? "English" : "বাংলা"}</Button>
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+<div className="mb-2 flex justify-end"><TutorialButton place="register" /></div>
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
           <p className="mt-2 text-base text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার দেখতে লগইন করুন।" : "Sign in to open your jobs, bills, notes and orders."}</p>
           <div role="tablist" className="mt-8 grid grid-cols-2 gap-1 rounded-xl border-2 border-border bg-background p-1">
