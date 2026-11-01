@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "@/components/auth/AuthShell";
 import { usePlans, planById, type PlanId, type Region } from "@/lib/plans";
-import { COUNTRIES, countryByCode } from "@/lib/countries";
+import { COUNTRIES, countryByCode, matchCountry } from "@/lib/countries";
+import CountrySearch from "@/components/profile/CountrySearch";
 import { cn } from "@/lib/utils";
 import { useBusinessInfo, waDigits } from "@/lib/businessInfo";
 
@@ -71,6 +72,7 @@ export default function Register() {
   const navBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/signin"));
   const [contact, setContact] = useState(false);
   const [customDial, setCustomDial] = useState(false);
+  const [cq, setCq] = useState("");
   const [f, setF] = useState<Form>({ full_name: "", business: "", country: region === "bd" ? "BD" : "", other: "", dial: region === "bd" ? (countryByCode("BD")?.dial ?? "+880") : "", city: "", address: "", zip: "", email: "", phone: "", password: "", confirm: "", agree: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -149,8 +151,9 @@ export default function Register() {
             {field("full_name", { autoComplete: "name" })}
             {field("business", { autoComplete: "organization" })}
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{T.country[l]}</span>
+              <CountrySearch value={cq} onChange={v => { setCq(v); const hit = COUNTRIES.filter(c => matchCountry(c, v)); if (v.trim() && hit.length === 1 && hit[0].code !== f.country) setF({ ...f, country: hit[0].code, dial: hit[0].dial }); }} placeholder={l ? "Search: name or code, e.g. Malaysia, 82" : "খুঁজুন: দেশের নাম বা কোড, যেমন Malaysia, 82"} />
               <select value={f.country} onChange={pickCountry} className={cn("h-11 w-full rounded-xl border border-input bg-background px-3 text-sm", errors.country && "border-destructive")} data-no-tx>
-                <option value="">{l ? "Choose…" : "বাছাই করুন…"}</option>{COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}<option value={OTHER}>{l ? "Not in the list / Other" : "তালিকায় নেই / অন্য দেশ"}</option>
+                <option value="">{l ? "Choose…" : "বাছাই করুন…"}</option>{COUNTRIES.filter(c => c.code === f.country || matchCountry(c, cq)).map(c => <option key={c.code} value={c.code}>{c.name} ({c.dial})</option>)}<option value={OTHER}>{l ? "Not in the list / Other" : "তালিকায় নেই / অন্য দেশ"}</option>
               </select>{errors.country && <span className="mt-1 block text-xs font-medium text-destructive">{errors.country}</span>}
               {f.country === OTHER && <><Input value={f.other} onChange={e => setF({ ...f, other: e.target.value })} placeholder={l ? "Type your country" : "নিজের দেশের নাম লিখুন"} className={cn("mt-2 h-11 rounded-xl", errors.other && "border-destructive")} data-no-tx />{errors.other && <span className="mt-1 block text-xs font-medium text-destructive">{errors.other}</span>}</>}</label>
             {field("city", { autoComplete: "address-level2" }, true)}
