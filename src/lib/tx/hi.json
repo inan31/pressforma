@@ -4968,5 +4968,7 @@
  "Registration / sign in": "पंजीकरण / साइन इन",
  "In some countries": "कुछ देशों में",
  "arrives late or is blocked. If the code does not arrive within 2 minutes, choose Phone call or": "देर से आता है या ब्लॉक हो जाता है। यदि कोड 2 मिनट के भीतर नहीं आता है, तो फ़ोन कॉल चुनें या",
- "instead": "इसके बजाय"
+ "instead": "इसके बजाय",
+ "Could not load the video list. Check your internet and try again.": "वीडियो सूची लोड नहीं हो सकी। इंटरनेट जांचें और फिर से कोशिश करें।",
+ "No videos have been added to this page yet.": "इस पेज पर अभी तक कोई वीडियो नहीं जोड़ा गया है।"
 }

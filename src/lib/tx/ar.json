@@ -4968,5 +4968,7 @@
  "Registration / sign in": "التسجيل / تسجيل الدخول",
  "In some countries": "في بعض الدول",
  "arrives late or is blocked. If the code does not arrive within 2 minutes, choose Phone call or": "يصل متأخراً أو يتم حظره. إذا لم يصل الرمز خلال 2 دقيقة، فاختر مكالمة هاتفية أو",
- "instead": "بدلاً من ذلك"
+ "instead": "بدلاً من ذلك",
+ "Could not load the video list. Check your internet and try again.": "تعذر تحميل قائمة الفيديو. تحقق من الإنترنت وحاول مرة أخرى.",
+ "No videos have been added to this page yet.": "لم تتم إضافة أي فيديو إلى هذه الصفحة بعد."
 }

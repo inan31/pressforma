@@ -4533,6 +4533,8 @@ export const TX: Record<string, string> = {
   "মোবাইল কোড": "Mobile code",
   "টিউটোরিয়াল ভিডিও দেখুন": "Watch tutorial video",
   "টিউটোরিয়াল ভিডিও": "Tutorial videos",
+  "ভিডিওর তালিকা আনা যায়নি। নেট সংযোগ দেখে আবার চেষ্টা করুন।": "Could not load the video list. Check your internet and try again.",
+  "এই পাতায় এখনো ভিডিও যোগ হয়নি।": "No videos have been added to this page yet.",
   "সব ভিডিও": "All videos",
   "ফোন কল": "Phone call",
   "কোড পাঠানো যায়নি। অন্য একটা উপায় বেছে নিন": "Could not send the code. Please choose another way",

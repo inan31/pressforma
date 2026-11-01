@@ -14,7 +14,7 @@ export const TUTORIAL_PLACES: [string, string][] = [
 
 /** Which tutorial place a page address belongs to (null = no button). */
 export function placeFor(path: string, search: string): string | null {
-  const first = path.split("/")[1] || "";
+  const first = (path.split("/").filter(Boolean)[0] || "").toLowerCase();
   if (first === "job") return "job-" + (new URLSearchParams(search).get("mode") || "single");
   if (first === "gang") return "job-auto";
   if (first === "signin") return "register";
