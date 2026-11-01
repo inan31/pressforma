@@ -86,7 +86,7 @@ export default function TutorialButton({ place, className = "" }: { place: strin
   const has = videos.length > 0;
   return (
     <>
-      <button type="button" data-ro-ok onClick={() => { setOpen(true); fetchNow(); }}
+      <button type="button" data-ro-ok onClick={() => { setOpen(true); fetchNow(true); }}
         className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-bold ${has ? "border-destructive bg-destructive text-destructive-foreground hover:opacity-90" : "border-destructive/60 bg-destructive/80 text-destructive-foreground"} ${className}`}>
         <PlayCircle className="h-4 w-4" />টিউটোরিয়াল ভিডিও দেখুন
       </button>
@@ -106,7 +106,7 @@ export default function TutorialButton({ place, className = "" }: { place: strin
             <div className="space-y-3 py-4 text-center">
               <p className="text-sm font-bold text-destructive">ভিডিওর তালিকা আনা যায়নি। নেট সংযোগ দেখে আবার চেষ্টা করুন।</p>
               {err && <p data-no-tx className="text-xs text-muted-foreground">{err}</p>}
-              <button type="button" onClick={() => fetchNow()} className="rounded-full border-2 border-destructive bg-destructive px-4 py-1.5 text-sm font-bold text-destructive-foreground">আবার চেষ্টা করুন</button>
+              <button type="button" onClick={() => fetchNow(true)} className="rounded-full border-2 border-destructive bg-destructive px-4 py-1.5 text-sm font-bold text-destructive-foreground">আবার চেষ্টা করুন</button>
             </div>
           ) : !has ? (
             <p className="py-6 text-center text-sm font-bold text-muted-foreground">এই পাতায় এখনো ভিডিও যোগ হয়নি।</p>
