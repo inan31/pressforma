@@ -4900,5 +4900,18 @@
  "Email check": "التحقق من البريد",
  "Your account is ready": "حسابك جاهز",
  "Email check (optional)": "التحقق من البريد (اختياري)",
- "A confirmation link has been sent": "تم إرسال رابط التأكيد"
+ "A confirmation link has been sent": "تم إرسال رابط التأكيد",
+ "Search: name or code, e.g. Malaysia, 82": "بحث: الاسم أو الرمز، مثل Malaysia, 82",
+ "name or code, e.g.": "الاسم أو الرمز، مثل",
+ "SMS is not reaching this country right now. Contact us on WhatsApp and we will give you a code; type it below and check it.": "الرسائل القصيرة لا تصل إلى هذا البلد الآن. تواصل معنا عبر WhatsApp وسنعطيك رمزًا؛ اكتبه بالأسفل وتحقق.",
+ "Right now to this country's numbers": "الآن إلى أرقام هذا البلد",
+ "is not going. Our": "لا تصل. لدينا",
+ "contact us, we will give a code": "تواصل معنا، سنعطيك رمزًا",
+ "type it below and check": "اكتبه بالأسفل وتحقق",
+ "Already have a code? Type it and check": "لديك رمز؟ اكتبه وتحقق",
+ "No mobile number in profile": "لا يوجد رقم جوال في الملف",
+ "valid 30 minutes, copied": "صالح 30 دقيقة، تم النسخ",
+ "Could not make a code": "تعذر إنشاء الرمز",
+ "Make mobile code": "إنشاء رمز الجوال",
+ "Mobile code": "رمز الجوال"
 }

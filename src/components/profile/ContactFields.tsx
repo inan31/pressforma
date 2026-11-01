@@ -1,6 +1,8 @@
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { COUNTRIES, countryByCode } from "@/lib/countries";
+import { useState } from "react";
+import { COUNTRIES, countryByCode, matchCountry } from "@/lib/countries";
+import CountrySearch from "./CountrySearch";
 
 /** Same contact block as Register: country list, its phone code, several numbers, city, ZIP, address. */
 export type ContactValue = { country: string; dial: string; phones: string[]; city: string; zip: string; address: string };
@@ -39,14 +41,16 @@ export function contactToProfile(v: ContactValue) {
 
 export default function ContactFields({ value, onChange }: { value: ContactValue; onChange: (v: ContactValue) => void }) {
   const set = (p: Partial<ContactValue>) => onChange({ ...value, ...p });
+  const [cq, setCq] = useState("");
   const known = !!countryByCode(value.country);
   const lab = "mb-1 block text-sm font-semibold";
   const sel = "h-11 w-full rounded-xl border border-input bg-background px-3 text-sm";
   return <div className="grid gap-4 sm:grid-cols-2">
     <label className="block"><span className={lab}>দেশ</span>
+      <CountrySearch value={cq} onChange={v => { setCq(v); const hit = COUNTRIES.filter(c => matchCountry(c, v)); if (v.trim() && hit.length === 1) set({ country: hit[0].code, dial: hit[0].dial }); }} placeholder="খুঁজুন: দেশের নাম বা কোড, যেমন Malaysia, 82" />
       <select className={sel} value={known ? value.country : ""} data-no-tx onChange={e => { const c = e.target.value; set({ country: c, dial: countryByCode(c)?.dial ?? value.dial }); }}>
         <option value="">{!known && value.country ? value.country : "দেশ বাছাই করুন"}</option>
-        {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name} ({c.dial})</option>)}
+        {COUNTRIES.filter(c => c.code === value.country || matchCountry(c, cq)).map(c => <option key={c.code} value={c.code}>{c.name} ({c.dial})</option>)}
       </select>
     </label>
     <label className="block"><span className={lab}>শহর</span><Input maxLength={80} value={value.city} onChange={e => set({ city: e.target.value })} data-no-tx /></label>

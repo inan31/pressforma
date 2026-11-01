@@ -4900,5 +4900,18 @@
  "Email check": "Pengesahan e-mel",
  "Your account is ready": "Akaun anda sedia",
  "Email check (optional)": "Pengesahan e-mel (pilihan)",
- "A confirmation link has been sent": "Pautan pengesahan telah dihantar"
+ "A confirmation link has been sent": "Pautan pengesahan telah dihantar",
+ "Search: name or code, e.g. Malaysia, 82": "Cari: nama atau kod, cth. Malaysia, 82",
+ "name or code, e.g.": "nama atau kod, cth.",
+ "SMS is not reaching this country right now. Contact us on WhatsApp and we will give you a code; type it below and check it.": "SMS belum sampai ke negara ini. Hubungi kami di WhatsApp, kami beri kod; taip di bawah dan semak.",
+ "Right now to this country's numbers": "Kini ke nombor negara ini",
+ "is not going. Our": "tidak sampai. Kami",
+ "contact us, we will give a code": "hubungi kami, kami beri kod",
+ "type it below and check": "taip di bawah dan semak",
+ "Already have a code? Type it and check": "Sudah ada kod? Taip dan semak",
+ "No mobile number in profile": "Tiada nombor telefon dalam profil",
+ "valid 30 minutes, copied": "sah 30 minit, disalin",
+ "Could not make a code": "Kod gagal dibuat",
+ "Make mobile code": "Buat kod telefon",
+ "Mobile code": "Kod telefon"
 }
