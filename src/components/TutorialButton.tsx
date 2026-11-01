@@ -4,12 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { normalizeTutorials, youtubeId, type Tutorials } from "@/lib/tutorials";
 
-let cache: Promise<Tutorials> | null = null;
-const load = () => (cache ??= Promise.resolve(supabase.from("site_pages").select("data").eq("slug", "tutorials").maybeSingle()).then(r => normalizeTutorials(r.data?.data)).catch(() => ({})));
+let last: Tutorials = {};
+export const clearTutorialCache = () => { last = {}; };
+const load = () => Promise.resolve(supabase.from("site_pages").select("data").eq("slug", "tutorials").maybeSingle())
+  .then(r => (last = normalizeTutorials(r.data?.data))).catch(() => last);
 
 /** Red "watch tutorial" button; opens a popup list of the place's YouTube videos. Grey and inactive when none yet. */
 export default function TutorialButton({ place, className = "" }: { place: string; className?: string }) {
-  const [all, setAll] = useState<Tutorials>({});
+  const [all, setAll] = useState<Tutorials>(last);
   const [open, setOpen] = useState(false);
   const [play, setPlay] = useState<string | null>(null);
   useEffect(() => { void load().then(setAll); }, []);
