@@ -370,6 +370,8 @@ export type CostInput = {
   charges: ChargeLine[];
   cutting: number;          // ৳ manual
   extras: ExtraLine[];      // ৳ other, named lines
+  /** Extra full sheets for make-ready/waste (ওয়েস্টেজ), added on top. */
+  spareSheets?: number;
 };
 
 /** A free-form extra charge line: own label + amount. */
@@ -410,7 +412,8 @@ export function calcCost(i: CostInput): CostResult {
     : (i.upsPerSheet > 0 ? i.upsPerSheet / parts : 0);
   // Real-world order: cut pieces go into the press, then we work back to full sheets.
   const cutPieces = upsPerPiece > 0 ? Math.ceil(i.qty / upsPerPiece) : 0;
-  const totalSheets = Math.ceil(cutPieces / parts);
+  const spare = Math.max(0, Math.floor(i.spareSheets ?? 0));
+  const totalSheets = Math.ceil(cutPieces / parts) + spare;
 
   const paper = totalSheets * i.sheetPrice;
   const plate = i.plateCount * i.plateRate;
@@ -429,7 +432,7 @@ export function calcCost(i: CostInput): CostResult {
   const steps: CostStep[] = [
     {
       key: "sheets", labelBn: "কাটা শিট ও ফুল শিট", labelEn: "Press sheets & full sheets",
-      formula: `${i.qty} ÷ ${upsPerPiece} = ${cutPieces} → ${cutPieces} ÷ ${parts} = ${totalSheets}`,
+      formula: `${i.qty} ÷ ${upsPerPiece} = ${cutPieces} → ${cutPieces} ÷ ${parts}${spare ? ` + ${spare}` : ""} = ${totalSheets}`,
       value: totalSheets, isMoney: false,
     },
     {

@@ -45,6 +45,8 @@ export type SegmentState = {
   /** Smallest sheet the picked press can feed; blank = half the machine size. */
   minW?: string;
   minH?: string;
+  /** Extra full sheets for make-ready/waste (ওয়েস্টেজ). */
+  spare?: string;
   gripper: string;
   margin: string;
   gap: string;
@@ -113,6 +115,7 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     machineH: base?.machineH ?? "",
     minW: base?.minW ?? "",
     minH: base?.minH ?? "",
+    spare: base?.spare ?? "",
     gripper: base?.gripper ?? "",
     margin: base?.margin ?? "",
     gap: base?.gap ?? "",
@@ -130,7 +133,7 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     foldKind: base?.foldKind ?? "flat",
     triFoldStyle: base?.triFoldStyle ?? "roll",
     foldInset: base?.foldInset ?? "0.12",
-    ...(!base ? pressExtrasSeed(["gripper", "margin", "gap"] as const) : {}),
+    ...(!base ? pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) : {}),
     ...(kind === "gang" ? { gang: { ...emptyGang(), ...pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) } } : {}),
     ...(kind === "diary" ? { diary: { ...emptyDiary(), sheetW: "", sheetH: "", ...pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) } } : {}),
     ...(kind === "box" ? { box: emptyBox() } : {}),
@@ -322,7 +325,8 @@ function computePrint(s: SegmentState): SegmentResult {
 
   const effectiveUpsPerPiece = picked ? effUps(mode, picked) : 0;
   const cutPieces = effectiveUpsPerPiece > 0 ? Math.ceil(q / effectiveUpsPerPiece) : 0;
-  const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) : 0;
+  const spareSheets = Math.max(0, Math.floor(num(s.spare ?? "")));
+  const totalSheets = picked && picked.parts > 0 ? Math.ceil(cutPieces / picked.parts) + spareSheets : 0;
 
   const resolved: ChargeLine[] = s.charges.map((c) => ({
     id: c.id,
@@ -376,6 +380,7 @@ function computePrint(s: SegmentState): SegmentResult {
         printRate: num(s.printRate), impressions: effImpressions,
         charges: resolved,
         cutting: num(s.cutting),
+        spareSheets,
         extras: [...s.extras.map((e) => ({ id: e.id, label: e.label, amount: extraAmount(e, segCostCtx(s, totalSheets)) })), ...pasteRows(s, totalSheets).map((r) => ({ id: r.id, label: r.label, amount: r.amount }))],
       })
     : null;
