@@ -139,7 +139,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               {(["single", "b2b", "wt"] as PrintMode[]).map((m) => (
                 <button key={m} type="button" onClick={() => setPrintMode(m)}
                   className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                  {m === "single" ? (bn ? "1 পাশ" : "One side") : m === "b2b" ? (bn ? "2 পাশ (ব্যাক টু ব্যাক)" : "Both (Back-to-back)") : (bn ? "2 পাশ (জুরি)" : "Both (juri)")}
+                  {m === "single" ? (bn ? "1 পাশ" : "One side") : m === "b2b" ? (bn ? "2 পাশ (ব্যাক টু ব্যাক)" : "Both (Back-to-back)") : (bn ? "2 পাশ (জুরি)" : "Both (Juri)")}
                   {m !== "single" && colorFront > 0 && <span className="ml-1 opacity-80">· {platesFor(m)} {bn ? "প্লেট" : "plates"}</span>}
                 </button>
               ))}
