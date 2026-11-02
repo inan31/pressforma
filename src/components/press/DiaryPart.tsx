@@ -242,7 +242,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       const wp = l.wtForma.piece;
       return (
         <div className="space-y-2">
-          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{lang === "bn" ? `জুরি (একই প্লেট): মেশিনের টুকরা ${wp.pieceW}×${wp.pieceH} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।` : `Juri (same plates): machine piece ${wp.pieceW}x${wp.pieceH} — front and back pages sit side by side on the same plate. Print, turn the paper, print again with the same plate, then cut down the middle and fold.`}</p>}
+          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{lang === "bn" ? `ব্যাক টু ব্যাক (একই প্লেট): মেশিনের টুকরা ${wp.pieceW}×${wp.pieceH} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।` : `Back-to-back (same plates): machine piece ${wp.pieceW}x${wp.pieceH} — front and back pages sit side by side on the same plate. Print, turn the paper, print again with the same plate, then cut down the middle and fold.`}</p>}
           {sheet}
         </div>
       );
@@ -305,7 +305,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
       pics = Array.from({ length: fl.count }, (_, k) => (
         <div key={k} className="space-y-1 rounded-lg border-2 border-border p-2">
           <p className="text-sm font-bold">{T("শিট", "Sheet")} {k + 1}</p>
-          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">{T("জুরি: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।", "Juri: one plate — front months on the left half, back months on the right; print, turn the sheet and print again on the same plate.")}</p>}
+          {l.wtForma && <p className="text-xs font-semibold text-accent-foreground">{T("ব্যাক টু ব্যাক: একটাই প্লেট—বাম অর্ধেকে সামনের মাস, ডান অর্ধেকে পিছনের মাস; ছেপে কাগজ উল্টে একই প্লেটে আবার ছাপুন।", "Back to back: one plate — front months on the left half, back months on the right; print, turn the sheet and print again on the same plate.")}</p>}
           <FormaSheet size={size} block={fl.block} piece={fl.piece} startPage={start + k * size} lastPage={real} repeatPages={l.calendarRepeatPages} wt={!!l.wtForma} cellLabel={calLabel} subLabel={leafLabel} calendar calendarMethod={calendarLineMethod(l)} />
         </div>
       ));
@@ -407,7 +407,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                 </Item>
                 <Item n={++n} title={T("প্লেট", "Plates")}>
                   <p>{T(`মোট ${int(l.plates)}টা প্লেট`, `${int(l.plates)} plates in total`)} · {money(l.plateCost)}</p>
-                  {!calOne && <p>{calendarLineMethod(l) === "back-to-back" ? T("জুরি: সামনে আর পিছনের নকশা একই প্লেটে; তাই প্লেট কম লাগে।", "Juri: front and back designs share one plate, so fewer plates.") : T("ব্যাক টু ব্যাক: সামনের জন্য আলাদা প্লেট, পিছনের জন্য আলাদা প্লেট।", "Back-to-back: separate plates for the front and for the back.")}</p>}
+                  {!calOne && <p>{calendarLineMethod(l) === "back-to-back" ? T("ব্যাক টু ব্যাক: সামনে আর পিছনের নকশা একই প্লেটে; তাই প্লেট কম লাগে।", "Back to back: front and back designs share one plate, so fewer plates.") : T("জুরি: সামনের জন্য আলাদা প্লেট, পিছনের জন্য আলাদা প্লেট।", "Juri: separate plates for the front and for the back.")}</p>}
                 </Item>
                 <Item n={++n} title={T("ছাপা", "Printing")}>
                   {calOne ? <p>{T("শুধু সামনে ছাপুন।", "Print the front only.")}</p> : <p>{calendarPressGuide(d.calendar, B, calendarLineMethod(l))}</p>}
@@ -587,7 +587,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
                   </div>
                   {c.ok ? <>
                     {c.method && <div className="text-muted-foreground">{lang === "bn" ? c.methodNote : c.method === "back-to-back" ? "Front and back on the same plates; the sheet is turned and printed again" : c.label.includes("+") ? "Full sheets on separate plates; the half-empty last sheet turned on the same plates" : "Separate front plates and back plates"}</div>}
-                    {!!c.plateDiff && <div className="text-muted-foreground">{lang === "bn" ? `জুরির চেয়ে ${Math.abs(c.plateDiff)}টা প্লেট ${c.plateDiff > 0 ? "বেশি" : "কম"}` : `${Math.abs(c.plateDiff)} plates ${c.plateDiff > 0 ? "more" : "fewer"} than juri`}</div>}
+                    {!!c.plateDiff && <div className="text-muted-foreground">{lang === "bn" ? `ব্যাক টু ব্যাকের চেয়ে ${Math.abs(c.plateDiff)}টা প্লেট ${c.plateDiff > 0 ? "বেশি" : "কম"}` : `${Math.abs(c.plateDiff)} plates ${c.plateDiff > 0 ? "more" : "fewer"} than back-to-back`}</div>}
                     {c.mixed && c.parts && !cal && <div>{c.parts.map((p) => `${p.name}: ${p.card.label}`).join(" · ")}</div>}
                     {c.mixed && !c.parts && <div>{cal ? `ভাগ অনুযায়ী মেশিন: ${[...new Set(c.unique?.lines.map((line) => line.machine.name) ?? [])].join(" + ")}` : `ভেতরের পাতা ${c.inner?.machine.name}-তে, আলাদা পৃষ্ঠা ${c.unique?.machine.name}-তে`}</div>}
                     <div>প্লেট {cardLines(c).reduce((x, l) => x + l.plates, 0)} · ফুল শিট {int(cardLines(c).reduce((x, l) => x + l.fullSheets, 0))}</div>

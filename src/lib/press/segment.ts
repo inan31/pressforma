@@ -596,7 +596,7 @@ export function pasteRows(s: SegmentState, printedSheets: number): PasteRow[] {
   });
   const joins = p.layers.length;
   const paste = round2(printedSheets * joins * num(p.rate));
-  if (paste > 0) rows.push({ id: "paste", label: `পেস্টিং মব্যাক টু ব্যাক — ${printedSheets} শিট × ${joins} জোড়া × ৳${num(p.rate)}`, amount: paste, sheets: 0 });
+  if (paste > 0) rows.push({ id: "paste", label: `পেস্টিং মজুরি — ${printedSheets} শিট × ${joins} জোড়া × ৳${num(p.rate)}`, amount: paste, sheets: 0 });
   p.extras.forEach((e) => { const a = num(e.amount); if (a) rows.push({ id: `pe-${e.id}`, label: e.label || "বাড়তি খরচ", amount: round2(a), sheets: 0 }); });
   return rows;
 }

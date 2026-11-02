@@ -441,17 +441,17 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   {manual ? (
                     <div className="flex gap-1">
                       {(["b2b", "wt"] as const).map((md) => (
-                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{md === "b2b" ? "ব্যাক টু ব্যাক" : "জুরি"}</Button>
+                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{md === "b2b" ? "জুরি" : "ব্যাক টু ব্যাক"}</Button>
                       ))}
                     </div>
-                  ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"}</b></div>}
-                  {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
-                  {g.wtNote && <div className="text-xs text-destructive">জুরি হয় না — {g.wtNote}</div>}
+                  ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"}</b></div>}
+                  {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "ব্যাক টু ব্যাক" : "জুরি"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
+                  {g.wtNote && <div className="text-xs text-destructive">ব্যাক টু ব্যাক হয় না — {g.wtNote}</div>}
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-xs">
                     <Checkbox checked={!!s.sharedBack} onCheckedChange={(v) => setS({ ...s, sharedBack: v === true })} />
                     সব কাজের পেছনে একই ছাপা? (টিক দিলে পেছনের প্লেট একটাই লাগবে)
                   </label>
-                  {manual && g.mode === "wt" && !s.sharedBack && <div className="text-xs text-muted-foreground">জুরিতে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
+                  {manual && g.mode === "wt" && !s.sharedBack && <div className="text-xs text-muted-foreground">ব্যাক টু ব্যাকে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
                 </div>
               )}
 
@@ -481,7 +481,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   `কাগজ আনা: বড় শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${UNIT_LABEL_SHORT[unit]} — মোট ${g.fullSheets.toLocaleString("en-US")}টা (${(g.fullSheets / 500).toFixed(2)} রিম)`,
                   `কাটিং: ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ — প্রতিটা কাটা কাগজ ${formatIn(g.pieceW, unit)}×${formatIn(g.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}`,
                   `মেশিন: ${g.machine.name} — কাটা কাগজে ${g.layout.placed.length}টা প্রোডাক্ট`,
-                  `ছাপার ধরন: ${g.mode === "single" ? "শুধু সামনে (1 পাশ)" : g.mode === "b2b" ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "জুরি — একই প্লেটে দুই পাশ"}`,
+                  `ছাপার ধরন: ${g.mode === "single" ? "শুধু সামনে (1 পাশ)" : g.mode === "b2b" ? "জুড়ি — সামনে-পিছনে আলাদা প্লেট" : "ব্যাক টু ব্যাক — একই প্লেটে দুই পাশ"}`,
                 ]}
                 stats={[
                   { label: "মোট বড় শিট কিনতে হবে", value: g.fullSheets.toLocaleString("en-US"), sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
