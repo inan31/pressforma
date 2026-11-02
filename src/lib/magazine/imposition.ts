@@ -6,7 +6,7 @@ export const autoStyles = (size: number): FormaStyle[] =>
 
 /** Short per-line method name for cards and labels. */
 export const styleShort = (style?: FormaStyle) =>
-  style === "b2b-8" || style === "b2b-16" ? "ব্যাক টু ব্যাক" : style === "jury-8-8" || style === "jury-16-16" ? "জুরি" : "";
+  style === "b2b-8" || style === "b2b-16" ? "জুরি" : style === "jury-8-8" || style === "jury-16-16" ? "ব্যাক টু ব্যাক" : "";
 
 /** One plain shop line explaining the method (display only). */
 export const styleNote = (style?: FormaStyle) =>
@@ -112,10 +112,10 @@ export function samePlateImposition(size: 8 | 16, startPage = 1): SamePlateImpos
 }
 
 export const formaStyleLabel = (style: FormaStyle) =>
-  style === "b2b-8" ? "8 পৃষ্ঠা ব্যাক টু ব্যাক (একই প্লেট)"
-    : style === "b2b-16" ? "16 পৃষ্ঠা ব্যাক টু ব্যাক (একই প্লেট)"
-      : style === "jury-8-8" ? "8+8 = 16 পৃষ্ঠা জুরি"
-        : style === "jury-16-16" ? "16+16 = 32 পৃষ্ঠা জুরি"
+  style === "b2b-8" ? "8 পৃষ্ঠা জুরি (একই প্লেট)"
+    : style === "b2b-16" ? "16 পৃষ্ঠা জুরি (একই প্লেট)"
+      : style === "jury-8-8" ? "8+8 = 16 পৃষ্ঠা ব্যাক টু ব্যাক"
+        : style === "jury-16-16" ? "16+16 = 32 পৃষ্ঠা ব্যাক টু ব্যাক"
           : style === "auto" ? "সেরা উপায় নিজে বাছাই"
           : "পুরোনো সামনে-পিছনে আলাদা প্লেট";
 

@@ -123,7 +123,7 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
         </div>
 
         {(desk || c.sides === "both") && <p className="rounded-lg border-2 border-border bg-muted/40 px-3 py-2 text-xs">
-          {bn ? "সামনে-পিছনে কীভাবে ছাপবেন (ব্যাক টু ব্যাক না জুরি) — আপনাকে বাছতে হবে না। নিচে প্রতিটি মেশিনে দুইভাবেই হিসাব করে সবচেয়ে সস্তাটা বাছা থাকবে; অন্যটা চাইলে সেই কার্ডে চাপুন।" : "No need to choose back-to-back or Juri — every machine is priced both ways below and the cheapest is picked; tap another card to change."}
+          {bn ? "সামনে-পিছনে কীভাবে ছাপবেন (জুরি না ব্যাক টু ব্যাক) — আপনাকে বাছতে হবে না। নিচে প্রতিটি মেশিনে দুইভাবেই হিসাব করে সবচেয়ে সস্তাটা বাছা থাকবে; অন্যটা চাইলে সেই কার্ডে চাপুন।" : "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change."}
         </p>}
 
         {!desk && <div>

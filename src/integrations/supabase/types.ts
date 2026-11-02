@@ -1646,6 +1646,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_pending_email: { Args: { p_user: string }; Returns: string }
       admin_publish_market: {
         Args: { p_data: Json; p_expected: Json }
         Returns: number

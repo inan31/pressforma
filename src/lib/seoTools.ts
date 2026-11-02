@@ -39,7 +39,7 @@ export const SEO_TOOLS: SeoTool[] = [
     h1: 'Book & Magazine Printing Cost Calculator', h1bn: 'বই ও ম্যাগাজিন ছাপার হিসাব',
     intro: 'Enter pages and size, compare forma options and machines, and see every page placement.',
     introBn: 'পৃষ্ঠা ও মাপ দিন — ফর্মা ও মেশিন তুলনা করে সাশ্রয়ী পদ্ধতি আর প্রতিটি পৃষ্ঠার বিন্যাস দেখুন।',
-    features: [['8/16/32 page forma', '8/16/32 পৃষ্ঠার ফর্মা'], ['Work & Turn comparison', 'B2B ও জুরি তুলনা'], ['Page-by-page layout', 'পৃষ্ঠা ধরে বিন্যাস']],
+    features: [['8/16/32 page forma', '8/16/32 পৃষ্ঠার ফর্মা'], ['Work & Turn comparison', 'জুরি ও ব্যাক টু ব্যাক তুলনা'], ['Page-by-page layout', 'পৃষ্ঠা ধরে বিন্যাস']],
     faqs: [['Does it pick the cheapest method?', 'It compares the options by numbers; you choose the final one.']] },
   { slug: '/diary-notebook-printing-cost', target: '/job?mode=diary', label: 'ডায়েরি / নোটবুক',
     title: 'Diary & Notebook Printing Cost | PressForma',

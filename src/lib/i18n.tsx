@@ -39,7 +39,7 @@ const dict: Record<string, { en: string; bn: string }> = {
   "home.feat2.title": { en: "Spine Calculator", bn: "স্পেইন ক্যালকুলেটর" },
   "home.feat2.body": { en: "Exact book spine width from page count × GSM ÷ 2000. With folding safety margin.", bn: "পেজ সংখ্যা × GSM ÷ 2000 — exact স্পেইন width। সেফটি মার্জিন সহ।" },
   "home.feat3.title": { en: "Forma Generator", bn: "ফর্মা জেনারেটর" },
-  "home.feat3.body": { en: "4+4 juri pin, 8-page B2B, 8+8 juri, 16-page B2B — auto page-pairing with downloadable forma sheet.", bn: "4+4 জুরি পিন, 8-পেজ B2B, 8+8 জুরি, 16-পেজ B2B — page pairing automatic, PDF download।" },
+  "home.feat3.body": { en: "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.", bn: "4+4 ব্যাক টু ব্যাক পিন, 8-পেজ জুরি, 8+8 ব্যাক টু ব্যাক, 16-পেজ জুরি — page pairing automatic, PDF download।" },
   "home.feat4.title": { en: "Combo Calculator", bn: "কম্বো ক্যালকুলেটর" },
   "home.feat4.body": { en: "Pack multiple jobs onto one sheet — card + sticker + label — and slash paper cost across the run.", bn: "একাধিক job 1 শিটে — কার্ড + স্টিকার + লেবেল — কাগজ খরচ অর্ধেক করো।" },
   "home.feat5.title": { en: "Smart Wastage", bn: "স্মার্ট ওয়েস্টেজ" },
