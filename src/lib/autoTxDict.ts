@@ -4585,7 +4585,7 @@ export const TX: Record<string, string> = {
   "তার সব কাজ, নোট, খাতা ও ছবি চিরতরে মুছে যাবে, ফেরত আনা যাবে না": "All their work, notes, books and photos will be erased forever and cannot be recovered",
   "মুছতে আপনার পিন দিন": "Enter your PIN to delete",
   "এটাই এখনকার নম্বর": "This is already your number",
-  "আগে পুরানো নম্বরের কোড মেলান": "Verify the old number"s code first",
+  "আগে পুরানো নম্বরের কোড মেলান": "Verify the old number’s code first",
   "এই নম্বরে অন্য একটি অ্যাকাউন্ট আছে": "Another account already uses this number",
   "মূল মোবাইল নম্বর বদলান": "Change main mobile number",
   "ধাপ ১": "Step 1",
