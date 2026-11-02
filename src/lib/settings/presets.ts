@@ -53,7 +53,22 @@ export const savePlates = (l: PlatePreset[]) => { localStorage.setItem(PLATE_KEY
 export const saveSizes = (l: SizePreset[]) => { localStorage.setItem(SIZE_KEY, JSON.stringify(stripCentral(l))); emit(); };
 export const savePapers = (l: PaperPreset[]) => { localStorage.setItem(PAPER_KEY, JSON.stringify(stripCentral(l))); emit(); };
 /** Reset = blank lists (not the starting defaults); "শুরুর সেটিং" is the separate way back to defaults. */
-export const clearPresetLists = () => { for (const k of [SIZE_KEY, PAPER_KEY, PLATE_KEY, NOTE_KEY]) localStorage.setItem(k, "[]"); emit(); };
+/** "রিসেট": every list the shop added becomes empty (cost group names stay, their items go). Missing keys would bring samples back, so we write empty values. */
+export const clearPresetLists = () => {
+  for (const k of [SIZE_KEY, PAPER_KEY, PLATE_KEY, NOTE_KEY]) localStorage.setItem(k, "[]");
+  try {
+    const g = JSON.parse(localStorage.getItem("pf.presets.costGroups.v1") || "null");
+    const groups = Array.isArray(g) ? g : [{ id: "g-lam", name: "লেমিনেশন" }, { id: "g-foil", name: "ফয়েল ও এমবস" }, { id: "g-die", name: "ডাইস ও কাটিং" }, { id: "g-bind", name: "বাইন্ডিং" }, { id: "g-other", name: "অন্যান্য" }];
+    localStorage.setItem("pf.presets.costGroups.v1", JSON.stringify(groups.map((x: { id: string; name: string }) => ({ id: x.id, name: x.name, items: [] }))));
+  } catch { /* ignore */ }
+  localStorage.setItem("pf.presets.costs.v1", "[]");
+  localStorage.setItem("pf.laser.rates.v1", JSON.stringify({ papers: [], bindings: [], bwOne: 0, bwTwo: 0, lamPerSheet: 0 }));
+  localStorage.setItem("pf.digital.media.v1", "[]");
+  localStorage.setItem("pf.digital.boards.v1", "[]");
+  localStorage.setItem("pf.pressExtras.v1", JSON.stringify({ spare: "", gripper: "", margin: "", gap: "" }));
+  emit();
+  for (const e of ["pf:settings-changed", "pf-laser-rates", "pf-digital-media"]) window.dispatchEvent(new Event(e));
+};
 export const resetPresetLists = () => { localStorage.removeItem(SIZE_KEY); localStorage.removeItem(PAPER_KEY); localStorage.removeItem(PLATE_KEY); localStorage.removeItem(NOTE_KEY); emit(); };
 
 /** Pack size: explicit qty, else legacy unit (ream = 500, sheet = 1). */
