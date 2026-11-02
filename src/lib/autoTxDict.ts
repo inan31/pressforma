@@ -2303,7 +2303,6 @@ export const TX: Record<string, string> = {
   "যে মেশিনে এই মাপ ঢোকে না, সেখানে সফটওয়্যারের সেরা কাটিং ধরা হবে।": "For machines where this size doesn't fit, best software cut is applied.",
   "পোলারে": "On polar",
   "কেটে)": "Cut)",
-  "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট": "Back-to-back — separate plates for front & back",
   "জুরি — একই প্লেটে দুই পাশ": "Juri — both sides on same plate",
   "মেশিনে চলবে": "Runs on machine",
   "সামনে-পিছন একই প্লেটে)": "Front & back on same plate)",
