@@ -67,17 +67,17 @@ export const calendarPrintMethod = (c: CalendarOpts | undefined): NonNullable<Ca
 
 export const calendarMethodLabel = (c: CalendarOpts | undefined, bn = true) =>
   calendarPrintMethod(c) === "juri"
-    ? (bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates")
-    : (bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned");
+    ? (bn ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "Back-to-back — separate front/back plates")
+    : (bn ? "জুরি — একই প্লেটে কাগজ ঘুরিয়ে" : "Juri — same plates, sheet turned");
 
 export const calendarPressGuide = (c: CalendarOpts | undefined, bn = true, method?: CalendarOpts["printMethod"]) => {
   const juri = (method ?? calendarPrintMethod(c)) === "juri";
   if (bn) return juri
-    ? "জুরি: সামনের প্লেটে ছাপুন → একই গ্রিপার দিক রেখে কাগজ উল্টান → পিছনের আলাদা প্লেটে ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।"
-    : "ব্যাক টু ব্যাক: একই প্লেটে সামনে-পিছনের নকশা মাথায়-মাথায় বসান → ছাপুন → একই গ্রিপার দিক রেখে কাগজ পাশ থেকে ঘোরান → একই প্লেটে আবার ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।";
+    ? "ব্যাক টু ব্যাক: সামনের প্লেটে ছাপুন → একই গ্রিপার দিক রেখে কাগজ উল্টান → পিছনের আলাদা প্লেটে ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।"
+    : "জুরি: একই প্লেটে সামনে-পিছনের নকশা মাথায়-মাথায় বসান → ছাপুন → একই গ্রিপার দিক রেখে কাগজ পাশ থেকে ঘোরান → একই প্লেটে আবার ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।";
   return juri
-    ? "Juri: print the front plates -> turn the sheet while keeping the same gripper edge -> print the separate back plates -> align registration marks and cut."
-    : "Back-to-back: impose front and back head-to-head on one plate -> print -> turn side-to-side while keeping the same gripper edge -> print again with the same plates -> align registration marks and cut.";
+    ? "Back-to-back: print the front plates -> turn the sheet while keeping the same gripper edge -> print the separate back plates -> align registration marks and cut."
+    : "Juri: impose front and back head-to-head on one plate -> print -> turn side-to-side while keeping the same gripper edge -> print again with the same plates -> align registration marks and cut.";
 };
 
 /** bn/en = full name (lists, PDF); shortBn/shortEn = picture-cell name that fits a small cell */
@@ -196,8 +196,8 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     : d0.calendar
       ? calendarMethodLabel({ ...d0.calendar, printMethod: calendarLineMethod(l) }, bn)
       : l.seg?.printMode === "b2b"
-        ? (bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates")
-        : (bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned");
+        ? (bn ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "Back-to-back — separate front/back plates")
+        : (bn ? "জুরি — একই প্লেটে কাগজ ঘুরিয়ে" : "Juri — same plates, sheet turned");
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
@@ -545,7 +545,7 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     const printCost = printCharge(plates, printBlocks(perPlate, 1000), mi.printRate);
     lines.push({
       part: "inner", method: "forma", machine: m,
-      label: turnable && useWt ? `${p.size}×${p.count} · ব্যাক টু ব্যাক: A|B এক প্লেটে, শিট উল্টে ছাপা` : `${p.size}×${p.count}`,
+      label: turnable && useWt ? `${p.size}×${p.count} · জুরি: A|B এক প্লেটে, শিট উল্টে ছাপা` : `${p.size}×${p.count}`,
       plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
       plateCost, printCost, paper: l.paper, total: r2(plateCost + printCost + l.paper), forma: l, startPage,
     });
@@ -591,9 +591,9 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       // repeat factor when the forma is only partly filled (e.g. 1 real leaf in a 4-page forma)
       const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
       const big = p.size <= 8 ? costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size * 2, p.count) : null;
-      if (big) make(big, p.count, "ব্যাক টু ব্যাক");
+      if (big) make(big, p.count, "জুরি");
       const same = costLine({ ...mi, copies: Math.ceil(mi.copies / 2) }, p.size, p.count);
-      if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "ব্যাক টু ব্যাক");
+      if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "জুরি");
       return opts.sort((a, b) => a.total - b.total)[0] ?? null;
     };
     let calWt: DLine | null = null;
@@ -676,10 +676,10 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
     const mixed = !!juri.unique?.lines.some((l) => l.wtForma);
     const allWt = !!juri.unique?.lines.length && juri.unique.lines.every((l) => l.wtForma);
     out.push({ ...b2b, key: `${m.id}|back-to-back`, method: "back-to-back", machineLabel: m.name,
-      label: `${m.name} — ব্যাক টু ব্যাক`, methodNote: "একই প্লেটে সামনে-পিছন; কাগজ ঘুরিয়ে আবার ছাপা" });
+      label: `${m.name} — জুরি`, methodNote: "একই প্লেটে সামনে-পিছন; কাগজ ঘুরিয়ে আবার ছাপা" });
     // Juri that ends up all back-to-back is the same job — show it once.
     if (!allWt || !b2b.ok) out.push({ ...juri, key: `${m.id}|juri`, method: "juri", machineLabel: m.name,
-      label: mixed ? `${m.name} — জুরি + শেষ শিট ব্যাক টু ব্যাক` : `${m.name} — জুরি`,
+      label: mixed ? `${m.name} — ব্যাক টু ব্যাক + শেষ শিট জুরি` : `${m.name} — ব্যাক টু ব্যাক`,
       methodNote: mixed ? "ভরা শিট আলাদা প্লেটে; আধা-খালি শেষ শিট একই প্লেটে ঘুরিয়ে" : "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা" });
     const pb = plates(b2b), pj = plates(juri);
     const last = out[out.length - 1];
@@ -710,7 +710,7 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
     const unique: NonNullable<PartResult> = { lines, method: "forma", machine: lines[0].machine, total: mixed.total };
     out.push({
       key: `mix-${method}-${lines.map((line) => `${line.machine.id}:${line.startPage}`).join("-")}`,
-      label: `${machineNames.join(" + ")} — ${method === "juri" ? "জুরি" : "ব্যাক টু ব্যাক"}`,
+      label: `${machineNames.join(" + ")} — ${method === "juri" ? "ব্যাক টু ব্যাক" : "জুরি"}`,
       method, machineLabel: machineNames.join(" + "), methodNote: "প্রতিটি শিটের ভাগ যে মেশিনে সস্তা, সেই মেশিনে ছাপা", mixed: true,
       inner: null, unique, total: mixed.total, ok: true,
     });
@@ -788,7 +788,7 @@ export function pickedCard(d: DiaryState, cards: Card[]): Card | undefined {
     ?? ok[0];
 }
 
-const methodBn = { loose: "খোলা পাতা (ব্যাক টু ব্যাক)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
+const methodBn = { loose: "খোলা পাতা (জুরি)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
 
 /** Segment result for a diary part, shaped like every other part (totals, save, PDF, quotation). */
 export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadMachines()): SegmentResult {
