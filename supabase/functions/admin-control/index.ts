@@ -27,7 +27,8 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('admins')}),
  z.object({action:z.literal('phone-code'),phone:z.string().min(6).max(30)}),
  z.object({action:z.literal('sms-log')}),
- z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()})
+ z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()}),
+ z.object({action:z.literal('set-email'),id:z.string().uuid(),email:z.string().trim().email().max(254)})
 ]);
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})}
 Deno.serve(async req=>{
@@ -144,6 +145,10 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
  for(const n of notes){const k=n.image_path||n.audio_path;if(k)n.url=maps.map(m=>m.get(k)).find(Boolean);}
  await audit('notes_viewed',p.id);return json({folders,notes});
  }
+ if(p.action==='set-email'){const em=p.email.toLowerCase();const dup=await taken([],em,p.id);if(dup)return json({error:dup},409);
+ const {data:old}=await db.auth.admin.getUserById(p.id);const {error}=await db.auth.admin.updateUserById(p.id,{email:em,email_confirm:true});
+ if(error)return json({error:/already|exists|registered/i.test(error.message)?'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে':'ইমেইল বদলানো যায়নি'},400);
+ await audit('email_changed_by_admin',p.id,{from:old?.user?.email??'',to:em});return json({ok:true,email:em});}
  if(p.action==='set-password'){const {error}=await db.auth.admin.updateUserById(p.id,{password:p.password});if(error)return json({error:'পাসওয়ার্ড বসানো যায়নি'},400);await audit('password_set_by_admin',p.id);return json({ok:true});}
 
  if(p.action==='delete-applicant'){
