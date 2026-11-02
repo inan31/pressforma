@@ -12,7 +12,7 @@ export const SMS_NOT_READY = "মোবাইলে কোড পাঠানো
 type Method = "sms" | "call" | "whatsapp";
 
 /** Mobile check: pick one way (SMS / call / WhatsApp), one send button, then type the code. Shared by sign-up, reset and profile. */
-export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable, lang = "bn" }: { phone: string; purpose: "reset" | "verify" | "signup"; onVerified?: (code: string) => void; onUnavailable?: () => void; lang?: "bn" | "en" }) {
+export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable, lang = "bn" }: { phone: string; purpose: "reset" | "verify" | "signup" | "change_old" | "change_new"; onVerified?: (code: string) => void; onUnavailable?: () => void; lang?: "bn" | "en" }) {
   const en = lang === "en";
   const T = (bn: string, e: string) => (en ? e : bn);
   const [sentAt, setSentAt] = useState<number | null>(null);
@@ -48,6 +48,7 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
     if (data?.error === "intl_limit") { fail(T("আজ এই দেশে মোবাইল যাচাই বন্ধ আছে। রেজিস্ট্রেশন করুন, আমরা ইমেইলে যোগাযোগ করে অ্যাকাউন্ট চালু করব।", "Mobile verification is paused today. Please complete registration and we will activate your account by email.")); onUnavailable?.(); return; }
     if (data?.error === "used") { fail(T("এই নম্বর দিয়ে আগেই অ্যাকাউন্ট যাচাই হয়েছে", "This number is already verified on another account")); return; }
     if (data?.error === "not_profile_phone") { fail(T("আগে এই নম্বরটা প্রোফাইলে সংরক্ষণ করুন, তারপর যাচাই করুন", "Save this number to your profile first, then verify it")); return; }
+    if (data?.error === "same_phone") { fail(T("এটাই এখনকার নম্বর", "This is already your number")); return; }
     if (data?.error === "limit") { fail(T("আজ অনেকবার কোড চাওয়া হয়েছে, কাল আবার চেষ্টা করুন", "Too many code requests today. Please try again tomorrow.")); return; }
     if (data?.error === "wait") { fail(T("এক মিনিট পরে আবার চেষ্টা করুন", "Please wait a minute and try again")); return; }
     if (data?.error) { fail(T("কোড পাঠানো যায়নি। অন্য একটা উপায় বেছে নিন।", "We couldn't send the code. Please choose another method."), r); setPicking(true); return; }
@@ -60,6 +61,9 @@ export default function PhoneCodeBox({ phone, purpose, onVerified, onUnavailable
     const { data } = await supabase.functions.invoke("phone-auth", { body: { action: "verify_code", phone, purpose, code } });
     setBusy(false);
     if (data?.error === "sms_not_ready") { fail(SMS_NOT_READY); return; }
+    if (data?.error === "old_not_verified") { fail(T("আগে পুরানো নম্বরের কোড মেলান", "Verify your old number first")); return; }
+    if (data?.error === "used") { fail(T("এই নম্বরে অন্য একটি অ্যাকাউন্ট আছে", "Another account already uses this number")); return; }
+    if (data?.error === "save_failed") { fail(T("নম্বর বদলানো যায়নি, আবার চেষ্টা করুন", "Could not change the number, try again")); return; }
     if (data?.error) { fail(T("কোডটা মিলছে না", "Incorrect code")); return; }
     setDone(true); onVerified?.(code);
   }
