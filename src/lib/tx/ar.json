@@ -5014,5 +5014,20 @@
  "Both (Back-to-back)": "كلاهما (جوري)",
  "Both (juri)": "كلاهما (ريجة / تكسير)",
  "Back-to-back · separate front/back plates · align the blue registration marks": "Juri · زنكات منفصلة للوجه/الظهر · ضبط علامات التطابق الزرقاء",
- "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "لا حاجة للاختيار بين القلب أو زناكات منفصلة (Juri) — كل ماكينة مسعّرة بالطريقتين أدناه ويُختار الأوفر تلقائياً؛ اضغط على بطاقة أخرى للتغيير."
+ "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "لا حاجة للاختيار بين القلب أو زناكات منفصلة (Juri) — كل ماكينة مسعّرة بالطريقتين أدناه ويُختار الأوفر تلقائياً؛ اضغط على بطاقة أخرى للتغيير.",
+ "Mobile number changed": "تم تغيير رقم الجوال",
+ "verify the new number with a code in the box below": "تحقق من الرقم الجديد برمز في المربع أدناه",
+ "Another account already uses this mobile number": "يوجد حساب آخر بهذا الرقم",
+ "This is already the current email": "هذا هو البريد الحالي بالفعل",
+ "Change the sign-in email to": "تغيير بريد الدخول إلى",
+ "The member must sign in with this email from now on": "يجب على العضو الدخول بهذا البريد من الآن",
+ "Email changed": "تم تغيير البريد",
+ "waiting for the member to confirm": "بانتظار تأكيد العضو",
+ "Changing": "جارٍ التغيير",
+ "New customers currently get in the trial": "يحصل العملاء الجدد حاليًا في التجربة على",
+ "An account already exists with this email": "يوجد حساب بهذا البريد بالفعل",
+ "Could not change the email, please try again shortly": "تعذّر تغيير البريد، حاول بعد قليل",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "سيتغير عند فتح الرابط المرسل إليه. حتى ذلك الحين ادخل ببريدك القديم",
+ "Sending": "جارٍ الإرسال",
+ "Send confirmation link": "إرسال رابط التأكيد"
 }

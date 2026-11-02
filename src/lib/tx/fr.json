@@ -5014,5 +5014,20 @@
  "Both (Back-to-back)": "Les deux (amalgame)",
  "Both (juri)": "Les deux (recto-verso)",
  "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "Pas besoin de choisir recto-verso ou bascule : chaque machine est calculée des deux façons ci-dessous et la moins chère est retenue. Touchez une autre carte pour changer.",
- "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "Bascule piqûre 4+4, R/V 8 pages, bascule 8+8, R/V 16 pages — imposition automatique avec feuille de cahier téléchargeable."
+ "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "Bascule piqûre 4+4, R/V 8 pages, bascule 8+8, R/V 16 pages — imposition automatique avec feuille de cahier téléchargeable.",
+ "Mobile number changed": "Numéro de mobile modifié",
+ "verify the new number with a code in the box below": "vérifiez le nouveau numéro avec un code dans la case ci-dessous",
+ "Another account already uses this mobile number": "Un autre compte utilise déjà ce numéro",
+ "This is already the current email": "C'est déjà l'e-mail actuel",
+ "Change the sign-in email to": "Changer l'e-mail de connexion en",
+ "The member must sign in with this email from now on": "Le membre doit se connecter avec cet e-mail désormais",
+ "Email changed": "E-mail modifié",
+ "waiting for the member to confirm": "en attente de confirmation du membre",
+ "Changing": "Modification",
+ "New customers currently get in the trial": "Les nouveaux clients obtiennent actuellement pendant l'essai",
+ "An account already exists with this email": "Un compte existe déjà avec cet e-mail",
+ "Could not change the email, please try again shortly": "Impossible de changer l'e-mail, réessayez dans un instant",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "il change dès que vous ouvrez le lien envoyé. En attendant, connectez-vous avec l'ancien e-mail",
+ "Sending": "Envoi",
+ "Send confirmation link": "Envoyer le lien de confirmation"
 }

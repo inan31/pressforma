@@ -5014,5 +5014,20 @@
  "Juri · same plates · head-to-head · turn side-to-side on the same gripper edge": "Suaje · mismas placas · cabeza con cabeza · voltea de lado con la misma pinza",
  "Juri — same plates, sheet turned": "Suaje — mismas placas, pliego volteado",
  "Both (Back-to-back)": "Ambos (Juri)",
- "Both (juri)": "Ambos (tiro y retiro)"
+ "Both (juri)": "Ambos (tiro y retiro)",
+ "Mobile number changed": "Número de móvil cambiado",
+ "verify the new number with a code in the box below": "verifique el nuevo número con un código en el cuadro de abajo",
+ "Another account already uses this mobile number": "Otra cuenta ya usa este número de móvil",
+ "This is already the current email": "Este ya es el correo actual",
+ "Change the sign-in email to": "Cambiar el correo de acceso a",
+ "The member must sign in with this email from now on": "El miembro debe iniciar sesión con este correo desde ahora",
+ "Email changed": "Correo cambiado",
+ "waiting for the member to confirm": "pendiente de confirmación del miembro",
+ "Changing": "Cambiando",
+ "New customers currently get in the trial": "Los clientes nuevos reciben ahora en la prueba",
+ "An account already exists with this email": "Ya existe una cuenta con este correo",
+ "Could not change the email, please try again shortly": "No se pudo cambiar el correo, inténtelo en un momento",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "cambia cuando abra el enlace enviado allí. Mientras tanto, siga entrando con su correo anterior",
+ "Sending": "Enviando",
+ "Send confirmation link": "Enviar enlace de confirmación"
 }

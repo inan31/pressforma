@@ -5014,5 +5014,20 @@
  "Both (Back-to-back)": "Ambos (Juri)",
  "Both (juri)": "Ambos (frente e verso)",
  "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "Não precisa escolher frente e verso ou reversão — cada máquina é calculada das duas formas abaixo e a mais barata é selecionada; toque em outro cartão para mudar.",
- "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "4+4 tomba grampo, 8 págs F&V, 8+8 tomba, 16 págs F&V — casamento automático com folha de imposição para baixar."
+ "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "4+4 tomba grampo, 8 págs F&V, 8+8 tomba, 16 págs F&V — casamento automático com folha de imposição para baixar.",
+ "Mobile number changed": "Número de celular alterado",
+ "verify the new number with a code in the box below": "verifique o novo número com um código na caixa abaixo",
+ "Another account already uses this mobile number": "Outra conta já usa este número",
+ "This is already the current email": "Este já é o e-mail atual",
+ "Change the sign-in email to": "Alterar o e-mail de acesso para",
+ "The member must sign in with this email from now on": "O membro deve entrar com este e-mail a partir de agora",
+ "Email changed": "E-mail alterado",
+ "waiting for the member to confirm": "aguardando confirmação do membro",
+ "Changing": "Alterando",
+ "New customers currently get in the trial": "Novos clientes recebem agora no teste",
+ "An account already exists with this email": "Já existe uma conta com este e-mail",
+ "Could not change the email, please try again shortly": "Não foi possível alterar o e-mail, tente daqui a pouco",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "muda quando você abrir o link enviado para lá. Até lá, continue entrando com o e-mail antigo",
+ "Sending": "Enviando",
+ "Send confirmation link": "Enviar link de confirmação"
 }

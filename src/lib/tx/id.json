@@ -5014,5 +5014,20 @@
  "Both (Back-to-back)": "Keduanya (Juri)",
  "Both (juri)": "Keduanya (bolak-balik)",
  "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "Tidak perlu memilih bolak-balik atau juri — setiap mesin dihitung kedua cara di bawah dan yang termurah otomatis dipilih; ketuk kartu lain untuk mengubah.",
- "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "4+4 juri steples, 8 halaman B2B, 8+8 juri, 16 halaman B2B — susun halaman otomatis dengan lembar forma yang dapat diunduh."
+ "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "4+4 juri steples, 8 halaman B2B, 8+8 juri, 16 halaman B2B — susun halaman otomatis dengan lembar forma yang dapat diunduh.",
+ "Mobile number changed": "Nomor ponsel berubah",
+ "verify the new number with a code in the box below": "verifikasi nomor baru dengan kode di kotak bawah",
+ "Another account already uses this mobile number": "Nomor ponsel ini sudah dipakai akun lain",
+ "This is already the current email": "Ini sudah email saat ini",
+ "Change the sign-in email to": "Ganti email masuk menjadi",
+ "The member must sign in with this email from now on": "Anggota harus masuk dengan email ini mulai sekarang",
+ "Email changed": "Email diganti",
+ "waiting for the member to confirm": "menunggu konfirmasi anggota",
+ "Changing": "Mengganti",
+ "New customers currently get in the trial": "Pelanggan baru saat ini mendapat dalam uji coba",
+ "An account already exists with this email": "Sudah ada akun dengan email ini",
+ "Could not change the email, please try again shortly": "Email tidak dapat diganti, coba lagi sebentar",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "email berubah setelah Anda membuka tautan yang dikirim ke sana. Sampai saat itu, tetap masuk dengan email lama",
+ "Sending": "Mengirim",
+ "Send confirmation link": "Kirim tautan konfirmasi"
 }

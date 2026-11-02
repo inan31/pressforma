@@ -5014,5 +5014,20 @@
  "Both (Back-to-back)": "Cả hai (Tự trở / Juri)",
  "Both (juri)": "Cả hai (in 2 mặt)",
  "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "Không cần chọn in 2 mặt riêng hay tự trở — mọi máy đều được tính giá cả hai cách bên dưới và tự chọn cách rẻ nhất; chạm thẻ khác để đổi.",
- "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "Bấm ghim tự trở 4+4, in 2 mặt 8 trang, tự trở 8+8, in 2 mặt 16 trang — tự động bắt cặp trang và tải sơ đồ tay in."
+ "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "Bấm ghim tự trở 4+4, in 2 mặt 8 trang, tự trở 8+8, in 2 mặt 16 trang — tự động bắt cặp trang và tải sơ đồ tay in.",
+ "Mobile number changed": "Số điện thoại đã đổi",
+ "verify the new number with a code in the box below": "xác minh số mới bằng mã trong ô bên dưới",
+ "Another account already uses this mobile number": "Số điện thoại này đã có tài khoản khác dùng",
+ "This is already the current email": "Đây đã là email hiện tại",
+ "Change the sign-in email to": "Đổi email đăng nhập thành",
+ "The member must sign in with this email from now on": "Thành viên phải đăng nhập bằng email này từ bây giờ",
+ "Email changed": "Đã đổi email",
+ "waiting for the member to confirm": "đang chờ thành viên xác nhận",
+ "Changing": "Đang đổi",
+ "New customers currently get in the trial": "Khách hàng mới hiện được dùng trong thời gian thử",
+ "An account already exists with this email": "Đã có tài khoản với email này",
+ "Could not change the email, please try again shortly": "Không đổi được email, vui lòng thử lại sau ít phút",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "email sẽ đổi khi bạn mở liên kết gửi đến đó. Trong lúc chờ, hãy đăng nhập bằng email cũ",
+ "Sending": "Đang gửi",
+ "Send confirmation link": "Gửi liên kết xác nhận"
 }

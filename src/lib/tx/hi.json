@@ -5014,5 +5014,20 @@
  "Juri · same plates · head-to-head · turn side-to-side on the same gripper edge": "बैक-टू-बैक · वही प्लेटें · हेड-टू-हेड · उसी ग्रिपर पर साइड-टू-साइड पलटें",
  "Juri — same plates, sheet turned": "बैक-टू-बैक — वही प्लेटें, शीट पलटी हुई",
  "Both (Back-to-back)": "दोनों (जुड़ी)",
- "Both (juri)": "दोनों (बैक-टू-बैक)"
+ "Both (juri)": "दोनों (बैक-टू-बैक)",
+ "Mobile number changed": "मोबाइल नंबर बदल गया",
+ "verify the new number with a code in the box below": "नीचे के बॉक्स में कोड लेकर नया नंबर सत्यापित करें",
+ "Another account already uses this mobile number": "इस मोबाइल नंबर पर पहले से दूसरा खाता है",
+ "This is already the current email": "यही अभी का ईमेल है",
+ "Change the sign-in email to": "साइन-इन ईमेल बदलकर करें",
+ "The member must sign in with this email from now on": "सदस्य को अब से इसी ईमेल से साइन इन करना होगा",
+ "Email changed": "ईमेल बदल गया",
+ "waiting for the member to confirm": "सदस्य की पुष्टि बाकी",
+ "Changing": "बदला जा रहा है",
+ "New customers currently get in the trial": "नए ग्राहक अभी ट्रायल में पा रहे हैं",
+ "An account already exists with this email": "इस ईमेल से पहले से एक खाता है",
+ "Could not change the email, please try again shortly": "ईमेल नहीं बदला जा सका, थोड़ी देर बाद कोशिश करें",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "वहाँ भेजे गए लिंक पर टैप करने पर बदल जाएगा। तब तक पुराने ईमेल से ही साइन इन करें",
+ "Sending": "भेजा जा रहा है",
+ "Send confirmation link": "पुष्टि लिंक भेजें"
 }

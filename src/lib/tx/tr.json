@@ -5014,5 +5014,20 @@
  "Juri — same plates, sheet turned": "Çiftleme — aynı kalıp, tabaka çevirmeli",
  "Both (Back-to-back)": "İkisi de (Juri)",
  "Both (juri)": "İkisi de (Çiftleme çevirme)",
- "Back-to-back · separate front/back plates · align the blue registration marks": "Juri · ön/arka ayrı kalıp · mavi krosları hizalayın"
+ "Back-to-back · separate front/back plates · align the blue registration marks": "Juri · ön/arka ayrı kalıp · mavi krosları hizalayın",
+ "Mobile number changed": "Cep numarası değişti",
+ "verify the new number with a code in the box below": "yeni numarayı aşağıdaki kutudaki kodla doğrulayın",
+ "Another account already uses this mobile number": "Bu numarayı başka bir hesap kullanıyor",
+ "This is already the current email": "Bu zaten mevcut e-posta",
+ "Change the sign-in email to": "Giriş e-postasını şu şekilde değiştir",
+ "The member must sign in with this email from now on": "Üye bundan sonra bu e-postayla giriş yapmalı",
+ "Email changed": "E-posta değişti",
+ "waiting for the member to confirm": "üyenin onayı bekleniyor",
+ "Changing": "Değiştiriliyor",
+ "New customers currently get in the trial": "Yeni müşteriler şu anda denemede alıyor",
+ "An account already exists with this email": "Bu e-postayla zaten bir hesap var",
+ "Could not change the email, please try again shortly": "E-posta değiştirilemedi, biraz sonra tekrar deneyin",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "oraya gönderilen bağlantıyı açınca değişir. O zamana kadar eski e-postayla giriş yapın",
+ "Sending": "Gönderiliyor",
+ "Send confirmation link": "Onay bağlantısı gönder"
 }

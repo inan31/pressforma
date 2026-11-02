@@ -5014,5 +5014,20 @@
  "Juri: A|B on one plate, printed by turning sheet": "Pasangan: A|B atas satu plat, cetak pusing kertas",
  "Back-to-back · separate front/back plates · align the blue registration marks": "Juri · plat depan/belakang berasingan · selaraskan tanda pendaftaran biru",
  "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change.": "Tak perlu pilih timbal-balik (back-to-back) atau Juri — setiap mesin dikira kedua-dua cara di bawah dan yang termurah dipilih; ketik kad lain untuk tukar.",
- "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "4+4 juri pin, 8-muka B2B, 8+8 juri, 16-muka B2B — susunan muka automatik dengan helaian forma boleh muat turun."
+ "4+4 back-to-back pin, 8-page Juri, 8+8 back-to-back, 16-page Juri — auto page-pairing with downloadable forma sheet.": "4+4 juri pin, 8-muka B2B, 8+8 juri, 16-muka B2B — susunan muka automatik dengan helaian forma boleh muat turun.",
+ "Mobile number changed": "Nombor telefon berubah",
+ "verify the new number with a code in the box below": "sahkan nombor baharu dengan kod dalam kotak di bawah",
+ "Another account already uses this mobile number": "Nombor telefon ini sudah digunakan akaun lain",
+ "This is already the current email": "Ini sudah e-mel semasa",
+ "Change the sign-in email to": "Tukar e-mel log masuk kepada",
+ "The member must sign in with this email from now on": "Ahli mesti log masuk dengan e-mel ini mulai sekarang",
+ "Email changed": "E-mel ditukar",
+ "waiting for the member to confirm": "menunggu pengesahan ahli",
+ "Changing": "Menukar",
+ "New customers currently get in the trial": "Pelanggan baharu kini mendapat dalam percubaan",
+ "An account already exists with this email": "Akaun dengan e-mel ini sudah wujud",
+ "Could not change the email, please try again shortly": "E-mel tidak dapat ditukar, cuba sebentar lagi",
+ "it changes once you open the link sent there. Until then, keep signing in with your old email": "e-mel bertukar selepas anda membuka pautan yang dihantar ke sana. Sehingga itu, log masuk dengan e-mel lama",
+ "Sending": "Menghantar",
+ "Send confirmation link": "Hantar pautan pengesahan"
 }
