@@ -8,7 +8,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('channels') }),
   z.object({ action: z.literal('login'), phone: z.string().min(6).max(30), password: z.string().min(1).max(200) }),
   z.object({ action: z.literal('claim_signup'), phone: z.string().min(6).max(30), user_id: z.string().uuid() }),
-  z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup']).optional(), channel: z.enum(['sms', 'whatsapp', 'call']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
+  z.object({ action: z.enum(['send_code', 'verify_code', 'reset_password']), phone: z.string().min(6).max(30), purpose: z.enum(['reset', 'verify', 'signup', 'change_old', 'change_new']).optional(), channel: z.enum(['sms', 'whatsapp', 'call']).optional(), code: z.string().max(10).optional(), password: z.string().max(200).optional() }),
 ]);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const key = (raw: string) => { const n = raw.replace(/\D/g, ''); return n.length >= 7 ? n.slice(-10) : ''; };
@@ -106,6 +106,17 @@ Deno.serve(async (req) => {
         const { data: other } = await db.from('profiles').select('id, phone').not('phone_verified_at', 'is', null).neq('id', u.user.id);
         if ((other ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
       }
+      if (purpose === 'change_old' || purpose === 'change_new') {
+        const { data: u } = await createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } }).auth.getUser();
+        if (!u?.user) return json({ error: 'wrong' });
+        const { data: me } = await db.from('profiles').select('phone').eq('id', u.user.id).maybeSingle();
+        if (purpose === 'change_old' && key(me?.phone ?? '') !== k) return json({ error: 'not_profile_phone' });
+        if (purpose === 'change_new') {
+          if (key(me?.phone ?? '') === k) return json({ error: 'same_phone' });
+          const { data: other } = await db.from('profiles').select('id, phone, phones').neq('id', u.user.id);
+          if ((other ?? []).some(r => key(r.phone ?? '') === k || (Array.isArray(r.phones) ? r.phones : []).some((x: { number?: string }) => key(String(x?.number ?? '')) === k))) return json({ error: 'used' });
+        }
+      }
       if (purpose === 'signup') {
         const { data: used } = await db.from('profiles').select('id, phone, phones').not('phone_verified_at', 'is', null);
         if ((used ?? []).some(r => key(r.phone ?? '') === k)) return json({ error: 'used' });
@@ -180,6 +191,25 @@ Deno.serve(async (req) => {
           if (key(me?.phone ?? '') !== k) return json({ error: 'not_profile_phone' });
           await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', u.user.id);
         }
+      }
+      if (purpose === 'change_new') {
+        // Main number change: the old (verified) number must have passed its own code in the last 15 minutes.
+        const { data: u } = await createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } }).auth.getUser();
+        if (!u?.user) return json({ error: 'wrong' });
+        const { data: me } = await db.from('profiles').select('phone, phones, phone_verified_at').eq('id', u.user.id).maybeSingle();
+        if (!me) return json({ error: 'wrong' });
+        const oldK = key(me.phone ?? '');
+        if (me.phone_verified_at && oldK) {
+          const { data: o } = await db.from('phone_otps').select('id, verified_at').eq('phone_key', oldK).eq('purpose', 'change_old').is('used_at', null).not('verified_at', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+          if (!o || Date.now() - new Date(o.verified_at).getTime() > 15 * MIN) return json({ error: 'old_not_verified' });
+          await db.from('phone_otps').update({ used_at: new Date().toISOString() }).eq('id', o.id);
+        }
+        const newPhone = p.data.phone.trim();
+        const rest = (Array.isArray(me.phones) ? me.phones : []).slice(1).filter((x: { number?: string }) => { const kk = key(String(x?.number ?? '')); return kk && kk !== oldK && kk !== k; });
+        const { error: upErr } = await db.from('profiles').update({ phone: newPhone, phones: [{ label: 'WhatsApp', number: newPhone }, ...rest] }).eq('id', u.user.id);
+        if (upErr) return json({ error: /PHONE_TAKEN/.test(upErr.message) ? 'used' : 'save_failed' });
+        await db.from('profiles').update({ phone_verified_at: new Date().toISOString() }).eq('id', u.user.id);
+        await db.from('phone_otps').update({ used_at: new Date().toISOString() }).eq('id', row.id);
       }
       return json({ ok: true });
     }
