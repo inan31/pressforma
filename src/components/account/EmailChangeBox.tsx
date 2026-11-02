@@ -15,7 +15,7 @@ export default function EmailChangeBox({ email, pending }: { email: string; pend
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { toast.error("সঠিক ইমেইল লিখুন"); return; }
     if (em === email.toLowerCase()) { toast.error("এটাই এখনকার ইমেইল"); return; }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ email: em }, { emailRedirectTo: `${window.location.origin}/account` });
+    const { error } = await supabase.auth.updateUser({ email: em }, { emailRedirectTo: `${window.location.origin}/verified` });
     setBusy(false);
     if (error) { toast.error(/already|registered|exists/i.test(error.message) ? "এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে" : "ইমেইল বদলানো যায়নি, একটু পরে চেষ্টা করুন"); return; }
     setSent(em); setOpen(false); setNext("");
