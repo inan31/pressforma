@@ -512,6 +512,13 @@
       "when": 1793620893067,
       "tag": "0072_admin_created_users_and_email_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1793654347049,
+      "tag": "0073_migration",
+      "breakpoints": true
     }
   ]
 }

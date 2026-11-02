@@ -1,3 +1,4 @@
+import MarketDisclaimerBox from "@/components/MarketDisclaimerBox";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { markSeen } from "@/lib/central";
@@ -109,6 +110,7 @@ function MarketRatesInner() {
         </div>
         <Button variant="outline" onClick={() => void update().then(ok => ok ? toast.success("সর্বশেষ দাম পাওয়া গেছে") : toast.error("নতুন তথ্য আনা যায়নি"))}><RefreshCw className="h-4 w-4" /> নতুন দাম আনুন</Button>
       </div>
+      <MarketDisclaimerBox />
       {!empty && <div className="grid gap-2 sm:grid-cols-3">
         <div className="rounded-lg border-2 border-border bg-card p-3"><p className="text-xs text-muted-foreground">তালিকার মোট তথ্য</p><p className="font-display text-2xl font-bold">{(["papers", "plates", "sizes"] as const).reduce((n, k) => n + (((cache.data[k] as Item[]) || []).filter((x) => x.name?.trim()).length), 0) + groups.reduce((n, g) => n + g.items.length, 0)}</p></div>
         <div className="rounded-lg border-2 border-border bg-card p-3 sm:col-span-2"><p className="text-xs text-muted-foreground">সাম্প্রতিক দাম পরিবর্তন</p>{cache.history.length ? cache.history.slice(0, 3).map((h) => <p key={h.id} className="text-sm">• {h.name}: আগে {h.old_price} → এখন <b>{h.new_price}</b><span className="block text-xs text-muted-foreground">{dt(h.changed_at)}</span></p>) : <p className="text-sm text-muted-foreground">এখনো দাম পরিবর্তনের রেকর্ড নেই</p>}</div>
