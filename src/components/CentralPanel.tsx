@@ -24,7 +24,7 @@ export default function CentralPanel() {
         <div className="space-y-2">
           <span className="text-sm font-semibold text-muted-foreground">{status}</span>
           <h2 className="font-display text-2xl font-bold">আজকের বাজারদর <span className="text-base font-semibold text-muted-foreground">(শুধুমাত্র বাংলাদেশের জন্য)</span></h2>
-          <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ ও খরচের সর্বশেষ দাম — PressForma থেকে নিয়মিত আপডেট</p>
+          <p className="text-sm text-muted-foreground">কাগজ, প্লেট, মাপ ও খরচের সর্বশেষ দাম — বিভিন্ন প্রেস,কাগজের দোকান ও ছাপাখানা থেকে নিয়মিত দামের আপডেট</p>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             শেষ আপডেট: {dt(latest)}
             {fresh > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-bold text-warning"><TrendingUp className="h-3 w-3" />{fresh}টি দাম বদলেছে</span>}
