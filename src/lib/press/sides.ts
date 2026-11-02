@@ -89,5 +89,5 @@ export const modeLabel = (m: PrintMode, bn: boolean) =>
   m === "single"
     ? bn ? "1 পাশ" : "Single side"
     : m === "b2b"
-      ? bn ? "জুরি — সামনে-পিছনে আলাদা প্লেট" : "Juri — separate front/back plates"
-      : bn ? "ব্যাক টু ব্যাক — একই প্লেটে কাগজ ঘুরিয়ে" : "Back-to-back — same plates, sheet turned";
+      ? bn ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "Back-to-back — separate front/back plates"
+      : bn ? "জুরি — একই প্লেটে কাগজ ঘুরিয়ে" : "Juri — same plates, sheet turned";

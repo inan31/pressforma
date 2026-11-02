@@ -58,7 +58,7 @@ export async function buildDigitalPDF(o: {
     p.r.items.forEach((it, k) => row(`${k + 1}. ${it.name || "ডিজিটাল প্রিন্ট"} — ${lenText(it.wIn, true)} × ${lenText(it.hIn, true)} × ${it.qty} = ${it.sqft} sq ft${it.panels > 1 || it.segs > 1 ? " (জোড়া)" : ""}`, it.sell));
     if (p.board) {
       row(`বোর্ডে লাগানো: ${p.board.label} × ${p.board.boards} টা বোর্ড`, p.board.cost);
-      if (p.board.paste) row("পেস্টিং মজুরি", p.board.paste);
+      if (p.board.paste) row("পেস্টিং মব্যাক টু ব্যাক", p.board.paste);
     }
     doc.setDrawColor(...LINE); doc.line(m + 6, y, pageW - m - 6, y); y += 12;
   });

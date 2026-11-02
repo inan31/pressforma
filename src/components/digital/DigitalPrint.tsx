@@ -409,7 +409,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
               <label className="text-xs font-semibold text-muted-foreground">বোর্ড লম্বা (ফুট)<Input inputMode="decimal" value={b.hFt} onChange={(e) => setBoard({ hFt: e.target.value, size: "custom" })} className="mt-1 h-11 text-base" /></label>
               <label className="text-xs font-bold text-primary">প্রতি বোর্ডের দাম ৳<Input inputMode="decimal" value={b.price} onChange={(e) => setBoardPrice(e.target.value)} placeholder="যেমন 1200" className="mt-1 h-11 border-primary text-base" /></label>
               <label className="text-xs font-semibold text-muted-foreground">কাটার ফাঁক (ইঞ্চি)<Input inputMode="decimal" value={b.gapIn} onChange={(e) => setBoard({ gapIn: e.target.value })} className="mt-1 h-11 text-base" /></label>
-              <label className="text-xs font-semibold text-muted-foreground">পেস্টিং মজুরি ৳ / sq ft (ইচ্ছা হলে)<Input inputMode="decimal" value={b.pasteRate} onChange={(e) => setBoard({ pasteRate: e.target.value })} className="mt-1 h-11 text-base" /></label>
+              <label className="text-xs font-semibold text-muted-foreground">পেস্টিং মব্যাক টু ব্যাক ৳ / sq ft (ইচ্ছা হলে)<Input inputMode="decimal" value={b.pasteRate} onChange={(e) => setBoard({ pasteRate: e.target.value })} className="mt-1 h-11 text-base" /></label>
             </div>
             {plan ? (
               <div className="space-y-3">

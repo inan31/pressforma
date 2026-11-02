@@ -139,7 +139,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
               {(["single", "b2b", "wt"] as PrintMode[]).map((m) => (
                 <button key={m} type="button" onClick={() => setPrintMode(m)}
                   className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                  {m === "single" ? (bn ? "1 পাশ" : "One side") : m === "b2b" ? (bn ? "2 পাশ (জুরি)" : "Both (Juri)") : (bn ? "2 পাশ (ব্যাক টু ব্যাক)" : "Both (back-to-back)")}
+                  {m === "single" ? (bn ? "1 পাশ" : "One side") : m === "b2b" ? (bn ? "2 পাশ (ব্যাক টু ব্যাক)" : "Both (Back-to-back)") : (bn ? "2 পাশ (জুরি)" : "Both (juri)")}
                   {m !== "single" && colorFront > 0 && <span className="ml-1 opacity-80">· {platesFor(m)} {bn ? "প্লেট" : "plates"}</span>}
                 </button>
               ))}
@@ -184,12 +184,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         )}
           </div>
         </details>}
-        {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে ব্যাক টু ব্যাক হয় না (1 টুকরায় সামনে-পিছন 2টা বসে না) — জুরি নিন।" : "Back-to-back is not possible — use Juri."}</p>}
+        {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে জুরি হয় না (1 টুকরায় সামনে-পিছন 2টা বসে না) — ব্যাক টু ব্যাক নিন।" : "Juri is not possible — use Back-to-back."}</p>}
         {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
             {b2bT > wtT
-              ? (bn ? `ব্যাক টু ব্যাকে ${taka(b2bT - wtT)} কম, ${compare.b2b.plates - compare.wt.plates}টা প্লেট কম।` : `Back-to-back saves ${taka(b2bT - wtT)}.`)
-              : (bn ? `জুরিতে ${taka(wtT - b2bT)} কম।` : `Juri saves ${taka(wtT - b2bT)}.`)}
+              ? (bn ? `জুরিতে ${taka(b2bT - wtT)} কম, ${compare.b2b.plates - compare.wt.plates}টা প্লেট কম।` : `Juri saves ${taka(b2bT - wtT)}.`)
+              : (bn ? `ব্যাক টু ব্যাকে ${taka(wtT - b2bT)} কম।` : `Back-to-back saves ${taka(wtT - b2bT)}.`)}
           </p>
         )}
       </StepBox>
@@ -234,7 +234,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             {num(s.prodW) <= 0 || num(s.sheetW) <= 0 || num(s.machineW) <= 0
               ? <span className="text-muted-foreground">{bn ? "উপরে কাজের মাপ, ফুল শিট আর মেশিন দিলে এখানে কাটার ছবি আসবে।" : "Enter sizes above to see the cut plan."}</span>
               : wtImpossible
-              ? (bn ? "এই মাপে ব্যাক টু ব্যাক হয় না — জুরি নিন।" : "Back-to-back is not possible here — use Juri.")
+              ? (bn ? "এই মাপে জুরি হয় না — ব্যাক টু ব্যাক নিন।" : "Juri is not possible here — use Back-to-back.")
               : (bn ? "এই মেশিনে এই মাপ বসছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। মাপ বা মেশিন বদলান।" : "This size does not fit — change sizes.")}
           </div>
         ) : (
