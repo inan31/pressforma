@@ -48,7 +48,7 @@
 - Admin roles change only via admin_set_admin (server-checked, audited, no self/last-admin removal); device IPs come from the device-seen function once per session.
 - Market sections include digitalBoards; adding a central kind needs the central_presets check, admin_publish_market loop, central.ts kinds and both UIs.
 - Admin member notes live in admin_member_notes (admin-only RLS); daily-log photos use private admin-files bucket; device removal/admin list go through audited admin-control actions.
-- Self sign-ups (email unconfirmed at creation) start on hold via handle_new_user and land in intl_signups; admin-created users stay active, so public signup never grants write access.
+- Self sign-ups start on hold via handle_new_user and land in intl_signups; admin-created users (app_metadata admin_created) stay active and never become applicants. profiles.email mirrors auth email via triggers.
 - Info pages (About, one combined Terms+Privacy+Refund page under slug 'terms', Contact) render through InfoPageShell from site_pages rows (admin 'তথ্য পাতা' tab, AI via site-page-ai) with src/lib/sitePages defaults as fallback; slug 'refund' is legacy, so the policy never splits again.
 - Access = active subscription OR unexpired trial_ends_at (not blocked), mirrored in account_is_active() and accountEnabled(); trial days live in site_pages slug 'trial' and start on email confirmation via auth trigger. Plans/sign-up requests carry region bd|intl.
 - Contact phone/WhatsApp/email/address and reminder wording come from site_pages slug 'business-info' via lib/businessInfo (code defaults as fallback); never hardcode contact details in components.
@@ -68,3 +68,4 @@
 - Interface languages come from src/lib/languages.ts LANGS; a language shows only when ready and src/lib/tx/<code>.json (English phrase → translation, lazy-loaded by autoTx) passes langCoverage.test.ts. Screens keep lang = bn/en base (uiLang is the real pick), so existing bn/en checks never change.
 - Phones stored as typed (leading 0 kept); phone.ts toE164 only for SMS; matching uses last 10 digits. Mobile sign-in runs in the phone-auth function (service-role login_emails_for_phone) so emails never reach the browser; SMS rules: supabase/functions/phone-auth/AGENTS.md.
 - One phone (last 10 digits) per profile: guard_unique_phone trigger guards; admin-control pre-checks for messages.
+- Two-side method names are display-only: wt/b2b-8/b2b-16 = জুরি (same plate), b2b/jury-*/legacy = ব্যাক টু ব্যাক; ids never renamed.
