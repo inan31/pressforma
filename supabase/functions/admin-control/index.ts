@@ -57,9 +57,12 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
  return null;};
  if(p.action==='create'){
  const dup=await taken([p.profile.phone,...p.profile.phones.map(x=>x.number)],p.email.toLowerCase(),null);if(dup)return json({error:dup},409);
- const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name}});
+ const {data,error}=await db.auth.admin.createUser({email:p.email.toLowerCase(),password:p.password,email_confirm:true,user_metadata:{full_name:p.profile.full_name},app_metadata:{admin_created:true}});
  if(error||!data.user)return json({error:error?.message?.includes('already')?'এই ইমেইলে অ্যাকাউন্ট আছে':'অ্যাকাউন্ট তৈরি হয়নি; ইমেইল ও পাসওয়ার্ড যাচাই করুন'},400);
  const id=data.user.id;
+ // Admin-added members are never sign-up applicants: drop any applicant row and keep the account working.
+ await db.from('intl_signups').delete().eq('user_id',id);
+ await db.from('account_access').update({status:'active',hold_reason:''}).eq('user_id',id).ilike('hold_reason','Self registration%');
  try{checked(await db.from('profiles').update({...p.profile,phone:p.profile.phones[0]?.number??p.profile.phone}).eq('id',id).select('id').single());checked(await db.from('admin_customer_notes').upsert({user_id:id,...p.notes}));await audit('user_created',id);return json({id,email:data.user.email});}
  catch{await db.from('account_access').update({status:'hold',hold_reason:'পরিচিতি অসম্পূর্ণ'}).eq('user_id',id);return json({error:'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু পরিচিতি অসম্পূর্ণ। তালিকা থেকে সম্পাদনা করে চালু করুন।',id},409);}
  }
