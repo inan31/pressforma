@@ -87,7 +87,7 @@ if (tp && tp.groups.length === 2) {
 const mg = (mode: "b2b" | "wt"): GangState => ({
   name: "", customer: "", sheetW: "23", sheetH: "36", machineW: "13", machineH: "19", gripper: "0.5", margin: "0", gap: "0",
   runs: "", parts: "", paperPrice: "10", spare: "0", plates: "", plateRate: "300", printRate: "300", printCount: "", lines: [], alt: 0,
-  mode, colors: "4", back: "1",
+  mode, front: "4", back: "1",
   items: [{ id: "a", name: "a", size: "", w: "5.5", h: "8.5", need: "1000", ups: "", rotate: true }],
 } as unknown as GangState);
 for (const mode of ["b2b", "wt"] as const) {
