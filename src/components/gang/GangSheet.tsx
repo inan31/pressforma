@@ -11,9 +11,11 @@ type Props = {
   small?: boolean;
   onCellClick?: (itemId: string) => void;
   turnLine?: boolean; // work-and-turn: dashed centre line where the sheet is turned / cut
+  /** Back-side cells of one-sided jobs: nothing is printed there, drawn as blank. */
+  blankIds?: Set<string>;
 };
 
-export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, baseUps, small, turnLine, onCellClick }: Props) {
+export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows, baseUps, small, turnLine, onCellClick, blankIds }: Props) {
   const idx = new Map(rows.map((r, i) => [r.item.id, i]));
   const counts = new Map<string, number>();
   const fs = Math.max(sheetW, sheetH) / (small ? 30 : 55);
@@ -57,6 +59,19 @@ export default function GangSheet({ sheetW, sheetH, gripper, area, layout, rows,
           : !p.rotated ? `${cx - a},${Y + a * 1.2} ${cx + a},${Y + a * 1.2} ${cx},${Y + 0.15}`
           : p.mirrored ? `${X + p.w - a * 1.2},${cy - a} ${X + p.w - a * 1.2},${cy + a} ${X + p.w - 0.15},${cy}`
           : `${X + a * 1.2},${cy - a} ${X + a * 1.2},${cy + a} ${X + 0.15},${cy}`;
+        if (blankIds?.has(p.itemId)) {
+          return (
+            <g key={i}>
+              <rect x={X} y={Y} width={p.w} height={p.h} fill="url(#gang-hatch)" stroke="hsl(var(--muted-foreground))" strokeWidth={0.1} strokeDasharray="0.4 0.2" />
+              {!small && (
+                <>
+                  <text x={cx} y={cy - t * 0.6} fontSize={t} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--foreground))" fontWeight={700}>{row?.item.name || `কাজ ${n + 1}`} — পিছন ফাঁকা</text>
+                  <text x={cx} y={cy + t * 0.8} fontSize={t * 0.8} textAnchor="middle" dominantBaseline="middle" fill="hsl(var(--muted-foreground))">(এক পাশের কাজ)</text>
+                </>
+              )}
+            </g>
+          );
+        }
         return (
           <g key={i} onClick={onCellClick ? () => onCellClick(p.itemId) : undefined} style={onCellClick ? { cursor: "pointer" } : undefined}>
             <rect x={X} y={Y} width={p.w} height={p.h} fill={GANG_COLORS[n % GANG_COLORS.length]} fillOpacity={surplus ? 0.17 : isB ? 0.15 : 0.35} stroke={GANG_COLORS[n % GANG_COLORS.length]} strokeWidth={surplus ? 0.16 : 0.1} strokeDasharray={surplus ? "0.3 0.16" : isB ? "0.4 0.2" : undefined} />
