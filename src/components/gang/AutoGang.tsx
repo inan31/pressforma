@@ -33,6 +33,7 @@ import {
 } from "@/lib/gang/autoplan";
 import type { PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
+import { groupPriceRows, productShares } from "@/lib/gang/autoSummary";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import SimpleSegment from "@/components/press/SimpleSegment";
@@ -118,7 +119,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const activeExtra = parts.find((p) => p.id === activePart);
   const extraResults = parts.map(computeSegment);
   const extraTotal = extraResults.reduce((sum, result) => sum + (result.cost?.grandTotal ?? 0), 0);
-  const ownTotal = s.items.reduce((sum, it) => sum + extrasTotal(it.extras, orderNeed(it)), 0);
+  const ownOf = (it: OrderItem) => extrasTotal(it.extras, orderNeed(it));
+  const ownTotal = s.items.reduce((sum, it) => sum + ownOf(it), 0);
   // Shared costs for all jobs (cutting, tax...) — split across products like paper/plate/printing.
   const totalPiecesAll = s.items.reduce((sum, it) => sum + orderNeed(it), 0);
   const totalSheetsAll = (plan?.groups ?? []).reduce((sum, g) => sum + g.fullSheets, 0);
@@ -398,14 +400,14 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
                 <div key={title}>
                   {title && <div className="text-sm font-semibold mb-1">{title}</div>}
-                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} />
+                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} blankIds={L === g.backLayout ? new Set(g.jobs.filter((j) => j.sides === 1).map((j) => j.id)) : undefined} />
                 </div>
               ))}
               {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই রকম দেখায় (একই প্লেট)।</p>}
               {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
             </div>
              <div className="min-w-0 space-y-5 text-sm order-1 lg:order-2">
-               <div className="overflow-x-auto">
+               {manual && <div className="overflow-x-auto">
               <table className="w-full">
                 <tbody>
                   {g.jobs.map((j) => (
@@ -434,7 +436,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   ))}
                 </tbody>
               </table>
-               </div>
+               </div>}
               {g.sides === 2 && (
                 <div className="rounded-md border border-border p-2 space-y-1">
                   <div className="font-semibold">2 পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
@@ -446,7 +448,15 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                     </div>
                   ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"}</b></div>}
                   {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
-                  {g.wtNote && <div className="text-xs text-destructive">জুরি হয় না — {g.wtNote}</div>}
+                  {(() => {
+                    const one = g.jobs.filter((j) => j.sides === 1);
+                    if (!one.length) return g.wtNote ? <div className="text-xs text-destructive">জুরি হয় না — {g.wtNote}</div> : null;
+                    const two = g.jobs.filter((j) => j.sides !== 1);
+                    return <>
+                      <div className="rounded-md border-2 border-primary/40 bg-primary/10 p-2 text-xs font-semibold">{one.map((j) => j.name).join(", ")} এক পাশের কাজ — এদের পিছনে কিছু ছাপা হবে না; পিছনের প্লেটে শুধু {two.map((j) => j.name).join(", ")}-এর পিছন।</div>
+                      <div className="text-xs text-muted-foreground">এক পাশের কাজ সাথে থাকায় জুরি করা যায় না, তাই ব্যাক টু ব্যাক।</div>
+                    </>;
+                  })()}
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-xs">
                     <Checkbox checked={!!s.sharedBack} onCheckedChange={(v) => setS({ ...s, sharedBack: v === true })} />
                     সব কাজের পেছনে একই ছাপা? (টিক দিলে পেছনের প্লেট একটাই লাগবে)
@@ -493,8 +503,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   { label: "মেশিনে মোট ছাপা", value: passText(g.runs, g.passes), sub: g.mode === "single" ? "1 পাশ" : "সামনে + পিছনে" },
                   { label: "মোট প্লেট", value: `${g.plates}টা ${g.machine.name} প্লেট`, sub: `${Math.round(g.impressions / Math.max(1, g.plates))} হাজার ছাপা প্রতি প্লেট` },
                 ]}
-                prices={[{ label: "কাগজ", amount: g.paper }, { label: "প্লেট", amount: g.plate }, { label: "ছাপা", amount: g.printing }]}
-                total={g.total}
+                prices={plan ? groupPriceRows(s.items, plan, gi, linesTotal, ownOf).rows : []}
+                total={plan ? groupPriceRows(s.items, plan, gi, linesTotal, ownOf).total : g.total}
                 keepZero
                 split={(() => { const m = groupShares(g); return g.jobs.map((j) => { const idx = s.items.findIndex((x) => x.id === j.id); return { label: s.items[idx]?.name || `কাজ ${idx + 1}`, amount: m.get(j.id)?.amount ?? 0 }; }); })()}
               />              <details className="rounded-md border border-border px-2 py-1">
@@ -510,22 +520,20 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
           </div>
         ))}
         {(() => {
-          const prod = s.items.map((it, i) => ({ it, i })).map(({ it, i }) => {
+          const shares = productShares(s.items, plan, linesTotal, ownOf);
+          const prod = s.items.map((it, i) => {
             const g = plan?.groups.find((x) => x.jobs.some((j) => j.id === it.id));
-            const sh = g ? groupShares(g).get(it.id) : undefined;
-            const share = sh?.amount ?? 0;
-            // Shared all-job costs (cutting, tax...) split by the same area percentage.
-            const lineShare = (linesTotal * (sh?.pct ?? 0)) / 100;
+            const sh = shares.get(it.id)!;
             const pieces = orderNeed(it);
-            const own = extrasTotal(it.extras, pieces);
-            return { it, i, g, pct: sh?.pct ?? 0, pieces, share: share + lineShare, own, total: share + lineShare + own };
+            // Shared all-job costs (cutting, tax...) are split by area across the whole plan.
+            return { it, i, g, pct: sh.pct, pieces, share: sh.share + sh.lineShare, lineShare: sh.lineShare, own: sh.own, total: sh.total };
           });
           if (!prod.length) return null;
           return (
             <>
               <JobPriceList rows={prod.map((p) => ({
                 id: p.it.id, name: p.it.name || `কাজ ${p.i + 1}`, color: GANG_COLORS[p.i % GANG_COLORS.length], pieces: p.pieces,
-                pct: p.pct, sharedBase: (p.g?.total ?? 0) + linesTotal, shared: p.share,
+                pct: p.pct, sharedBase: (p.g?.total ?? 0) + (p.pct > 0 ? (p.lineShare * 100) / p.pct : 0), shared: p.share,
                 ownLines: (p.it.extras ?? []).map((e) => { const c = costLineCalc(e, { pieces: p.pieces }); return { label: e.label, amount: c.amount, note: c.formula || "মোট" }; }).filter((x) => x.amount > 0),
                 total: p.total, perPiece: p.pieces > 0 ? p.total / p.pieces : 0,
                 unfit: !!plan && !p.g,
