@@ -347,8 +347,8 @@ export default function ManualGang({ s, setS }: Props) {
             { label: "কাগজ", amount: r.cost.paper },
             { label: "প্লেট", amount: r.cost.plate },
             { label: "ছাপা", amount: r.cost.printing },
-            ...(r.cost.others > 0.005 ? [{ label: "সব কাজের অন্যান্য খরচ", amount: r.cost.others }] : []),
-            ...(r.cost.own > 0.005 ? [{ label: "প্রতিটা কাজের নিজের খরচ", amount: r.cost.own }] : []),
+            ...r.cost.shares.map((sh) => ({ label: `${sh.name} — নিজের খরচ`, amount: sh.own })).filter((x) => x.amount > 0.005),
+            ...(r.cost.others > 0.005 ? [{ label: "সব কাজের জন্য খরচ", amount: r.cost.others }] : []),
           ]}
           total={r.cost.total}
           keepZero
