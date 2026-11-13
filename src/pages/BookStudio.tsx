@@ -20,6 +20,8 @@ export default function BookStudio() {
     const m = document.createElement("meta");
     m.name = "robots"; m.content = "noindex,nofollow";
     document.head.appendChild(m);
+    return () => { m.remove(); };
+  }, []);
     const [busy, setBusy] = useState("");
   const download = async () => {
     const pages = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
@@ -34,8 +36,6 @@ export default function BookStudio() {
       pdf.save("Printing-Press-Handbook.pdf");
     } finally { setBusy(""); }
   };
-  return () => { m.remove(); };
-  }, []);
   return (
     <div className="bk-root" data-no-tx>
       <div className="bk-bar">
