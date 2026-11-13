@@ -47,6 +47,7 @@ const Books = page(() => import("@/pages/Books"));
 const RecycleBin = page(() => import("@/pages/RecycleBin"));
 const MemoryUsage = page(() => import("@/pages/MemoryUsage"));
 const Admin = page(() => import("@/pages/admin/Admin"));
+const BookStudio = page(() => import("@/pages/BookStudio"));
 const Verified = page(() => import("@/pages/Verified"));
 const ResetPassword = page(() => import("@/pages/ResetPassword"));
 const ShortLink = page(() => import("@/pages/ShortLink"));
@@ -115,7 +116,7 @@ const App = () => (
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route element={<ProtectedRoute />}>
-              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /></Route>
+              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/book-studio" element={<BookStudio />} /></Route>
             </Route>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
