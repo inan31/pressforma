@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { toJpeg } from "html-to-image";
 import { jsPDF } from "jspdf";
-import coverBg from "@/assets/book-cover-bg.jpg";
+import coverBg from "@/assets/book-cover-v3.jpg";
 import frame from "@/assets/book-inner-frame.png.asset.json";
-import { Monitor, Palette, Printer, Layers, Package, BadgeDollarSign } from "lucide-react";
+import { Monitor, Palette, Printer, Layers, Package, Banknote } from "lucide-react";
 import { BOOK_PAGES } from "@/lib/book/content";
 import "./book-studio.css";
 
@@ -29,7 +29,14 @@ export default function BookStudio() {
     try {
       for (let i = 0; i < pages.length; i++) {
         setBusy(`তৈরি হচ্ছে… ${i + 1}/${pages.length}`);
-        const img = await toJpeg(pages[i], { pixelRatio: 3, quality: 0.95, backgroundColor: "#ffffff" });
+        const holder = document.createElement("div");
+        holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
+        const clone = pages[i].cloneNode(true) as HTMLElement;
+        clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
+        holder.appendChild(clone); document.body.appendChild(holder);
+        let img = "";
+        try { img = await toJpeg(clone, { pixelRatio: 3, quality: 0.95, width: 794, height: 1123, backgroundColor: "#ffffff" }); }
+        finally { holder.remove(); }
         if (i) pdf.addPage();
         pdf.addImage(img, "JPEG", 0, 0, 210, 297);
       }
@@ -49,9 +56,9 @@ export default function BookStudio() {
           <h1>PRINTING PRESS</h1>
           <div className="bk-strip bk-s1">PRODUCTION</div>
           <div className="bk-strip bk-s2">HANDBOOK</div>
-          <p className="bk-sub">From Graphic Design to Commercial Offset Press, Packaging & Finishing</p>
+          <p className="bk-sub">From Graphic Design to Commercial Offset Press &amp; Packaging</p>
         </div>
-        <div className="bk-badge"><BadgeDollarSign /> Learn the Printing Press Business — Turn Skills into Real Income</div>
+        <div className="bk-badge"><Banknote /> Learn the Printing Press Business — Turn Skills into Real Income</div>
         <div className="bk-for">Who is this book for: Designers • Press Owners • Operators • New Entrepreneurs</div>
         <div className="bk-icons">
           {ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{t}</span></div>))}
