@@ -4,7 +4,7 @@ import { jsPDF } from "jspdf";
 import coverBg from "@/assets/book-cover-v3.jpg";
 import cashIcon from "@/assets/cash-dollar-icon.png";
 import frame from "@/assets/book-inner-frame-v2.jpg";
-import { Monitor, Palette, Printer, Layers, Package } from "lucide-react";
+import { Monitor, Palette, Printer, Layers, Package, FileText, Scissors, BookOpen, User, Users } from "lucide-react";
 import { BOOK_CHAPTERS, type Block } from "@/lib/book/content";
 import "./book-studio.css";
 
@@ -64,7 +64,7 @@ export default function BookStudio() {
     const el = measure.current; if (!el) return;
     const run = () => {
       const mm = el.getBoundingClientRect().width / 166; // content width = 166mm
-      const pageH = 205 * mm, headH = (el.querySelector(".bk-chead") as HTMLElement)?.offsetHeight ?? 0;
+      const pageH = 234 * mm, headH = (el.querySelector(".bk-chead") as HTMLElement)?.offsetHeight ?? 0;
       const hs = Array.from(el.querySelectorAll<HTMLElement>("[data-m]")).map((n) => n.offsetHeight);
       const res: { ch: number; items: Item[]; head: boolean }[] = []; let used = 0;
       items.forEach((it, i) => {
@@ -136,7 +136,23 @@ export default function BookStudio() {
         {items.map((it) => <div data-m key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} /></div>)}
       </div>
 
-      {pages.map((pg, i) => { const c = BOOK_CHAPTERS[pg.ch]; return (
+      {pages.map((pg, i) => { const c = BOOK_CHAPTERS[pg.ch];
+        if (c.titlePage) { const bl = c.blocks as any[]; const ps = bl.filter((b) => b.t === "p"); const tx = (k: number) => edits[`${pg.ch}.${k}`] ?? bl[k].x;
+          const idx = (b: any) => bl.indexOf(b);
+          return (
+        <section key={i} className="bk-page bk-inner">
+          <img src={frame} alt="" className="bk-frame" />
+          <div className="bk-tpage">
+            <div className="bk-tp-band"><div className="bk-tp-en">PRINTING PRESS</div><div className="bk-tp-en2">PRODUCTION HANDBOOK</div></div>
+            {bl[0]?.t === "h" && <h2 className="bk-tp-h">{tx(0)}</h2>}
+            {ps[0] && <p className="bk-tp-p">{tx(idx(ps[0]))}</p>}
+            <div className="bk-tp-grid">{[[Monitor,"ডিজাইন ও প্রি-প্রেস"],[FileText,"কাগজ ও কাটিং"],[Layers,"CTP প্লেট"],[Printer,"অফসেট ছাপা"],[Scissors,"ফিনিশিং"],[Package,"প্যাকেজিং"]].map(([I,t]: any) => <div key={t}><I strokeWidth={1.6} /><span>{t}</span></div>)}</div>
+            {bl.filter((b) => b.t === "quote").map((b) => <blockquote key={idx(b)} className="bk-tp-q"><BookOpen />{tx(idx(b))}</blockquote>)}
+            <div className="bk-tp-cards">{ps.slice(1).map((b, j) => { const I = j ? Users : User; return <div key={j}><I />{tx(idx(b))}</div>; })}</div>
+          </div>
+          <div className="bk-num">{bnNum(i + 1)}</div>
+        </section>); }
+        return (
         <section key={i} className="bk-page bk-inner">
           <img src={frame} alt="" className="bk-frame" />
           <div className="bk-run">{c.no ? `অধ্যায় ${c.no} • ${c.title}` : c.title}</div>
