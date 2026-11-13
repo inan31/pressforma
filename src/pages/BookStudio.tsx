@@ -18,7 +18,7 @@ const ICONS = [
 const EDIT_KEY = "book-edits-bn";
 const bnNum = (n: number) => String(n);
 
-type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean };
+type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean };
 
 function BlockView({ it, edits, editing, onEdit }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void }) {
   const b = it.b;
@@ -28,10 +28,12 @@ function BlockView({ it, edits, editing, onEdit }: { it: Item; edits: Record<str
   if (b.t === "p") return <p {...ed(it.key)}>{txt(it.key, b.x)}</p>;
   if (b.t === "li") return <div className="bk-li"><span>•</span><span {...ed(it.key)}>{txt(it.key, b.x)}</span></div>;
   if (b.t === "fig") return <div className="bk-fig" style={{ height: `${b.h ?? 60}mm` }}><b>ছবি {bnNum(it.fig!)}</b>{b.x && <span>{b.x}</span>}</div>;
-  if (b.t === "table") return (
-    <table className="bk-table"><tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => { const k = `${it.key}.${i}.${j}`; const T = i === 0 ? "th" : "td"; return <T key={j} {...ed(k)}>{txt(k, c)}</T>; })}</tr>)}</tbody></table>
-  );
-  return <div className="bk-flow">{b.items.map((s, i) => { const k = `${it.key}.${i}`; return <span key={i} className="bk-flow-i"><span className="bk-box" {...ed(k)}>{txt(k, s)}</span>{i < b.items.length - 1 && <span className="bk-arrow">→</span>}</span>; })}</div>;
+  if (b.t === "table") { const ri = it.row ?? 0; const row = (r: string[], i: number, rep?: boolean) => <tr key={i} className={i % 2 ? "bk-odd" : ""}>{r.map((c, j) => { const k = `${it.key}.${i}.${j}`; const T = i === 0 ? "th" : "td"; return <T key={j} {...(rep ? {} : ed(k))}>{txt(k, c)}</T>; })}</tr>;
+    return <table className="bk-table"><tbody>{it.head && (it as any).repeat && row(it.head, 0, true)}{row(b.rows[0], ri)}</tbody></table>; }
+  if (b.t === "note") return <div className="bk-note">{b.title && <b>{b.title}</b>}<div {...ed(it.key)}>{txt(it.key, b.x)}</div></div>;
+  if (b.t === "quote") return <blockquote className="bk-quote" {...ed(it.key)}>{txt(it.key, b.x)}</blockquote>;
+  if (b.t === "tc") return <div className={`bk-tc bk-tc${b.lv}`} {...ed(it.key)}>{txt(it.key, b.x)}</div>;
+  return <div className={b.vertical ? "bk-flow bk-flow-v" : "bk-flow"}>{b.items.map((s, i) => { const k = `${it.key}.${(it.row ?? 0) + i}`; return <span key={i} className="bk-flow-i"><span className="bk-box" {...ed(k)}>{txt(k, s)}</span>{(b.vertical ? !it.last : i < b.items.length - 1) && <span className="bk-arrow">{b.vertical ? "↓" : "→"}</span>}</span>; })}</div>;
 }
 
 export default function BookStudio() {
@@ -46,7 +48,12 @@ export default function BookStudio() {
 
   const items = useMemo(() => {
     let fig = 0; const out: Item[] = [];
-    BOOK_CHAPTERS.forEach((c, ci) => c.blocks.forEach((b, bi) => out.push({ key: `${ci}.${bi}`, ch: ci, b, fig: b.t === "fig" ? ++fig : undefined, first: bi === 0 })));
+    BOOK_CHAPTERS.forEach((c, ci) => c.blocks.forEach((b, bi) => {
+      const key = `${ci}.${bi}`, first = bi === 0;
+      if (b.t === "table") b.rows.forEach((r, ri) => out.push({ key, ch: ci, b: { t: "table", rows: [r] }, row: ri, cols: b.rows[0].length, head: ri ? b.rows[0] : undefined, first: first && ri === 0 }));
+      else if (b.t === "flow" && b.vertical) b.items.forEach((x, ri) => out.push({ key, ch: ci, b: { t: "flow", items: [x], vertical: true }, row: ri, last: ri === b.items.length - 1, first: first && ri === 0 }));
+      else out.push({ key, ch: ci, b, fig: b.t === "fig" ? ++fig : undefined, first });
+    }));
     return out;
   }, []);
 
@@ -57,14 +64,20 @@ export default function BookStudio() {
     const el = measure.current; if (!el) return;
     const run = () => {
       const mm = el.getBoundingClientRect().width / 166; // content width = 166mm
-      const pageH = 232 * mm, headH = (el.querySelector(".bk-chead") as HTMLElement)?.offsetHeight ?? 0;
-      const hs = Array.from(el.querySelectorAll<HTMLElement>("[data-m]")).map((n) => n.offsetHeight + 3 * mm);
+      const pageH = 205 * mm, headH = (el.querySelector(".bk-chead") as HTMLElement)?.offsetHeight ?? 0;
+      const hs = Array.from(el.querySelectorAll<HTMLElement>("[data-m]")).map((n) => n.offsetHeight);
       const res: { ch: number; items: Item[]; head: boolean }[] = []; let used = 0;
       items.forEach((it, i) => {
         if (it.first) { res.push({ ch: it.ch, items: [], head: true }); used = headH; }
         const cur = res[res.length - 1];
-        if (used + hs[i] > pageH && cur.items.length) { res.push({ ch: it.ch, items: [], head: false }); used = 0; }
-        res[res.length - 1].items.push(it); used += hs[i];
+        const next = items[i + 1];
+        const need = hs[i] + ((it.b.t === "h" || (it.b.t === "table" && it.row === 0)) && next && !next.first ? hs[i + 1] : 0);
+        let it2 = it;
+        if (used + need > pageH && cur.items.length) {
+          res.push({ ch: it.ch, items: [], head: false }); used = 0;
+          if (it.head) { it2 = { ...it, repeat: true } as Item; used += hs[items.findIndex((x) => x.key === it.key && x.row === 0)]; }
+        }
+        res[res.length - 1].items.push(it2); used += hs[i];
       });
       setPages(res);
     };
@@ -92,7 +105,7 @@ export default function BookStudio() {
     } finally { setBusy(""); }
   };
 
-  const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci]; return <div className="bk-chead">{c.no && <div className="bk-chno">অধ্যায় {c.no}</div>}<h2>{c.title}</h2></div>; };
+  const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci]; return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}>{c.no && <div className="bk-chno">অধ্যায় {c.no}</div>}<h2>{c.title}</h2></div>; };
 
   return (
     <div className="bk-root" data-no-tx>
@@ -120,7 +133,7 @@ export default function BookStudio() {
 
       <div className="bk-measure bk-content" ref={measure} aria-hidden>
         {chHead(0)}
-        {items.map((it) => <div data-m key={it.key}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} /></div>)}
+        {items.map((it) => <div data-m key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} /></div>)}
       </div>
 
       {pages.map((pg, i) => { const c = BOOK_CHAPTERS[pg.ch]; return (
@@ -129,7 +142,7 @@ export default function BookStudio() {
           <div className="bk-run">{c.no ? `অধ্যায় ${c.no} • ${c.title}` : c.title}</div>
           <div className="bk-content">
             {pg.head && chHead(pg.ch)}
-            {pg.items.map((it) => <div className="bk-blk" key={it.key}><BlockView it={it} edits={edits} editing={editing} onEdit={onEdit} /></div>)}
+            {pg.items.map((it) => <div className="bk-blk" key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={editing} onEdit={onEdit} /></div>)}
           </div>
           <div className="bk-num">{bnNum(i + 1)}</div>
         </section>
