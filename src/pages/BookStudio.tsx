@@ -8,6 +8,8 @@ import { Monitor, Palette, Printer, Layers, Package, FileText, Scissors, BookOpe
 import { BOOK_CHAPTERS, type Block } from "@/lib/book/content";
 import "./book-studio.css";
 
+const IMGS: Record<string, string> = Object.fromEntries(Object.entries(import.meta.glob("@/assets/book/*.asset.json", { eager: true, import: "default" }) as Record<string, { url: string }>).map(([k, v]) => [k.split("/").pop()!.split(".")[0], v.url]));
+
 const ICONS = [
   { I: Monitor, t: "Pre-Press & Design" },
   { I: Palette, t: "Color Management" },
@@ -27,6 +29,7 @@ function BlockView({ it, edits, editing, onEdit }: { it: Item; edits: Record<str
   if (b.t === "h") return <h3 {...ed(it.key)}>{txt(it.key, b.x)}</h3>;
   if (b.t === "p") return <p {...ed(it.key)}>{txt(it.key, b.x)}</p>;
   if (b.t === "li") return <div className="bk-li"><span>•</span><span {...ed(it.key)}>{txt(it.key, b.x)}</span></div>;
+  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${b.h ?? 110}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>ছবি {bnNum(it.fig!)}:</b> {b.x}</figcaption></figure>;
   if (b.t === "fig") return <div className="bk-fig" style={{ height: `${b.h ?? 60}mm` }}><b>ছবি {bnNum(it.fig!)}</b>{b.x && <span>{b.x}</span>}</div>;
   if (b.t === "table") { const ri = it.row ?? 0; const row = (r: string[], i: number, rep?: boolean) => <tr key={i} className={i % 2 ? "bk-odd" : ""}>{r.map((c, j) => { const k = `${it.key}.${i}.${j}`; const T = i === 0 ? "th" : "td"; return <T key={j} {...(rep ? {} : ed(k))}>{txt(k, c)}</T>; })}</tr>;
     return <table className="bk-table"><tbody>{it.head && (it as any).repeat && row(it.head, 0, true)}{row(b.rows[0], ri)}</tbody></table>; }
