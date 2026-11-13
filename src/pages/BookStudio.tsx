@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { toJpeg } from "html-to-image";
 import { jsPDF } from "jspdf";
 import coverBg from "@/assets/book-cover-v3.jpg";
+import cashIcon from "@/assets/cash-dollar-icon.png";
 import frame from "@/assets/book-inner-frame.png.asset.json";
-import { Monitor, Palette, Printer, Layers, Package, Banknote } from "lucide-react";
+import { Monitor, Palette, Printer, Layers, Package } from "lucide-react";
 import { BOOK_PAGES } from "@/lib/book/content";
 import "./book-studio.css";
 
@@ -58,8 +59,7 @@ export default function BookStudio() {
           <div className="bk-strip bk-s2">HANDBOOK</div>
           <p className="bk-sub">From Graphic Design to Commercial Offset Press &amp; Packaging</p>
         </div>
-        <div className="bk-badge"><Banknote /> Learn the Printing Press Business — Turn Skills into Real Income</div>
-        <div className="bk-for">Who is this book for: Designers • Press Owners • Operators • New Entrepreneurs</div>
+        <div className="bk-badge"><img src={cashIcon} alt="" className="bk-cash" /> Learn the Printing Press Business — Turn Skills into Real Income</div>
         <div className="bk-icons">
           {ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{t}</span></div>))}
         </div>
