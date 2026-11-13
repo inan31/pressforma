@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { toJpeg } from "html-to-image";
+import { jsPDF } from "jspdf";
 import coverBg from "@/assets/book-cover-bg.jpg";
 import frame from "@/assets/book-inner-frame.png.asset.json";
 import { Monitor, Palette, Printer, Layers, Package, BadgeDollarSign } from "lucide-react";
@@ -6,11 +8,11 @@ import { BOOK_PAGES } from "@/lib/book/content";
 import "./book-studio.css";
 
 const ICONS = [
-  { I: Monitor, t: "প্রি-প্রেস ও ডিজাইন" },
-  { I: Palette, t: "কালার ম্যানেজমেন্ট" },
-  { I: Printer, t: "অফসেট প্রিন্টিং" },
-  { I: Layers, t: "ফোল্ডিং ও ফিনিশিং" },
-  { I: Package, t: "প্যাকেজিং" },
+  { I: Monitor, t: "Pre-Press & Design" },
+  { I: Palette, t: "Color Management" },
+  { I: Printer, t: "Offset Printing" },
+  { I: Layers, t: "Folding & Finishing" },
+  { I: Package, t: "Packaging" },
 ];
 
 export default function BookStudio() {
@@ -18,13 +20,27 @@ export default function BookStudio() {
     const m = document.createElement("meta");
     m.name = "robots"; m.content = "noindex,nofollow";
     document.head.appendChild(m);
-    return () => { m.remove(); };
+    const [busy, setBusy] = useState("");
+  const download = async () => {
+    const pages = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    try {
+      for (let i = 0; i < pages.length; i++) {
+        setBusy(`তৈরি হচ্ছে… ${i + 1}/${pages.length}`);
+        const img = await toJpeg(pages[i], { pixelRatio: 3, quality: 0.95, backgroundColor: "#ffffff" });
+        if (i) pdf.addPage();
+        pdf.addImage(img, "JPEG", 0, 0, 210, 297);
+      }
+      pdf.save("Printing-Press-Handbook.pdf");
+    } finally { setBusy(""); }
+  };
+  return () => { m.remove(); };
   }, []);
   return (
     <div className="bk-root" data-no-tx>
       <div className="bk-bar">
         <span>বইয়ের পাতা — {BOOK_PAGES.length + 1} পৃষ্ঠা</span>
-        <button onClick={() => window.print()}>PDF ডাউনলোড</button>
+        <div style={{ display: "flex", gap: 8 }}><button onClick={() => window.print()}>Print</button><button onClick={download} disabled={!!busy}>{busy || "PDF Download"}</button></div>
       </div>
 
       <section className="bk-page bk-cover">
@@ -33,9 +49,10 @@ export default function BookStudio() {
           <h1>PRINTING PRESS</h1>
           <div className="bk-strip bk-s1">PRODUCTION</div>
           <div className="bk-strip bk-s2">HANDBOOK</div>
-          <p className="bk-sub">গ্রাফিক ডিজাইন থেকে কমার্শিয়াল অফসেট প্রেস ও প্যাকেজিং</p>
+          <p className="bk-sub">From Graphic Design to Commercial Offset Press, Packaging & Finishing</p>
         </div>
-        <div className="bk-badge"><BadgeDollarSign /> প্রিন্টিং প্রেসের ব্যবসা শিখুন — লাখ টাকার কাজ নিজেই করুন</div>
+        <div className="bk-badge"><BadgeDollarSign /> Learn the Printing Press Business — Turn Skills into Real Income</div>
+        <div className="bk-for">Who is this book for: Designers • Press Owners • Operators • New Entrepreneurs</div>
         <div className="bk-icons">
           {ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{t}</span></div>))}
         </div>
