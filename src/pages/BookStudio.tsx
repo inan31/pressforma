@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toJpeg } from "html-to-image";
 import { jsPDF } from "jspdf";
-import coverBg from "@/assets/book-cover-v3.jpg";
+import coverBg from "@/assets/book-cover-v4.jpg";
 import cashIcon from "@/assets/cash-dollar-icon.png";
 import frame from "@/assets/book-inner-frame-v2.jpg";
 import { Monitor, Palette, Printer, Layers, Package, FileText, Scissors, BookOpen, User, Users } from "lucide-react";
