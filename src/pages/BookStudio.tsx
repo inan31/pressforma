@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { toJpeg } from "html-to-image";
+import { toCanvas, getFontEmbedCSS } from "html-to-image";
 import { jsPDF } from "jspdf";
 import coverBg from "@/assets/book-cover-v4.jpg";
 import cashIcon from "@/assets/cash-dollar-icon.png";
@@ -89,28 +89,47 @@ export default function BookStudio() {
 
   const download = async (small = false) => {
     const els = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
-    const PART = small ? els.length : 25;
+    const PART = small ? els.length : 15;
     const parts = Math.ceil(els.length / PART);
     try {
+      setBusy("প্রস্তুত হচ্ছে…");
+      const fontEmbedCSS = await getFontEmbedCSS(els[0]).catch(() => "");
+      const cache = new Map<string, string>();
+      const toData = async (src: string) => {
+        if (!src || src.startsWith("data:")) return src;
+        if (cache.has(src)) return cache.get(src)!;
+        try {
+          const b = await (await fetch(src)).blob();
+          const d = await new Promise<string>((r) => { const f = new FileReader(); f.onload = () => r(f.result as string); f.readAsDataURL(b); });
+          cache.set(src, d); return d;
+        } catch { return src; }
+      };
+      const render = async (el: HTMLElement) => {
+        const holder = document.createElement("div"); holder.setAttribute("data-no-tx", "");
+        holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
+        const clone = el.cloneNode(true) as HTMLElement;
+        clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
+        for (const im of Array.from(clone.querySelectorAll("img"))) { im.removeAttribute("loading"); im.src = await toData(im.getAttribute("src") || ""); }
+        holder.appendChild(clone); document.body.appendChild(holder);
+        try {
+          const c = await toCanvas(clone, { pixelRatio: small ? 1.5 : 3, width: 794, height: 1123, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false });
+          const d = c.toDataURL("image/jpeg", small ? 0.85 : 0.95); c.width = 0; c.height = 0; return d;
+        } finally { holder.remove(); }
+      };
+      const withTimeout = (pr: Promise<string>) => Promise.race([pr, new Promise<string>((_, rej) => setTimeout(() => rej(new Error("timeout")), 30000))]);
       for (let p = 0; p < parts; p++) {
         const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
         const end = Math.min(els.length, (p + 1) * PART);
         for (let i = p * PART; i < end; i++) {
           setBusy(`${parts > 1 ? `অংশ ${p + 1}/${parts} • ` : ""}পাতা ${i + 1}/${els.length}`);
-          const holder = document.createElement("div"); holder.setAttribute("data-no-tx", "");
-          holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
-          const clone = els[i].cloneNode(true) as HTMLElement;
-          clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
-          holder.appendChild(clone); document.body.appendChild(holder);
           let img = "";
-          try { img = await toJpeg(clone, { pixelRatio: small ? 1.5 : 3, quality: small ? 0.85 : 0.95, width: 794, height: 1123, backgroundColor: "#ffffff" }); }
-          finally { holder.remove(); }
+          try { img = await withTimeout(render(els[i])); }
+          catch { try { img = await withTimeout(render(els[i])); } catch { alert(`পাতা ${i + 1} তৈরি করা গেল না। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।`); return; } }
           if (i > p * PART) pdf.addPage();
           pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "NONE");
           await new Promise((r) => setTimeout(r, 0));
         }
-        const name = small ? "Printing-Press-Handbook-small.pdf" : `Printing-Press-Handbook-part-${p + 1}.pdf`;
-        pdf.save(name);
+        pdf.save(small ? "Printing-Press-Handbook-small.pdf" : `Printing-Press-Handbook-part-${p + 1}.pdf`);
         await new Promise((r) => setTimeout(r, 800));
       }
     } finally { setBusy(""); }
