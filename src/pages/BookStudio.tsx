@@ -67,11 +67,11 @@ export default function BookStudio() {
     const el = measure.current; if (!el) return;
     const run = () => {
       const mm = el.getBoundingClientRect().width / 166; // content width = 166mm
-      const pageH = 234 * mm, headH = (el.querySelector(".bk-chead") as HTMLElement)?.offsetHeight ?? 0;
+      const pageH = 234 * mm; const headHs: Record<number, number> = {}; el.querySelectorAll<HTMLElement>("[data-h]").forEach((n) => { headHs[+n.dataset.h!] = n.offsetHeight; });
       const hs = Array.from(el.querySelectorAll<HTMLElement>("[data-m]")).map((n) => n.offsetHeight);
       const res: { ch: number; items: Item[]; head: boolean }[] = []; let used = 0;
       items.forEach((it, i) => {
-        if (it.first) { res.push({ ch: it.ch, items: [], head: true }); used = headH; }
+        if (it.first) { res.push({ ch: it.ch, items: [], head: true }); used = headHs[it.ch] ?? 0; }
         const cur = res[res.length - 1];
         const next = items[i + 1];
         const need = hs[i] + ((it.b.t === "h" || (it.b.t === "table" && it.row === 0)) && next && !next.first ? hs[i + 1] : 0);
@@ -136,7 +136,13 @@ export default function BookStudio() {
   };
 
   const pno = useMemo(() => { const m: Record<string, number> = {}; pages.forEach((pg, i) => { if (pg.head && m[String(pg.ch)] == null) m[String(pg.ch)] = i + 1; pg.items.forEach((it) => { if (m[it.key] == null) m[it.key] = i + 1; }); }); return m; }, [pages]);
-  const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci]; return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}>{c.no && <div className="bk-chno">অধ্যায় {c.no}</div>}<h2>{c.title}</h2></div>; };
+  const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci];
+    if (!c.no) return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}><h2>{c.title}</h2></div>;
+    const hs = c.blocks.filter((b): b is { t: "h"; x: string } => b.t === "h" && /^[০-৯0-9]+\.[০-৯0-9]+/.test(b.x.trim())).map((b) => b.x.trim());
+    return <div className="bk-chead bk-chopen-wrap">
+      <div className="bk-chopen"><div className="bk-chbig">{c.no}</div><div className="bk-chtxt"><div className="bk-chlbl">অধ্যায় {c.no}</div><div className="bk-chtitle">{c.title}</div><div className="bk-chline"><i /><span className="c" /><span className="m" /><span className="y" /><span className="k" /></div></div></div>
+      {hs.length > 0 && <div className="bk-chlearn"><b>এই অধ্যায়ে যা শিখবেন</b><div>{hs.slice(0, 8).map((h) => <span key={h}>{h}</span>)}{hs.length > 8 && <span className="more">…আরও {hs.length - 8}টি বিষয়</span>}</div></div>}
+    </div>; };
 
   return (
     <div className="bk-root" data-no-tx>
@@ -164,7 +170,7 @@ export default function BookStudio() {
       </section>
 
       <div className="bk-measure bk-content" ref={measure} aria-hidden>
-        {chHead(0)}
+        {BOOK_CHAPTERS.map((_, ci) => <div data-h={ci} key={`h${ci}`}>{chHead(ci)}</div>)}
         {items.map((it) => <div data-m key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} /></div>)}
       </div>
 
