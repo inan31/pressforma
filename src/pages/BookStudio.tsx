@@ -8,7 +8,21 @@ import { Monitor, Palette, Printer, Layers, Package, FileText, Scissors, BookOpe
 import { BOOK_CHAPTERS, type Block } from "@/lib/book/content";
 import "./book-studio.css";
 
-const IMGS: Record<string, string> = Object.fromEntries(Object.entries(import.meta.glob("@/assets/book/*.asset.json", { eager: true, import: "default" }) as Record<string, { url: string }>).map(([k, v]) => [k.split("/").pop()!.split(".")[0], v.url]));
+// Read pointers as text so a temporarily incomplete upload cannot blank the book.
+const IMGS: Record<string, string> = {};
+const imagePointers = import.meta.glob("@/assets/book/*.asset.json", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+for (const [path, raw] of Object.entries(imagePointers)) {
+  const name = path.split("/").pop()?.split(".")[0];
+  if (!name) continue;
+  try {
+    const pointer: unknown = JSON.parse(raw);
+    if (pointer && typeof pointer === "object" && "url" in pointer && typeof pointer.url === "string" && pointer.url.trim()) {
+      IMGS[name] = pointer.url;
+    }
+  } catch {
+    console.warn(`Book image pointer is incomplete: ${name}`);
+  }
+}
 
 const ICONS = [
   { I: Monitor, t: "Pre-Press & Design" },
