@@ -87,24 +87,32 @@ export default function BookStudio() {
     run(); document.fonts?.ready.then(run);
   }, [items, edits]);
 
-  const download = async () => {
+  const download = async (small = false) => {
     const els = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
-    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const PART = small ? els.length : 25;
+    const parts = Math.ceil(els.length / PART);
     try {
-      for (let i = 0; i < els.length; i++) {
-        setBusy(`তৈরি হচ্ছে… ${i + 1}/${els.length}`);
-        const holder = document.createElement("div"); holder.setAttribute("data-no-tx", "");
-        holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
-        const clone = els[i].cloneNode(true) as HTMLElement;
-        clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
-        holder.appendChild(clone); document.body.appendChild(holder);
-        let img = "";
-        try { img = await toJpeg(clone, { pixelRatio: 3, quality: 0.95, width: 794, height: 1123, backgroundColor: "#ffffff" }); }
-        finally { holder.remove(); }
-        if (i) pdf.addPage();
-        pdf.addImage(img, "JPEG", 0, 0, 210, 297);
+      for (let p = 0; p < parts; p++) {
+        const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+        const end = Math.min(els.length, (p + 1) * PART);
+        for (let i = p * PART; i < end; i++) {
+          setBusy(`${parts > 1 ? `অংশ ${p + 1}/${parts} • ` : ""}পাতা ${i + 1}/${els.length}`);
+          const holder = document.createElement("div"); holder.setAttribute("data-no-tx", "");
+          holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
+          const clone = els[i].cloneNode(true) as HTMLElement;
+          clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
+          holder.appendChild(clone); document.body.appendChild(holder);
+          let img = "";
+          try { img = await toJpeg(clone, { pixelRatio: small ? 1.5 : 3, quality: small ? 0.85 : 0.95, width: 794, height: 1123, backgroundColor: "#ffffff" }); }
+          finally { holder.remove(); }
+          if (i > p * PART) pdf.addPage();
+          pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "NONE");
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        const name = small ? "Printing-Press-Handbook-small.pdf" : `Printing-Press-Handbook-part-${p + 1}.pdf`;
+        pdf.save(name);
+        await new Promise((r) => setTimeout(r, 800));
       }
-      pdf.save("Printing-Press-Handbook.pdf");
     } finally { setBusy(""); }
   };
 
@@ -117,7 +125,8 @@ export default function BookStudio() {
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={() => setEditing((v) => !v)}>{editing ? "সম্পাদনা শেষ" : "লেখা বদলান"}</button>
           <button onClick={() => window.print()}>Print</button>
-          <button onClick={download} disabled={!!busy}>{busy || "PDF Download"}</button>
+          <button onClick={() => download(false)} disabled={!!busy}>{busy || "হাই কোয়ালিটি PDF (ভাগে ভাগে)"}</button>
+          <button onClick={() => download(true)} disabled={!!busy}>ছোট PDF (মোবাইল)</button>
         </div>
       </div>
 
