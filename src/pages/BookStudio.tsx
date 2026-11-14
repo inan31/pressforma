@@ -138,10 +138,11 @@ export default function BookStudio() {
   const pno = useMemo(() => { const m: Record<string, number> = {}; pages.forEach((pg, i) => { if (pg.head && m[String(pg.ch)] == null) m[String(pg.ch)] = i + 1; pg.items.forEach((it) => { if (m[it.key] == null) m[it.key] = i + 1; }); }); return m; }, [pages]);
   const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci];
     if (!c.no) return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}><h2>{c.title}</h2></div>;
-    const hs = c.blocks.filter((b): b is { t: "h"; x: string } => b.t === "h" && /^[০-৯0-9]+\.[০-৯0-9]+/.test(b.x.trim())).map((b) => b.x.trim());
-    return <div className="bk-chead bk-chopen-wrap">
-      <div className="bk-chopen"><div className="bk-chbig">{c.no}</div><div className="bk-chtxt"><div className="bk-chlbl">অধ্যায় {c.no}</div><div className="bk-chtitle">{c.title}</div><div className="bk-chline"><i /><span className="c" /><span className="m" /><span className="y" /><span className="k" /></div></div></div>
-      {hs.length > 0 && <div className="bk-chlearn"><b>এই অধ্যায়ে যা শিখবেন</b><div>{hs.slice(0, 8).map((h) => <span key={h}>{h}</span>)}{hs.length > 8 && <span className="more">…আরও {hs.length - 8}টি বিষয়</span>}</div></div>}
+    return <div className="bk-chead bk-co">
+      <div className="bk-co-top"><span className="bk-co-rule" /><span className="bk-co-lbl">অধ্যায়</span><span className="bk-co-rule" /></div>
+      <div className="bk-co-no">{c.no}</div>
+      <div className="bk-co-title">{c.title}</div>
+      <div className="bk-co-dots"><span className="c" /><span className="m" /><span className="y" /><span className="k" /></div>
     </div>; };
 
   return (
