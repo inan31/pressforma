@@ -139,10 +139,8 @@ export default function BookStudio() {
   const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci];
     if (!c.no) return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}><h2>{c.title}</h2></div>;
     return <div className="bk-chead bk-co">
-      <div className="bk-co-top"><span className="bk-co-rule" /><span className="bk-co-lbl">অধ্যায়</span><span className="bk-co-rule" /></div>
-      <div className="bk-co-no">{c.no}</div>
+      <div className="bk-co-no">অধ্যায় {c.no}</div>
       <div className="bk-co-title">{c.title}</div>
-      <div className="bk-co-dots"><span className="c" /><span className="m" /><span className="y" /><span className="k" /></div>
     </div>; };
 
   return (
