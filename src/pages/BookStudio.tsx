@@ -22,7 +22,7 @@ const bnNum = (n: number) => String(n);
 
 type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean };
 
-function BlockView({ it, edits, editing, onEdit }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void }) {
+function BlockView({ it, edits, editing, onEdit, pno }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void; pno?: Record<string, number> }) {
   const b = it.b;
   const txt = (k: string, v: string) => edits[k] ?? v;
   const ed = (k: string) => editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(k, e.currentTarget.innerText) } : {};
@@ -35,7 +35,7 @@ function BlockView({ it, edits, editing, onEdit }: { it: Item; edits: Record<str
     return <table className="bk-table"><tbody>{it.head && (it as any).repeat && row(it.head, 0, true)}{row(b.rows[0], ri)}</tbody></table>; }
   if (b.t === "note") return <div className="bk-note">{b.title && <b>{b.title}</b>}<div {...ed(it.key)}>{txt(it.key, b.x)}</div></div>;
   if (b.t === "quote") return <blockquote className="bk-quote" {...ed(it.key)}>{txt(it.key, b.x)}</blockquote>;
-  if (b.t === "tc") return <div className={`bk-tc bk-tc${b.lv}`} {...ed(it.key)}>{txt(it.key, b.x)}</div>;
+  if (b.t === "tc") return <div className={`bk-tc bk-tc${b.lv}`} style={{ display: "flex", alignItems: "baseline", gap: 6 }}><span {...ed(it.key)}>{b.x}</span><span style={{ flex: 1, borderBottom: "1px dotted currentColor", opacity: 0.4, minWidth: 12 }} /><span>{b.ref && pno?.[b.ref] ? pno[b.ref] : ""}</span></div>;
   return <div className={b.vertical ? "bk-flow bk-flow-v" : "bk-flow"}>{b.items.map((s, i) => { const k = `${it.key}.${(it.row ?? 0) + i}`; return <span key={i} className="bk-flow-i"><span className="bk-box" {...ed(k)}>{txt(k, s)}</span>{(b.vertical ? !it.last : i < b.items.length - 1) && <span className="bk-arrow">{b.vertical ? "↓" : "→"}</span>}</span>; })}</div>;
 }
 
@@ -135,6 +135,7 @@ export default function BookStudio() {
     } finally { setBusy(""); }
   };
 
+  const pno = useMemo(() => { const m: Record<string, number> = {}; pages.forEach((pg, i) => { if (pg.head && m[String(pg.ch)] == null) m[String(pg.ch)] = i + 1; pg.items.forEach((it) => { if (m[it.key] == null) m[it.key] = i + 1; }); }); return m; }, [pages]);
   const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci]; return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}>{c.no && <div className="bk-chno">অধ্যায় {c.no}</div>}<h2>{c.title}</h2></div>; };
 
   return (
@@ -189,7 +190,7 @@ export default function BookStudio() {
           <div className="bk-run">{c.no ? `অধ্যায় ${c.no} • ${c.title}` : c.title}</div>
           <div className="bk-content">
             {pg.head && chHead(pg.ch)}
-            {pg.items.map((it) => <div className="bk-blk" key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={editing} onEdit={onEdit} /></div>)}
+            {pg.items.map((it) => <div className="bk-blk" key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={editing} onEdit={onEdit} pno={pno} /></div>)}
           </div>
           <div className="bk-num">{bnNum(i + 1)}</div>
         </section>
