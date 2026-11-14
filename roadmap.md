@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Book: place ten supplied pictures below their topics, add small thermal laminator explanation; page layout verified with stored images (localhost asset serving and downloaded PDF not verified).
 - [x] Trial rules: BD = app only, per-region box with save under card, unsaved warning
 - [x] Admin-created users never land in applications; clean 2 existing rows
 - [x] Email change (customer + admin), profile email sync, pending email shown to admin; phone change opens verify box
