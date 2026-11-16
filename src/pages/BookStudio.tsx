@@ -91,6 +91,8 @@ export default function BookStudio() {
         if (all && wait.length) flush(ch, true); };
       items.forEach((it, i) => {
         if (it.first) { if (wait.length) flush(items[i - 1].ch, true); res.push({ ch: it.ch, items: [], head: true }); used = headHs[it.ch] ?? 0; }
+        // A new topic never jumps above the waiting pictures of the previous topic.
+        if (wait.length && it.b.t === "h") flush(it.ch, true);
         if (wait.length && it.b.t === "fig") { wait.push({ it, h: hs[i] }); return; }
         const cur = res[res.length - 1];
         const next = items[i + 1];
