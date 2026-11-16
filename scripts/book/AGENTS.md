@@ -1,0 +1,1 @@
+- Derive film polarity and spot outputs from one original artwork mask, keeping their geometry identical; reference screenshots are for learning, never embedded or traced.
