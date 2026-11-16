@@ -81,21 +81,37 @@ export default function BookStudio() {
     const el = measure.current; if (!el) return;
     const run = () => {
       const mm = el.getBoundingClientRect().width / 166; // content width = 166mm
-      const pageH = 234 * mm; const headHs: Record<number, number> = {}; el.querySelectorAll<HTMLElement>("[data-h]").forEach((n) => { headHs[+n.dataset.h!] = n.offsetHeight; });
+      const pageH = 241 * mm; const headHs: Record<number, number> = {}; el.querySelectorAll<HTMLElement>("[data-h]").forEach((n) => { headHs[+n.dataset.h!] = n.offsetHeight; });
       const hs = Array.from(el.querySelectorAll<HTMLElement>("[data-m]")).map((n) => n.offsetHeight);
       const res: { ch: number; items: Item[]; head: boolean }[] = []; let used = 0;
+      // A figure that does not fit waits; the following text of the same topic fills the gap, then the figure opens the next page.
+      let wait: { it: Item; h: number }[] = [];
+      const flush = (ch: number, all = false) => { if (!wait.length) return; res.push({ ch, items: [], head: false }); used = 0;
+        while (wait.length && (used + wait[0].h <= pageH || !res[res.length - 1].items.length)) { const w = wait.shift()!; res[res.length - 1].items.push(w.it); used += w.h; }
+        if (all && wait.length) flush(ch, true); };
       items.forEach((it, i) => {
-        if (it.first) { res.push({ ch: it.ch, items: [], head: true }); used = headHs[it.ch] ?? 0; }
+        if (it.first) { if (wait.length) flush(items[i - 1].ch, true); res.push({ ch: it.ch, items: [], head: true }); used = headHs[it.ch] ?? 0; }
+        if (wait.length && it.b.t === "fig") { wait.push({ it, h: hs[i] }); return; }
         const cur = res[res.length - 1];
         const next = items[i + 1];
         const need = hs[i] + ((it.b.t === "h" || (it.b.t === "table" && it.row === 0)) && next && !next.first ? hs[i + 1] : 0);
+        if (it.b.t === "fig" && used + need > pageH && cur.items.length && pageH - used > 25 * mm && next && !next.first) {
+          const last = cur.items[cur.items.length - 1];
+          if (last?.b.t === "h" && cur.items.length > 1) { cur.items.pop(); const lh = hs[items.indexOf(last)]; res.push({ ch: it.ch, items: [last, it], head: false }); used = lh + hs[i]; return; }
+          wait.push({ it, h: hs[i] }); return; }
         let it2 = it;
         if (used + need > pageH && cur.items.length) {
-          res.push({ ch: it.ch, items: [], head: false }); used = 0;
-          if (it.head) { it2 = { ...it, repeat: true } as Item; used += hs[items.findIndex((x) => x.key === it.key && x.row === 0)]; }
+          if (wait.length) flush(it.ch); else { res.push({ ch: it.ch, items: [], head: false }); used = 0; }
+          if (used + need > pageH && res[res.length - 1].items.length) { res.push({ ch: it.ch, items: [], head: false }); used = 0; }
+          if (it.head && !res[res.length - 1].items.some((x) => x.key === it.key)) { it2 = { ...it, repeat: true } as Item; used += hs[items.findIndex((x) => x.key === it.key && x.row === 0)]; }
         }
         res[res.length - 1].items.push(it2); used += hs[i];
       });
+      if (wait.length) flush(items[items.length - 1].ch, true);
+      // Never leave a topic heading alone at the bottom of a page.
+      for (let k = 0; k < res.length - 1; k++) { const a = res[k], b = res[k + 1]; const l = a.items[a.items.length - 1];
+        const bh = b.items.reduce((t, x) => t + (hs[items.indexOf(x)] ?? 0), 0);
+        if (l?.b.t === "h" && a.items.length > 1 && !b.head && b.ch === a.ch && bh + hs[items.indexOf(l)] <= pageH) { a.items.pop(); b.items.unshift(l); } }
       setPages(res);
     };
     run(); document.fonts?.ready.then(run);
