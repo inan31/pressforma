@@ -153,7 +153,7 @@ export default function BookStudio() {
 
   const download = async (small = false) => {
     const els = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
-    const PART = small ? els.length : 15;
+    const PART = els.length;
     const parts = Math.ceil(els.length / PART);
     try {
       setBusy("প্রস্তুত হচ্ছে…");
@@ -177,8 +177,8 @@ export default function BookStudio() {
         for (const im of Array.from(clone.querySelectorAll("img"))) { im.removeAttribute("loading"); im.src = await toData(im.getAttribute("src") || ""); }
         holder.appendChild(clone); document.body.appendChild(holder);
         try {
-          const c = await toCanvas(clone, { pixelRatio: small ? 1.5 : 3, width: 794, height: 1123, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false });
-          const d = c.toDataURL("image/jpeg", small ? 0.85 : 0.95); c.width = 0; c.height = 0; return d;
+          const c = await toCanvas(clone, { pixelRatio: small ? 1.5 : 2.6, width: 794, height: 1123, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false });
+          const d = c.toDataURL("image/jpeg", small ? 0.85 : 0.9); c.width = 0; c.height = 0; return d;
         } finally { holder.remove(); }
       };
       const withTimeout = (pr: Promise<string>) => Promise.race([pr, new Promise<string>((_, rej) => setTimeout(() => rej(new Error("timeout")), 30000))]);
@@ -194,7 +194,7 @@ export default function BookStudio() {
           pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "NONE");
           await new Promise((r) => setTimeout(r, 0));
         }
-        pdf.save(small ? "Printing-Press-Handbook-small.pdf" : `Printing-Press-Handbook-part-${p + 1}.pdf`);
+        pdf.save(small ? "Printing-Press-Handbook-small.pdf" : "Printing-Press-Handbook.pdf");
         await new Promise((r) => setTimeout(r, 800));
       }
     } finally { setBusy(""); }
@@ -217,7 +217,7 @@ export default function BookStudio() {
           {editing && <><button onClick={exportBackup}>ব্যাকআপ নামান</button><button onClick={importBackup}>ব্যাকআপ লোড</button><button onClick={resetAll}>সব মুছে আসল বই</button></>}
           {sync && <span style={{ fontSize: 12, opacity: 0.8 }}>{sync}</span>}
           <button onClick={() => window.print()}>Print</button>
-          <button onClick={() => download(false)} disabled={!!busy}>{busy || "হাই কোয়ালিটি PDF (ভাগে ভাগে)"}</button>
+          <button onClick={() => download(false)} disabled={!!busy}>{busy || "হাই কোয়ালিটি PDF"}</button>
           <button onClick={() => download(true)} disabled={!!busy}>ছোট PDF (মোবাইল)</button>
         </div>
       </div>
