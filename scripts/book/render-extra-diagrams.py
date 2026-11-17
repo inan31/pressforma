@@ -54,14 +54,14 @@ def pieces(a,b,n):
         out.append((w,h))
     return out
 def papercut():
-    sheets=[("Offset / Art",[(23,36),(20,30),(25,37),(25,35.5),(28,40)]),("Art Card",[(22,28)]),
+    sheets=[("Offset / Art",[(23,36)]),("Art Card",[(22,28)]),
             ("Duplex Board",[(31.5,41.5)]),("Swedish Board",[(28,44)])]
-    heads=["Sheet","2 pcs","4 pcs","8 pcs","16 pcs","32 pcs"]
+    heads=["Sheet","2 pcs","3 pcs","4 pcs","8 pcs","16 pcs"]
     W=2400; RH=100; top=290; n=sum(len(s) for _,s in sheets); H=top+RH*n+560
     im=Image.new("RGB",(W,H),"white"); d=ImageDraw.Draw(im)
     d.rectangle([20,20,W-20,H-20],outline=NAVY,width=8)
     ct(d,W/2,50,"Paper Cutting Chart (inch)",F(66,True),NAVY)
-    ct(d,W/2,140,"Each step cuts the LONG side in half. Size of ONE piece is shown.",F(36),GREY)
+    ct(d,W/2,140,"2-4-8-16: cut the LONG side in half each time. 3 pcs: cut the long side in three equal parts. Size of ONE piece shown.",F(32),GREY)
     X=[60,330,640,1000,1340,1680,2010,W-60]
     d.rectangle([X[0],top-80,X[-1],top],fill=NAVY)
     ct(d,(X[0]+X[1])/2,top-62,"Paper",F(38,True),"white")
@@ -77,20 +77,21 @@ def papercut():
             y=top+r*RH
             d.rectangle([X[1],y,X[-1],y+RH],fill=tints[gi] if r%2 else "white",outline=(190,200,220),width=2)
             ct(d,(X[1]+X[2])/2,y+25,f"{fmt(a)} x {fmt(b)}",F(42,True),RED)
-            for j,(w,h) in enumerate(pieces(a,b,5)):
+            pc=pieces(a,b,4); L,S=max(a,b),min(a,b); t3=(max(L/3,S),min(L/3,S))
+            for j,(w,h) in enumerate([pc[0],t3]+pc[1:]):
                 ct(d,(X[j+2]+X[j+3])/2,y+27,f"{fmt(h)} x {fmt(w)}",F(38),(0,0,0))
             r+=1
     d.rectangle([X[0],top-80,X[-1],top+RH*n],outline=NAVY,width=4)
     # halving diagram
-    by=top+RH*n+60; bw,bh=300,190
-    labels=["Full","2 pcs","4 pcs","8 pcs","16 pcs"]
-    for i in range(5):
-        x=120+i*450; d.rectangle([x,by,x+bw,by+bh],fill=LB,outline=NAVY,width=4)
-        cols,rows=[(1,1),(2,1),(2,2),(4,2),(4,4)][i]
+    by=top+RH*n+60; bw,bh=260,170
+    labels=["Full","2 pcs","3 pcs","4 pcs","8 pcs","16 pcs"]
+    for i in range(6):
+        x=90+i*385; d.rectangle([x,by,x+bw,by+bh],fill=LB,outline=NAVY,width=4)
+        cols,rows=[(1,1),(2,1),(3,1),(2,2),(4,2),(4,4)][i]
         for c in range(1,cols): dash(d,(x+bw*c/cols,by),(x+bw*c/cols,by+bh),RED,3,12,8)
         for q in range(1,rows): dash(d,(x,by+bh*q/rows),(x+bw,by+bh*q/rows),RED,3,12,8)
         ct(d,x+bw/2,by+bh+15,labels[i],F(34,True),NAVY)
-        if i<4: d.line([(x+bw+40,by+bh/2),(x+bw+110,by+bh/2)],fill=GREY,width=5); d.polygon([(x+bw+110,by+bh/2-14),(x+bw+135,by+bh/2),(x+bw+110,by+bh/2+14)],fill=GREY)
+        if i<5: d.line([(x+bw+25,by+bh/2),(x+bw+80,by+bh/2)],fill=GREY,width=5); d.polygon([(x+bw+80,by+bh/2-14),(x+bw+105,by+bh/2),(x+bw+80,by+bh/2+14)],fill=GREY)
     ct(d,W/2,H-150,"Red dashed line = knife cut. Pure size only: keep gripper, bleed and trim allowance extra.",F(36),RED)
     im.save(f"{OUT}/paper_cutting_chart.png")
 
@@ -159,4 +160,6 @@ def label():
     d.rounded_rectangle([200,H-130,W-200,H-40],16,fill=(255,245,225),outline=RED,width=3)
     ct(d,W/2,H-110,"Example: 60 mm bottle -> 60 x 3.14 = 188.4 mm + 12.7 mm overlap = about 201 mm label length",F(32),RED)
     im.save(f"{OUT}/bottle_label_layout.png")
-cmyk(); papercut(); carton(); label()
+if __name__=="__main__":
+    which=sys.argv[2:] or ["cmyk","papercut","carton","label"]
+    for w in which: globals()[w]()
