@@ -241,7 +241,7 @@ export default function BookStudio() {
         {items.map((it) => <div data-m key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} urls={urls} /></div>)}
       </div>
 
-      {pages.map((pg, i) => { const c = BOOK_CHAPTERS[pg.ch];
+      {pages.map((pg, i) => { const c = BOOK_CHAPTERS[pg.ch]; if (!c) return null;
         if (c.titlePage) { const bl = c.blocks as any[]; const ps = bl.filter((b) => b.t === "p"); const tx = (k: number) => edits[`${pg.ch}.${k}`] ?? bl[k].x;
           const idx = (b: any) => bl.indexOf(b);
           return (
