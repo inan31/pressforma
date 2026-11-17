@@ -7,6 +7,7 @@ import frame from "@/assets/book-inner-frame-v2.jpg";
 import { Monitor, Palette, Printer, Layers, Package, FileText, Scissors, BookOpen, User, Users } from "lucide-react";
 import { BOOK_CHAPTERS, type Block } from "@/lib/book/content";
 import "./book-studio.css";
+import { supabase } from "@/integrations/supabase/client";
 
 // Read pointers as text so a temporarily incomplete upload cannot blank the book.
 const IMGS: Record<string, string> = {};
@@ -36,14 +37,16 @@ const bnNum = (n: number) => String(n);
 
 type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean };
 
-function BlockView({ it, edits, editing, onEdit, pno }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void; pno?: Record<string, number> }) {
+function BlockView({ it, edits, editing, onEdit, pno, urls }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void; pno?: Record<string, number>; urls?: Record<string, string> }) {
   const b = it.b;
+  const own = edits[`img:${it.key}`]; const ownUrl = own ? urls?.[own] : undefined;
+  if (b.t === "fig" && own) return <figure className="bk-photo" style={{ height: `${b.h ?? 110}mm` }}>{ownUrl ? <img src={ownUrl} alt={b.x ?? ""} /> : <div className="bk-fig" style={{ height: "100%" }}>ছবি আসছে…</div>}<figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
   const txt = (k: string, v: string) => edits[k] ?? v;
   const ed = (k: string) => editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(k, e.currentTarget.innerText) } : {};
   if (b.t === "h") return <h3 {...ed(it.key)}>{txt(it.key, b.x)}</h3>;
   if (b.t === "p") return <p {...ed(it.key)}>{txt(it.key, b.x)}</p>;
   if (b.t === "li") return <div className="bk-li"><span>•</span><span {...ed(it.key)}>{txt(it.key, b.x)}</span></div>;
-  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${b.h ?? 110}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>ছবি {bnNum(it.fig!)}:</b> {b.x}</figcaption></figure>;
+  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${b.h ?? 110}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
   if (b.t === "fig") return <div className="bk-fig" style={{ height: `${b.h ?? 60}mm` }}><b>ছবি {bnNum(it.fig!)}</b>{b.x && <span>{b.x}</span>}</div>;
   if (b.t === "table") { const ri = it.row ?? 0; const row = (r: string[], i: number, rep?: boolean) => <tr key={i} className={i % 2 ? "bk-odd" : ""}>{r.map((c, j) => { const k = `${it.key}.${i}.${j}`; const T = i === 0 ? "th" : "td"; return <T key={j} {...(rep ? {} : ed(k))}>{txt(k, c)}</T>; })}</tr>;
     return <table className="bk-table"><tbody>{it.head && (it as any).repeat && row(it.head, 0, true)}{row(b.rows[0], ri)}</tbody></table>; }
@@ -61,18 +64,47 @@ export default function BookStudio() {
   const [busy, setBusy] = useState("");
   const [editing, setEditing] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem(EDIT_KEY) || "{}"); } catch { return {}; } });
-  const onEdit = (k: string, v: string) => setEdits((e) => { const n = { ...e, [k]: v }; localStorage.setItem(EDIT_KEY, JSON.stringify(n)); return n; });
+  const setAll = (n: Record<string, string>) => { localStorage.setItem(EDIT_KEY, JSON.stringify(n)); setEdits(n); };
+  const onEdit = (k: string, v: string) => setEdits((e) => { const n = { ...e }; if (v === "") delete n[k]; else n[k] = v; localStorage.setItem(EDIT_KEY, JSON.stringify(n)); return n; });
+  const [sync, setSync] = useState("");
+  const uid = useRef<string | null>(null); const loaded = useRef(false);
+  // Cloud copy: the account's saved edits win; a first-time device uploads its local edits.
+  useEffect(() => { (async () => {
+    const { data: u } = await supabase.auth.getUser(); if (!u.user) return; uid.current = u.user.id;
+    const { data } = await supabase.from("book_edits").select("data").eq("user_id", u.user.id).maybeSingle();
+    if (data?.data && Object.keys(data.data as object).length) setAll(data.data as Record<string, string>);
+    loaded.current = true; setSync("জমা আছে");
+  })(); }, []);
+  useEffect(() => { if (!loaded.current || !uid.current) return; setSync("জমা হচ্ছে…");
+    const t = setTimeout(async () => { const { error } = await supabase.from("book_edits").upsert({ user_id: uid.current!, data: edits, updated_at: new Date().toISOString() }); setSync(error ? "জমা হয়নি — ইন্টারনেট দেখুন" : "অনলাইনে জমা হয়েছে"); }, 1200);
+    return () => clearTimeout(t); }, [edits]);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  useEffect(() => { const need = Object.entries(edits).filter(([k, v]) => k.startsWith("img:") && !urls[v]).map(([, v]) => v); if (!need.length) return;
+    supabase.storage.from("book-images").createSignedUrls(need, 60 * 60 * 24 * 7).then(({ data }) => { if (!data) return; setUrls((o) => { const n = { ...o }; data.forEach((d) => { if (d.signedUrl && d.path) n[d.path] = d.signedUrl; }); return n; }); }); }, [edits, urls]);
+  const pickImage = (key: string) => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => { const f = inp.files?.[0]; if (!f || !uid.current) { if (!uid.current) alert("ছবি বদলাতে আগে লগইন করুন"); return; }
+      setSync("ছবি উঠছে…"); const path = `${uid.current}/${Date.now()}-${f.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
+      const { error } = await supabase.storage.from("book-images").upload(path, f, { contentType: f.type });
+      if (error) { setSync("ছবি ওঠেনি"); alert("ছবি ওঠানো গেল না, আবার চেষ্টা করুন।"); return; } onEdit(`img:${key}`, path); };
+    inp.click(); };
+  const orderOf = (ci: number) => { try { const o = JSON.parse(edits[`ord:${ci}`] || "null"); if (Array.isArray(o) && o.length === BOOK_CHAPTERS[ci].blocks.length) return o as number[]; } catch { /* default */ } return BOOK_CHAPTERS[ci].blocks.map((_, i) => i); };
+  const move = (key: string, d: number) => { const [ci, bi] = key.split(".").map(Number); const o = orderOf(ci); const p = o.indexOf(bi); const q = p + d; if (q < 0 || q >= o.length) return; [o[p], o[q]] = [o[q], o[p]]; onEdit(`ord:${ci}`, JSON.stringify(o)); };
+  const exportBackup = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(edits, null, 1)], { type: "application/json" })); a.download = `book-edits-${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
+  const importBackup = () => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = async () => { const f = inp.files?.[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (d && typeof d === "object") { setAll(d); alert("ব্যাকআপ লোড হয়েছে"); } } catch { alert("ফাইলটা ঠিক নয়"); } }; inp.click(); };
+  const resetAll = () => { if (confirm("আপনার সব পরিবর্তন মুছে আসল বইয়ে ফেরত যাবে। আগে ব্যাকআপ নামিয়ে রাখুন। মুছবেন?")) setAll({}); };
 
   const items = useMemo(() => {
     let fig = 0; const out: Item[] = [];
-    BOOK_CHAPTERS.forEach((c, ci) => c.blocks.forEach((b, bi) => {
-      const key = `${ci}.${bi}`, first = bi === 0;
+    BOOK_CHAPTERS.forEach((c, ci) => orderOf(ci).forEach((bi, pos) => { const b = c.blocks[bi];
+      const key = `${ci}.${bi}`, first = pos === 0;
+      if (edits[`hide:${key}`] && !editing) return;
       if (b.t === "table") b.rows.forEach((r, ri) => out.push({ key, ch: ci, b: { t: "table", rows: [r] }, row: ri, cols: b.rows[0].length, head: ri ? b.rows[0] : undefined, first: first && ri === 0 }));
       else if (b.t === "flow" && b.vertical) b.items.forEach((x, ri) => out.push({ key, ch: ci, b: { t: "flow", items: [x], vertical: true }, row: ri, last: ri === b.items.length - 1, first: first && ri === 0 }));
       else out.push({ key, ch: ci, b, fig: b.t === "fig" ? ++fig : undefined, first });
     }));
     return out;
-  }, []);
+  }, [edits, editing]);
 
   // Measure every block, then fill A4 pages; each chapter starts on a new page.
   const measure = useRef<HTMLDivElement>(null);
@@ -141,6 +173,7 @@ export default function BookStudio() {
         holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
         const clone = el.cloneNode(true) as HTMLElement;
         clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
+        clone.querySelectorAll(".bk-ctl").forEach((n) => n.remove()); clone.querySelectorAll<HTMLElement>(".bk-blk").forEach((n) => { n.style.outline = ""; });
         for (const im of Array.from(clone.querySelectorAll("img"))) { im.removeAttribute("loading"); im.src = await toData(im.getAttribute("src") || ""); }
         holder.appendChild(clone); document.body.appendChild(holder);
         try {
@@ -181,6 +214,8 @@ export default function BookStudio() {
         <span>বইয়ের পাতা — {pages.length + 1} পৃষ্ঠা</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={() => setEditing((v) => !v)}>{editing ? "সম্পাদনা শেষ" : "লেখা বদলান"}</button>
+          {editing && <><button onClick={exportBackup}>ব্যাকআপ নামান</button><button onClick={importBackup}>ব্যাকআপ লোড</button><button onClick={resetAll}>সব মুছে আসল বই</button></>}
+          {sync && <span style={{ fontSize: 12, opacity: 0.8 }}>{sync}</span>}
           <button onClick={() => window.print()}>Print</button>
           <button onClick={() => download(false)} disabled={!!busy}>{busy || "হাই কোয়ালিটি PDF (ভাগে ভাগে)"}</button>
           <button onClick={() => download(true)} disabled={!!busy}>ছোট PDF (মোবাইল)</button>
@@ -202,7 +237,7 @@ export default function BookStudio() {
 
       <div className="bk-measure bk-content" ref={measure} aria-hidden>
         {BOOK_CHAPTERS.map((_, ci) => <div data-h={ci} key={`h${ci}`}>{chHead(ci)}</div>)}
-        {items.map((it) => <div data-m key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} /></div>)}
+        {items.map((it) => <div data-m key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={false} onEdit={onEdit} urls={urls} /></div>)}
       </div>
 
       {pages.map((pg, i) => { const c = BOOK_CHAPTERS[pg.ch];
@@ -227,7 +262,15 @@ export default function BookStudio() {
           <div className="bk-run">{c.no ? `অধ্যায় ${c.no} • ${c.title}` : c.title}</div>
           <div className="bk-content">
             {pg.head && chHead(pg.ch)}
-            {pg.items.map((it) => <div className="bk-blk" key={`${it.key}-${it.row ?? ""}`}><BlockView it={it} edits={edits} editing={editing} onEdit={onEdit} pno={pno} /></div>)}
+            {pg.items.map((it) => { const hid = !!edits[`hide:${it.key}`]; const ctl = editing && !it.row;
+              return <div className="bk-blk" key={`${it.key}-${it.row ?? ""}`} style={{ position: "relative", opacity: hid ? 0.35 : 1, outline: editing ? "1px dashed hsl(var(--primary) / 0.4)" : undefined }}>
+                {ctl && <div className="bk-ctl" data-ro-ok style={{ position: "absolute", top: -4, right: 0, zIndex: 5, display: "flex", gap: 3 }}>
+                  <button onClick={() => move(it.key, -1)} title="উপরে">↑</button><button onClick={() => move(it.key, 1)} title="নিচে">↓</button>
+                  <button onClick={() => onEdit(`hide:${it.key}`, hid ? "" : "1")}>{hid ? "দেখান" : "লুকান"}</button>
+                  {it.b.t === "fig" && <button onClick={() => pickImage(it.key)}>ছবি বদলান</button>}
+                  {it.b.t === "fig" && edits[`img:${it.key}`] && <button onClick={() => onEdit(`img:${it.key}`, "")}>আগের ছবি</button>}
+                </div>}
+                <BlockView it={it} edits={edits} editing={editing} onEdit={onEdit} pno={pno} urls={urls} /></div>; })}
           </div>
           <div className="bk-num">{bnNum(i + 1)}</div>
         </section>

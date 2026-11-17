@@ -76,3 +76,5 @@
 .bk-co{text-align:center;margin:1mm 0 6mm;padding:4mm 7mm 3.5mm;background:linear-gradient(100deg,#0f1b3d,#1e4fa0);border-bottom:1.2mm solid #d61f7a;border-radius:3mm;box-shadow:0 1.5mm 3mm rgba(15,27,61,.16)}
 .bk-co-no{color:#fff;font-size:24pt;font-weight:800;font-style:italic;line-height:1.15;letter-spacing:.2px}
 .bk-co-title{margin-top:1.5mm;color:#ffd84d;font-size:17pt;font-weight:800;line-height:1.3}
+.bk-ctl button{font-size:10px;padding:1px 5px;border-radius:4px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));border:0;cursor:pointer}
+@media print{.bk-ctl{display:none}}
