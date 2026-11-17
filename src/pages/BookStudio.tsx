@@ -4,7 +4,7 @@ import { jsPDF } from "jspdf";
 import coverBg from "@/assets/book-cover-v4.jpg";
 import cashIcon from "@/assets/cash-dollar-icon.png";
 import frame from "@/assets/book-inner-frame-v2.jpg";
-import { Monitor, Palette, Printer, Layers, Package, FileText, Scissors, BookOpen, User, Users } from "lucide-react";
+import { Monitor, Printer, Layers, Scissors, BookOpen, User, Users, LayoutGrid, ShieldCheck, Heart } from "lucide-react";
 import { BOOK_CHAPTERS, type Block } from "@/lib/book/content";
 import "./book-studio.css";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,10 +27,10 @@ for (const [path, raw] of Object.entries(imagePointers)) {
 
 const ICONS = [
   { I: Monitor, t: "Pre-Press & Design" },
-  { I: Palette, t: "Color Management" },
+  { I: LayoutGrid, t: "Layout & Imposition" },
   { I: Printer, t: "Offset Printing" },
-  { I: Layers, t: "Folding & Finishing" },
-  { I: Package, t: "Packaging" },
+  { I: Scissors, t: "Cutting" },
+  { I: Layers, t: "Finishing & Binding" },
 ];
 const EDIT_KEY = "book-edits-bn";
 const bnNum = (n: number) => String(n);
@@ -98,6 +98,7 @@ export default function BookStudio() {
     let fig = 0; const out: Item[] = [];
     BOOK_CHAPTERS.forEach((c, ci) => orderOf(ci).forEach((bi, pos) => { const b = c.blocks[bi];
       const key = `${ci}.${bi}`, first = pos === 0;
+      if (c.titlePage && pos > 0) return; // title page is drawn as one fixed page
       if (edits[`hide:${key}`] && !editing) return;
       if (b.t === "table") b.rows.forEach((r, ri) => out.push({ key, ch: ci, b: { t: "table", rows: [r] }, row: ri, cols: b.rows[0].length, head: ri ? b.rows[0] : undefined, first: first && ri === 0 }));
       else if (b.t === "flow" && b.vertical) b.items.forEach((x, ri) => out.push({ key, ch: ci, b: { t: "flow", items: [x], vertical: true }, row: ri, last: ri === b.items.length - 1, first: first && ri === 0 }));
@@ -250,9 +251,9 @@ export default function BookStudio() {
             <div className="bk-tp-band"><div className="bk-tp-en">PRINTING PRESS</div><div className="bk-tp-en2">PRODUCTION HANDBOOK</div></div>
             {bl[0]?.t === "h" && <h2 className="bk-tp-h">{tx(0)}</h2>}
             {ps[0] && <p className="bk-tp-p">{tx(idx(ps[0]))}</p>}
-            <div className="bk-tp-grid">{[[Monitor,"ডিজাইন ও প্রি-প্রেস"],[FileText,"কাগজ ও কাটিং"],[Layers,"CTP প্লেট"],[Printer,"অফসেট ছাপা"],[Scissors,"ফিনিশিং"],[Package,"প্যাকেজিং"]].map(([I,t]: any) => <div key={t}><I strokeWidth={1.6} /><span>{t}</span></div>)}</div>
             {bl.filter((b) => b.t === "quote").map((b) => <blockquote key={idx(b)} className="bk-tp-q"><BookOpen />{tx(idx(b))}</blockquote>)}
             <div className="bk-tp-cards">{ps.slice(1).map((b, j) => { const I = j ? Users : User; return <div key={j}><I />{tx(idx(b))}</div>; })}</div>
+            <div className="bk-tp-legal">{bl.filter((b) => b.t === "note").map((b) => { const I = /উৎসর্গ/.test(b.title) ? Heart : ShieldCheck; return <div key={idx(b)} className="bk-tp-ln"><h4><I />{b.title}</h4><p>{tx(idx(b))}</p></div>; })}</div>
           </div>
           <div className="bk-num">{bnNum(i + 1)}</div>
         </section>); }

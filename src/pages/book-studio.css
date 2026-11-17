@@ -78,3 +78,10 @@
 .bk-co-title{margin-top:1.5mm;color:#ffd84d;font-size:17pt;font-weight:800;line-height:1.3}
 .bk-ctl button{font-size:10px;padding:1px 5px;border-radius:4px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));border:0;cursor:pointer}
 @media print{.bk-ctl{display:none}}
+
+.bk-tp-legal{display:grid;grid-template-columns:1fr 1fr;gap:2.5mm;text-align:left}
+.bk-tp-ln{background:rgba(255,255,255,.94);border:1.5px solid #b8d4e8;border-top:4px solid #d61f7a;border-radius:2.5mm;padding:2.5mm 3.5mm}
+.bk-tp-ln:first-child{grid-column:1/-1;border-top-color:#1e4fa0}
+.bk-tp-ln h4{display:flex;gap:2mm;align-items:center;margin:0 0 1.2mm;font-size:10.5pt;font-weight:800;color:#1e4fa0}
+.bk-tp-ln h4 svg{width:4.5mm;height:4.5mm;color:#d61f7a;flex:none}
+.bk-tp-ln p{margin:0;font-size:8.6pt;line-height:1.5;color:#0f1b3d;white-space:pre-line}
