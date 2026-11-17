@@ -276,6 +276,30 @@ export default function BookStudio() {
           <div className="bk-num">{bnNum(i + 1)}</div>
         </section>
       ); })}
+
+      <section className="bk-page bk-back">
+        <div className="bk-back-top">
+          <div className="bk-back-t">PRINTING PRESS</div>
+          <div className="bk-strip bk-s2">PRODUCTION HANDBOOK</div>
+        </div>
+        <p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
+        <div className="bk-back-box">
+          <h3>এই বইয়ে যা শিখবেন</h3>
+          <ul>
+            <li>কাগজ, বোর্ড, GSM ও শিট কাটার হিসাব</li>
+            <li>প্রিপ্রেস, CTP প্লেট, কালার সেপারেশন ও ওভারপ্রিন্ট</li>
+            <li>লেআউট ও ইম্পোজিশন: Sheetwise, Work and Turn, Work and Tumble</li>
+            <li>অফসেট প্রিন্টিং, মেশিন সাইজ ও খরচের হিসাব</li>
+            <li>ল্যামিনেশন, স্পট ইউভি, ফয়েল, ডাই-কাটিং ও বাঁধাই</li>
+            <li>প্যাকেজিং, কার্টন, লেবেল আর ক্যালেন্ডার সেটআপ</li>
+          </ul>
+        </div>
+        <div className="bk-back-foot">
+          <div><div className="bk-back-by">লেখক</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">First Edition 2026</div></div>
+          <div className="bk-back-isbn"><div className="bk-back-bars" /><span>ISBN</span></div>
+        </div>
+        <div className="bk-foot">PRECISION • QUALITY • PROFITABILITY</div>
+      </section>
     </div>
   );
 }
