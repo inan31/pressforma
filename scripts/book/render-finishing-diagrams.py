@@ -85,8 +85,8 @@ def windowbox():
 
 def hangtag():
     W,H=2400,1500; im=Image.new("RGB",(W,H),"white"); d=ImageDraw.Draw(im)
-    ct(d,W/2,25,"Hangtag: what the three lines mean",F(54,True),NAVY)
-    x0,y0,w,h=260,180,420,1000; b=22; s=40
+    ct(d,W/2,25,"Hangtag: lines and marks",F(54,True),NAVY)
+    x0,y0,w,h=200,160,460,1080; b=26; s=44
     d.rounded_rectangle([x0-b,y0-b,x0+w+b,y0+h+b],60,fill=PINK)
     d.rounded_rectangle([x0,y0,x0+w,y0+h],45,fill=(240,245,252),outline="black",width=5)
     d.rounded_rectangle([x0+s,y0+s,x0+w-s,y0+h-s],30,outline=CY,width=4)
@@ -96,13 +96,16 @@ def hangtag():
         dash(d,(x0+70,yy),(x0+w-70,yy),GREY,2); dash(d,(x0+70,yy+130),(x0+w-70,yy+130),GREY,2)
         dash(d,(x0+70,yy),(x0+70,yy+130),GREY,2); dash(d,(x0+w-70,yy),(x0+w-70,yy+130),GREY,2)
         ct(d,x0+w/2,yy+48,t,F(28),GREY)
-    lx=x0+w+80; items=[(y0-b+5,PINK,"1. Bleed (pink) - colour runs 2-3 mm outside the cut"),
-        (y0+200,(0,0,0),"2. Cutting line (black) - die cuts here, round corners"),
-        (y0+400,CY,"3. Safe line (cyan) - keep text & logo inside, 3-4 mm in"),
-        (y0+600,GREY,"4. Dashed boxes - hologram / barcode space"),
-        (y0+92,RED,"5. Hole - punched after cutting, eyelet if needed")]
-    for yy,c,t in items:
-        d.line([(x0+w+b,yy),(lx,yy)],fill=c if c!=PINK else RED,width=3); d.text((lx+15,yy-22),t,font=F(36,True),fill=c if c not in (PINK,) else RED)
+    lx=1000; items=[(180,(x0+w/2+22,y0+92),RED,"1. Hole - punched after cutting, eyelet if needed"),
+        (310,(x0+w+b/2,y0+300),(220,60,110),"2. Bleed (pink) - colour runs 2-3 mm outside the cut"),
+        (440,(x0+w,y0+450),(0,0,0),"3. Cutting line (black) - die cuts here, round corners"),
+        (570,(x0+w-s,y0+560),CY,"4. Safe line (cyan) - keep text & logo inside, 3-4 mm in"),
+        (700,(x0+w-70,y0+585),GREY,"5. Dashed box - hologram / barcode space")]
+    for yy,(tx,ty),c,t in items:
+        mx=lx-60
+        d.line([(lx-10,yy),(mx,yy),(tx+8,ty)],fill=c,width=4)
+        d.ellipse([tx-9,ty-9,tx+9,ty+9],fill=c)
+        d.text((lx,yy-24),t,font=F(36,True),fill=c)
     # sheet example
     sx,sy=1500,900; ct(d,1900,sy-100,"On sheet: 4 x 2 tags, cutting 13 x 9.4 inch",F(32,True),NAVY)
     for r in range(2):

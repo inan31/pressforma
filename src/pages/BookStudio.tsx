@@ -35,18 +35,18 @@ const ICONS = [
 const EDIT_KEY = "book-edits-bn";
 const bnNum = (n: number) => String(n);
 
-type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean };
+type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean; sc?: number };
 
 function BlockView({ it, edits, editing, onEdit, pno, urls }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void; pno?: Record<string, number>; urls?: Record<string, string> }) {
   const b = it.b;
   const own = edits[`img:${it.key}`]; const ownUrl = own ? urls?.[own] : undefined;
-  if (b.t === "fig" && own) return <figure className="bk-photo" style={{ height: `${b.h ?? 110}mm` }}>{ownUrl ? <img src={ownUrl} alt={b.x ?? ""} /> : <div className="bk-fig" style={{ height: "100%" }}>ছবি আসছে…</div>}<figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
+  if (b.t === "fig" && own) return <figure className="bk-photo" style={{ height: `${(b.h ?? 110) * (it.sc ?? 1)}mm` }}>{ownUrl ? <img src={ownUrl} alt={b.x ?? ""} /> : <div className="bk-fig" style={{ height: "100%" }}>ছবি আসছে…</div>}<figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
   const txt = (k: string, v: string) => edits[k] ?? v;
   const ed = (k: string) => editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(k, e.currentTarget.innerText) } : {};
   if (b.t === "h") return <h3 {...ed(it.key)}>{txt(it.key, b.x)}</h3>;
   if (b.t === "p") return <p {...ed(it.key)}>{txt(it.key, b.x)}</p>;
   if (b.t === "li") return <div className="bk-li"><span>•</span><span {...ed(it.key)}>{txt(it.key, b.x)}</span></div>;
-  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${b.h ?? 110}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
+  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${(b.h ?? 110) * (it.sc ?? 1)}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
   if (b.t === "fig") return <div className="bk-fig" style={{ height: `${b.h ?? 60}mm` }}><b>ছবি {bnNum(it.fig!)}</b>{b.x && <span>{b.x}</span>}</div>;
   if (b.t === "table") { const ri = it.row ?? 0; const row = (r: string[], i: number, rep?: boolean) => <tr key={i} className={i % 2 ? "bk-odd" : ""}>{r.map((c, j) => { const k = `${it.key}.${i}.${j}`; const T = i === 0 ? "th" : "td"; return <T key={j} {...(rep ? {} : ed(k))}>{txt(k, c)}</T>; })}</tr>;
     return <table className="bk-table"><tbody>{it.head && (it as any).repeat && row(it.head, 0, true)}{row(b.rows[0], ri)}</tbody></table>; }
@@ -130,6 +130,9 @@ export default function BookStudio() {
         const cur = res[res.length - 1];
         const next = items[i + 1];
         const need = hs[i] + ((it.b.t === "h" || (it.b.t === "table" && it.row === 0)) && next && !next.first ? hs[i + 1] : 0);
+        // A picture that misses by a little shrinks (down to 75%) to stay on this page instead of leaving a gap.
+        if (it.b.t === "fig" && !wait.length && used + hs[i] > pageH && cur.items.length) { const cap = 12 * mm; const sc = (pageH - used - cap) / (hs[i] - cap);
+          if (sc >= 0.75 && sc < 1) { cur.items.push({ ...it, sc: Math.floor(sc * 100) / 100 }); used = pageH; return; } }
         if (it.b.t === "fig" && used + need > pageH && cur.items.length && pageH - used > 25 * mm && next && !next.first) {
           const last = cur.items[cur.items.length - 1];
           if (last?.b.t === "h" && cur.items.length > 1) { cur.items.pop(); const lh = hs[items.indexOf(last)]; res.push({ ch: it.ch, items: [last, it], head: false }); used = lh + hs[i]; return; }
