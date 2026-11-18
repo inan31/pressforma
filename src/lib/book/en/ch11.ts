@@ -345,7 +345,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "$$\\text{[ Offset Printing ]} \\longrightarrow \\text{[ Matt Lamination ]} \\longrightarrow \\text{[ UV Varnish Through a Screen ]} \\longrightarrow \\text{[ UV Conveyor Dryer ]}$$"
+  "x": "Offset Printing → Matt Lamination → UV Varnish Through a Screen → UV Conveyor Dryer"
  },
  {
   "t": "li",
@@ -598,18 +598,6 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "Small Desktop Foil Machines"
- },
- {
-  "t": "p",
-  "x": "Along with large industrial foil machines, there are small tabletop foil machines for shops and small jobs—just like small lamination machines or color laser printers. Some people use a small heat press and a block. Others use hot rollers to apply gold or silver foil over black toner from a laser print, without a block (Toner Foil / Digital Foil). These machines are mostly used for thesis covers, wedding cards, business cards, small brochures, or short print runs. Large machines are still needed for thousands of copies."
- },
- {"t": "fig", "x": "Compact hot foil stamping machine — foil roll, pressure roller, paper feed and finished work", "img": "small_foil_machine", "h": 120},
- {"t": "li", "x": "How it works: a gold or silver foil roll sits on top. When paper goes in, a heated roller and a pressure roller press the foil onto the paper, and the foil sticks where the design is."},
- {"t": "li", "x": "Where it is used: wedding and invitation cards, business cards, book covers, certificates and short-run product labels."},
- {"t": "li", "x": "Limits: the machine is small, so large sheets or thousands of copies are slow and costly—use a large foil machine or press for those."},
- {
-  "t": "h",
   "x": "2. Metals Used for Foil Blocks (Zinc vs Brass)"
  },
  {
@@ -646,6 +634,18 @@ const blocks: Block[] = [
   "t": "li",
   "x": "4. Film output: Supply 100% positive film as instructed by the block maker."
  },
+ {
+  "t": "h",
+  "x": "Small Desktop Foil Machines"
+ },
+ {
+  "t": "p",
+  "x": "Along with large industrial foil machines, there are small tabletop foil machines for shops and small jobs—just like small lamination machines or color laser printers. Some people use a small heat press and a block. Others use hot rollers to apply gold or silver foil over black toner from a laser print, without a block (Toner Foil / Digital Foil). These machines are mostly used for thesis covers, wedding cards, business cards, small brochures, or short print runs. Large machines are still needed for thousands of copies."
+ },
+ {"t": "fig", "x": "Compact hot foil stamping machine — foil roll, pressure roller, paper feed and finished work", "img": "small_foil_machine", "h": 120},
+ {"t": "li", "x": "How it works: a gold or silver foil roll sits on top. When paper goes in, a heated roller and a pressure roller press the foil onto the paper, and the foil sticks where the design is."},
+ {"t": "li", "x": "Where it is used: wedding and invitation cards, business cards, book covers, certificates and short-run product labels."},
+ {"t": "li", "x": "Limits: the machine is small, so large sheets or thousands of copies are slow and costly—use a large foil machine or press for those."},
  {
   "t": "h",
   "x": "11.9 Embossing & Debossing"
@@ -1237,7 +1237,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "b. Rotary Perforation Machine"
+  "x": "b. Rotary Creasing Machine"
  },
  {
   "t": "li",

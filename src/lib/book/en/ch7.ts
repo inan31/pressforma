@@ -266,6 +266,7 @@ const blocks: Block[] = [
   "t": "p",
   "x": "Before folding a leaflet, brochure, menu card, or folding card, a rotary creasing machine makes a narrow Crease along the fold line. The machine has two round wheels, a Male and Female Wheel, one above the other. As paper passes between them, pressure makes a groove at the set position. With the guides set, thousands of sheets can be creased quickly at the same position. Some machines can also use a perforation wheel at the same time."
  },
+ {"t": "fig", "x": "Rotary creasing machine — adding fold lines to leaflets and brochures", "img": "img35", "h": 110},
  {
   "t": "li",
   "x": "Why it is needed: If art card heavier than 170 GSM or laminated paper is folded without creasing, the ink and paper can crack along the fold, leaving a white line. A crease makes the fold straight, clean, and strong."

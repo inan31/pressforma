@@ -1023,11 +1023,11 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "If you fold heavy 250 to 350 GSM art card or Swedish board directly by hand, the paper cracks along the fold and shows white fibres. If it is laminated, the lamination may wrinkle and become damaged."
+  "x": "If you fold thick art paper directly by hand, the paper cracks along the fold and shows white fibres. If it is laminated, the lamination may wrinkle and become damaged. This machine usually works up to art paper; heavy art card or board is creased on a die-cutting machine."
  },
  {
   "t": "p",
-  "x": "Remove the blade from the rotary machine and fit a round, blunt Creasing Wheel. As the paper passes through, roller pressure makes a smooth, straight groove. This allows brochures, file covers, or sweet boxes to be folded neatly later."
+  "x": "Remove the blade from the rotary machine and fit a round, blunt Creasing Wheel. As the paper passes through, roller pressure makes a smooth, straight groove. This allows leaflets, brochures or menu cards to be folded neatly later."
  },
  {
   "t": "fig",
@@ -1036,7 +1036,7 @@ const blocks: Block[] = [
   "h": 125
  },
  {"t": "h", "x": "Sticker Cutting Plotter"},
- {"t": "p", "x": "A sticker cutting plotter is a small cutting machine. It does not print anything. A sticker sheet is first printed on a digital or offset machine, then fed into the plotter. A small blade follows the cut line from the computer and cuts around each design. No wooden die is needed."},
+ {"t": "p", "x": "A sticker cutting plotter is a new, modern, small cutting machine used for short runs and small jobs. It does not print anything. A sticker sheet is first printed on a digital or offset machine, then fed into the plotter. A small blade follows the cut line from the computer and cuts around each design. No wooden die is needed."},
  {"t": "li", "x": "Matching print and cut: small black registration marks are printed at the corners of the sheet. The machine's sensor reads them and finds where to cut, so the cut lines up with the print."},
  {"t": "li", "x": "Kiss-cut (half-cut): only the top sticker layer is cut; the backing paper stays whole, so stickers can be peeled off one by one."},
  {"t": "li", "x": "Through-cut: cuts through the backing paper too, so each sticker or tag becomes a separate piece."},

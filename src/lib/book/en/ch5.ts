@@ -31,7 +31,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Posta (a local paper size)"
+  "x": "20 × 30 inch Double Crown"
  },
  {
   "t": "p",
@@ -603,7 +603,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Step 5 — Full sheets: 250 ÷ 4 = 62.5 sheets (23 x 36). Buy 65–70 sheets to allow for machine setup and waste."
+  "x": "Step 5 — Full sheets: 250 ÷ 4 = 62.5 sheets (23 x 36). Buy 64–65 sheets to allow for machine setup and waste."
  },
  {
   "t": "li",
@@ -630,28 +630,28 @@ const blocks: Block[] = [
     "500",
     "125",
     "31.25",
-    "34–36"
+    "32–33"
    ],
    [
     "10",
     "1000",
     "250",
     "62.5",
-    "65–70"
+    "64–65"
    ],
    [
     "20",
     "2000",
     "500",
     "125",
-    "130–135"
+    "128–130"
    ],
    [
     "50",
     "5000",
     "1250",
     "312.5",
-    "320–330"
+    "316–320"
    ]
   ]
  },
@@ -1149,7 +1149,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "For 12-up show cards on a large sheet (22 x 28, design area 21.5 x 27.75), there are two separate plates. In Bangladesh, many people call this a \"Juri (Work and Turn) plate\". But the international name is Sheetwise or Back to Back, because the back needs a separate plate. On the front plate, all design tops point right. On the back plate, they point left, and the column order is reversed. If you do not match them this way, one card may have another card's text on its back."
+  "x": "For 12-up show cards on a large sheet (22 x 28, design area 21.5 x 27.75), there are two separate plates. This is the Sheetwise or Back to Back method, because the back needs a separate plate. On the front plate, all design tops point right. On the back plate, they point left, and the column order is reversed. If you do not match them this way, one card may have another card's text on its back."
  },
  {
   "t": "fig",

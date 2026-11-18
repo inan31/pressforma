@@ -181,7 +181,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "The 47 or 49 GSM you have heard about is close—most NCR on the market is between 48 and 57 GSM; the last sheet is a little heavier."
+  "x": "NCR paper is usually 48 to 57 GSM; the last sheet of the set is a little heavier."
  },
  {
   "t": "li",
@@ -444,7 +444,7 @@ const blocks: Block[] = [
  },
  {
   "t": "fig",
-  "x": "Paper cutting chart (inches): offset 23×36, art card, duplex and Swedish board — 2, 3, 4, 8 and 16 pieces",
+  "x": "Paper cutting chart (inches): offset 23×36, art card and Swedish board — 2, 3, 4, 8 and 16 pieces",
   "img": "paper_cutting_chart",
   "h": 110
  },

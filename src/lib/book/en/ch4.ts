@@ -636,8 +636,8 @@ const blocks: Block[] = [
    ],
    [
     "Paper wasted during setup",
-    "More (about 100–300 sheets)",
-    "Low (about 20–80 sheets)"
+    "More (about 20–60 sheets)",
+    "Low (about 10–30 sheets)"
    ]
   ]
  },
@@ -669,7 +669,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "When calculating waste, usually allow 50 to 100 sheets for make-ready to adjust the registration and ink for each colour or plate."
+  "x": "When calculating waste, usually allow 15 to 20 sheets for make-ready to adjust the registration and ink for each colour or plate; large commercial presses may need 50–60 depending on the job."
  },
  {
   "t": "note",
