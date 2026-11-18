@@ -112,8 +112,6 @@
 .bk-en .bk-note b{color:#c2410c;font-size:12pt;text-transform:uppercase;letter-spacing:.6px}
 .bk-en .bk-quote{font-family:'Fraunces',serif;font-style:italic;color:#0b4f9c;border-left-color:#e63946;background:linear-gradient(90deg,#e7f1ff,#f5f9ff)}
 .bk-en .bk-li>span:first-child{color:#e63946}
-.bk-en .bk-table th{background:linear-gradient(90deg,#0b4f9c,#1d7fd6)}
-.bk-en .bk-table tr.bk-odd td{background:#eaf4ff}
 .bk-en .bk-photo figcaption b{color:#c2410c}
 .bk-en .bk-back-intro,.bk-en .bk-back-box li{font-family:'Source Sans 3',sans-serif}
 .bk-en .bk-tp-h{font-size:19pt;line-height:1.2}

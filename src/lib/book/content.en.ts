@@ -6,9 +6,13 @@ import ch1 from "./en/ch1";
 import ch2 from "./en/ch2";
 import ch3 from "./en/ch3";
 import ch4 from "./en/ch4";
+import ch5 from "./en/ch5";
+import ch6 from "./en/ch6";
+import ch7 from "./en/ch7";
+import ch8 from "./en/ch8";
 
 // Translated chapter bodies; must keep the Bangla block count so edits and figures line up.
-const BLOCKS_EN: Record<string, Block[]> = { "1": ch1, "2": ch2, "3": ch3, "4": ch4 };
+const BLOCKS_EN: Record<string, Block[]> = { "1": ch1, "2": ch2, "3": ch3, "4": ch4, "5": ch5, "6": ch6, "7": ch7, "8": ch8 };
 
 const TITLES: Record<string, string> = {
   "1": "The World of Commercial Printing and Prepress",
