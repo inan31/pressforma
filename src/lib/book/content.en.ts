@@ -2,6 +2,13 @@
 // Chapters not translated yet fall back to the Bangla blocks so the book stays complete
 // while translation goes phase by phase. Never mutate the Bangla chapter objects.
 import { BOOK_CHAPTERS, type Block, type Chapter } from "./content";
+import ch1 from "./en/ch1";
+import ch2 from "./en/ch2";
+import ch3 from "./en/ch3";
+import ch4 from "./en/ch4";
+
+// Translated chapter bodies; must keep the Bangla block count so edits and figures line up.
+const BLOCKS_EN: Record<string, Block[]> = { "1": ch1, "2": ch2, "3": ch3, "4": ch4 };
 
 const TITLES: Record<string, string> = {
   "1": "The World of Commercial Printing and Prepress",
@@ -58,7 +65,8 @@ export const BOOK_CHAPTERS_EN: Chapter[] = BOOK_CHAPTERS.map((c, i) => {
   if (i === 1) return { title: "A Note from the Author", blocks: AUTHOR_NOTE };
   if (c.title === "সূচিপত্র") return { title: "Contents", blocks: [] as Block[] };
   if (!c.no && /References/.test(c.title)) return { title: "References and Thanks", blocks: REFERENCES };
-  return { ...c, title: (c.no && TITLES[c.no]) || c.title };
+  const en = c.no ? BLOCKS_EN[c.no] : undefined;
+  return { ...c, title: (c.no && TITLES[c.no]) || c.title, blocks: en && en.length === c.blocks.length ? en : c.blocks };
 });
 
 (() => {

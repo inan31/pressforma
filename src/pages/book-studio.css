@@ -114,8 +114,6 @@
 .bk-en .bk-li>span:first-child{color:#e63946}
 .bk-en .bk-table th{background:linear-gradient(90deg,#0b4f9c,#1d7fd6)}
 .bk-en .bk-table tr.bk-odd td{background:#eaf4ff}
-.bk-en .bk-tc0{background:linear-gradient(90deg,#0b4f9c,#1d7fd6 70%,#ff8c00)}
-.bk-en .bk-tc1::before{background:#ff8c00}
 .bk-en .bk-photo figcaption b{color:#c2410c}
 .bk-en .bk-back-intro,.bk-en .bk-back-box li{font-family:'Source Sans 3',sans-serif}
 .bk-en .bk-tp-h{font-size:19pt;line-height:1.2}
