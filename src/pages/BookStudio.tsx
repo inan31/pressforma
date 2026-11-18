@@ -5,7 +5,8 @@ import coverBg from "@/assets/book-cover-v4.jpg";
 import cashIcon from "@/assets/cash-dollar-icon.png";
 import frame from "@/assets/book-inner-frame-v2.jpg";
 import { Monitor, Printer, Layers, Scissors, BookOpen, User, Users, LayoutGrid, ShieldCheck, Heart } from "lucide-react";
-import { BOOK_CHAPTERS, type Block } from "@/lib/book/content";
+import { BOOK_CHAPTERS as BN_CHAPTERS, type Block } from "@/lib/book/content";
+import { BOOK_CHAPTERS_EN } from "@/lib/book/content.en";
 import "./book-studio.css";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -32,7 +33,9 @@ const ICONS = [
   { I: Scissors, t: "Cutting" },
   { I: Layers, t: "Finishing & Binding" },
 ];
-const EDIT_KEY = "book-edits-bn";
+let BOOK_CHAPTERS = BN_CHAPTERS;
+let EN = false;
+const L = (bn: string, en: string) => (EN ? en : bn);
 const bnNum = (n: number) => String(n);
 
 type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean; sc?: number };
@@ -40,14 +43,14 @@ type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; 
 function BlockView({ it, edits, editing, onEdit, pno, urls }: { it: Item; edits: Record<string, string>; editing: boolean; onEdit: (k: string, v: string) => void; pno?: Record<string, number>; urls?: Record<string, string> }) {
   const b = it.b;
   const own = edits[`img:${it.key}`]; const ownUrl = own ? urls?.[own] : undefined;
-  if (b.t === "fig" && own) return <figure className="bk-photo" style={{ height: `${(b.h ?? 110) * (it.sc ?? 1)}mm` }}>{ownUrl ? <img src={ownUrl} alt={b.x ?? ""} /> : <div className="bk-fig" style={{ height: "100%" }}>ছবি আসছে…</div>}<figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
+  if (b.t === "fig" && own) return <figure className="bk-photo" style={{ height: `${(b.h ?? 110) * (it.sc ?? 1)}mm` }}>{ownUrl ? <img src={ownUrl} alt={b.x ?? ""} /> : <div className="bk-fig" style={{ height: "100%" }}>{L("ছবি আসছে…", "Loading…")}</div>}<figcaption><b>{L("ছবি", "Figure")} {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
   const txt = (k: string, v: string) => edits[k] ?? v;
   const ed = (k: string) => editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(k, e.currentTarget.innerText) } : {};
   if (b.t === "h") return <h3 {...ed(it.key)}>{txt(it.key, b.x)}</h3>;
   if (b.t === "p") return <p {...ed(it.key)}>{txt(it.key, b.x)}</p>;
   if (b.t === "li") return <div className="bk-li"><span>•</span><span {...ed(it.key)}>{txt(it.key, b.x)}</span></div>;
-  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${(b.h ?? 110) * (it.sc ?? 1)}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>ছবি {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
-  if (b.t === "fig") return <div className="bk-fig" style={{ height: `${b.h ?? 60}mm` }}><b>ছবি {bnNum(it.fig!)}</b>{b.x && <span>{b.x}</span>}</div>;
+  if (b.t === "fig" && b.img && IMGS[b.img]) return <figure className="bk-photo" style={{ height: `${(b.h ?? 110) * (it.sc ?? 1)}mm` }}><img src={IMGS[b.img]} alt={b.x ?? ""} /><figcaption><b>{L("ছবি", "Figure")} {bnNum(it.fig!)}:</b> <span {...(editing ? { contentEditable: true, suppressContentEditableWarning: true, onBlur: (e: React.FocusEvent<HTMLElement>) => onEdit(`cap:${it.key}`, e.currentTarget.innerText) } : {})}>{edits[`cap:${it.key}`] ?? b.x}</span></figcaption></figure>;
+  if (b.t === "fig") return <div className="bk-fig" style={{ height: `${b.h ?? 60}mm` }}><b>{L("ছবি", "Figure")} {bnNum(it.fig!)}</b>{b.x && <span>{b.x}</span>}</div>;
   if (b.t === "table") { const ri = it.row ?? 0; const row = (r: string[], i: number, rep?: boolean) => <tr key={i} className={i % 2 ? "bk-odd" : ""}>{r.map((c, j) => { const k = `${it.key}.${i}.${j}`; const T = i === 0 ? "th" : "td"; return <T key={j} {...(rep ? {} : ed(k))}>{txt(k, c)}</T>; })}</tr>;
     return <table className="bk-table"><tbody>{it.head && (it as any).repeat && row(it.head, 0, true)}{row(b.rows[0], ri)}</tbody></table>; }
   if (b.t === "note") return <div className="bk-note">{b.title && <b>{b.title}</b>}<div {...ed(it.key)}>{txt(it.key, b.x)}</div></div>;
@@ -56,7 +59,10 @@ function BlockView({ it, edits, editing, onEdit, pno, urls }: { it: Item; edits:
   return <div className={b.vertical ? "bk-flow bk-flow-v" : "bk-flow"}>{b.items.map((s, i) => { const k = `${it.key}.${(it.row ?? 0) + i}`; return <span key={i} className="bk-flow-i"><span className="bk-box" {...ed(k)}>{txt(k, s)}</span>{(b.vertical ? !it.last : i < b.items.length - 1) && <span className="bk-arrow">{b.vertical ? "↓" : "→"}</span>}</span>; })}</div>;
 }
 
-export default function BookStudio() {
+export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
+  EN = lang === "en"; BOOK_CHAPTERS = EN ? BOOK_CHAPTERS_EN : BN_CHAPTERS;
+  const EDIT_KEY = EN ? "book-edits-en" : "book-edits-bn";
+  useEffect(() => { if (!EN || document.getElementById("bk-en-fonts")) return; const l = document.createElement("link"); l.id = "bk-en-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800;9..144,900&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }, []);
   useEffect(() => {
     const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex,nofollow";
     document.head.appendChild(m); return () => { m.remove(); };
@@ -70,6 +76,7 @@ export default function BookStudio() {
   const uid = useRef<string | null>(null); const loaded = useRef(false);
   // Cloud copy: the account's saved edits win; a first-time device uploads its local edits.
   useEffect(() => { (async () => {
+    if (EN) return; // English edits stay on this device until the English cloud copy is added
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return; uid.current = u.user.id;
     const { data } = await supabase.from("book_edits").select("data").eq("user_id", u.user.id).maybeSingle();
     if (data?.data && Object.keys(data.data as object).length) setAll(data.data as Record<string, string>);
@@ -201,7 +208,7 @@ export default function BookStudio() {
           if (i > 0 && i < els.length - 1) { pdf.setFontSize(6); pdf.setTextColor(150); pdf.text("© 2026 Inan Mohammad — Printing Press Production Handbook. All rights reserved.", 105, 294, { align: "center" }); }
           await new Promise((r) => setTimeout(r, 0));
         }
-        pdf.save(small ? "Printing-Press-Handbook-small.pdf" : "Printing-Press-Handbook.pdf");
+        pdf.save(`Printing-Press-Handbook${EN ? "-EN" : ""}${small ? "-small" : ""}.pdf`);
         await new Promise((r) => setTimeout(r, 800));
       }
     } finally { setBusy(""); }
@@ -211,21 +218,21 @@ export default function BookStudio() {
   const chHead = (ci: number) => { const c = BOOK_CHAPTERS[ci];
     if (!c.no) return <div className={c.titlePage ? "bk-chead bk-tp" : "bk-chead"}><h2>{c.title}</h2></div>;
     return <div className="bk-chead bk-co">
-      <div className="bk-co-no">অধ্যায় {c.no}</div>
+      <div className="bk-co-no">{L("অধ্যায়", "Chapter")} {c.no}</div>
       <div className="bk-co-title">{c.title}</div>
     </div>; };
 
   return (
-    <div className="bk-root" data-no-tx>
+    <div className={EN ? "bk-root bk-en" : "bk-root"} data-no-tx lang={EN ? "en" : "bn"}>
       <div className="bk-bar">
-        <span>বইয়ের পাতা — {pages.length + 1} পৃষ্ঠা</span>
+        <span>{EN ? `Book Studio 2 (English) — ${pages.length + 2} pages` : `বইয়ের পাতা — ${pages.length + 1} পৃষ্ঠা`}</span>
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={() => setEditing((v) => !v)}>{editing ? "সম্পাদনা শেষ" : "লেখা বদলান"}</button>
-          {editing && <><button onClick={exportBackup}>ব্যাকআপ নামান</button><button onClick={importBackup}>ব্যাকআপ লোড</button><button onClick={resetAll}>সব মুছে আসল বই</button></>}
+          <button onClick={() => setEditing((v) => !v)}>{editing ? L("সম্পাদনা শেষ", "Done editing") : L("লেখা বদলান", "Edit text")}</button>
+          {editing && <><button onClick={exportBackup}>{L("ব্যাকআপ নামান", "Save backup")}</button><button onClick={importBackup}>{L("ব্যাকআপ লোড", "Load backup")}</button><button onClick={resetAll}>{L("সব মুছে আসল বই", "Reset all")}</button></>}
           {sync && <span style={{ fontSize: 12, opacity: 0.8 }}>{sync}</span>}
           <button onClick={() => window.print()}>Print</button>
-          <button onClick={() => download(false)} disabled={!!busy}>{busy || "হাই কোয়ালিটি PDF"}</button>
-          <button onClick={() => download(true)} disabled={!!busy}>ছোট PDF (মোবাইল)</button>
+          <button onClick={() => download(false)} disabled={!!busy}>{busy || L("হাই কোয়ালিটি PDF", "High Quality PDF")}</button>
+          <button onClick={() => download(true)} disabled={!!busy}>{L("ছোট PDF (মোবাইল)", "Small PDF (mobile)")}</button>
         </div>
       </div>
 
@@ -259,14 +266,14 @@ export default function BookStudio() {
             {ps[0] && <p className="bk-tp-p">{tx(idx(ps[0]))}</p>}
             {bl.filter((b) => b.t === "quote").map((b) => <blockquote key={idx(b)} className="bk-tp-q"><BookOpen />{tx(idx(b))}</blockquote>)}
             <div className="bk-tp-cards">{ps.slice(1).map((b, j) => { const I = j ? Users : User; return <div key={j}><I />{tx(idx(b))}</div>; })}</div>
-            <div className="bk-tp-legal">{bl.filter((b) => b.t === "note").map((b) => { const I = /উৎসর্গ/.test(b.title) ? Heart : ShieldCheck; return <div key={idx(b)} className="bk-tp-ln"><h4><I />{b.title}</h4><p>{tx(idx(b))}</p></div>; })}</div>
+            <div className="bk-tp-legal">{bl.filter((b) => b.t === "note").map((b) => { const I = /উৎসর্গ|Dedication/.test(b.title) ? Heart : ShieldCheck; return <div key={idx(b)} className="bk-tp-ln"><h4><I />{b.title}</h4><p>{tx(idx(b))}</p></div>; })}</div>
           </div>
           <div className="bk-num">{bnNum(i + 1)}</div>
         </section>); }
         return (
         <section key={i} className="bk-page bk-inner">
           <img src={frame} alt="" className="bk-frame" />
-          <div className="bk-run">{c.no ? `অধ্যায় ${c.no} • ${c.title}` : c.title}</div>
+          <div className="bk-run">{c.no ? `${L("অধ্যায়", "Chapter")} ${c.no} • ${c.title}` : c.title}</div>
           <div className="bk-content">
             {pg.head && chHead(pg.ch)}
             {pg.items.map((it) => { const hid = !!edits[`hide:${it.key}`]; const ctl = editing && !it.row;
@@ -288,7 +295,7 @@ export default function BookStudio() {
           <div className="bk-back-t">PRINTING PRESS</div>
           <div className="bk-strip bk-s2">PRODUCTION HANDBOOK</div>
         </div>
-        <p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
+        {EN ? <BackEn /> : <><p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
         <div className="bk-back-box">
           <h3>এই বইয়ে যা শিখবেন</h3>
           <ul>
@@ -305,12 +312,21 @@ export default function BookStudio() {
             <li>ফ্লেক্সো ও ডিজিটাল ব্যানার প্রিন্টিং মেশিন পরিচিতি ও পরিভাষা কোষ</li>
           </ul>
         </div>
+        </>}
         <div className="bk-back-foot">
-          <div><div className="bk-back-by">লেখক</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">First Edition 2026</div></div>
+          <div><div className="bk-back-by">{L("লেখক", "Author")}</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">First Edition 2026</div></div>
           <div className="bk-back-isbn"><div className="bk-back-bars" /><span>ISBN</span></div>
         </div>
         <div className="bk-foot">PRECISION • QUALITY • PROFITABILITY</div>
       </section>
     </div>
   );
+}
+
+function BackEn() {
+  const list = ["Paper, board, GSM, grain and sheet-cutting maths", "Digital or offset — which pays better for which job", "Prepress, CTP plates, colour separation and overprint", "Imposition: Sheetwise, Work and Turn, Work and Tumble", "Setting up business cards, leaflets, brochures and cash memos", "Offset machines, machine sizes, make-ready and job costing", "Book covers, spine size, signatures and pin binding", "Lamination, Spot UV, foil, screen printing and scratch cards", "Die-cutting, packaging, cartons, shopping bags and labels", "Calendars, hangtags, perforation and numbering", "Flexo and digital banner printing machines, plus a glossary"];
+  return <>
+    <p className="bk-back-intro">From the design on a computer screen to the print shop floor — this book shows, step by step, how a job travels through paper, plates, machines and finishing to become a finished product. Simple words, real costing and original diagrams.</p>
+    <div className="bk-back-box"><h3>What you will learn</h3><ul>{list.map((t) => <li key={t}>{t}</li>)}</ul></div>
+  </>;
 }

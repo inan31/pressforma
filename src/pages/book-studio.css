@@ -100,3 +100,24 @@
 .bk-back-isbn{background:#fff;color:#0f1b3d;padding:3mm 4mm;border-radius:2mm;text-align:center;font-size:9pt;font-weight:700}
 .bk-back-bars{width:40mm;height:18mm;margin-bottom:1mm;background:repeating-linear-gradient(90deg,#0f1b3d 0 1.2px,#fff 1.2px 3px,#0f1b3d 3px 5px,#fff 5px 6px)}
 .bk-back .bk-foot{background:linear-gradient(90deg,#d61f7a,#e8468f)}
+
+/* ===== English edition (Book Studio 2): international look, brighter colours ===== */
+.bk-en{font-family:'Source Sans 3','Hind Siliguri',sans-serif;color:#14213d}
+.bk-en .bk-content{font-size:11.5pt;line-height:1.55}
+.bk-en .bk-content h3,.bk-en .bk-co-no,.bk-en .bk-co-title,.bk-en .bk-tp-h,.bk-en .bk-back-box h3,.bk-en .bk-tc0{font-family:'Fraunces','Source Sans 3',serif;letter-spacing:.1px}
+.bk-en .bk-content h3{color:#0b4f9c;font-weight:800;border-bottom:2px solid #ffb703}
+.bk-en .bk-co-no{font-style:normal;font-weight:900;text-transform:uppercase;letter-spacing:1.5px}
+.bk-en .bk-run{font-family:'Source Sans 3',sans-serif;letter-spacing:.3px;color:#0b4f9c}
+.bk-en .bk-note{border-left:6px solid #ff8c00;background:linear-gradient(90deg,#fff1d6,#fff8ea);box-shadow:0 1px 0 #ffd28a inset;border-radius:2.5mm}
+.bk-en .bk-note b{color:#c2410c;font-size:12pt;text-transform:uppercase;letter-spacing:.6px}
+.bk-en .bk-quote{font-family:'Fraunces',serif;font-style:italic;color:#0b4f9c;border-left-color:#e63946;background:linear-gradient(90deg,#e7f1ff,#f5f9ff)}
+.bk-en .bk-li>span:first-child{color:#e63946}
+.bk-en .bk-table th{background:linear-gradient(90deg,#0b4f9c,#1d7fd6)}
+.bk-en .bk-table tr.bk-odd td{background:#eaf4ff}
+.bk-en .bk-tc0{background:linear-gradient(90deg,#0b4f9c,#1d7fd6 70%,#ff8c00)}
+.bk-en .bk-tc1::before{background:#ff8c00}
+.bk-en .bk-photo figcaption b{color:#c2410c}
+.bk-en .bk-back-intro,.bk-en .bk-back-box li{font-family:'Source Sans 3',sans-serif}
+.bk-en .bk-tp-h{font-size:19pt;line-height:1.2}
+.bk-en .bk-tp-ln p{font-size:8.4pt;line-height:1.36}
+.bk-en .bk-tp-cards>div{padding-top:1.5mm;padding-bottom:1.5mm}
