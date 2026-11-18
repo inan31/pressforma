@@ -1,3 +1,4 @@
+.bk-root,.bk-root *{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
 .bk-root{background:hsl(var(--muted));padding:16px 0;font-family:'Hind Siliguri',sans-serif;color:#0f1b3d}
 .bk-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;max-width:210mm;margin:0 auto 12px;padding:8px 12px;background:hsl(var(--card));border-radius:8px;color:hsl(var(--foreground))}
 .bk-bar button{background:hsl(var(--primary));color:hsl(var(--primary-foreground));padding:8px 16px;border-radius:6px;font-weight:700}
