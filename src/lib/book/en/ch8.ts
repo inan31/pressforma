@@ -217,7 +217,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Each side of a 23 x 36 inch offset sheet holds 16 pages, giving 32 pages in total. One sheet gives one complete 32-page Forma (signature), or two 16-page Forma (signatures). The numbers of two pages paired side by side always add up to 33 (total pages + 1): 12+21, 5+28, 32+1, 16+17."
+  "x": "Each side of a 23 x 36 inch offset sheet holds 16 pages, giving 32 pages in total. One sheet gives one complete 32-page Forma (signature), or two 16-page Forma (signatures). The numbers of two pages paired one above the other in the same column always add up to 33 (total pages + 1): 12+21, 5+28, 32+1, 16+17."
  },
  {
   "t": "fig",

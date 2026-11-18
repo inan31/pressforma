@@ -108,7 +108,7 @@ const blocks: Block[] = [
  },
  {
   "t": "fig",
-  "x": "Single-side imposition layout — a 10 mm red border at the bottom of the large sheet marks the Gripper Margin (No Print Zone), an arrow on the left marks the Pin Side (Side Lay), and the middle shows the safe design area (designer's vector image)",
+  "x": "Single-side imposition layout — a 0.5 inch (12.7 mm) red border at the bottom of the large sheet marks the Gripper Margin (No Print Zone), an arrow on the left marks the Pin Side (Side Lay), and the middle shows the safe design area (designer's vector image)",
   "img": "imp_single_side",
   "h": 70
  },
@@ -250,7 +250,7 @@ const blocks: Block[] = [
  },
  {
   "t": "fig",
-  "x": "The 3 steps of Juri (Work and Turn) — place front and back side by side, turn the paper from side to side and print with the same plates, then cut through the centre",
+  "x": "The 4 steps of Juri (Work and Turn) — print the first side, turn the paper from side to side, print the second side with the same plate, then cut through the centre",
   "img": "imp_juri_steps",
   "h": 70
  },
@@ -797,7 +797,7 @@ const blocks: Block[] = [
  },
  {
   "t": "fig",
-  "x": "2 leaflets on one plate, 2 grippers: fronts at the top, backs upside down at the bottom; cut in the middle",
+  "x": "2 leaflets on one plate, 2 grippers: backs upside down at the top, fronts upright at the bottom; cut in the middle",
   "img": "flip_ex_leaflets_tumble_v2",
   "h": 120
  },
