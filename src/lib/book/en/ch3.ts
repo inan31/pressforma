@@ -206,7 +206,7 @@ const blocks: Block[] = [
  {
   "t": "note",
   "title": "Main rule",
-  "x": "Always keep a gap of 30 degrees between the screen angles of two strong colors, such as Black, Cyan, and Magenta. Yellow is a very light color, so it is placed 15 degrees away from Black, at (90°). The CTP RIP follows this rule automatically."
+  "x": "Always keep a gap of 30 degrees between the screen angles of two strong colors, such as Black, Cyan, and Magenta. Yellow is a very light color, so it is placed 15 degrees away from Magenta (75°), at 90°. The CTP RIP follows this rule automatically."
  },
  {
   "t": "h",

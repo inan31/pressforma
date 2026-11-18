@@ -454,7 +454,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "If the design has colour or a background (colour bleed): To prevent thin white lines from showing after cutting, add at least 3 mm of bleed on each side. So you must leave a Gutter Gap of at least 4 mm to 6 mm between two designs placed side by side."
+  "x": "If the design has colour or a background (colour bleed): To prevent thin white lines from showing after cutting, add at least 3 mm of bleed on each side. So you must leave a Gutter Gap of at least 6 mm (3 mm bleed on each design) between two designs placed side by side."
  },
  {
   "t": "h",
@@ -473,7 +473,7 @@ const blocks: Block[] = [
    ],
    [
     "Double Cut",
-    "There is a gutter in the middle, so make the first cut, then remove the thin 4–6 mm strip in the middle (Trim Waste) and make the second cut to reach the finished size."
+    "There is a gutter in the middle, so make the first cut, then remove the thin strip of at least 6 mm in the middle (Trim Waste) and make the second cut to reach the finished size."
    ]
   ]
  },
@@ -674,7 +674,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "2 grippers (Work and Tumble): Turn the paper from top to bottom. When printing the back, the other long edge goes into the gripper. So leave at least 1 inch of space at both edges (on 14 x 22 paper, the design area is about 13.00 x 21.75)."
+  "x": "2 grippers (Work and Tumble): Turn the paper from top to bottom. When printing the back, the other long edge goes into the gripper. So leave 0.5 inch at each edge, at least 1 inch in total (on 14 x 22 paper, the design area is about 13.00 x 21.75)."
  },
  {
   "t": "li",
@@ -748,7 +748,7 @@ const blocks: Block[] = [
     "Work and Tumble with 2 grippers",
     "4",
     "Top to bottom",
-    "1\" on both sides",
+    "0.5\" on each side, 1\" total",
     "Display cards, flyers, invitation cards"
    ]
   ]
@@ -845,21 +845,21 @@ const blocks: Block[] = [
     "2 leaflets, 2 grippers",
     "4",
     "Top and bottom",
-    "1\" on both sides",
+    "0.5\" on each side, 1\" total",
     "Designs match top and bottom, few copies"
    ],
    [
     "Three folds, 2 grippers",
     "4",
     "Top and bottom",
-    "1\" on both sides",
+    "0.5\" on each side, 1\" total",
     "Less space side by side"
    ],
    [
     "Folded card, 2 grippers",
     "4",
     "Top and bottom",
-    "1\" on both sides",
+    "0.5\" on each side, 1\" total",
     "Invitation/greeting cards"
    ],
    [
@@ -969,7 +969,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Example: 14 x 22 inch paper. Leave 0.5 inch at the top for the gripper. The design area is about 13.5 x 21.75. This fits 4 open cards measuring 6.75 x 10.875; each folded card is about 5.4 x 6.75."
+  "x": "Example: 14 x 22 inch paper. Leave 0.5 inch at the top for the gripper. The design area is about 13.5 x 21.75. This fits 4 spaces of 6.75 x 10.875 including bleed (open card without bleed about 6.5 x 10.6); each folded card is about 5.3 x 6.5."
  },
  {
   "t": "fig",
@@ -1009,7 +1009,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Medicine companies often provide folded leaflets measuring 8.3 + 8.3 = 16.6 x 10.5 inches. On 22 x 28 art card, 2 fit if placed in the same direction, leaving unused space. But check the sizes: length 16.6 + 10.5 = 27.1 (within 28), width 10.5 + 10.5 = 21 (within 21.5 after leaving gripper space). So you can place two on the left, one above the other, and rotate the third by 90° on the right. You get 3, saving about 50% of the paper."
+  "x": "Medicine companies often provide folded leaflets measuring 8.3 + 8.3 = 16.6 x 10.5 inches. On 22 x 28 art card, 2 fit if placed in the same direction, leaving unused space. But check the sizes: length 16.6 + 10.5 = 27.1 (within 28), width 10.5 + 10.5 = 21 (within 21.5 after leaving gripper space). So you can place two on the left, one above the other, and rotate the third by 90° on the right. You get 3 instead of 2 — 50% more pieces per sheet, so the same job needs about 33% less paper."
  },
  {
   "t": "p",
@@ -1037,7 +1037,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Juri (Work and Turn) setup: On the same plate, place the inside (2-3-4) on the left and the outside (5-6-1) on the right. After printing one side, turn the sheet from side to side and print again with the same plate. The gripper stays the same. Cut down the middle to get complete leaflets from each sheet. Example: 22 x 28 paper, with a design area of about 21.5 x 27.75; each open leaflet is about 13.875 x 10.75. With 4 spaces on the plate, each sheet gives 2 sets of complete leaflets (4 after printing both sides)."
+  "x": "Juri (Work and Turn) setup: On the same plate, place the inside (2-3-4) on the left and the outside (5-6-1) on the right. After printing one side, turn the sheet from side to side and print again with the same plate. The gripper stays the same. Cut down the middle to get complete leaflets from each sheet. Example: 22 x 28 paper, with a design area of about 21.5 x 27.75; each space including bleed is about 13.875 x 10.75 (open leaflet without bleed about 13.6 x 10.5). With 4 spaces on the plate, each sheet gives 2 sets of complete leaflets (4 after printing both sides)."
  },
  {
   "t": "fig",
@@ -1102,7 +1102,7 @@ const blocks: Block[] = [
     "2 grippers (Work and Tumble)",
     "4",
     "Top-bottom",
-    "1\" on both sides"
+    "0.5\" on each side, 1\" total"
    ]
   ]
  },

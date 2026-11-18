@@ -432,7 +432,7 @@ const blocks: Block[] = [
    ],
    [
     "Sheets (1000 copies)",
-    "6 x 500 + 1000 = 4000 sheets"
+    "6 x 1000 + 500 = 6500 sheets"
    ]
   ]
  },
@@ -498,7 +498,7 @@ const blocks: Block[] = [
    [
     "Cut to 11.5 x 18 and fit 2 on GTO (13 × 19 in)",
     "3",
-    "3 x 500 = 1500 small sheets (375 large sheets)",
+    "3 x 1000 = 3000 small sheets (750 large sheets)",
     "Lower rate on a small machine"
    ]
   ]

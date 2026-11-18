@@ -140,7 +140,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Leave at least 0.5 inches (about 10 mm) for the gripper on each CTP plate; put the GP mark along the long side of the paper and the colour marks at the bottom."
+  "x": "Leave at least 0.5 inches (12.7 mm) for the gripper on each CTP plate; put the GP mark along the long side of the paper and the colour marks at the bottom."
  },
  {
   "t": "h",
@@ -174,7 +174,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Next Forma (signature): Start with Page 9. In the same plate layout, replace 1 with 9, 2 with 10, 3 with 11 ... 8 with 16. If needed, fold a piece of paper 3 times, write the page numbers, and check the order."
+  "x": "Next Forma (signature): Start with Page 9. In the same plate layout, replace 1 with 9, 2 with 10, 3 with 11 ... 8 with 16. If needed, fold a piece of paper in half 2 times, write the page numbers, and check the order."
  },
  {
   "t": "h",
@@ -204,7 +204,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Next Forma (signature): Start with Page 17—replace 1 with 17, 2 with 18 ... 16 with 32. You can fold a piece of paper 4 times, write the page numbers, and check the order."
+  "x": "Next Forma (signature): Start with Page 17—replace 1 with 17, 2 with 18 ... 16 with 32. You can fold a piece of paper in half 3 times, write the page numbers, and check the order."
  },
  {
   "t": "h",
@@ -595,7 +595,7 @@ const blocks: Block[] = [
   "t": "p",
   "x": "This 1 minute white-paper dummy can save you from a mistake costing a hundred thousand Tk and protect the press's reputation, worth millions of Tk."
  }
- ,{"t": "fig", "x": "8-page dummy — fold 3 times, write page numbers inside, then unfold to see the Side A and Side B layout", "img": "folding_dummy_8", "h": 150},
+ ,{"t": "fig", "x": "8-page dummy — fold in half 2 times, write page numbers inside, then unfold to see the Side A and Side B layout", "img": "folding_dummy_8", "h": 150},
  {"t": "fig", "x": "16-page folding dummy — unfolding to check page numbers, and the open forma layout (Side A / Side B)", "img": "folding_dummy_16", "h": 150},
  {"t": "p", "x": "Fold a sheet into 8 or 16 parts and write the page numbers inside. When you unfold it, you can see where each page sits and which way it faces — this is the layout. This is called a dummy. Make a dummy before starting the job, so the page order is never wrong and the work is easier."}
 ];

@@ -601,7 +601,7 @@ const blocks: Block[] = [
  {
   "t": "note",
   "title": "Pre-press rule",
-  "x": "Leave a safety gap of at least 10 to 12 mm (half an inch) in the inner margin of the book pages. This keeps the punching blade from cutting any text."
+  "x": "Leave a safety gap of at least 12.7 mm (half an inch) in the inner margin of the book pages. This keeps the punching blade from cutting any text."
  },
  {
   "t": "p",
@@ -800,7 +800,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "On the binding edge of a book, notebook, or calendar, keep all text and important design elements at least 10 to 12 millimeters (half an inch) inside the edge. Otherwise, the punching blade may cut holes through the customer's important text or a face in a picture."
+  "x": "On the binding edge of a book, notebook, or calendar, keep all text and important design elements at least 12.7 millimeters (half an inch) inside the edge. Otherwise, the punching blade may cut holes through the customer's important text or a face in a picture."
  },
  {
   "t": "h",

@@ -25,7 +25,7 @@ const blocks: Block[] = [
  {
   "t": "note",
   "title": "A real-life example",
-  "x": "A designer created a beautiful 8-page folder on a computer. The size was 9.5 × 12 inches. At first, this seemed like a great size. But at the paper market, they found that a 23 × 36 inch Full Demai (press sheet) gave only 4 folders per sheet. About 35 parts out of every hundred went straight into the bin as waste! If the designer had understood press paper sizes and made the folder just half an inch smaller, at 8.75 × 11.5 inches, each sheet would have given exactly 8 folders with no waste—cutting the customer's paper bill in half!"
+  "x": "A designer created a beautiful 8-page folder on a computer. The size was 9.5 × 12 inches. At first, this seemed like a great size. But at the paper market, they found that a 23 × 36 inch Full Demai (press sheet) gave only 4 folders per sheet. If only those 4 pieces are used, about 45% of the paper is wasted! If the designer had understood press paper sizes and made the folder 0.75 inch narrower and 0.5 inch shorter, at 8.75 × 11.5 inches, each sheet would have given 8 pieces with only about 3% waste—cutting the customer's paper bill in half!"
  },
  {
   "t": "p",

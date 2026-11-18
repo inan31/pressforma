@@ -393,7 +393,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Gripper and marks: Leave at least 0.5 inch (about 10–12 mm) of gripper space on every CTP plate. Place the G|P mark along the long side of the paper. Put colour marks and registration marks on both sides. For example, on 28 x 22 inch paper, keeping the design within 27.75 x 21.5 inch gives the correct plate setup."
+  "x": "Gripper and marks: Leave at least 0.5 inch (12.7 mm) of gripper space on every CTP plate. Place the G|P mark along the long side of the paper. Put colour marks and registration marks on both sides. For example, on 28 x 22 inch paper, keeping the design within 27.75 x 21.5 inch gives the correct plate setup."
  },
  {
   "t": "li",
@@ -883,7 +883,7 @@ const blocks: Block[] = [
    ],
    [
     "Gripper",
-    "0.5 inch (10 mm)",
+    "0.5 inch (12.7 mm)",
     "Do not place any shapes here"
    ]
   ]
