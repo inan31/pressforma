@@ -188,6 +188,7 @@ export default function BookStudio() {
       const withTimeout = (pr: Promise<string>) => Promise.race([pr, new Promise<string>((_, rej) => setTimeout(() => rej(new Error("timeout")), 30000))]);
       for (let p = 0; p < parts; p++) {
         const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+        pdf.setProperties({ title: "Printing Press Production Handbook", author: "Inan Mohammad", subject: "Copyright 2026 Inan Mohammad. All rights reserved.", creator: "Inan Mohammad", keywords: "printing, prepress, offset, imposition, packaging" });
         const end = Math.min(els.length, (p + 1) * PART);
         for (let i = p * PART; i < end; i++) {
           setBusy(`${parts > 1 ? `অংশ ${p + 1}/${parts} • ` : ""}পাতা ${i + 1}/${els.length}`);
@@ -196,6 +197,7 @@ export default function BookStudio() {
           catch { try { img = await withTimeout(render(els[i])); } catch { alert(`পাতা ${i + 1} তৈরি করা গেল না। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।`); return; } }
           if (i > p * PART) pdf.addPage();
           pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "NONE");
+          if (i > 0 && i < els.length - 1) { pdf.setFontSize(6); pdf.setTextColor(150); pdf.text("© 2026 Inan Mohammad — Printing Press Production Handbook. All rights reserved.", 105, 294, { align: "center" }); }
           await new Promise((r) => setTimeout(r, 0));
         }
         pdf.save(small ? "Printing-Press-Handbook-small.pdf" : "Printing-Press-Handbook.pdf");
