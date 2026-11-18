@@ -53,8 +53,8 @@
 
 .bk-chead{margin-bottom:3mm}
 .bk-tc0{display:flex;align-items:center;gap:3mm;margin-top:3mm;padding:1.5mm 3mm;background:linear-gradient(90deg,#1e4fa0,#3a78c9);color:#fff;border:0;border-radius:2mm;font-size:12.5pt}
-.bk-tc1{position:relative;padding:.6mm 0 .6mm 8mm;border-bottom:1px dotted #9bbad6;font-size:11.5pt}
-.bk-tc1::before{content:"";position:absolute;left:3mm;top:3.2mm;width:2mm;height:2mm;border-radius:50%;background:#d61f7a}
+.bk-tc1{position:relative;padding:.4mm 0 .4mm 8mm;border-bottom:1px dotted #9bbad6;font-size:11.5pt;line-height:1.45}
+.bk-tc1::before{content:"";position:absolute;left:3mm;top:2.7mm;width:2mm;height:2mm;border-radius:50%;background:#d61f7a}
 .bk-tc2{padding-left:14mm;font-size:10.5pt;color:#334;border-bottom:1px dotted #d6e3ee}
 .bk-tpage{position:absolute;top:16mm;left:20mm;right:20mm;bottom:20mm;display:flex;flex-direction:column;justify-content:flex-start;gap:4mm;text-align:center}
 .bk-tp-band{background:linear-gradient(90deg,#0f1b3d,#1e4fa0);color:#fff;border-radius:3mm;padding:6mm 4mm;border-bottom:4px solid #d61f7a}
