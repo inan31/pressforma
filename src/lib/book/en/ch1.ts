@@ -177,7 +177,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Print size: Standard sizes are 12×18 and 13×19 inches. Special long sheets up to 13×43 inches are supported."
+  "x": "Print size: Standard sizes are 12×18 and 13×19 inches. Special long sheets up to 13×43 inches are supported, and many machines support even longer sheets — check the machine model."
  },
  {
   "t": "h",

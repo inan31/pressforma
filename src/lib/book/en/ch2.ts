@@ -1,6 +1,7 @@
 // English blocks for chapter 2 (same order and count as the Bangla chapter).
 import type { Block } from "../content";
 const blocks: Block[] = [
+ {"t": "note", "title": "Tips", "x": "• Plan the layout so that paper waste is as low as possible.\n\n• Decide the paper size, the cutting method and the printing machine together.\n\n• Some waste (gripper, bleed, cutting) is always there; the goal is to keep it to a minimum."},
  {
   "t": "p",
   "x": "There is a saying on the press floor:"

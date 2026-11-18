@@ -645,6 +645,7 @@ const blocks: Block[] = [
   "t": "h",
   "x": "4.11 Make-Ready and Rules for Reducing Paper Waste"
  },
+ {"t": "p", "x": "Remember: choose the paper, the cutting and the machine together when planning the layout. This keeps waste lowest."},
  {
   "t": "p",
   "x": "Make-ready means all the preparation before actual printing starts on the machine."
