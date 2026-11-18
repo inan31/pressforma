@@ -528,9 +528,9 @@ const blocks: Block[] = [
    ],
    [
     "Double Demai (sheet-size name) (22.5 × 35.5)",
-    "Fits 1",
+    "Fits 2",
     "Fits 3 parts",
-    "Much space is left empty—waste"
+    "2 bags per sheet, but about 10 inches left empty—waste"
    ]
   ]
  },

@@ -1033,11 +1033,11 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "A tri-fold has 3 panels on each side, making 6 pages in total. On the outside, from the left: Page 5 (fold-in panel) | Page 6 (back cover) | Page 1 (front cover). On the inside: Page 2 | Page 3 | Page 4. Make the panel that folds inside (Page 5 and Page 2 on its back) about 1/16 inch (1.5–2 mm) narrower than the others. Otherwise, the paper will wrinkle at the fold."
+  "x": "A tri-fold has 3 panels on each side, making 6 pages in total. On the outside, from the left: Page 5 (fold-in panel) | Page 6 (back cover) | Page 1 (front cover). On the inside: Page 2 | Page 3 | Page 4. Make the panel that folds inside (Page 5 and Page 4 on its back) about 1/16 inch (1.5–2 mm) narrower than the others. Otherwise, the paper will wrinkle at the fold."
  },
  {
   "t": "p",
-  "x": "Juri (Work and Turn) setup: On the same plate, place the inside (2-3-4) on the left and the outside (5-6-1) on the right. After printing one side, turn the sheet from side to side and print again with the same plate. The gripper stays the same. Cut down the middle to get complete leaflets from each sheet. Example: 22 x 28 paper, with a design area of about 21.5 x 27.75; each space including bleed is about 13.875 x 10.75 (open leaflet without bleed about 13.6 x 10.5). With 4 spaces on the plate, each sheet gives 2 sets of complete leaflets (4 after printing both sides)."
+  "x": "Juri (Work and Turn) setup: On the same plate, place the inside (2-3-4) on the left and the outside (5-6-1) on the right. After printing one side, turn the sheet from side to side and print again with the same plate. The gripper stays the same. Cut down the middle to get complete leaflets from each sheet. Example: 22 x 28 paper, with a design area of about 21.5 x 27.75; each space including bleed is about 13.875 x 10.75 (open leaflet without bleed about 13.6 x 10.5). With 4 spaces on the plate (2 inside sides, 2 outside sides), each sheet gives 4 complete leaflets after printing both sides."
  },
  {
   "t": "fig",

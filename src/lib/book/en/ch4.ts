@@ -448,7 +448,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Demai (18×23\" sheet): maximum sheet size 19 × 25 inches (paper is cut from half of a 23×36 or 25×37 full sheet)."
+  "x": "Demai (18×23\" sheet): half of a 23×36 full sheet gives 18×23 inches, and half of a 25×37 sheet gives 18.5×25 inches."
  },
  {
   "t": "li",

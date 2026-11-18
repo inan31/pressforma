@@ -368,7 +368,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "4. Even numbers are always on the left and odd numbers on the right (on the front side). On the back side, this is reversed."
+  "x": "4. On both the front and the back side, even numbers are on the left and odd numbers on the right."
  },
  {
   "t": "table",
