@@ -1,0 +1,1 @@
+- Book Studio 2 (/book-studio-2) = English edition: BookStudio lang="en", text in en/chN.ts (block count must equal the Bangla chapter), edits in book_edits_en; changed Bangla blocks re-translate via the book-translate function.

@@ -68,4 +68,3 @@
 - Interface languages come from src/lib/languages.ts LANGS; a language shows only when ready and src/lib/tx/<code>.json (English phrase → translation, lazy-loaded by autoTx) passes langCoverage.test.ts. Screens keep lang = bn/en base (uiLang is the real pick), so existing bn/en checks never change.
 - Phones stored as typed (leading 0 kept); phone.ts toE164 only for SMS; matching uses last 10 digits. Mobile sign-in runs in the phone-auth function (service-role login_emails_for_phone) so emails never reach the browser; SMS rules: supabase/functions/phone-auth/AGENTS.md.
 - One phone (last 10 digits) per profile: guard_unique_phone trigger guards; admin-control pre-checks for messages.
-- Book Studio 2 (/book-studio-2) = English edition: BookStudio lang="en", text in src/lib/book/en/chN.ts (block count must equal Bangla chapter), edits in book_edits_en; changed Bangla blocks re-translate via book-translate function.
