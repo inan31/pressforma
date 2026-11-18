@@ -596,7 +596,7 @@ const blocks: Block[] = [
   "x": "This 1 minute white-paper dummy can save you from a mistake costing a hundred thousand Tk and protect the press's reputation, worth millions of Tk."
  }
  ,{"t": "fig", "x": "8-page dummy — fold 3 times, write page numbers inside, then unfold to see the Side A and Side B layout", "img": "folding_dummy_8", "h": 150},
- ,{"t": "fig", "x": "16-page folding dummy — unfolding to check page numbers, and the open forma layout (Side A / Side B)", "img": "folding_dummy_16", "h": 150},
+ {"t": "fig", "x": "16-page folding dummy — unfolding to check page numbers, and the open forma layout (Side A / Side B)", "img": "folding_dummy_16", "h": 150},
  {"t": "p", "x": "Fold a sheet into 8 or 16 parts and write the page numbers inside. When you unfold it, you can see where each page sits and which way it faces — this is the layout. This is called a dummy. Make a dummy before starting the job, so the page order is never wrong and the work is easier."}
 ];
 export default blocks;
