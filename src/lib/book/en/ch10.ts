@@ -1035,6 +1035,14 @@ const blocks: Block[] = [
   "img": "img35",
   "h": 125
  },
+ {"t": "h", "x": "Sticker Cutting Plotter"},
+ {"t": "p", "x": "A sticker cutting plotter is a small cutting machine. It does not print anything. A sticker sheet is first printed on a digital or offset machine, then fed into the plotter. A small blade follows the cut line from the computer and cuts around each design. No wooden die is needed."},
+ {"t": "li", "x": "Matching print and cut: small black registration marks are printed at the corners of the sheet. The machine's sensor reads them and finds where to cut, so the cut lines up with the print."},
+ {"t": "li", "x": "Kiss-cut (half-cut): only the top sticker layer is cut; the backing paper stays whole, so stickers can be peeled off one by one."},
+ {"t": "li", "x": "Through-cut: cuts through the backing paper too, so each sticker or tag becomes a separate piece."},
+ {"t": "li", "x": "Where it pays: small quantities, many different shapes, product labels, name stickers and sample jobs. Some machines can also add fold lines to small box samples."},
+ {"t": "fig", "x": "Sticker cutting plotter — printed sheet, registration marks, kiss-cut and through-cut", "img": "sticker_cutting_plotter", "h": 120},
+ {"t": "note", "title": "Tips", "x": "• For hundreds or thousands of the same sheet, die-cutting is cheaper and faster; for small jobs or changing designs, a plotter is more practical.\n\n• Ask the designer to put the cut line on a separate layer.\n\n• Keep pictures and colour away from the registration marks."},
  {
   "x": "What the lines around a hangtag mean",
   "t": "h"
