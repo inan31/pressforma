@@ -73,17 +73,37 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
   const setAll = (n: Record<string, string>) => { localStorage.setItem(EDIT_KEY, JSON.stringify(n)); setEdits(n); };
   const onEdit = (k: string, v: string) => setEdits((e) => { const n = { ...e }; if (v === "") delete n[k]; else n[k] = v; localStorage.setItem(EDIT_KEY, JSON.stringify(n)); return n; });
   const [sync, setSync] = useState("");
+  // English edition: watch the Bangla edits so a changed Bangla block can be re-translated.
+  const [bnEdits, setBnEdits] = useState<Record<string, string>>(() => { if (!EN) return {}; try { return JSON.parse(localStorage.getItem("book-edits-bn") || "{}"); } catch { return {}; } });
+  const bnSig = (key: string) => { const e = Object.entries(bnEdits).filter(([k]) => k === key || k.startsWith(`${key}.`) || k === `cap:${key}`).sort(); return e.length ? JSON.stringify(e) : ""; };
+  const bnChanged = (key: string) => { if (!EN) return false; const sg = bnSig(key); return !!sg && sg !== (edits[`src:${key}`] ?? ""); };
+  const [tr, setTr] = useState("");
+  const retranslate = async (key: string) => {
+    const [ci, bi] = key.split(".").map(Number); const b = BN_CHAPTERS[ci]?.blocks[bi]; if (!b) return;
+    const v = (k: string, x: string) => bnEdits[k] ?? x; const slots: [string, string][] = [];
+    if (b.t === "table") b.rows.forEach((r, i) => r.forEach((c, j) => slots.push([`${key}.${i}.${j}`, v(`${key}.${i}.${j}`, c)])));
+    else if (b.t === "flow") b.items.forEach((x, i) => slots.push([`${key}.${i}`, v(`${key}.${i}`, x)]));
+    else if (b.t === "fig") slots.push([`cap:${key}`, v(`cap:${key}`, b.x ?? "")]);
+    else if ("x" in b) slots.push([key, v(key, b.x)]);
+    const use = slots.filter(([, x]) => x.trim()); if (!use.length) return;
+    setTr(key);
+    try {
+      const { data, error } = await supabase.functions.invoke("book-translate", { body: { texts: use.map(([, x]) => x) } });
+      if (error || !data?.items) { const m = data?.error || (error as any)?.context?.status; alert(m === "credits" || m === 402 ? "AI credit is finished. Please add credit in workspace settings." : m === "rate" || m === 429 ? "Too many requests. Please try again in a minute." : "Translation failed. Please try again."); return; }
+      setEdits((e) => { const n = { ...e }; use.forEach(([k], i) => { n[k] = data.items[i]; }); n[`src:${key}`] = bnSig(key); localStorage.setItem(EDIT_KEY, JSON.stringify(n)); return n; });
+    } finally { setTr(""); }
+  };
   const uid = useRef<string | null>(null); const loaded = useRef(false);
   // Cloud copy: the account's saved edits win; a first-time device uploads its local edits.
   useEffect(() => { (async () => {
-    if (EN) return; // English edits stay on this device until the English cloud copy is added
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return; uid.current = u.user.id;
-    const { data } = await supabase.from("book_edits").select("data").eq("user_id", u.user.id).maybeSingle();
+    if (EN) { const { data: bn } = await supabase.from("book_edits").select("data").eq("user_id", u.user.id).maybeSingle(); if (bn?.data) setBnEdits(bn.data as Record<string, string>); }
+    const { data } = await supabase.from(EN ? "book_edits_en" : "book_edits").select("data").eq("user_id", u.user.id).maybeSingle();
     if (data?.data && Object.keys(data.data as object).length) setAll(data.data as Record<string, string>);
     loaded.current = true; setSync("জমা আছে");
   })(); }, []);
   useEffect(() => { if (!loaded.current || !uid.current) return; setSync("জমা হচ্ছে…");
-    const t = setTimeout(async () => { const { error } = await supabase.from("book_edits").upsert({ user_id: uid.current!, data: edits, updated_at: new Date().toISOString() }); setSync(error ? "জমা হয়নি — ইন্টারনেট দেখুন" : "অনলাইনে জমা হয়েছে"); }, 1200);
+    const t = setTimeout(async () => { const { error } = await supabase.from(EN ? "book_edits_en" : "book_edits").upsert({ user_id: uid.current!, data: edits, updated_at: new Date().toISOString() }); setSync(error ? "জমা হয়নি — ইন্টারনেট দেখুন" : "অনলাইনে জমা হয়েছে"); }, 1200);
     return () => clearTimeout(t); }, [edits]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   useEffect(() => { const need = Object.entries(edits).filter(([k, v]) => k.startsWith("img:") && !urls[v]).map(([, v]) => v); if (!need.length) return;
@@ -278,6 +298,8 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
             {pg.head && chHead(pg.ch)}
             {pg.items.map((it) => { const hid = !!edits[`hide:${it.key}`]; const ctl = editing && !it.row;
               return <div className="bk-blk" key={`${it.key}-${it.row ?? ""}`} style={{ position: "relative", opacity: hid ? 0.35 : 1, outline: editing ? "1px dashed hsl(var(--primary) / 0.4)" : undefined }}>
+                {EN && !it.row && bnChanged(it.key) && <div className="bk-ctl" data-ro-ok style={{ position: "absolute", top: -4, left: -2, zIndex: 6, display: "flex", gap: 4, alignItems: "center", background: "#ffe066", border: "1px solid #c9a400", borderRadius: 4, padding: "1px 5px", fontSize: 11 }}>
+                  <span>Bangla changed</span><button onClick={() => retranslate(it.key)} disabled={!!tr}>{tr === it.key ? "অনুবাদ হচ্ছে…" : "আবার অনুবাদ"}</button></div>}
                 {ctl && <div className="bk-ctl" data-ro-ok style={{ position: "absolute", top: -4, right: 0, zIndex: 5, display: "flex", gap: 3 }}>
                   <button onClick={() => move(it.key, -1)} title="উপরে">↑</button><button onClick={() => move(it.key, 1)} title="নিচে">↓</button>
                   <button onClick={() => onEdit(`hide:${it.key}`, hid ? "" : "1")}>{hid ? "দেখান" : "লুকান"}</button>
