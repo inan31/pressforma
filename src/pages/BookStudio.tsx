@@ -114,7 +114,7 @@ export default function BookStudio() {
     const el = measure.current; if (!el) return;
     const run = () => {
       const mm = el.getBoundingClientRect().width / 166; // content width = 166mm
-      const pageH = 241 * mm; const headHs: Record<number, number> = {}; el.querySelectorAll<HTMLElement>("[data-h]").forEach((n) => { headHs[+n.dataset.h!] = n.offsetHeight; });
+      const pageH = 236 * mm; /* safety margin: phone fonts render a little taller */ const headHs: Record<number, number> = {}; el.querySelectorAll<HTMLElement>("[data-h]").forEach((n) => { headHs[+n.dataset.h!] = n.offsetHeight; });
       const hs = Array.from(el.querySelectorAll<HTMLElement>("[data-m]")).map((n) => n.offsetHeight);
       const res: { ch: number; items: Item[]; head: boolean }[] = []; let used = 0;
       // A figure that does not fit waits; the following text of the same topic fills the gap, then the figure opens the next page.
@@ -153,6 +153,7 @@ export default function BookStudio() {
       setPages(res);
     };
     run(); document.fonts?.ready.then(run);
+    const t = setTimeout(run, 1500); return () => clearTimeout(t);
   }, [items, edits]);
 
   const download = async (small = false) => {
