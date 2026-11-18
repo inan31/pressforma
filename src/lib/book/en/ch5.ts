@@ -52,7 +52,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "1. Upside-down book signatures or wrong page order: Imagine printing and binding a Forma (signature) for a book. You then find page 7 behind page 4, where page 5 should be. Sometimes a whole page is upside down—the top is at the bottom and the bottom is at the top. Such errors can waste all the printing and binding work. On a large job, the loss can be so serious that the only choice left is to sell the finished books by the kilogram."
+  "x": "1. Upside-down book signatures or wrong page order: Imagine printing and binding a Forma (signature) for a book. You then find page 7 behind page 4, where page 3 should be. Sometimes a whole page is upside down—the top is at the bottom and the bottom is at the top. Such errors can waste all the printing and binding work. On a large job, the loss can be so serious that the only choice left is to sell the finished books by the kilogram."
  },
  {
   "t": "li",

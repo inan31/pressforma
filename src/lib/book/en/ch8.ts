@@ -324,7 +324,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Folding: Usually, cut along the blue line in the middle to make two 16-page blocks (1-16 and 17-32). Then fold each block 3 times. The folding direction may change with the machine and the press. Before sending the plates for printing, fold a blank sheet, write the page numbers on it, and check the order."
+  "x": "Folding: You can cut along the blue line in the middle to make two 16-page blocks—one with pages 1–8 and 25–32, the other with 9–24. Fold each block 3 times, then put the second block inside the first. The folding direction may change with the machine and the press. Before sending the plates for printing, fold a blank sheet, write the page numbers on it, and check the order."
  },
  {
   "t": "h",

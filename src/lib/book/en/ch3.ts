@@ -294,7 +294,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Rule 2: Keep a little bleed (about 0.06 inch) outside the cutting line in the print file, so no white edge shows after cutting."
+  "x": "Rule 2: Keep 3 mm of bleed (about 0.12 inch) outside the cutting line in the print file, so no white edge shows after cutting."
  },
  {
   "t": "li",

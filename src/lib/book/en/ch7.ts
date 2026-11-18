@@ -186,7 +186,7 @@ const blocks: Block[] = [
   "t": "table"
  },
  {
-  "x": "Example: Open size 20.5 × 8.5 inch. 20.5 ÷ 4 = about 5.125 inch. But for a roll fold, the innermost panel must be 1–2 mm (about 0.06–0.08 inch) smaller. Otherwise, the folded paper will bulge or its edge will stick out. So the inner panel ≈ 5.0 inch, and the other three panels ≈ 5.17 inch.",
+  "x": "Example: Open size 20.5 × 8.5 inch. 20.5 ÷ 4 = about 5.125 inch. But for a roll fold, the innermost panel must be 1–2 mm (about 0.04–0.08 inch) smaller. Otherwise, the folded paper will bulge or its edge will stick out. So the inner panel ≈ 5.06 inch, and the other three panels ≈ 5.15 inch.",
   "t": "p"
  },
  {

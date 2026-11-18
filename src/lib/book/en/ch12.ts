@@ -246,7 +246,7 @@ const blocks: Block[] = [
    ],
    [
     "Printing",
-    "Plates × rate per thousand; even fewer than 1000 sheets count as a full 1000",
+    "Plates × thousands printed × rate per thousand; even fewer than 1000 sheets count as a full 1000",
     "4 × 1 × 300 = 1,200"
    ],
    [

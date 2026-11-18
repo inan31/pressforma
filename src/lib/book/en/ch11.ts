@@ -1395,7 +1395,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Roll sizes: Rolls are usually available in widths of 3, 4, 5, 6, 8 and 10 feet (about 1.06 to 3.2 m). The length is often 50 m (about 164 feet), but it varies by brand."
+  "x": "Roll sizes: Rolls are usually available in widths of 3, 4, 5, 6, 8 and 10 feet (about 0.91 to 3.05 m). The length is often 50 m (about 164 feet), but it varies by brand."
  },
  {
   "t": "fig",

@@ -497,13 +497,13 @@ const blocks: Block[] = [
    [
     "Speedmaster SM 74 (Demai size, 18 × 23 in sheet)",
     "21 × 29 inches (530 × 740 mm)",
-    "20 × 28.5 inches (510 × 740 mm)",
+    "20 × 29 inches (510 × 740 mm)",
     "605 × 745 mm"
    ],
    [
     "Speedmaster CD 102 (Double Demai size, 23 × 36 in)",
     "28 × 40 inches (720 × 1020 mm)",
-    "27 × 39.5 inches (700 × 1020 mm)",
+    "27.5 × 40 inches (700 × 1020 mm)",
     "779 × 1030 mm"
    ]
   ]
@@ -511,7 +511,7 @@ const blocks: Block[] = [
  {
   "t": "note",
   "title": "Pre-press tips (Heidelberg gripper)",
-  "x": "On Heidelberg machines, the paper gripper space is usually 8 to 10 mm (0.35 – 0.4 inches). However, at least 35 to 50 mm must be left between the plate edge and the start of the image for bending and clamping at the bottom of the plate. The CTP RIP software sets this space automatically."
+  "x": "On Heidelberg machines, the paper gripper space is usually 8 to 10 mm (about 0.31 – 0.39 inches). However, at least 35 to 50 mm must be left between the plate edge and the start of the image for bending and clamping at the bottom of the plate. The CTP RIP software sets this space automatically."
  },
  {
   "t": "h",
