@@ -229,7 +229,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "(Also allow 3 mm (about 0.125 inch) of bleed on each side for trimming.)"
+  "x": "(Also allow 3 mm (about 0.12 inch) of bleed on each side for trimming.)"
  },
  {
   "t": "h",
