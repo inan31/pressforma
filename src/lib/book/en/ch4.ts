@@ -89,7 +89,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Gripper Margin or GP: No ink or roller can reach the area held by the iron teeth. So, for safety, leave at least half an inch (10 to 12 mm) completely blank along one edge of the sheet. Any text or important graphics in this area will be cut off and lost."
+  "x": "Gripper Margin or GP: No ink or roller can reach the area held by the iron teeth. So, for safety, leave at least half an inch (12.7 mm) completely blank along one edge of the sheet. Any text or important graphics in this area will be cut off and lost."
  },
  {
   "t": "note",

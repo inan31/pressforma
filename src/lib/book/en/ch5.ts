@@ -126,7 +126,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "3. Gripper Clear Area: Keep at least 0.5 in (10 to 12 mm) completely blank along the edge held by the machine's teeth. What happens if you get this wrong? If text or a logo is within this 0.5 in area, the metal Gripper will bite directly onto it. Instead of ink, the teeth will leave patchy, black, oily marks. The pull in the paper feeder will also tear the text area."
+  "x": "3. Gripper Clear Area: Keep at least 0.5 in (12.7 mm) completely blank along the edge held by the machine's teeth. What happens if you get this wrong? If text or a logo is within this 0.5 in area, the metal Gripper will bite directly onto it. Instead of ink, the teeth will leave patchy, black, oily marks. The pull in the paper feeder will also tear the text area."
  },
  {
   "t": "h",
@@ -317,7 +317,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Risk 1: Leave a Double Gripper Area. For normal Juri (Work and Turn) or single-side printing, a 10–12 mm gripper margin on just one edge is enough. But with the 2-gripper method, both the top and bottom edges enter the machine's gripper teeth. So leave 0.5 in (10–12 mm) at the top and 0.5 in (10–12 mm) at the bottom — about 1 in in total — completely blank! If you leave a gripper margin on only one edge by mistake, the metal teeth will bite into the bottom of the design when printing the back. This will ruin the whole batch."
+  "x": "Risk 1: Leave a Double Gripper Area. For normal Juri (Work and Turn) or single-side printing, a 10–12 mm gripper margin on just one edge is enough. But with the 2-gripper method, both the top and bottom edges enter the machine's gripper teeth. So leave 0.5 in (12.7 mm) at the top and 0.5 in (12.7 mm) at the bottom — about 1 in in total — completely blank! If you leave a gripper margin on only one edge by mistake, the metal teeth will bite into the bottom of the design when printing the back. This will ruin the whole batch."
  },
  {
   "t": "li",
@@ -545,7 +545,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Leave at least 0.5 inches (about 10 mm) for the gripper. For example, on 14 x 22 paper, allow a design area of about 13.5 x 21.75."
+  "x": "Leave at least 0.5 inches (12.7 mm) for the gripper. For example, on 14 x 22 paper, allow a design area of about 13.5 x 21.75."
  },
  {
   "t": "li",

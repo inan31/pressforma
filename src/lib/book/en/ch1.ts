@@ -290,7 +290,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "The gripper margin is the edge of the paper held by the strong iron teeth on the offset machine's cylinder. These teeth, called grippers, pull the paper into the machine. Paper always enters an offset press along its long side, so the gripper margin is always on the longer edge. No ink or design can reach the area held by the grippers. Depending on the machine size, a space of about 0.5 inch (10–12 mm) on one side of the paper must usually be left completely blank."
+  "x": "The gripper margin is the edge of the paper held by the strong iron teeth on the offset machine's cylinder. These teeth, called grippers, pull the paper into the machine. Paper always enters an offset press along its long side, so the gripper margin is always on the longer edge. No ink or design can reach the area held by the grippers. Depending on the machine size, a space of about 0.5 inch (12.7 mm) on one side of the paper must usually be left completely blank."
  },
  {
   "t": "h",

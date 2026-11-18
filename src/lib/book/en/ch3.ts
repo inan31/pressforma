@@ -89,7 +89,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "1. GP Margin: This is the part of the plate that goes into the offset machine cylinder and is held by clamps or screws. It stays blank for the paper grippers. On local and standard machines, no design is usually allowed within at least 0.5 inches (10–12 mm) of the bottom of the plate. Depending on the machine, this blank area may be up to 50 mm."
+  "x": "1. GP Margin: This is the part of the plate that goes into the offset machine cylinder and is held by clamps or screws. It stays blank for the paper grippers. On local and standard machines, no design is usually allowed within at least 0.5 inches (12.7 mm) of the bottom of the plate. Depending on the machine, this blank area may be up to 50 mm."
  },
  {
   "t": "li",
