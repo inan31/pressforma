@@ -208,12 +208,12 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "c. 32-page Forma (signature): \"16+16 Juri (Work and Turn)\" on a 23 x 36 sheet (international name: Sheetwise)"
+  "x": "c. 32-page Forma (signature): 16+16 Sheetwise on a 23 x 36 sheet (separate front and back plates)"
  },
  {
   "t": "note",
   "title": "Be careful with names",
-  "x": "Many of our presses call this layout \"16+16 = 32-page Juri (Work and Turn)\". But it needs two separate plates, one for the front and one for the back. Internationally, this two-plate method is called Sheetwise, which is also our Sheetwise method. It would be wrong to call this job \"Work and Turn\" when speaking to an overseas client. Here, \"Juri (Work and Turn)\" actually means joining two blocks—the top 16 pages and the bottom 16 pages."
+  "x": "This job needs one plate for the front and a separate plate for the back. Any two-plate job is Sheetwise, so it must not be called Juri (Work and Turn). It is Juri only when both sides sit on one plate; see part d below."
  },
  {
   "t": "p",
@@ -222,13 +222,13 @@ const blocks: Block[] = [
  {
   "t": "fig",
   "x": "32 pages — Front Plate",
-  "img": "forma_32_front",
+  "img": "forma_32_front_v2",
   "h": 125
  },
  {
   "t": "fig",
   "x": "32 pages — Back Plate: The page order in each row is reversed like a mirror image because the sheet is flipped left to right",
-  "img": "forma_32_back",
+  "img": "forma_32_back_v2",
   "h": 125
  },
  {
@@ -326,6 +326,77 @@ const blocks: Block[] = [
   "t": "p",
   "x": "Folding: You can cut along the blue line in the middle to make two 16-page blocks—one with pages 1–8 and 25–32, the other with 9–24. Fold each block 3 times, then put the second block inside the first. The folding direction may change with the machine and the press. Before sending the plates for printing, fold a blank sheet, write the page numbers on it, and check the order."
  },
+ {
+ "t": "h",
+ "x": "d. 8 + 8 = 16-page Juri (Work and Turn) on a 23 x 36 sheet (one plate)"
+},
+ {
+ "t": "p",
+ "x": "If you need a 16-page Forma (signature) with the same page size as the 32-page one above, you can use one plate instead of two. The left half of the plate holds the 8 front pages and the right half holds the 8 back pages. Print one side, turn the sheet left to right (keep the same gripper edge), and print again on the same plate. Cut along the blue line in the middle and one sheet gives 2 copies of the 16-page Forma."
+},
+ {
+ "t": "fig",
+ "x": "8 + 8 = 16-page Juri (Work and Turn) — one plate: 8 front pages on the left, 8 back pages on the right, cut in the middle",
+ "img": "forma_16_juri",
+ "h": 125
+},
+ {
+ "t": "table",
+ "rows": [
+  [
+   "Front page",
+   "Page directly behind it"
+  ],
+  [
+   "1",
+   "2"
+  ],
+  [
+   "3",
+   "4"
+  ],
+  [
+   "5",
+   "6"
+  ],
+  [
+   "7",
+   "8"
+  ],
+  [
+   "9",
+   "10"
+  ],
+  [
+   "11",
+   "12"
+  ],
+  [
+   "13",
+   "14"
+  ],
+  [
+   "15",
+   "16"
+  ]
+ ]
+},
+ {
+ "t": "li",
+ "x": "How to check: the sheet turns left to right, so in the same row the 1st box from the left backs onto the 1st box from the right. Top row 2, 9, 10, 1 → page 1 is behind page 2, page 10 is behind page 9."
+},
+ {
+ "t": "li",
+ "x": "Half the plates: Sheetwise needs 4 + 4 = 8 plates, Juri needs only 4 (C, M, Y, K). The paper goes through the press twice, but each sheet gives 2 copies, so you need half as many sheets as copies."
+},
+ {
+ "t": "li",
+ "x": "Careful: square-cut the paper on the guillotine before printing, and use the same gripper edge for both prints; otherwise front and back pages will not line up."
+},
+ {
+ "t": "p",
+ "x": "Folding: after cutting, fold each half (18 x 23) in half twice along the long side, then once across. Pages 1 to 16 come in the right order. The folding direction can change with the machine, so fold a blank sheet, write the numbers and check before sending the plate."
+},
  {
   "t": "h",
   "x": "8.5 Important page-order calculations for saddle stitch binding (such as a 40-page notebook / book)"
