@@ -783,7 +783,7 @@ const blocks: Block[] = [
  },
  {
   "t": "fig",
-  "x": "Work and Tumble with 2 grippers: 1\" gripper space at both top and bottom",
+  "x": "Work and Tumble with 2 grippers: 0.5\" gripper space at top and at bottom, 1\" in total",
   "img": "sides_tumble",
   "h": 120
  },
@@ -881,7 +881,7 @@ const blocks: Block[] = [
  {
   "t": "note",
   "title": "Which method to choose",
-  "x": "Designs match side by side → Juri (Work and Turn). They match only top and bottom, or the long side of the paper is too short → 2 grippers (leave 1 inch on both sides). There are many copies and one side of the design fills the sheet → Sheetwise. These calculations follow general rules; check them for your own machine and paper."
+  "x": "Designs match side by side → Juri (Work and Turn). They match only top and bottom, or the long side of the paper is too short → 2 grippers (leave 0.5 inch on each side, 1 inch in total). There are many copies and one side of the design fills the sheet → Sheetwise. These calculations follow general rules; check them for your own machine and paper."
  },
  {
   "t": "h",
@@ -957,7 +957,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Gripper: For normal jobs, allow 0.5 inch (about 12 mm). For 2-gripper jobs, allow 1 inch on each side."
+  "x": "Gripper: For normal jobs, allow 0.5 inch (12.7 mm). For 2-gripper jobs, allow 0.5 inch on each side, 1 inch in total."
  },
  {
   "t": "h",
@@ -1051,11 +1051,11 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Sometimes the paper size does not allow designs to fit side by side, but they fit one above the other. Then use 2 grippers: place the inside pages (4-3-2) upside down in the top row (arrows pointing down), and the outside pages (5-6-1) upright in the bottom row. After printing the first side, turn the sheet from top to bottom. The old bottom edge now goes into the gripper. So leave 1 inch (25 mm) on both edges. Example: on 18 x 23 paper, the design area is about 16 x 22.75."
+  "x": "Sometimes the paper size does not allow designs to fit side by side, but they fit one above the other. Then use 2 grippers: place the inside pages (4-3-2) upside down in the top row (arrows pointing down), and the outside pages (5-6-1) upright in the bottom row. After printing the first side, turn the sheet from top to bottom. The old bottom edge now goes into the gripper. So leave 0.5 inch (12.7 mm) on each edge. Example: on 18 x 23 paper, the design area is about 17 x 22.75."
  },
  {
   "t": "fig",
-  "x": "Tri-fold — 2 grippers: top row upside down, 1\" gripper space on both sides",
+  "x": "Tri-fold — 2 grippers: top row upside down, 0.5\" gripper space on each side",
   "img": "fold_trifold_2grip",
   "h": 110
  },
@@ -1109,7 +1109,7 @@ const blocks: Block[] = [
  {
   "t": "note",
   "title": "Common folding mistakes",
-  "x": "• Wrong page pairs: the wrong page is behind the cover.\n\n• Wrong head direction: the text inside is upside down when opened.\n\n• A cutting line is placed where the fold should be.\n\n• The inside panel of a tri-fold is not made smaller.\n\n• No 1\" space is left at the bottom for 2 grippers.\n\nBefore making the plate, fold a blank sheet. Use a pencil to mark page numbers and arrows showing the top of each page. This is a dummy. Open it out. Your layout must match exactly what you see."
+  "x": "• Wrong page pairs: the wrong page is behind the cover.\n\n• Wrong head direction: the text inside is upside down when opened.\n\n• A cutting line is placed where the fold should be.\n\n• The inside panel of a tri-fold is not made smaller.\n\n• No 0.5\" space is left at the bottom for 2 grippers.\n\nBefore making the plate, fold a blank sheet. Use a pencil to mark page numbers and arrows showing the top of each page. This is a dummy. Open it out. Your layout must match exactly what you see."
  },
  {
   "t": "h",

@@ -507,7 +507,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "1. For 22 x 14 inch paper, keep the design area at 21.75 x 13.5 inch — allow 0.5 inch at the top for the gripper and 2 mm bleed on all sides."
+  "x": "1. For 22 x 14 inch paper, keep the design area at 21.75 x 13.5 inch — allow 0.5 inch at the top for the gripper and 3 mm bleed on all sides."
  },
  {
   "t": "li",
@@ -573,7 +573,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "5. Are the 0.5 inch gripper space, 2 mm bleed, and creasing lines correct?"
+  "x": "5. Are the 0.5 inch gripper space, 3 mm bleed, and creasing lines correct?"
  },
  {
   "t": "li",

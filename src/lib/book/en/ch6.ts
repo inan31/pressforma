@@ -328,7 +328,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Juri (Work and Turn): Place the front design on the left and the back design on the right of the same plate. After printing one side, turn the paper from side to side. Print again with the same gripper edge and the same plate. Each sheet gives 2 complete pages."
+  "x": "Juri (Work and Turn): Place the front design on the left and the back design on the right of the same plate. After printing one side, turn the paper from side to side. Print again with the same gripper edge and the same plate. After printing both sides, each sheet gives 4 complete pages."
  },
  {
   "t": "fig",

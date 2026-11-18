@@ -250,7 +250,7 @@ const blocks: Block[] = [
    ],
    [
     "mm",
-    "A4/A3 paper, bleed (3mm), gripper (10mm), exact packaging sizes",
+    "A4/A3 paper, bleed (3mm), gripper (12.7mm), exact packaging sizes",
     "Most countries worldwide, including Europe and Asia"
    ],
    [
