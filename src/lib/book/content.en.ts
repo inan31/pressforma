@@ -59,7 +59,7 @@ const AUTHOR_NOTE: Block[] = [
   { t: "li", x: "How do you nest (interlock) dies on a packaging sheet to save paper?" },
   { t: "p", x: "This is not a theory book. It comes straight from real work on the press floor, in CTP houses, at the cutting table and in binding shops. It explains, in simple words, the real rules of machines such as the Heidelberg Speedmaster, Komori, Ryobi, Hamada, Polar cutters and Bobst die-cutters." },
   { t: "p", x: "If you are a graphic designer, prepress operator, press manager or printing business owner, this handbook can be your trusted partner for your whole working life." },
-  { t: "note", title: "About the Author", x: "Inan Mohammad\nOwner, Sun Printing & Packaging\nLives in Bangladesh and works every day in his own print shop on printing, cutting, binding and packaging jobs." },
+  { t: "note", title: "About the Author", x: "Inan Mohammad\nOwner, Sun Printing & Packaging\nDhaka, Bangladesh" },
 ];
 
 const REFERENCES: Block[] = [
