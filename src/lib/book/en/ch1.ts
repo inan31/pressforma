@@ -193,7 +193,7 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "2. Care with creasing and folding: Toner sits on the paper like a plastic coating. If you fold digitally printed heavy card directly by hand (such as 250–300 gsm wedding cards or catalogue covers), the toner may crack along the fold and leave white lines."
+  "x": "2. Feeding paper and folding after printing: Before printing, cut large sheets (for example 20×30 inches) down to flat, even sheets such as 10×15, 12×18 or 13×19 inches and place them in the paper tray. Never fold paper before feeding it, or it will jam in the machine. After printing, if you fold heavy card (250–300 gsm, such as wedding cards or catalogue covers) directly by hand, the toner may crack along the fold and leave white lines. So crease it first on a creasing machine or die machine, then fold."
  },
  {
   "t": "note",
