@@ -183,13 +183,19 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
     const t = setTimeout(run, 1500); return () => clearTimeout(t);
   }, [items, edits]);
 
-  const download = async (small = false) => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
+  // mode: "hq" | "small" = normal A4 book; "kdp" = Amazon KDP interior (no covers, A4 + 0.125in bleed);
+  // "cover" = Amazon KDP wrap cover (back + spine + front, bleed, barcode area kept clear). Pages are images only, so no fonts need embedding.
+  const download = async (mode: "hq" | "small" | "kdp" | "cover" = "hq") => {
+    const small = mode === "small", kdp = mode === "kdp", cover = mode === "cover";
+    const all = Array.from(document.querySelectorAll<HTMLElement>(".bk-page"));
+    const els = kdp ? all.slice(1, -1) : all;
     const PART = els.length;
     const parts = Math.ceil(els.length / PART);
+    const ratio = kdp || cover ? 3.2 : small ? 1.5 : 2.6, quality = kdp || cover ? 0.88 : small ? 0.85 : 0.9;
+    const B = 3.175; // 0.125 inch bleed
     try {
       setBusy("প্রস্তুত হচ্ছে…");
-      const fontEmbedCSS = await getFontEmbedCSS(els[0]).catch(() => "");
+      const fontEmbedCSS = await getFontEmbedCSS(all[0]).catch(() => "");
       const cache = new Map<string, string>();
       const toData = async (src: string) => {
         if (!src || src.startsWith("data:")) return src;
@@ -200,23 +206,55 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
           cache.set(src, d); return d;
         } catch { return src; }
       };
-      const render = async (el: HTMLElement) => {
+      const render = async (el: HTMLElement, prep?: (c: HTMLElement) => void, w = 794, h = 1123) => {
         const holder = document.createElement("div"); holder.setAttribute("data-no-tx", "");
-        holder.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;";
+        holder.className = all[0].closest(".bk-root")?.className || "";
+        holder.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px;padding:0;background:none;`;
         const clone = el.cloneNode(true) as HTMLElement;
-        clone.style.cssText = "margin:0;box-shadow:none;transform:none;width:794px;height:1123px;";
+        clone.style.cssText = `margin:0;box-shadow:none;transform:none;width:${w}px;height:${h}px;`;
         clone.querySelectorAll(".bk-ctl").forEach((n) => n.remove()); clone.querySelectorAll<HTMLElement>(".bk-blk").forEach((n) => { n.style.outline = ""; });
+        prep?.(clone);
         for (const im of Array.from(clone.querySelectorAll("img"))) { im.removeAttribute("loading"); im.src = await toData(im.getAttribute("src") || ""); }
         holder.appendChild(clone); document.body.appendChild(holder);
         try {
-          const c = await toCanvas(clone, { pixelRatio: small ? 1.5 : 2.6, width: 794, height: 1123, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false });
-          const d = c.toDataURL("image/jpeg", small ? 0.85 : 0.9); c.width = 0; c.height = 0; return d;
+          const c = await toCanvas(clone, { pixelRatio: ratio, width: w, height: h, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false });
+          const d = c.toDataURL("image/jpeg", quality); c.width = 0; c.height = 0; return d;
         } finally { holder.remove(); }
       };
       const withTimeout = (pr: Promise<string>) => Promise.race([pr, new Promise<string>((_, rej) => setTimeout(() => rej(new Error("timeout")), 30000))]);
+      const meta = { title: "Printing Press Production Handbook", author: "Inan Mohammad", subject: "Copyright 2026 Inan Mohammad. All rights reserved.", creator: "Inan Mohammad", keywords: "printing, prepress, offset, imposition, packaging" };
+
+      if (cover) {
+        const n = all.length - 2 + ((all.length - 2) % 2); // interior pages, KDP counts an even number
+        const spine = n * 0.002347 * 25.4; // Premium colour, white paper (A4 offers only this colour option)
+        const H = 297 + 2 * B, s = H / 297, pw = 210 * s, W = 2 * B + 420 + spine;
+        setBusy("কভার তৈরি হচ্ছে…");
+        // Back cover: KDP prints its barcode at the lower right (next to the spine), so that corner must stay empty.
+        const back = await withTimeout(render(all[all.length - 1], (c) => { c.querySelector(".bk-back-isbn")?.remove(); const f = c.querySelector<HTMLElement>(".bk-foot"); if (f) f.style.right = "66mm"; }));
+        const front = await withTimeout(render(all[0]));
+        const spPx = Math.round((spine / 210) * 794);
+        const sp = document.createElement("div");
+        const fs = Math.min(24, spPx * 0.36);
+        const vt = (t: string, color: string, size: number) => `<span style="writing-mode:vertical-rl;white-space:nowrap;font:900 ${size}px/1 'Arial Black',sans-serif;letter-spacing:1px;color:${color}">${t}</span>`;
+        sp.innerHTML = `<div style="width:100%;height:100%;background:#0f1b3d;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:${Math.round(1123 * 0.075)}px 0 ${Math.round(1123 * 0.06)}px;box-sizing:border-box">${vt("PRINTING PRESS PRODUCTION HANDBOOK", "#ffffff", fs) + vt("INAN MOHAMMAD", "#ffd84d", fs * 0.8)}</div>`;
+        document.body.appendChild(sp);
+        let spImg = "";
+        try { spImg = await withTimeout(render(sp, undefined, spPx, 1123)); } finally { sp.remove(); }
+        const pdf = new jsPDF({ unit: "mm", format: [W, H], orientation: "landscape", compress: true, putOnlyUsedFonts: true });
+        pdf.setProperties(meta);
+        pdf.addImage(back, "JPEG", 0, 0, pw, H, undefined, "NONE");
+        pdf.addImage(front, "JPEG", W - pw, 0, pw, H, undefined, "NONE");
+        pdf.addImage(spImg, "JPEG", B + 210, 0, spine, H, undefined, "NONE");
+        pdf.save(`Printing-Press-Handbook${EN ? "-EN" : ""}-KDP-cover.pdf`);
+        const inch = (mm: number) => (mm / 25.4).toFixed(3);
+        alert(`Amazon কভার তৈরি হয়েছে।\nভেতরের পাতা: ${n}\nকভারের মাপ: ${inch(W)} × ${inch(H)} inch\nস্পাইন: ${inch(spine)} inch\nAmazon-এ বাছবেন: Premium color, A4 (8.27 × 11.69 in), Bleed।`);
+        return;
+      }
+
+      const KW = 210 + B, KH = 297 + 2 * B, ks = Math.max(KW / 210, KH / 297);
       for (let p = 0; p < parts; p++) {
-        const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
-        pdf.setProperties({ title: "Printing Press Production Handbook", author: "Inan Mohammad", subject: "Copyright 2026 Inan Mohammad. All rights reserved.", creator: "Inan Mohammad", keywords: "printing, prepress, offset, imposition, packaging" });
+        const pdf = kdp ? new jsPDF({ unit: "mm", format: [KW, KH], orientation: "portrait", compress: true, putOnlyUsedFonts: true }) : new jsPDF({ unit: "mm", format: "a4", compress: true });
+        pdf.setProperties(meta);
         const end = Math.min(els.length, (p + 1) * PART);
         for (let i = p * PART; i < end; i++) {
           setBusy(`${parts > 1 ? `অংশ ${p + 1}/${parts} • ` : ""}পাতা ${i + 1}/${els.length}`);
@@ -224,11 +262,13 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
           try { img = await withTimeout(render(els[i])); }
           catch { try { img = await withTimeout(render(els[i])); } catch { alert(`পাতা ${i + 1} তৈরি করা গেল না। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।`); return; } }
           if (i > p * PART) pdf.addPage();
-          pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "NONE");
-          if (i > 0 && i < els.length - 1) { pdf.setFontSize(6); pdf.setTextColor(150); pdf.text("© 2026 Inan Mohammad — Printing Press Production Handbook. All rights reserved.", 105, 294, { align: "center" }); }
+          if (kdp) pdf.addImage(img, "JPEG", (KW - 210 * ks) / 2, (KH - 297 * ks) / 2, 210 * ks, 297 * ks, undefined, "NONE");
+          else pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "NONE");
+          if (!kdp && i > 0 && i < els.length - 1) { pdf.setFontSize(6); pdf.setTextColor(150); pdf.text("© 2026 Inan Mohammad — Printing Press Production Handbook. All rights reserved.", 105, 294, { align: "center" }); }
           await new Promise((r) => setTimeout(r, 0));
         }
-        pdf.save(`Printing-Press-Handbook${EN ? "-EN" : ""}${small ? "-small" : ""}.pdf`);
+        if (kdp && els.length % 2) pdf.addPage(); // KDP books have an even page count
+        pdf.save(`Printing-Press-Handbook${EN ? "-EN" : ""}${small ? "-small" : ""}${kdp ? "-KDP-interior" : ""}.pdf`);
         await new Promise((r) => setTimeout(r, 800));
       }
     } finally { setBusy(""); }
@@ -251,8 +291,10 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
           {editing && <><button onClick={exportBackup}>{L("ব্যাকআপ নামান", "Save backup")}</button><button onClick={importBackup}>{L("ব্যাকআপ লোড", "Load backup")}</button><button onClick={resetAll}>{L("সব মুছে আসল বই", "Reset all")}</button></>}
           {sync && <span style={{ fontSize: 12, opacity: 0.8 }}>{sync}</span>}
           <button onClick={() => window.print()}>Print</button>
-          <button onClick={() => download(false)} disabled={!!busy}>{busy || L("হাই কোয়ালিটি PDF", "High Quality PDF")}</button>
-          <button onClick={() => download(true)} disabled={!!busy}>{L("ছোট PDF (মোবাইল)", "Small PDF (mobile)")}</button>
+          <button onClick={() => download("hq")} disabled={!!busy}>{busy || L("হাই কোয়ালিটি PDF", "High Quality PDF")}</button>
+          <button onClick={() => download("small")} disabled={!!busy}>{L("ছোট PDF (মোবাইল)", "Small PDF (mobile)")}</button>
+          <button onClick={() => download("kdp")} disabled={!!busy} title="Amazon KDP: ভেতরের পাতা, কভার ছাড়া">Amazon ভেতরের পাতা</button>
+          <button onClick={() => download("cover")} disabled={!!busy} title="Amazon KDP: সামনে + স্পাইন + পেছনের কভার">Amazon কভার</button>
         </div>
       </div>
 
