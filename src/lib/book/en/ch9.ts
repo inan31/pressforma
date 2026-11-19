@@ -637,31 +637,31 @@ const blocks: Block[] = [
  },
  {
   "t": "p",
-  "x": "Feature            Plastic Spiral         Metal Wire-O / Twin Loop      Plastic Comb Binding"
+  "x": "Comparison: Plastic Spiral  •  Metal Wire-O (Twin Loop)  •  Plastic Comb Binding"
  },
  {
   "t": "p",
-  "x": "─────────────────────────────────────────────────────────────────────────────────────────────────────────────"
+  "x": "────────────────────────"
  },
  {
   "t": "p",
-  "x": "Material              Plastic or PVC spring coil    Double-loop metal wire                Comb-like plastic teeth"
+  "x": "Material — Spiral: plastic or PVC spring coil  •  Wire-O: double-loop metal wire  •  Comb: comb-like plastic teeth"
  },
  {
   "t": "p",
-  "x": "Hole shape       Usually Round Holes   Usually Square Holes     Long Rectangular slots"
+  "x": "Hole shape — Spiral: usually round holes  •  Wire-O: usually square holes  •  Comb: long rectangular slots"
  },
  {
   "t": "p",
-  "x": "360° folding        Folds fully back    Folds fully back through 360°     Cannot fold back (opens 180°)"
+  "x": "360° folding — Spiral: folds fully back  •  Wire-O: folds fully back through 360°  •  Comb: cannot fold back (opens 180°)"
  },
  {
   "t": "p",
-  "x": "Premium look        Basic study notes or manuals      Elegant look for calendars and diaries         Basic office report files"
+  "x": "Look and use — Spiral: basic study notes or manuals  •  Wire-O: elegant look for calendars and diaries  •  Comb: basic office report files"
  },
  {
   "t": "p",
-  "x": "Locking method       Coil is twisted through the holes     \"C\" wire is clamped into an \"O\"     Comb teeth are opened to insert pages"
+  "x": "Locking method — Spiral: coil is twisted through the holes  •  Wire-O: \"C\" wire is clamped into an \"O\"  •  Comb: comb teeth are opened to insert pages"
  },
  {
   "t": "fig",
