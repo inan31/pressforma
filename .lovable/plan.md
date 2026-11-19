@@ -1,46 +1,65 @@
-# ৫ জানুয়ারি পর্যন্ত চলার পথ: বই বিক্রির দৈনিক পরিকল্পনা
+# Facebook Page লেখা ও কভার ছবির প্রম্পট
 
-## লক্ষ্যটা হিসাবে দেখি
-- ৳১০ লাখ ≈ $৮,২০০ (আনুমানিক রেট)।
-- Kindle-এ প্রতি বিক্রিতে আনুমানিক $৫ থাকলে প্রায় ১,৬০০টি বিক্রি লাগবে; $২০-এর "Team/Shop কপি" বিক্রি হলে প্রায় ৪০০টি।
-- তাই সপ্তাহভিত্তিক লক্ষ্য রাখব এবং প্রতিদিন হিসাব মিলিয়ে দেখব — কোনটা কাজ করছে আর কোনটা করছে না।
-- সত্যি কথা: এই পরিমাণ বিক্রির কোনো নিশ্চয়তা নেই। তাই টাকার অন্য ব্যবস্থাও পাশাপাশি চালু রাখবেন।
+এখানে অ্যাপে কোনো পরিবর্তন হবে না। নিচের লেখাগুলো কপি করে সরাসরি Facebook-এ বসাবেন।
 
-## আপনার শর্তগুলো (মেনে চলব)
-- শুধু বিদেশি ক্রেতা; বাংলাদেশে প্রচার নয়।
-- প্রেসের কাজ বা স্থানীয় অর্ডারের কথা নয়।
-- কাউকে বা কোনো প্রতিষ্ঠানকে আলাদা করে মেসেজ পাঠানো নয়।
-- ভিডিও বানানো নয়।
+## ১. ছোট Bio (Intro) — ২৫৫ অক্ষরের মধ্যে
 
-## যা তৈরি করে দেব (ধাপে ধাপে)
+Facebook-এর Bio ঘরে ২৫৫টি **অক্ষর** লেখা যায়, ২৫৫টি শব্দ নয়। তাই এটি ছোট রাখা হয়েছে:
 
-### ধাপ ১ — এক পাতার ইংরেজি বিক্রির পাতা (আজকেই)
-- বইয়ের কভার, সহজ ইংরেজিতে "এই বই কার জন্য, কী শিখবেন", সূচিপত্র, ভেতরের ৬–৮টি নমুনা পাতার ছবি।
-- "Buy on Amazon Kindle" ও "Buy Paperback" বাটন — তাই আলাদা টাকা নেওয়ার ব্যবস্থা লাগবে না, টাকা Amazon-এর মাধ্যমে আসবে।
-- পরে Paystation চালু হলে "Direct PDF" বাটন যোগ হবে।
-- ফাইল হিসেবে দেব, যাতে আপনার Sun Printing ওয়েবসাইটে তুলে দেওয়া যায়।
+```text
+Printing Press Production Handbook: practical offset printing, prepress, CTP, imposition, paper cutting, die-cut packaging & print costing guide for designers, print shops and students. By Inan Mohammad.
+```
 
-### ধাপ ২ — Facebook গ্রুপের পোস্ট-কিট (ভিডিও ছাড়া)
-- বইয়ের নিজস্ব diagram থেকে ১০টি আলাদা "শেখার ছবি" (যেমন: imposition, paper cutting, die-line, colour separation)। প্রতিটি ছবি নিজেই কাজের কিছু শেখাবে।
-- প্রতিটির সাথে ছোট ইংরেজি লেখা — বিজ্ঞাপনের মতো নয়, টিপসের মতো; শেষে বইয়ের লিংক।
-- Philippines, India, Pakistan, Nigeria, Middle East-এর প্রিন্টিং গ্রুপের জন্য আলাদা ধরনের লেখা।
-- গ্রুপের নিয়ম মানার ছোট নির্দেশনা, যাতে পোস্ট মুছে না যায় বা অ্যাকাউন্ট আটকে না যায়।
-- দিনে কোথায় কয়টা পোস্ট দেবেন — তার একটা তালিকা।
+## ২. বড় বিবরণ (About / Details) — প্রায় ২৫৫ শব্দ, SEO-র জন্য
 
-### ধাপ ৩ — বেশি দামের বিকল্প
-- "Shop/Team কপি" ($২৯–$৪৯): একটি প্রেসের সব কর্মীর জন্য — এতে কম বিক্রিতেও বেশি টাকা আসে।
-- Paystation-এ বিদেশি কার্ড চালু হলে তবেই এটা চালু হবে।
+```text
+Welcome to the official page of Printing Press Production Handbook: Offset, Prepress & Packaging Guide by Inan Mohammad, Owner of Sun Printing & Packaging, Dhaka, Bangladesh.
 
-### ধাপ ৪ — প্রতিদিনের হিসাব
-- একটি সহজ শিট: তারিখ, কোন গ্রুপে পোস্ট, কতজন লিংকে চাপলেন, কয়টা বিক্রি।
-- প্রতি সপ্তাহে দেখব কোন দেশ ও কোন ছবিতে বিক্রি বেশি — সেখানে বেশি জোর দেব; যেটা কাজ করছে না, সেটা বাদ দেব।
+This practical handbook explains how a real printing job moves from design file to finished product. It is written in simple English for graphic designers, print shop owners, press operators, packaging designers, print estimators and printing students who want to understand commercial printing step by step.
 
-## সপ্তাহভিত্তিক লক্ষ্য
-- সপ্তাহ ১ (২০–২৬ নভেম্বর): পাতা ও পোস্ট-কিট তৈরি; প্রথম বিক্রি।
-- সপ্তাহ ২–৩: যেসব পোস্টে সাড়া পাওয়া গেছে, সেগুলো আরও বেশি দেওয়া; Paystation-এর উত্তর নেওয়া।
-- সপ্তাহ ৪–৬: সবচেয়ে ভালো চলা দেশে অল্প টাকার বিজ্ঞাপন — শুধু যদি আগের ধাপে বিক্রি দেখা যায়।
+What you will learn:
+• Paper and board basics: GSM, grain direction and sheet sizes
+• Sheet cutting and paper calculation to reduce waste
+• Prepress, CTP plates and print-ready file checking
+• CMYK colour separation, overprint and trapping
+• Offset press basics, registration and make-ready
+• Imposition, signatures, folding and book binding
+• Packaging layouts, creasing, die-cutting and finishing
+• Print costing and quotation basics
+• Troubleshooting common printing problems
 
-## Technical details
-- বিক্রির পাতা: একটি standalone HTML ফাইল (+ images) `/mnt/documents/marketing/handbook-sales-page/`-এ রাখা হবে; অ্যাপের public routes বা branding বদলাবে না।
-- পোস্টের ছবি: বইয়ের existing diagrams থেকে export (1080×1080 PNG); লেখা ছবির ভেতরে নয়, caption-এ থাকবে।
-- পোস্টের লেখা ও শিট: `/mnt/documents/marketing/`-এ (`post-kit.md`, `tracker.xlsx`)। Amazon লিংকে UTM বসানো যায় না, তাই শিটে গ্রুপভিত্তিক হিসাব রাখা হবে।
+Every chapter uses clear diagrams and real production examples, so you can avoid costly printing mistakes, talk confidently with printers and clients, and prepare files that print correctly the first time.
+
+On this page we share printing tips, prepress checklists, packaging ideas, paper calculation examples and sample pages from the book.
+
+The eBook and paperback are available on Amazon Kindle and Amazon KDP.
+
+Follow the page to learn offset printing, packaging design and print production the practical way.
+
+#PrintingPress #OffsetPrinting #Prepress #PackagingDesign #PrintProduction #GraphicDesign #DieCut #CTP #Imposition #PrintingBusiness
+```
+
+## ৩. Page-এর সঠিক তথ্য বসানোর পরামর্শ
+
+- **Page নাম:** Printing Press Production Handbook
+- **Category:** Book, Education
+- **Username:** যেমন `@PrintingPressHandbook` (খালি থাকলে)
+- Amazon-এ বই লাইভ হলে Amazon লিংকটি Website/Button ঘরে বসান।
+
+## ৪. কভার ছবি বানানোর প্রম্পট
+
+Facebook কভার মাপ: **1640 × 624 px** (চওড়া, লম্বায় কম)। মোবাইলে দুই পাশ কেটে যায়, তাই লেখা ও বই মাঝখানে রাখতে বলা হয়েছে। বইয়ের কভারের ছবিটিও টুলে দিয়ে দিন।
+
+```text
+Wide Facebook cover banner, 1640x624 pixels, landscape. Professional, premium look for a technical printing book. On the right-center, a realistic 3D mockup of the attached book cover "Printing Press Production Handbook" standing upright, with a tablet beside it showing the same cover. Background: a clean, softly blurred modern offset printing press room with stacked printed sheets, CMYK colour bars, folded cartons and die-cut packaging boxes. Subtle thin technical blueprint lines (fold lines, crop marks, die-lines) overlaid lightly. Colour palette: deep navy and dark green with warm orange highlights, cinematic soft lighting. Left-center: empty clean area for text. Keep all important content in the middle 60 percent of the image, with nothing important near the edges or bottom-left corner. No people's faces, no extra random text, no logos, no watermark, sharp high quality.
+```
+
+ছবির ওপর পরে নিজে (বা Canva-তে) যে লেখা বসাবেন:
+
+```text
+Printing Press Production Handbook
+Learn Offset Printing, Prepress & Packaging — Step by Step
+Available on Amazon Kindle & Paperback
+```
+
+AI টুল নিজে লেখা বসালে বানান ভুল হতে পারে, তাই লেখাটা পরে আলাদা করে বসানো ভালো।
