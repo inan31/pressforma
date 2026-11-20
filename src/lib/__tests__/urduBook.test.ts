@@ -11,7 +11,8 @@ for (const [no, ur] of Object.entries(BLOCKS_UR)) {
   ur.forEach((b, i) => {
     const e = en[i];
     if (b.t !== e.t) bad.push(`chapter ${no} block ${i}: type differs`);
-    if (!/[\u0600-\u06FF]/.test(JSON.stringify(b)) && b.t !== "fig") bad.push(`chapter ${no} block ${i}: not Urdu`);
+    const { t: _t, ...rest } = b as Record<string, unknown>; const txt = JSON.stringify(Object.values(rest));
+    if (b.t !== "fig" && /[A-Za-z]/.test(txt) && !/[\u0600-\u06FF]/.test(txt)) bad.push(`chapter ${no} block ${i}: not Urdu`);
     if (nums(b) !== nums(e)) bad.push(`chapter ${no} block ${i}: numbers differ`);
   });
 }

@@ -313,9 +313,15 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
       <section className="bk-page bk-cover">
         <img src={coverBg} alt="" className="bk-cover-bg" />
         <div className="bk-cover-top">
+          {UR ? (<>
+            <h1 dir="rtl" style={{ fontFamily: "'Noto Nastaliq Urdu', serif", lineHeight: 1.9 }}>پرنٹنگ پریس</h1>
+            <div className="bk-strip bk-s1" dir="rtl" style={{ fontFamily: "'Noto Nastaliq Urdu', serif", lineHeight: 1.9 }}>پروڈکشن ہینڈ بک</div>
+            <div className="bk-strip bk-s2" style={{ fontSize: "0.55em" }}>PRINTING PRESS PRODUCTION HANDBOOK</div>
+          </>) : (<>
           <h1>PRINTING PRESS</h1>
           <div className="bk-strip bk-s1">PRODUCTION</div>
           <div className="bk-strip bk-s2">HANDBOOK</div>
+          </>)}
           <p className="bk-sub">{UR ? "پرنٹنگ پریس پروڈکشن ہینڈ بک — گرافک ڈیزائن سے کمرشل آفسیٹ پریس اور پیکیجنگ تک" : HI ? "प्रिंटिंग प्रेस प्रोडक्शन हैंडबुक — ग्राफिक डिज़ाइन से कमर्शियल ऑफसेट प्रेस और पैकेजिंग तक" : "From Graphic Design to Commercial Offset Press & Packaging"}</p>
         </div>
         <div className="bk-badge"><img src={cashIcon} alt="" className="bk-cash" /> {UR ? "پرنٹنگ پریس کا کام سیکھیں — ہنر کو اصلی کمائی میں بدلیں" : HI ? "प्रिंटिंग प्रेस का काम सीखें — हुनर को असली कमाई में बदलें" : "Learn the Printing Press Business — Turn Skills into Real Income"}</div>

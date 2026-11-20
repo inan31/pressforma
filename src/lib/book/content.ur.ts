@@ -4,8 +4,21 @@ import { type Block, type Chapter } from "./content";
 import { BOOK_CHAPTERS_EN } from "./content.en";
 import front from "./ur/front";
 import ch1 from "./ur/ch1";
+import ch2 from "./ur/ch2";
+import ch3 from "./ur/ch3";
+import ch4 from "./ur/ch4";
+import ch5 from "./ur/ch5";
+import ch6 from "./ur/ch6";
+import ch7 from "./ur/ch7";
+import ch8 from "./ur/ch8";
+import ch9 from "./ur/ch9";
+import ch10 from "./ur/ch10";
+import ch11 from "./ur/ch11";
+import ch12 from "./ur/ch12";
+import ch13 from "./ur/ch13";
+import ch14 from "./ur/ch14";
 
-export const BLOCKS_UR: Record<string, Block[]> = { "1": ch1 };
+export const BLOCKS_UR: Record<string, Block[]> = { "1": ch1, "2": ch2, "3": ch3, "4": ch4, "5": ch5, "6": ch6, "7": ch7, "8": ch8, "9": ch9, "10": ch10, "11": ch11, "12": ch12, "13": ch13, "14": ch14 };
 
 const CH_TITLES: Record<string, string> = {
   "1": "کمرشل پرنٹنگ اور پری پریس کی دنیا", "2": "کاغذ، بورڈ اور شیٹ کٹنگ", "3": "پری پریس آؤٹ پٹ، CTP پلیٹ اور کلر سیپریشن",
