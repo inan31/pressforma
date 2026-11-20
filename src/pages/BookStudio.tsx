@@ -42,7 +42,9 @@ let HI = false;
 let UR = false;
 // Hindi edition reuses the English layout; fixed labels map English -> Hindi here.
 const HI_UI: Record<string, string> = { "Loading…": "लोड हो रहा है…", Figure: "चित्र", Chapter: "अध्याय", "Done editing": "एडिट पूरा", "Edit text": "लेख बदलें", "Save backup": "बैकअप सेव करें", "Load backup": "बैकअप लोड करें", "Reset all": "सब रीसेट", "High Quality PDF": "हाई क्वालिटी PDF", "Small PDF (mobile)": "छोटा PDF (मोबाइल)", Author: "लेखक" };
-const L = (bn: string, en: string) => (HI ? HI_UI[en] ?? en : EN ? en : bn);
+const UR_UI: Record<string, string> = { "Loading…": "لوڈ ہو رہا ہے…", Figure: "تصویر", Chapter: "باب", "Done editing": "تبدیلی مکمل", "Edit text": "تحریر بدلیں", "Save backup": "بیک اپ محفوظ کریں", "Load backup": "بیک اپ لوڈ کریں", "Reset all": "سب ری سیٹ", "High Quality PDF": "ہائی کوالٹی PDF", "Small PDF (mobile)": "چھوٹا PDF (موبائل)", Author: "مصنف" };
+const ICON_UR: Record<string, string> = { "Pre-Press & Design": "پری پریس اور ڈیزائن", "Layout & Imposition": "لے آؤٹ اور امپوزیشن", "Offset Printing": "آفسیٹ پرنٹنگ", Cutting: "کٹنگ", "Finishing & Binding": "فنشنگ اور بائنڈنگ" };
+const L = (bn: string, en: string) => (UR ? UR_UI[en] ?? en : HI ? HI_UI[en] ?? en : EN ? en : bn);
 const bnNum = (n: number) => String(n);
 
 type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean; sc?: number };
@@ -314,11 +316,11 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
           <h1>PRINTING PRESS</h1>
           <div className="bk-strip bk-s1">PRODUCTION</div>
           <div className="bk-strip bk-s2">HANDBOOK</div>
-          <p className="bk-sub">{HI ? "प्रिंटिंग प्रेस प्रोडक्शन हैंडबुक — ग्राफिक डिज़ाइन से कमर्शियल ऑफसेट प्रेस और पैकेजिंग तक" : "From Graphic Design to Commercial Offset Press & Packaging"}</p>
+          <p className="bk-sub">{UR ? "پرنٹنگ پریس پروڈکشن ہینڈ بک — گرافک ڈیزائن سے کمرشل آفسیٹ پریس اور پیکیجنگ تک" : HI ? "प्रिंटिंग प्रेस प्रोडक्शन हैंडबुक — ग्राफिक डिज़ाइन से कमर्शियल ऑफसेट प्रेस और पैकेजिंग तक" : "From Graphic Design to Commercial Offset Press & Packaging"}</p>
         </div>
-        <div className="bk-badge"><img src={cashIcon} alt="" className="bk-cash" /> {HI ? "प्रिंटिंग प्रेस का काम सीखें — हुनर को असली कमाई में बदलें" : "Learn the Printing Press Business — Turn Skills into Real Income"}</div>
-        <div className="bk-icons">{ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{HI ? ICON_HI[t] ?? t : t}</span></div>))}</div>
-        <div className="bk-foot">{HI ? "सटीकता • क्वालिटी • मुनाफ़ा" : "PRECISION • QUALITY • PROFITABILITY"}</div>
+        <div className="bk-badge"><img src={cashIcon} alt="" className="bk-cash" /> {UR ? "پرنٹنگ پریس کا کام سیکھیں — ہنر کو اصلی کمائی میں بدلیں" : HI ? "प्रिंटिंग प्रेस का काम सीखें — हुनर को असली कमाई में बदलें" : "Learn the Printing Press Business — Turn Skills into Real Income"}</div>
+        <div className="bk-icons">{ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{UR ? ICON_UR[t] ?? t : HI ? ICON_HI[t] ?? t : t}</span></div>))}</div>
+        <div className="bk-foot">{UR ? "درستگی • کوالٹی • منافع" : HI ? "सटीकता • क्वालिटी • मुनाफ़ा" : "PRECISION • QUALITY • PROFITABILITY"}</div>
       </section>
 
       <div className="bk-measure bk-content" ref={measure} aria-hidden>
@@ -369,7 +371,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
           <div className="bk-back-t">PRINTING PRESS</div>
           <div className="bk-strip bk-s2">PRODUCTION HANDBOOK</div>
         </div>
-        {HI ? <BackHi /> : EN ? <BackEn /> : <><p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
+        {UR ? <BackUr /> : HI ? <BackHi /> : EN ? <BackEn /> : <><p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
         <div className="bk-back-box">
           <h3>এই বইয়ে যা শিখবেন</h3>
           <ul>
@@ -388,10 +390,10 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
         </div>
         </>}
         <div className="bk-back-foot">
-          <div><div className="bk-back-by">{L("লেখক", "Author")}</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">{HI ? "पहला संस्करण 2026" : "First Edition 2026"}</div></div>
+          <div><div className="bk-back-by">{L("লেখক", "Author")}</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">{UR ? "پہلا ایڈیشن 2026" : HI ? "पहला संस्करण 2026" : "First Edition 2026"}</div></div>
           <div className="bk-back-isbn"><div className="bk-back-bars" /><span>ISBN</span></div>
         </div>
-        <div className="bk-foot">{HI ? "सटीकता • क्वालिटी • मुनाफ़ा" : "PRECISION • QUALITY • PROFITABILITY"}</div>
+        <div className="bk-foot">{UR ? "درستگی • کوالٹی • منافع" : HI ? "सटीकता • क्वालिटी • मुनाफ़ा" : "PRECISION • QUALITY • PROFITABILITY"}</div>
       </section>
     </div>
   );
@@ -403,6 +405,14 @@ function BackEn() {
     <p className="bk-back-intro">From the design on a computer screen to the print shop floor — this book shows, step by step, how a job travels through paper, plates, machines and finishing to become a finished product. Simple words, real costing and original diagrams.</p>
     <div className="bk-back-box"><h3>What you will learn</h3><ul>{list.map((t) => <li key={t}>{t}</li>)}</ul></div>
   </>;
+}
+
+function BackUr() {
+  const list = ["کاغذ، بورڈ، GSM، گرین اور شیٹ کٹنگ کا حساب", "ڈیجیٹل یا آفسیٹ — کس کام میں کون سا فائدہ مند", "پری پریس، CTP پلیٹ، کلر سیپریشن اور اوورپرنٹ", "امپوزیشن: شیٹ وائز، جوڑی (Work and Turn)، Work and Tumble", "وزیٹنگ کارڈ، پمفلٹ، بروشر اور کیش میمو کی سیٹنگ", "آفسیٹ مشینیں، مشین سائز، میک ریڈی اور کام کا خرچ", "کتاب کا کور، اسپائن سائز، فرمہ اور پن بائنڈنگ", "لیمینیشن، اسپاٹ UV، فوائل، اسکرین پرنٹنگ اور اسکریچ کارڈ", "ڈائی کٹنگ، پیکیجنگ، کارٹن، شاپنگ بیگ اور لیبل", "کیلنڈر، ہینگ ٹیگ، پرفوریشن اور نمبرنگ", "فلیکسو اور ڈیجیٹل بینر پرنٹنگ مشینیں، ساتھ میں لغت"];
+  return <div dir="rtl">
+    <p className="bk-back-intro">کمپیوٹر اسکرین کے ڈیزائن سے پرنٹنگ پریس کے فلور تک — یہ کتاب قدم بہ قدم دکھاتی ہے کہ ایک کام کاغذ، پلیٹ، مشین اور فنشنگ سے گزر کر تیار مال کیسے بنتا ہے۔ آسان زبان، اصلی حساب اور اپنی بنائی ہوئی ڈایاگرام۔</p>
+    <div className="bk-back-box"><h3>آپ کیا سیکھیں گے</h3><ul>{list.map((t) => <li key={t}>{t}</li>)}</ul></div>
+  </div>;
 }
 
 function BackHi() {
