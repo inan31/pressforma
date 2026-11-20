@@ -140,7 +140,7 @@ const blocks: Block[] = [
     "80 पेज",
     "80 GSM offset",
     "3.2 mm",
-    "Glue binding / saddle stitch"
+    "ग्लू बाइंडिंग / सैडल स्टिच"
    ],
    [
     "128 पेज",
@@ -576,7 +576,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "2. Milling & Notching Cutter"
+  "x": "2. मिलिंग और नॉचिंग कटर"
  },
  {
   "t": "p",

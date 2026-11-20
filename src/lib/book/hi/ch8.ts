@@ -652,7 +652,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "8.6 The Folding Dummy Rule"
+  "x": "8.6 Folding Dummy का नियम"
  },
  {
   "t": "p",

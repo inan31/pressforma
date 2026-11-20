@@ -771,7 +771,7 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "4. Straight Tuck End - STE"
+  "x": "4. स्ट्रेट टक एंड - STE"
  },
  {
   "t": "fig",
@@ -804,7 +804,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "10.13 Sticker & Gumming Labels"
+  "x": "10.13 स्टिकर और गमिंग लेबल"
  },
  {
   "t": "p",
@@ -818,7 +818,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "1. 0.5 inch Overlapping Glue Allowance"
+  "x": "1. 0.5 इंच ओवरलैपिंग ग्लू अलाउंस"
  },
  {
   "t": "p",
@@ -843,7 +843,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "10.14 Sheet Setup for Flat Die-Cut Stickers"
+  "x": "10.14 फ्लैट डाई-कट स्टिकर के लिए शीट सेटअप"
  },
  {
   "t": "p",
@@ -1345,7 +1345,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "1. Duplex Laminated Carton"
+  "x": "1. डुप्लेक्स लैमिनेटेड कार्टन"
  },
  {
   "t": "p",
@@ -1446,7 +1446,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "10.19 Rigid Box Wrapping & Gluing Machine"
+  "x": "10.19 रिजिड बॉक्स रैपिंग और ग्लूइंग मशीन"
  },
  {
   "t": "p",

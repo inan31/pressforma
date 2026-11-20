@@ -487,7 +487,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "5.10 Automated Digital Imposition Software"
+  "x": "5.10 ऑटोमेटेड डिजिटल इम्पोज़िशन सॉफ्टवेयर"
  },
  {
   "t": "p",
@@ -529,7 +529,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "5.11 Practical Setup: Cards, Sales Receipts, Pads — Printing on One Side and Both Sides"
+  "x": "5.11 प्रैक्टिकल सेटअप: कार्ड, बिक्री रसीदें, पैड — एक तरफ़ और दोनों तरफ़ छपाई"
  },
  {
   "t": "p",
@@ -579,7 +579,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "Sales Receipt Books: Full Calculation and Setup (Practical Example)"
+  "x": "बिक्री रसीद बुक: पूरा हिसाब-किताब और सेटअप (प्रैक्टिकल उदाहरण)"
  },
  {
   "t": "p",
@@ -595,11 +595,11 @@ const blocks: Block[] = [
  },
  {
   "t": "li",
-  "x": "Step 3 — Total receipts: 10 books x 100 pages = 1000 receipts."
+  "x": "स्टेप 3 — कुल रसीदें: 10 बुक्स x 100 पेज = 1000 रसीदें।"
  },
  {
   "t": "li",
-  "x": "Step 4 — Small sheets: 1000 ÷ 4 = 250 sheets (11.5 x 18)."
+  "x": "स्टेप 4 — छोटी शीटें: 1000 ÷ 4 = 250 शीटें (11.5 x 18)।"
  },
  {
   "t": "li",

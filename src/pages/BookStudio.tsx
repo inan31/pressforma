@@ -34,6 +34,7 @@ const ICONS = [
   { I: Scissors, t: "Cutting" },
   { I: Layers, t: "Finishing & Binding" },
 ];
+const ICON_HI: Record<string, string> = { "Pre-Press & Design": "प्रीप्रेस और डिज़ाइन", "Layout & Imposition": "लेआउट और इम्पोज़िशन", "Offset Printing": "ऑफसेट प्रिंटिंग", Cutting: "कटिंग", "Finishing & Binding": "फिनिशिंग और बाइंडिंग" };
 let BOOK_CHAPTERS = BN_CHAPTERS;
 let EN = false;
 let HI = false;
@@ -310,11 +311,11 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
           <h1>PRINTING PRESS</h1>
           <div className="bk-strip bk-s1">PRODUCTION</div>
           <div className="bk-strip bk-s2">HANDBOOK</div>
-          <p className="bk-sub">From Graphic Design to Commercial Offset Press &amp; Packaging</p>
+          <p className="bk-sub">{HI ? "प्रिंटिंग प्रेस प्रोडक्शन हैंडबुक — ग्राफिक डिज़ाइन से कमर्शियल ऑफसेट प्रेस और पैकेजिंग तक" : "From Graphic Design to Commercial Offset Press & Packaging"}</p>
         </div>
-        <div className="bk-badge"><img src={cashIcon} alt="" className="bk-cash" /> Learn the Printing Press Business — Turn Skills into Real Income</div>
-        <div className="bk-icons">{ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{t}</span></div>))}</div>
-        <div className="bk-foot">PRECISION • QUALITY • PROFITABILITY</div>
+        <div className="bk-badge"><img src={cashIcon} alt="" className="bk-cash" /> {HI ? "प्रिंटिंग प्रेस का काम सीखें — हुनर को असली कमाई में बदलें" : "Learn the Printing Press Business — Turn Skills into Real Income"}</div>
+        <div className="bk-icons">{ICONS.map(({ I, t }) => (<div key={t}><I strokeWidth={1.6} /><span>{HI ? ICON_HI[t] ?? t : t}</span></div>))}</div>
+        <div className="bk-foot">{HI ? "सटीकता • क्वालिटी • मुनाफ़ा" : "PRECISION • QUALITY • PROFITABILITY"}</div>
       </section>
 
       <div className="bk-measure bk-content" ref={measure} aria-hidden>
@@ -384,10 +385,10 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
         </div>
         </>}
         <div className="bk-back-foot">
-          <div><div className="bk-back-by">{L("লেখক", "Author")}</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">First Edition 2026</div></div>
+          <div><div className="bk-back-by">{L("লেখক", "Author")}</div><div className="bk-back-name">INAN MOHAMMAD</div><div className="bk-back-ed">{HI ? "पहला संस्करण 2026" : "First Edition 2026"}</div></div>
           <div className="bk-back-isbn"><div className="bk-back-bars" /><span>ISBN</span></div>
         </div>
-        <div className="bk-foot">PRECISION • QUALITY • PROFITABILITY</div>
+        <div className="bk-foot">{HI ? "सटीकता • क्वालिटी • मुनाफ़ा" : "PRECISION • QUALITY • PROFITABILITY"}</div>
       </section>
     </div>
   );

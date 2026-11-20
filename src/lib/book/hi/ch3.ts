@@ -130,7 +130,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "a. Screen Ruling (LPI - Lines Per Inch)"
+  "x": "a. स्क्रीन रूलिंग (LPI - Lines Per Inch)"
  },
  {
   "t": "p",
@@ -237,8 +237,8 @@ const blocks: Block[] = [
    ],
    [
     "मुख्य इस्तेमाल (Main uses)",
-    "Wooden dies, spot UV screens, embossing metal blocks",
-    "Hot foil stamping metal blocks"
+    "लकड़ी की डाई, स्पॉट UV स्क्रीन, एम्बॉसिंग मेटल ब्लॉक",
+    "हॉट फॉइल स्टैम्पिंग मेटल ब्लॉक"
    ]
   ]
  },

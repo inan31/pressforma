@@ -59,7 +59,7 @@ const blocks: Block[] = [
     "डिब्बे (boxes) काटने के लिए लकड़ी के बेस पर लगी ब्लेड्स"
    ],
    [
-    "Demai machine (18 × 23 in sheet press)",
+    "Demai मशीन (18 × 23 in शीट प्रेस)",
     "Half-size press (लगभग B2/SRA2)",
     "लगभग 18×23 / 19×25 inches साइज़ के कागज़ के लिए प्रेस"
    ],

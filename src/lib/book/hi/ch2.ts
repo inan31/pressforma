@@ -140,7 +140,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "b. Grey Board / Chip Board"
+  "x": "b. ग्रे बोर्ड / चिप बोर्ड"
  },
  {
   "t": "p",
@@ -399,7 +399,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "2.4 Paper Cutting & Sheet Yield"
+  "x": "2.4 पेपर कटिंग और शीट यील्ड"
  },
  {
   "t": "p",
@@ -454,12 +454,12 @@ const blocks: Block[] = [
  },
  {
   "t": "note",
-  "title": "The Print Shop Waste Formula",
+  "title": "प्रिंट शॉप का वेस्ट फॉर्मूला",
   "x": "किसी काम के लिए कुल ream का हिसाब लगाने के बाद, कागज़ खरीदने से पहले कम से कम 3% से 5% Wastage Allowance (वेस्टेज का मार्जिन) ज़रूर जोड़ लें। यह अतिरिक्त कागज़ मशीन सेटिंग (setup), कलर मिलाने और trimming में काम आता है। ज़्यादा रंगों वाले या दोनों तरफ छपने वाले काम के लिए 7% तक वेस्टेज रखना ज़्यादा सुरक्षित रहता है।"
  },
  {
   "t": "h",
-  "x": "2.5 Ordinary Scissors vs. the Press's Polar Guillotine Cutter"
+  "x": "2.5 साधारण कैंची बनाम प्रेस का Polar Guillotine कटर"
  },
  {
   "t": "p",
@@ -475,7 +475,7 @@ const blocks: Block[] = [
  },
  {
   "t": "h",
-  "x": "2.6 The Cutting Machine's Three Main Parts and Their Jobs"
+  "x": "2.6 कटिंग मशीन के तीन मुख्य हिस्से और उनके काम"
  },
  {
   "t": "table",
@@ -485,7 +485,7 @@ const blocks: Block[] = [
     "काम (Job)"
    ],
    [
-    "1. Heavy Steel Knife / Blade",
+    "1. भारी स्टील का चाकू / ब्लेड",
     "यह बहुत तेज़ और मज़बूत स्टील का बना होता है। यह सीधा नीचे नहीं गिरता, बल्कि कैंची की तरह (Scissor Action) हल्का तिरछा होकर काटता है। इससे कागज़ पर ज़्यादा ज़ोर नहीं पड़ता और कटिंग बिल्कुल चिकनी और साफ़ होती है।"
    ],
    [
