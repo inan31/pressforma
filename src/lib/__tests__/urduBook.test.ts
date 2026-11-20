@@ -6,6 +6,7 @@ import { BLOCKS_UR } from "../book/content.ur";
 const nums = (v: unknown) => (JSON.stringify(v).match(/[0-9]+(?:\.[0-9]+)?/g) ?? []).sort().join(",");
 const bad: string[] = [];
 for (const [no, ur] of Object.entries(BLOCKS_UR)) {
+  if (!ur.length) continue; // not translated yet (English fallback)
   const en = BOOK_CHAPTERS_EN.find((c) => c.no === no)!.blocks;
   if (ur.length !== en.length) { bad.push(`chapter ${no}: block count differs`); continue; }
   ur.forEach((b, i) => {
