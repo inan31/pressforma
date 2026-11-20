@@ -1,65 +1,23 @@
-# Facebook Page লেখা ও কভার ছবির প্রম্পট
+# পুরো বই সহজ হিন্দিতে (Book Studio 3)
 
-এখানে অ্যাপে কোনো পরিবর্তন হবে না। নিচের লেখাগুলো কপি করে সরাসরি Facebook-এ বসাবেন।
+## কী পাবেন
+- English সংস্করণের পুরো বই — ১৪টি অধ্যায়, সূচিপত্র, শব্দকোষ, টিপস, টেবিল, ছবির লেখা, লেখকের কথা, ভুল জানানোর ঠিকানা — সব সহজ হিন্দিতে।
+- আলাদা নতুন পাতা "Book Studio 3 (हिन्दी)"; বাংলা ও English সংস্করণ একদম অক্ষত থাকবে।
+- ভাষা: রোজকার সহজ হিন্দি (দেবনাগরী)। প্রেসে চালু শব্দ যেমন GSM, CTP, plate, die-cutting ইংরেজিতেই থাকবে, পাশে সহজ ব্যাখ্যা — যাতে ভারতের সাধারণ মানুষ ও প্রেসের লোক দুজনেই বোঝে।
+- সংখ্যা ইংরেজি অঙ্কে; হিসাব, মাপ, ছবি (diagram) একই থাকবে, শুধু লেখা হিন্দি।
+- Book Studio-র মতোই এখানে লেখা/ছবি এডিট এবং একবারে High Quality PDF ডাউনলোড।
 
-## ১. ছোট Bio (Intro) — ২৫৫ অক্ষরের মধ্যে
+## কীভাবে করব (ধাপে ধাপে)
+1. নতুন পাতা ও হিন্দি ফন্ট (Noto Sans Devanagari) — PDF-এ হিন্দি অক্ষর ঠিকমতো জোড়া লাগে কিনা আগে পরীক্ষা।
+2. অধ্যায় ১–১৪ একটা একটা করে অনুবাদ; কিছুই ছোট করা বা বাদ দেওয়া হবে না।
+3. সূচিপত্র, শব্দকোষ, শুরু/শেষের পাতা অনুবাদ।
+4. পুরো PDF বানিয়ে পাতা-পাতা মিলিয়ে দেখা: লেখা কাটছে কিনা, টেবিল ভাঙছে কিনা, English-এর সাথে কোনো অংশ বাদ গেছে কিনা।
 
-Facebook-এর Bio ঘরে ২৫৫টি **অক্ষর** লেখা যায়, ২৫৫টি শব্দ নয়। তাই এটি ছোট রাখা হয়েছে:
+## সতর্কতা
+- অনুবাদ AI দিয়ে হবে; ছাপা/বিক্রির আগে একজন হিন্দিভাষী মানুষকে দিয়ে একবার পড়িয়ে নেওয়া ভালো।
+- বই বড় (প্রায় ২৭০ পাতা), তাই কয়েক ধাপে শেষ হবে।
 
-```text
-Printing Press Production Handbook: practical offset printing, prepress, CTP, imposition, paper cutting, die-cut packaging & print costing guide for designers, print shops and students. By Inan Mohammad.
-```
-
-## ২. বড় বিবরণ (About / Details) — প্রায় ২৫৫ শব্দ, SEO-র জন্য
-
-```text
-Welcome to the official page of Printing Press Production Handbook: Offset, Prepress & Packaging Guide by Inan Mohammad, Owner of Sun Printing & Packaging, Dhaka, Bangladesh.
-
-This practical handbook explains how a real printing job moves from design file to finished product. It is written in simple English for graphic designers, print shop owners, press operators, packaging designers, print estimators and printing students who want to understand commercial printing step by step.
-
-What you will learn:
-• Paper and board basics: GSM, grain direction and sheet sizes
-• Sheet cutting and paper calculation to reduce waste
-• Prepress, CTP plates and print-ready file checking
-• CMYK colour separation, overprint and trapping
-• Offset press basics, registration and make-ready
-• Imposition, signatures, folding and book binding
-• Packaging layouts, creasing, die-cutting and finishing
-• Print costing and quotation basics
-• Troubleshooting common printing problems
-
-Every chapter uses clear diagrams and real production examples, so you can avoid costly printing mistakes, talk confidently with printers and clients, and prepare files that print correctly the first time.
-
-On this page we share printing tips, prepress checklists, packaging ideas, paper calculation examples and sample pages from the book.
-
-The eBook and paperback are available on Amazon Kindle and Amazon KDP.
-
-Follow the page to learn offset printing, packaging design and print production the practical way.
-
-#PrintingPress #OffsetPrinting #Prepress #PackagingDesign #PrintProduction #GraphicDesign #DieCut #CTP #Imposition #PrintingBusiness
-```
-
-## ৩. Page-এর সঠিক তথ্য বসানোর পরামর্শ
-
-- **Page নাম:** Printing Press Production Handbook
-- **Category:** Book, Education
-- **Username:** যেমন `@PrintingPressHandbook` (খালি থাকলে)
-- Amazon-এ বই লাইভ হলে Amazon লিংকটি Website/Button ঘরে বসান।
-
-## ৪. কভার ছবি বানানোর প্রম্পট
-
-Facebook কভার মাপ: **1640 × 624 px** (চওড়া, লম্বায় কম)। মোবাইলে দুই পাশ কেটে যায়, তাই লেখা ও বই মাঝখানে রাখতে বলা হয়েছে। বইয়ের কভারের ছবিটিও টুলে দিয়ে দিন।
-
-```text
-Wide Facebook cover banner, 1640x624 pixels, landscape. Professional, premium look for a technical printing book. On the right-center, a realistic 3D mockup of the attached book cover "Printing Press Production Handbook" standing upright, with a tablet beside it showing the same cover. Background: a clean, softly blurred modern offset printing press room with stacked printed sheets, CMYK colour bars, folded cartons and die-cut packaging boxes. Subtle thin technical blueprint lines (fold lines, crop marks, die-lines) overlaid lightly. Colour palette: deep navy and dark green with warm orange highlights, cinematic soft lighting. Left-center: empty clean area for text. Keep all important content in the middle 60 percent of the image, with nothing important near the edges or bottom-left corner. No people's faces, no extra random text, no logos, no watermark, sharp high quality.
-```
-
-ছবির ওপর পরে নিজে (বা Canva-তে) যে লেখা বসাবেন:
-
-```text
-Printing Press Production Handbook
-Learn Offset Printing, Prepress & Packaging — Step by Step
-Available on Amazon Kindle & Paperback
-```
-
-AI টুল নিজে লেখা বসালে বানান ভুল হতে পারে, তাই লেখাটা পরে আলাদা করে বসানো ভালো।
+## Technical
+- `src/lib/book/hi/ch1..ch14.ts` + `content.hi.ts`, English ফাইলের হুবহু কাঠামো (same keys/diagram ids) অনুসরণ।
+- `BookStudio3` page, route `/book-studio-3` AdminRoute-এর ভেতরে; BookStudio2 reuse করে language param দিয়ে।
+- Devanagari font PDF renderer-এ embed; coverage test: প্রতি অধ্যায়ে English-এর সমান block সংখ্যা।
