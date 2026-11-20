@@ -119,3 +119,8 @@
 .bk-en .bk-tp-cards>div{padding-top:1.5mm;padding-bottom:1.5mm}
 .bk-en .bk-table td,.bk-en .bk-table th{padding:1.1mm 2.5mm;line-height:1.4}
 .bk-en .bk-content{font-size:11.3pt;line-height:1.5}
+/* Hindi edition: Devanagari fonts, Latin trade terms fall back to the English fonts. */
+.bk-hi,.bk-hi .bk-run{font-family:'Noto Sans Devanagari','Source Sans 3',sans-serif}
+.bk-hi .bk-content{line-height:1.65}
+.bk-hi .bk-content h3,.bk-hi .bk-co-no,.bk-hi .bk-co-title,.bk-hi .bk-tp-h,.bk-hi .bk-back-box h3,.bk-hi .bk-tc0,.bk-hi .bk-quote{font-family:'Noto Serif Devanagari','Noto Sans Devanagari',serif}
+.bk-hi .bk-co-no,.bk-hi .bk-note b{text-transform:none}

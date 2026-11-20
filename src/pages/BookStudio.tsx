@@ -7,6 +7,7 @@ import frame from "@/assets/book-inner-frame-v2.jpg";
 import { Monitor, Printer, Layers, Scissors, BookOpen, User, Users, LayoutGrid, ShieldCheck, Heart } from "lucide-react";
 import { BOOK_CHAPTERS as BN_CHAPTERS, type Block } from "@/lib/book/content";
 import { BOOK_CHAPTERS_EN } from "@/lib/book/content.en";
+import { BOOK_CHAPTERS_HI } from "@/lib/book/content.hi";
 import "./book-studio.css";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -35,7 +36,10 @@ const ICONS = [
 ];
 let BOOK_CHAPTERS = BN_CHAPTERS;
 let EN = false;
-const L = (bn: string, en: string) => (EN ? en : bn);
+let HI = false;
+// Hindi edition reuses the English layout; fixed labels map English -> Hindi here.
+const HI_UI: Record<string, string> = { "Loading…": "लोड हो रहा है…", Figure: "चित्र", Chapter: "अध्याय", "Done editing": "एडिट पूरा", "Edit text": "लेख बदलें", "Save backup": "बैकअप सेव करें", "Load backup": "बैकअप लोड करें", "Reset all": "सब रीसेट", "High Quality PDF": "हाई क्वालिटी PDF", "Small PDF (mobile)": "छोटा PDF (मोबाइल)", Author: "लेखक" };
+const L = (bn: string, en: string) => (HI ? HI_UI[en] ?? en : EN ? en : bn);
 const bnNum = (n: number) => String(n);
 
 type Item = { key: string; ch: number; b: Block; fig?: number; first?: boolean; row?: number; cols?: number; head?: string[]; last?: boolean; sc?: number };
@@ -59,9 +63,10 @@ function BlockView({ it, edits, editing, onEdit, pno, urls }: { it: Item; edits:
   return <div className={b.vertical ? "bk-flow bk-flow-v" : "bk-flow"}>{b.items.map((s, i) => { const k = `${it.key}.${(it.row ?? 0) + i}`; return <span key={i} className="bk-flow-i"><span className="bk-box" {...ed(k)}>{txt(k, s)}</span>{(b.vertical ? !it.last : i < b.items.length - 1) && <span className="bk-arrow">{b.vertical ? "↓" : "→"}</span>}</span>; })}</div>;
 }
 
-export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
-  EN = lang === "en"; BOOK_CHAPTERS = EN ? BOOK_CHAPTERS_EN : BN_CHAPTERS;
-  const EDIT_KEY = EN ? "book-edits-en" : "book-edits-bn";
+export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" }) {
+  HI = lang === "hi"; EN = lang !== "bn"; BOOK_CHAPTERS = HI ? BOOK_CHAPTERS_HI : EN ? BOOK_CHAPTERS_EN : BN_CHAPTERS;
+  const EDIT_KEY = HI ? "book-edits-hi" : EN ? "book-edits-en" : "book-edits-bn";
+  useEffect(() => { if (!HI || document.getElementById("bk-hi-fonts")) return; const l = document.createElement("link"); l.id = "bk-hi-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Serif+Devanagari:wght@700;800&display=swap"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }, []);
   useEffect(() => { if (!EN || document.getElementById("bk-en-fonts")) return; const l = document.createElement("link"); l.id = "bk-en-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800;9..144,900&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }, []);
   useEffect(() => {
     const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex,nofollow";
@@ -76,7 +81,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
   // English edition: watch the Bangla edits so a changed Bangla block can be re-translated.
   const [bnEdits, setBnEdits] = useState<Record<string, string>>(() => { if (!EN) return {}; try { return JSON.parse(localStorage.getItem("book-edits-bn") || "{}"); } catch { return {}; } });
   const bnSig = (key: string) => { const e = Object.entries(bnEdits).filter(([k]) => k === key || k.startsWith(`${key}.`) || k === `cap:${key}`).sort(); return e.length ? JSON.stringify(e) : ""; };
-  const bnChanged = (key: string) => { if (!EN) return false; const sg = bnSig(key); return !!sg && sg !== (edits[`src:${key}`] ?? ""); };
+  const bnChanged = (key: string) => { if (!EN || HI) return false; const sg = bnSig(key); return !!sg && sg !== (edits[`src:${key}`] ?? ""); };
   const [tr, setTr] = useState("");
   const retranslate = async (key: string) => {
     const [ci, bi] = key.split(".").map(Number); const b = BN_CHAPTERS[ci]?.blocks[bi]; if (!b) return;
@@ -96,6 +101,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
   const uid = useRef<string | null>(null); const loaded = useRef(false);
   // Cloud copy: the account's saved edits win; a first-time device uploads its local edits.
   useEffect(() => { (async () => {
+    if (HI) return; // Hindi edits stay on this device (no cloud table yet).
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return; uid.current = u.user.id;
     if (EN) { const { data: bn } = await supabase.from("book_edits").select("data").eq("user_id", u.user.id).maybeSingle(); if (bn?.data) setBnEdits(bn.data as Record<string, string>); }
     const { data } = await supabase.from(EN ? "book_edits_en" : "book_edits").select("data").eq("user_id", u.user.id).maybeSingle();
@@ -245,7 +251,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
         pdf.addImage(back, "JPEG", 0, 0, pw, H, undefined, "NONE");
         pdf.addImage(front, "JPEG", W - pw, 0, pw, H, undefined, "NONE");
         pdf.addImage(spImg, "JPEG", B + 210, 0, spine, H, undefined, "NONE");
-        pdf.save(`Printing-Press-Handbook${EN ? "-EN" : ""}-KDP-cover.pdf`);
+        pdf.save(`Printing-Press-Handbook${HI ? "-HI" : EN ? "-EN" : ""}-KDP-cover.pdf`);
         const inch = (mm: number) => (mm / 25.4).toFixed(3);
         alert(`Amazon কভার তৈরি হয়েছে।\nভেতরের পাতা: ${n}\nকভারের মাপ: ${inch(W)} × ${inch(H)} inch\nস্পাইন: ${inch(spine)} inch\nAmazon-এ বাছবেন: Premium color, A4 (8.27 × 11.69 in), Bleed।`);
         return;
@@ -268,7 +274,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
           await new Promise((r) => setTimeout(r, 0));
         }
         if (kdp && els.length % 2) pdf.addPage(); // KDP books have an even page count
-        pdf.save(`Printing-Press-Handbook${EN ? "-EN" : ""}${small ? "-small" : ""}${kdp ? "-KDP-interior" : ""}.pdf`);
+        pdf.save(`Printing-Press-Handbook${HI ? "-HI" : EN ? "-EN" : ""}${small ? "-small" : ""}${kdp ? "-KDP-interior" : ""}.pdf`);
         await new Promise((r) => setTimeout(r, 800));
       }
     } finally { setBusy(""); }
@@ -283,9 +289,9 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
     </div>; };
 
   return (
-    <div className={EN ? "bk-root bk-en" : "bk-root"} data-no-tx lang={EN ? "en" : "bn"}>
+    <div className={HI ? "bk-root bk-en bk-hi" : EN ? "bk-root bk-en" : "bk-root"} data-no-tx lang={HI ? "hi" : EN ? "en" : "bn"}>
       <div className="bk-bar">
-        <span>{EN ? `Book Studio 2 (English) — ${pages.length + 2} pages` : `বইয়ের পাতা — ${pages.length + 1} পৃষ্ঠা`}</span>
+        <span>{HI ? `Book Studio 3 (हिन्दी) — ${pages.length + 2} पेज` : EN ? `Book Studio 2 (English) — ${pages.length + 2} pages` : `বইয়ের পাতা — ${pages.length + 1} পৃষ্ঠা`}</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={() => setEditing((v) => !v)}>{editing ? L("সম্পাদনা শেষ", "Done editing") : L("লেখা বদলান", "Edit text")}</button>
           {editing && <><button onClick={exportBackup}>{L("ব্যাকআপ নামান", "Save backup")}</button><button onClick={importBackup}>{L("ব্যাকআপ লোড", "Load backup")}</button><button onClick={resetAll}>{L("সব মুছে আসল বই", "Reset all")}</button></>}
@@ -359,7 +365,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" }) {
           <div className="bk-back-t">PRINTING PRESS</div>
           <div className="bk-strip bk-s2">PRODUCTION HANDBOOK</div>
         </div>
-        {EN ? <BackEn /> : <><p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
+        {HI ? <BackHi /> : EN ? <BackEn /> : <><p className="bk-back-intro">কম্পিউটার স্ক্রিনের ডিজাইন থেকে ছাপাখানার ফ্লোর পর্যন্ত—একটি কাজ কীভাবে কাগজ, প্লেট, মেশিন আর ফিনিশিং পেরিয়ে তৈরি পণ্য হয়, তা ধাপে ধাপে সহজ ভাষা, বাস্তব হিসাব আর নিজস্ব ডায়াগ্রামে বোঝানো হয়েছে।</p>
         <div className="bk-back-box">
           <h3>এই বইয়ে যা শিখবেন</h3>
           <ul>
@@ -392,5 +398,13 @@ function BackEn() {
   return <>
     <p className="bk-back-intro">From the design on a computer screen to the print shop floor — this book shows, step by step, how a job travels through paper, plates, machines and finishing to become a finished product. Simple words, real costing and original diagrams.</p>
     <div className="bk-back-box"><h3>What you will learn</h3><ul>{list.map((t) => <li key={t}>{t}</li>)}</ul></div>
+  </>;
+}
+
+function BackHi() {
+  const list = ["कागज़, बोर्ड, GSM, grain और शीट कटिंग का हिसाब", "डिजिटल या ऑफसेट — किस काम में कौन सा फायदेमंद", "प्रीप्रेस, CTP plate, कलर सेपरेशन और overprint", "Imposition: Sheetwise, Work and Turn, Work and Tumble", "विज़िटिंग कार्ड, पर्चे, ब्रोशर और कैश मेमो की सेटिंग", "ऑफसेट मशीनें, मशीन साइज़, make-ready और काम की लागत", "किताब का कवर, spine साइज़, signature और पिन बाइंडिंग", "Lamination, Spot UV, foil, स्क्रीन प्रिंटिंग और स्क्रैच कार्ड", "Die-cutting, पैकेजिंग, कार्टन, शॉपिंग बैग और लेबल", "कैलेंडर, हैंगटैग, perforation और नंबरिंग", "Flexo और डिजिटल बैनर प्रिंटिंग मशीनें, साथ में शब्दकोश"];
+  return <>
+    <p className="bk-back-intro">कंप्यूटर स्क्रीन के डिज़ाइन से लेकर प्रिंटिंग प्रेस के फ्लोर तक — यह किताब कदम-दर-कदम दिखाती है कि एक काम कागज़, plate, मशीन और फिनिशिंग से गुज़रकर तैयार माल कैसे बनता है। आसान भाषा, असली हिसाब और अपने बनाए डायग्राम।</p>
+    <div className="bk-back-box"><h3>आप क्या सीखेंगे</h3><ul>{list.map((t) => <li key={t}>{t}</li>)}</ul></div>
   </>;
 }

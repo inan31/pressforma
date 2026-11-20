@@ -1,1 +1,2 @@
 - Book Studio 2 (/book-studio-2) = English edition: BookStudio lang="en", text in en/chN.ts (block count must equal the Bangla chapter), edits in book_edits_en; changed Bangla blocks re-translate via the book-translate function.
+- Book Studio 3 (/book-studio-3) = Hindi edition: BookStudio lang="hi" on the English layout, text in hi/chN.ts + hi/front.ts (block count/types must equal English, tested in hindi.test.ts); edits stay on device (book-edits-hi).

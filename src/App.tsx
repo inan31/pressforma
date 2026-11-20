@@ -49,6 +49,7 @@ const MemoryUsage = page(() => import("@/pages/MemoryUsage"));
 const Admin = page(() => import("@/pages/admin/Admin"));
 const BookStudio = page(() => import("@/pages/BookStudio"));
 const BookStudio2 = page(() => import("@/pages/BookStudio2"));
+const BookStudio3 = page(() => import("@/pages/BookStudio3"));
 const Verified = page(() => import("@/pages/Verified"));
 const ResetPassword = page(() => import("@/pages/ResetPassword"));
 const ShortLink = page(() => import("@/pages/ShortLink"));
@@ -117,7 +118,7 @@ const App = () => (
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route element={<ProtectedRoute />}>
-              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/book-studio" element={<BookStudio />} /><Route path="/book-studio-2" element={<BookStudio2 />} /></Route>
+              <Route element={<AdminRoute />}><Route path="/badmin" element={<Admin />} /><Route path="/book-studio" element={<BookStudio />} /><Route path="/book-studio-2" element={<BookStudio2 />} /><Route path="/book-studio-3" element={<BookStudio3 />} /></Route>
             </Route>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
