@@ -8,6 +8,7 @@ import { Monitor, Printer, Layers, Scissors, BookOpen, User, Users, LayoutGrid, 
 import { BOOK_CHAPTERS as BN_CHAPTERS, type Block } from "@/lib/book/content";
 import { BOOK_CHAPTERS_EN } from "@/lib/book/content.en";
 import { BOOK_CHAPTERS_HI } from "@/lib/book/content.hi";
+import { BOOK_CHAPTERS_UR } from "@/lib/book/content.ur";
 import "./book-studio.css";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -38,6 +39,7 @@ const ICON_HI: Record<string, string> = { "Pre-Press & Design": "प्रीप
 let BOOK_CHAPTERS = BN_CHAPTERS;
 let EN = false;
 let HI = false;
+let UR = false;
 // Hindi edition reuses the English layout; fixed labels map English -> Hindi here.
 const HI_UI: Record<string, string> = { "Loading…": "लोड हो रहा है…", Figure: "चित्र", Chapter: "अध्याय", "Done editing": "एडिट पूरा", "Edit text": "लेख बदलें", "Save backup": "बैकअप सेव करें", "Load backup": "बैकअप लोड करें", "Reset all": "सब रीसेट", "High Quality PDF": "हाई क्वालिटी PDF", "Small PDF (mobile)": "छोटा PDF (मोबाइल)", Author: "लेखक" };
 const L = (bn: string, en: string) => (HI ? HI_UI[en] ?? en : EN ? en : bn);
@@ -64,10 +66,11 @@ function BlockView({ it, edits, editing, onEdit, pno, urls }: { it: Item; edits:
   return <div className={b.vertical ? "bk-flow bk-flow-v" : "bk-flow"}>{b.items.map((s, i) => { const k = `${it.key}.${(it.row ?? 0) + i}`; return <span key={i} className="bk-flow-i"><span className="bk-box" {...ed(k)}>{txt(k, s)}</span>{(b.vertical ? !it.last : i < b.items.length - 1) && <span className="bk-arrow">{b.vertical ? "↓" : "→"}</span>}</span>; })}</div>;
 }
 
-export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" }) {
-  HI = lang === "hi"; EN = lang !== "bn"; BOOK_CHAPTERS = HI ? BOOK_CHAPTERS_HI : EN ? BOOK_CHAPTERS_EN : BN_CHAPTERS;
-  const EDIT_KEY = HI ? "book-edits-hi" : EN ? "book-edits-en" : "book-edits-bn";
-  useEffect(() => { if (!HI || document.getElementById("bk-hi-fonts")) return; const l = document.createElement("link"); l.id = "bk-hi-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Serif+Devanagari:wght@700;800&display=swap"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }, []);
+export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" | "ur" }) {
+  HI = lang === "hi"; UR = lang === "ur"; EN = lang !== "bn"; BOOK_CHAPTERS = UR ? BOOK_CHAPTERS_UR : HI ? BOOK_CHAPTERS_HI : EN ? BOOK_CHAPTERS_EN : BN_CHAPTERS;
+  const EDIT_KEY = UR ? "book-edits-ur" : HI ? "book-edits-hi" : EN ? "book-edits-en" : "book-edits-bn";
+  useEffect(() => { if (UR && !document.getElementById("bk-ur-fonts")) { const u = document.createElement("link"); u.id = "bk-ur-fonts"; u.rel = "stylesheet"; u.href = "https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap"; u.crossOrigin = "anonymous"; document.head.appendChild(u); }
+    if (!HI || document.getElementById("bk-hi-fonts")) return; const l = document.createElement("link"); l.id = "bk-hi-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Serif+Devanagari:wght@700;800&display=swap"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }, []);
   useEffect(() => { if (!EN || document.getElementById("bk-en-fonts")) return; const l = document.createElement("link"); l.id = "bk-en-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800;9..144,900&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }, []);
   useEffect(() => {
     const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex,nofollow";
@@ -102,7 +105,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
   const uid = useRef<string | null>(null); const loaded = useRef(false);
   // Cloud copy: the account's saved edits win; a first-time device uploads its local edits.
   useEffect(() => { (async () => {
-    if (HI) return; // Hindi edits stay on this device (no cloud table yet).
+    if (HI || UR) return; // Hindi/Urdu edits stay on this device (no cloud table yet).
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return; uid.current = u.user.id;
     if (EN) { const { data: bn } = await supabase.from("book_edits").select("data").eq("user_id", u.user.id).maybeSingle(); if (bn?.data) setBnEdits(bn.data as Record<string, string>); }
     const { data } = await supabase.from(EN ? "book_edits_en" : "book_edits").select("data").eq("user_id", u.user.id).maybeSingle();
@@ -252,7 +255,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
         pdf.addImage(back, "JPEG", 0, 0, pw, H, undefined, "NONE");
         pdf.addImage(front, "JPEG", W - pw, 0, pw, H, undefined, "NONE");
         pdf.addImage(spImg, "JPEG", B + 210, 0, spine, H, undefined, "NONE");
-        pdf.save(`Printing-Press-Handbook${HI ? "-HI" : EN ? "-EN" : ""}-KDP-cover.pdf`);
+        pdf.save(`Printing-Press-Handbook${UR ? "-UR" : HI ? "-HI" : EN ? "-EN" : ""}-KDP-cover.pdf`);
         const inch = (mm: number) => (mm / 25.4).toFixed(3);
         alert(`Amazon কভার তৈরি হয়েছে।\nভেতরের পাতা: ${n}\nকভারের মাপ: ${inch(W)} × ${inch(H)} inch\nস্পাইন: ${inch(spine)} inch\nAmazon-এ বাছবেন: Premium color, A4 (8.27 × 11.69 in), Bleed।`);
         return;
@@ -275,7 +278,7 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
           await new Promise((r) => setTimeout(r, 0));
         }
         if (kdp && els.length % 2) pdf.addPage(); // KDP books have an even page count
-        pdf.save(`Printing-Press-Handbook${HI ? "-HI" : EN ? "-EN" : ""}${small ? "-small" : ""}${kdp ? "-KDP-interior" : ""}.pdf`);
+        pdf.save(`Printing-Press-Handbook${UR ? "-UR" : HI ? "-HI" : EN ? "-EN" : ""}${small ? "-small" : ""}${kdp ? "-KDP-interior" : ""}.pdf`);
         await new Promise((r) => setTimeout(r, 800));
       }
     } finally { setBusy(""); }
@@ -290,9 +293,9 @@ export default function BookStudio({ lang = "bn" }: { lang?: "bn" | "en" | "hi" 
     </div>; };
 
   return (
-    <div className={HI ? "bk-root bk-en bk-hi" : EN ? "bk-root bk-en" : "bk-root"} data-no-tx lang={HI ? "hi" : EN ? "en" : "bn"}>
+    <div className={UR ? "bk-root bk-en bk-ur" : HI ? "bk-root bk-en bk-hi" : EN ? "bk-root bk-en" : "bk-root"} data-no-tx lang={UR ? "ur" : HI ? "hi" : EN ? "en" : "bn"}>
       <div className="bk-bar">
-        <span>{HI ? `Book Studio 3 (हिन्दी) — ${pages.length + 2} पेज` : EN ? `Book Studio 2 (English) — ${pages.length + 2} pages` : `বইয়ের পাতা — ${pages.length + 1} পৃষ্ঠা`}</span>
+        <span>{UR ? `Book Studio 4 (اردو) — ${pages.length + 2} pages` : HI ? `Book Studio 3 (हिन्दी) — ${pages.length + 2} पेज` : EN ? `Book Studio 2 (English) — ${pages.length + 2} pages` : `বইয়ের পাতা — ${pages.length + 1} পৃষ্ঠা`}</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={() => setEditing((v) => !v)}>{editing ? L("সম্পাদনা শেষ", "Done editing") : L("লেখা বদলান", "Edit text")}</button>
           {editing && <><button onClick={exportBackup}>{L("ব্যাকআপ নামান", "Save backup")}</button><button onClick={importBackup}>{L("ব্যাকআপ লোড", "Load backup")}</button><button onClick={resetAll}>{L("সব মুছে আসল বই", "Reset all")}</button></>}

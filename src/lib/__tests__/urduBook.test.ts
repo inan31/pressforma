@@ -1,0 +1,19 @@
+// Urdu edition check (run: bun ./src/lib/__tests__/urduBook.test.ts).
+// Translated chapters must match the English structure, be in Urdu script and keep every number.
+import { BOOK_CHAPTERS_EN } from "../book/content.en";
+import { BLOCKS_UR } from "../book/content.ur";
+
+const nums = (v: unknown) => (JSON.stringify(v).match(/[0-9]+(?:\.[0-9]+)?/g) ?? []).sort().join(",");
+const bad: string[] = [];
+for (const [no, ur] of Object.entries(BLOCKS_UR)) {
+  const en = BOOK_CHAPTERS_EN.find((c) => c.no === no)!.blocks;
+  if (ur.length !== en.length) { bad.push(`chapter ${no}: block count differs`); continue; }
+  ur.forEach((b, i) => {
+    const e = en[i];
+    if (b.t !== e.t) bad.push(`chapter ${no} block ${i}: type differs`);
+    if (!/[\u0600-\u06FF]/.test(JSON.stringify(b)) && b.t !== "fig") bad.push(`chapter ${no} block ${i}: not Urdu`);
+    if (nums(b) !== nums(e)) bad.push(`chapter ${no} block ${i}: numbers differ`);
+  });
+}
+if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+console.log(`Urdu book OK: ${Object.keys(BLOCKS_UR).length} chapter(s) checked`);
