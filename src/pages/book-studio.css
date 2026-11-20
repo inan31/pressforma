@@ -127,3 +127,6 @@
 .bk-ur .bk-content{direction:rtl;text-align:right;font-family:'Noto Nastaliq Urdu','Noto Naskh Arabic',serif;line-height:2.1}
 .bk-ur .bk-content table,.bk-ur .bk-content .bk-flow{font-family:'Noto Naskh Arabic','Noto Nastaliq Urdu',serif;line-height:1.7}
 .bk-ur .bk-content h3,.bk-ur .bk-co-title,.bk-ur .bk-note b{font-family:'Noto Nastaliq Urdu','Noto Naskh Arabic',serif;text-transform:none}
+.bk-ur .bk-run,.bk-ur .bk-co-no,.bk-ur .bk-sub,.bk-ur .bk-badge,.bk-ur .bk-icons,.bk-ur .bk-foot,.bk-ur .bk-back-intro,.bk-ur .bk-back-box,.bk-ur .bk-back-by,.bk-ur .bk-back-ed,.bk-ur .bk-tpage,.bk-ur .bk-chead{font-family:'Noto Nastaliq Urdu','Noto Naskh Arabic',serif;text-transform:none}
+.bk-ur .bk-run,.bk-ur .bk-tpage,.bk-ur .bk-chead{direction:rtl}
+.bk-ur .bk-back-box,.bk-ur .bk-back-intro{line-height:2}

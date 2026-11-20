@@ -2,6 +2,7 @@
 // Chapters are translated step by step; a chapter without a matching Urdu file falls back to English.
 import { type Block, type Chapter } from "./content";
 import { BOOK_CHAPTERS_EN } from "./content.en";
+import front from "./ur/front";
 import ch1 from "./ur/ch1";
 
 export const BLOCKS_UR: Record<string, Block[]> = { "1": ch1 };
@@ -13,9 +14,9 @@ const CH_TITLES: Record<string, string> = {
   "10": "پیکیجنگ، ڈائی کٹنگ اور کارٹن بنانا", "11": "فنشنگ، سطح کی کوٹنگ اور خاص پرنٹنگ", "12": "پری پریس چیک لسٹ اور بین الاقوامی معیار", "13": "پریس کے عام مسائل اور ان کا حل (Troubleshooting)", "14": "پرنٹنگ لغت",
 };
 
-export const BOOK_CHAPTERS_UR: Chapter[] = BOOK_CHAPTERS_EN.map((c) => {
+export const BOOK_CHAPTERS_UR: Chapter[] = BOOK_CHAPTERS_EN.map((c, i) => {
   if (c.title === "Contents") return { ...c, title: "فہرست", blocks: [] as Block[] };
-  if (!c.no) return c;
+  if (!c.no) { const fb = front.blocks[i]; return { ...c, title: front.titles[i] ?? c.title, blocks: fb && fb.length === c.blocks.length ? fb : c.blocks }; }
   const ur = BLOCKS_UR[c.no];
   return { ...c, title: CH_TITLES[c.no] ?? c.title, blocks: ur && ur.length === c.blocks.length ? ur : c.blocks };
 });
