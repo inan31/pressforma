@@ -1,14 +1,25 @@
 // Run: bun ./src/lib/ai/estimator/__tests__/estimator.test.ts
 import assert from "node:assert/strict";
-import { calcDieline } from "../dielines";
+import { allowancesFromSpec, calcDieline, isPackagingType } from "../dielines";
 import {
+  detectPromptLang,
   mergeFollowUpLocally,
   normalizePromptText,
   parsePromptBatchLocally,
   parsePromptLocally,
   toInches,
 } from "../normalize";
-import { buildAiBridge, segmentFromBridge, boxSegmentFromBridge } from "../apply";
+import {
+  autoStateFromBridge,
+  boxSegmentFromBridge,
+  buildAiAutoGangBridge,
+  buildAiBridge,
+  buildAiDiaryBridge,
+  buildAiMagazineBridge,
+  diarySegmentFromBridge,
+  segmentFromBridge,
+} from "../apply";
+import { emptyAuto } from "@/lib/gang/autoplan";
 
 // 1. Shopping Bag 1-part exact match with PressForma Handbook Ch. 10.10 (8 x 10 x 3 in -> 22.5 x 12.75 in)
 {
@@ -100,10 +111,11 @@ const CASES: Array<{
   // Missing dimensions stay null and trigger uncertain warnings
   { prompt: "Shopping bag 10x14 inch, 1000 pcs", type: "shopping_bag", supported: true, d1: 10, d2: 14, d3: null, qty: 1000 },
   { prompt: "Gift bag 2000 pcs 4 colour", type: "shopping_bag", supported: true, d1: null, d2: null, d3: null, qty: 2000, cf: 4 },
-  // Unsupported products must refuse cleanly instead of guessing
-  { prompt: "64 page magazine A4 2000 copies", type: "unsupported", supported: false },
-  { prompt: "Hardcover diary 200 pages 500 pcs", type: "unsupported", supported: false },
-  { prompt: "Desk calendar 13 sheets 1000 pcs", type: "unsupported", supported: false },
+  // Magazine, Diary & Calendar route to their dedicated calculators
+  { prompt: "64 page magazine A4 2000 copies", type: "magazine", supported: true, d1: 8.27, d2: 11.69, qty: 2000 },
+  { prompt: "Hardcover diary 200 pages 500 pcs", type: "diary", supported: true, qty: 500 },
+  { prompt: "Desk calendar 13 sheets 1000 pcs", type: "calendar", supported: true, qty: 1000 },
+  // Truly unsupported products refuse cleanly instead of guessing
   { prompt: "Rigid magnetic gift box 10x8x4 in", type: "unsupported", supported: false },
 ];
 
@@ -198,4 +210,84 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(afterQty.dim3, 4);
 }
 
-console.log(`estimator tests ok (${CASES.length} prompt cases + multi-item, follow-up, dieline & bridge checks)`);
+// 11. Language auto-detection (Bangla, Banglish, English)
+{
+  assert.equal(detectPromptLang("EK CUSTOMER ER CASH MEMO LAGBE 4 TA VINNO DESING"), "bn");
+  assert.equal(detectPromptLang("gusset 4 \u09B9\u09AC\u09C7"), "bn");
+  assert.equal(detectPromptLang("Shopping bag 8x10x3 inch, 2000 pcs"), "en");
+}
+
+// 12. Multi-design Cash Memo order -> 4 flat items + Auto Gang bridge (no dieline)
+{
+  const prompt = "EK CUSTOMER ER CASH MEMO LAGBE 4 TA VINNO DESING ,,EKTA QUANTITY 1000 AREKTAR 2000,...AREKTA 500,AREKTA 600 ,, SIZE A4";
+  const batch = parsePromptBatchLocally(prompt);
+  assert.equal(batch.items.length, 4);
+  assert.deepEqual(batch.items.map((x) => x.qty), [1000, 2000, 500, 600]);
+  assert.ok(batch.items.every((x) => x.productType === "flat_print" && !isPackagingType(x.productType)));
+  assert.ok(batch.items.every((x) => x.dim1 === 8.27 && x.dim2 === 11.69));
+  assert.ok(batch.questions.length > 0);
+
+  const gangBridge = buildAiAutoGangBridge(batch.items, null);
+  assert.equal(gangBridge.items.length, 4);
+  const state = autoStateFromBridge(gangBridge, emptyAuto());
+  assert.equal(state.items.length, 4);
+  assert.deepEqual(state.items.map((x) => x.qty), ["1000", "2000", "500", "600"]);
+  assert.equal(state.items[0].w, "8.27");
+  assert.equal(state.items[0].h, "11.69");
+}
+
+// 13. Chat allowance overrides (top fold, pasting, tuck lip, auto-lock bottom)
+{
+  const bag0 = parsePromptBatchLocally("Shopping bag 8x10x3 inch, 2000 pcs");
+  const bag1 = parsePromptBatchLocally("top fold 1.5 \u09B9\u09AC\u09C7, pasting 0.75", bag0.items);
+  const d = calcDieline({
+    productType: bag1.items[0].productType,
+    dim1: bag1.items[0].dim1,
+    dim2: bag1.items[0].dim2,
+    dim3: bag1.items[0].dim3,
+    unit: bag1.items[0].unit,
+    allowances: allowancesFromSpec(bag1.items[0]),
+  })!;
+  assert.equal(d.flatW, 22.75); // 8+3+8+3+0.75
+  assert.equal(d.flatH, 13.25); // 1.5 + 10 + 1.75
+  assert.equal(d.allowanceList.length, 3);
+
+  const box0 = parsePromptBatchLocally("Sweet box 8x6x3 inch, 3000 pcs");
+  const box1 = parsePromptBatchLocally("tuck lip 0.75", box0.items);
+  const db = calcDieline({
+    productType: box1.items[0].productType,
+    dim1: box1.items[0].dim1,
+    dim2: box1.items[0].dim2,
+    dim3: box1.items[0].dim3,
+    unit: box1.items[0].unit,
+    allowances: allowancesFromSpec(box1.items[0]),
+  })!;
+  assert.equal(db.flatH, 16.5); // 0.75 + 6 + 3 + 6 + 0.75
+}
+
+// 14. Magazine, Diary & Calendar bridges
+{
+  const mag = parsePromptLocally("64 page magazine A4 2000 copies 4/4 colour");
+  assert.equal(mag.productType, "magazine");
+  assert.equal(mag.pages, 64);
+  const mb = buildAiMagazineBridge(mag);
+  assert.equal(mb.pages, "64");
+  assert.equal(mb.copies, "2000");
+  assert.equal(mb.pageW, "8.27");
+  assert.equal(mb.pageH, "11.69");
+
+  const cal = parsePromptLocally("Desk calendar 13 sheets 1000 pcs 8x6 inch both side 4 colour");
+  assert.equal(cal.productType, "calendar");
+  assert.equal(cal.calendarKind, "desk");
+  assert.equal(cal.pages, 13);
+  const cb = buildAiDiaryBridge(cal);
+  assert.equal(cb.targetMode, "calendar");
+  const seg = diarySegmentFromBridge(cb);
+  assert.equal(seg.kind, "diary");
+  assert.equal(seg.diary?.copies, "1000");
+  assert.equal(seg.diary?.calendar?.kind, "desk");
+  assert.equal(seg.diary?.calendar?.leaves, "13");
+  assert.equal(seg.diary?.calendar?.sides, "both");
+}
+
+console.log(`estimator tests ok (${CASES.length} prompt cases + multi-design Auto Gang, allowances, Magazine/Diary/Calendar bridges)`);

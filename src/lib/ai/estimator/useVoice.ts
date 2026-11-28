@@ -22,7 +22,6 @@ function getSpeechCtor(): (new () => SpeechRec) | null {
 
 export function useVoiceInput(onTranscript: (text: string) => void) {
   const [listening, setListening] = useState(false);
-  const [voiceLang, setVoiceLang] = useState<"en-US" | "bn-BD">("en-US");
   const [error, setError] = useState("");
   const recRef = useRef<SpeechRec | null>(null);
   const supported = getSpeechCtor() !== null;
@@ -42,7 +41,7 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
       return;
     }
     const rec = new Ctor();
-    rec.lang = voiceLang;
+    rec.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (e) => {
@@ -67,7 +66,7 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
       setListening(false);
       setError("Could not start microphone.");
     }
-  }, [listening, voiceLang, onTranscript]);
+  }, [listening, onTranscript]);
 
-  return { supported, listening, voiceLang, setVoiceLang, error, toggle };
+  return { supported, listening, error, toggle };
 }

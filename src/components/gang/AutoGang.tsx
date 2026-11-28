@@ -43,6 +43,7 @@ import { computeSegment, duplicateSegment, newSegment, type SegmentKind } from "
 import { taka } from "@/lib/press/engine";
 import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, newId, num, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
+import { autoStateFromBridge, consumeAiAutoGangBridge } from "@/lib/ai/estimator/apply";
 
 const KEY = "gang-auto-v1";
 const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
@@ -85,6 +86,18 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
       setS(normalizeAutoState({ ...emptyAuto(), ...o.data.auto })); setFixed(""); setManual(o.data.manual ?? null); setSaveId(o.id); setPick(0);
       toast.success("সেভ করা কাজ খোলা হয়েছে");
     } catch { /* ignore */ }
+  }, []);
+  // opened from AI Smart Estimator with multiple flat designs
+  useEffect(() => {
+    const b = consumeAiAutoGangBridge();
+    if (!b) return;
+    setS(autoStateFromBridge(b, freshAutoState()));
+    setFixed("");
+    setManual(null);
+    setSaveId(undefined);
+    setPick(0);
+    setActivePart("print");
+    toast.success(`${b.items.length} designs loaded from AI Smart Estimator`);
   }, []);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
   // own-cost edits must not reset the chosen layout

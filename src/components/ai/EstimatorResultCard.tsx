@@ -2,10 +2,23 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { calcDieline, DEFAULT_ALLOWANCES, type DielineResult } from "@/lib/ai/estimator/dielines";
+import {
+  allowancesFromSpec,
+  calcDieline,
+  DEFAULT_ALLOWANCES,
+  isPackagingType,
+  type DielineResult,
+} from "@/lib/ai/estimator/dielines";
 import { fmtDim } from "@/lib/ai/estimator/normalize";
 import { recommendSheets, type SheetFitRow } from "@/lib/ai/estimator/sheetFit";
-import { buildAiBridge, type AiJobBridge } from "@/lib/ai/estimator/apply";
+import {
+  buildAiBridge,
+  buildAiDiaryBridge,
+  buildAiMagazineBridge,
+  type AiDiaryBridge,
+  type AiJobBridge,
+  type AiMagazineBridge,
+} from "@/lib/ai/estimator/apply";
 import type { JobSpec } from "@/lib/ai/estimator/schema";
 import DielineSvg from "./DielineSvg";
 
@@ -15,16 +28,21 @@ type Props = {
   total?: number;
   preferredTarget?: "single" | "box";
   onApply: (bridge: AiJobBridge) => void;
+  onOpenMagazine?: (bridge: AiMagazineBridge) => void;
+  onOpenDiary?: (bridge: AiDiaryBridge) => void;
   onOpenCalculators: () => void;
 };
 
 function specSummaryLine(spec: JobSpec): string {
   const parts: string[] = [];
   if (spec.dim1 && spec.dim2) {
-    const d = spec.dim3 && spec.productType !== "flat_print"
+    const d = spec.dim3 && isPackagingType(spec.productType)
       ? `${spec.dim1}×${spec.dim2}×${spec.dim3} ${spec.unit}`
       : `${spec.dim1}×${spec.dim2} ${spec.unit}`;
     parts.push(d);
+  }
+  if (spec.pages) {
+    parts.push(spec.productType === "calendar" ? `${spec.pages} leaves` : `${spec.pages} pages`);
   }
   if (spec.qty) parts.push(`${spec.qty.toLocaleString("en-US")} pcs`);
   if (spec.colorsFront) {
@@ -36,19 +54,21 @@ function specSummaryLine(spec: JobSpec): string {
 }
 
 export default function EstimatorResultCard({
-  spec, index = 0, total = 1, preferredTarget, onApply, onOpenCalculators,
+  spec, index = 0, total = 1, preferredTarget, onApply, onOpenMagazine, onOpenDiary, onOpenCalculators,
 }: Props) {
   const isBag = spec.productType === "shopping_bag";
+  const isPackaging = isPackagingType(spec.productType);
+  const isBookLike = spec.productType === "magazine" || spec.productType === "diary" || spec.productType === "calendar";
 
   const bagOne = useMemo(() => (
     isBag && spec.supported
-      ? calcDieline({ productType: "shopping_bag", dim1: spec.dim1, dim2: spec.dim2, dim3: spec.dim3, unit: spec.unit, allowances: { ...DEFAULT_ALLOWANCES, bagParts: 1 } })
+      ? calcDieline({ productType: "shopping_bag", dim1: spec.dim1, dim2: spec.dim2, dim3: spec.dim3, unit: spec.unit, allowances: { ...DEFAULT_ALLOWANCES, ...allowancesFromSpec(spec, 1) } })
       : null
   ), [isBag, spec]);
 
   const bagTwo = useMemo(() => (
     isBag && spec.supported
-      ? calcDieline({ productType: "shopping_bag", dim1: spec.dim1, dim2: spec.dim2, dim3: spec.dim3, unit: spec.unit, allowances: { ...DEFAULT_ALLOWANCES, bagParts: 2 } })
+      ? calcDieline({ productType: "shopping_bag", dim1: spec.dim1, dim2: spec.dim2, dim3: spec.dim3, unit: spec.unit, allowances: { ...DEFAULT_ALLOWANCES, ...allowancesFromSpec(spec, 2) } })
       : null
   ), [isBag, spec]);
 
@@ -68,14 +88,15 @@ export default function EstimatorResultCard({
       dim2: spec.dim2,
       dim3: spec.dim3,
       unit: spec.unit,
+      allowances: allowancesFromSpec(spec),
     });
   }, [spec, isBag, activeBagParts, bagOne, bagTwo]);
 
   const sheetRows = useMemo<SheetFitRow[]>(() => {
-    if (!activeDieline) return [];
+    if (!activeDieline || isBookLike) return [];
     if (isBag) return activeBagParts === 2 ? bagTwoFits : bagOneFits;
     return recommendSheets(activeDieline, spec.qty);
-  }, [activeDieline, isBag, activeBagParts, bagOneFits, bagTwoFits, spec.qty]);
+  }, [activeDieline, isBookLike, isBag, activeBagParts, bagOneFits, bagTwoFits, spec.qty]);
 
   const [pickedSheetId, setPickedSheetId] = useState<string | null>(null);
   const [showMoreSheets, setShowMoreSheets] = useState(false);
@@ -97,8 +118,58 @@ export default function EstimatorResultCard({
 
   const title = spec.productName || (isBag ? "Paper Shopping Bag" : spec.productType === "flat_print" ? "Print Job" : "Packaging Box");
   const summary = specSummaryLine(spec);
-  const defaultTarget: "single" | "box" = preferredTarget ?? "single";
   const isBox = spec.productType === "tuck_box" || spec.productType === "autolock_box";
+  const defaultTarget: "single" | "box" = preferredTarget ?? (isBox ? "box" : "single");
+
+  // Magazine / Diary / Calendar routing card (no dieline; guides directly to the right calculator)
+  if (isBookLike) {
+    const destLabel =
+      spec.productType === "magazine" ? "Open Magazine Calculator"
+      : spec.productType === "calendar" ? "Open Calendar Calculator"
+      : "Open Diary / Notebook Calculator";
+    const fillNote =
+      spec.productType === "calendar"
+        ? "Pre-fills size, leaves, copies, sides & colours. Choose paper and machine on the Calendar page."
+        : "Pre-fills page size, total pages, copies & colours. Choose paper, binding and machine on the calculator page.";
+    return (
+      <div className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-xs">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              {total > 1 ? `${index + 1}. ` : ""}{title}
+            </p>
+            {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+          </div>
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+            {spec.productType === "magazine" ? "Magazine" : spec.productType === "calendar" ? "Calendar" : "Diary / Notebook"}
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">{fillNote}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span className="text-[11px] text-muted-foreground">
+            Need to add pages, size, or copies? Just reply in chat.
+          </span>
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            className="h-8 gap-1 px-3 text-xs font-medium"
+            onClick={() => {
+              if (spec.productType === "magazine" && onOpenMagazine) {
+                onOpenMagazine(buildAiMagazineBridge(spec));
+              } else if (onOpenDiary) {
+                onOpenDiary(buildAiDiaryBridge(spec));
+              } else {
+                onOpenCalculators();
+              }
+            }}
+          >
+            {destLabel} <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-xs">
@@ -171,13 +242,34 @@ export default function EstimatorResultCard({
         </div>
       )}
 
-      {/* Dieline diagram */}
+      {/* Dieline diagram & step-by-step allowance math — ONLY for packaging (bags & boxes) */}
       {activeDieline && (
         <>
-          <DielineSvg dieline={activeDieline} unit={spec.unit} />
-          <p className="text-[11px] text-muted-foreground">
-            {activeDieline.widthFormula} · {activeDieline.heightFormula}
-          </p>
+          {isPackaging && (
+            <>
+              <DielineSvg dieline={activeDieline} unit={spec.unit} />
+              <div className="space-y-1.5 rounded-xl border border-border/60 bg-background px-3 py-2.5 text-xs">
+                <p className="text-foreground">
+                  <span className="font-semibold text-muted-foreground">Width: </span>
+                  <span className="tabular-nums">{activeDieline.widthFormula}</span>
+                </p>
+                <p className="text-foreground">
+                  <span className="font-semibold text-muted-foreground">Height: </span>
+                  <span className="tabular-nums">{activeDieline.heightFormula}</span>
+                </p>
+                {activeDieline.allowanceList.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {activeDieline.allowanceList.map((al) => (
+                      <span key={al.key} className="rounded-md bg-muted/70 px-2 py-0.5 text-[11px] text-foreground tabular-nums">
+                        {al.label}: <strong>{fmtDim(al.valueIn, spec.unit)}</strong>
+                        {al.note ? ` (${al.note})` : ""}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
 
           {/* Simple 1-line sheet & machine recommendation with optional expandable list */}
           <div className="rounded-xl bg-muted/40 px-3 py-2 text-xs">
@@ -236,18 +328,22 @@ export default function EstimatorResultCard({
           {/* Subtle secondary calculator handoff */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <span className="text-[11px] text-muted-foreground">
-              Need a change? Just reply (e.g. &ldquo;gusset 4&rdquo; or &ldquo;5000 pcs&rdquo;).
+              {isBag
+                ? 'Adjust in chat: e.g. "gusset 4", "top fold 1.5", "pasting 0.75".'
+                : isBox
+                ? 'Adjust in chat: e.g. "tuck lip 0.75", "pasting 0.75", "5000 pcs".'
+                : 'Adjust in chat: e.g. "4 color both side" or "5000 pcs".'}
             </span>
             <div className="flex items-center gap-1.5">
-              {isBox && !preferredTarget && (
+              {isPackaging && !preferredTarget && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => onApply(buildAiBridge(spec, activeDieline, "box", pickedSheet))}
+                  onClick={() => onApply(buildAiBridge(spec, activeDieline, defaultTarget === "box" ? "single" : "box", pickedSheet))}
                 >
-                  Box Mode
+                  {defaultTarget === "box" ? "Single Job" : "Box / Pasting"}
                 </Button>
               )}
               <Button
@@ -257,7 +353,7 @@ export default function EstimatorResultCard({
                 className="h-8 gap-1 px-3 text-xs font-medium"
                 onClick={() => onApply(buildAiBridge(spec, activeDieline, defaultTarget, pickedSheet))}
               >
-                Send to Calculator <ArrowRight className="h-3.5 w-3.5" />
+                {defaultTarget === "box" ? "Open Box / Pasting" : "Open Single Job"} <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>

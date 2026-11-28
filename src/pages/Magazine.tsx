@@ -40,6 +40,7 @@ import { formaStyleLabel, isSamePlateStyle, formaPlates, type FormaStyle } from 
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 import { sellingPrice } from "@/lib/press/selling";
 import QtyCompare from "@/components/press/QtyCompare";
+import { consumeAiMagazineBridge } from "@/lib/ai/estimator/apply";
 
 const KEY = "magazine-v2";
 const IF = ["pages", "pageW", "pageH", "sheetW", "sheetH", "sheetPrice", "machineW", "machineH",
@@ -706,6 +707,26 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
       onJobNameChange?.(d.name || "");
       setSaveId(o.id); setActive(d.segs[0].id);
     } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // opened from AI Smart Estimator
+  useEffect(() => {
+    const b = consumeAiMagazineBridge();
+    if (!b) return;
+    const inner: Inner = {
+      ...newInner(),
+      name: "ভিতরের পৃষ্ঠা",
+      pages: b.pages,
+      pageW: b.pageW,
+      pageH: b.pageH,
+      front: b.front,
+      back: b.back,
+    };
+    setSt({ name: b.jobName, copies: b.copies, segs: [inner] });
+    onJobNameChange?.(b.jobName);
+    setSaveId(undefined);
+    setActive(inner.id);
+    toast.success("Magazine details filled from AI — pick paper & machine");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(st)); }, [st]);

@@ -25,7 +25,16 @@ import {
   type OnDeviceReadiness,
 } from "@/lib/ai/firebase";
 import { parseJobRequest } from "@/lib/ai/estimator/parse";
-import { stashAiBridge, type AiJobBridge } from "@/lib/ai/estimator/apply";
+import {
+  stashAiAutoGangBridge,
+  stashAiBridge,
+  stashAiDiaryBridge,
+  stashAiMagazineBridge,
+  type AiAutoGangBridge,
+  type AiDiaryBridge,
+  type AiJobBridge,
+  type AiMagazineBridge,
+} from "@/lib/ai/estimator/apply";
 import { useVoiceInput } from "@/lib/ai/estimator/useVoice";
 import type {
   HybridPreference,
@@ -33,13 +42,14 @@ import type {
   JobSpec,
 } from "@/lib/ai/estimator/schema";
 import EstimatorResultCard from "./EstimatorResultCard";
+import MultiFlatGroupCard from "./MultiFlatGroupCard";
 import FirebaseSetupDialog from "./FirebaseSetupDialog";
 
 const PLACEHOLDERS = [
   "Shopping bag 12x14, gusset 3, 2000 pcs...",
+  "4 ta cash memo A4: 1000, 2000, 500, 600 pcs...",
   "Sweet box 8x6x3 inch, 3000 pcs, 300 GSM board...",
-  "Auto-lock box 100x60x140 mm, 5000 pcs...",
-  "List multiple items — e.g. bag 8x10x3 and leaflet A4 5000 pcs...",
+  "64 page A4 magazine 2000 copies, or wall calendar 6 leaf 1000 pcs...",
 ];
 
 const SOURCE_LABEL: Record<InferenceSourceKind, string> = {
@@ -55,6 +65,7 @@ type ChatMessage =
       id: string;
       role: "assistant";
       reply: string;
+      questions: string[];
       items: JobSpec[];
       source: InferenceSourceKind;
       latencyMs: number;
@@ -117,6 +128,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
           id: `a-${Date.now()}`,
           role: "assistant",
           reply: res.reply,
+          questions: res.questions ?? [],
           items: res.items,
           source: res.source,
           latencyMs: res.latencyMs,
@@ -127,7 +139,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
       toast.error(errMsg);
       setMessages((cur) => [
         ...cur,
-        { id: `e-${Date.now()}`, role: "assistant", reply: "", items: [], source: "local_fallback", latencyMs: 0, error: errMsg },
+        { id: `e-${Date.now()}`, role: "assistant", reply: "", questions: [], items: [], source: "local_fallback", latencyMs: 0, error: errMsg },
       ]);
     } finally {
       setBusy(false);
@@ -141,6 +153,21 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
       return;
     }
     stashAiBridge(bridge);
+    navigate(`/job?mode=${bridge.targetMode}`);
+  }
+
+  function handleOpenAutoGang(bridge: AiAutoGangBridge) {
+    stashAiAutoGangBridge(bridge);
+    navigate("/job?mode=auto");
+  }
+
+  function handleOpenMagazine(bridge: AiMagazineBridge) {
+    stashAiMagazineBridge(bridge);
+    navigate("/job?mode=magazine");
+  }
+
+  function handleOpenDiary(bridge: AiDiaryBridge) {
+    stashAiDiaryBridge(bridge);
     navigate(`/job?mode=${bridge.targetMode}`);
   }
 
@@ -183,10 +210,10 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
                 <img src={pressformaLogo} alt="PressForma" className="h-full w-full rounded-full object-contain" />
               </div>
               <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                What are we sizing today?
+                What are we planning today?
               </h2>
               <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                Describe one or more bags, boxes, or flat prints in English or Bangla — get exact open sizes, dielines, and sheet fit.
+                Write in English, Bangla, or Banglish — get packaging open sizes, dielines, or jump straight to Single Job, Auto Gang, Magazine, Diary, or Calendar.
               </p>
             </div>
           ) : (
@@ -205,17 +232,44 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
                     ) : (
                       <div className="space-y-3">
                         {msg.reply && <MessageResponse className="text-sm text-foreground">{msg.reply}</MessageResponse>}
-                        {msg.items.map((item, idx) => (
-                          <EstimatorResultCard
-                            key={`${msg.id}-${idx}`}
-                            spec={item}
-                            index={idx}
-                            total={msg.items.length}
-                            preferredTarget={preferredTarget}
-                            onApply={handleApply}
-                            onOpenCalculators={() => navigate("/job")}
-                          />
-                        ))}
+                        {msg.questions.length > 0 && (
+                          <div className="rounded-xl border border-border/60 bg-muted/40 px-3.5 py-2.5 text-xs text-foreground">
+                            <ul className="list-disc space-y-1 pl-4">
+                              {msg.questions.map((q, qi) => (
+                                <li key={qi}>{q}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {(() => {
+                          const flatItems = msg.items.filter((it) => it.supported && it.productType === "flat_print");
+                          const otherItems = msg.items.filter((it) => !(it.supported && it.productType === "flat_print"));
+                          const groupFlats = flatItems.length >= 2;
+                          return (
+                            <>
+                              {groupFlats && (
+                                <MultiFlatGroupCard
+                                  items={flatItems}
+                                  onOpenAutoGang={handleOpenAutoGang}
+                                  onApplySingle={handleApply}
+                                />
+                              )}
+                              {(groupFlats ? otherItems : msg.items).map((item, idx, arr) => (
+                                <EstimatorResultCard
+                                  key={`${msg.id}-${idx}`}
+                                  spec={item}
+                                  index={idx}
+                                  total={arr.length}
+                                  preferredTarget={preferredTarget}
+                                  onApply={handleApply}
+                                  onOpenMagazine={handleOpenMagazine}
+                                  onOpenDiary={handleOpenDiary}
+                                  onOpenCalculators={() => navigate("/job")}
+                                />
+                              ))}
+                            </>
+                          );
+                        })()}
                         <p className="text-[11px] text-muted-foreground">
                           {SOURCE_LABEL[msg.source]} · {msg.latencyMs} ms
                         </p>
@@ -254,23 +308,13 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
           <PromptInputFooter className="px-2.5 pb-2.5 pt-1">
             <PromptInputTools className="gap-1.5">
               {voice.supported && (
-                <>
-                  <PromptInputButton
-                    onClick={voice.toggle}
-                    className={cn(voice.listening && "text-destructive")}
-                    aria-label={voice.listening ? "Stop voice input" : "Voice input"}
-                  >
-                    {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                  </PromptInputButton>
-                  <button
-                    type="button"
-                    onClick={() => voice.setVoiceLang(voice.voiceLang === "en-US" ? "bn-BD" : "en-US")}
-                    className="rounded-md px-1.5 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-                    title="Switch voice language"
-                  >
-                    {voice.voiceLang === "en-US" ? "EN" : "BN"}
-                  </button>
-                </>
+                <PromptInputButton
+                  onClick={voice.toggle}
+                  className={cn(voice.listening && "text-destructive")}
+                  aria-label={voice.listening ? "Stop voice input" : "Voice input"}
+                >
+                  {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </PromptInputButton>
               )}
               <select
                 aria-label="Inference mode"

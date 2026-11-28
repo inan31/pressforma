@@ -52,7 +52,17 @@ import { saveDigital } from "@/lib/digital/saves";
 import { blankRecord, blankGrandTotal } from "@/lib/press/blankSaves";
 import { loadBlank, type BlankSheet } from "@/lib/press/blank";
 import AiEstimatorDialog from "@/components/ai/AiEstimatorDialog";
-import { AI_BRIDGE_KEY, boxSegmentFromBridge, consumeAiBridge, segmentFromBridge, type AiJobBridge } from "@/lib/ai/estimator/apply";
+import {
+  AI_BRIDGE_KEY,
+  AI_DIARY_BRIDGE_KEY,
+  ALL_AI_BRIDGE_KEYS,
+  boxSegmentFromBridge,
+  consumeAiBridge,
+  consumeAiDiaryBridge,
+  diarySegmentFromBridge,
+  segmentFromBridge,
+  type AiJobBridge,
+} from "@/lib/ai/estimator/apply";
 
 const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string; blankStage?: "draft" | "final" } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
@@ -73,7 +83,7 @@ export default function Job() {
 
 /** A saved job opens in its own tab so unsaved work in the current tab is never overwritten. */
 export function openSavedInOwnTab(s: OrderStore, loadId: string | null): OrderStore {
-  const pending = loadId || ["pf-open-auto", "pf-open-mag", "job-import-gang", AI_BRIDGE_KEY].some((k) => sessionStorage.getItem(k));
+  const pending = loadId || ["pf-open-auto", "pf-open-mag", "job-import-gang", ...ALL_AI_BRIDGE_KEYS].some((k) => sessionStorage.getItem(k));
   if (!pending) return s;
   if (loadId) {
     const hit = s.orders.find((o) => { try { return JSON.parse(o.data["job-meta-v1"] || "{}").savedId === loadId; } catch { return false; } });
@@ -83,8 +93,22 @@ export function openSavedInOwnTab(s: OrderStore, loadId: string | null): OrderSt
   const empty = ["job-meta-v1", "job-segments-v1", "gang-auto-v1", "magazine-v2"].every((k) => {
     const v = localStorage.getItem(k);
     if (!v || v === "[]" || v === "null") return true;
-    if (k !== "job-meta-v1") return false;
-    try { const m = JSON.parse(v); return !m.jobName && !m.customer && !m.savedId; } catch { return false; }
+    try {
+      const parsed = JSON.parse(v);
+      if (k === "job-meta-v1") return !parsed.jobName && !parsed.customer && !parsed.savedId;
+      if (k === "job-segments-v1") {
+        const segs = Array.isArray(parsed) ? parsed : parsed?.segments;
+        if (!Array.isArray(segs) || segs.length === 0) return true;
+        return segs.length === 1 && !segs[0]?.qty && !segs[0]?.prodW && !segs[0]?.box?.qty && !segs[0]?.box?.w && !segs[0]?.diary?.copies;
+      }
+      if (k === "gang-auto-v1") {
+        return !parsed?.name && (!Array.isArray(parsed?.items) || parsed.items.every((it: { qty?: string; w?: string }) => !it.qty && !it.w));
+      }
+      if (k === "magazine-v2") {
+        return !parsed?.name && !parsed?.copies && (!Array.isArray(parsed?.segs) || parsed.segs.every((sg: { pages?: string; pageW?: string }) => !sg.pages && !sg.pageW));
+      }
+    } catch { return false; }
+    return false;
   });
   return empty ? s : addOrder(s);
 }
@@ -299,11 +323,19 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   }, [mode]);
 
   // AI Smart Estimator handoff (/ai-estimator -> /job?mode=single|box)
-  function applyAiEstimate(b: AiJobBridge) {
+  function applyAiEstimate(b: AiJobBridge, replaceAll = false) {
     const nextSeg = mode === "box" ? boxSegmentFromBridge(b) : segmentFromBridge(b);
+    const isBlankSeg = (seg: SegmentState | undefined) =>
+      !seg || ((seg.kind ?? "print") === "print"
+        ? !seg.qty && !seg.prodW
+        : seg.kind === "box" && !seg.box?.qty && !seg.box?.w);
     setSegments((ss) => {
-      const blank = ss.length === 1 && ((ss[0].kind ?? "print") === "print" ? !ss[0].qty && !ss[0].prodW : ss[0].kind === "box" && !ss[0].box?.qty && !ss[0].box?.w);
-      return blank ? [nextSeg] : [...ss, nextSeg];
+      if (replaceAll || (ss.length === 1 && isBlankSeg(ss[0]))) return [nextSeg];
+      const idx = ss.findIndex((s) => s.id === activeId);
+      if (idx >= 0 && isBlankSeg(ss[idx])) {
+        return ss.map((s, i) => (i === idx ? nextSeg : s));
+      }
+      return [...ss, nextSeg];
     });
     setActiveId(nextSeg.id);
     if (b.jobName) setJobName(b.jobName);
@@ -315,7 +347,21 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     if (mode !== "single" && mode !== "box") return;
     const b = consumeAiBridge();
     if (!b) return;
-    applyAiEstimate(b);
+    applyAiEstimate(b, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  // AI Smart Estimator handoff -> Diary / Calendar
+  useEffect(() => {
+    if (mode !== "diary" && mode !== "calendar") return;
+    const b = consumeAiDiaryBridge();
+    if (!b) return;
+    const nextSeg = diarySegmentFromBridge(b);
+    setSegments([nextSeg]);
+    setActiveId(nextSeg.id);
+    if (b.jobName) setJobName(b.jobName);
+    if (b.copies) setCopies(b.copies);
+    toast.success("AI Smart Estimator values applied — pick paper & check details");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
@@ -338,7 +384,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   // ডাইরি মোডে প্রথম অংশ সবসময় ডাইরির অংশ (না থাকলে নতুন হবে)।
   const hasBox = segments.some((s) => s.kind === "box");
   useEffect(() => {
-    if (mode !== "box" || hasBox) return;
+    if (mode !== "box" || hasBox || sessionStorage.getItem(AI_BRIDGE_KEY)) return;
     const d = newSegment(bn ? "বক্স / পেস্টিং" : "Box / pasting", undefined, "box");
     setSegments((ss) => {
       const blank = ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW;
@@ -349,7 +395,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   }, [mode, hasBox]);
   const hasDiary = segments.some((s) => s.kind === "diary");
   useEffect(() => {
-    if ((mode !== "diary" && mode !== "calendar") || hasDiary) return;
+    if ((mode !== "diary" && mode !== "calendar") || hasDiary || sessionStorage.getItem(AI_DIARY_BRIDGE_KEY)) return;
     const d = newSegment(mode === "calendar" ? (bn ? "ক্যালেন্ডার" : "Calendar") : (bn ? "ডাইরি / নোটবুক" : "Diary / notebook"), undefined, "diary");
     if (mode === "calendar" && d.diary) d.diary = { ...d.diary, calendar: { ...emptyCalendar(), leaves: "" }, uniFront: "", uniBack: "" };
     setSegments((ss) => {
