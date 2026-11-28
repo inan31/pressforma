@@ -45,12 +45,6 @@ import EstimatorResultCard from "./EstimatorResultCard";
 import MultiFlatGroupCard from "./MultiFlatGroupCard";
 import FirebaseSetupDialog from "./FirebaseSetupDialog";
 
-const PLACEHOLDERS = [
-  "Shopping bag 12x14, gusset 3, 2000 pcs...",
-  "Sweet box 8x6x3 inch, 3000 pcs, 300 GSM board...",
-  "64 page A4 magazine 2000 copies, or wall calendar 6 leaf 1000 pcs...",
-];
-
 const SOURCE_LABEL: Record<InferenceSourceKind, string> = {
   on_device: "On-device Gemini Nano",
   firebase_cloud: "Firebase Gemini",
@@ -83,7 +77,6 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
   const [draft, setDraft] = useState("");
   const [pref, setPref] = useState<HybridPreference>("prefer_on_device");
   const [busy, setBusy] = useState(false);
-  const [phIdx, setPhIdx] = useState(0);
   const [onDeviceStatus, setOnDeviceStatus] = useState<OnDeviceReadiness>("unavailable");
   const [, setCfgTick] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -91,11 +84,6 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
   useEffect(() => {
     void checkOnDeviceReadiness().then(setOnDeviceStatus);
     textareaRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setPhIdx((i) => (i + 1) % PLACEHOLDERS.length), 5000);
-    return () => window.clearInterval(id);
   }, []);
 
   const voice = useVoiceInput((spoken) => {
@@ -301,7 +289,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
             ref={textareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={PLACEHOLDERS[phIdx]}
+            placeholder="Ask anything..."
             className="min-h-[52px] px-4 pt-3.5 text-sm"
           />
           <PromptInputFooter className="px-2.5 pb-2.5 pt-1">
