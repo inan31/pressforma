@@ -2,7 +2,12 @@ import { useState } from "react";
 import { CheckCircle2, Cloud, Cpu, Settings2, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { loadFirebaseConfig, saveFirebaseConfig, type OnDeviceReadiness } from "@/lib/ai/firebase";
+import {
+  hasCustomFirebaseConfig,
+  loadFirebaseConfig,
+  saveFirebaseConfig,
+  type OnDeviceReadiness,
+} from "@/lib/ai/firebase";
 import { toast } from "sonner";
 
 type Props = {
@@ -12,12 +17,14 @@ type Props = {
 
 export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) {
   const current = loadFirebaseConfig();
+  const isCustom = hasCustomFirebaseConfig();
   const [open, setOpen] = useState(false);
   const [paste, setPaste] = useState("");
   const [apiKey, setApiKey] = useState(current?.apiKey ?? "");
   const [projectId, setProjectId] = useState(current?.projectId ?? "");
   const [appId, setAppId] = useState(current?.appId ?? "");
   const [authDomain, setAuthDomain] = useState(current?.authDomain ?? "");
+  const [recaptchaSiteKey, setRecaptchaSiteKey] = useState(current?.recaptchaSiteKey ?? "");
 
   function parseSnippet(raw: string) {
     setPaste(raw);
@@ -45,6 +52,7 @@ export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) 
       projectId: projectId.trim(),
       appId: appId.trim(),
       authDomain: authDomain.trim() || `${projectId.trim()}.firebaseapp.com`,
+      ...(recaptchaSiteKey.trim() ? { recaptchaSiteKey: recaptchaSiteKey.trim() } : {}),
     });
     onSaved();
     setOpen(false);
@@ -53,9 +61,15 @@ export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) 
 
   function handleClear() {
     saveFirebaseConfig(null);
-    setApiKey(""); setProjectId(""); setAppId(""); setAuthDomain(""); setPaste("");
+    const fallback = loadFirebaseConfig();
+    setApiKey(fallback?.apiKey ?? "");
+    setProjectId(fallback?.projectId ?? "");
+    setAppId(fallback?.appId ?? "");
+    setAuthDomain(fallback?.authDomain ?? "");
+    setRecaptchaSiteKey(fallback?.recaptchaSiteKey ?? "");
+    setPaste("");
     onSaved();
-    toast.success("Cleared saved Firebase config.");
+    toast.success("Restored built-in PressForma Firebase config.");
   }
 
   return (
@@ -128,14 +142,19 @@ export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) 
             </label>
           </div>
 
+          <label className="block text-xs">
+            <span className="font-semibold">App Check reCAPTCHA v3 Site Key (optional)</span>
+            <input className="mt-1 h-9 w-full rounded-md border border-border bg-background px-2 text-xs" value={recaptchaSiteKey} onChange={(e) => setRecaptchaSiteKey(e.target.value)} placeholder="6Lc..." />
+          </label>
+
           <p className="text-xs text-muted-foreground">
-            These are public Firebase Web App identifiers (safe in browser). Enable <strong>Firebase AI Logic (Gemini Developer API)</strong> in Firebase Console so hybrid inference runs on-device first and falls back to Gemini in the cloud.
+            Built-in project <strong>pressforma-ai</strong> is pre-linked automatically. If Firebase App Check is enforced on your project, add your reCAPTCHA v3 site key above.
           </p>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            {current ? (
+            {isCustom ? (
               <Button type="button" variant="outline" size="sm" onClick={handleClear} className="text-destructive">
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Disconnect
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Reset to default
               </Button>
             ) : <span />}
             <Button type="button" onClick={handleSave} className="gap-1.5">
