@@ -22,7 +22,12 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
   T(`প্রেস শিট ${plan.pressSheets.toLocaleString("en-US")}  ·  সামনে-পিছনে মোট ছাপা ${plan.realImpressions.toLocaleString("en-US")}  ·  প্লেট ${plan.plates.toLocaleString("en-US")}  ·  কিনতে হবে ${plan.fullSheets.toLocaleString("en-US")} ফুল শিট (${plan.reams.toFixed(2)} রিম)`, x, cy + 8, { size: 8.5, color: INK });
   cy += 18;
   if (style !== "back-to-back" && style !== "auto") {
-    T(`${formaStyleLabel(style)} · ${isSamePlateStyle(style) ? "একই প্লেট, একই গ্রিপার রেখে কাগজ ঘুরিয়ে দ্বিতীয় ছাপ" : "সামনে ও পিছনের আলাদা প্লেট-সেট"}`, x, cy + 8, { size: 8.5, bold: true, color: BRAND });
+    const methodInfo = style === "b2b-16"
+      ? "একই প্লেট, উপর-নিচে উল্টে দ্বিতীয় ছাপ (দুই কিনারায় গ্রিপার)"
+      : isSamePlateStyle(style)
+        ? "একই প্লেট, একই গ্রিপার রেখে বাম-ডানে উল্টে দ্বিতীয় ছাপ"
+        : "সামনে ও পিছনের আলাদা প্লেট-সেট";
+    T(`${formaStyleLabel(style)} · ${methodInfo}`, x, cy + 8, { size: 8.5, bold: true, color: BRAND });
     cy += 14;
   }
   if (plan.lines.some((l) => l.piece.trimmed)) { T(trimPaperNote(pdfBn()), x, cy + 8, { size: 8, color: MUTED }); cy += 12; }
@@ -41,7 +46,7 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
       const samePlate = isSamePlateStyle(ls) && (l.size === 8 || l.size === 16)
         ? samePlateImposition(l.size, startPage)
         : undefined;
-      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${ls !== "back-to-back" ? ` · ${formaStyleLabel(ls)}${isSamePlateStyle(ls) ? " (একই প্লেট, কাগজ ঘুরিয়ে, মাঝে কেটে 2 কপি)" : " (আলাদা প্লেট)"}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
+      T(`পৃষ্ঠা ${startPage}-${startPage + l.size - 1}${ls !== "back-to-back" ? ` · ${formaStyleLabel(ls)}${ls === "b2b-16" ? " (একই প্লেট, উপর-নিচে উল্টে, 2-Gripper, মাঝে কেটে 2 কপি)" : isSamePlateStyle(ls) ? " (একই প্লেট, পাশে উল্টে, মাঝে কেটে 2 কপি)" : " (আলাদা প্লেট)"}` : ""}`, x, cy + 8, { size: 7.5, bold: true, color: MUTED });
       cy += 11;
       (["front", "back"] as const).forEach((side, k) => {
         const ox = x + k * (boxW + 30) + (boxW - bw) / 2;
@@ -54,7 +59,8 @@ export function drawFormaPdf(doc: jsPDF, plan: MagPlan, copies: number, x: numbe
       cy += 14 + bh + 8;
     }
     pageStart += l.size * l.count;
-    T(`প্লেট ${l.plates}টা  ·  ${l.count} x ${copies} = ${l.pressSheets.toLocaleString("en-US")} শিট  ·  ছাপ ${l.realImpressions.toLocaleString("en-US")} (সামনে + পিছনে)  ·  ফুল শিট ${l.fullSheets.toLocaleString("en-US")}  ·  ৳${l.total.toLocaleString("en-US")}`, x, cy + 8, { size: 8.5, color: INK });
+    const div = (l.piece.ups ?? 1) * (isSamePlateStyle(ls) ? 2 : 1);
+    T(`প্লেট ${l.plates}টা  ·  ${l.count} x ${copies}${div > 1 ? ` ÷ ${div}` : ""} = ${l.pressSheets.toLocaleString("en-US")} শিট  ·  ছাপ ${l.realImpressions.toLocaleString("en-US")} (সামনে + পিছনে)  ·  ফুল শিট ${l.fullSheets.toLocaleString("en-US")}  ·  ৳${l.total.toLocaleString("en-US")}`, x, cy + 8, { size: 8.5, color: INK });
     cy += 22;
   }
   return cy - y;

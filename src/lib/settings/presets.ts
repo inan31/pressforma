@@ -16,6 +16,9 @@ export const PRESETS_EVENT = "pf:settings-changed";
 
 export const DEFAULT_SIZES: SizePreset[] = [
   ...A_SERIES.map((a) => ({ id: a.name, name: a.name, w: a.w, h: a.h })),
+  { id: "iso-a4", name: "ISO A4 (210×297 mm)", w: 8.27, h: 11.69 },
+  { id: "iso-a5", name: "ISO A5 (148×210 mm)", w: 5.83, h: 8.27 },
+  { id: "book-6x9", name: "Book 6×9 in", w: 6, h: 9 },
   { id: "lh", name: "লেটারহেড", w: 8.5, h: 11 },
   { id: "card", name: "ভিজিটিং কার্ড", w: 3.5, h: 2 },
 ];

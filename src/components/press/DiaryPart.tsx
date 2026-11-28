@@ -8,6 +8,7 @@ import { Check, Copy, Plus, X } from "lucide-react";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import PresetSelect from "@/components/press/PresetSelect";
 import CalendarStep from "@/components/press/CalendarStep";
+import LayoutTip from "@/components/press/LayoutTip";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import PressExtrasRow from "@/components/press/PressExtrasRow";
 import { StepBox } from "@/components/press/StepUI";
@@ -212,7 +213,15 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
   const picture = (l: DLine, small = false, ds: DiaryState = d) => {
     if (l.forma) {
       const last = l.part === "unique" && l.realPages ? l.realPages : undefined;
-      const one = (k: number) => <FormaSheet size={l.forma!.size} block={l.forma!.block} piece={l.forma!.piece} small={small} startPage={(l.startPage ?? 1) + k * l.forma!.size} lastPage={last} wt={!!l.wtForma} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(ds, p, lang === "bn") : undefined} />;
+      const frontOnlyInner = l.part === "inner" && String(ds.innerBack ?? "").trim() === "0";
+      const one = (k: number) => <FormaSheet size={l.forma!.size} block={l.forma!.block} piece={l.forma!.piece} small={small} startPage={(l.startPage ?? 1) + k * l.forma!.size} lastPage={last} wt={!!l.wtForma} hideBack={frontOnlyInner} cellLabel={l.part === "inner" ? (p) => diaryPageDesign(ds, p, lang === "bn") : undefined} />;
+      const wtBanner = l.wtForma && !small ? (
+        <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">
+          {lang === "bn"
+            ? `Work-and-Turn (একই প্লেট): মেশিনের টুকরা ${formatIn(l.wtForma.piece.pieceW, unit)}×${formatIn(l.wtForma.piece.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ বাম-ডানে উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।`
+            : `Work-and-Turn (same plates): machine piece ${formatIn(l.wtForma.piece.pieceW, unit)}×${formatIn(l.wtForma.piece.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]} — front and back pages sit side by side on the same plate. Print, flip side-to-side, print again with the same plate, then cut down the middle and fold.`}
+        </p>
+      ) : null;
       // Every-page-different parts: each forma has its own pages, so show every forma like Magazine does.
       if (!small && l.part === "unique" && l.forma.count > 1) {
         const n = l.forma.count;
@@ -222,6 +231,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         };
         return (
           <div className="space-y-2">
+            {wtBanner}
             {Array.from({ length: Math.min(2, n) }, (_, k) => (
               <div key={k} className="space-y-1 rounded-lg border border-border p-2">
                 <p className="text-xs font-bold">{label(k)}</p>
@@ -238,11 +248,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         );
       }
       const sheet = one(0);
-      if (!l.wtForma) return sheet;
-      const wp = l.wtForma.piece;
+      if (!wtBanner) return sheet;
       return (
         <div className="space-y-2">
-          {!small && <p className="rounded-lg border-2 border-accent/40 bg-accent/10 px-3 py-2 text-xs font-semibold">{lang === "bn" ? `Work-and-Turn (একই প্লেট): মেশিনের টুকরা ${wp.pieceW}×${wp.pieceH} — সামনে আর পিছনের পাতা একই প্লেটে পাশাপাশি বসবে। প্রথমে ছাপুন, কাগজ বাম-ডানে উল্টে একই প্লেটে আবার ছাপুন, তারপর মাঝ বরাবর কেটে ভাঁজ করুন।` : `Work-and-Turn (same plates): machine piece ${wp.pieceW}x${wp.pieceH} — front and back pages sit side by side on the same plate. Print, flip side-to-side, print again with the same plate, then cut down the middle and fold.`}</p>}
+          {wtBanner}
           {sheet}
         </div>
       );
@@ -270,10 +279,25 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
         <div className="max-w-3xl mx-auto overflow-hidden">{picture(l, false, ds)}</div>
         <p className="text-xs text-muted-foreground">
           {l.forma
-            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। ` : "") + (l.wtForma ? "একই প্লেটে ছাপুন, কাগজ উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।" : (l.part === "inner" && diaryDesignMode(ds) === "same" ? "সব পাতা একই ছাপা, তাই একটা প্লেটেই হবে: সামনে ছেপে শিট উল্টে ওই প্লেটেই পিছনে ছাপুন, তারপর ভাঁজ করুন।" : l.part === "inner" ? "A/B/C/D চিহ্ন অনুযায়ী ডিজাইন বসান; সামনে ও পিছনের আলাদা প্লেট দিয়ে ছেপে তারপর ভাঁজ করুন।" : "সামনে ছেপে কাগজ ঘুরিয়ে পিছনে ছাপুন, তারপর ভাঁজ করুন।"))
+            ? (l.part === "inner" && l.forma.count > 1 ? `ছবিতে প্রথম ফর্মা (পৃষ্ঠা ${l.startPage} থেকে)। ` : "")
+              + (l.part === "inner" && String(ds.innerBack ?? "").trim() === "0"
+                ? "শুধু সামনের পাশে ছাপা (পিছন খালি); কাগজ ঘোরাবেন না।"
+                : l.wtForma
+                  ? "Work-and-Turn: একই প্লেটে ছাপুন, বাম-ডানে উল্টে আবার একই প্লেটে ছাপুন, মাঝ বরাবর কেটে দুই কপি পাবেন, তারপর ভাঁজ করুন।"
+                  : l.part === "inner" && (diaryDesignMode(ds) === "same" || l.label.includes("Work-and-Turn"))
+                    ? "Work-and-Turn: একই প্লেটে সামনে ছেপে শিট উল্টে ওই প্লেটেই পিছনে ছাপুন, তারপর ভাঁজ করুন।"
+                    : l.part === "inner"
+                      ? "Sheetwise: A/B/C/D চিহ্ন অনুযায়ী ডিজাইন বসান; সামনে ও পিছনের আলাদা প্লেট দিয়ে ছেপে তারপর ভাঁজ করুন।"
+                      : "Sheetwise: সামনে ও পিছনের আলাদা প্লেটে ছাপুন, তারপর ভাঁজ করুন।")
+            : l.seg?.printMode === "single"
+              ? `শুধু সামনের পাশে ছাপা (পিছন খালি); কাগজ ঘোরাবেন না। কেটে এক শিট থেকে ${per}টা পাতা।`
             : l.method === "leaflet"
-              ? `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
-              : `সামনে ছেপে কাগজ উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
+              ? `Work-and-Turn / Sheetwise অনুযায়ী দুই পাশ ছেপে কেটে নিন। এভাবে ${f.uniqueLeaves}টা পাতা আলাদা আলাদা ছাপা হবে।`
+              : l.seg?.printMode === "wtumble"
+                ? `Work-and-Tumble (2-Gripper): উপর-নিচে উল্টে ছাপুন (দুই কিনারায় গ্রিপার), তারপর কেটে এক শিট থেকে ${per}টা পাতা।`
+                : l.seg?.printMode === "b2b"
+                  ? `Sheetwise: সামনে ও পিছনের আলাদা প্লেটে ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`
+                  : `Work-and-Turn: সামনে ছেপে বাম-ডানে উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে ${per}টা পাতা।`}
         </p>
       </div>
     );
@@ -447,7 +471,14 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
           </div>
 
           <div>
-            <p className="mb-1 text-sm font-semibold">বাঁধাই কেমন?</p>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">বাঁধাই কেমন?</p>
+              <LayoutTip
+                anchor="book-forma"
+                en="Folded signatures (saddle-stitch or glue/sewn) work in multiples of 4 pages. Allow ~2–3 mm spine milling margin for glue binding, watch page creep in thick saddle-stitched books, and keep paper grain parallel to the spine."
+                bn="ফর্মা ভাঁজের (সেলাই/গ্লু/পিন) বইয়ে পৃষ্ঠা 4-এর গুণিতক হয়। গ্লু বাইন্ডিংয়ে স্পাইনে 2–3 mm মিলিং মার্জিন রাখুন, মোটা পিন-বইয়ে ভেতরের পাতা বেরিয়ে আসা (creep) খেয়াল রাখুন এবং কাগজের গ্রেইন স্পাইনের সমান্তরালে রাখুন।"
+              />
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <button type="button" className={chip(d.binding === "loose")} onClick={() => set({ binding: "loose" })}>
                 <span className="block">স্পাইরাল / ওয়্যারো / প্যাড-গাম</span>
@@ -613,7 +644,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               const blanks = blanksOf(p);
               return (
                 <div key={`bp-${i}`} className="space-y-2 rounded-xl border-4 border-l-[10px] p-3 shadow-md" style={{ borderColor: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))` }}>
-                  <p className="inline-block rounded-full px-4 py-1 text-base font-extrabold" style={{ background: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))`, color: "hsl(var(--primary-foreground))" }}>{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold opacity-90">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {num(p.state.sheetW)}×{num(p.state.sheetH)} · {p.card.label}</span></p>
+                  <p className="inline-block rounded-full px-4 py-1 text-base font-extrabold" style={{ background: `hsl(var(--${["piece", "combo", "work-blue", "rough", "accent", "home-icon-red"][i % 6]}))`, color: "hsl(var(--primary-foreground))" }}>{lang === "bn" ? "অংশ" : "Part"} {i + 1}: {p.name} <span className="text-sm font-semibold opacity-90">· {lang === "bn" ? "পৃষ্ঠা" : "pages"} {p.at || p.pages} · {formatIn(num(p.state.sheetW), unit)}×{formatIn(num(p.state.sheetH), unit)} {UNIT_LABEL_SHORT[unit]} · {p.card.label}</span></p>
                   {blanks > 0 && <p className="rounded-lg bg-accent/15 px-3 py-1.5 text-xs font-semibold">{lang === "bn" ? `${p.pages} পৃষ্ঠা ফর্মায় পুরো করতে শেষে ${blanks}টি খালি পৃষ্ঠা থাকবে।` : `To fill the last forma, ${blanks} blank pages are added at the end.`}</p>}
                   {ls.map((l, k) => layoutLine(l, p.state, `bp-${i}-${k}`))}
                 </div>
@@ -684,7 +715,11 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               ]}
               stats={[
                 { label: "মোট বড় শিট কিনতে হবে", value: int(sumL((l) => l.fullSheets)), sub: `${(sumL((l) => l.fullSheets) / 500).toFixed(2)} রিম` },
-                { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(num(d.spare ?? "") * allLines.length), sub: num(d.spare ?? "") ? `প্রতি ভাগ ${int(num(d.spare ?? ""))} × ${allLines.length}` : "মেকরেডি/নষ্ট" },
+                (() => {
+                  const spareUnits = sumL((l) => (l.wtForma ?? l.forma)?.count ?? l.runs ?? 1);
+                  const sp = Math.max(0, Math.round(num(d.spare ?? "")));
+                  return { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(sp * spareUnits), sub: sp ? `প্রতি ফর্মা/রান ${int(sp)} × ${spareUnits}` : "মেকরেডি/নষ্ট" };
+                })(),
                 { label: "মেশিনে ছাপার কাগজ", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.pressSheets); return m; }, new Map<string, number>())).map(([k, c]) => `${int(c)} ${k}-এ`).join(" · ") || int(sumL((l) => l.pressSheets)), sub: `মোট ${int(sumL((l) => l.pressSheets))}` },
                 { label: "মোট প্লেট", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + l.plates); return m; }, new Map<string, number>())).filter(([, c]) => c > 0).map(([k, c]) => `${int(c)}টা ${k} প্লেট`).join(" + ") || int(sumL((l) => l.plates)) },
                 { label: "মোট ভাগ", value: Array.from(allLines.reduce((m, l) => { const k = l.machine?.name || "মেশিন"; m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map<string, number>())).map(([k, c]) => `${c}টা ${k}-এ`).join(" · ") || allLines.length, sub: `মোট ${allLines.length}টা ভাগ` },
@@ -692,8 +727,10 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               prices={(() => {
                 const base = sumL((l) => l.paper + l.plateCost + l.printCost);
                 const rest = Math.round((chosen.total - base) * 100) / 100;
+                const spareUnits = sumL((l) => (l.wtForma ?? l.forma)?.count ?? l.runs ?? 1);
+                const sp = Math.max(0, Math.round(num(d.spare ?? "")));
                 return [
-                  { label: num(d.spare ?? "") > 0 ? `কাগজ (মোট ওয়েস্টেজ ${int(num(d.spare ?? "") * allLines.length)} বড় শিট যুক্ত)` : "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
+                  { label: sp > 0 ? `কাগজ (মোট ওয়েস্টেজ ${int(sp * spareUnits)} বড় শিট যুক্ত)` : "কাগজ", amount: sumL((l) => l.paper) }, { label: "প্লেট", amount: sumL((l) => l.plateCost) }, { label: "ছাপা", amount: sumL((l) => l.printCost) },
                   ...(Math.abs(rest) > 0.01 ? [{ label: "বাঁধাই ও অন্যান্য (ভাগের ভেতরে)", amount: rest }] : []),
                   ...extras.filter((e) => e.total > 0).map((e, k) => ({ label: (e as { name?: string }).name || `ইনসার্ট ${k + 1}`, amount: e.total })),
                   ...s.extras.map((e) => ({ label: e.label || "বাড়তি খরচ", amount: costLineAmount(e, costCtx) })),
@@ -782,7 +819,7 @@ export default function DiaryPart({ s, bn, upd, onCopies }: Props) {
               {e?.card ? (
                 <div className="space-y-2">
                   <p className="text-sm">টপ শিট: <b>{e.card.label}</b> মেশিনে, {e.lines.reduce((a, l) => a + l.plates, 0)} প্লেট, {int(e.lines.reduce((a, l) => a + l.fullSheets, 0))} ফুল শিট = <b>{money(e.total)}</b> {!backOn && <span className="text-xs text-muted-foreground">(শুধু সামনে ছাপা)</span>}</p>
-                  {e.lines.map((l, k) => <p key={k} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold break-words">{calendarCutText({ ...d, calendar: undefined, sheetW: ins.sheetW, sheetH: ins.sheetH }, l, true)}</p>)}
+                  {e.lines.map((l, k) => <p key={k} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold break-words">{calendarCutText({ ...d, calendar: undefined, sheetW: ins.sheetW, sheetH: ins.sheetH }, l, lang === "bn")}</p>)}
                   {e.lines[0] && <div className="max-w-sm">{picture(e.lines[0], true)}</div>}
                 </div>
               ) : <p className="text-sm text-muted-foreground">শিটের মাপ আর দাম দিলে হিসাব আসবে।</p>}

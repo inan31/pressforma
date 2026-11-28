@@ -9,7 +9,7 @@ type Props = { size: number; block: Block; piece: Piece; small?: boolean; startP
 import { fitText, wrap2 } from "@/lib/magazine/cellText";
 const arrow = { up: "↑", down: "↓", left: "←", right: "→" } as const;
 
-function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, repeatStart = 1, cellLabel, subLabel, pressMarks }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; repeatPages?: number; repeatStart?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string; pressMarks?: boolean }) {
+function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, repeatStart = 1, cellLabel, subLabel, pressMarks, gripperStrips = 0 }: { title: string; block: Block; piece: Piece; small?: boolean; pages: ImpositionSide; jury: boolean; lastPage?: number; repeatPages?: number; repeatStart?: number; cellLabel?: (page: number) => string; subLabel?: (page: number) => string; pressMarks?: boolean; gripperStrips?: 0 | 1 | 2 }) {
   const bnUI = useI18n().lang === "bn";
   // orient the piece like the block (landscape block → landscape piece)
   const land = block.w >= block.h;
@@ -65,6 +65,8 @@ function Side({ title, block, piece, small, pages, jury, lastPage, repeatPages, 
           <path d={`M ${ox + block.w + pad * 0.15} ${oy + block.h / 2} h ${pad * 0.5} M ${ox + block.w + pad * 0.4} ${oy + block.h / 2 - pad * 0.25} v ${pad * 0.5}`} className="stroke-primary" strokeWidth={W * 0.008} />
           <rect x={ox} y={oy + block.h + pad * 0.12} width={block.w} height={pad * 0.16} className="fill-destructive/40" />
         </>}
+        {!pressMarks && gripperStrips >= 1 && <rect x={ox} y={oy + block.h + pad * 0.12} width={block.w} height={pad * 0.16} className="fill-destructive/50" />}
+        {!pressMarks && gripperStrips === 2 && <rect x={ox} y={oy - pad * 0.28} width={block.w} height={pad * 0.16} className="fill-destructive/50" />}
       </svg>
     </div>
   );
@@ -82,6 +84,7 @@ function FormaSheetNow({ size, block, piece, small, startPage = 1, style = "back
   const jury = size === 16 && style === "jury-8-8";
   const samePlate = isSamePlateStyle(style);
   const joined = samePlate && (size === 8 || size === 16) ? samePlateImposition(size, startPage) : undefined;
+  const gripperStrips: 0 | 1 | 2 = small || calendar ? 0 : style === "b2b-16" ? 2 : samePlate ? 1 : 0;
   return (
     <div className={small ? "space-y-1" : "space-y-2"}>
       {!small && calendar && <div className="text-center text-xs font-semibold text-muted-foreground">{bn ? "বড় লেখা = মাস, ছোট লেখা = কোন পাতা" : "Big = month, small = leaf"}</div>}
@@ -90,15 +93,16 @@ function FormaSheetNow({ size, block, piece, small, startPage = 1, style = "back
           ? (bn ? "Sheetwise · সামনে ও পিছনের আলাদা প্লেট · নীল + চিহ্নে রেজিস্ট্রেশন মিলবে" : "Sheetwise · separate front & back plates · align the blue registration marks")
           : (bn ? "Work-and-Turn · একই প্লেট · একই গ্রিপার রেখে বাম-ডানে উল্টান" : "Work-and-Turn · same plate · flip side-to-side on the same gripper edge")}
       </div>}
-      {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
-      {!small && !calendar && style !== "back-to-back" && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">{samePlate ? `একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · কাগজ ${joined?.turn === "end" ? "মাথা-পা দিক থেকে" : "পাশ থেকে"} ঘুরিয়ে দ্বিতীয় ছাপ` : "সামনে ও পিছনের আলাদা প্লেট-সেট · রেজিস্ট্রেশন মিলিয়ে ছাপ"}{styleNote(style) ? <div className="font-normal text-muted-foreground">{styleNote(style)}</div> : null}</div>}
+      {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">{bn ? `পৃষ্ঠা ${startPage}–${endPage}` : `Pages ${startPage}–${endPage}`}{style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""} · {bn ? "তীর পৃষ্ঠার মাথার দিক" : "arrow = page head"}</div>}
+      {!small && !calendar && style !== "back-to-back" && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">{samePlate ? (joined?.turn === "end" ? (bn ? "একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · কাগজ উপর-নিচে উল্টে দ্বিতীয় ছাপ (দুই কিনারায় গ্রিপার)" : "All front & back pages on one plate · flip top-to-bottom for pass 2 (2 gripper edges)") : (bn ? "একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · একই গ্রিপার রেখে বাম-ডানে উল্টে দ্বিতীয় ছাপ" : "All front & back pages on one plate · flip side-to-side on the same gripper edge")) : (bn ? "সামনে ও পিছনের আলাদা প্লেট-সেট · রেজিস্ট্রেশন মিলিয়ে ছাপ" : "Separate front & back plate sets · align registration marks")}{styleNote(style) ? <div className="font-normal text-muted-foreground">{styleNote(style)}</div> : null}</div>}
       {wt && !small && !calendar && <div className="text-center text-xs font-bold text-accent">{bn ? "একটাই প্লেট — বাম অর্ধেকে সামনের পাতা, ডান অর্ধেকে পিছনের পাতা" : "One plate — front pages on the left half, back pages on the right half"}</div>}
       <div className={`flex ${calendar && !small ? "flex-col sm:flex-row items-stretch sm:items-start" : "items-start"} ${wt || samePlate ? "gap-0 rounded-lg border-4 border-accent p-1" : "gap-3"} ${small ? "" : "mx-auto max-w-2xl"}`}>
-        <Side title={samePlate ? (bn ? "একই প্লেটের সেটআপ" : "One plate setup") : calendarMethod === "juri" ? (bn ? "সামনের প্লেট" : "Front plates") : wt ? (bn ? "প্রথম ছাপ · সামনে" : "First pass · Front") : (bn ? "সামনে" : "Front")} block={block} piece={piece} small={small} pages={joined?.plate ?? imposed.front} jury={jury} lastPage={lastPage} repeatPages={repeatPages} repeatStart={startPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} />
+        <Side title={samePlate ? (bn ? "একই প্লেটের সেটআপ" : "One plate setup") : calendarMethod === "juri" ? (bn ? "সামনের প্লেট" : "Front plates") : wt ? (bn ? "প্রথম ছাপ · সামনে" : "First pass · Front") : (bn ? "সামনে" : "Front")} block={block} piece={piece} small={small} pages={joined?.plate ?? imposed.front} jury={jury} lastPage={lastPage} repeatPages={repeatPages} repeatStart={startPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} gripperStrips={gripperStrips} />
         {hideBack
           ? <div className="flex min-h-24 flex-1 items-center justify-center border-2 border-dashed border-border bg-muted/40 text-sm font-bold text-muted-foreground">{bn ? "পিছন খালি" : "Back blank"}</div>
-          : <Side title={calendarMethod === "juri" ? (bn ? "পিছনের আলাদা প্লেট" : "Separate back plates") : wt || samePlate ? (bn ? "কাগজ ঘুরিয়ে · দ্বিতীয় ছাপ" : "Sheet turned · Second pass") : (bn ? "পিছনে" : "Back")} block={block} piece={piece} small={small} pages={joined?.turned ?? imposed.back} jury={jury} lastPage={lastPage} repeatPages={repeatPages} repeatStart={startPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} />}
+          : <Side title={calendarMethod === "juri" ? (bn ? "পিছনের আলাদা প্লেট" : "Separate back plates") : wt || samePlate ? (bn ? "কাগজ ঘুরিয়ে · দ্বিতীয় ছাপ" : "Sheet turned · Second pass") : (bn ? "পিছনে" : "Back")} block={block} piece={piece} small={small} pages={joined?.turned ?? imposed.back} jury={jury} lastPage={lastPage} repeatPages={repeatPages} repeatStart={startPage} cellLabel={cellLabel} subLabel={subLabel} pressMarks={calendar} gripperStrips={gripperStrips} />}
       </div>
+      {!small && !calendar && gripperStrips > 0 && <div className="text-center text-[11px] font-semibold text-muted-foreground">{gripperStrips === 2 ? (bn ? "উপর ও নিচে লাল দাগ = দুই কিনারায় গ্রিপার (Work-and-Tumble / 2-Gripper)" : "Top & bottom red strips = 2 gripper edges (Work-and-Tumble / 2-Gripper)") : (bn ? "নিচে লাল দাগ = গ্রিপার কিনারা (Work-and-Turn)" : "Bottom red strip = gripper edge (Work-and-Turn)")}</div>}
       {!small && calendar && <div className="text-center text-[11px] font-semibold text-muted-foreground">{bn ? "নীল + = রেজিস্ট্রেশন মার্ক · লাল দাগ = গ্রিপার দিক" : "Blue + = registration marks · red strip = gripper edge"}</div>}
     </div>
   );

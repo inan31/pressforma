@@ -281,8 +281,10 @@ export default function Manual() {
         <CardContent className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <ul className="list-disc pl-5 space-y-1">
             <li>{bn ? "বই-ম্যাগাজিনের পৃষ্ঠা সাধারণত 4, 8, 16 বা 32 পৃষ্ঠার ফর্মায় সাজানো হয় (প্রতি শিট ভাঁজ করলে 4-এর গুণিতক পৃষ্ঠা হয়)।" : "Book and magazine pages are imposed in 4, 8, 16, or 32-page signatures (multiples of 4 pages per folded sheet)."}</li>
+            <li>{bn ? "স্যাডল-স্টিচ (পিন) বাঁধাইয়ে মোটা বইয়ের ভেতরের পাতা সামান্য বেরিয়ে আসে (Page Creep ≈ শিট সংখ্যা × কাগজের পুরুত্ব) — ভেতরের মার্জিনে বাড়তি জায়গা রাখুন।" : "In thick saddle-stitched booklets, inner leaves push outward (Page Creep ≈ sheet count × paper thickness) — leave extra safety margin inside the trim."}</li>
             <li>{bn ? "পারফেক্ট বাইন্ডিং (গ্লু বাইন্ডিং) হলে স্পাইনে মিলিংয়ের জন্য ভিতরের গটারে প্রায় 2–3 mm বাড়তি জায়গা রাখুন।" : "For glue / perfect binding, allow about 2–3 mm extra at the inner spine gutter for milling."}</li>
             <li>{bn ? "বইয়ের কভার ছাপার সময় সামনের কভার (Front Cover) গ্রিপার কিনারার দিকে বসালে রঙের মান ও শার্পনেস সবচেয়ে ভালো থাকে।" : "When imposing book covers, place the front cover closest to the gripper edge for the most consistent ink density and sharp registration."}</li>
+            <li>{bn ? "আন্তর্জাতিক মাপ: 1 inch = 25.4 mm। প্রচলিত মাপ — ISO A4 (210×297 mm / 8.27×11.69 in), ISO A5 (148×210 mm / 5.83×8.27 in), US Letter (8.5×11 in), Trade Book (6×9 in)। একই কাজে একটি একক (in / mm / cm) ব্যবহার করুন।" : "International measurements: 1 inch = 25.4 mm. Common trim sizes — ISO A4 (210×297 mm / 8.27×11.69 in), ISO A5 (148×210 mm / 5.83×8.27 in), US Letter (8.5×11 in), Trade Book (6×9 in). Stick to one unit (in / mm / cm) throughout a job."}</li>
           </ul>
         </CardContent>
       </Card>

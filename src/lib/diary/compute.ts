@@ -422,11 +422,11 @@ function wtSeg(d: DiaryState, m: Machine, qty: number, front: number, back: numb
   return s;
 }
 
-function magIn(d: DiaryState, m: Machine, pages: number, copies: number, front: number, back: number): MagInput {
+function magIn(d: DiaryState, m: Machine, pages: number, copies: number, front: number, back: number, frontOnly = false): MagInput {
   return {
     pages, pageW: n(d.pageW), pageH: n(d.pageH), copies,
     sheetW: n(d.sheetW), sheetH: n(d.sheetH), sheetPrice: n(d.sheetPrice),
-    machineW: m.w, machineH: m.h, front: front || 1, back: back || front || 1,
+    machineW: m.w, machineH: m.h, front: front || 1, back: frontOnly ? 0 : (back || front || 1),
     plateRate: n(m.plateRate), printRate: n(m.printRate), minImpr: 1000,
     gripper: n(d.gripper ?? ""), margin: n(d.margin ?? ""),
     // Calendar leaves are cut apart, so a gap works; a folded forma never gets one.
@@ -451,6 +451,7 @@ const sumPart = (lines: DLine[], method: DLine["method"], machine: Machine): Par
 function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerLeaves <= 0) return null;
   const mode = diaryDesignMode(d);
+  const frontOnly = oneSided(d.innerBack);
   // Two alternating designs: every leaf is A front / B back, so A|B sit on one plate and the
   // sheet is turned (back-to-back) — same pricing path as identical leaves.
   const pairTurn = mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2);
@@ -461,8 +462,8 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     for (let i = 0; i < sets; i++) {
       const leaves = sections.length ? Math.ceil(n(sections[i]?.pages) / 2) : Math.floor(f.innerLeaves / sets) + (i < f.innerLeaves % sets ? 1 : 0);
       if (!leaves) continue;
-      const seg = wtSeg(d, m, leaves * f.copies, n(d.innerFront), n(d.innerBack));
-      seg.printMode = "b2b";
+      const seg = wtSeg(d, m, leaves * f.copies, n(d.innerFront), n(d.innerBack), frontOnly);
+      if (!frontOnly) seg.printMode = "b2b";
       const r = computeSegment(seg);
       if (!r.picked || !r.cost) return null;
       const c = r.cost;
@@ -476,8 +477,16 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     }
     return sumPart(lines, "loose", m);
   }
-  const seg = wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack));
-  const r = computeSegment(seg);
+  const seg = wtSeg(d, m, f.innerLeaves * f.copies, n(d.innerFront), n(d.innerBack), frontOnly);
+  let r = computeSegment(seg);
+  if (!frontOnly && (!r.picked || !r.cost || r.wtImpossible)) {
+    // Large or 1-up leaves cannot flip side-to-side (Work-and-Turn): try Work-and-Tumble, then Sheetwise.
+    for (const fallback of ["wtumble", "b2b"] as const) {
+      const altSeg = { ...seg, printMode: fallback };
+      const altR = computeSegment(altSeg);
+      if (altR.picked && altR.cost && !altR.wtImpossible) { seg.printMode = fallback; r = altR; break; }
+    }
+  }
   if (!r.picked || !r.cost || r.wtImpossible) return null;
   const c = r.cost;
   return sumPart([{
@@ -492,6 +501,7 @@ function innerLoose(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
 /** Forma-folded, all formas identical print → one plate set per forma size, sheets add up. */
 function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
   if (f.innerPages <= 0) return null;
+  const frontOnly = oneSided(d.innerBack);
   const sections = diaryDesignMode(d) === "sections" ? diaryDesignSections(d) : [];
   if (sections.length) {
     const lines: DLine[] = [];
@@ -500,7 +510,7 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       const sectionPages = Math.max(0, Math.floor(n(sections[i].pages)));
       if (!sectionPages) continue;
       const rounded = roundPages(sectionPages);
-      const mi = magIn(d, m, rounded, f.copies, n(d.innerFront), n(d.innerBack));
+      const mi = magIn(d, m, rounded, f.copies, n(d.innerFront), n(d.innerBack), frontOnly);
       const split = formaSplit(mi, rounded);
       if (!split) return null;
       for (const { p, l } of split) {
@@ -518,7 +528,7 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     }
     return sumPart(lines, "forma", m);
   }
-  const mi = magIn(d, m, f.innerPages, f.copies, n(d.innerFront), n(d.innerBack));
+  const mi = magIn(d, m, f.innerPages, f.copies, n(d.innerFront), n(d.innerBack), frontOnly);
   const lines: DLine[] = [];
   const split = formaSplit(mi, f.innerPages);
   if (!split) return null;
@@ -529,12 +539,12 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     // Same artwork reuses one plate on both sides. Two alternating designs (odd = A right,
     // even = B left) give every sheet side the identical A/B pattern, so one plate turned
     // (back-to-back) also works — priced both ways, cheaper kept.
-    const turnable = mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2);
+    const turnable = !frontOnly && (mode === "pair" || (mode === "cycle" && (d.cycleCount ?? 2) === 2));
     const sep = mi.front + mi.back;
     const wtPlates = Math.max(mi.front, mi.back);
     const wtCost = wtPlates * mi.plateRate + printCharge(wtPlates, printBlocks(mi.back > 0 ? l.pressSheets * 2 : l.pressSheets, 1000), mi.printRate);
     const sepCost = sep * mi.plateRate + printCharge(sep, printBlocks(l.pressSheets, 1000), mi.printRate);
-    const useWt = mode === "same" || (turnable && wtCost <= sepCost);
+    const useWt = !frontOnly && (mode === "same" || (turnable && wtCost <= sepCost));
     const plates = useWt ? wtPlates
       : mode === "unique" ? (mi.front + mi.back) * p.count
       : sep;
@@ -613,7 +623,7 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
         const plateCost = plates * mi.plateRate;
         const printCost = printCharge(platesPer, printBlocks((big.pressSheets / p.count) * 2, 1000), mi.printRate) * p.count;
         const total = r2(plateCost + printCost + big.paper);
-        wt = { ...base, wtForma: big, label: `${p.size}×${p.count} (কাগজ ঘুরিয়ে পিছনে)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
+        wt = { ...base, wtForma: big, label: `${p.size}×${p.count} (Work-and-Turn)`, plates, pressSheets: big.pressSheets, fullSheets: big.fullSheets, plateCost, printCost, paper: big.paper, total };
       }
     }
     lines.push(calendarMethod === "juri" ? (calWt ?? base) : calWt ?? (wt && wt.total < base.total ? wt : base));
@@ -832,24 +842,37 @@ export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadM
 export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
   const sw = n(d.sheetW), sh = n(d.sheetH), x = bn ? "×" : " x ", a = bn ? " → " : " -> ";
   const unit = readUnit(), F = (v: number) => formatIn(v, unit), U = UNIT_LABEL_SHORT[unit];
+  const frontOnly = (l.part === "inner" && oneSided(d.innerBack)) || (l.part === "unique" && oneSided(d.uniBack)) || l.seg?.printMode === "single";
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const cut = pieceCutText(pc, bn);
-    const innerMethod = diaryDesignMode(d) === "same"
-      ? (bn ? "সামনে-পিছন একই প্লেট, শিট উল্টে" : "same plate front and back, sheet flipped")
-      : diaryDesignMode(d) === "unique"
-        ? (bn ? "প্রতিটি পৃষ্ঠা আলাদা প্লেট-লে-আউট" : "unique plate layout for every page")
-        : (bn ? `${diaryDesignLabel(d, true)}, সামনে-পিছন আলাদা প্লেট` : `${diaryDesignLabel(d, false)}, separate front/back plates`);
+    const pairWt = l.label.includes("Work-and-Turn");
+    const innerMethod = frontOnly
+      ? (bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet")
+      : diaryDesignMode(d) === "same"
+        ? (bn ? "Work-and-Turn — সামনে-পিছন একই প্লেট, শিট উল্টে" : "Work-and-Turn — same plate front and back, sheet flipped")
+        : pairWt
+          ? (bn ? `${diaryDesignLabel(d, true)}, Work-and-Turn (A|B এক প্লেটে, পাশে উল্টে ছাপা)` : `${diaryDesignLabel(d, false)}, Work-and-Turn (A|B on one plate, side-to-side flip)`)
+          : diaryDesignMode(d) === "unique"
+            ? (bn ? "প্রতিটি পৃষ্ঠা আলাদা প্লেট-লে-আউট (Sheetwise)" : "unique plate layout for every page (Sheetwise)")
+            : (bn ? `${diaryDesignLabel(d, true)}, Sheetwise (সামনে-পিছন আলাদা প্লেট)` : `${diaryDesignLabel(d, false)}, Sheetwise (separate front/back plates)`);
     return bn
-      ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
+      ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (Work-and-Turn)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (Sheetwise: সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
       : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (Work-and-Turn)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (Sheetwise: separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;
   const cut = p.parts > 1 ? (bn ? `${p.parts} ভাগ (${F(p.pieceW)}${x}${F(p.pieceH)} ${U})` : `${p.parts} parts (${F(p.pieceW)}${x}${F(p.pieceH)} ${U})`) : (bn ? "না কেটে পুরোটা" : "no cut");
+  const looseMethod = frontOnly
+    ? `${a}${bn ? "একপাশে ছাপা — পিছন খালি; কাগজ ঘোরাবেন না" : "single-side print — back blank; do not turn the sheet"}`
+    : l.seg?.printMode === "wtumble"
+      ? `${a}${bn ? "Work-and-Tumble (2-Gripper)" : "Work-and-Tumble (2-Gripper)"}`
+      : l.seg?.printMode === "b2b"
+        ? `${a}${bn ? "Sheetwise (আলাদা প্লেট)" : "Sheetwise (separate plates)"}`
+        : "";
   return bn
-    ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}এক ফুল শিটে ${per} পাতা${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-    : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${per} leaves per full sheet${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+    ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}এক ফুল শিটে ${per} পাতা${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})${looseMethod}`
+    : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${per} leaves per full sheet${a}buy ${l.fullSheets} full sheets (${l.machine.name})${looseMethod}`;
 }
 
 /** Extra paper inside the book (e.g. art paper leaves between offset pages). Priced on its own paper; main diary untouched. */

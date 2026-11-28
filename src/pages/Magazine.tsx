@@ -22,6 +22,8 @@ import DetailedSummary from "@/components/press/DetailedSummary";
 import { Step, StepBox, PriceRow } from "@/components/press/StepUI";
 import { taka, type CostResult } from "@/lib/press/engine";
 import { buildJobPDF, type JobPdfSegment } from "@/lib/press/jobPdf";
+import { drawText, splitText } from "@/lib/quotation/pdfText";
+import { txPdf } from "@/lib/autoTx";
 import { computeSegment, newSegment, newId, num, type SegmentState, type SegmentKind } from "@/lib/press/segment";
 import { pieceCutText, trimPaperNote, magazinePlans, mixedPlans, onMachine, lineOn, combineLines, pieceFor, FORMA_SIZES, type MagPlan, type MachineIn, roundPages, REAM, type MagInput } from "@/lib/magazine/forma";
 import { useUnit } from "@/lib/useUnit";
@@ -211,7 +213,7 @@ export function innerFinal(s: Inner, copies: number) {
   // Override changes how many sheets each plate prints; billing stays per plate per 1000 (min 1000).
   const ratio = realImpr > 0 ? impr / realImpr : 0;
   const printCost = s.imprOv?.trim()
-    ? rows.reduce((a, r) => a + (r.perForma * ratio > 0 ? printCharge(r.plates, printBlocks(r.perForma * ratio), r.printRate) : 0), 0)
+    ? rows.reduce((a, r) => a + (r.perForma * ratio > 0 ? printCharge(r.plates, printBlocks(r.perForma * (r.samePlate ? 2 : 1) * ratio), r.printRate) : 0), 0)
     : rows.reduce((a, r) => a + r.printCost, 0);
   const cctx = { pieces: copies, sheets: plan?.fullSheets ?? 0, w: num(s.pageW), h: num(s.pageH) };
   const extras = (s.extras ?? []).map((e) => ({ ...e, amount: String(costLineAmount(e, cctx)), mode: undefined, per: undefined })).filter((e) => num(e.amount) > 0);
@@ -225,10 +227,19 @@ function innerCost(s: Inner, copies: number): CostResult {
   const fin = innerFinal(s, copies);
   const { plan } = fin;
   const g = fin.total;
-  const steps = (plan?.lines ?? []).map((l, k) => ({
-    key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}${l.machineName ? ` (${l.machineName})` : ""}`, labelEn: `${l.size}-page forma × ${l.count}`,
-    formula: `plate ${l.plates} · sheet ${l.pressSheets} · impression ${l.realImpressions}`, value: l.total, isMoney: true,
-  })) as CostResult["steps"];
+  let rowIdx = 0;
+  const steps = (plan?.lines ?? []).map((l, k) => {
+    const lineRows = fin.rows.slice(rowIdx, rowIdx + l.count);
+    rowIdx += l.count;
+    const linePlates = lineRows.reduce((a, r) => a + r.plates, 0);
+    const linePlateCost = lineRows.reduce((a, r) => a + r.plateCost, 0);
+    const linePrintCost = lineRows.reduce((a, r) => a + r.printCost, 0);
+    const lineTotal = Math.round((l.paper + linePlateCost + linePrintCost) * 100) / 100;
+    return {
+      key: `f${k}`, labelBn: `${l.size} পৃষ্ঠার ফর্মা × ${l.count}${l.machineName ? ` (${l.machineName})` : ""}`, labelEn: `${l.size}-page forma × ${l.count}${l.machineName ? ` (${l.machineName})` : ""}`,
+      formula: `plate ${linePlates} · sheet ${l.pressSheets} · impression ${l.realImpressions}`, value: lineTotal, isMoney: true,
+    };
+  }) as CostResult["steps"];
   fin.extras.forEach((e) => steps.push({ key: e.id, labelBn: e.name || "অন্যান্য", labelEn: e.name || "Other", formula: "", value: num(e.amount), isMoney: true } as CostResult["steps"][number]));
   return {
     totalSheets: plan?.fullSheets ?? 0, cutPieces: plan?.pressSheets ?? 0, paper: plan?.paper ?? 0,
@@ -319,7 +330,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
   fin.rows.forEach((row) => {
     const group = machineCosts.find((g) => g.id === (row.machineId ?? "manual"));
     if (!group) return;
-    const blocks = printBlocks(row.perForma * imprintRatio);
+    const blocks = printBlocks(row.perForma * (row.samePlate ? 2 : 1) * imprintRatio);
     group.plates += row.plates;
     group.impressions += row.impr * imprintRatio;
     group.billed += s.imprOv?.trim() && row.perForma * imprintRatio <= 0 ? 0 : row.plates * blocks;
@@ -476,7 +487,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                         {on && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">বাছাই</span>}
                       </span>
                     </div>
-                    <FormaSheet size={l.size} block={l.block} piece={l.piece} small />
+                    <FormaSheet size={l.size} block={l.block} piece={l.piece} style={l.style ?? formaStyle} small />
                     <div className="text-xs space-y-0.5">
                       <div>{pages} পৃষ্ঠা = <b>{p.label}</b></div>
                       <div>প্লেট: <b>{int(p.plates)}</b> · কেনা ফুল শিট: {int(p.fullSheets)}</div>
@@ -522,9 +533,14 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   ফর্মার মাপ {formatIn(l.block.w, unit)} × {formatIn(l.block.h, unit)} {u} · ফুল শিট {formatIn(num(s.sheetW), unit)}×{formatIn(num(s.sheetH), unit)} {u} → {pieceCutText(l.piece, bn, unit)} মেশিনে যাবে
                 </p>
                 {(l.piece.ups ?? 1) > 1 && <p className="font-semibold text-primary">• ছোট পৃষ্ঠা: 1 টুকরায় {l.piece.ups}টা ফর্মা পাশাপাশি বসবে → 1 শিটে {l.piece.ups} কপি</p>}
-                <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{(l.piece.ups ?? 1) > 1 ? ` ÷ ${l.piece.ups}` : ""} = <b>{int(l.pressSheets)} শিট</b>{num(s.spare ?? "") > 0 ? <> + ওয়েস্টেজ প্রতি ফর্মায় {int(num(s.spare ?? ""))} বড় শিট × {l.count} = {int(num(s.spare ?? "") * l.count)}</> : null} → কেনা ফুল শিট {int(l.fullSheets)}</p>
+                {(() => {
+                  const ls = l.style ?? formaStyle;
+                  const samePl = isSamePlateStyle(ls);
+                  const div = (l.piece.ups ?? 1) * (samePl ? 2 : 1);
+                  return <p>• কাগজ: {l.count} ফর্মা × {int(copies)} কপি{div > 1 ? ` ÷ ${div}${samePl ? " (এক শিটে 2 কপি)" : ""}` : ""} = <b>{int(l.pressSheets)} শিট</b>{num(s.spare ?? "") > 0 ? <> + ওয়েস্টেজ প্রতি ফর্মায় {int(num(s.spare ?? ""))} বড় শিট × {l.count} = {int(num(s.spare ?? "") * l.count)}</> : null} → কেনা ফুল শিট {int(l.fullSheets)}</p>;
+                })()}
                 <p>• ছাপা: প্রথমে সামনে {int(l.pressSheets / l.count)}, তারপর কাগজ ঘুরিয়ে পিছনে {int(l.pressSheets / l.count)} → প্রতি ফর্মায় {int((l.pressSheets / l.count) * 2)} ছাপ, মোট <b>{int(l.realImpressions)} ছাপ</b></p>
-                {l.style && l.style !== "back-to-back" && <p className="font-semibold text-primary">• {formaStyleLabel(l.style)}: {isSamePlateStyle(l.style) ? "একই প্লেট ও একই গ্রিপার রেখে কাগজ ঘুরবে — এক শিট থেকে মাঝে কেটে 2 কপি" : "সামনে ও পিছনের জন্য আলাদা প্লেট-সেট লাগবে"}</p>}
+                {l.style && l.style !== "back-to-back" && <p className="font-semibold text-primary">• {formaStyleLabel(l.style)}: {l.style === "b2b-16" ? "একই প্লেট, কাগজ উপর-নিচে উল্টে 2য় ছাপ (দুই কিনারায় গ্রিপার — শিট সমান কাটা জরুরি) — এক শিট থেকে মাঝে কেটে 2 কপি" : isSamePlateStyle(l.style) ? "একই প্লেট ও একই গ্রিপার রেখে বাম-ডানে উল্টে 2য় ছাপ — এক শিট থেকে মাঝে কেটে 2 কপি" : "সামনে ও পিছনের জন্য আলাদা প্লেট-সেট লাগবে"}</p>}
                 <p>• প্লেট: নিচের রং তালিকা থেকে গোনা হবে</p>
               </div>
             );})}
@@ -595,7 +611,7 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
                   { label: "মোট বড় শিট কিনতে হবে", value: int(plan.fullSheets), sub: `${(plan.fullSheets / REAM).toFixed(2)} রিম` },
                   { label: "অতিরিক্ত বড় শিট (ওয়েস্টেজ)", value: int(sp * plan.formas), sub: sp ? `প্রতি ফর্মা ${int(sp)} × ${int(plan.formas)}` : "মেকরেডি/নষ্ট" },
                   { label: "মেশিনে ছাপার কাগজ", value: byM.map((g) => `${int(g.press)} ${g.name}-এ`).join(" · ") || int(press), sub: byM.length > 1 ? `মোট ${int(press)}` : undefined },
-                  { label: "মেশিনে মোট ছাপা", value: byM.map((g) => g.press > 0 && g.impr === g.press * 2 ? `${int(g.press)} + ${int(g.press)} ${g.name}-এ, সামনে-পিছনে জুড়ি` : `${int(g.impr)} ${g.name}-এ`).join(" · ") || passText(press, fin.impr), sub: `মোট ${int(fin.impr)}` },
+                  { label: "মেশিনে মোট ছাপা", value: byM.map((g) => g.press > 0 && g.impr === g.press * 2 ? `${int(g.press)} + ${int(g.press)} ${g.name}-এ (সামনে + পিছনে)` : `${int(g.impr)} ${g.name}-এ`).join(" · ") || passText(press, fin.impr), sub: `মোট ${int(fin.impr)}` },
                   { label: "মোট প্লেট", value: machineCosts.filter((g) => g.plates > 0).map((g) => `${int(g.plates)}টা ${g.name} প্লেট`).join(" + ") || int(fin.plates), sub: machineCosts.length > 1 ? `মোট ${int(fin.plates)}টা` : undefined },
                   { label: "মোট ফর্মা", value: Array.from(plan.lines.reduce((m, l) => { const k = `${l.size}|${l.machineName || "মেশিন"}`; m.set(k, (m.get(k) ?? 0) + l.count); return m; }, new Map<string, number>())).map(([k, c]) => { const [sz, mn] = k.split("|"); return `${sz} পৃষ্ঠার ${int(c)}টা ফর্মা ${mn}-এ`; }).join(" এবং "), sub: `মোট ${int(plan.formas)}টা ফর্মা` },
                 ];
@@ -662,6 +678,9 @@ const Stat = ({ t, v, sub }: { t: string; v: string; sub?: string }) => (
 );
 
 export default function Magazine({ jobName, onJobNameChange, embedded = false }: { jobName?: string; onJobNameChange?: (v: string) => void; embedded?: boolean } = {}) {
+  const { lang } = useI18n();
+  const bn = lang === "bn";
+  const { unit } = useUnit();
   const ms = useMachines();
   const [st, setSt] = useState<{ name: string; copies: string; segs: Seg[]; profitPct?: string; extraPct?: string }>(() => {
     try {
@@ -745,18 +764,46 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
   const label = (s: Seg) => s.type === "inner" ? (s.name || "ভিতরের পৃষ্ঠা") : (s.seg.name || (s.seg.kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : s.seg.kind === "cost" ? "বাড়তি খরচ" : "কভার"));
 
   async function buildDoc() {
+    const u = UNIT_LABEL_SHORT[unit];
     const segs: JobPdfSegment[] = st.segs.map((s, k) => {
       const cost = costs[k].cost!;
       if (s.type === "inner") {
         const { plan, i: mi } = innerCalc(s, copies);
+        const fin = innerFinal(s, copies);
         const piece = plan?.lines[0]?.piece;
+        const texts: string[] = [];
+        texts.push(bn
+          ? `মোট পৃষ্ঠা: ${roundPages(num(s.pages))} · কপি: ${int(copies)} · পৃষ্ঠার মাপ: ${formatIn(num(s.pageW), unit)}×${formatIn(num(s.pageH), unit)} ${u} · ফুল শিট: ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${u}`
+          : `Total pages: ${roundPages(num(s.pages))} | Copies: ${int(copies)} | Page size: ${formatIn(num(s.pageW), unit)} x ${formatIn(num(s.pageH), unit)} ${u} | Full sheet: ${formatIn(num(s.sheetW), unit)} x ${formatIn(num(s.sheetH), unit)} ${u}`);
+        if (plan) {
+          texts.push(bn
+            ? `বাছাই ফর্মা: ${plan.label} · মোট প্লেট: ${int(fin.plates)} · প্রেস শিট: ${int(plan.pressSheets)} · মোট ছাপ: ${int(fin.impr)} · ফুল শিট কিনতে হবে: ${int(plan.fullSheets)} (${plan.reams.toFixed(2)} রিম)`
+            : `Selected signature plan: ${plan.label} | Plates: ${int(fin.plates)} | Press sheets: ${int(plan.pressSheets)} | Impressions: ${int(fin.impr)} | Full sheets: ${int(plan.fullSheets)} (${plan.reams.toFixed(2)} reams)`);
+          plan.lines.forEach((l) => {
+            const ls = l.style ?? s.formaStyle ?? "back-to-back";
+            const mName = l.machineName ? `${l.machineName} (${formatIn(l.machineW, unit)}×${formatIn(l.machineH, unit)} ${u})` : `${formatIn(l.machineW, unit)}×${formatIn(l.machineH, unit)} ${u}`;
+            const methodText = ls === "b2b-16"
+              ? (bn ? "Work-and-Tumble (2-Gripper, একই প্লেট, উপর-নিচে উল্টে)" : "Work-and-Tumble (2-Gripper, same plate, top-to-bottom flip)")
+              : ls === "b2b-8"
+                ? (bn ? "Work-and-Turn (একই প্লেট, বাম-ডানে উল্টে, একই গ্রিপার)" : "Work-and-Turn (same plate, side-to-side flip, same gripper)")
+                : (bn ? "Sheetwise (সামনে ও পিছনে আলাদা প্লেট)" : "Sheetwise (separate front & back plates)");
+            texts.push(bn
+              ? `• ${l.size} পৃষ্ঠার ফর্মা × ${l.count} · মেশিন: ${mName} · কাটিং: ${pieceCutText(l.piece, true, unit)} · ${methodText} · ফুল শিট ${int(l.fullSheets)}`
+              : `• ${l.size}-page signature x ${l.count} | Press: ${mName} | Cut: ${pieceCutText(l.piece, false, unit)} | ${methodText} | Full sheets: ${int(l.fullSheets)}`);
+          });
+          if (plan.lines.some((l) => l.piece.trimmed)) texts.push(trimPaperNote(bn));
+        }
         return {
           name: label(s), qty: copies, prodW: num(s.pageW), prodH: num(s.pageH), sheetW: num(s.sheetW), sheetH: num(s.sheetH),
           sheetPrice: num(s.sheetPrice), machineW: mi.machineW, machineH: mi.machineH,
           pieceW: piece?.pieceW ?? 0, pieceH: piece?.pieceH ?? 0, parts: piece?.parts ?? 1, cutsX: piece?.cutsX ?? 1, cutsY: piece?.cutsY ?? 1,
           upsPerPiece: plan ? plan.size / 2 : 0, upsPerSheet: 0, cost, kind: "print" as SegmentKind,
-          draw: undefined, // PDFs never carry layout drawings
-          drawH: 0,
+          draw: (doc, x, y, w) => {
+            let yy = y + 12;
+            texts.forEach((t) => { const ls = splitText(doc, txPdf(t), w, { size: 9 }); ls.forEach((ln, idx2) => drawText(doc, ln, x, yy + idx2 * 12, { size: 9, color: [24, 24, 34] })); yy += ls.length * 12 + 4; });
+            return yy - y;
+          },
+          drawH: 20 + texts.length * 28,
         };
       }
       const r = costs[k].r!; const p = r.picked; const g = s.seg;
@@ -767,7 +814,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
         upsPerPiece: p?.upsPerPiece ?? 0, upsPerSheet: p?.upsPerSheet ?? 0, cost, kind: (g.kind ?? "print") as SegmentKind,
       };
     }).filter((x) => x.cost);
-    return buildJobPDF({ bn: true, jobName: bookName || "ম্যাগাজিন / বই", copies, segments: segs, profitPct: st.profitPct, extraPct: st.extraPct });
+    return buildJobPDF({ bn, jobName: bookName || (bn ? "ম্যাগাজিন / বই" : "Magazine / Book"), copies, segments: segs, profitPct: st.profitPct, extraPct: st.extraPct });
   }
 
   async function pdf() {

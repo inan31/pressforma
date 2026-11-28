@@ -1,6 +1,7 @@
 // Calendar step 1 — asks calendar questions and stores them in DiaryState.calendar.
 // Pricing is the diary engine (calendarApply maps months to unique leaves); nothing new is calculated here.
 import PresetSelect from "@/components/press/PresetSelect";
+import LayoutTip from "@/components/press/LayoutTip";
 import { StepBox } from "@/components/press/StepUI";
 import { useUnit } from "@/lib/useUnit";
 import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
@@ -122,9 +123,16 @@ export default function CalendarStep({ d, set, bn }: { d: DiaryState; set: (p: P
           {!desk && c.sides === "one" && <p className="self-end pb-2 text-xs text-muted-foreground">{bn ? "শুধু সামনে ছাপা, তাই পিছনের রং লাগবে না।" : "Front only, so no back colours."}</p>}
         </div>
 
-        {(desk || c.sides === "both") && <p className="rounded-lg border-2 border-border bg-muted/40 px-3 py-2 text-xs">
-          {bn ? "সামনে-পিছনে কীভাবে ছাপবেন (জুরি না ব্যাক টু ব্যাক) — আপনাকে বাছতে হবে না। নিচে প্রতিটি মেশিনে দুইভাবেই হিসাব করে সবচেয়ে সস্তাটা বাছা থাকবে; অন্যটা চাইলে সেই কার্ডে চাপুন।" : "No need to choose juri or Back-to-back — every machine is priced both ways below and the cheapest is picked; tap another card to change."}
-        </p>}
+        {(desk || c.sides === "both") && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-muted/40 px-3 py-2 text-xs">
+          <span>
+            {bn ? "সামনে-পিছনে কীভাবে ছাপবেন (Sheetwise না Work-and-Turn) — আপনাকে বাছতে হবে না। নিচে প্রতিটি মেশিনে দুইভাবেই হিসাব করে সবচেয়ে সস্তাটা বাছা থাকবে; অন্যটা চাইলে সেই কার্ডে চাপুন।" : "No need to choose Sheetwise or Work-and-Turn — every machine is priced both ways below and the cheapest is picked; tap another card to change."}
+          </span>
+          <LayoutTip
+            anchor="two-sided"
+            en="Work-and-Turn puts front & back on one plate (fewer plates, side-to-side flip on the same gripper edge). Sheetwise uses separate front & back plates. For ring-bound desk calendars, the back design is imposed 180° upside down so it reads upright when flipped over the ring."
+            bn="Work-and-Turn-এ এক প্লেটেই সামনে-পিছন ছাপা হয় (প্লেট কম, একই গ্রিপার রেখে বাম-ডানে উল্টান)। Sheetwise-এ সামনে ও পিছনের আলাদা প্লেট লাগে। রিং-বাইন্ড ডেস্ক ক্যালেন্ডারে পিছনের নকশা ১৮০° উল্টো বসালে রিং ঘোরানোর পর সোজা দেখায়।"
+          />
+        </div>}
 
         {!desk && <div>
           <p className="mb-1 text-sm font-semibold">{bn ? "উপরে টপ শিট আছে?" : "Top sheet?"}</p>

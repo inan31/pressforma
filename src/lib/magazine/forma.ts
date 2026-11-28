@@ -112,10 +112,12 @@ function pieceForRaw(i: MagInput, size: number): { piece: Piece; block: Block } 
   let best: { piece: Piece; block: Block } | null = null;
   let score = 0;
   const g = Math.max(0, i.gripper ?? 0), m = Math.max(0, i.margin ?? 0);
+  // Work-and-Tumble (b2b-16, end-turn) flips top-to-bottom and uses BOTH gripper edges.
+  const gAllow = i.formaStyle === "b2b-16" ? 2 * g : g;
   for (const p of pieces(i)) {
-    // Printable area: margin all round, gripper on one edge (try both edges).
-    const areas = g > 0 || m > 0
-      ? [[p.pieceW - 2 * m, p.pieceH - 2 * m - g], [p.pieceW - 2 * m - g, p.pieceH - 2 * m]]
+    // Printable area: margin all round, gripper on one edge (two opposite edges for Work-and-Tumble).
+    const areas = gAllow > 0 || m > 0
+      ? [[p.pieceW - 2 * m, p.pieceH - 2 * m - gAllow], [p.pieceW - 2 * m - gAllow, p.pieceH - 2 * m]]
       : [[p.pieceW, p.pieceH]];
     for (const [aw, ah] of areas) {
       if (aw <= 0 || ah <= 0) continue;

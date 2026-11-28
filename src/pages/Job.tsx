@@ -540,7 +540,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
           const asc = (t: string, i: number) => (bn ? (t.trim() || `কাগজ ${i + 2}`) : /^[\x20-\x7e]*$/.test(t) && t.trim() ? t : `Paper ${i + 2}`);
           const ddA = { ...dd, inserts: (dd.inserts ?? []).map((x, i) => ({ ...x, name: asc(x.name, i) })) };
           (card?.parts ?? []).forEach((pt, i) => [...(pt.card.unique?.lines ?? []), ...(pt.card.inner?.lines ?? [])].forEach((l) => { texts.push(`${asc(pt.name, i)} (p.${pt.at || pt.pages}): ${diaryCutText(pt.state, l, bn)}`); texts.push(...formaRanges(l)); }));
-          (isBookMode(dd) ? [] : computeInserts(dd, loadMachines())).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${diaryCutText(insertState(applyBook(dd), e.ins), l, bn)}`)));
+          (isBookMode(dd) ? [] : computeInserts(dd, loadMachines())).forEach((e, i) => e.card && e.lines.forEach((l) => texts.push(`${asc(e.ins.name, i)}: ${dd.calendar ? calendarCutText({ ...dd, calendar: undefined, sheetW: e.ins.sheetW, sheetH: e.ins.sheetH }, l, bn) : diaryCutText(insertState(applyBook(dd), e.ins), l, bn)}`)));
           const order = bookOrderText(bn ? dd : ddA, bn);
           if (order) texts.push(`${bn ? "বাঁধাইয়ের ক্রম" : "Binding order"}: ${order}`);
           if (!dd.calendar) texts.unshift(diaryDesignSpec(dd, bn));
