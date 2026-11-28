@@ -58,6 +58,7 @@ const ShortLink = page(() => import("@/pages/ShortLink"));
 const PlansPage = page(() => import("@/pages/Plans"));
 const RegisterPage = page(() => import("@/pages/Register"));
 const CheckoutPage = page(() => import("@/pages/Checkout"));
+const AiEstimator = page(() => import("@/pages/AiEstimator"));
 const NotFound = page(() => import("@/pages/NotFound"));
 const ToolLanding = page(() => import("@/pages/ToolLanding"));
 function PreloadPages() {
@@ -139,6 +140,7 @@ const App = () => (
                 <Route path="/spine" element={<Navigate to="/job?mode=spine" replace />} />
                 <Route path="/quotation" element={<Quotation />} />
                 <Route path="/job" element={<Job />} />
+                <Route path="/ai-estimator" element={<AiEstimator />} />
                 <Route path="/gang" element={<Gang />} />
                 <Route path="/magazine" element={<Navigate to="/job?mode=magazine" replace />} />
                 <Route path="/quotes" element={<Quotes />} />

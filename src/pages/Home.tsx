@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, ArrowRight, BookOpen, Users, CheckCircle2, CirclePlay,
   History, Inbox, Layers3, LayoutGrid, NotebookTabs,
   ReceiptText, Scissors, ShieldCheck, Store, NotebookPen,
-  TimerReset, WalletCards, Zap, Printer, ScrollText, Calculator, FileText,
+  TimerReset, WalletCards, Zap, Printer, ScrollText, Calculator, FileText, Sparkles,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { youtubeId, type HomeContent } from "@/lib/admin";
@@ -108,6 +108,26 @@ export default function Home() {
       <section className="border-y-[6px] border-navbar-foreground bg-surface shadow-[0_0_0_2px_hsl(var(--border))]"><div className="container grid grid-cols-4 gap-1 py-8 md:py-10 md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-10 md:gap-y-2">{[
         { icon: Zap, c: "text-primary", bn: "দ্রুত হিসাব", en: "Fast costing" }, { icon: CheckCircle2, c: "text-success", bn: "নির্ভুল কাটিং", en: "Accurate cutting" }, { icon: ReceiptText, c: "text-navbar-active", bn: "এক ক্লিকে PDF", en: "One-click PDF" }, { icon: History, c: "text-accent", bn: "সব হিসাব সেভ", en: "Everything saved" },
       ].map((item) => <span key={item.en} className="flex min-w-0 flex-col items-center justify-start gap-1 text-center text-[10px] font-semibold leading-4 md:flex-row md:gap-2 md:text-xs lg:text-sm"><item.icon className={cn("h-5 w-5 shrink-0", item.c)} /><span className="min-w-0">{bn ? item.bn : item.en}</span></span>)}</div></section>
+
+      <section className="bg-background pt-6">
+        <div className="mx-auto max-w-[1400px] px-4 lg:px-8">
+          <Link to="/ai-estimator" className="group flex flex-col items-start justify-between gap-4 rounded-2xl border-2 border-primary/35 bg-surface p-5 shadow-sm transition hover:border-primary hover:shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3.5">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+                <Sparkles className="h-6 w-6" />
+              </span>
+              <div>
+                <span className="inline-block rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-accent">Firebase Hybrid AI</span>
+                <h2 className="mt-1 text-lg font-extrabold text-foreground sm:text-xl">AI Smart Estimator</h2>
+                <p className="mt-0.5 text-xs leading-5 text-muted-foreground sm:text-sm">Type or speak any shopping bag, tuck box, auto-lock carton or leaflet — get open flat size, dieline &amp; best sheet fit in seconds.</p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition group-hover:bg-primary/90 sm:text-sm">
+              Try AI Estimator <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </div>
+      </section>
 
       {banners.length > 0 && <PromoCarousel bn={bn} banners={banners} />}{contentError && <p className="container py-3 text-sm text-muted-foreground">ব্যানার ও অন্যান্য বিষয়বস্তু এখন লোড হয়নি।</p>}
 

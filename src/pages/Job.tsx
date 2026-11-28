@@ -51,6 +51,8 @@ import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive
 import { saveDigital } from "@/lib/digital/saves";
 import { blankRecord, blankGrandTotal } from "@/lib/press/blankSaves";
 import { loadBlank, type BlankSheet } from "@/lib/press/blank";
+import AiEstimatorDialog from "@/components/ai/AiEstimatorDialog";
+import { AI_BRIDGE_KEY, boxSegmentFromBridge, consumeAiBridge, segmentFromBridge, type AiJobBridge } from "@/lib/ai/estimator/apply";
 
 const readMeta = (): { jobName?: string; customer?: string; savedId?: string | null; diaryProfit?: string; diaryExtra?: string; blankStage?: "draft" | "final" } => {
   try { return JSON.parse(localStorage.getItem("job-meta-v1") || "{}"); } catch { return {}; }
@@ -71,7 +73,7 @@ export default function Job() {
 
 /** A saved job opens in its own tab so unsaved work in the current tab is never overwritten. */
 export function openSavedInOwnTab(s: OrderStore, loadId: string | null): OrderStore {
-  const pending = loadId || ["pf-open-auto", "pf-open-mag", "job-import-gang"].some((k) => sessionStorage.getItem(k));
+  const pending = loadId || ["pf-open-auto", "pf-open-mag", "job-import-gang", AI_BRIDGE_KEY].some((k) => sessionStorage.getItem(k));
   if (!pending) return s;
   if (loadId) {
     const hit = s.orders.find((o) => { try { return JSON.parse(o.data["job-meta-v1"] || "{}").savedId === loadId; } catch { return false; } });
@@ -293,6 +295,27 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
       if (g.customer) setCustomer((c) => c || g.customer);
       toast.success(bn ? "পুরোনো গ্যাং Job-এর অংশ হিসেবে খুলেছে" : "Old gang opened as a Job part");
     } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  // AI Smart Estimator handoff (/ai-estimator -> /job?mode=single|box)
+  function applyAiEstimate(b: AiJobBridge) {
+    const nextSeg = mode === "box" ? boxSegmentFromBridge(b) : segmentFromBridge(b);
+    setSegments((ss) => {
+      const blank = ss.length === 1 && ((ss[0].kind ?? "print") === "print" ? !ss[0].qty && !ss[0].prodW : ss[0].kind === "box" && !ss[0].box?.qty && !ss[0].box?.w);
+      return blank ? [nextSeg] : [...ss, nextSeg];
+    });
+    setActiveId(nextSeg.id);
+    if (b.jobName) setJobName(b.jobName);
+    if (b.qty) setCopies(b.qty);
+    toast.success("AI Smart Estimator values applied to calculator");
+  }
+
+  useEffect(() => {
+    if (mode !== "single" && mode !== "box") return;
+    const b = consumeAiBridge();
+    if (!b) return;
+    applyAiEstimate(b);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
@@ -613,12 +636,16 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
 
 
-  const curType = jobTypes(bn).find((t) => t.k === mode);
+  const curType = jobTypes(bn).find((t) => t.k === mode) ?? (mode === "box"
+    ? { k: "box" as const, icon: Package, l: "Box / Pasting", d: "Multi-layer box & pasting calculator" }
+    : undefined);
   if (!curType) return null;
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <span />
+        {(mode === "single" || mode === "box") ? (
+          <AiEstimatorDialog targetMode={mode} onApply={applyAiEstimate} />
+        ) : <span />}
         <ResetButton onReset={onReset} />
       </div>
       <div className="flex items-center gap-2 mb-5">
