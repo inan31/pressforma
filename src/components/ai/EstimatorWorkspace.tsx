@@ -1,14 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mic, MicOff, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowRight, Mic, MicOff, RotateCcw } from "lucide-react";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import {
   PromptInput,
@@ -19,12 +14,16 @@ import {
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
+import { Button } from "@/components/ui/button";
+import { AiInlineDiagram } from "@/components/press/PressDiagrams";
+import { useI18n } from "@/lib/i18n";
 import {
   checkOnDeviceReadiness,
   isFirebaseConfigured,
   type OnDeviceReadiness,
 } from "@/lib/ai/firebase";
-import { parseJobRequest } from "@/lib/ai/estimator/parse";
+import { parseJobRequest, type ChatTurn } from "@/lib/ai/estimator/parse";
+import { PAGE_CONTEXT_INFO, ROUTE_LABELS } from "@/lib/ai/knowledge/appGuide";
 import {
   stashAiAutoGangBridge,
   stashAiBridge,
@@ -37,9 +36,11 @@ import {
 } from "@/lib/ai/estimator/apply";
 import { useVoiceInput } from "@/lib/ai/estimator/useVoice";
 import type {
+  DiagramKey,
   HybridPreference,
   InferenceSourceKind,
   JobSpec,
+  SuggestedRoute,
 } from "@/lib/ai/estimator/schema";
 import EstimatorResultCard from "./EstimatorResultCard";
 import MultiFlatGroupCard from "./MultiFlatGroupCard";
@@ -60,6 +61,8 @@ type ChatMessage =
       reply: string;
       questions: string[];
       items: JobSpec[];
+      diagram: DiagramKey;
+      suggestedRoute: SuggestedRoute;
       source: InferenceSourceKind;
       latencyMs: number;
       error?: string;
@@ -68,22 +71,63 @@ type ChatMessage =
 type Props = {
   compact?: boolean;
   preferredTarget?: "single" | "box";
+  pageContext?: string;
+  initialPrompt?: string;
+  autoSend?: boolean;
   onApply?: (bridge: AiJobBridge) => void;
+  onNavigated?: () => void;
 };
 
-export default function EstimatorWorkspace({ compact = false, preferredTarget, onApply }: Props) {
+export default function EstimatorWorkspace({
+  compact = false,
+  preferredTarget,
+  pageContext,
+  initialPrompt,
+  autoSend = false,
+  onApply,
+  onNavigated,
+}: Props) {
   const navigate = useNavigate();
+  const { lang } = useI18n();
+  const bn = lang === "bn";
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [pref, setPref] = useState<HybridPreference>("prefer_on_device");
   const [busy, setBusy] = useState(false);
   const [onDeviceStatus, setOnDeviceStatus] = useState<OnDeviceReadiness>("unavailable");
   const [, setCfgTick] = useState(0);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const scrollBoxRef = useRef<HTMLDivElement | null>(null);
+  const lastMsgRef = useRef<HTMLDivElement | null>(null);
+  const autoSentRef = useRef<string | null>(null);
 
   useEffect(() => {
     void checkOnDeviceReadiness().then(setOnDeviceStatus);
     textareaRef.current?.focus();
+  }, []);
+
+  // Scroll gently to the start of the latest message so long replies are read from the top
+  useEffect(() => {
+    if (!messages.length && !busy) return;
+    const id = window.requestAnimationFrame(() => {
+      const last = messages[messages.length - 1];
+      if (busy) {
+        scrollBoxRef.current?.scrollTo({ top: scrollBoxRef.current.scrollHeight, behavior: "smooth" });
+      } else if (last?.role === "assistant" && lastMsgRef.current) {
+        lastMsgRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (scrollBoxRef.current) {
+        scrollBoxRef.current.scrollTo({ top: scrollBoxRef.current.scrollHeight, behavior: "smooth" });
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [messages.length, busy]);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollBoxRef.current;
+    if (!el) return;
+    const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollBtn(distFromBottom > 120);
   }, []);
 
   const voice = useVoiceInput((spoken) => {
@@ -99,16 +143,28 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
     return undefined;
   }
 
+  function recentHistory(): ChatTurn[] {
+    return messages.slice(-8).map((m) =>
+      m.role === "user"
+        ? { role: "user", text: m.text }
+        : {
+            role: "assistant",
+            text: m.reply || m.items.map((it) => `${it.productName} ${it.dim1 ?? ""}x${it.dim2 ?? ""}${it.dim3 ? `x${it.dim3}` : ""} ${it.qty ?? ""}`).join("; "),
+          },
+    );
+  }
+
   async function sendText(raw: string) {
     const text = raw.trim();
     if (!text || busy) return;
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", text };
     const prevItems = lastAssistantItems();
+    const history = recentHistory();
     setMessages((cur) => [...cur, userMsg]);
     setDraft("");
     setBusy(true);
     try {
-      const res = await parseJobRequest(text, pref, prevItems);
+      const res = await parseJobRequest(text, pref, prevItems, { history, pageContext });
       setMessages((cur) => [
         ...cur,
         {
@@ -117,6 +173,8 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
           reply: res.reply,
           questions: res.questions ?? [],
           items: res.items,
+          diagram: res.diagram ?? "none",
+          suggestedRoute: res.suggestedRoute ?? "",
           source: res.source,
           latencyMs: res.latencyMs,
         },
@@ -126,7 +184,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
       toast.error(errMsg);
       setMessages((cur) => [
         ...cur,
-        { id: `e-${Date.now()}`, role: "assistant", reply: "", questions: [], items: [], source: "local_fallback", latencyMs: 0, error: errMsg },
+        { id: `e-${Date.now()}`, role: "assistant", reply: "", questions: [], items: [], diagram: "none", suggestedRoute: "", source: "local_fallback", latencyMs: 0, error: errMsg },
       ]);
     } finally {
       setBusy(false);
@@ -134,31 +192,54 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
     }
   }
 
+  // Auto-send when triggered from a Tip button or deep prompt
+  useEffect(() => {
+    if (!initialPrompt?.trim()) return;
+    if (autoSend) {
+      if (autoSentRef.current === initialPrompt) return;
+      autoSentRef.current = initialPrompt;
+      void sendText(initialPrompt);
+    } else {
+      setDraft(initialPrompt);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPrompt, autoSend]);
+
   function handleApply(bridge: AiJobBridge) {
     if (onApply) {
       onApply(bridge);
       return;
     }
     stashAiBridge(bridge);
+    onNavigated?.();
     navigate(`/job?mode=${bridge.targetMode}`);
   }
 
   function handleOpenAutoGang(bridge: AiAutoGangBridge) {
     stashAiAutoGangBridge(bridge);
+    onNavigated?.();
     navigate("/job?mode=auto");
   }
 
   function handleOpenMagazine(bridge: AiMagazineBridge) {
     stashAiMagazineBridge(bridge);
+    onNavigated?.();
     navigate("/job?mode=magazine");
   }
 
   function handleOpenDiary(bridge: AiDiaryBridge) {
     stashAiDiaryBridge(bridge);
+    onNavigated?.();
     navigate(`/job?mode=${bridge.targetMode}`);
   }
 
+  function handleOpenRoute(route: string) {
+    onNavigated?.();
+    navigate(route);
+  }
+
   const firebaseReady = isFirebaseConfigured();
+  const pageInfo = pageContext ? PAGE_CONTEXT_INFO[pageContext] : undefined;
 
   return (
     <div className={cn("flex min-h-0 flex-col", compact ? "h-[70vh] max-h-[680px]" : "flex-1")}>
@@ -173,6 +254,11 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
               ? "Firebase Gemini connected"
               : "Cloud AI active"}
           </span>
+          {pageInfo && (
+            <span className="hidden rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground sm:inline">
+              {pageInfo.label.split(" (")[0]}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {messages.length > 0 && (
@@ -189,22 +275,32 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
       </div>
 
       {/* Scrollable chat transcript */}
-      <Conversation className="min-h-0 flex-1">
-        <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-1 py-6 sm:px-2">
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scrollBoxRef}
+          onScroll={handleScroll}
+          role="log"
+          className="h-full overflow-y-auto px-1 py-5 sm:px-2"
+        >
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           {messages.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center py-12 text-center sm:py-20">
               <div className="mb-4 grid h-14 w-14 place-items-center rounded-full border border-border/60 bg-background p-1.5 shadow-sm">
                 <img src={pressformaLogo} alt="PressForma" className="h-full w-full rounded-full object-contain" />
               </div>
               <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                What are we planning today?
+                {pageInfo
+                  ? (bn ? `${pageInfo.label.split(" (")[0]} — কী জানতে চান?` : `Ask about ${pageInfo.label.split(" (")[0]}`)
+                  : (bn ? "আজকে কী জানতে বা হিসাব করতে চান?" : "What are we planning today?")}
               </h2>
               <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                Write in English, Bangla, or Banglish — get packaging open sizes, dielines, or jump straight to Single Job, Auto Gang, Magazine, Diary, or Calendar.
+                {bn
+                  ? "বাংলা, বাংলিশ বা ইংরেজিতে লিখুন — ব্যাগ/বক্সের খোলা মাপ, শিট ফিট, কিংবা প্রেসফর্মার যেকোনো পাতা ও ছাপার নিয়ম ছবিসহ সহজভাবে জানুন।"
+                  : "Write in English, Bangla, or Banglish — get bag/box open sizes & dielines, or ask how any PressForma tool or printing rule works."}
               </p>
             </div>
           ) : (
-            messages.map((msg) =>
+            messages.map((msg, mi) =>
               msg.role === "user" ? (
                 <Message key={msg.id} from="user">
                   <MessageContent className="group-[.is-user]:rounded-2xl group-[.is-user]:bg-navbar group-[.is-user]:px-4 group-[.is-user]:py-2.5 group-[.is-user]:text-navbar-foreground">
@@ -212,13 +308,39 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
                   </MessageContent>
                 </Message>
               ) : (
-                <Message key={msg.id} from="assistant" className="max-w-full">
+                <div key={msg.id} ref={mi === messages.length - 1 ? lastMsgRef : undefined} className="scroll-mt-4">
+                <Message from="assistant" className="max-w-full">
                   <MessageContent className="w-full bg-transparent p-0 text-foreground">
                     {msg.error ? (
                       <p className="text-sm text-destructive">{msg.error}</p>
                     ) : (
                       <div className="space-y-3">
-                        {msg.reply && <MessageResponse className="text-sm text-foreground">{msg.reply}</MessageResponse>}
+                        {msg.reply && (
+                          <MessageResponse
+                            className="space-y-2.5 text-sm leading-relaxed text-foreground [&_h1]:mt-3 [&_h1]:text-base [&_h1]:font-bold [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-2.5 [&_h3]:text-sm [&_h3]:font-bold [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_p]:leading-relaxed [&_strong]:font-semibold [&_table]:w-full [&_table]:text-xs [&_td]:border-b [&_td]:border-border [&_td]:py-1.5 [&_th]:border-b [&_th]:border-border [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5"
+                          >
+                            {msg.reply}
+                          </MessageResponse>
+                        )}
+                        {msg.diagram && msg.diagram !== "none" && (
+                          <AiInlineDiagram diagram={msg.diagram} bn={bn} />
+                        )}
+                        {msg.suggestedRoute && msg.items.length === 0 && (
+                          <div>
+                            <Button
+                              type="button"
+                              variant="soft"
+                              size="sm"
+                              className="h-8 gap-1.5 px-3 text-xs font-medium"
+                              onClick={() => handleOpenRoute(msg.suggestedRoute)}
+                            >
+                              {bn
+                                ? ROUTE_LABELS[msg.suggestedRoute].bn
+                                : ROUTE_LABELS[msg.suggestedRoute].en}
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        )}
                         {msg.questions.length > 0 && (
                           <div className="rounded-xl border border-border/60 bg-muted/40 px-3.5 py-2.5 text-xs text-foreground">
                             <ul className="list-disc space-y-1 pl-4">
@@ -251,7 +373,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
                                   onApply={handleApply}
                                   onOpenMagazine={handleOpenMagazine}
                                   onOpenDiary={handleOpenDiary}
-                                  onOpenCalculators={() => navigate("/job")}
+                                  onOpenCalculators={() => handleOpenRoute("/job")}
                                 />
                               ))}
                             </>
@@ -264,6 +386,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
                     )}
                   </MessageContent>
                 </Message>
+                </div>
               ),
             )
           )}
@@ -271,13 +394,25 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
           {busy && (
             <Message from="assistant" className="max-w-full">
               <MessageContent className="bg-transparent p-0">
-                <Shimmer className="text-sm">Calculating open size &amp; sheet fit...</Shimmer>
+                <Shimmer className="text-sm">Thinking...</Shimmer>
               </MessageContent>
             </Message>
           )}
-        </ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
+          </div>
+        </div>
+        {showScrollBtn && (
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            aria-label="Scroll to bottom"
+            onClick={() => scrollBoxRef.current?.scrollTo({ top: scrollBoxRef.current.scrollHeight, behavior: "smooth" })}
+            className="absolute bottom-3 left-1/2 h-8 w-8 -translate-x-1/2 rounded-full bg-background/95 shadow-md"
+          >
+            <ArrowDown className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
 
       {/* Sticky bottom ChatGPT/Lovable-style composer */}
       <div className={cn("mx-auto w-full max-w-3xl shrink-0 pt-2", compact ? "pb-1" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>

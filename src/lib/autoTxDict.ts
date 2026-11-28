@@ -4682,4 +4682,7 @@ export const TX: Record<string, string> = {
   "উপর-নিচে উল্টে ছাপুন (দুই কিনারায় গ্রিপার), তারপর কেটে এক শিট থেকে": "flip top-to-bottom (2 gripper edges), then cut per sheet",
   "সামনে ও পিছনের আলাদা প্লেটে ছাপুন, তারপর কেটে এক শিট থেকে": "print with separate front and back plates, then cut per sheet",
   "সামনে ছেপে বাম-ডানে উল্টে আবার ছাপুন, তারপর কেটে এক শিট থেকে": "print front, flip side-to-side and print again, then cut per sheet",
+  "একপাশ ছাপা": "Single-side printing",
+  "দুইপাশ ছাপা": "Both-side printing",
+  "দুইপাশ ছাপার পদ্ধতি": "Both-side printing method",
 };

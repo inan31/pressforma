@@ -4,7 +4,7 @@ import PressExtrasRow from "@/components/press/PressExtrasRow";
 import JobPriceList from "@/components/gang/JobPriceList";
 import OwnCutBox from "@/components/press/OwnCutBox";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Minus, Trash2, Copy, ArrowUp, ArrowDown, FileDown, Eye, Save, FolderOpen, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,6 +42,8 @@ type Props = { s: GangState; setS: React.Dispatch<React.SetStateAction<GangState
 
 /** Manual gang steps (machine → jobs → sheet → price). Shared by the Gang page and Job's "many jobs on one sheet" part. */
 export default function ManualGang({ s, setS }: Props) {
+  const lastBothMode = useRef<PrintMode>("b2b");
+  if ((s.mode ?? "single") !== "single") lastBothMode.current = s.mode ?? "b2b";
   const { unit } = useUnit();
   const u = UNIT_LABEL_SHORT[unit];
   const bn = useI18n().lang === "bn";
@@ -125,22 +127,46 @@ export default function ManualGang({ s, setS }: Props) {
           <p className="rounded-md border-2 border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive"><b>{selM.name || "এই মেশিন"}</b>-এর প্লেট/ছাপার রেট দিন।</p>
         )}
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>ছাপা</span>
-              <LayoutTip
-                anchor="two-sided"
-                en="Sheetwise uses separate front/back plates. Work-and-Turn flips side-to-side (same gripper). Work-and-Tumble (2-Gripper) flips top-to-bottom and deducts gripper from both edges."
-                bn="Sheetwise = আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো ও দুই দিকে গ্রিপার।"
-              />
-            </div>
-             <div className="flex flex-wrap gap-2">
-              {(["single", "b2b", "wt", "wtumble"] as PrintMode[]).map((m) => (
-                 <Button key={m} size="sm" className="h-10 max-w-full whitespace-normal" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
-                  {modeShort(m, true)}
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>ছাপা</span>
+                {(s.mode ?? "single") === "single" && (
+                  <LayoutTip
+                    anchor="two-sided"
+                    en="Sheetwise uses separate front/back plates. Work-and-Turn flips side-to-side (same gripper). Work-and-Tumble (2-Gripper) flips top-to-bottom and deducts gripper from both edges."
+                    bn="Sheetwise = আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো ও দুই দিকে গ্রিপার।"
+                  />
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" className="h-10" variant={(s.mode ?? "single") === "single" ? "default" : "outline"} onClick={() => set({ mode: "single" })}>
+                  একপাশ ছাপা
                 </Button>
-              ))}
+                <Button size="sm" className="h-10" variant={(s.mode ?? "single") !== "single" ? "default" : "outline"} onClick={() => { if ((s.mode ?? "single") === "single") set({ mode: lastBothMode.current }); }}>
+                  দুইপাশ ছাপা
+                </Button>
+              </div>
             </div>
+            {(s.mode ?? "single") !== "single" && (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span>দুইপাশ ছাপার পদ্ধতি</span>
+                  <LayoutTip
+                    anchor="two-sided"
+                    en="Sheetwise uses separate front/back plates. Work-and-Turn flips side-to-side (same gripper). Work-and-Tumble (2-Gripper) flips top-to-bottom and deducts gripper from both edges."
+                    bn="Sheetwise = আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো ও দুই দিকে গ্রিপার।"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(["b2b", "wt", "wtumble"] as PrintMode[]).map((m) => (
+                    <Button key={m} size="sm" className="h-10 max-w-full whitespace-normal" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
+                      {modeShort(m, true)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <Field label={(s.mode ?? "single") === "single" ? "রং" : "সামনে রং"} value={s.front ?? ""} onChange={(v) => set({ front: v })} />
           {(s.mode ?? "single") !== "single" && <Field label="পিছনে রং" value={s.back ?? ""} onChange={(v) => set({ back: v })} />}

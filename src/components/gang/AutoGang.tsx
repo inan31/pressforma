@@ -309,9 +309,13 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               </label>
                </div>
                <div className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-4">
-               <label className="flex flex-col gap-1 text-xs text-muted-foreground">ছাপা<select className="h-11 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={it.sides} onChange={(e) => upd(it.id, { sides: e.target.value as "1" | "2" })}>
-                <option value="1">1 পাশ</option><option value="2">2 পাশ</option>
-               </select></label>
+               <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                 <span>ছাপা</span>
+                 <div className="flex gap-1.5">
+                   <Button type="button" size="sm" className="h-11" variant={it.sides !== "2" ? "default" : "outline"} onClick={() => upd(it.id, { sides: "1" })}>একপাশ ছাপা</Button>
+                   <Button type="button" size="sm" className="h-11" variant={it.sides === "2" ? "default" : "outline"} onClick={() => upd(it.id, { sides: "2" })}>দুইপাশ ছাপা</Button>
+                 </div>
+               </div>
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">{it.sides === "2" ? "সামনে রং" : "রং"}
                  <Input className="w-24 h-11 text-foreground" inputMode="numeric" value={it.colors} onChange={(e) => upd(it.id, { colors: e.target.value })} />
               </label>
@@ -460,7 +464,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   <div className="flex flex-wrap items-center gap-2 font-semibold">
                     <span>2 পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</span>
                     <LayoutTip
-                      anchor="gang-run"
+                      anchor="two-sided"
                       en="Auto Layout compares Sheetwise, Work-and-Turn, and Work-and-Tumble (2-Gripper) in a registration-safe paired grid and picks the cheapest valid plan."
                       bn="অটো লেআউট Sheetwise, Work-and-Turn ও Work-and-Tumble (2-Gripper) তুলনা করে সবচেয়ে সাশ্রয়ী ও রেজিস্ট্রেশন-নিরাপদ পরিকল্পনা বেছে নেয়।"
                     />

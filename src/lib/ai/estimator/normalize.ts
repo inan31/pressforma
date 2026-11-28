@@ -1,11 +1,16 @@
 import {
+  DIAGRAM_KEYS,
   EstimateBatchSchema,
   JobSpecSchema,
+  SUGGESTED_ROUTES,
+  type DiagramKey,
   type DimUnit,
   type EstimateBatch,
   type JobSpec,
   type ProductType,
+  type SuggestedRoute,
 } from "./schema";
+import { matchLocalHelpAnswer } from "../knowledge/appGuide";
 
 /** Convert Bangla digits (U+09E6..U+09EF) and multiplication signs to ASCII. */
 export function normalizePromptText(raw: string): string {
@@ -106,6 +111,7 @@ export function sanitizeJobSpec(raw: unknown): JobSpec {
     bottomOverlap: productType === "shopping_bag" ? posOrNull(obj.bottomOverlap) : null,
     tuckFlap: productType === "tuck_box" || productType === "autolock_box" ? posOrNull(obj.tuckFlap) : null,
     autoLockBottom: productType === "autolock_box" ? posOrNull(obj.autoLockBottom) : null,
+    multiPly: obj.multiPly === true,
     uncertain: Array.isArray(obj.uncertain)
       ? obj.uncertain.map((x) => String(x).trim()).filter(Boolean).slice(0, 6)
       : [],
@@ -257,6 +263,8 @@ export function parsePromptLocally(prompt: string): JobSpec {
   else if (gsm) paperNote = `${gsm} GSM Paper/Board`;
 
   const allow = extractAllowances(text);
+  const multiPly =
+    /\b(?:3|5|7)[\s-]*ply\b|corrugat|multi[\s-]*(?:ply|layer|board)|\u09AA\u09CD\u09B2\u09BE\u0987|\u0995\u09B0\u09C1\u0997\u09C7\u099F\u09C7\u09A1|\u09AC\u09B9\u09C1\u09B8\u09CD\u09A4\u09B0/i.test(text);
   const uncertain: string[] = [];
   if (!dim1 || !dim2) uncertain.push("Finished width/length and height are missing.");
   if (isPkg && !dim3) {
@@ -288,6 +296,7 @@ export function parsePromptLocally(prompt: string): JobSpec {
     gsm,
     finishing,
     ...allow,
+    multiPly,
     uncertain,
     confidence: uncertain.length === 0 ? "high" : uncertain.length <= 2 ? "medium" : "low",
   });
@@ -522,16 +531,46 @@ export function mergeFollowUpLocally(prev: JobSpec, rawCorrection: string): JobS
 }
 
 /** Offline deterministic parser supporting multi-product requests and follow-up corrections. */
-export function parsePromptBatchLocally(prompt: string, previousItems?: JobSpec[]): EstimateBatch {
+export function parsePromptBatchLocally(
+  prompt: string,
+  previousItems?: JobSpec[],
+  pageContext?: string,
+): EstimateBatch {
   const text = normalizePromptText(prompt);
   const lang = detectPromptLang(prompt);
   const hasPrevious = Array.isArray(previousItems) && previousItems.length > 0;
   const namesProduct = PRODUCT_KEYWORD_RE.test(text);
   const hasJobSignal = JOB_SIGNAL_RE.test(text);
+  const hasDimsOrQty =
+    /\d+(?:\.\d+)?\s*[x*]\s*\d+(?:\.\d+)?|\b\d[\d,]*\s*(?:pcs?|pieces?|bags?|boxes?|cards?|copies|books?|pages?|leaves?|sheets?|\u09AA\u09BF\u09B8|\u0995\u09AA\u09BF|\u09AA\u09C3\u09B7\u09CD\u09A0\u09BE)\b/i.test(text);
+
+  // Check app / printing knowledge questions when the user is not entering dimensions/quantity
+  if (!hasDimsOrQty) {
+    const helpHit = matchLocalHelpAnswer(prompt, lang, pageContext);
+    if (helpHit) {
+      return {
+        intent: "help",
+        mode: "new",
+        reply: helpHit.reply,
+        questions: [],
+        diagram: helpHit.diagram,
+        suggestedRoute: helpHit.suggestedRoute,
+        items: [],
+      };
+    }
+  }
 
   // Pure greeting / thanks / small talk without any product, size, quantity, or tweak
   if (!namesProduct && !hasJobSignal) {
-    return { mode: "new", reply: buildChatOnlyReply(text, lang), questions: [], items: [] };
+    return {
+      intent: "chat",
+      mode: "new",
+      reply: buildChatOnlyReply(text, lang),
+      questions: [],
+      diagram: "none",
+      suggestedRoute: "",
+      items: [],
+    };
   }
 
   // If user is tweaking a field without naming a new product, merge onto previous items
@@ -542,7 +581,15 @@ export function parsePromptBatchLocally(prompt: string, previousItems?: JobSpec[
       if (isSharedAttr || i === previousItems.length - 1) return mergeFollowUpLocally(it, text);
       return it;
     });
-    return { mode: "update", reply: "", questions: buildQuestionsForItems(updated, lang), items: updated };
+    return {
+      intent: "estimate",
+      mode: "update",
+      reply: "",
+      questions: buildQuestionsForItems(updated, lang),
+      diagram: "none",
+      suggestedRoute: "",
+      items: updated,
+    };
   }
 
   // Multi-design flat order (e.g. "4 ta cash memo vinno design: 1000, 2000, 500, 600, size A4")
@@ -554,13 +601,29 @@ export function parsePromptBatchLocally(prompt: string, previousItems?: JobSpec[
       const items = multiQtys.map((q, idx) =>
         sanitizeJobSpec(rebuildUncertain({ ...base, productName: `${baseName} ${idx + 1}`, qty: q })),
       );
-      return { mode: "new", reply: "", questions: buildQuestionsForItems(items, lang), items };
+      return {
+        intent: "estimate",
+        mode: "new",
+        reply: "",
+        questions: buildQuestionsForItems(items, lang),
+        diagram: "none",
+        suggestedRoute: "",
+        items,
+      };
     }
   }
 
   const clauses = splitMultiProductText(text);
   const items = clauses.map((c) => parsePromptLocally(c));
-  return { mode: "new", reply: "", questions: buildQuestionsForItems(items, lang), items };
+  return {
+    intent: "estimate",
+    mode: "new",
+    reply: "",
+    questions: buildQuestionsForItems(items, lang),
+    diagram: "none",
+    suggestedRoute: "",
+    items,
+  };
 }
 
 /** Clean and validate batch JSON from any AI model (also tolerates a single legacy JobSpec object). */
@@ -569,31 +632,53 @@ export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
   const questions = Array.isArray(obj.questions)
     ? obj.questions.map((x) => String(x).trim()).filter(Boolean).slice(0, 4)
     : [];
+  const diagram: DiagramKey =
+    typeof obj.diagram === "string" && (DIAGRAM_KEYS as readonly string[]).includes(obj.diagram)
+      ? (obj.diagram as DiagramKey)
+      : "none";
+  const suggestedRoute: SuggestedRoute =
+    typeof obj.suggestedRoute === "string" && (SUGGESTED_ROUTES as readonly string[]).includes(obj.suggestedRoute)
+      ? (obj.suggestedRoute as SuggestedRoute)
+      : "";
+  const reply = typeof obj.reply === "string" ? obj.reply.trim().slice(0, 4000) : "";
   if (Array.isArray(obj.items)) {
     const items = obj.items
       .slice(0, 8)
       .map((item) => sanitizeJobSpec(item))
       .filter((item) => !isEmptyPlaceholderItem(item));
+    const rawIntent = obj.intent === "help" || obj.intent === "chat" || obj.intent === "estimate"
+      ? obj.intent
+      : items.length > 0 ? "estimate" : "chat";
     return EstimateBatchSchema.parse({
+      intent: rawIntent,
       mode: obj.mode === "update" ? "update" : "new",
-      reply: typeof obj.reply === "string" ? obj.reply.trim().slice(0, 260) : "",
+      reply,
       questions,
+      diagram,
+      suggestedRoute,
       items,
     });
   }
   if (typeof obj.productType === "string") {
     const single = sanitizeJobSpec(raw);
+    const items = isEmptyPlaceholderItem(single) ? [] : [single];
     return EstimateBatchSchema.parse({
+      intent: items.length > 0 ? "estimate" : "chat",
       mode: "new",
-      reply: typeof obj.reply === "string" ? obj.reply.trim().slice(0, 260) : "",
+      reply,
       questions,
-      items: isEmptyPlaceholderItem(single) ? [] : [single],
+      diagram,
+      suggestedRoute,
+      items,
     });
   }
   return EstimateBatchSchema.parse({
+    intent: obj.intent === "help" ? "help" : "chat",
     mode: "new",
-    reply: typeof obj.reply === "string" ? obj.reply.trim().slice(0, 260) : "",
+    reply,
     questions,
+    diagram,
+    suggestedRoute,
     items: [],
   });
 }

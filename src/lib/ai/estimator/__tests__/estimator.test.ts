@@ -345,4 +345,63 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(cleaned.reply, "ওয়ালাইকুম আসসালাম ভাই! কী প্রিন্ট করাতে চান?");
 }
 
+// 16. Auto-lock & tuck boxes default to single-board (multiPly=false); only explicit 3/5/7-ply sets multiPly=true
+{
+  const autoLock = parsePromptLocally("Auto-lock box 4x3x6 inch, 1000 pcs, 4 colour");
+  assert.equal(autoLock.productType, "autolock_box");
+  assert.equal(autoLock.multiPly, false);
+
+  const fivePly = parsePromptLocally("5-ply corrugated carton box 12x10x8 inch, 500 pcs");
+  assert.equal(fivePly.multiPly, true);
+}
+
+// 17. App guide & printing press knowledge Q&A (intent="help", diagrams, routes, no bogus items, no 260-char truncation)
+{
+  const twoSide = parsePromptBatchLocally("Explain Sheetwise, Work-and-Turn and Work-and-Tumble");
+  assert.equal(twoSide.intent, "help");
+  assert.equal(twoSide.items.length, 0);
+  assert.equal(twoSide.diagram, "two_sided_all");
+  assert.equal(twoSide.suggestedRoute, "/manual");
+  assert.ok(twoSide.reply.length > 300);
+
+  const machines = parsePromptBatchLocally("Demai ar Double Demai machine er parthokko ki?");
+  assert.equal(machines.intent, "help");
+  assert.equal(machines.items.length, 0);
+  assert.equal(machines.diagram, "machines_compare");
+  assert.equal(machines.suggestedRoute, "/settings");
+
+  const cutting = parsePromptBatchLocally("cutting section ta asole ki?");
+  assert.equal(cutting.intent, "help");
+  assert.equal(cutting.items.length, 0);
+  assert.equal(cutting.suggestedRoute, "/cutting");
+
+  const singleJob = parsePromptBatchLocally("ekok job ki? kivabe kaj kore?");
+  assert.equal(singleJob.intent, "help");
+  assert.equal(singleJob.items.length, 0);
+  assert.equal(singleJob.suggestedRoute, "/job?mode=single");
+
+  const books = parsePromptBatchLocally("hisaber khata o note kivabe use korbo?");
+  assert.equal(books.intent, "help");
+  assert.equal(books.items.length, 0);
+  assert.equal(books.suggestedRoute, "/books");
+
+  const gripper = parsePromptBatchLocally("Gripper and bleed gap explanation");
+  assert.equal(gripper.intent, "help");
+  assert.equal(gripper.diagram, "gripper_bleed");
+
+  const longText = "### Guide\n" + "A".repeat(600);
+  const sanitized = sanitizeEstimateBatch({
+    intent: "help",
+    mode: "new",
+    reply: longText,
+    questions: [],
+    diagram: "two_sided_all",
+    suggestedRoute: "/manual",
+    items: [],
+  });
+  assert.equal(sanitized.reply.length, longText.length);
+  assert.equal(sanitized.diagram, "two_sided_all");
+  assert.equal(sanitized.suggestedRoute, "/manual");
+}
+
 console.log(`estimator tests ok (${CASES.length} prompt cases + multi-design Auto Gang, allowances, Magazine/Diary/Calendar bridges)`);

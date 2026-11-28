@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { effectiveUpsForMode, isSamePlateMode, modeShort } from "@/lib/press/sides";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
@@ -79,6 +80,8 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   const h = num(s.prodH);
   const { ranked, picked, resolved, cutPieces, totalSheets, cost, sides, compare, topPlans, effPlateCount, effImpressions, effBlocks, autoBlocks, effectiveUpsPerPiece, wtImpossible } = r;
   const mode: PrintMode = s.printMode ?? "single";
+  const lastBothMode = useRef<PrintMode>("b2b");
+  if (mode !== "single") lastBothMode.current = mode;
   const foldKind: FoldKind = s.foldKind ?? "flat";
   const triFoldStyle: TriFoldStyle = s.triFoldStyle ?? "roll";
   const autoPlate = s.plateCount.trim() === "" && !!sides;
@@ -137,24 +140,56 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             onW={(v) => upd({ prodW: v })} onH={(v) => upd({ prodH: v })} /></div>
         </div>
         <div className="flex flex-wrap items-end gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "ছাপা" : "Print"}</span>
-              <LayoutTip
-                anchor="two-sided"
-                en="Sheetwise = separate front/back plates. Work-and-Turn = 1 plate, flip left↔right (same gripper, ≥2 cols). Work-and-Tumble (2-Gripper) = 1 plate, flip top↕bottom (leaves gripper on both edges, ≥2 rows, trim sheets square)."
-                bn="Sheetwise = সামনে-পিছনে আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো (১ গ্রিপার, ২+ কলাম)। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো (উপর-নিচ দুই দিকেই গ্রিপার, ২+ সারি, শিট সমান কাটা জরুরি)।"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {(["single", "b2b", "wt", "wtumble"] as PrintMode[]).map((m) => (
-                <button key={m} type="button" onClick={() => setPrintMode(m)}
-                  className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                  {modeShort(m, bn)}
-                  {m !== "single" && colorFront > 0 && <span className="ml-1 opacity-80">· {platesFor(m)} {bn ? "প্লেট" : "plates"}</span>}
+          <div className="space-y-2">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[11px] font-medium text-muted-foreground">{bn ? "ছাপা" : "Print"}</span>
+                {mode === "single" && (
+                  <LayoutTip
+                    anchor="two-sided"
+                    en="Sheetwise = separate front/back plates. Work-and-Turn = 1 plate, flip left↔right (same gripper, ≥2 cols). Work-and-Tumble (2-Gripper) = 1 plate, flip top↕bottom (leaves gripper on both edges, ≥2 rows, trim sheets square)."
+                    bn="Sheetwise = সামনে-পিছনে আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো (১ গ্রিপার, ২+ কলাম)। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো (উপর-নিচ দুই দিকেই গ্রিপার, ২+ সারি, শিট সমান কাটা জরুরি)।"
+                  />
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPrintMode("single")}
+                  className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === "single" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}
+                >
+                  {bn ? "একপাশ ছাপা" : "Single-side printing"}
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => { if (mode === "single") setPrintMode(lastBothMode.current); }}
+                  className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode !== "single" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}
+                >
+                  {bn ? "দুইপাশ ছাপা" : "Both-side printing"}
+                </button>
+              </div>
             </div>
+            {mode !== "single" && (
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-[11px] font-medium text-muted-foreground">{bn ? "দুইপাশ ছাপার পদ্ধতি" : "Both-side printing method"}</span>
+                  <LayoutTip
+                    anchor="two-sided"
+                    en="Sheetwise = separate front/back plates. Work-and-Turn = 1 plate, flip left↔right (same gripper, ≥2 cols). Work-and-Tumble (2-Gripper) = 1 plate, flip top↕bottom (leaves gripper on both edges, ≥2 rows, trim sheets square)."
+                    bn="Sheetwise = সামনে-পিছনে আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো (১ গ্রিপার, ২+ কলাম)। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো (উপর-নিচ দুই দিকেই গ্রিপার, ২+ সারি, শিট সমান কাটা জরুরি)।"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(["b2b", "wt", "wtumble"] as PrintMode[]).map((m) => (
+                    <button key={m} type="button" onClick={() => setPrintMode(m)}
+                      className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
+                      {modeShort(m, bn)}
+                      {colorFront > 0 && <span className="ml-1 opacity-80">· {platesFor(m)} {bn ? "প্লেট" : "plates"}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <div className="w-24"><Field label={mode === "single" ? (bn ? "কয় রং" : "Colours") : (bn ? "সামনে রং" : "Front")}>
             <NumInput value={s.colorsFront ?? ""} onChange={(v) => upd({ colorsFront: v, plateCount: "", printK: "" })} />

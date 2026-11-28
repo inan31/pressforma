@@ -690,7 +690,11 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         {(mode === "single" || mode === "box") ? (
-          <AiEstimatorDialog targetMode={mode} onApply={applyAiEstimate} />
+          <AiEstimatorDialog
+            targetMode={mode}
+            pageContext={mode === "box" ? "job-box" : "job-single"}
+            onApply={applyAiEstimate}
+          />
         ) : <span />}
         <ResetButton onReset={onReset} />
       </div>

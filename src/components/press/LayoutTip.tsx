@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { BookOpen, HelpCircle, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { HelpCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { openAskAi } from "@/lib/ai/askAiBus";
+import { placeFor } from "@/lib/tutorials";
 
 type Props = {
   /** Short tip text in English */
@@ -15,43 +16,63 @@ type Props = {
   labelBn?: string;
 };
 
-/** Compact, non-intrusive press layout tip drawn from the PressForma layout manual. */
+function promptForTip(anchor: string | undefined, isBn: boolean, fallbackEn: string, fallbackBn: string): string {
+  if (anchor === "two-sided") {
+    return isBn
+      ? "দুই পাশ ছাপার Sheetwise, Work-and-Turn আর Work-and-Tumble (2-Gripper) সহজভাবে ছবিসহ বুঝিয়ে দাও"
+      : "Explain Sheetwise, Work-and-Turn, and Work-and-Tumble (2-Gripper) simply with diagrams";
+  }
+  if (anchor === "gripper-margin") {
+    return isBn
+      ? "গ্রিপার, ব্লিড, সেফটি মার্জিন ও ডাই-কাটিং গ্যাপ সহজভাবে ছবিসহ বুঝিয়ে দাও"
+      : "Explain gripper margin, bleed, safety zone, and die-cutting gap with a diagram";
+  }
+  if (anchor === "gang-run") {
+    return isBn
+      ? "এক শিটে অনেক কাজ (Auto Layout / Gang-Run)-এ দুই পাশ ছাপা কীভাবে কাজ করে?"
+      : "How does two-sided printing work in Auto Layout / Gang-Run?";
+  }
+  if (anchor === "book-forma") {
+    return isBn
+      ? "বই ও ম্যাগাজিনের ফর্মা (4/8/16/32 পৃষ্ঠা) ও Page Creep সহজভাবে বুঝিয়ে দাও"
+      : "Explain book & magazine signatures (formas) and page creep simply";
+  }
+  if (anchor === "cutting-grain") {
+    return isBn
+      ? "কাগজ কাটিং, শিট সাইজ ও গ্রেইন ডিরেকশন (Grain Direction) সহজভাবে বুঝিয়ে দাও"
+      : "Explain sheet cutting and paper grain direction simply";
+  }
+  if (anchor === "costing") {
+    return isBn
+      ? "অফসেট প্রিন্টিংয়ে প্লেট ও ছাপার (হাজার) হিসাব কীভাবে হয়?"
+      : "How are CTP plate and offset printing (per 1,000) charges calculated?";
+  }
+  return isBn ? `এই বিষয়টি সহজভাবে বুঝিয়ে দাও: ${fallbackBn}` : `Explain this clearly: ${fallbackEn}`;
+}
+
+/** Compact press tip button that opens PressForma AI directly with an illustrated explanation. */
 export default function LayoutTip({ en, bn, anchor, labelEn = "Tip", labelBn = "টিপস" }: Props) {
   const { lang } = useI18n();
   const isBn = lang === "bn";
-  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  const pageContext = placeFor(loc.pathname, loc.search) ?? undefined;
 
   return (
-    <span className="inline-flex flex-col items-start align-middle">
-      <button
-        type="button"
-        data-ro-ok
-        onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
-        aria-expanded={open}
-      >
-        <HelpCircle className="h-3 w-3 shrink-0" />
-        <span>{isBn ? labelBn : labelEn}</span>
-      </button>
-      {open && (
-        <div className="mt-1.5 w-full max-w-md rounded-lg border border-primary/30 bg-card p-2.5 text-xs text-foreground shadow-sm">
-          <div className="flex items-start justify-between gap-2">
-            <p className="leading-relaxed">{isBn ? bn : en}</p>
-            <button type="button" data-ro-ok onClick={() => setOpen(false)} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Close">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <div className="mt-1.5 flex items-center justify-end">
-            <Link
-              to={anchor ? `/manual#${anchor}` : "/manual"}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
-            >
-              <BookOpen className="h-3 w-3" />
-              {isBn ? "পূর্ণ ম্যানুয়াল দেখুন" : "Open full manual"}
-            </Link>
-          </div>
-        </div>
-      )}
-    </span>
+    <button
+      type="button"
+      data-ro-ok
+      onClick={() =>
+        openAskAi({
+          pageContext,
+          initialPrompt: promptForTip(anchor, isBn, en, bn),
+          autoSend: true,
+        })
+      }
+      className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors align-middle"
+      title={isBn ? "এআই থেকে সহজ ব্যাখ্যা দেখুন" : "Ask AI for a clear explanation"}
+    >
+      <HelpCircle className="h-3 w-3 shrink-0" />
+      <span>{isBn ? labelBn : labelEn}</span>
+    </button>
   );
 }

@@ -11,6 +11,14 @@ import {
   type HybridPreference,
   type JobSpec,
 } from "./schema";
+import { PAGE_CONTEXT_INFO } from "../knowledge/appGuide";
+
+export type ChatTurn = { role: "user" | "assistant"; text: string };
+
+export type ParseJobOptions = {
+  history?: ChatTurn[];
+  pageContext?: string;
+};
 
 function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
@@ -23,37 +31,56 @@ function extractJsonObject(raw: string): unknown {
   }
 }
 
-function buildModelInput(prompt: string, previousItems?: JobSpec[]): string {
-  if (!previousItems?.length) {
-    return `Parse this print shop job request into JSON matching the schema:\n${prompt}`;
+function buildModelInput(
+  prompt: string,
+  previousItems?: JobSpec[],
+  opts?: ParseJobOptions,
+): string {
+  const sections: string[] = [];
+  const pageInfo = opts?.pageContext ? PAGE_CONTEXT_INFO[opts.pageContext] : undefined;
+  if (pageInfo) {
+    sections.push(`CURRENT_PAGE:\n${pageInfo.label} — ${pageInfo.summary}`);
   }
-  const compactPrev = previousItems.map((it) => ({
-    productType: it.productType,
-    productName: it.productName,
-    dim1: it.dim1,
-    dim2: it.dim2,
-    dim3: it.dim3,
-    unit: it.unit,
-    qty: it.qty,
-    pages: it.pages,
-    calendarKind: it.calendarKind,
-    sides: it.sides,
-    colorsFront: it.colorsFront,
-    colorsBack: it.colorsBack,
-    paperNote: it.paperNote,
-    gsm: it.gsm,
-    finishing: it.finishing,
-    glueFlap: it.glueFlap,
-    topFold: it.topFold,
-    bottomOverlap: it.bottomOverlap,
-    tuckFlap: it.tuckFlap,
-    autoLockBottom: it.autoLockBottom,
-  }));
-  return `PREVIOUS_ITEMS:\n${JSON.stringify(compactPrev)}\n\nUSER_MESSAGE:\n${prompt}`;
+  if (opts?.history?.length) {
+    const recent = opts.history.slice(-8).map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.text.slice(0, 500)}`);
+    sections.push(`CONVERSATION_HISTORY:\n${recent.join("\n")}`);
+  }
+  if (previousItems?.length) {
+    const compactPrev = previousItems.map((it) => ({
+      productType: it.productType,
+      productName: it.productName,
+      dim1: it.dim1,
+      dim2: it.dim2,
+      dim3: it.dim3,
+      unit: it.unit,
+      qty: it.qty,
+      pages: it.pages,
+      calendarKind: it.calendarKind,
+      sides: it.sides,
+      colorsFront: it.colorsFront,
+      colorsBack: it.colorsBack,
+      paperNote: it.paperNote,
+      gsm: it.gsm,
+      finishing: it.finishing,
+      glueFlap: it.glueFlap,
+      topFold: it.topFold,
+      bottomOverlap: it.bottomOverlap,
+      tuckFlap: it.tuckFlap,
+      autoLockBottom: it.autoLockBottom,
+      multiPly: it.multiPly,
+    }));
+    sections.push(`PREVIOUS_ITEMS:\n${JSON.stringify(compactPrev)}`);
+  }
+  sections.push(`USER_MESSAGE:\n${prompt}`);
+  return sections.join("\n\n");
 }
 
 /** Direct Chrome Prompt API attempt when Firebase config is not connected yet. */
-async function tryDirectChromeNano(prompt: string, previousItems?: JobSpec[]): Promise<EstimateOutcome | null> {
+async function tryDirectChromeNano(
+  prompt: string,
+  previousItems?: JobSpec[],
+  opts?: ParseJobOptions,
+): Promise<EstimateOutcome | null> {
   const started = performance.now();
   const lm = (globalThis as unknown as {
     LanguageModel?: {
@@ -70,15 +97,18 @@ async function tryDirectChromeNano(prompt: string, previousItems?: JobSpec[]): P
   });
   try {
     const text = await session.prompt(
-      `Return valid JSON only (no markdown).\n${buildModelInput(prompt, previousItems)}`,
+      `Return valid JSON only (no markdown wrapper).\n${buildModelInput(prompt, previousItems, opts)}`,
     );
     const batch = sanitizeEstimateBatch(extractJsonObject(text));
     return {
+      intent: batch.intent,
       spec: batch.items[0] ?? null,
       items: batch.items,
       mode: batch.mode,
       reply: batch.reply,
       questions: batch.questions,
+      diagram: batch.diagram,
+      suggestedRoute: batch.suggestedRoute,
       source: "on_device",
       latencyMs: Math.round(performance.now() - started),
       note: "Processed locally by Chrome Gemini Nano (offline-capable).",
@@ -93,12 +123,13 @@ export async function parseJobRequest(
   rawPrompt: string,
   pref: HybridPreference = "prefer_on_device",
   previousItems?: JobSpec[],
+  opts?: ParseJobOptions,
 ): Promise<EstimateOutcome> {
   const prompt = normalizePromptText(rawPrompt);
   if (!prompt) throw new Error("Please describe the print job first.");
 
   const started = performance.now();
-  const modelInput = buildModelInput(prompt, previousItems);
+  const modelInput = buildModelInput(prompt, previousItems, opts);
 
   // 1. Primary path: Firebase AI Logic Hybrid SDK (PREFER_ON_DEVICE / ONLY_ON_DEVICE / ONLY_IN_CLOUD)
   const model = getHybridEstimatorModel(pref);
@@ -109,11 +140,14 @@ export async function parseJobRequest(
       const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
       const src = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "on_device" : "firebase_cloud";
       return {
+        intent: batch.intent,
         spec: batch.items[0] ?? null,
         items: batch.items,
         mode: batch.mode,
         reply: batch.reply,
         questions: batch.questions,
+        diagram: batch.diagram,
+        suggestedRoute: batch.suggestedRoute,
         source: src,
         latencyMs: Math.round(performance.now() - started),
         note:
@@ -134,7 +168,7 @@ export async function parseJobRequest(
   } else if (pref !== "only_in_cloud") {
     // 1b. If Firebase config is not linked yet, still try Chrome built-in on-device AI first
     try {
-      const nano = await tryDirectChromeNano(prompt, previousItems);
+      const nano = await tryDirectChromeNano(prompt, previousItems, opts);
       if (nano) return nano;
     } catch {
       if (pref === "only_on_device") {
@@ -148,18 +182,27 @@ export async function parseJobRequest(
 
   // 2. Cloud fallback via Lovable Cloud edge function
   try {
+    const pageInfo = opts?.pageContext ? PAGE_CONTEXT_INFO[opts.pageContext] : undefined;
     const { data, error } = await supabase.functions.invoke("ai-estimate", {
-      body: { text: prompt, previousItems: previousItems?.slice(0, 6) },
+      body: {
+        text: prompt,
+        previousItems: previousItems?.slice(0, 6),
+        history: opts?.history?.slice(-8),
+        pageContext: pageInfo ? `${pageInfo.label} — ${pageInfo.summary}` : undefined,
+      },
     });
     const rawPayload = data?.batch ?? data?.spec;
     if (!error && data && !data.error && rawPayload) {
       const batch = sanitizeEstimateBatch(rawPayload);
       return {
+        intent: batch.intent,
         spec: batch.items[0] ?? null,
         items: batch.items,
         mode: batch.mode,
         reply: batch.reply,
         questions: batch.questions,
+        diagram: batch.diagram,
+        suggestedRoute: batch.suggestedRoute,
         source: "lovable_cloud",
         latencyMs: Math.round(performance.now() - started),
         note: "Cloud AI backup active.",
@@ -168,13 +211,16 @@ export async function parseJobRequest(
   } catch { /* fall through to offline local parser */ }
 
   // 3. Offline deterministic safety fallback so the user is never blocked
-  const localBatch = parsePromptBatchLocally(prompt, previousItems);
+  const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext);
   return {
+    intent: localBatch.intent,
     spec: localBatch.items[0] ?? null,
     items: localBatch.items,
     mode: localBatch.mode,
     reply: localBatch.reply,
     questions: localBatch.questions,
+    diagram: localBatch.diagram,
+    suggestedRoute: localBatch.suggestedRoute,
     source: "local_fallback",
     latencyMs: Math.round(performance.now() - started),
     note: "Offline parser used.",

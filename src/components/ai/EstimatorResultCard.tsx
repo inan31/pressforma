@@ -119,7 +119,9 @@ export default function EstimatorResultCard({
   const title = spec.productName || (isBag ? "Paper Shopping Bag" : spec.productType === "flat_print" ? "Print Job" : "Packaging Box");
   const summary = specSummaryLine(spec);
   const isBox = spec.productType === "tuck_box" || spec.productType === "autolock_box";
-  const defaultTarget: "single" | "box" = preferredTarget ?? (isBox ? "box" : "single");
+  // Ordinary auto-lock boxes, tuck boxes, and shopping bags go straight to Single Job.
+  // Box / Multi-Ply mode is used ONLY when user explicitly asked for 3/5/7-ply or multi-layer board pasting.
+  const defaultTarget: "single" | "box" = preferredTarget ?? (spec.multiPly ? "box" : "single");
 
   // Magazine / Diary / Calendar routing card (no dieline; guides directly to the right calculator)
   if (isBookLike) {
@@ -335,7 +337,7 @@ export default function EstimatorResultCard({
                 : 'Adjust in chat: e.g. "4 color both side" or "5000 pcs".'}
             </span>
             <div className="flex items-center gap-1.5">
-              {isPackaging && !preferredTarget && (
+              {isBox && !preferredTarget && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -343,7 +345,7 @@ export default function EstimatorResultCard({
                   className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
                   onClick={() => onApply(buildAiBridge(spec, activeDieline, defaultTarget === "box" ? "single" : "box", pickedSheet))}
                 >
-                  {defaultTarget === "box" ? "Single Job" : "Box / Pasting"}
+                  {defaultTarget === "box" ? "Single Job" : "Multi-Ply Box"}
                 </Button>
               )}
               <Button

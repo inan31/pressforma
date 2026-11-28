@@ -1,5 +1,6 @@
 import TutorialButton from "@/components/TutorialButton";
 import { placeFor } from "@/lib/tutorials";
+import { AskAiPageButton, GlobalAskAiHost } from "@/components/ai/AiEstimatorDialog";
 import { toast } from "sonner";
 import { exceeds, limitForLabel } from "@/lib/inputLimits";
 import { InstallHelp, installApp, isInstalled } from "@/components/InstallAppBar";
@@ -365,6 +366,17 @@ export default function Layout() {
   const info = ["/about", "/terms-privacy", "/contact"].includes(p);
   const isChatPage = p === "/ai-estimator";
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
+  const jobModeParam = p === "/job" ? new URLSearchParams(loc.search).get("mode") : null;
+  const hasInlineJobAi = p === "/job" && (jobModeParam === "single" || jobModeParam === "box");
+  const askAiPlace = isChatPage
+    ? null
+    : p === "/manual"
+    ? "manual"
+    : p === "/job" && !jobModeParam
+    ? "job-landing"
+    : tutorialPlace && tutorialPlace !== "register" && !hasInlineJobAi
+    ? tutorialPlace
+    : null;
   return (
     <div className={cn(isChatPage ? "h-dvh overflow-hidden flex flex-col" : "min-h-dvh flex flex-col")}>
       <Header />
@@ -381,11 +393,17 @@ export default function Layout() {
           </div>
         )}
         <NoticeBanners />
-        {tutorialPlace && <div className="container flex justify-end pt-3"><TutorialButton key={tutorialPlace} place={tutorialPlace} /></div>}
+        {(tutorialPlace || askAiPlace) && (
+          <div className="container flex flex-wrap items-center justify-end gap-2 pt-3">
+            {askAiPlace && <AskAiPageButton place={askAiPlace} />}
+            {tutorialPlace && <TutorialButton key={tutorialPlace} place={tutorialPlace} />}
+          </div>
+        )}
         {/* Only the page restarts on a new address; header, notices and sync stay put (no repeat server calls). */}
         <Suspense key={loc.pathname} fallback={<div className="min-h-[50vh]" aria-busy="true" />}><Outlet /></Suspense>
       </main>
       <DeletePinHost />
+      <GlobalAskAiHost />
       {!isChatPage && <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>}
       {!isChatPage && <MobileNav />}
       <NumberLimitWatch />
