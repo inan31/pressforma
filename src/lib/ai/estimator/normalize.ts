@@ -18,7 +18,7 @@ export function normalizePromptText(raw: string): string {
 /** Auto-detect whether the user wrote in Bangla/Banglish or English. */
 export function detectPromptLang(raw: string): "bn" | "en" {
   if (/[\u0980-\u09FF]/.test(raw)) return "bn";
-  if (/\b(lagbe|ekta|arekta|arektar|vinno|hobe|koto|kagaj|pata|shite|ronger|bhai|vai|korbo|dibo|chai|taka|amake|amar|tumi|desing|baks|bakso|upore|niche|thot)\b/i.test(raw)) {
+  if (/\b(lagbe|ekta|arekta|arektar|vinno|hobe|koto|kagaj|pata|shite|ronger|bhai|vai|korbo|dibo|chai|taka|amake|amar|tumi|desing|baks|bakso|upore|niche|thot|assalam\w*|asslam\w*|salam|walaikum|kemon|achen|aso|dhonnobad|shukriya|bhalo|valo)\b/i.test(raw)) {
     return "bn";
   }
   return "en";
@@ -43,12 +43,18 @@ export function fmtDim(inches: number, unit: DimUnit): string {
 }
 
 function posOrNull(v: unknown): number | null {
-  const n = typeof v === "number" ? v : Number(normalizePromptText(String(v ?? "")));
+  if (v === null || v === undefined) return null;
+  const s = typeof v === "number" ? v : normalizePromptText(String(v));
+  if (s === "") return null;
+  const n = typeof s === "number" ? s : Number(s);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 function intOrNull(v: unknown, min = 0, max = 1_000_000_000): number | null {
-  const n = typeof v === "number" ? Math.round(v) : Math.round(Number(normalizePromptText(String(v ?? ""))));
+  if (v === null || v === undefined) return null;
+  const s = typeof v === "number" ? v : normalizePromptText(String(v));
+  if (s === "") return null;
+  const n = Math.round(typeof s === "number" ? s : Number(s));
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
@@ -290,6 +296,47 @@ export function parsePromptLocally(prompt: string): JobSpec {
 const PRODUCT_KEYWORD_RE =
   /cash\s*memo|bill\s*book|voucher|challan|shopping\s*bag|paper\s*bag|gift\s*bag|carry\s*bag|\bbag\b|auto[\s-]*lock|crash[\s-]*lock|lock[\s-]*bottom|1-2-3|\bbox\b|carton|sweet|tuck[\s-]*(?:box|carton|end)|leaflet|flyer|brochure|visiting\s*card|business\s*card|sticker|poster|letterhead|hang\s*tag|menu|magazine|booklet|catalogue|diary|notebook|khata|calendar|banner|flex|rigid|magnetic|\u0995\u09CD\u09AF\u09BE\u09B6\s*\u09AE\u09C7\u09AE\u09CB|\u09B6\u09AA\u09BF\u0982|\u09AC\u09CD\u09AF\u09BE\u0997|\u0985\u099F\u09CB\s*\u09B2\u0995|\u09AC\u0995\u09CD\u09B8|\u09AE\u09BF\u09B7\u09CD\u099F\u09BF|\u09B2\u09BF\u09AB\u09B2\u09C7\u099F|\u0995\u09BE\u09B0\u09CD\u09A1|\u09B8\u09CD\u099F\u09BF\u0995\u09BE\u09B0|\u09AE\u09CD\u09AF\u09BE\u0997\u09BE\u099C\u09BF\u09A8|\u09A1\u09BE\u09DF\u09C7\u09B0\u09BF|\u0995\u09CD\u09AF\u09BE\u09B2\u09C7\u09A8\u09CD\u09A1\u09BE\u09B0/i;
 
+const SPECIFIC_FLAT_PRODUCT_RE =
+  /cash\s*memo|bill|voucher|challan|receipt|leaflet|flyer|brochure|card|sticker|poster|letterhead|pad|tag|menu|invitation|envelope|folder|label|\u0995\u09CD\u09AF\u09BE\u09B6\s*\u09AE\u09C7\u09AE\u09CB|\u09AC\u09BF\u09B2|\u09B2\u09BF\u09AB\u09B2\u09C7\u099F|\u0995\u09BE\u09B0\u09CD\u09A1|\u09B8\u09CD\u099F\u09BF\u0995\u09BE\u09B0|\u09AA\u09CB\u09B8\u09CD\u099F\u09BE\u09B0|\u0996\u09BE\u09AE|\u09B2\u09C7\u09AC\u09C7\u09B2/i;
+
+/** Detect empty placeholder items that AI models sometimes emit on greetings or small talk. */
+export function isEmptyPlaceholderItem(spec: JobSpec): boolean {
+  if (!spec.supported || spec.productType !== "flat_print") return false;
+  const hasAnyDetail =
+    spec.dim1 != null ||
+    spec.dim2 != null ||
+    spec.dim3 != null ||
+    spec.qty != null ||
+    spec.pages != null ||
+    spec.gsm != null ||
+    (spec.colorsFront != null && spec.colorsFront > 0) ||
+    spec.paperNote.length > 0 ||
+    spec.finishing.length > 0;
+  if (hasAnyDetail) return false;
+  return !SPECIFIC_FLAT_PRODUCT_RE.test(spec.productName.trim());
+}
+
+const JOB_SIGNAL_RE =
+  /\d+(?:\.\d+)?\s*[x*]\s*\d+(?:\.\d+)?|\b(?:a4|a5|letter|gsm|qty|quantity|pcs?|pieces?|copies|pages?|leaves?|leaf|gusset|folding|fold|width|height|length|pasting|glue|lip|tongue|lock|colou?r|cmyk|both\s*side|single\s*side|one\s*side|double\s*side|art\s*paper|art\s*card|duplex|swedish|kraft|offset|sheet|desk|wall)\b|\b[1-6]\s*\/\s*[0-6]\b|\u0997\u09BE\u09B8\u09C7\u099F|\u09AB\u09CB\u09B2\u09CD\u09A1\u09BF\u0982|\u09AA\u09C7\u09B8\u09CD\u099F\u09BF\u0982|\u09A0\u09CB\u0981\u099F|\u09AA\u09BF\u09B8|\u0995\u09AA\u09BF|\u09AA\u09C3\u09B7\u09CD\u09A0\u09BE|\u09AA\u09BE\u09A4\u09BE|\u09B0\u0999|\u0995\u09BE\u09B2\u09BE\u09B0|\u09A6\u09C1\u0987\s*\u09AA\u09BE\u09B6|\u098F\u0995\s*\u09AA\u09BE\u09B6/i;
+
+function buildChatOnlyReply(text: string, lang: "bn" | "en"): string {
+  const isSalam = /\b(?:ass?a?lam|salam|slm)\w*|\u0986\u09B8\u09B8\u09BE\u09B2\u09BE\u09AE|\u09B8\u09BE\u09B2\u09BE\u09AE/i.test(text);
+  if (isSalam) {
+    return lang === "bn"
+      ? "ওয়ালাইকুম আসসালাম ভাই! আজকে কোন প্রিন্ট বা প্যাকেজিং কাজের হিসাব করতে চান?"
+      : "Wa Alaikum Assalam! Which print or packaging job would you like to plan today?";
+  }
+  const isThanks = /\b(?:thanks?|thank\s*you|thx|dhonnobad|shukriya)\b|\u09A7\u09A8\u09CD\u09AF\u09AC\u09BE\u09A6/i.test(text);
+  if (isThanks) {
+    return lang === "bn"
+      ? "স্বাগতম ভাই! আরেকটা কোনো কাজের মাপ বা হিসাব লাগলে বলুন।"
+      : "You're welcome! Let me know whenever you want to plan another print job.";
+  }
+  return lang === "bn"
+    ? "জি ভাই, বলুন — ব্যাগ, বক্স, ক্যাশ মেমো, লিফলেট, ম্যাগাজিন, ডায়েরি বা ক্যালেন্ডারের মাপ আর সংখ্যা লিখলে এখনই হিসাব দেখিয়ে দিচ্ছি।"
+    : "Hi! Tell me the product, size, and quantity (shopping bag, box, flyer, magazine, diary, or calendar) and I'll calculate it for you.";
+}
+
 function rebuildUncertain(spec: JobSpec): JobSpec {
   if (!spec.supported) return spec;
   const isPkg = spec.productType === "shopping_bag" || spec.productType === "tuck_box" || spec.productType === "autolock_box";
@@ -480,6 +527,12 @@ export function parsePromptBatchLocally(prompt: string, previousItems?: JobSpec[
   const lang = detectPromptLang(prompt);
   const hasPrevious = Array.isArray(previousItems) && previousItems.length > 0;
   const namesProduct = PRODUCT_KEYWORD_RE.test(text);
+  const hasJobSignal = JOB_SIGNAL_RE.test(text);
+
+  // Pure greeting / thanks / small talk without any product, size, quantity, or tweak
+  if (!namesProduct && !hasJobSignal) {
+    return { mode: "new", reply: buildChatOnlyReply(text, lang), questions: [], items: [] };
+  }
 
   // If user is tweaking a field without naming a new product, merge onto previous items
   if (hasPrevious && !namesProduct) {
@@ -516,8 +569,11 @@ export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
   const questions = Array.isArray(obj.questions)
     ? obj.questions.map((x) => String(x).trim()).filter(Boolean).slice(0, 4)
     : [];
-  if (Array.isArray(obj.items) && obj.items.length > 0) {
-    const items = obj.items.slice(0, 8).map((item) => sanitizeJobSpec(item));
+  if (Array.isArray(obj.items)) {
+    const items = obj.items
+      .slice(0, 8)
+      .map((item) => sanitizeJobSpec(item))
+      .filter((item) => !isEmptyPlaceholderItem(item));
     return EstimateBatchSchema.parse({
       mode: obj.mode === "update" ? "update" : "new",
       reply: typeof obj.reply === "string" ? obj.reply.trim().slice(0, 260) : "",
@@ -525,10 +581,19 @@ export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
       items,
     });
   }
+  if (typeof obj.productType === "string") {
+    const single = sanitizeJobSpec(raw);
+    return EstimateBatchSchema.parse({
+      mode: "new",
+      reply: typeof obj.reply === "string" ? obj.reply.trim().slice(0, 260) : "",
+      questions,
+      items: isEmptyPlaceholderItem(single) ? [] : [single],
+    });
+  }
   return EstimateBatchSchema.parse({
     mode: "new",
-    reply: "",
+    reply: typeof obj.reply === "string" ? obj.reply.trim().slice(0, 260) : "",
     questions,
-    items: [sanitizeJobSpec(raw)],
+    items: [],
   });
 }

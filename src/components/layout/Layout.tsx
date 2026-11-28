@@ -363,11 +363,18 @@ export default function Layout() {
   const tutorialPlace = placeFor(loc.pathname, loc.search);
   const p = loc.pathname.replace(/\/+$/, "");
   const info = ["/about", "/terms-privacy", "/contact"].includes(p);
+  const isChatPage = p === "/ai-estimator";
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className={cn(isChatPage ? "h-dvh overflow-hidden flex flex-col" : "min-h-dvh flex flex-col")}>
       <Header />
-      <main className={cn("min-h-[100dvh] flex-1", info && "info-dark-page", roomy ? "pb-[60vh] lg:pb-[70vh]" : "pb-48 lg:pb-80")}>
+      <main
+        className={cn(
+          isChatPage
+            ? "min-h-0 flex-1 flex flex-col overflow-hidden"
+            : cn("min-h-[100dvh] flex-1", info && "info-dark-page", roomy ? "pb-[60vh] lg:pb-[70vh]" : "pb-48 lg:pb-80"),
+        )}
+      >
         {["/orders", "/parties", "/notes"].includes(loc.pathname.replace(/\/+$/, "")) && (
           <div className="container pt-3">
             <Link to="/books" className="inline-flex items-center gap-1.5 rounded-md border-2 border-foreground/30 bg-card px-4 py-2 text-sm font-bold"><ArrowLeft className="h-4 w-4" />ফিরে যান</Link>
@@ -379,8 +386,8 @@ export default function Layout() {
         <Suspense key={loc.pathname} fallback={<div className="min-h-[50vh]" aria-busy="true" />}><Outlet /></Suspense>
       </main>
       <DeletePinHost />
-      <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>
-      <MobileNav />
+      {!isChatPage && <div className={cn(loc.pathname === "/" ? "block" : "hidden lg:block")}><Footer /></div>}
+      {!isChatPage && <MobileNav />}
       <NumberLimitWatch />
     </div>
   );

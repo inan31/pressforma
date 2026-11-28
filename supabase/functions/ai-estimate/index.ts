@@ -6,6 +6,9 @@ import { generateResponse, GatewayError } from "npm:@lovable.dev/ai-gateway";
 
 const SYSTEM = `You are PressForma's smart print-shop assistant. You understand English, Bangla, and Banglish automatically — ALWAYS write "reply" and "questions" in the same language the user used (simple Bangla if the user wrote Bangla or Banglish; clear English if English).
 
+Greetings, thanks, and general chat:
+- If the user only says hello/salam/thanks or asks a general question WITHOUT naming any print/packaging product, size, or quantity (e.g. "Assalamualaikum", "Hi", "Hello", "কেমন আছেন", "ধন্যবাদ", "তুমি কী করতে পারো?"), return mode="new", items=[], questions=[], and a short friendly 1-sentence reply in the user's language. NEVER create a blank or generic placeholder item like "Print Job" or "প্রিন্টের কাজ".
+
 Supported productType values:
 - "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side folding).
 - "tuck_box": tuck-end box, sweet box, reverse tuck, straight tuck, mono carton, medicine/cosmetic carton without auto-lock bottom. dim1=Length (front), dim2=Width (depth), dim3=Height.
@@ -74,7 +77,6 @@ const SCHEMA = {
     questions: { type: "array", items: { type: "string" } },
     items: {
       type: "array",
-      minItems: 1,
       items: ITEM_SCHEMA,
     },
   },
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
     const raw = readText(resp as unknown as Record<string, unknown>);
     if (!raw) return json({ error: "Empty AI response." }, 502);
     const batch = JSON.parse(raw);
-    const first = Array.isArray(batch?.items) ? batch.items[0] : batch;
+    const first = Array.isArray(batch?.items) ? (batch.items[0] ?? null) : null;
     return json({ batch, spec: first, source: "lovable_cloud" });
   } catch (err) {
     if (err instanceof GatewayError) {

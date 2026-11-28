@@ -47,7 +47,6 @@ import FirebaseSetupDialog from "./FirebaseSetupDialog";
 
 const PLACEHOLDERS = [
   "Shopping bag 12x14, gusset 3, 2000 pcs...",
-  "4 ta cash memo A4: 1000, 2000, 500, 600 pcs...",
   "Sweet box 8x6x3 inch, 3000 pcs, 300 GSM board...",
   "64 page A4 magazine 2000 copies, or wall calendar 6 leaf 1000 pcs...",
 ];
@@ -174,9 +173,9 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
   const firebaseReady = isFirebaseConfigured();
 
   return (
-    <div className={cn("flex min-h-0 flex-col", compact ? "h-[70vh]" : "h-[calc(100dvh-12rem)] min-h-[460px] sm:h-[calc(100dvh-10rem)]")}>
+    <div className={cn("flex min-h-0 flex-col", compact ? "h-[70vh] max-h-[680px]" : "flex-1")}>
       {/* Slim quiet status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2.5 text-xs text-muted-foreground">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-success" />
           <span>
@@ -293,7 +292,7 @@ export default function EstimatorWorkspace({ compact = false, preferredTarget, o
       </Conversation>
 
       {/* Sticky bottom ChatGPT/Lovable-style composer */}
-      <div className="mx-auto w-full max-w-3xl pt-2 pb-1">
+      <div className={cn("mx-auto w-full max-w-3xl shrink-0 pt-2", compact ? "pb-1" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
         <PromptInput
           onSubmit={({ text }) => void sendText(text)}
           className="rounded-2xl border border-border/80 bg-surface shadow-sm [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:ring-0"

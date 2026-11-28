@@ -6,8 +6,8 @@ import EstimatorWorkspace from "@/components/ai/EstimatorWorkspace";
 
 export default function AiEstimator() {
   return (
-    <div className="container max-w-4xl py-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="container flex min-h-0 flex-1 max-w-4xl flex-col pt-3">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border/60 bg-background p-0.5 shadow-xs">
             <img src={pressformaLogo} alt="PressForma" className="h-full w-full rounded-full object-contain" />

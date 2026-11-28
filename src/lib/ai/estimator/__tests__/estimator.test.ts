@@ -7,6 +7,7 @@ import {
   normalizePromptText,
   parsePromptBatchLocally,
   parsePromptLocally,
+  sanitizeEstimateBatch,
   toInches,
 } from "../normalize";
 import {
@@ -288,6 +289,60 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(seg.diary?.calendar?.kind, "desk");
   assert.equal(seg.diary?.calendar?.leaves, "13");
   assert.equal(seg.diary?.calendar?.sides, "both");
+}
+
+// 15. Greetings / small talk never emit blank "Print Job" cards
+{
+  const salam = parsePromptBatchLocally("ASSLAMUALIKUM VAI");
+  assert.equal(salam.items.length, 0);
+  assert.equal(salam.questions.length, 0);
+  assert.ok(salam.reply.length > 0);
+
+  const hi = parsePromptBatchLocally("Hi there");
+  assert.equal(hi.items.length, 0);
+  assert.equal(hi.questions.length, 0);
+
+  // Greeting after an existing bag job does not re-emit a bogus or old card
+  const bag = parsePromptBatchLocally("Shopping bag 8x10x3 inch, 2000 pcs");
+  const thanks = parsePromptBatchLocally("dhonnobad vai", bag.items);
+  assert.equal(thanks.items.length, 0);
+
+  // Sanitizer strips AI-hallucinated empty "প্রিন্টের কাজ" placeholder items while keeping the reply
+  const cleaned = sanitizeEstimateBatch({
+    mode: "new",
+    reply: "ওয়ালাইকুম আসসালাম ভাই! কী প্রিন্ট করাতে চান?",
+    questions: [],
+    items: [
+      {
+        supported: true,
+        unsupportedReason: "",
+        productType: "flat_print",
+        productName: "প্রিন্টের কাজ",
+        dim1: null,
+        dim2: null,
+        dim3: null,
+        unit: "in",
+        qty: null,
+        pages: null,
+        calendarKind: null,
+        sides: "single",
+        colorsFront: null,
+        colorsBack: 0,
+        paperNote: "",
+        gsm: null,
+        finishing: [],
+        glueFlap: null,
+        topFold: null,
+        bottomOverlap: null,
+        tuckFlap: null,
+        autoLockBottom: null,
+        uncertain: [],
+        confidence: "low",
+      },
+    ],
+  });
+  assert.equal(cleaned.items.length, 0);
+  assert.equal(cleaned.reply, "ওয়ালাইকুম আসসালাম ভাই! কী প্রিন্ট করাতে চান?");
 }
 
 console.log(`estimator tests ok (${CASES.length} prompt cases + multi-design Auto Gang, allowances, Magazine/Diary/Calendar bridges)`);

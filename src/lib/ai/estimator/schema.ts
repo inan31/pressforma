@@ -56,15 +56,15 @@ export const EstimateBatchSchema = z.object({
   mode: z.enum(["new", "update"]).default("new"),
   reply: z.string().default(""),
   questions: z.array(z.string()).default([]),
-  items: z.array(JobSpecSchema).min(1),
+  items: z.array(JobSpecSchema).default([]),
 });
 
 export type EstimateBatch = z.infer<typeof EstimateBatchSchema>;
 
 export type EstimateOutcome = {
-  /** First parsed item (kept for single-item callers) */
-  spec: JobSpec;
-  /** All parsed items in this turn (1 or more products) */
+  /** First parsed item (null for greetings / chat-only turns) */
+  spec: JobSpec | null;
+  /** All parsed items in this turn (0 for greetings/small talk, or 1+ products) */
   items: JobSpec[];
   mode: "new" | "update";
   reply: string;
@@ -142,7 +142,6 @@ export const ESTIMATE_BATCH_JSON_SCHEMA = {
     questions: { type: "array", items: { type: "string" } },
     items: {
       type: "array",
-      minItems: 1,
       items: JOB_SPEC_JSON_SCHEMA,
     },
   },
@@ -150,6 +149,9 @@ export const ESTIMATE_BATCH_JSON_SCHEMA = {
 } as const;
 
 export const ESTIMATOR_SYSTEM_PROMPT = `You are PressForma's smart print-shop assistant. You understand English, Bangla, and Banglish automatically — ALWAYS write "reply" and "questions" in the same language the user used (simple Bangla if the user wrote Bangla or Banglish; clear English if English).
+
+Greetings, thanks, and general chat:
+- If the user only says hello/salam/thanks or asks a general question WITHOUT naming any print/packaging product, size, or quantity (e.g. "Assalamualaikum", "Hi", "Hello", "কেমন আছেন", "ধন্যবাদ", "তুমি কী করতে পারো?"), return mode="new", items=[], questions=[], and a short friendly 1-sentence reply in the user's language. NEVER create a blank or generic placeholder item like "Print Job" or "প্রিন্টের কাজ".
 
 Supported productType values:
 - "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side folding).

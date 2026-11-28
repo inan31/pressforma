@@ -74,7 +74,7 @@ async function tryDirectChromeNano(prompt: string, previousItems?: JobSpec[]): P
     );
     const batch = sanitizeEstimateBatch(extractJsonObject(text));
     return {
-      spec: batch.items[0],
+      spec: batch.items[0] ?? null,
       items: batch.items,
       mode: batch.mode,
       reply: batch.reply,
@@ -109,7 +109,7 @@ export async function parseJobRequest(
       const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
       const src = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "on_device" : "firebase_cloud";
       return {
-        spec: batch.items[0],
+        spec: batch.items[0] ?? null,
         items: batch.items,
         mode: batch.mode,
         reply: batch.reply,
@@ -155,7 +155,7 @@ export async function parseJobRequest(
     if (!error && data && !data.error && rawPayload) {
       const batch = sanitizeEstimateBatch(rawPayload);
       return {
-        spec: batch.items[0],
+        spec: batch.items[0] ?? null,
         items: batch.items,
         mode: batch.mode,
         reply: batch.reply,
@@ -170,7 +170,7 @@ export async function parseJobRequest(
   // 3. Offline deterministic safety fallback so the user is never blocked
   const localBatch = parsePromptBatchLocally(prompt, previousItems);
   return {
-    spec: localBatch.items[0],
+    spec: localBatch.items[0] ?? null,
     items: localBatch.items,
     mode: localBatch.mode,
     reply: localBatch.reply,
