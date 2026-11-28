@@ -6,4 +6,4 @@
 - [x] Step 4: Build `/manual` Manual & Glossary page (EN + BN, distilled from handbook) + contextual LayoutTip on key calculator fields + wire into navigation
 - [x] Step 5: Put English first & default on first visit, remove IP/country auto-language and country-based plan hiding, update memory rules + tests
 - [x] Step 6: Make Registration email-mandatory & mobile phone optional (no blocking SMS gate) + verify end-to-end in browser & run all tests
-- [ ] Step 7: Fix mobile number fields in Settings and related preset editors: allow clearing while typing, preserve decimal drafts, enforce pack size only on blur, and test on mobile
+- [x] Step 7: Fix mobile number fields in Settings and related preset editors: allow clearing while typing, preserve decimal drafts, enforce pack size only on blur, and test on mobile
