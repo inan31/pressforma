@@ -1,30 +1,38 @@
-# Firebase Hybrid AI for PressForma (hackathon)
+# Firebase Hybrid AI — PressForma-তে কোথায় লাগানো যায়
 
-## What the Firebase docs say (read today)
-- Hybrid = AI runs inside the user's Chrome (on-device, Gemini Nano) when possible, and automatically falls back to Google's cloud Gemini model otherwise.
-- On-device works only on desktop Chrome 139+; phones and other browsers use the cloud fallback.
-- On-device supports: single-turn text, text + photo (JPEG/PNG), and structured JSON output. No chat.
-- Required: a Firebase project, Firebase AI Logic SDK (v12.5+), and App Check (enforced since 2 Nov 2026, uses reCAPTCHA on web).
-- Gemini 2.5 models are being retired; use a current model such as gemini-3.5-flash-lite for the cloud side.
+## ১. এখন অ্যাপে AI কোথায় আছে (যাচাই করা)
+- ক্যাশ মেমো / কোটেশন: লেখা বা স্ক্রিনশট থেকে কাস্টমারের নাম-ঠিকানা আর আইটেম লাইন পড়ে ঘরে বসায়।
+- অ্যাডমিন তথ্য পাতা: AI দিয়ে লেখা তৈরি।
+- বই স্টুডিও: অনুবাদ।
+- এগুলো সব অনলাইন সার্ভারে চলে। প্রতিযোগিতা চায় "হাইব্রিড": আগে কম্পিউটারের Chrome-এর ভেতরে (অফলাইনে) চলবে, না পারলে Google-এর অনলাইন Gemini-তে যাবে। তাই এখনকারটা সরাসরি গণ্য নাও হতে পারে।
 
-## What we build
-1. "AI Job Assistant" on Single Job and Auto Gang: the user types or pastes an order in plain words (any language) or attaches a photo of a hand-written order, e.g. "5000 leaflets A4, both sides 4 colour, 100gsm art paper". AI returns JSON (size, quantity, colours front/back, sides, paper, GSM). The app fills the normal fields; the user checks and presses calculate. AI never does the maths — the existing layout and costing engines do.
-2. Cash Memo / Quotation AI reader moves to the same hybrid path (on-device first, cloud fallback), keeping the current result format.
-3. A small badge on each AI result: "On-device (private, offline)" or "Cloud".
-4. A simple fallback: if Firebase is not set up or fails, the field-fill just shows an error and the manual form keeps working.
+## ২. মূল নিয়ম (খুব জরুরি)
+AI কখনো মাপ বা দাম নিজে বানাবে না। AI শুধু মানুষের কথা বুঝে অ্যাপের ঘর পূরণ করবে; হিসাব, লেআউট আর দাম আগের নির্ভুল হিসাব-ব্যবস্থাই করবে। ChatGPT-র ছবি দিয়ে বক্সের মাপ নির্ভুল হয় না, তাই সেটা করব না।
 
-## What you need to do (I will guide with screenshots)
-- Create a free Firebase project, add a Web app, copy its config.
-- Turn on Firebase AI Logic (Gemini Developer API) and App Check with reCAPTCHA Enterprise, adding the site domains.
-- Later: GitHub link, 3-minute English video, Devpost text (I will write the text).
+## ৩. কোথায় কোথায় লাগানো যায় (বাছাই আপনার)
+| ক্রম | জায়গা | AI কী করবে | কাজের পরিমাণ | জেতার জন্য মান |
+|---|---|---|---|---|
+| ক | "AI Smart Order" (একক জব / অটো গ্যাং) | কাস্টমারের মেসেজ ("২০০০ লিফলেট A4, দুই পাশে ৪ কালার, ১২০ জিএসএম") পড়ে সাইজ, সংখ্যা, কালার, পদ্ধতি বসাবে; তারপর অ্যাপ হিসাব করবে | মাঝারি | সবচেয়ে বেশি — সহজে ডেমো দেখানো যায় |
+| খ | শপিং ব্যাগ / অটো-লক বক্স | "১০×১৪×৪ ইঞ্চি ব্যাগ, হাতলসহ" লিখলে মাপগুলো ঘরে বসাবে; লেআউট সাইজ অ্যাপের নিজস্ব সূত্রে আসবে | মাঝারি (আগে দেখতে হবে বক্সের ঘরগুলো কোথায়) | ভালো, তবে ছোট অংশ |
+| গ | ক্যাশ মেমো AI-কে হাইব্রিড করা | আগের ফিচারই আগে Chrome-এ চলবে, না পারলে অনলাইন | কম | মাঝারি — নতুন কিছু কম |
+| ঘ | "কোন পদ্ধতি ভালো" ব্যাখ্যা | Sheetwise / Work-and-Turn / Work-and-Tumble-এর ফল দেখে সহজ ভাষায় কারণ বলবে | কম | সহায়ক অতিরিক্ত |
+| ঙ | ম্যানুয়ালে প্রশ্ন-উত্তর | "গ্রিপার কত দেব?" — Help থেকে উত্তর | কম | সহায়ক অতিরিক্ত |
+
+আমার পরামর্শ: মূল ফিচার "ক", সঙ্গে "গ" (সহজ), সময় থাকলে "খ"।
+
+## ৪. ধাপে ধাপে কাজ
+1. আপনি Firebase-এ সাইন ইন করে একটা প্রজেক্ট খুলবেন, AI Logic চালু করবেন, Web app যোগ করে যে config লেখাটা দেয় সেটা আমাকে দেবেন (স্ক্রিনশট ধরে ধরে আমি বলে দেব)।
+2. অ্যাপে Firebase যোগ করব; "আগে কম্পিউটারে, না পারলে অনলাইন" মোড।
+3. Smart Order বাক্স বানাব: লেখা দিন → AI ঘর পূরণ করে দেখাবে → আপনি মিলিয়ে "বসাও" চাপবেন (ভুল হলে নিজে ঠিক করা যাবে)।
+4. পরীক্ষা: বাংলা ও ইংরেজি ২০–৩০টা বাস্তব অর্ডার মেসেজ দিয়ে দেখব ঘর ঠিক বসছে কি না; হিসাব বদলায় না সেটাও।
+5. প্রতিযোগিতার জমা: GitHub, লাইভ লিংক, ৩ মিনিটের ইংরেজি ভিডিওর স্ক্রিপ্ট, Devpost লেখা — আমি লিখে দেব।
 
 ## Technical details
-- Add `firebase` package; `src/lib/ai/firebaseHybrid.ts` with `getAI`, `getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, inCloudParams: { model } })`, `responseSchema` for JSON, App Check init.
-- Firebase web config is publishable, stored in code/env; no private secret.
-- `src/components/job/AiJobAssistDialog.tsx`; mapping to existing Job/Auto Gang input state only (no engine change), validated against units (inches stored).
-- Quotation `aiExtract.ts` gets a hybrid path; the existing Cloud function stays as last fallback.
-- Tests: JSON-to-fields mapping (both sides, Work-and-Turn hint, units) and English coverage entries.
-- AGENTS.md rule: AI only fills inputs; engines compute.
+- Firebase JS SDK `firebase/ai` with hybrid mode (prefer on-device Gemini Nano via Chrome Prompt API, fallback to cloud Gemini); exact API names to be taken from the Firebase docs at implementation time.
+- AI returns structured JSON (size, qty, colours, sides, method, paper GSM); mapped to existing Job/Gang form state only. Engines in src/lib/press untouched.
+- Firebase web config is public (like anon key); App Check recommended for cloud fallback.
+- Existing extract-client / extract-lines stay as is unless option গ is chosen.
 
-## Order
-1. Firebase setup with the user. 2. Hybrid helper + Job assistant. 3. Auto Gang. 4. Cash Memo switch. 5. Tests and desktop-Chrome/mobile check. 6. Devpost text and video script.
+## Optional ideas
+- ভয়েস দিয়ে অর্ডার বলা (মোবাইলে)।
+- কাস্টমারের কাছে পাঠানোর ইংরেজি/বাংলা মেসেজ বানানো।
