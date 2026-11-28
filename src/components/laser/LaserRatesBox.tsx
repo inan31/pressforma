@@ -3,15 +3,14 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { loadRates, saveRates, defaultRates, newRateId } from "@/lib/laser/rates";
 import type { LaserPaper, LaserRates } from "@/lib/laser/compute";
 
-const n = (v: string) => { const x = parseFloat(v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))); return Number.isFinite(x) ? x : 0; };
 const KIND: Record<LaserPaper["kind"], string> = { offset: "অফসেট", art: "আর্ট পেপার / কার্ড", sticker: "স্টিকার" };
 
 function Num({ value, onNum, className }: { value: number; onNum: (v: number) => void; className?: string }) {
-  const [t, setT] = useState(value ? String(value) : "");
-  return <Input className={className} inputMode="decimal" value={t} onChange={(e) => { setT(e.target.value); onNum(n(e.target.value)); }} />;
+  return <NumberInput className={className} value={value} onValueChange={onNum} />;
 }
 
 export default function LaserRatesBox() {

@@ -6,6 +6,7 @@ import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import CostPresetsBox from "@/components/press/CostPresetsBox";
 import PressExtrasSettings from "@/components/press/PressExtrasSettings";
 import DigitalMediaBox from "@/components/digital/DigitalMediaBox";
@@ -127,7 +128,7 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span>বিক্রি হয়</span>
-                <Input inputMode="numeric" value={String(q)} onChange={(e) => upP(p.id, { qty: Math.max(1, Math.round(n(e.target.value))) || 1, unit: undefined })} className="h-10 w-20" aria-label="কয়টায় বিক্রি" />
+                <NumberInput integer min={1} value={q} onValueChange={(qty) => upP(p.id, { qty, unit: undefined })} className="h-10 w-20" aria-label="কয়টায় বিক্রি" />
                 <span>টায়</span>
                 <span>— মোট দাম ৳</span>
                 <Input inputMode="decimal" value={p.price} placeholder="যেমন 3200" onChange={(e) => upP(p.id, { price: e.target.value.replace(/[^\d.]/g, "") })} className="h-10 w-28" aria-label="মোট দাম" />

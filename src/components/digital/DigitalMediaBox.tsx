@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { loadMedia, saveMedia, loadWaste, saveWaste, defaultMedia, newMediaId, loadBoards, saveBoards, type BoardPreset } from "@/lib/digital/media";
 import { rollSqft, type DigitalMedia, type DigitalWaste } from "@/lib/digital/compute";
-
-const n = (s: string) => { const v = parseFloat(String(s).replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))); return Number.isFinite(v) ? v : 0; };
 
 /** Settings box: the shop's own roll media list + default waste for digital printing. */
 export default function DigitalMediaBox() {
@@ -36,7 +35,7 @@ export default function DigitalMediaBox() {
           ] as const).map(([k, l]) => (
             <label key={k} className="text-xs font-semibold text-muted-foreground">
               {l}
-              <Input inputMode="decimal" value={waste[k] ? String(waste[k]) : ""} onChange={(e) => upW({ [k]: n(e.target.value) })} className="mt-1 h-10" />
+              <NumberInput value={waste[k]} onValueChange={(value) => upW({ [k]: value })} className="mt-1 h-10" />
             </label>
           ))}
         </div>
@@ -46,10 +45,10 @@ export default function DigitalMediaBox() {
         {list.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
             <Input value={m.name} onChange={(e) => patch(m.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-52" placeholder="নাম (যেমন চায়না সাদা PVC)" aria-label="মিডিয়ার নাম" />
-            <label className="flex items-center gap-1 text-xs">চওড়া<Input inputMode="decimal" value={String(m.widthFt)} onChange={(e) => patch(m.id, { widthFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
-            <label className="flex items-center gap-1 text-xs">লম্বা<Input inputMode="decimal" value={String(m.lengthFt)} onChange={(e) => patch(m.id, { lengthFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
-            <label className="flex items-center gap-1 text-xs">কেনা ৳<Input inputMode="decimal" value={String(m.buyRate || "")} onChange={(e) => patch(m.id, { buyRate: n(e.target.value) })} className="h-10 w-20" /></label>
-            <label className="flex items-center gap-1 text-xs">বিক্রি ৳<Input inputMode="decimal" value={String(m.sellRate || "")} onChange={(e) => patch(m.id, { sellRate: n(e.target.value) })} className="h-10 w-20" /></label>
+            <label className="flex items-center gap-1 text-xs">চওড়া<NumberInput value={m.widthFt} onValueChange={(widthFt) => patch(m.id, { widthFt })} className="h-10 w-20" />ফুট</label>
+            <label className="flex items-center gap-1 text-xs">লম্বা<NumberInput value={m.lengthFt} onValueChange={(lengthFt) => patch(m.id, { lengthFt })} className="h-10 w-20" />ফুট</label>
+            <label className="flex items-center gap-1 text-xs">কেনা ৳<NumberInput value={m.buyRate} onValueChange={(buyRate) => patch(m.id, { buyRate })} className="h-10 w-20" /></label>
+            <label className="flex items-center gap-1 text-xs">বিক্রি ৳<NumberInput value={m.sellRate} onValueChange={(sellRate) => patch(m.id, { sellRate })} className="h-10 w-20" /></label>
             <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold">পুরো রোল {rollSqft(m)} sq ft</span>
             <Button size="icon" variant="ghost" className="ml-auto text-destructive" aria-label="মুছুন" onClick={() => window.confirm("এই মিডিয়া মুছবেন?") && up(list.filter((x) => x.id !== m.id))}><Trash2 className="h-4 w-4" /></Button>
           </div>
@@ -66,9 +65,9 @@ export default function DigitalMediaBox() {
           {boards.map((b) => (
             <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-foreground/15 p-2">
               <Input value={b.name} onChange={(e) => patchB(b.id, { name: e.target.value })} className="h-11 w-full min-w-0 sm:h-10 sm:w-52" placeholder="যেমন 5mm PVC বোর্ড" aria-label="বোর্ডের নাম" />
-              <label className="flex items-center gap-1 text-xs">চওড়া<Input inputMode="decimal" value={String(b.wFt || "")} onChange={(e) => patchB(b.id, { wFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
-              <label className="flex items-center gap-1 text-xs">লম্বা<Input inputMode="decimal" value={String(b.hFt || "")} onChange={(e) => patchB(b.id, { hFt: n(e.target.value) })} className="h-10 w-20" />ফুট</label>
-              <label className="flex items-center gap-1 text-xs">দাম ৳<Input inputMode="decimal" value={String(b.price || "")} onChange={(e) => patchB(b.id, { price: n(e.target.value) })} className="h-10 w-24" /></label>
+              <label className="flex items-center gap-1 text-xs">চওড়া<NumberInput value={b.wFt} onValueChange={(wFt) => patchB(b.id, { wFt })} className="h-10 w-20" />ফুট</label>
+              <label className="flex items-center gap-1 text-xs">লম্বা<NumberInput value={b.hFt} onValueChange={(hFt) => patchB(b.id, { hFt })} className="h-10 w-20" />ফুট</label>
+              <label className="flex items-center gap-1 text-xs">দাম ৳<NumberInput value={b.price} onValueChange={(price) => patchB(b.id, { price })} className="h-10 w-24" /></label>
               <Button size="icon" variant="ghost" className="ml-auto text-destructive" aria-label="মুছুন" onClick={() => window.confirm("এই বোর্ড মুছবেন?") && upB(boards.filter((x) => x.id !== b.id))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}

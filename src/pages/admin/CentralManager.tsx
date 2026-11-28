@@ -3,6 +3,7 @@ import { Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { supabase } from "@/integrations/supabase/client";
 import { refreshCentral, type CentralKind } from "@/lib/central";
 import { CostGroupsEditor } from "@/components/press/CostPresetsBox";
@@ -16,11 +17,9 @@ import { loadRates } from "@/lib/laser/rates";
 
 const nid = () => Math.random().toString(36).slice(2, 10);
 const num = (v: string) => v.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[।]/g, ".").replace(/[^\d.]/g, "");
-/** Numeric box that keeps the typed text (so "22." stays while typing a decimal) and reports a number. */
-function NumBox({ value, onNum, className, placeholder }: { value: number; onNum: (n: number) => void; className?: string; placeholder?: string }) {
-  const [txt, setTxt] = useState(value ? String(value) : "");
-  useEffect(() => { if (Number(txt || 0) !== (value || 0)) setTxt(value ? String(value) : ""); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Input className={className} inputMode="decimal" value={txt} placeholder={placeholder} onChange={(e) => { const t = num(e.target.value); setTxt(t); onNum(Number(t) || 0); }} />;
+/** Numeric box that keeps empty text and unfinished decimals while typing. */
+function NumBox({ value, onNum, className, placeholder }: { value: number | undefined; onNum: (n: number) => void; className?: string; placeholder?: string }) {
+  return <NumberInput className={className} value={value} placeholder={placeholder} onValueChange={onNum} />;
 }
 type Data = { papers: PaperPreset[]; plates: PlatePreset[]; sizes: SizePreset[]; costGroups: CostGroup[]; digitalMedia: DigitalMedia[]; laserPapers: LaserPaper[]; digitalBoards: BoardPreset[] };
 const LABEL: Record<CentralKind, string> = { papers: "কাগজ", plates: "প্লেট", sizes: "কাজের মাপ", costGroups: "খরচের ভাগ", digitalMedia: "ডিজিটাল মিডিয়া", laserPapers: "লেজার কাগজ", digitalBoards: "PVC / ফোম বোর্ড" };
