@@ -40,8 +40,8 @@ export default function DefaultsManager({ onDirty }: { onDirty?: (d: boolean) =>
       await publishDefaults(snap);
       setCur({ data: snap, updated_at: new Date().toISOString() });
       setDirty(false); onDirty?.(false);
-      toast.success("শুরুর সেটিং সেভ হয়েছে — নতুন ব্যবহারকারীরা এটাই পাবে");
-    } catch { toast.error("সেভ হয়নি, ইন্টারনেট দেখে আবার চাপুন"); }
+      toast.success("Default settings saved — new users will start with these");
+    } catch { toast.error("Save failed — check your connection and try again"); }
     finally { setBusy(false); }
   }
   function discard() {
@@ -50,23 +50,23 @@ export default function DefaultsManager({ onDirty }: { onDirty?: (d: boolean) =>
     setDirty(false); onDirty?.(false); setVer((v) => v + 1);
   }
 
-  const saveBtn = <Button size="lg" className="h-12 text-base" disabled={!ready || busy} onClick={save}>{busy ? "সেভ হচ্ছে…" : "সেভ করুন"}</Button>;
+  const saveBtn = <Button size="lg" className="h-12 text-base" disabled={!ready || busy} onClick={save}>{busy ? "Saving…" : "Save Defaults"}</Button>;
 
   return <div className="space-y-5">
-    <div className="sticky top-2 z-40 space-y-2 rounded-lg border-2 border-accent bg-card p-4 shadow-lg">
-      <p className="text-base font-bold">এটা নতুন ব্যবহারকারীদের শুরুর সেটিং — আপনার নিজের সেটিং নয়</p>
-      <p className="text-sm text-muted-foreground">নিচে কাগজ, প্লেট, মাপ, মেশিন ও ছাপার রেট, খরচ, লেজার আর ব্যানারের রেট যা খুশি বদলান, মুছুন বা যোগ করুন। "সেভ করুন" চাপলে একদম নতুন ব্যবহারকারীরা প্রথম ঢুকেই এগুলো পাবে। আপনার নিজের সেটিং আর পুরোনো ব্যবহারকারীদের সেটিং বদলাবে না।</p>
-      <p className="text-xs text-muted-foreground">{cur?.updated_at ? `শেষ সেভ: ${new Date(cur.updated_at).toLocaleString("en-GB")}` : "এখনো সেভ হয়নি — আগের নমুনাগুলো দেখানো হচ্ছে।"}{dirty ? " · সেভ না করা বদল আছে" : ""}</p>
+    <div data-no-tx className="sticky top-2 z-40 space-y-2 rounded-lg border-2 border-accent bg-card p-4 shadow-lg">
+      <p className="text-base font-bold">New-Member Default Settings (not your personal settings)</p>
+      <p className="text-sm text-muted-foreground">Edit papers, plates, sizes, machines, print rates, costs, laser, and digital rates below. Clicking "Save Defaults" sets the starting template for newly registered users without changing existing accounts or your own settings.</p>
+      <p className="text-xs text-muted-foreground">{cur?.updated_at ? `Last saved: ${new Date(cur.updated_at).toLocaleString("en-GB")}` : "Not saved yet — showing built-in defaults."}{dirty ? " · Unsaved changes" : ""}</p>
       <div className="flex flex-wrap gap-2">
         {saveBtn}
         <AlertDialog>
-          <AlertDialogTrigger asChild><Button variant="outline" size="lg" className="h-12" disabled={!dirty || busy}>বদল বাতিল</Button></AlertDialogTrigger>
-          <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>বদল বাতিল করবেন?</AlertDialogTitle><AlertDialogDescription>শেষবার সেভ করা শুরুর সেটিং আবার দেখাবে।</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel>না</AlertDialogCancel><AlertDialogAction onClick={discard}>হ্যাঁ, বাতিল</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+          <AlertDialogTrigger asChild><Button variant="outline" size="lg" className="h-12" disabled={!dirty || busy}>Discard Changes</Button></AlertDialogTrigger>
+          <AlertDialogContent data-no-tx><AlertDialogHeader><AlertDialogTitle>Discard changes?</AlertDialogTitle><AlertDialogDescription>This will restore the last saved default settings.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={discard}>Yes, Discard</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
         </AlertDialog>
       </div>
     </div>
-    {!ready ? <p className="text-muted-foreground">আনা হচ্ছে…</p> : <SettingsPage key={ver} embedded />}
-    {ready && <div className="flex justify-end">{saveBtn}</div>}
+    {!ready ? <p data-no-tx className="text-muted-foreground">Loading…</p> : <SettingsPage key={ver} embedded />}
+    {ready && <div data-no-tx className="flex justify-end">{saveBtn}</div>}
   </div>;
 }

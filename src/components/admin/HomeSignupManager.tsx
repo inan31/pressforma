@@ -13,16 +13,16 @@ export function SignupSwitchManager() {
   async function change(next: SignupSwitch) {
     const prev = sw; setSw(next);
     const { error } = await supabase.from("site_pages").upsert({ slug: "signup-switch", data: next as never, updated_at: new Date().toISOString() });
-    if (error) { setSw(prev); toast.error("সেভ হয়নি"); } else toast.success("সেভ হয়েছে");
+    if (error) { setSw(prev); toast.error("Save failed"); } else toast.success("Saved");
   }
   const Row = ({ k, label }: { k: keyof SignupSwitch; label: string }) => (
-    <label className="flex items-center justify-between gap-3 rounded-xl border-2 border-border p-3 font-semibold"><span>{label} — {sw[k] ? "চালু" : "বন্ধ"}</span><Switch checked={sw[k]} onCheckedChange={(v) => change({ ...sw, [k]: v })} /></label>
+    <label className="flex items-center justify-between gap-3 rounded-xl border-2 border-border p-3 font-semibold"><span>{label} — {sw[k] ? "ON" : "OFF"}</span><Switch checked={sw[k]} onCheckedChange={(v) => change({ ...sw, [k]: v })} /></label>
   );
   return (
     <div className="space-y-3 rounded-2xl border-2 border-border bg-surface p-4">
-      <div><h2 className="text-lg font-bold">নতুন আবেদন চালু / বন্ধ</h2><p className="text-sm text-muted-foreground">বন্ধ থাকলে ওই দেশের কেউ নিজে অ্যাকাউন্ট খোলার আবেদন করতে পারবে না। আপনি নিজে অ্যাকাউন্ট খুলতে পারবেন।</p></div>
-      <Row k="bd" label="বাংলাদেশ থেকে নতুন আবেদন" />
-      <Row k="intl" label="বিদেশ থেকে নতুন আবেদন" />
+      <div><h2 className="text-lg font-bold">Self-Registration Switches</h2><p className="text-sm text-muted-foreground">When turned off, visitors from that region cannot self-register. Admins can still create accounts manually.</p></div>
+      <Row k="bd" label="Bangladesh Self-Registration" />
+      <Row k="intl" label="International Self-Registration" />
     </div>
   );
 }
@@ -35,19 +35,19 @@ export function HomeHeroManager() {
     setBusy(true);
     const { error } = await supabase.from("site_pages").upsert({ slug: "home-hero", data: d as never, updated_at: new Date().toISOString() });
     setBusy(false);
-    if (error) toast.error("সেভ হয়নি"); else toast.success("সেভ হয়েছে");
+    if (error) toast.error("Save failed"); else toast.success("Saved");
   }
   const F = (label: string, k: keyof HomeHero) => (
     <label className="block text-sm font-semibold"><span className="mb-1 block">{label}</span><Textarea rows={2} value={d[k]} onChange={(e) => setD((x) => ({ ...x, [k]: e.target.value }))} data-no-tx /></label>
   );
   return (
     <div className="space-y-3 rounded-2xl border-2 border-border bg-surface p-4">
-      <div><h2 className="text-lg font-bold">হোমপেজের বড় শিরোনাম</h2><p className="text-sm text-muted-foreground">ঘর খালি রাখলে আগের লেখাই দেখাবে।</p></div>
+      <div><h2 className="text-lg font-bold">Homepage Main Headline</h2><p className="text-sm text-muted-foreground">Leave a field empty to keep the default text.</p></div>
       <div className="grid gap-3 md:grid-cols-2">
-        {F("শিরোনাম (বাংলা)", "title_bn")}{F("Headline (English)", "title_en")}
-        {F("নিচের লাইন (বাংলা)", "sub_bn")}{F("Sub line (English)", "sub_en")}
+        {F("Headline (Bangla)", "title_bn")}{F("Headline (English)", "title_en")}
+        {F("Subheadline (Bangla)", "sub_bn")}{F("Subheadline (English)", "sub_en")}
       </div>
-      <Button onClick={save} disabled={busy}><Save />সেভ করুন</Button>
+      <Button onClick={save} disabled={busy}><Save />Save</Button>
     </div>
   );
 }

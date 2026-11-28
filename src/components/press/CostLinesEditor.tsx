@@ -9,7 +9,7 @@ const money = (x: number) => `৳${(Math.round(x * 100) / 100).toLocaleString("e
 const inp = "w-full min-w-0 rounded-md border border-border bg-background h-11 px-1.5 py-1.5 text-center text-base sm:h-auto sm:text-sm tabular-nums outline-none focus:border-primary";
 
 /** [ ] × [ ] × [ ] × [ ] = [Total] — filled boxes multiply; with none filled, the typed total counts. */
-export function BoxRow({ f, total, onChange, needTwo = false }: { f: Boxes; total: string; onChange: (f: Boxes, total: string) => void; needTwo?: boolean }) {
+export function BoxRow({ f, total, onChange, needTwo = false, totalLabel = "মোট" }: { f: Boxes; total: string; onChange: (f: Boxes, total: string) => void; needTwo?: boolean; totalLabel?: string }) {
   const r = boxCalc(f, total);
   const filled = f.filter((x) => x.trim() !== "").length;
   const auto = filled > 0;
@@ -23,8 +23,8 @@ export function BoxRow({ f, total, onChange, needTwo = false }: { f: Boxes; tota
           <span className={`text-muted-foreground ${i === 3 ? "hidden sm:inline" : ""}`}>{i < 3 ? "×" : "="}</span>
         </span>
       ))}
-      <input inputMode="decimal" aria-label="মোট" className={`${inp} col-span-3 h-11 border-2 border-primary font-semibold sm:h-auto sm:flex-[1.4]`}
-        value={shown} placeholder="মোট"
+      <input inputMode="decimal" aria-label={totalLabel} className={`${inp} col-span-3 h-11 border-2 border-primary font-semibold sm:h-auto sm:flex-[1.4]`}
+        value={shown} placeholder={totalLabel}
         onChange={(e) => onChange(["", "", "", ""], cleanNum(e.target.value))} />
     </div>
   );

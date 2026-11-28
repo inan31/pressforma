@@ -25,12 +25,12 @@ export type SeoRow = { route: string; title: string; description: string; keywor
 export function seoWarnings(title: string, description: string) {
   const w: string[] = [];
   const t = title.trim().length, d = description.trim().length;
-  if (t === 0) w.push('শিরোনাম খালি');
-  else if (t < 30) w.push('শিরোনাম একটু ছোট (30+ অক্ষর ভালো)');
-  else if (t > 60) w.push('শিরোনাম বড় (60 অক্ষরের মধ্যে রাখুন)');
-  if (d === 0) w.push('বিবরণ খালি');
-  else if (d < 70) w.push('বিবরণ ছোট (70+ অক্ষর ভালো)');
-  else if (d > 160) w.push('বিবরণ বড় (160 অক্ষরের মধ্যে রাখুন)');
+  if (t === 0) w.push('Title is empty');
+  else if (t < 30) w.push('Title is a bit short (30+ characters recommended)');
+  else if (t > 60) w.push('Title is too long (keep within 60 characters)');
+  if (d === 0) w.push('Description is empty');
+  else if (d < 70) w.push('Description is short (70+ characters recommended)');
+  else if (d > 160) w.push('Description is too long (keep within 160 characters)');
   return w;
 }
 /** Only listed public pages may be indexed; everything else is private. */

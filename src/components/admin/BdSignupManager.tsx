@@ -16,19 +16,19 @@ export default function BdSignupManager() {
     setBusy(true);
     const { error } = await supabase.from("site_pages").upsert({ slug: "bd-signup", data: d as never, updated_at: new Date().toISOString() });
     setBusy(false);
-    if (error) toast.error("সেভ হয়নি"); else toast.success("সেভ হয়েছে");
+    if (error) toast.error("Save failed"); else toast.success("Saved");
   }
   const F = ({ label, k, area }: { label: string; k: keyof BdSignup; area?: boolean }) => (
     <label className="block text-sm font-semibold"><span className="mb-1 block">{label}</span>{area ? <Textarea rows={3} value={d[k]} onChange={set(k)} /> : <Input value={d[k]} onChange={set(k)} data-no-tx />}</label>
   );
   return (
     <div className="space-y-3 rounded-2xl border-2 border-border bg-surface p-4">
-      <div><h2 className="text-lg font-bold">বাংলাদেশ থেকে অ্যাকাউন্ট খোলা</h2><p className="text-sm text-muted-foreground">সাইন-ইন পাতার "বাংলাদেশ থেকে" জানালায় এই লেখা দেখাবে। ফোন/WhatsApp/ইমেইল আসে "যোগাযোগ" অংশ থেকে।</p></div>
+      <div><h2 className="text-lg font-bold">Bangladesh Sign-Up Notice</h2><p className="text-sm text-muted-foreground">Shown in the Bangladesh registration dialog on the Sign In page. Phone, WhatsApp, and email are pulled from Business Contact Info.</p></div>
       <div className="grid gap-3 md:grid-cols-2">
-        {F({ label: "শিরোনাম (বাংলা)", k: "title_bn" })}{F({ label: "Title (English)", k: "title_en" })}
-        {F({ label: "বিবরণ (বাংলা)", k: "body_bn", area: true })}{F({ label: "Description (English)", k: "body_en", area: true })}
+        {F({ label: "Title (Bangla)", k: "title_bn" })}{F({ label: "Title (English)", k: "title_en" })}
+        {F({ label: "Description (Bangla)", k: "body_bn", area: true })}{F({ label: "Description (English)", k: "body_en", area: true })}
       </div>
-      <Button onClick={save} disabled={busy}><Save />সেভ করুন</Button>
+      <Button onClick={save} disabled={busy}><Save />Save</Button>
     </div>
   );
 }

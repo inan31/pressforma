@@ -4,12 +4,12 @@ export type TutorialPlace = { hidden?: boolean; videos: TutorialVideo[] };
 export type Tutorials = Record<string, TutorialPlace>;
 
 export const TUTORIAL_PLACES: [string, string][] = [
-  ["cutting", "কাগজ কাটিং"], ["job-single", "একক জব"], ["job-many", "একসাথে অনেক কাজ"], ["job-auto", "অটো গ্যাং"],
-  ["job-blank", "খালি হিসাব"], ["job-magazine", "ম্যাগাজিন / বই"], ["job-diary", "ডায়েরি / নোটবুক"], ["job-calendar", "ক্যালেন্ডার"],
-  ["job-box", "বক্স"], ["job-spine", "স্পাইন"], ["quotation", "ক্যাশ মেমো / কোটেশন"], ["books", "হিসাবের খাতা"],
-  ["orders", "অর্ডারের খাতা"], ["parties", "কর্মচারী / পার্টি"], ["notes", "নোট"], ["quick-tasks", "কুইক টাস্ক"],
-  ["today", "আজকের কাজ"], ["quotes", "সেভ করা কাজ"], ["settings", "সেটিং"], ["market-rates", "বাজারদর"],
-  ["account", "আমার অ্যাকাউন্ট"], ["register", "রেজিস্ট্রেশন / সাইন ইন"],
+  ["cutting", "Paper Cutting"], ["job-single", "Single Job"], ["job-many", "Many on One Sheet"], ["job-auto", "Auto Gang"],
+  ["job-blank", "Blank Calculation"], ["job-magazine", "Magazine / Book"], ["job-diary", "Diary / Notebook"], ["job-calendar", "Calendar"],
+  ["job-box", "Box"], ["job-spine", "Spine"], ["quotation", "Cash Memo / Quotation"], ["books", "Accounts Ledger"],
+  ["orders", "Orders"], ["parties", "Staff / Parties"], ["notes", "Notes"], ["quick-tasks", "Quick Tasks"],
+  ["today", "Today's Tasks"], ["quotes", "Saved Work"], ["settings", "Settings"], ["market-rates", "Market Rates"],
+  ["account", "My Account"], ["register", "Register / Sign In"],
 ];
 
 /** Which tutorial place a page address belongs to (null = no button). */

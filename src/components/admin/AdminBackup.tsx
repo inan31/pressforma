@@ -11,15 +11,15 @@ import { ALL_SECTIONS, safeName, uniqueNamer } from "@/lib/backupText";
 export function AdminBackupButton({ id, name }: { id: string; name: string }) {
   const [status, setStatus] = useState("");
   const run = async () => {
-    setStatus("শুরু হচ্ছে...");
+    setStatus("Starting...");
     try {
       const r = await buildBackup(adminSource(id), ALL_SECTIONS, name, setStatus);
       saveBlob(r.blob, r.name);
-      toast.success(r.missing.length ? `ডাউনলোড হয়েছে, ${r.missing.length}টা ফাইল আনা যায়নি` : "ব্যাকআপ ডাউনলোড হয়েছে");
-    } catch (e) { toast.error((e as Error).message || "ব্যাকআপ হয়নি"); }
+      toast.success(r.missing.length ? `Downloaded (${r.missing.length} file(s) could not be fetched)` : "Backup downloaded");
+    } catch (e) { toast.error((e as Error).message || "Backup failed"); }
     finally { setStatus(""); }
   };
-  return <Button variant="outline" disabled={!!status} onClick={run}><Download />{status || "এই সদস্যের ব্যাকআপ"}</Button>;
+  return <Button variant="outline" disabled={!!status} onClick={run}><Download />{status || "Download Member Backup"}</Button>;
 }
 
 const PER_ZIP = 100;
@@ -28,8 +28,8 @@ export function AllBackupButton() {
   const [status, setStatus] = useState("");
   const stop = useRef(false);
   const run = async () => {
-    if (!window.confirm("সব সদস্যের ব্যাকআপ নেবেন? অনেক সময় লাগতে পারে, এই পাতা খোলা রাখুন।")) return;
-    stop.current = false; setStatus("তালিকা আনা হচ্ছে...");
+    if (!window.confirm("Download a backup of all members? This may take a while — keep this page open.")) return;
+    stop.current = false; setStatus("Loading member list...");
     try {
       const people: Customer[] = [];
       for (let page = 1; ; page++) {
@@ -46,18 +46,18 @@ export function AllBackupButton() {
         for (let i = 0; i < group.length && !stop.current; i++) {
           const m = group[i], n = p * PER_ZIP + i + 1;
           const who = nm(safeName(m.full_name || m.email));
-          try { await addPerson(zip, who, adminSource(m.id), ALL_SECTIONS, (t) => setStatus(`${n}/${people.length} জন — ${who}: ${t}`)); }
-          catch { failed++; zip.file(`${who}/ব্যাকআপ হয়নি.txt`, "এই সদস্যের তথ্য আনা যায়নি। পরে আলাদা করে চেষ্টা করুন।"); }
+          try { await addPerson(zip, who, adminSource(m.id), ALL_SECTIONS, (t) => setStatus(`${n}/${people.length} — ${who}: ${t}`)); }
+          catch { failed++; zip.file(`${who}/backup-failed.txt`, "Could not fetch this member's data. Try backing up this member individually later."); }
         }
-        setStatus(`ZIP বানানো হচ্ছে (${p + 1}/${parts})...`);
-        saveBlob(await zip.generateAsync({ type: "blob" }), `PressForma সবার ব্যাকআপ ${day}${parts > 1 ? ` অংশ-${p + 1}` : ""}.zip`);
+        setStatus(`Creating ZIP (${p + 1}/${parts})...`);
+        saveBlob(await zip.generateAsync({ type: "blob" }), `PressForma-all-backups-${day}${parts > 1 ? `-part-${p + 1}` : ""}.zip`);
       }
-      toast[stop.current ? "info" : "success"](stop.current ? "বাতিল করা হয়েছে, যতটুকু হয়েছে ডাউনলোড হয়েছে" : failed ? `শেষ, ${failed} জনের হয়নি` : `${people.length} জনের ব্যাকআপ ডাউনলোড হয়েছে`);
-    } catch (e) { toast.error((e as Error).message || "ব্যাকআপ হয়নি"); }
+      toast[stop.current ? "info" : "success"](stop.current ? "Cancelled — completed parts were downloaded" : failed ? `Done (${failed} member(s) failed)` : `Downloaded backup for ${people.length} member(s)`);
+    } catch (e) { toast.error((e as Error).message || "Backup failed"); }
     finally { setStatus(""); }
   };
   return <div className="flex flex-wrap items-center gap-2">
-    <Button variant="outline" disabled={!!status} onClick={run}><Download />{status || "সবার ব্যাকআপ"}</Button>
-    {status && <Button size="sm" variant="ghost" onClick={() => { stop.current = true; }}><X />বাতিল</Button>}
+    <Button variant="outline" disabled={!!status} onClick={run}><Download />{status || "Backup All Members"}</Button>
+    {status && <Button size="sm" variant="ghost" onClick={() => { stop.current = true; }}><X />Cancel</Button>}
   </div>;
 }

@@ -22,6 +22,10 @@ export const STATE_LABEL: Record<MemberState, string> = {
   admin: 'প্রশাসক', unverified: 'ইমেইল যাচাই বাকি', hold: 'হোল্ড', active: 'চালু', soon: '৩ দিনের মধ্যে শেষ',
   trial: 'ট্রায়াল চলছে', expired: 'মেয়াদ শেষ', trial_over: 'ট্রায়াল শেষ · টাকা বাকি', new: 'নতুন আবেদন · টাকা বাকি',
 };
+export const STATE_LABEL_EN: Record<MemberState, string> = {
+  admin: 'Admin', unverified: 'Email unverified', hold: 'On hold', active: 'Active', soon: 'Ending in 3 days',
+  trial: 'Trial active', expired: 'Expired', trial_over: 'Trial ended · Unpaid', new: 'New application · Unpaid',
+};
 export const STATE_TONE: Record<MemberState, 'ok' | 'warn' | 'danger' | 'muted'> = {
   admin: 'ok', unverified: 'warn', hold: 'danger', active: 'ok', soon: 'warn', trial: 'ok', expired: 'danger', trial_over: 'danger', new: 'warn',
 };
@@ -29,4 +33,8 @@ export const STATE_TONE: Record<MemberState, 'ok' | 'warn' | 'danger' | 'muted'>
 export const MEMBER_FILTERS: [string, string][] = [
   ['all', 'সবাই'], ['unverified', 'ইমেইল যাচাই বাকি'],
   ['active', 'চালু'], ['soon', '৩ দিনের মধ্যে শেষ'], ['expired', 'মেয়াদ শেষ'], ['hold', 'হোল্ড'], ['admins', 'প্রশাসক'],
+];
+export const MEMBER_FILTERS_EN: [string, string][] = [
+  ['all', 'All'], ['unverified', 'Email unverified'],
+  ['active', 'Active'], ['soon', 'Ending in 3 days'], ['expired', 'Expired'], ['hold', 'On hold'], ['admins', 'Admins'],
 ];

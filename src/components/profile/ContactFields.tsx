@@ -40,32 +40,32 @@ export function contactToProfile(v: ContactValue) {
 }
 
 /** lockMain: the main number (first) is shown read-only with this slot under it (badge + change button); extra numbers stay editable. */
-export default function ContactFields({ value, onChange, lockMain }: { value: ContactValue; onChange: (v: ContactValue) => void; lockMain?: import("react").ReactNode }) {
+export default function ContactFields({ value, onChange, lockMain, en = false }: { value: ContactValue; onChange: (v: ContactValue) => void; lockMain?: import("react").ReactNode; en?: boolean }) {
   const set = (p: Partial<ContactValue>) => onChange({ ...value, ...p });
   const [cq, setCq] = useState("");
   const known = !!countryByCode(value.country);
   const lab = "mb-1 block text-sm font-semibold";
   const sel = "h-11 w-full rounded-xl border border-input bg-background px-3 text-sm";
   return <div className="grid gap-4 sm:grid-cols-2">
-    <label className="block"><span className={lab}>দেশ</span>
-      <CountrySearch value={cq} onChange={v => { setCq(v); const hit = COUNTRIES.filter(c => matchCountry(c, v)); if (v.trim() && hit.length === 1) set({ country: hit[0].code, dial: hit[0].dial }); }} placeholder="খুঁজুন: দেশের নাম বা কোড, যেমন Malaysia, 82" />
+    <label className="block"><span className={lab}>{en ? "Country" : "দেশ"}</span>
+      <CountrySearch value={cq} onChange={v => { setCq(v); const hit = COUNTRIES.filter(c => matchCountry(c, v)); if (v.trim() && hit.length === 1) set({ country: hit[0].code, dial: hit[0].dial }); }} placeholder={en ? "Search country name or code, e.g. Malaysia, 82" : "খুঁজুন: দেশের নাম বা কোড, যেমন Malaysia, 82"} />
       <select className={sel} value={known ? value.country : ""} data-no-tx onChange={e => { const c = e.target.value; set({ country: c, dial: countryByCode(c)?.dial ?? value.dial }); }}>
-        <option value="">{!known && value.country ? value.country : "দেশ বাছাই করুন"}</option>
+        <option value="">{!known && value.country ? value.country : (en ? "Select country" : "দেশ বাছাই করুন")}</option>
         {COUNTRIES.filter(c => c.code === value.country || matchCountry(c, cq)).map(c => <option key={c.code} value={c.code}>{c.name} ({c.dial})</option>)}
       </select>
     </label>
-    <label className="block"><span className={lab}>শহর</span><Input maxLength={80} value={value.city} onChange={e => set({ city: e.target.value })} data-no-tx /></label>
-    <div className="sm:col-span-2"><span className={lab}>ফোন / WhatsApp</span>
-      <div className="space-y-2">{value.phones.map((n, i) => { const locked = !!lockMain && i === 0; return <div key={i} className="space-y-2">{lockMain && i === 1 && <span className="block pt-1 text-sm font-semibold">বাড়তি নম্বর (কোড লাগবে না)</span>}<div className="flex gap-2">
-        <select aria-label="দেশের কোড" disabled={locked} className="h-11 w-28 shrink-0 rounded-xl border border-input bg-muted px-2 text-sm font-bold" value={value.dial} data-no-tx onChange={e => set({ dial: e.target.value })}>
-          <option value="">কোড</option>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}
+    <label className="block"><span className={lab}>{en ? "City" : "শহর"}</span><Input maxLength={80} value={value.city} onChange={e => set({ city: e.target.value })} data-no-tx /></label>
+    <div className="sm:col-span-2"><span className={lab}>{en ? "Phone / WhatsApp" : "ফোন / WhatsApp"}</span>
+      <div className="space-y-2">{value.phones.map((n, i) => { const locked = !!lockMain && i === 0; return <div key={i} className="space-y-2">{lockMain && i === 1 && <span className="block pt-1 text-sm font-semibold">{en ? "Extra number (no code needed)" : "বাড়তি নম্বর (কোড লাগবে না)"}</span>}<div className="flex gap-2">
+        <select aria-label={en ? "Country code" : "দেশের কোড"} disabled={locked} className="h-11 w-28 shrink-0 rounded-xl border border-input bg-muted px-2 text-sm font-bold" value={value.dial} data-no-tx onChange={e => set({ dial: e.target.value })}>
+          <option value="">{en ? "Code" : "কোড"}</option>{DIALS.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
         <Input inputMode="tel" maxLength={30} value={n} readOnly={locked} className={locked ? "bg-muted font-semibold" : undefined} data-no-tx onChange={e => set({ phones: value.phones.map((x, j) => j === i ? e.target.value.replace(/[^0-9 \-+]/g, "") : x) })} />
-        {value.phones.length > 1 && !locked && <button type="button" aria-label="নম্বর বাদ দিন" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-border text-destructive" onClick={() => set({ phones: value.phones.filter((_, j) => j !== i) })}><X className="h-4 w-4" /></button>}
+        {value.phones.length > 1 && !locked && <button type="button" aria-label={en ? "Remove number" : "নম্বর বাদ দিন"} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-border text-destructive" onClick={() => set({ phones: value.phones.filter((_, j) => j !== i) })}><X className="h-4 w-4" /></button>}
       </div>{locked && lockMain}</div>; })}</div>
-      {value.phones.length < 5 && <button type="button" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set({ phones: [...value.phones, ""] })}><Plus className="h-4 w-4" />আরেকটা নম্বর</button>}
+      {value.phones.length < 5 && <button type="button" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set({ phones: [...value.phones, ""] })}><Plus className="h-4 w-4" />{en ? "Add another number" : "আরেকটা নম্বর"}</button>}
     </div>
-    <label className="block"><span className={lab}>জিপ / পোস্ট কোড</span><Input maxLength={20} value={value.zip} onChange={e => set({ zip: e.target.value })} data-no-tx /></label>
-    <label className="block sm:col-span-2"><span className={lab}>ঠিকানা</span><Input maxLength={2000} value={value.address} onChange={e => set({ address: e.target.value })} data-no-tx /></label>
+    <label className="block"><span className={lab}>{en ? "ZIP / Postal Code" : "জিপ / পোস্ট কোড"}</span><Input maxLength={20} value={value.zip} onChange={e => set({ zip: e.target.value })} data-no-tx /></label>
+    <label className="block sm:col-span-2"><span className={lab}>{en ? "Address" : "ঠিকানা"}</span><Input maxLength={2000} value={value.address} onChange={e => set({ address: e.target.value })} data-no-tx /></label>
   </div>;
 }

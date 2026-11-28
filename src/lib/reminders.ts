@@ -9,6 +9,10 @@ export const REMINDER_LABEL: Record<ReminderKey, string> = {
   trial_start: "ট্রায়াল শুরু হয়েছে", trial_soon: "ট্রায়াল শীঘ্রই শেষ", trial_over: "ট্রায়াল শেষ হয়েছে",
   sub_start: "সাবস্ক্রিপশন শুরু হয়েছে", sub_soon: "সাবস্ক্রিপশন শীঘ্রই শেষ", sub_expired: "সাবস্ক্রিপশন শেষ — নবায়ন",
 };
+export const REMINDER_LABEL_EN: Record<ReminderKey, string> = {
+  trial_start: "Trial started", trial_soon: "Trial ending soon", trial_over: "Trial ended",
+  sub_start: "Subscription started", sub_soon: "Subscription ending soon", sub_expired: "Subscription expired — renew",
+};
 export const REMINDER_TITLE_EN: Record<ReminderKey, string> = {
   trial_start: "Your free trial has started", trial_soon: "Your trial ends soon", trial_over: "Your trial has ended",
   sub_start: "Your subscription has started", sub_soon: "Your subscription ends soon", sub_expired: "Your subscription has ended",

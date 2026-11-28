@@ -11,10 +11,10 @@ const refundRaw: Raw[] = [
   { icon: "WalletCards", titleBn: "ফেরতের সিদ্ধান্ত", titleEn: "Refund decision", bodyBn: "যাচাই শেষে প্রযোজ্য হলে রিফান্ড বা উপযুক্ত সমাধান জানানো হবে। নির্দিষ্ট ফল বা সময়ের আগাম নিশ্চয়তা দেওয়া হচ্ছে না।", bodyEn: "After review, we will communicate any applicable refund or suitable resolution. No outcome or processing time is guaranteed in advance." },
   { icon: "MessageCircle", titleBn: "সহায়তা", titleEn: "Support", bodyBn: "দ্রুত সহায়তার জন্য +8801850880083 নম্বরে WhatsApp করুন অথবা pressforma.online@gmail.com-এ লিখুন।", bodyEn: "For support, WhatsApp +8801850880083 or email pressforma.online@gmail.com." },
 ];
-export const SITE_SLUGS: { slug: SiteSlug; label: string; path: string }[] = [
-  { slug: "about", label: "আমাদের সম্পর্কে", path: "/about" },
-  { slug: "terms", label: "শর্ত, গোপনীয়তা ও রিফান্ড", path: "/terms-privacy" },
-  { slug: "contact", label: "যোগাযোগ", path: "/contact" },
+export const SITE_SLUGS: { slug: SiteSlug; label: string; labelEn: string; path: string }[] = [
+  { slug: "about", label: "আমাদের সম্পর্কে", labelEn: "About Us", path: "/about" },
+  { slug: "terms", label: "শর্ত, গোপনীয়তা ও রিফান্ড", labelEn: "Terms, Privacy & Refund", path: "/terms-privacy" },
+  { slug: "contact", label: "যোগাযোগ", labelEn: "Contact", path: "/contact" },
 ];
 
 export const SITE_DEFAULTS: Record<SiteSlug, SitePageData> = {
