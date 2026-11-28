@@ -1,7 +1,13 @@
 // Run: bun ./src/lib/ai/estimator/__tests__/estimator.test.ts
 import assert from "node:assert/strict";
 import { calcDieline } from "../dielines";
-import { normalizePromptText, parsePromptLocally, toInches } from "../normalize";
+import {
+  mergeFollowUpLocally,
+  normalizePromptText,
+  parsePromptBatchLocally,
+  parsePromptLocally,
+  toInches,
+} from "../normalize";
 import { buildAiBridge, segmentFromBridge, boxSegmentFromBridge } from "../apply";
 
 // 1. Shopping Bag 1-part exact match with PressForma Handbook Ch. 10.10 (8 x 10 x 3 in -> 22.5 x 12.75 in)
@@ -148,4 +154,48 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(bseg.box?.layers.length, 1);
 }
 
-console.log(`estimator tests ok (${CASES.length} prompt cases + dieline & bridge checks)`);
+// 8. Separate gusset phrasing ("Shopping bag 12x14, gusset 3, 2000 pcs")
+{
+  const bag = parsePromptLocally("Shopping bag 12x14, gusset 3, 2000 pcs");
+  assert.equal(bag.productType, "shopping_bag");
+  assert.equal(bag.dim1, 12);
+  assert.equal(bag.dim2, 14);
+  assert.equal(bag.dim3, 3);
+  assert.equal(bag.qty, 2000);
+  const onePart = calcDieline({ productType: bag.productType, dim1: bag.dim1, dim2: bag.dim2, dim3: bag.dim3, unit: bag.unit, allowances: { bagParts: 1 } })!;
+  const twoPart = calcDieline({ productType: bag.productType, dim1: bag.dim1, dim2: bag.dim2, dim3: bag.dim3, unit: bag.unit, allowances: { bagParts: 2 } })!;
+  assert.equal(onePart.flatW, 30.5); // 2*12 + 2*3 + 0.5
+  assert.equal(onePart.flatH, 16.75); // 1 + 14 + 1.5 + 0.25
+  assert.equal(twoPart.flatW, 15.5); // 12 + 3 + 0.5
+  assert.equal(twoPart.flatH, 16.75);
+}
+
+// 9. Multi-product parsing in one message
+{
+  const batch = parsePromptBatchLocally(
+    "1) Shopping bag 8x10x3 inch 2000 pcs\n2) Sweet box 8x6x3 inch 3000 pcs\n3) A4 leaflet 5000 pcs both side",
+  );
+  assert.equal(batch.mode, "new");
+  assert.equal(batch.items.length, 3);
+  assert.equal(batch.items[0].productType, "shopping_bag");
+  assert.equal(batch.items[1].productType, "tuck_box");
+  assert.equal(batch.items[2].productType, "flat_print");
+}
+
+// 10. Conversational follow-up correction merging (Bangla + English)
+{
+  const initial = parsePromptBatchLocally("Shopping bag 12x14, gusset 3, 2000 pcs");
+  const afterGusset = parsePromptBatchLocally("gusset 4 \u09B9\u09AC\u09C7", initial.items);
+  assert.equal(afterGusset.mode, "update");
+  assert.equal(afterGusset.items[0].dim1, 12);
+  assert.equal(afterGusset.items[0].dim2, 14);
+  assert.equal(afterGusset.items[0].dim3, 4);
+  assert.equal(afterGusset.items[0].qty, 2000);
+
+  const afterQty = mergeFollowUpLocally(afterGusset.items[0], "make qty 5000 and height 15");
+  assert.equal(afterQty.qty, 5000);
+  assert.equal(afterQty.dim2, 15);
+  assert.equal(afterQty.dim3, 4);
+}
+
+console.log(`estimator tests ok (${CASES.length} prompt cases + multi-item, follow-up, dieline & bridge checks)`);

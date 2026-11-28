@@ -1,26 +1,22 @@
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import pressformaLogo from "@/assets/brand-logo.png";
 import EstimatorWorkspace from "@/components/ai/EstimatorWorkspace";
 
 export default function AiEstimator() {
   return (
-    <div className="container max-w-5xl py-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Sparkles className="h-6 w-6" />
+    <div className="container max-w-4xl py-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border/60 bg-background p-0.5 shadow-xs">
+            <img src={pressformaLogo} alt="PressForma" className="h-full w-full rounded-full object-contain" />
           </span>
-          <div>
-            <h1 className="font-display text-2xl font-bold leading-tight">AI Smart Estimator</h1>
-            <p className="text-xs text-muted-foreground">
-              Describe any shopping bag, tuck box, auto-lock box, or flat print job — Firebase Hybrid AI parses it and PressForma calculates exact open size &amp; sheet fit.
-            </p>
-          </div>
+          <h1 className="font-display text-lg font-semibold leading-tight text-foreground">AI Smart Estimator</h1>
         </div>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="ghost" size="sm" className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground">
           <Link to="/job">
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> All Calculators
+            <ArrowLeft className="h-3.5 w-3.5" /> Calculators
           </Link>
         </Button>
       </div>

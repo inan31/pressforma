@@ -8,7 +8,7 @@ export default function DielineSvg({ dieline, unit }: Props) {
   const { flatW, flatH, panels, productType, partsPerProduct } = dieline;
   const padL = 28;
   const padT = 26;
-  const padR = 46;
+  const padR = 64;
   const padB = 26;
   const maxDrawW = 460;
   const maxDrawH = 220;

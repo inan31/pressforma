@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { MessageSquare } from "lucide-react";
+import pressformaLogo from "@/assets/brand-logo.png";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { AiJobBridge } from "@/lib/ai/estimator/apply";
@@ -19,17 +20,17 @@ export default function AiEstimatorDialog({ targetMode, onApply }: Props) {
           type="button"
           variant="outline"
           size="sm"
-          className="gap-1.5 border-2 border-accent bg-accent/10 font-bold text-foreground hover:bg-accent/20"
+          className="gap-1.5 border border-border bg-surface font-semibold text-foreground hover:bg-muted"
         >
-          <Sparkles className="h-4 w-4 text-accent" />
+          <MessageSquare className="h-3.5 w-3.5 text-navbar" />
           Ask AI
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-hidden p-4 sm:p-5">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" />
-            AI Smart Estimator — Describe size &amp; job to fill calculator
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <img src={pressformaLogo} alt="PressForma" className="h-6 w-6 rounded-full border border-border/60 bg-background object-contain p-0.5" />
+            AI Smart Estimator
           </DialogTitle>
         </DialogHeader>
         <EstimatorWorkspace

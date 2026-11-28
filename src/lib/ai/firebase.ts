@@ -9,7 +9,11 @@ import {
   InferenceSource,
   type GenerativeModel,
 } from "firebase/ai";
-import { ESTIMATOR_SYSTEM_PROMPT, JOB_SPEC_JSON_SCHEMA, type HybridPreference } from "./estimator/schema";
+import {
+  ESTIMATE_BATCH_JSON_SCHEMA,
+  ESTIMATOR_SYSTEM_PROMPT,
+  type HybridPreference,
+} from "./estimator/schema";
 
 export type FirebasePublicConfig = {
   apiKey: string;
@@ -85,7 +89,7 @@ export function getHybridEstimatorModel(pref: HybridPreference): GenerativeModel
       systemInstruction: ESTIMATOR_SYSTEM_PROMPT,
       generationConfig: {
         responseMimeType: "application/json",
-        responseJsonSchema: JOB_SPEC_JSON_SCHEMA as unknown as Record<string, unknown>,
+        responseJsonSchema: ESTIMATE_BATCH_JSON_SCHEMA as unknown as Record<string, unknown>,
         temperature: 0.1,
       },
     },
@@ -94,7 +98,7 @@ export function getHybridEstimatorModel(pref: HybridPreference): GenerativeModel
         initialPrompts: [{ role: "system", content: [{ type: "text", value: ESTIMATOR_SYSTEM_PROMPT }] }],
       },
       promptOptions: {
-        responseConstraint: JOB_SPEC_JSON_SCHEMA as unknown as object,
+        responseConstraint: ESTIMATE_BATCH_JSON_SCHEMA as unknown as object,
       },
     },
   });

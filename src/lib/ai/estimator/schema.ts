@@ -40,8 +40,21 @@ export const JobSpecSchema = z.object({
 
 export type JobSpec = z.infer<typeof JobSpecSchema>;
 
+export const EstimateBatchSchema = z.object({
+  mode: z.enum(["new", "update"]).default("new"),
+  reply: z.string().default(""),
+  items: z.array(JobSpecSchema).min(1),
+});
+
+export type EstimateBatch = z.infer<typeof EstimateBatchSchema>;
+
 export type EstimateOutcome = {
+  /** First parsed item (kept for single-item callers) */
   spec: JobSpec;
+  /** All parsed items in this turn (1 or more products) */
+  items: JobSpec[];
+  mode: "new" | "update";
+  reply: string;
   source: InferenceSourceKind;
   latencyMs: number;
   note?: string;
@@ -91,16 +104,36 @@ export const JOB_SPEC_JSON_SCHEMA = {
   ],
 } as const;
 
-export const ESTIMATOR_SYSTEM_PROMPT = `You parse natural-language print shop job requests (in English, Bangla, or mixed Banglish) into a structured JSON JobSpec for PressForma's deterministic press calculator.
+/** Multi-product + follow-up update JSON schema shared across Firebase AI Logic & Lovable AI Gateway. */
+export const ESTIMATE_BATCH_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    mode: { type: "string", enum: ["new", "update"] },
+    reply: { type: "string" },
+    items: {
+      type: "array",
+      minItems: 1,
+      items: JOB_SPEC_JSON_SCHEMA,
+    },
+  },
+  required: ["mode", "reply", "items"],
+} as const;
+
+export const ESTIMATOR_SYSTEM_PROMPT = `You parse natural-language print shop job requests (in English, Bangla, or mixed Banglish) into structured JSON items for PressForma's deterministic packaging & press calculator.
 
 Supported productType values:
-- "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side fold).
+- "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side fold/folding).
 - "tuck_box": tuck-end box, sweet box, reverse tuck, straight tuck, mono carton, medicine/cosmetic carton without auto-lock bottom. dim1=Length (front), dim2=Width (depth), dim3=Height.
 - "autolock_box": auto-lock bottom box, crash-lock box, 1-2-3 bottom carton. dim1=Length (front), dim2=Width (depth), dim3=Height.
 - "flat_print": leaflet, flyer, brochure, visiting card, business card, sticker, poster, letterhead, hang tag, menu, invitation card. dim1=Width, dim2=Height, dim3=null.
 - "unsupported": anything else (books/magazines with spine/pages, diaries, calendars, rigid magnetic boxes, flex banners, corrugated shipping cases without standard tuck/autolock). Set supported=false and explain politely in unsupportedReason.
 
 Strict rules:
+- A single message can list ONE or MULTIPLE products (e.g. a shopping bag AND a sweet box AND a leaflet). Put each product as its own object in items[].
+- If PREVIOUS_ITEMS are provided and the user is correcting or tweaking a field (e.g. "gusset 4 হবে", "make qty 5000", "height 15", "change to cm"), set mode="update", copy the previous item(s) with ONLY the requested changes applied, and keep all other fields intact.
+- Otherwise set mode="new" with the newly requested item(s).
+- Keep reply to at most one brief friendly sentence (no open-size math or prices).
 - Convert all Bangla/local digits to English digits.
 - NEVER invent or guess open flat sheet sizes, prices, or missing dimensions. If a dimension, qty, paper, or colour count is missing, set it to null and add a short helpful question in uncertain[].
 - If the user says "4 color", "CMYK", "full color" -> colorsFront=4. If "both side" / "back to back" / "4/4" -> sides="double", colorsFront=4, colorsBack=4. If "4/1" -> sides="double", colorsFront=4, colorsBack=1. If only one side mentioned -> sides="single", colorsBack=0.

@@ -1,0 +1,268 @@
+import { useMemo, useState } from "react";
+import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { calcDieline, DEFAULT_ALLOWANCES, type DielineResult } from "@/lib/ai/estimator/dielines";
+import { fmtDim } from "@/lib/ai/estimator/normalize";
+import { recommendSheets, type SheetFitRow } from "@/lib/ai/estimator/sheetFit";
+import { buildAiBridge, type AiJobBridge } from "@/lib/ai/estimator/apply";
+import type { JobSpec } from "@/lib/ai/estimator/schema";
+import DielineSvg from "./DielineSvg";
+
+type Props = {
+  spec: JobSpec;
+  index?: number;
+  total?: number;
+  preferredTarget?: "single" | "box";
+  onApply: (bridge: AiJobBridge) => void;
+  onOpenCalculators: () => void;
+};
+
+function specSummaryLine(spec: JobSpec): string {
+  const parts: string[] = [];
+  if (spec.dim1 && spec.dim2) {
+    const d = spec.dim3 && spec.productType !== "flat_print"
+      ? `${spec.dim1}×${spec.dim2}×${spec.dim3} ${spec.unit}`
+      : `${spec.dim1}×${spec.dim2} ${spec.unit}`;
+    parts.push(d);
+  }
+  if (spec.qty) parts.push(`${spec.qty.toLocaleString("en-US")} pcs`);
+  if (spec.colorsFront) {
+    parts.push(spec.sides === "double" ? `${spec.colorsFront}/${spec.colorsBack ?? spec.colorsFront} colour` : `${spec.colorsFront} colour`);
+  }
+  if (spec.paperNote) parts.push(spec.paperNote);
+  if (spec.finishing.length) parts.push(spec.finishing.join(", "));
+  return parts.join(" · ");
+}
+
+export default function EstimatorResultCard({
+  spec, index = 0, total = 1, preferredTarget, onApply, onOpenCalculators,
+}: Props) {
+  const isBag = spec.productType === "shopping_bag";
+
+  const bagOne = useMemo(() => (
+    isBag && spec.supported
+      ? calcDieline({ productType: "shopping_bag", dim1: spec.dim1, dim2: spec.dim2, dim3: spec.dim3, unit: spec.unit, allowances: { ...DEFAULT_ALLOWANCES, bagParts: 1 } })
+      : null
+  ), [isBag, spec]);
+
+  const bagTwo = useMemo(() => (
+    isBag && spec.supported
+      ? calcDieline({ productType: "shopping_bag", dim1: spec.dim1, dim2: spec.dim2, dim3: spec.dim3, unit: spec.unit, allowances: { ...DEFAULT_ALLOWANCES, bagParts: 2 } })
+      : null
+  ), [isBag, spec]);
+
+  const bagOneFits = useMemo(() => (bagOne ? recommendSheets(bagOne, spec.qty) : []), [bagOne, spec.qty]);
+  const bagTwoFits = useMemo(() => (bagTwo ? recommendSheets(bagTwo, spec.qty) : []), [bagTwo, spec.qty]);
+
+  // Default to 2-part automatically if 1-piece doesn't fit enabled press machines
+  const [bagPartsOverride, setBagPartsOverride] = useState<1 | 2 | null>(null);
+  const activeBagParts: 1 | 2 = bagPartsOverride ?? (isBag && bagOneFits.length === 0 && bagTwoFits.length > 0 ? 2 : 1);
+
+  const activeDieline: DielineResult | null = useMemo(() => {
+    if (!spec.supported) return null;
+    if (isBag) return activeBagParts === 2 ? bagTwo : bagOne;
+    return calcDieline({
+      productType: spec.productType,
+      dim1: spec.dim1,
+      dim2: spec.dim2,
+      dim3: spec.dim3,
+      unit: spec.unit,
+    });
+  }, [spec, isBag, activeBagParts, bagOne, bagTwo]);
+
+  const sheetRows = useMemo<SheetFitRow[]>(() => {
+    if (!activeDieline) return [];
+    if (isBag) return activeBagParts === 2 ? bagTwoFits : bagOneFits;
+    return recommendSheets(activeDieline, spec.qty);
+  }, [activeDieline, isBag, activeBagParts, bagOneFits, bagTwoFits, spec.qty]);
+
+  const [pickedSheetId, setPickedSheetId] = useState<string | null>(null);
+  const [showMoreSheets, setShowMoreSheets] = useState(false);
+  const pickedSheet = sheetRows.find((r) => r.id === pickedSheetId) ?? sheetRows[0] ?? null;
+
+  if (!spec.supported) {
+    return (
+      <div className="rounded-2xl border border-border/80 bg-surface p-4 text-sm">
+        <p className="font-semibold text-foreground">{spec.productName || "Unsupported item"}</p>
+        <p className="mt-1 text-muted-foreground">
+          {spec.unsupportedReason || "Supported here: Shopping Bags, Tuck Boxes, Auto-Lock Boxes, and Flat Print jobs."}
+        </p>
+        <Button type="button" variant="ghost" size="sm" className="mt-2 h-8 px-2 text-xs text-primary" onClick={onOpenCalculators}>
+          Open all calculators <ArrowRight className="ml-1 h-3.5 w-3.5" />
+        </Button>
+      </div>
+    );
+  }
+
+  const title = spec.productName || (isBag ? "Paper Shopping Bag" : spec.productType === "flat_print" ? "Print Job" : "Packaging Box");
+  const summary = specSummaryLine(spec);
+  const defaultTarget: "single" | "box" = preferredTarget ?? "single";
+  const isBox = spec.productType === "tuck_box" || spec.productType === "autolock_box";
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-xs">
+      {/* Concise 1-line summary — no bulky editable form */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">
+            {total > 1 ? `${index + 1}. ` : ""}{title}
+          </p>
+          {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+        </div>
+        {!isBag && activeDieline && (
+          <div className="text-right tabular-nums">
+            <span className="text-base font-bold text-foreground">
+              {fmtDim(activeDieline.flatW, spec.unit)} × {fmtDim(activeDieline.flatH, spec.unit)}
+            </span>
+            {spec.unit !== "in" && (
+              <span className="ml-1.5 text-xs text-muted-foreground">({activeDieline.flatW}" × {activeDieline.flatH}")</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Missing dimensions gentle chat hint */}
+      {!activeDieline && (
+        <p className="rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+          {!spec.dim1 || !spec.dim2
+            ? 'Size is missing — reply with dimensions, e.g. "12x14, gusset 3 in".'
+            : isBag
+            ? 'Side gusset is missing — reply e.g. "gusset 3 in" to calculate open flat size.'
+            : 'Height is missing — reply e.g. "height 3 in" to calculate open flat size.'}
+        </p>
+      )}
+
+      {/* Shopping Bag: Side-by-side 1-Piece vs 2-Part comparison */}
+      {isBag && bagOne && bagTwo && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {([
+            { parts: 1 as const, d: bagOne, fits: bagOneFits, heading: "1-Piece (Full Bag)", hint: "Single sheet, 1 glue seam — best for larger press" },
+            { parts: 2 as const, d: bagTwo, fits: bagTwoFits, heading: "2-Part (Split Bag)", hint: "2 printed parts per bag — fits smaller press & saves waste" },
+          ]).map((opt) => {
+            const selected = activeBagParts === opt.parts;
+            const top = opt.fits[0];
+            return (
+              <button
+                key={opt.parts}
+                type="button"
+                onClick={() => { setBagPartsOverride(opt.parts); setPickedSheetId(null); }}
+                className={cn(
+                  "rounded-xl border p-3 text-left transition",
+                  selected ? "border-navbar bg-navbar/5" : "border-border/70 bg-background hover:border-foreground/30",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
+                  <span>{opt.heading}</span>
+                  {opt.parts === 2 && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">×2 pcs/bag</span>}
+                </div>
+                <p className="mt-1 text-base font-bold tabular-nums text-foreground">
+                  {fmtDim(opt.d.flatW, spec.unit)} × {fmtDim(opt.d.flatH, spec.unit)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">{opt.hint}</p>
+                <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+                  {top
+                    ? `Best: ${top.sheetName} · ${top.option.upsPerSheet} ups · ${Math.round(top.option.wastePct)}% waste`
+                    : "Too large for current press machines"}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Dieline diagram */}
+      {activeDieline && (
+        <>
+          <DielineSvg dieline={activeDieline} unit={spec.unit} />
+          <p className="text-[11px] text-muted-foreground">
+            {activeDieline.widthFormula} · {activeDieline.heightFormula}
+          </p>
+
+          {/* Simple 1-line sheet & machine recommendation with optional expandable list */}
+          <div className="rounded-xl bg-muted/40 px-3 py-2 text-xs">
+            {pickedSheet ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-foreground">
+                  <span className="font-semibold">{pickedSheet.sheetName}</span>
+                  {" — "}
+                  {pickedSheet.option.upsPerSheet} ups,{" "}
+                  <span className={pickedSheet.option.wastePct <= 18 ? "font-semibold text-success" : "font-semibold text-warning"}>
+                    {Math.round(pickedSheet.option.wastePct)}% waste
+                  </span>
+                  {" "}({pickedSheet.machine.name}
+                  {spec.qty ? ` · ${pickedSheet.fullSheetsNeeded} sheets` : ""})
+                </span>
+                {sheetRows.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreSheets((s) => !s)}
+                    className="inline-flex items-center gap-0.5 font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    {showMoreSheets ? "Hide" : `More (${sheetRows.length - 1})`}
+                    {showMoreSheets ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <span className="text-muted-foreground">
+                Open size ({activeDieline.flatW}" × {activeDieline.flatH}") exceeds your enabled press sizes.
+                {isBag && activeBagParts === 1 ? " Select 2-Part above for smaller machines." : ""}
+              </span>
+            )}
+
+            {showMoreSheets && sheetRows.length > 1 && (
+              <div className="mt-2 grid gap-1.5 border-t border-border/60 pt-2 sm:grid-cols-2">
+                {sheetRows.map((row) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => setPickedSheetId(row.id)}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-1.5 text-left transition",
+                      pickedSheet?.id === row.id ? "border-navbar bg-background font-semibold" : "border-transparent bg-background/60 hover:border-border",
+                    )}
+                  >
+                    <span className="block text-foreground">{row.sheetName} ({row.machine.name})</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {row.option.upsPerSheet} ups · {Math.round(row.option.wastePct)}% waste · {row.fullSheetsNeeded} sheets
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Subtle secondary calculator handoff */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <span className="text-[11px] text-muted-foreground">
+              Need a change? Just reply (e.g. &ldquo;gusset 4&rdquo; or &ldquo;5000 pcs&rdquo;).
+            </span>
+            <div className="flex items-center gap-1.5">
+              {isBox && !preferredTarget && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                  onClick={() => onApply(buildAiBridge(spec, activeDieline, "box", pickedSheet))}
+                >
+                  Box Mode
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="soft"
+                size="sm"
+                className="h-8 gap-1 px-3 text-xs font-medium"
+                onClick={() => onApply(buildAiBridge(spec, activeDieline, defaultTarget, pickedSheet))}
+              >
+                Send to Calculator <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

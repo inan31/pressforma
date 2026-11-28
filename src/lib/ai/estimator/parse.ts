@@ -1,7 +1,16 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getHybridEstimatorModel, InferenceSource } from "../firebase";
-import { normalizePromptText, parsePromptLocally, sanitizeJobSpec } from "./normalize";
-import { ESTIMATOR_SYSTEM_PROMPT, type EstimateOutcome, type HybridPreference } from "./schema";
+import {
+  normalizePromptText,
+  parsePromptBatchLocally,
+  sanitizeEstimateBatch,
+} from "./normalize";
+import {
+  ESTIMATOR_SYSTEM_PROMPT,
+  type EstimateOutcome,
+  type HybridPreference,
+  type JobSpec,
+} from "./schema";
 
 function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
@@ -14,8 +23,30 @@ function extractJsonObject(raw: string): unknown {
   }
 }
 
+function buildModelInput(prompt: string, previousItems?: JobSpec[]): string {
+  if (!previousItems?.length) {
+    return `Parse this print shop job request into JSON matching the schema:\n${prompt}`;
+  }
+  const compactPrev = previousItems.map((it) => ({
+    productType: it.productType,
+    productName: it.productName,
+    dim1: it.dim1,
+    dim2: it.dim2,
+    dim3: it.dim3,
+    unit: it.unit,
+    qty: it.qty,
+    sides: it.sides,
+    colorsFront: it.colorsFront,
+    colorsBack: it.colorsBack,
+    paperNote: it.paperNote,
+    gsm: it.gsm,
+    finishing: it.finishing,
+  }));
+  return `PREVIOUS_ITEMS:\n${JSON.stringify(compactPrev)}\n\nUSER_MESSAGE:\n${prompt}`;
+}
+
 /** Direct Chrome Prompt API attempt when Firebase config is not connected yet. */
-async function tryDirectChromeNano(prompt: string): Promise<EstimateOutcome | null> {
+async function tryDirectChromeNano(prompt: string, previousItems?: JobSpec[]): Promise<EstimateOutcome | null> {
   const started = performance.now();
   const lm = (globalThis as unknown as {
     LanguageModel?: {
@@ -32,11 +63,14 @@ async function tryDirectChromeNano(prompt: string): Promise<EstimateOutcome | nu
   });
   try {
     const text = await session.prompt(
-      `Parse this print job request into valid JSON only (no markdown): ${prompt}`,
+      `Return valid JSON only (no markdown).\n${buildModelInput(prompt, previousItems)}`,
     );
-    const spec = sanitizeJobSpec(extractJsonObject(text));
+    const batch = sanitizeEstimateBatch(extractJsonObject(text));
     return {
-      spec,
+      spec: batch.items[0],
+      items: batch.items,
+      mode: batch.mode,
+      reply: batch.reply,
       source: "on_device",
       latencyMs: Math.round(performance.now() - started),
       note: "Processed locally by Chrome Gemini Nano (offline-capable).",
@@ -50,24 +84,27 @@ async function tryDirectChromeNano(prompt: string): Promise<EstimateOutcome | nu
 export async function parseJobRequest(
   rawPrompt: string,
   pref: HybridPreference = "prefer_on_device",
+  previousItems?: JobSpec[],
 ): Promise<EstimateOutcome> {
   const prompt = normalizePromptText(rawPrompt);
   if (!prompt) throw new Error("Please describe the print job first.");
 
   const started = performance.now();
+  const modelInput = buildModelInput(prompt, previousItems);
 
   // 1. Primary path: Firebase AI Logic Hybrid SDK (PREFER_ON_DEVICE / ONLY_ON_DEVICE / ONLY_IN_CLOUD)
   const model = getHybridEstimatorModel(pref);
   if (model) {
     try {
-      const res = await model.generateContent(
-        `Parse this print shop job request into JSON matching the schema:\n${prompt}`,
-      );
+      const res = await model.generateContent(modelInput);
       const rawText = res.response.text();
-      const spec = sanitizeJobSpec(extractJsonObject(rawText));
+      const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
       const src = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "on_device" : "firebase_cloud";
       return {
-        spec,
+        spec: batch.items[0],
+        items: batch.items,
+        mode: batch.mode,
+        reply: batch.reply,
         source: src,
         latencyMs: Math.round(performance.now() - started),
         note:
@@ -88,7 +125,7 @@ export async function parseJobRequest(
   } else if (pref !== "only_in_cloud") {
     // 1b. If Firebase config is not linked yet, still try Chrome built-in on-device AI first
     try {
-      const nano = await tryDirectChromeNano(prompt);
+      const nano = await tryDirectChromeNano(prompt, previousItems);
       if (nano) return nano;
     } catch {
       if (pref === "only_on_device") {
@@ -103,23 +140,32 @@ export async function parseJobRequest(
   // 2. Cloud fallback via Lovable Cloud edge function
   try {
     const { data, error } = await supabase.functions.invoke("ai-estimate", {
-      body: { text: prompt },
+      body: { text: prompt, previousItems: previousItems?.slice(0, 6) },
     });
-    if (!error && data && !data.error && data.spec) {
+    const rawPayload = data?.batch ?? data?.spec;
+    if (!error && data && !data.error && rawPayload) {
+      const batch = sanitizeEstimateBatch(rawPayload);
       return {
-        spec: sanitizeJobSpec(data.spec),
+        spec: batch.items[0],
+        items: batch.items,
+        mode: batch.mode,
+        reply: batch.reply,
         source: "lovable_cloud",
         latencyMs: Math.round(performance.now() - started),
-        note: "Parsed via Cloud AI backup. Connect Firebase AI Logic config to use your Firebase project directly.",
+        note: "Cloud AI backup active.",
       };
     }
   } catch { /* fall through to offline local parser */ }
 
   // 3. Offline deterministic safety fallback so the user is never blocked
+  const localBatch = parsePromptBatchLocally(prompt, previousItems);
   return {
-    spec: parsePromptLocally(prompt),
+    spec: localBatch.items[0],
+    items: localBatch.items,
+    mode: localBatch.mode,
+    reply: localBatch.reply,
     source: "local_fallback",
     latencyMs: Math.round(performance.now() - started),
-    note: "Offline local parser used (no AI connection). Review all fields below.",
+    note: "Offline parser used.",
   };
 }

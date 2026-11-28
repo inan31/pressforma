@@ -61,8 +61,13 @@ export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="gap-1.5">
-          <Settings2 className="h-4 w-4" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-8 gap-1.5 border border-border/70 bg-surface px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <Settings2 className="h-3.5 w-3.5" />
           {current ? "Firebase Connected" : "Connect Firebase AI"}
         </Button>
       </DialogTrigger>

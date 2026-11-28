@@ -4,22 +4,26 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateResponse, GatewayError } from "npm:@lovable.dev/ai-gateway";
 
-const SYSTEM = `You parse natural-language print shop job requests (in English, Bangla, or mixed Banglish) into a structured JSON JobSpec for PressForma's deterministic press calculator.
+const SYSTEM = `You parse natural-language print shop job requests (in English, Bangla, or mixed Banglish) into structured JSON items for PressForma's deterministic packaging & press calculator.
 
 Supported productType values:
-- "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side fold).
+- "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side fold/folding).
 - "tuck_box": tuck-end box, sweet box, reverse tuck, straight tuck, mono carton, medicine/cosmetic carton without auto-lock bottom. dim1=Length (front), dim2=Width (depth), dim3=Height.
 - "autolock_box": auto-lock bottom box, crash-lock box, 1-2-3 bottom carton. dim1=Length (front), dim2=Width (depth), dim3=Height.
 - "flat_print": leaflet, flyer, brochure, visiting card, business card, sticker, poster, letterhead, hang tag, menu, invitation card. dim1=Width, dim2=Height, dim3=null.
 - "unsupported": anything else (books/magazines with spine/pages, diaries, calendars, rigid magnetic boxes, flex banners). Set supported=false and explain politely in unsupportedReason.
 
 Rules:
+- A single message can list ONE or MULTIPLE products. Put each product as its own object in items[].
+- If PREVIOUS_ITEMS are provided and the user is correcting or updating a field (e.g. "gusset 4", "make qty 5000", "height 15"), set mode="update" and return the previous item(s) with ONLY the requested changes applied.
+- Otherwise set mode="new" with the newly requested item(s).
+- Keep reply to at most one brief friendly sentence (never invent open flat sizes or prices).
 - Convert Bangla/local digits to English digits.
 - NEVER invent open flat sizes, prices, or missing dimensions. If a dimension, qty, paper, or colour count is missing, set it to null and add a short helpful question in uncertain[].
 - If user says "4 color"/"CMYK"/"full color" -> colorsFront=4. If "both side"/"back to back"/"4/4" -> sides="double", colorsFront=4, colorsBack=4. If single side -> sides="single", colorsBack=0.
 - For standard flat_print sizes without numbers: A4 = 8.27 x 11.69 in, A5 = 5.83 x 8.27 in, Letter = 8.5 x 11 in, Visiting card = 3.5 x 2 in.`;
 
-const SCHEMA = {
+const ITEM_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -47,6 +51,21 @@ const SCHEMA = {
     "colorsFront", "colorsBack", "paperNote", "gsm",
     "finishing", "uncertain", "confidence",
   ],
+} as const;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    mode: { type: "string", enum: ["new", "update"] },
+    reply: { type: "string" },
+    items: {
+      type: "array",
+      minItems: 1,
+      items: ITEM_SCHEMA,
+    },
+  },
+  required: ["mode", "reply", "items"],
 } as const;
 
 async function allowed(req: Request): Promise<boolean> {
@@ -94,15 +113,19 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => null);
     const text = typeof body?.text === "string" ? body.text.trim().slice(0, 1500) : "";
     if (!text) return json({ error: "Provide a job description." }, 400);
+    const prev = Array.isArray(body?.previousItems) ? body.previousItems.slice(0, 6) : [];
+    const input = prev.length > 0
+      ? `PREVIOUS_ITEMS:\n${JSON.stringify(prev)}\n\nUSER_MESSAGE:\n${text}`
+      : text;
 
     const resp = await generateResponse({
       model: "openai/gpt-6.1-sol",
       instructions: SYSTEM,
-      input: text,
+      input,
       text: {
         format: {
           type: "json_schema",
-          name: "job_spec",
+          name: "estimate_batch",
           strict: true,
           schema: SCHEMA as unknown as Record<string, unknown>,
         },
@@ -111,8 +134,9 @@ Deno.serve(async (req) => {
 
     const raw = readText(resp as unknown as Record<string, unknown>);
     if (!raw) return json({ error: "Empty AI response." }, 502);
-    const spec = JSON.parse(raw);
-    return json({ spec, source: "lovable_cloud" });
+    const batch = JSON.parse(raw);
+    const first = Array.isArray(batch?.items) ? batch.items[0] : batch;
+    return json({ batch, spec: first, source: "lovable_cloud" });
   } catch (err) {
     if (err instanceof GatewayError) {
       const status = err.httpStatus && err.httpStatus >= 400 ? err.httpStatus : 502;
