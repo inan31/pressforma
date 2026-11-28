@@ -1,4 +1,4 @@
-import { pressExtrasSeed } from "@/lib/settings/pressExtras";
+import { PRESS_EXTRA_KEYS, pressExtrasSeed } from "@/lib/settings/pressExtras";
 import OwnCutBox from "@/components/press/OwnCutBox";
 import { quickOwnCut } from "@/lib/press/ownCutCheck";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
@@ -46,11 +46,12 @@ import { fmt, newItem, newId, num, GANG_COLORS, type ItemRow } from "@/lib/gang/
 
 const KEY = "gang-auto-v1";
 const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
+export const freshAutoState = (): AutoState => ({ ...emptyAuto(), ...pressExtrasSeed(PRESS_EXTRA_KEYS) });
 
 export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGroup[]; id?: string; key: number };
 
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
-  const [s, setS] = useState<AutoState>(() => { const fresh = { ...emptyAuto(), ...pressExtrasSeed(["spare", "gripper"] as const) }; try { const raw = localStorage.getItem(KEY); return normalizeAutoState(raw ? { ...emptyAuto(), ...JSON.parse(raw) } : fresh); } catch { return fresh; } });
+  const [s, setS] = useState<AutoState>(() => { const fresh = freshAutoState(); try { const raw = localStorage.getItem(KEY); return normalizeAutoState(raw ? { ...emptyAuto(), ...JSON.parse(raw) } : fresh); } catch { return fresh; } });
   const { unit } = useUnit();
   const machines = useMachines();
   const { sizes } = usePresetLists();
@@ -261,7 +262,9 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
         <div className="space-y-5">
           {s.items.map((it, i) => {
             const dimensions = dimensionValues(it);
-            const preset = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
+            const dw = num(dimensions.w), dh = num(dimensions.h);
+            const preset = (it.size.trim() ? sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase()) : undefined)
+              ?? (dw > 0 && dh > 0 ? sizes.find((a) => Math.abs(a.w - dw) < 0.001 && Math.abs(a.h - dh) < 0.001) : undefined);
               return <ProductLegendCard key={it.id} index={i} name={it.name} color={GANG_COLORS[i % GANG_COLORS.length]}>
                 <div className="mb-4 flex flex-wrap items-center justify-end gap-3 border-b-2 border-border pb-3">
                    <span className="text-sm font-semibold">{orderNeed(it).toLocaleString("en-US")} পিস</span>
@@ -275,7 +278,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                <label className="flex flex-col gap-1 text-sm font-medium">প্রচলিত মাপ
                  <select className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preset?.name ?? ""} onChange={(e) => {
                   const a = sizes.find((entry) => entry.name === e.target.value);
-                  if (a) upd(it.id, { size: a.name, w: String(a.w), h: String(a.h) });
+                  if (a) upd(it.id, { size: "", w: String(a.w), h: String(a.h) });
                   else upd(it.id, { size: "", w: dimensions.w, h: dimensions.h });
                 }}>
                   <option value="">নিজের মাপ</option>

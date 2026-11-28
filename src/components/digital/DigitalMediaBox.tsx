@@ -13,8 +13,8 @@ export default function DigitalMediaBox() {
   const [boards, setBoards] = useState<BoardPreset[]>(loadBoards);
   useEffect(() => {
     const on = () => { setList(loadMedia()); setWaste(loadWaste()); setBoards(loadBoards()); };
-    window.addEventListener("pf-digital-media", on);
-    return () => window.removeEventListener("pf-digital-media", on);
+    window.addEventListener("pf-digital-media", on); window.addEventListener("pf:settings-changed", on); window.addEventListener("storage", on);
+    return () => { window.removeEventListener("pf-digital-media", on); window.removeEventListener("pf:settings-changed", on); window.removeEventListener("storage", on); };
   }, []);
   const up = (next: DigitalMedia[]) => { setList(next); saveMedia(next); };
   const patch = (id: string, p: Partial<DigitalMedia>) => up(list.map((m) => (m.id === id ? { ...m, ...p } : m)));

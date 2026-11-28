@@ -1,6 +1,7 @@
 // Shop-wide starting press extras (wastage sheets, gripper, margin, gap) — copied only into brand-new work.
 export const PRESS_EXTRAS_KEY = "pf.pressExtras.v1";
 export type PressExtras = { spare: string; gripper: string; margin: string; gap: string };
+export const PRESS_EXTRA_KEYS = ["spare", "gripper", "margin", "gap"] as const;
 const EMPTY: PressExtras = { spare: "", gripper: "", margin: "", gap: "" };
 
 export function loadPressExtras(): PressExtras {

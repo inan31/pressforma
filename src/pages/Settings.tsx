@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { resetToDefaults, isEditingDefaults } from "@/lib/defaults";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,8 @@ import { useUnit } from "@/lib/useUnit";
 import { UNIT_LABEL_SHORT } from "@/lib/units";
 import { StepBox } from "@/components/press/StepUI";
 import { CurrencySettings } from "@/lib/currency";
-import { usePresetLists, saveSizes, savePapers, savePlates, saveNoteGroups, loadNoteGroups, type NoteGroup, paperQty, paperSheetPrice, resetPresetLists, clearPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
-import { loadMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
+import { PRESETS_EVENT, usePresetLists, saveSizes, savePapers, savePlates, saveNoteGroups, loadNoteGroups, type NoteGroup, paperQty, paperSheetPrice, resetPresetLists, clearPresetLists, type NotePreset, type SizePreset, type PaperPreset, type PlatePreset } from "@/lib/settings/presets";
+import { useMachines, saveMachines, BUILTIN, type Machine } from "@/lib/magazine/machines";
 import { newId } from "@/lib/gang/compute";
 
 const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
@@ -35,14 +35,19 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
   const u = UNIT_LABEL_SHORT[unit];
   const { sizes, papers, plates, notes } = usePresetLists();
   const [groups, setGroups] = useState<NoteGroup[]>(loadNoteGroups);
+  useEffect(() => {
+    const on = () => setGroups(loadNoteGroups());
+    window.addEventListener(PRESETS_EVENT, on); window.addEventListener("storage", on);
+    return () => { window.removeEventListener(PRESETS_EVENT, on); window.removeEventListener("storage", on); };
+  }, []);
   const upG = (l: NoteGroup[]) => { setGroups(l); saveNoteGroups(l); };
   const patchG = (gid: string, p: Partial<NoteGroup>) => upG(groups.map((g) => (g.id === gid ? { ...g, ...p } : g)));
   const upRow = (g: NoteGroup, rid: string, p: Partial<NotePreset>) => patchG(g.id, { rows: g.rows.map((r) => (r.id === rid ? { ...r, ...p } : r)) });
   const moveG = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= groups.length) return; const l = [...groups]; [l[i], l[j]] = [l[j], l[i]]; upG(l); };
   const upPl = (id: string, p: Partial<PlatePreset>) => savePlates(plates.map((x) => (x.id === id ? { ...x, ...p } : x)));
-  const [ms, setMs] = useState<Machine[]>(loadMachines);
+  const ms = useMachines();
   const [more, setMore] = useState<Record<string, boolean>>({});
-  const upMs = (l: Machine[]) => { setMs(l); saveMachines(l); };
+  const upMs = (l: Machine[]) => saveMachines(l);
   const upS = (id: string, p: Partial<SizePreset>) => saveSizes(sizes.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const upP = (id: string, p: Partial<PaperPreset>) => savePapers(papers.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const upM = (id: string, p: Partial<Machine>) => upMs(ms.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -69,7 +74,7 @@ export default function SettingsPage({ embedded = false }: { embedded?: boolean 
         ))}
       </nav>
       <div hidden={section !== "offset"} className="space-y-8" aria-label="অফসেট সেকশন">
-      <StepBox n={1} title="ছাপার শুরুর মাপ (নষ্ট শিট, গ্রিপার, মার্জিন, গ্যাপ)" hint="এখানে একবার লিখলে নতুন সব কাজে এগুলো নিজে বসে যাবে; প্রতিটা কাজে চাইলে বদলাতে পারবেন। আগের সেভ করা কাজ বদলাবে না।">
+      <StepBox n={1} title="ছাপার শুরুর মাপ (নষ্ট শিট, গ্রিপার, মার্জিন, গ্যাপ)" hint="একক জব · অনেক কাজ — অটো লেআউট · এক শিটে অনেক কাজ">
         <PressExtrasSettings />
       </StepBox>
 

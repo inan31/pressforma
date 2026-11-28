@@ -85,7 +85,7 @@ export function firstRun(userId: string, snap: DefaultsSnapshot | null, s: Store
   applySnapshot(snap, s); mark(); return true;
 }
 
-export const notifySettings = () => { try { window.dispatchEvent(new CustomEvent("pf:settings-changed")); window.dispatchEvent(new Event("pf-laser-rates")); window.dispatchEvent(new Event("pf-digital-media")); } catch { /* ignore */ } };
+export const notifySettings = () => { try { window.dispatchEvent(new CustomEvent("pf:settings-changed")); window.dispatchEvent(new Event("pf-laser-rates")); window.dispatchEvent(new Event("pf-digital-media")); window.dispatchEvent(new Event("pf-currency")); } catch { /* ignore */ } };
 
 export async function fetchDefaults(): Promise<{ data: DefaultsSnapshot; updated_at: string } | null> {
   const { data } = await supabase.from("app_defaults").select("data,updated_at").eq("id", 1).maybeSingle();

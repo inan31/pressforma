@@ -1,5 +1,5 @@
 // Settings: colour laser / photocopy rate list (papers, b/w, lamination, binding).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,11 @@ function Num({ value, onNum, className }: { value: number; onNum: (v: number) =>
 
 export default function LaserRatesBox() {
   const [r, setR] = useState<LaserRates>(loadRates);
+  useEffect(() => {
+    const on = () => setR(loadRates());
+    window.addEventListener("pf-laser-rates", on); window.addEventListener("pf:settings-changed", on); window.addEventListener("storage", on);
+    return () => { window.removeEventListener("pf-laser-rates", on); window.removeEventListener("pf:settings-changed", on); window.removeEventListener("storage", on); };
+  }, []);
   const up = (x: LaserRates) => { setR(x); saveRates(x); };
   const upP = (id: string, p: Partial<LaserPaper>) => up({ ...r, papers: r.papers.map((x) => (x.id === id ? { ...x, ...p } : x)) });
   return (

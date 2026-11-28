@@ -206,12 +206,12 @@ function MoreDrawer() {
     { to: user ? "/account" : "/signin", label: user ? (bn ? "My Account" : "My Account") : (bn ? "লগইন" : "Sign in"), sub: user?.email ?? (bn ? "আপনার অ্যাকাউন্ট খুলুন" : "Open your account"), icon: user ? UserRound : LogIn },
     ...(user ? [{ to: "/plans", label: bn ? "প্ল্যান ও দাম" : "Plans & Pricing", sub: bn ? "আপনার প্ল্যান ও সাবস্ক্রিপশন" : "Your plan and subscription", icon: BadgeDollarSign }] : []),
     { to: "/settings", label: bn ? "সেটিং" : "Settings", sub: bn ? "মেশিন, কাগজ ও দাম" : "Machines, paper and prices", icon: Settings },
+    { to: "/manual", label: bn ? "লেআউট ম্যানুয়াল ও হেল্প" : "Layout Manual & Help", sub: bn ? "Sheetwise, Work-and-Turn, 2-Gripper, ব্লিড ও গ্যাপ" : "Sheetwise, Work-and-Turn, 2-Gripper, bleed & gaps", icon: BookOpen },
     { to: "/recycle-bin", label: bn ? "রিসাইকেল বিন" : "Recycle bin", sub: bn ? "মুছে ফেলা কোটেশন" : "Deleted quotations", icon: Trash2 },
     { to: "/memory-usage", label: bn ? "মেমোরি ব্যবহার" : "Storage usage", sub: bn ? "কত MB / GB ব্যবহার হচ্ছে" : "MB / GB used", icon: HardDrive },
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
-    { to: "/manual", label: bn ? "লেআউট ম্যানুয়াল ও হেল্প" : "Layout Manual & Help", sub: bn ? "Sheetwise, Work-and-Turn, 2-Gripper, ব্লিড ও গ্যাপ" : "Sheetwise, Work-and-Turn, 2-Gripper, bleed & gaps", icon: BookOpen },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: biz.phone, icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },

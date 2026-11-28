@@ -1,5 +1,5 @@
 import { clampInput } from "@/lib/inputLimits";
-import { pressExtrasSeed } from "@/lib/settings/pressExtras";
+import { PRESS_EXTRA_KEYS, pressExtrasSeed } from "@/lib/settings/pressExtras";
 import { costLineAmount, type CostFields, type CostCtx } from "./costLine";
 // One job segment (cover / inside pages / insert …) — state + derived costing.
 // The costing engine itself is untouched; this only wires a segment's fields into it.
@@ -99,7 +99,7 @@ export const num = (s: string) => {
 };
 
 /** New segment; sheet / machine / allowance fields are inherited from `base` when given. */
-export function newSegment(name: string, base?: SegmentState, kind: SegmentKind = "print"): SegmentState {
+export function newSegment(name: string, base?: SegmentState, kind: SegmentKind = "print", seedExtras = true): SegmentState {
   if (kind !== "print" || (base && (base.kind ?? "print") !== "print")) base = undefined;
   return {
     id: newId(),
@@ -133,9 +133,9 @@ export function newSegment(name: string, base?: SegmentState, kind: SegmentKind 
     foldKind: base?.foldKind ?? "flat",
     triFoldStyle: base?.triFoldStyle ?? "roll",
     foldInset: base?.foldInset ?? "0.12",
-    ...(!base ? pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) : {}),
-    ...(kind === "gang" ? { gang: { ...emptyGang(), ...pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) } } : {}),
-    ...(kind === "diary" ? { diary: { ...emptyDiary(), sheetW: "", sheetH: "", ...pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) } } : {}),
+    ...(seedExtras && !base && kind === "print" ? pressExtrasSeed(PRESS_EXTRA_KEYS) : {}),
+    ...(kind === "gang" ? { gang: { ...emptyGang(), ...(seedExtras ? pressExtrasSeed(PRESS_EXTRA_KEYS) : {}) } } : {}),
+    ...(kind === "diary" ? { diary: { ...emptyDiary(), sheetW: "", sheetH: "" } } : {}),
     ...(kind === "box" ? { box: emptyBox() } : {}),
   };
 }

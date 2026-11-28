@@ -158,7 +158,11 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) { openingSaved.current = true; onOpenSaved(o.data, o.id); } else setD(normalizeDraft({ ...o.data, savedId: o.id })); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
   }, []);
   useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
-  useEffect(() => { const on = () => setRates(loadRates()); window.addEventListener("pf-laser-rates", on); return () => window.removeEventListener("pf-laser-rates", on); }, []);
+  useEffect(() => {
+    const on = () => setRates(loadRates());
+    window.addEventListener("pf-laser-rates", on); window.addEventListener("pf:settings-changed", on); window.addEventListener("storage", on);
+    return () => { window.removeEventListener("pf-laser-rates", on); window.removeEventListener("pf:settings-changed", on); window.removeEventListener("storage", on); };
+  }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const cur = d.parts.find((p) => p.id === d.active) ?? d.parts[0];
   const kind = cur.kind;

@@ -68,3 +68,4 @@
 - Interface languages come from src/lib/languages.ts LANGS; a language shows only when ready and src/lib/tx/<code>.json (English phrase → translation, lazy-loaded by autoTx) passes langCoverage.test.ts. Screens keep lang = bn/en base (uiLang is the real pick), so existing bn/en checks never change.
 - Phones stored as typed (leading 0 kept); phone.ts toE164 only for SMS; matching uses last 10 digits. Mobile sign-in runs in the phone-auth function (service-role login_emails_for_phone) so emails never reach the browser; SMS rules: supabase/functions/phone-auth/AGENTS.md.
 - One phone (last 10 digits) per profile: guard_unique_phone trigger guards; admin-control pre-checks for messages.
+- Settings press extras (`pf.pressExtras.v1` spare/gripper/margin/gap) seed only Single Job (`print`), Auto Gang, and Manual Gang; Magazine, Notebook/Diary, and Calendar stay manual so shop defaults never disturb forma/leaf layouts.

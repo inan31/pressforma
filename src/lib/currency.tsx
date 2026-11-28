@@ -35,8 +35,8 @@ export function useCurrency(): Currency {
   const [c, setC] = React.useState(getCurrency);
   React.useEffect(() => {
     const on = () => setC(getCurrency());
-    window.addEventListener(EVT, on); window.addEventListener("storage", on);
-    return () => { window.removeEventListener(EVT, on); window.removeEventListener("storage", on); };
+    window.addEventListener(EVT, on); window.addEventListener("pf:settings-changed", on); window.addEventListener("storage", on);
+    return () => { window.removeEventListener(EVT, on); window.removeEventListener("pf:settings-changed", on); window.removeEventListener("storage", on); };
   }, []);
   return c;
 }

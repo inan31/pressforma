@@ -21,7 +21,7 @@ import {
   loadQuotation,
 } from "@/lib/quotation/storage";
 import { formatBDT } from "@/lib/cost";
-import { loadDefaultTerms, type QuotationTerm } from "@/lib/quotation/terms";
+import { loadDefaultTerms, upgradeLegacyTerms, type QuotationTerm } from "@/lib/quotation/terms";
 import TermsEditor from "@/components/quotation/TermsEditor";
 import QuotationActions from "@/components/quotation/QuotationActions";
 import AiAssistDialog from "@/components/quotation/AiAssistDialog";
@@ -55,7 +55,7 @@ function loadDraft(): QuotationData {
       return {
         ...parsed,
         date: new Date().toISOString(),
-        terms: parsed.terms?.length ? parsed.terms : loadDefaultTerms(),
+        terms: parsed.terms?.length ? upgradeLegacyTerms(parsed.terms) : loadDefaultTerms(),
         showSignature: parsed.showSignature ?? false,
         paidEnabled: parsed.paidEnabled ?? false,
         paidAmount: parsed.paidAmount ?? 0,

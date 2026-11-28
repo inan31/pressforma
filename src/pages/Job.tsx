@@ -7,7 +7,7 @@ import UnitToggle from "@/components/UnitToggle";
 import { usePdfName, joinName, todayTag } from "@/lib/pdfName";
 import BoxPart from "@/components/press/BoxPart";
 import { emptyCalendar, applyBook, bookOrderText, calendarCutText, calendarPrintBatches, calendarLineMethod, calendarPressGuide, calendarSideLabel, deskCalendarTitle, computeInserts, insertState, compareDiary, isBookMode, diaryCutText, diaryDesignSpec, emptyDiary, pickedCard, type DiaryState } from "@/lib/diary/compute";
-import { loadMachines } from "@/lib/magazine/machines";
+import { loadMachines, useMachines } from "@/lib/magazine/machines";
 import { PRESETS_EVENT } from "@/lib/settings/presets";
 
 let RESULT_MEMO = new WeakMap<SegmentState, ReturnType<typeof computeSegment>>();
@@ -246,6 +246,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobName, customer, savedId, diaryProfit, diaryExtra, savedStage]);
   const [copies, setCopies] = useState(saved?.copies ?? "");
+  const machines = useMachines();
   const rough = useRoughParts(JSON.parse(localStorage.getItem("job-orders-v1") || "{}").activeId || "current", mode, bn);
   const [segments, setSegments] = useState<SegmentState[]>(
     () => saved?.segments ?? [firstSegment("")]
@@ -348,13 +349,17 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
 
   // A part that did not change keeps its earlier (identical) result; cleared when shop settings change.
-  const results = useMemo(() => segments.map((sg) => {
-    const hit = RESULT_MEMO.get(sg);
-    if (hit) return hit;
-    const r = computeSegment(sg);
-    RESULT_MEMO.set(sg, r);
-    return r;
-  }), [segments]);
+  const lastMachinesRef = useRef(machines);
+  const results = useMemo(() => {
+    if (lastMachinesRef.current !== machines) { RESULT_MEMO = new WeakMap(); lastMachinesRef.current = machines; }
+    return segments.map((sg) => {
+      const hit = RESULT_MEMO.get(sg);
+      if (hit) return hit;
+      const r = computeSegment(sg);
+      RESULT_MEMO.set(sg, r);
+      return r;
+    });
+  }, [segments, machines]);
   const totals = useMemo(
     () => grandTotals(segments, results, num(copies)),
     [segments, results, copies]
@@ -372,7 +377,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
   function addSegment(kind: SegmentKind = "print") {
     const base = [...segments].reverse().find((x) => (x.kind ?? "print") === "print");
-    const s = newSegment("", base, kind);
+    const s = newSegment("", base, kind, mode !== "diary" && mode !== "calendar");
     setSegments((ss) => mode === "many" && ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW
       ? [s] : [...ss, s]);
     setActiveId(s.id);

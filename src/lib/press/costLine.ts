@@ -149,7 +149,8 @@ export function useCostGroups() {
   useEffect(() => {
     const f = () => setG(loadCostGroups());
     window.addEventListener("pf:settings-changed", f);
-    return () => window.removeEventListener("pf:settings-changed", f);
+    window.addEventListener("storage", f);
+    return () => { window.removeEventListener("pf:settings-changed", f); window.removeEventListener("storage", f); };
   }, []);
   return g;
 }

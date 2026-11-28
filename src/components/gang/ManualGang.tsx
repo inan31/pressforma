@@ -183,10 +183,12 @@ export default function ManualGang({ s, setS }: Props) {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
             const upStep = isSamePlateMode(s.mode ?? "single") && !s.sharedBack ? 2 : 1;
-            const aw = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
+            const awByName = it.size.trim() ? sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase()) : undefined;
              const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
-             const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
-             const sizeH = String(aw?.h ?? oldSize?.[2] ?? it.h);
+             const sizeW = String(awByName?.w ?? oldSize?.[1] ?? it.w);
+             const sizeH = String(awByName?.h ?? oldSize?.[2] ?? it.h);
+             const sw = num(sizeW), sh = num(sizeH);
+             const aw = awByName ?? (sw > 0 && sh > 0 ? sizes.find((a) => Math.abs(a.w - sw) < 0.001 && Math.abs(a.h - sh) < 0.001) : undefined);
             return (
                <ProductLegendCard key={it.id} index={i} name={it.name} color={GANG_COLORS[i % GANG_COLORS.length]}>
                   <div className="flex flex-wrap items-center justify-end gap-3 border-b-2 border-border pb-3">
@@ -208,7 +210,7 @@ export default function ManualGang({ s, setS }: Props) {
                    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">প্রচলিত মাপ
                      <select aria-label={`কাজ ${i + 1} প্রচলিত মাপ`} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" value={aw?.name ?? ""} onChange={(e) => {
                        const preset = sizes.find((a) => a.name === e.target.value);
-                       if (preset) setItem(it.id, { size: preset.name, w: String(preset.w), h: String(preset.h) });
+                       if (preset) setItem(it.id, { size: "", w: String(preset.w), h: String(preset.h) });
                        else setItem(it.id, { size: "", w: sizeW, h: sizeH });
                      }}>
                        <option value="">নিজের মাপ</option>

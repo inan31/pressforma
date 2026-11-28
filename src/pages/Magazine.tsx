@@ -1,4 +1,3 @@
-import { pressExtrasSeed } from "@/lib/settings/pressExtras";
 import PerPieceAsk from "@/components/press/PerPieceAsk";
 import { passText } from "@/components/press/ProductionSummary";
 import { costLineAmount, type CostFields } from "@/lib/press/costLine";
@@ -53,7 +52,6 @@ type Seg = Inner | { id: string; type: "job"; seg: SegmentState };
 const newInner = (base?: Inner): Inner => ({
   id: newId(), type: "inner", name: "", wt: false,
   ...(Object.fromEntries(IF.map((k) => [k, base?.[k] ?? ""])) as Record<IK, string>),
-  ...(!base ? pressExtrasSeed(["spare", "gripper", "margin", "gap"] as const) : {}),
   pages: "", forma: "", minImpr: "1000", platesOv: "", imprOv: "",
   formaStyle: base?.formaStyle ?? "auto",
   extras: [],
@@ -664,6 +662,7 @@ const Stat = ({ t, v, sub }: { t: string; v: string; sub?: string }) => (
 );
 
 export default function Magazine({ jobName, onJobNameChange, embedded = false }: { jobName?: string; onJobNameChange?: (v: string) => void; embedded?: boolean } = {}) {
+  const ms = useMachines();
   const [st, setSt] = useState<{ name: string; copies: string; segs: Seg[]; profitPct?: string; extraPct?: string }>(() => {
     try {
       const p = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -701,7 +700,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
 
   const costs = useMemo(() => st.segs.map((s) =>
     s.type === "inner" ? { cost: innerCost(s, copies), r: null } : (() => { const r = computeSegment(s.seg); return { cost: r.cost, r }; })()
-  ), [st.segs, copies]);
+  ), [st.segs, copies, ms]);
   const grand = costs.reduce((a, c) => a + (c.cost?.grandTotal ?? 0), 0);
 
   const doSave = async (status: "draft" | "final") => {
@@ -727,7 +726,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
       const base = [...st.segs].reverse().find((x) => x.type === "inner") as Inner | undefined;
       s = newInner(base);
     } else {
-      const seg = newSegment(kind === "cover" ? "কভার" : kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "বাড়তি খরচ", undefined, kind === "cover" ? "print" : kind);
+      const seg = newSegment(kind === "cover" ? "কভার" : kind === "material" ? "প্রিন্টিং ছাড়া কাগজ/মাল কাটিং এর হিসাব (বক্স, কার্টন, ফোম ইত্যাদির জন্য)" : "বাড়তি খরচ", undefined, kind === "cover" ? "print" : kind, false);
       seg.qty = st.copies;
       s = { id: seg.id, type: "job", seg };
     }

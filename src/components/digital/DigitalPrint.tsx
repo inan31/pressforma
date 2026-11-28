@@ -157,7 +157,11 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
-  useEffect(() => { const on = () => setMedia(loadMedia()); window.addEventListener("pf-digital-media", on); return () => window.removeEventListener("pf-digital-media", on); }, []);
+  useEffect(() => {
+    const on = () => setMedia(loadMedia());
+    window.addEventListener("pf-digital-media", on); window.addEventListener("pf:settings-changed", on); window.addEventListener("storage", on);
+    return () => { window.removeEventListener("pf-digital-media", on); window.removeEventListener("pf:settings-changed", on); window.removeEventListener("storage", on); };
+  }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const ci = Math.max(0, d.parts.findIndex((p) => p.id === d.active));
   const cur = d.parts[ci];

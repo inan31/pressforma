@@ -7,11 +7,10 @@ import { pasteFromBacking } from "@/lib/press/pasting";
 // One segment of a job (cover / inside pages / insert …).
 // Same calculator UI as before, now driven by props so several can live on one page.
 
-import { useState } from "react";
 import { sellingPrice } from "@/lib/press/selling";
 import { RotateCcw } from "lucide-react";
 import { Step, StepBox, StepGuide, PriceRow } from "@/components/press/StepUI";
-import { loadMachines } from "@/lib/magazine/machines";
+import { useMachines } from "@/lib/magazine/machines";
 import PresetSelect from "@/components/press/PresetSelect";
 import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { trimPaperNote } from "@/lib/magazine/forma";
@@ -95,7 +94,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
   const platesFor = (m: PrintMode) => (m === "b2b" ? colorFront + colorBack : Math.max(colorFront, colorBack));
 
   const { sizes, papers } = usePresetLists();
-  const [machines] = useState(loadMachines);
+  const machines = useMachines();
   const cmpEntries = compare
     ? ([["b2b", compare.b2b], ["wt", compare.wt], ["wtumble", compare.wtumble]] as const)
     : [];
