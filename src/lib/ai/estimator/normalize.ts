@@ -682,3 +682,35 @@ export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
     items: [],
   });
 }
+
+/** Return true only when an item has enough dimensions/details to render a real result card. */
+export function isRenderableItemCard(spec: JobSpec): boolean {
+  if (!spec.supported) return Boolean(spec.unsupportedReason?.trim());
+  if (spec.productType === "magazine" || spec.productType === "diary" || spec.productType === "calendar") {
+    return Boolean((spec.dim1 && spec.dim2) || spec.pages || spec.qty);
+  }
+  if (spec.productType === "flat_print") {
+    return Boolean(spec.dim1 && spec.dim1 > 0 && spec.dim2 && spec.dim2 > 0);
+  }
+  // Packaging (shopping_bag, tuck_box, autolock_box) needs all 3 dimensions for an open size & dieline
+  return Boolean(spec.dim1 && spec.dim1 > 0 && spec.dim2 && spec.dim2 > 0 && spec.dim3 && spec.dim3 > 0);
+}
+
+/** Filter out follow-up questions that the assistant reply already included verbatim. */
+export function visibleFollowUpQuestions(reply: string, questions: string[]): string[] {
+  if (!questions.length) return [];
+  const norm = (s: string) => s.toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
+  const normReply = norm(reply);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of questions) {
+    const q = raw.trim();
+    if (!q) continue;
+    const nq = norm(q);
+    if (!nq || seen.has(nq)) continue;
+    if (normReply && nq.length >= 8 && normReply.includes(nq)) continue;
+    seen.add(nq);
+    out.push(q);
+  }
+  return out;
+}

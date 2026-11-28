@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowRight, Mic, MicOff, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Mic, MicOff, RotateCcw } from "lucide-react";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ import {
   type OnDeviceReadiness,
 } from "@/lib/ai/firebase";
 import { parseJobRequest, type ChatTurn } from "@/lib/ai/estimator/parse";
+import { isRenderableItemCard, visibleFollowUpQuestions } from "@/lib/ai/estimator/normalize";
 import { PAGE_CONTEXT_INFO, ROUTE_LABELS } from "@/lib/ai/knowledge/appGuide";
 import {
   stashAiAutoGangBridge,
@@ -244,7 +245,7 @@ export default function EstimatorWorkspace({
   return (
     <div className={cn("flex min-h-0 flex-col", compact ? "h-[70vh] max-h-[680px]" : "flex-1")}>
       {/* Slim quiet status bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2 text-xs text-muted-foreground">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-success" />
           <span>
@@ -265,7 +266,7 @@ export default function EstimatorWorkspace({
             <button
               type="button"
               onClick={() => { setMessages([]); textareaRef.current?.focus(); }}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
             >
               <RotateCcw className="h-3.5 w-3.5" /> New chat
             </button>
@@ -280,20 +281,20 @@ export default function EstimatorWorkspace({
           ref={scrollBoxRef}
           onScroll={handleScroll}
           role="log"
-          className="h-full overflow-y-auto px-1 py-5 sm:px-2"
+          className="h-full overflow-y-auto px-2 py-6 sm:px-4"
         >
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+          <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7">
           {messages.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center py-12 text-center sm:py-20">
               <div className="mb-4 grid h-14 w-14 place-items-center rounded-full border border-border/60 bg-background p-1.5 shadow-sm">
                 <img src={pressformaLogo} alt="PressForma" className="h-full w-full rounded-full object-contain" />
               </div>
-              <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
                 {pageInfo
                   ? (bn ? `${pageInfo.label.split(" (")[0]} — কী জানতে চান?` : `Ask about ${pageInfo.label.split(" (")[0]}`)
                   : (bn ? "আজকে কী জানতে বা হিসাব করতে চান?" : "What are we planning today?")}
               </h2>
-              <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+              <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
                 {bn
                   ? "বাংলা, বাংলিশ বা ইংরেজিতে লিখুন — ব্যাগ/বক্সের খোলা মাপ, শিট ফিট, কিংবা প্রেসফর্মার যেকোনো পাতা ও ছাপার নিয়ম ছবিসহ সহজভাবে জানুন।"
                   : "Write in English, Bangla, or Banglish — get bag/box open sizes & dielines, or ask how any PressForma tool or printing rule works."}
@@ -303,8 +304,8 @@ export default function EstimatorWorkspace({
             messages.map((msg, mi) =>
               msg.role === "user" ? (
                 <Message key={msg.id} from="user">
-                  <MessageContent className="group-[.is-user]:rounded-2xl group-[.is-user]:bg-navbar group-[.is-user]:px-4 group-[.is-user]:py-2.5 group-[.is-user]:text-navbar-foreground">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.text}</p>
+                  <MessageContent className="group-[.is-user]:max-w-[85%] group-[.is-user]:rounded-3xl group-[.is-user]:bg-navbar group-[.is-user]:px-4 group-[.is-user]:py-2.5 group-[.is-user]:text-navbar-foreground sm:group-[.is-user]:max-w-[76%]">
+                    <p className="whitespace-pre-wrap text-[15px] leading-[1.65] sm:text-[15.5px]">{msg.text}</p>
                   </MessageContent>
                 </Message>
               ) : (
@@ -312,16 +313,27 @@ export default function EstimatorWorkspace({
                 <Message from="assistant" className="max-w-full">
                   <MessageContent className="w-full bg-transparent p-0 text-foreground">
                     {msg.error ? (
-                      <p className="text-sm text-destructive">{msg.error}</p>
+                      <p className="text-[15px] leading-relaxed text-destructive">{msg.error}</p>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-3.5">
                         {msg.reply && (
                           <MessageResponse
-                            className="space-y-2.5 text-sm leading-relaxed text-foreground [&_h1]:mt-3 [&_h1]:text-base [&_h1]:font-bold [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-2.5 [&_h3]:text-sm [&_h3]:font-bold [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_p]:leading-relaxed [&_strong]:font-semibold [&_table]:w-full [&_table]:text-xs [&_td]:border-b [&_td]:border-border [&_td]:py-1.5 [&_th]:border-b [&_th]:border-border [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5"
+                            className="space-y-3 text-[15.5px] leading-[1.75] text-foreground sm:text-base sm:leading-[1.75] [&_code]:rounded-md [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_h1]:mt-5 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3.5 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_li]:leading-[1.75] [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_p]:leading-[1.75] [&_strong]:font-semibold [&_table]:my-3 [&_table]:w-full [&_table]:text-sm [&_td]:border-b [&_td]:border-border/60 [&_td]:py-2 [&_th]:border-b [&_th]:border-border [&_th]:pb-2 [&_th]:text-left [&_th]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6"
                           >
                             {msg.reply}
                           </MessageResponse>
                         )}
+                        {(() => {
+                          const followUps = visibleFollowUpQuestions(msg.reply, msg.questions);
+                          if (!followUps.length) return null;
+                          return (
+                            <ul className="list-disc space-y-2 pl-6 text-[15.5px] leading-[1.75] text-foreground sm:text-base sm:leading-[1.75]">
+                              {followUps.map((q, qi) => (
+                                <li key={qi}>{q}</li>
+                              ))}
+                            </ul>
+                          );
+                        })()}
                         {msg.diagram && msg.diagram !== "none" && (
                           <AiInlineDiagram diagram={msg.diagram} bn={bn} />
                         )}
@@ -341,18 +353,11 @@ export default function EstimatorWorkspace({
                             </Button>
                           </div>
                         )}
-                        {msg.questions.length > 0 && (
-                          <div className="rounded-xl border border-border/60 bg-muted/40 px-3.5 py-2.5 text-xs text-foreground">
-                            <ul className="list-disc space-y-1 pl-4">
-                              {msg.questions.map((q, qi) => (
-                                <li key={qi}>{q}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
                         {(() => {
-                          const flatItems = msg.items.filter((it) => it.supported && it.productType === "flat_print");
-                          const otherItems = msg.items.filter((it) => !(it.supported && it.productType === "flat_print"));
+                          const cardItems = msg.items.filter(isRenderableItemCard);
+                          if (!cardItems.length) return null;
+                          const flatItems = cardItems.filter((it) => it.supported && it.productType === "flat_print");
+                          const otherItems = cardItems.filter((it) => !(it.supported && it.productType === "flat_print"));
                           const groupFlats = flatItems.length >= 2;
                           return (
                             <>
@@ -363,7 +368,7 @@ export default function EstimatorWorkspace({
                                   onApplySingle={handleApply}
                                 />
                               )}
-                              {(groupFlats ? otherItems : msg.items).map((item, idx, arr) => (
+                              {(groupFlats ? otherItems : cardItems).map((item, idx, arr) => (
                                 <EstimatorResultCard
                                   key={`${msg.id}-${idx}`}
                                   spec={item}
@@ -379,7 +384,7 @@ export default function EstimatorWorkspace({
                             </>
                           );
                         })()}
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="select-none pt-0.5 text-[11px] text-muted-foreground/60">
                           {SOURCE_LABEL[msg.source]} · {msg.latencyMs} ms
                         </p>
                       </div>
@@ -394,7 +399,7 @@ export default function EstimatorWorkspace({
           {busy && (
             <Message from="assistant" className="max-w-full">
               <MessageContent className="bg-transparent p-0">
-                <Shimmer className="text-sm">Thinking...</Shimmer>
+                <Shimmer className="text-[15.5px]">Thinking...</Shimmer>
               </MessageContent>
             </Message>
           )}
@@ -415,24 +420,24 @@ export default function EstimatorWorkspace({
       </div>
 
       {/* Sticky bottom ChatGPT/Lovable-style composer */}
-      <div className={cn("mx-auto w-full max-w-3xl shrink-0 pt-2", compact ? "pb-1" : "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
+      <div className={cn("mx-auto w-full max-w-[760px] shrink-0 pt-2", compact ? "pb-1" : "pb-[max(0.875rem,env(safe-area-inset-bottom))]")}>
         <PromptInput
           onSubmit={({ text }) => void sendText(text)}
-          className="rounded-2xl border border-border/80 bg-surface shadow-sm [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:ring-0"
+          className="rounded-[26px] border border-border/80 bg-surface shadow-sm transition-all focus-within:border-foreground/30 focus-within:shadow-md [&_[data-slot=input-group]]:rounded-[26px] [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:shadow-none [&_[data-slot=input-group]]:!ring-0"
         >
           <PromptInputTextarea
             ref={textareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Ask anything..."
-            className="min-h-[52px] px-4 pt-3.5 text-sm"
+            className="min-h-[48px] max-h-[180px] px-4 pt-3.5 pb-1 text-[15.5px] leading-relaxed placeholder:text-muted-foreground/70 sm:text-base"
           />
-          <PromptInputFooter className="px-2.5 pb-2.5 pt-1">
+          <PromptInputFooter className="px-3 pb-2.5 pt-1">
             <PromptInputTools className="gap-1.5">
               {voice.supported && (
                 <PromptInputButton
                   onClick={voice.toggle}
-                  className={cn(voice.listening && "text-destructive")}
+                  className={cn("rounded-full", voice.listening && "text-destructive")}
                   aria-label={voice.listening ? "Stop voice input" : "Voice input"}
                 >
                   {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -442,7 +447,7 @@ export default function EstimatorWorkspace({
                 aria-label="Inference mode"
                 value={pref}
                 onChange={(e) => setPref(e.target.value as HybridPreference)}
-                className="h-7 rounded-lg border border-transparent bg-transparent px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none"
+                className="h-8 rounded-full border border-transparent bg-transparent px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none"
               >
                 <option value="prefer_on_device">Hybrid AI</option>
                 <option value="only_on_device">On-device only</option>
@@ -454,8 +459,10 @@ export default function EstimatorWorkspace({
               variant="ghost"
               status={busy ? "submitted" : "ready"}
               disabled={busy || !draft.trim()}
-              className="rounded-xl bg-navbar text-navbar-foreground hover:bg-navbar/90 hover:text-navbar-foreground"
-            />
+              className="h-9 w-9 rounded-full bg-navbar text-navbar-foreground transition-opacity hover:bg-navbar/90 hover:text-navbar-foreground disabled:opacity-35"
+            >
+              {busy ? undefined : <ArrowUp className="h-4 w-4" />}
+            </PromptInputSubmit>
           </PromptInputFooter>
         </PromptInput>
         {voice.error && <p className="mt-1.5 text-center text-xs text-destructive">{voice.error}</p>}

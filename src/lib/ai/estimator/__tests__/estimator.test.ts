@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { allowancesFromSpec, calcDieline, isPackagingType } from "../dielines";
 import {
   detectPromptLang,
+  isRenderableItemCard,
   mergeFollowUpLocally,
   normalizePromptText,
   parsePromptBatchLocally,
   parsePromptLocally,
   sanitizeEstimateBatch,
   toInches,
+  visibleFollowUpQuestions,
 } from "../normalize";
 import {
   autoStateFromBridge,
@@ -402,6 +404,37 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(sanitized.reply.length, longText.length);
   assert.equal(sanitized.diagram, "two_sided_all");
   assert.equal(sanitized.suggestedRoute, "/manual");
+}
+
+// 18. Incomplete items (no dimensions) do not render empty cards; follow-up questions dedupe against reply
+{
+  const noSizeMemo = parsePromptLocally("vai cash memo r hisab korte chai");
+  assert.equal(isRenderableItemCard(noSizeMemo), false);
+
+  const sizedMemo = parsePromptLocally("cash memo 8x10 inch 1000 pcs");
+  assert.equal(isRenderableItemCard(sizedMemo), true);
+
+  const bagMissingGusset = parsePromptLocally("shopping bag 12x14 inch 1000 pcs");
+  assert.equal(isRenderableItemCard(bagMissingGusset), false);
+
+  const bagComplete = parsePromptLocally("shopping bag 12x14 gusset 3 inch 1000 pcs");
+  assert.equal(isRenderableItemCard(bagComplete), true);
+
+  const emptyMag = parsePromptLocally("magazine hisab korte chai");
+  assert.equal(isRenderableItemCard(emptyMag), false);
+
+  const sizedMag = parsePromptLocally("A4 magazine 32 page 1000 copy");
+  assert.equal(isRenderableItemCard(sizedMag), true);
+
+  const deduped = visibleFollowUpQuestions(
+    "ক্যাশ মেমোর সাইজ কত—লম্বা × চওড়া? আগে তথ্য দিন।",
+    [
+      "ক্যাশ মেমোর সাইজ কত—লম্বা × চওড়া?",
+      "কত কপি বা কত প্যাড করবেন?",
+      "কত কপি বা কত প্যাড করবেন?",
+    ],
+  );
+  assert.deepEqual(deduped, ["কত কপি বা কত প্যাড করবেন?"]);
 }
 
 console.log(`estimator tests ok (${CASES.length} prompt cases + multi-design Auto Gang, allowances, Magazine/Diary/Calendar bridges)`);

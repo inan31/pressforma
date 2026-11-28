@@ -199,7 +199,11 @@ export default function EstimatorResultCard({
       {!activeDieline && (
         <p className="rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           {!spec.dim1 || !spec.dim2
-            ? 'Size is missing — reply with dimensions, e.g. "12x14, gusset 3 in".'
+            ? isBag
+              ? 'Size is missing — reply with dimensions, e.g. "12x14, gusset 3 in".'
+              : isBox
+              ? 'Size is missing — reply with dimensions, e.g. "8x6x3 in".'
+              : 'Size is missing — reply with dimensions, e.g. "8x10 in".'
             : isBag
             ? 'Side gusset is missing — reply e.g. "gusset 3 in" to calculate open flat size.'
             : 'Height is missing — reply e.g. "height 3 in" to calculate open flat size.'}
