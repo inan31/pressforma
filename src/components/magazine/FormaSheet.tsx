@@ -87,8 +87,8 @@ function FormaSheetNow({ size, block, piece, small, startPage = 1, style = "back
       {!small && calendar && <div className="text-center text-xs font-semibold text-muted-foreground">{bn ? "বড় লেখা = মাস, ছোট লেখা = কোন পাতা" : "Big = month, small = leaf"}</div>}
       {!small && calendar && !hideBack && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">
         {calendarMethod === "juri"
-          ? (bn ? "ব্যাক টু ব্যাক · সামনে ও পিছনের আলাদা প্লেট · নীল + চিহ্নে রেজিস্ট্রেশন মিলবে" : "Back-to-back · separate front/back plates · align the blue registration marks")
-          : (bn ? "জুরি · একই প্লেট · মাথায়-মাথায় · একই গ্রিপার রেখে পাশ থেকে ঘোরান" : "Juri · same plates · head-to-head · turn side-to-side on the same gripper edge")}
+          ? (bn ? "Sheetwise · সামনে ও পিছনের আলাদা প্লেট · নীল + চিহ্নে রেজিস্ট্রেশন মিলবে" : "Sheetwise · separate front & back plates · align the blue registration marks")
+          : (bn ? "Work-and-Turn · একই প্লেট · একই গ্রিপার রেখে বাম-ডানে উল্টান" : "Work-and-Turn · same plate · flip side-to-side on the same gripper edge")}
       </div>}
       {!small && !calendar && <div className="text-center text-xs font-semibold text-muted-foreground">পৃষ্ঠা {startPage}–{endPage}{style !== "back-to-back" ? ` · ${formaStyleLabel(style)}` : ""} · তীর পৃষ্ঠার মাথার দিক</div>}
       {!small && !calendar && style !== "back-to-back" && <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-center text-xs font-bold">{samePlate ? `একই পূর্ণ প্লেটে সামনে–পিছনের সব পাতা · কাগজ ${joined?.turn === "end" ? "মাথা-পা দিক থেকে" : "পাশ থেকে"} ঘুরিয়ে দ্বিতীয় ছাপ` : "সামনে ও পিছনের আলাদা প্লেট-সেট · রেজিস্ট্রেশন মিলিয়ে ছাপ"}{styleNote(style) ? <div className="font-normal text-muted-foreground">{styleNote(style)}</div> : null}</div>}

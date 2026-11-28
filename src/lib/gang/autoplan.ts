@@ -4,7 +4,7 @@
 // sheet turned side-to-side). Plates/impressions come from calcSides, same rule as the Job tab.
 import { A_SERIES } from "@/lib/cutting/aseries";
 import type { Machine } from "@/lib/magazine/machines";
-import { calcSides, type PrintMode } from "@/lib/press/sides";
+import { calcSides, gripperCountForMode, isSamePlateMode, type PrintMode } from "@/lib/press/sides";
 import { pack, pressPieces, num, newId, type Layout, type Piece } from "./compute";
 import { twoSidedLayouts } from "./pairgrid";
 import type { SegmentState } from "@/lib/press/segment";
@@ -65,19 +65,21 @@ export type AutoPlan = { groups: GroupPlan[]; total: number; label: string; /** 
 
 export const hasRates = (m: Machine) => num(m.plateRate) > 0 && num(m.printRate) > 0;
 
-type Ctx = { W: number; H: number; grip: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number; trimmed: boolean; rawW: number; rawH: number; gap: number };
+type Ctx = { W: number; H: number; pieceW: number; pieceH: number; grip: number; margin: number; parts: number; cutsX: number; cutsY: number; front: number; back: number; sides: number; plateRate: number; printRate: number; minImp: number; trimmed: boolean; rawW: number; rawH: number; gap: number };
 
 /** turn=false: gripper on the long side (W = short); turn=true: gripper on the short side (W = long). */
-function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn: boolean, pp: ReturnType<typeof pressPieces>[number]): Ctx | null {
+function ctxFor(jobs: Job[], m: Machine, s: AutoState, turn: boolean, pp: ReturnType<typeof pressPieces>[number], gEdges: 1 | 2 = 1): Ctx | null {
   if (!pp.fits) return null;
   const grip = num(s.gripper);
   const lo = Math.min(pp.w, pp.h), hi = Math.max(pp.w, pp.h);
   const mg = num(s.margin ?? "");
-  const W = (turn ? hi : lo) - 2 * mg, H = (turn ? lo : hi) - grip - 2 * mg;
+  const pieceW = turn ? hi : lo;
+  const pieceH = turn ? lo : hi;
+  const W = pieceW - 2 * mg, H = pieceH - grip * gEdges - 2 * mg;
   if (W <= 0 || H <= 0) return null;
   for (const j of jobs) if (!((j.w <= W && j.h <= H) || (j.h <= W && j.w <= H))) return null;
   return {
-    W, H, grip, parts: pp.parts, cutsX: pp.cutsX, cutsY: pp.cutsY, trimmed: !!pp.trimmed, rawW: pp.rawW, rawH: pp.rawH,
+    W, H, pieceW, pieceH, grip, margin: mg, parts: pp.parts, cutsX: pp.cutsX, cutsY: pp.cutsY, trimmed: !!pp.trimmed, rawW: pp.rawW, rawH: pp.rawH,
     front: Math.max(...jobs.map((j) => j.colors)), back: Math.max(...jobs.map((j) => j.back)), sides: Math.max(...jobs.map((j) => j.sides)),
     plateRate: num(m.plateRate), printRate: num(m.printRate), minImp: 1000, gap: num(s.gap ?? ""),
   };
@@ -115,12 +117,12 @@ function layoutFor(c: Ctx, jobs: Job[], ups: Record<string, number>, mode: Print
     const L = bestPack(c.W, c.H, pieces, c.gap);
     return L ? { front: L, back: null } : null;
   }
-  return twoSidedLayouts(c.W, c.H, jobs, ups, mode, c.gap, sharedBack);
+  return twoSidedLayouts(c.W, c.H, jobs, ups, mode as "b2b" | "wt" | "wtumble", c.gap, sharedBack);
 }
 
 function makePlan(m: Machine, c: Ctx, jobs: Job[], ups: Record<string, number>, mode: PrintMode, cost: ReturnType<typeof costFor>, lay: { front: Layout; back: Layout | null }): GroupPlan {
   return {
-    machine: m, jobs, ups, runs: cost.runs, pieceW: c.W, pieceH: c.H + c.grip, parts: c.parts,
+    machine: m, jobs, ups, runs: cost.runs, pieceW: c.pieceW, pieceH: c.pieceH, parts: c.parts,
     trimmed: c.trimmed, rawW: c.rawW, rawH: c.rawH,
     cutsX: c.cutsX, cutsY: c.cutsY,
     requiredFullSheets: cost.requiredFullSheets, fullSheets: cost.fullSheets,
@@ -160,9 +162,10 @@ function groupCostModeOn(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode,
 }
 
 function groupCostOnPiece(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode, turn: boolean, pp: ReturnType<typeof pressPieces>[number]): GroupPlan | null {
-  const c = ctxFor(jobs, m, s, turn, pp);
+  const c = ctxFor(jobs, m, s, turn, pp, gripperCountForMode(mode));
   if (!c) return null;
-  const area = mode === "wt" ? (c.W / 2) * c.H : c.W * c.H;
+  const samePlate = isSamePlateMode(mode);
+  const area = samePlate ? (c.W * c.H) / 2 : c.W * c.H;
   const cand = new Set<number>();
   for (const j of jobs) for (let k = 1; k <= 60; k++) cand.add(Math.ceil(j.need / k));
   const runsList = [...cand].filter((r) => r > 0).sort((a, b) => a - b);
@@ -172,9 +175,9 @@ function groupCostOnPiece(jobs: Job[], m: Machine, s: AutoState, mode: PrintMode
     let a = 0;
     for (const j of jobs) {
       let u = Math.ceil(j.need / R);
-      if (mode === "wt" && !s.sharedBack && u % 2) u++;
+      if (samePlate && !s.sharedBack && u % 2) u++;
       ups[j.id] = u;
-      const half = mode === "wt" ? (s.sharedBack ? u : u / 2) : u;
+      const half = samePlate ? (s.sharedBack ? u : u / 2) : u;
       a += half * j.w * j.h;
     }
     if (a > area + 1e-6) continue;
@@ -202,14 +205,24 @@ function groupCost(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): Gr
 function groupCostRaw(jobs: Job[], m: Machine, s: AutoState, force?: PrintMode): GroupPlan | null {
   const sides = Math.max(...jobs.map((j) => j.sides));
   if (sides === 1) return groupCostMode(jobs, m, s, "single");
-  // one-sided jobs riding a two-sided sheet: back-to-back only (their back cell stays blank)
+  // one-sided jobs riding a two-sided sheet: Sheetwise (separate plates) only (their back cell stays blank)
   if (new Set(jobs.map((j) => j.sides)).size > 1) force = "b2b";
   const b2b = !force || force === "b2b" ? groupCostMode(jobs, m, s, "b2b") : null;
   const wt = !force || force === "wt" ? groupCostMode(jobs, m, s, "wt") : null;
-  const wtNote = wt ? "" : "সব কাজ জোড়ায় জোড়ায় (সামনে A + পিছনে B) শিটের অর্ধেকে বসছে না";
-  let pick = force === "wt" ? wt : force === "b2b" ? b2b : !wt ? b2b : !b2b ? wt : wt.total <= b2b.total ? wt : b2b;
+  const wtumble = !force || force === "wtumble" ? groupCostMode(jobs, m, s, "wtumble") : null;
+  const wtNote = wt || wtumble ? "" : "সব কাজ জোড়ায় জোড়ায় (সামনে A + পিছনে B) শিটের অর্ধেকে বসছে না";
+  // When auto-picking: Work-and-Turn wins ties over Sheetwise; Work-and-Tumble (2-Gripper) wins only when strictly cheaper (or when Work-and-Turn does not fit).
+  let pick: GroupPlan | null = null;
+  if (force === "wt") pick = wt;
+  else if (force === "wtumble") pick = wtumble;
+  else if (force === "b2b") pick = b2b;
+  else {
+    pick = !wt ? b2b : !b2b ? wt : wt.total <= b2b.total ? wt : b2b;
+    if (wtumble && (!pick || wtumble.total < pick.total - 0.01)) pick = wtumble;
+  }
   if (!pick) return null;
-  const other = pick === wt ? b2b : wt;
+  const others = [b2b, wt, wtumble].filter((x): x is GroupPlan => !!x && x !== pick).sort((a, b) => a.total - b.total);
+  const other = others[0] ?? null;
   pick = { ...pick, wtNote, alt: other ? { mode: other.mode, total: other.total, plates: other.plates } : null };
   return pick;
 }
@@ -345,13 +358,24 @@ export function costGroupFixed(jobs: Job[], m: Machine, s: AutoState, upsIn: Rec
 }
 
 function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn: PrintMode | undefined, turn: boolean): GroupPlan | null {
-  const c = ctxFor(jobs, m, s, turn, piecesFor(s, m)[0]);
+  let best: GroupPlan | null = null;
+  for (const pp of piecesFor(s, m)) {
+    const g = costGroupFixedOnPiece(jobs, m, s, upsIn, modeIn, turn, pp);
+    if (g && (!best || g.total < best.total - 0.01 || (Math.abs(g.total - best.total) <= 0.01 && g.fullSheets < best.fullSheets))) best = g;
+  }
+  return best;
+}
+
+function costGroupFixedOnPiece(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<string, number>, modeIn: PrintMode | undefined, turn: boolean, pp: ReturnType<typeof pressPieces>[number]): GroupPlan | null {
+  const sides = Math.max(...jobs.map((j) => j.sides));
+  const mode: PrintMode = sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
+  const c = ctxFor(jobs, m, s, turn, pp, gripperCountForMode(mode));
   if (!c) return null;
-  const mode: PrintMode = c.sides === 1 ? "single" : modeIn && modeIn !== "single" ? modeIn : "b2b";
+  const samePlate = isSamePlateMode(mode);
   const ups: Record<string, number> = {};
   for (const j of jobs) {
     let u = Math.max(1, upsIn[j.id] ?? 1);
-    if (mode === "wt" && !s.sharedBack && u % 2) u++;
+    if (samePlate && !s.sharedBack && u % 2) u++;
     ups[j.id] = u;
   }
   const cost = costFor(c, jobs, ups, mode, s);
@@ -360,10 +384,20 @@ function costGroupFixedOn(jobs: Job[], m: Machine, s: AutoState, upsIn: Record<s
   if (!lay) return null;
   const g = makePlan(m, c, jobs, ups, mode, cost, lay);
   if (c.sides === 2) {
-    const otherMode: PrintMode = mode === "wt" ? "b2b" : "wt";
-    const oc = costFor(c, jobs, ups, otherMode, s);
-    g.alt = { mode: otherMode, total: oc.total, plates: oc.plates };
-    if (mode === "b2b" && !layoutFor(c, jobs, Object.fromEntries(jobs.map((j) => [j.id, ups[j.id] % 2 ? ups[j.id] + 1 : ups[j.id]])), "wt", !!s.sharedBack)) g.wtNote = "এই ঘরগুলো জোড়ায় অর্ধেক শিটে বসছে না";
+    const others: ("b2b" | "wt" | "wtumble")[] = (["b2b", "wt", "wtumble"] as const).filter((om) => om !== mode);
+    let bestAlt: { mode: PrintMode; total: number; plates: number } | null = null;
+    let anySamePlateFits = samePlate;
+    for (const om of others) {
+      const ocCtx = ctxFor(jobs, m, s, turn, pp, gripperCountForMode(om));
+      if (!ocCtx) continue;
+      const oUps = Object.fromEntries(jobs.map((j) => [j.id, isSamePlateMode(om) && !s.sharedBack && ups[j.id] % 2 ? ups[j.id] + 1 : ups[j.id]]));
+      if (!layoutFor(ocCtx, jobs, oUps, om, !!s.sharedBack)) continue;
+      if (isSamePlateMode(om)) anySamePlateFits = true;
+      const oc = costFor(ocCtx, jobs, oUps, om, s);
+      if (!bestAlt || oc.total < bestAlt.total) bestAlt = { mode: om, total: oc.total, plates: oc.plates };
+    }
+    g.alt = bestAlt;
+    if (mode === "b2b" && !anySamePlateFits) g.wtNote = "এই ঘরগুলো জোড়ায় অর্ধেক শিটে বসছে না";
   }
   return g;
 }

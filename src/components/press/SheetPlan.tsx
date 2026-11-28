@@ -2,7 +2,7 @@
 //  left  — full sheet cut into machine-fit pieces (+ waste)
 //  right — the one piece that goes into the press, with products laid on it
 import { foldLayout, type FoldKind } from "@/lib/press/fold";
-import { effectiveUpsForMode } from "@/lib/press/sides";
+import { effectiveUpsForMode, isSamePlateMode, type PrintMode } from "@/lib/press/sides";
 
 interface Props {
   sheetW: number;
@@ -27,7 +27,7 @@ interface Props {
   upsPerPiece: number;
   wastePct: number;
   bn: boolean;
-  mode?: "single" | "b2b" | "wt";
+  mode?: PrintMode;
   foldKind?: FoldKind;
   triFoldStyle?: "roll" | "z";
   foldInset?: number;
@@ -39,8 +39,8 @@ import { formatIn, UNIT_LABEL_SHORT } from "@/lib/units";
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 const useFu = () => { const { unit } = useUnit(); const u = UNIT_LABEL_SHORT[unit]; return [(v: number) => formatIn(v, unit), u] as const; };
 
-/** Sellable products per press piece (back-to-back odd middle column is blank). */
-const sellable = (p: Props) => (p.mode === "wt" ? effectiveUpsForMode("wt", p.upsPerPiece, p.cols, p.rows) : p.upsPerPiece);
+/** Sellable products per press piece (Work-and-Turn odd middle column or Work-and-Tumble odd middle row is blank). */
+const sellable = (p: Props) => (p.mode && isSamePlateMode(p.mode) ? effectiveUpsForMode(p.mode, p.upsPerPiece, p.cols, p.rows) : p.upsPerPiece);
 /** Share of the full sheet not used by sellable products — same numbers the price uses. */
 export const sheetWastePct = (p: Pick<Props, "sheetW" | "sheetH" | "cutsX" | "cutsY" | "prodW" | "prodH" | "upsPerPiece" | "cols" | "rows" | "mode">) => {
   const area = p.sheetW * p.sheetH;
@@ -60,12 +60,17 @@ export default function SheetPlan(p: Props) {
       {p.foldKind && p.foldKind !== "flat" && p.mode !== "single" && <FoldGuide {...p} />}
       {p.mode === "b2b" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
-          {bnOr(p.bn, "ব্যাক টু ব্যাক: প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে পিছনের আলাদা প্লেটে আবার ছাপা। 4+4 রঙে মোট 8 প্লেট।", "Back-to-back: print with front plates, turn over, then print with separate back plates. 4+4 colours use 8 plates.")}
+          {bnOr(p.bn, "Sheetwise (আলাদা প্লেট): প্রথমে সামনের প্লেটে সব টুকরা ছাপা → কাগজ উল্টে (গ্রিপার একই কিনারায়) পিছনের আলাদা প্লেটে আবার ছাপা। 4+4 রঙে মোট 8 প্লেট।", "Sheetwise (separate plates): print all sheets with the front plates, flip side-to-side (same gripper edge), then print with separate back plates. 4+4 colours use 8 plates.")}
         </p>
       )}
       {p.mode === "wt" && (
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
-          {bnOr(p.bn, "জুরি: একই প্লেটে A (সামনে) আর B (পিছনে) পাশাপাশি। ছাপার পর কাগজ পাশ থেকে ঘুরিয়ে একই প্লেটে আবার ছাপা, পরে মাঝ বরাবর কাটা। 4+4 রঙে মোট 4 প্লেট।", "Juri: A (front) and B (back) share one plate. Turn the sheet side-to-side, print again with the same plates, then cut in the middle. 4+4 colours use 4 plates.")}
+          {bnOr(p.bn, "Work-and-Turn (এক প্লেট, পাশে উল্টানো): একই প্লেটে A (সামনে) বামে আর B (পিছনে) ডানে। ছাপার পর কাগজ বাম-ডানে উল্টে (গ্রিপার একই কিনারায়) একই প্লেটে আবার ছাপা, পরে মাঝ বরাবর কাটা। 4+4 রঙে মোট 4 প্লেট।", "Work-and-Turn (same plate, side-to-side): A (front) on the left and B (back) on the right of one plate. Flip side-to-side (same gripper edge), print again with the same plate, then cut down the centre. 4+4 colours use 4 plates.")}
+        </p>
+      )}
+      {p.mode === "wtumble" && (
+        <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold">
+          {bnOr(p.bn, "Work-and-Tumble / 2-Gripper (এক প্লেট, উপর-নিচে উল্টানো): একই প্লেটে উপরে A (সোজা) আর নিচে B (180° উল্টো)। ছাপার পর কাগজ উপর-নিচে উল্টে (গ্রিপার উল্টো কিনারায় যায়) একই প্লেটে আবার ছাপা। উপর ও নিচ দুই কিনারাতেই গ্রিপার জায়গা ছাড়তে হয়। 4+4 রঙে মোট 4 প্লেট।", "Work-and-Tumble / 2-Gripper (same plate, top-to-bottom): A (upright) in the top half and B (rotated 180°) in the bottom half of one plate. Tumble head-to-foot (gripper moves to the opposite edge), print again with the same plate, then cut horizontally. Requires gripper space on BOTH top and bottom edges. 4+4 colours use 4 plates.")}
         </p>
       )}
     </div>
@@ -160,9 +165,10 @@ function TwoSideLayout(p: Props) {
     if (paired === 0) return "—";
     const c = index % cols;
     const r = Math.floor(index / cols);
-    const byCol = cols >= 2;
-    const n = byCol ? cols : rows;
-    const pos = byCol ? c : r;
+    const tumble = p.mode === "wtumble";
+    const n = tumble ? rows : cols;
+    if (n < 2) return "—";
+    const pos = tumble ? r : c;
     const half = Math.floor(n / 2);
     if (n % 2 === 1 && pos === half) return "—";
     const firstPass = pos < half ? "1A" : "1B";
@@ -200,33 +206,64 @@ function TwoSideLayout(p: Props) {
     );
   });
 
+  const isTumble = p.mode === "wtumble";
   return (
     <figure className="rounded-lg border border-border bg-background p-3">
       <div className="mb-1 text-[11px] font-bold text-foreground">
         {p.mode === "b2b"
-          ? bnOr(p.bn, "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট", "Back-to-back — separate front/back plates")
-          : bnOr(p.bn, "জুরি — একই প্লেট 2 বার", "Juri — same plate twice")}
+          ? bnOr(p.bn, "Sheetwise — সামনে ও পিছনে আলাদা প্লেট", "Sheetwise — separate front & back plates")
+          : isTumble
+            ? bnOr(p.bn, "Work-and-Tumble (2-Gripper) — এক প্লেট, উপর-নিচে উল্টানো", "Work-and-Tumble (2-Gripper) — same plate, top-to-bottom flip")
+            : bnOr(p.bn, "Work-and-Turn — এক প্লেট, পাশে উল্টানো", "Work-and-Turn — same plate, side-to-side flip")}
       </div>
-      <svg viewBox={`-5 0 ${panelW * 2 + gapX + 10} 92`} className="w-full max-h-52">
+      <svg viewBox={`-5 0 ${panelW * 2 + gapX + 10} 96`} className="w-full max-h-52">
         <text x={panelW / 2} y={10} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
           {p.mode === "b2b" ? bnOr(p.bn, "প্লেট 1 · সামনে", "Plate 1 · front") : bnOr(p.bn, "প্রথম ছাপ", "First pass")}
         </text>
         <text x={panelX(1) + panelW / 2} y={10} textAnchor="middle" fontSize={7} className="fill-muted-foreground" fontWeight={600}>
-          {p.mode === "b2b" ? bnOr(p.bn, "প্লেট 2 · পিছনে", "Plate 2 · back") : bnOr(p.bn, "কাগজ ঘুরিয়ে · একই প্লেট", "Turn sheet · same plate")}
+          {p.mode === "b2b"
+            ? bnOr(p.bn, "প্লেট 2 · পিছনে", "Plate 2 · back")
+            : isTumble
+              ? bnOr(p.bn, "উপর-নিচে উল্টে · একই প্লেট", "Tumble head-to-foot · same plate")
+              : bnOr(p.bn, "পাশে উল্টে · একই প্লেট", "Flip side-to-side · same plate")}
         </text>
+        {isTumble && (
+          <>
+            <rect x={0} y={15} width={panelW} height={3} className="fill-destructive/35" />
+            <rect x={panelX(1)} y={15} width={panelW} height={3} className="fill-destructive/35" />
+          </>
+        )}
         {cells(0)}
         {cells(1)}
+        {p.mode === "wt" && cols >= 2 && (
+          <>
+            <line x1={panelW / 2} y1={17} x2={panelW / 2} y2={81} className="stroke-destructive" strokeWidth={0.9} strokeDasharray="3 2" />
+            <line x1={panelX(1) + panelW / 2} y1={17} x2={panelX(1) + panelW / 2} y2={81} className="stroke-destructive" strokeWidth={0.9} strokeDasharray="3 2" />
+          </>
+        )}
+        {isTumble && rows >= 2 && (
+          <>
+            <line x1={0} y1={18 + panelH / 2} x2={panelW} y2={18 + panelH / 2} className="stroke-destructive" strokeWidth={0.9} strokeDasharray="3 2" />
+            <line x1={panelX(1)} y1={18 + panelH / 2} x2={panelX(1) + panelW} y2={18 + panelH / 2} className="stroke-destructive" strokeWidth={0.9} strokeDasharray="3 2" />
+          </>
+        )}
         <path d={`M ${panelW + 3} 47 H ${panelW + gapX - 3}`} className="stroke-primary" strokeWidth={1.2} />
         <path d={`M ${panelW + gapX - 7} 43 L ${panelW + gapX - 3} 47 L ${panelW + gapX - 7} 51`} fill="none" className="stroke-primary" strokeWidth={1.2} />
         <rect x={0} y={80} width={panelW} height={3} className="fill-destructive/30" />
         <rect x={panelX(1)} y={80} width={panelW} height={3} className="fill-destructive/30" />
-        <text x={panelW / 2} y={89} textAnchor="middle" fontSize={5.5} className="fill-destructive">{bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}</text>
-        <text x={panelX(1) + panelW / 2} y={89} textAnchor="middle" fontSize={5.5} className="fill-destructive">{bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}</text>
+        <text x={panelW / 2} y={90} textAnchor="middle" fontSize={5.5} className="fill-destructive">
+          {isTumble ? bnOr(p.bn, "গ্রিপার 1 (নিচ) + 2 (উপর)", "Gripper 1 (bottom) + 2 (top)") : bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}
+        </text>
+        <text x={panelX(1) + panelW / 2} y={90} textAnchor="middle" fontSize={5.5} className="fill-destructive">
+          {isTumble ? bnOr(p.bn, "গ্রিপার উল্টো কিনারায় বদলায়", "gripper moves to opposite edge") : bnOr(p.bn, "একই গ্রিপার দিক", "same gripper edge")}
+        </text>
       </svg>
       <figcaption className="mt-1 text-center text-[10px] font-semibold text-muted-foreground">
         {p.mode === "b2b"
           ? bnOr(p.bn, "সব 1A ছাপার পর কাগজ উল্টে আলাদা 1B প্লেট", "Print all 1A, then turn the sheet for the separate 1B plate")
-          : bnOr(p.bn, "প্রথম ছাপের 1A/1B কাগজ ঘোরালে জায়গা বদলায়—প্লেট বদলায় না", "Turning the sheet swaps 1A/1B positions—the plate does not change")}
+          : isTumble
+            ? bnOr(p.bn, "উপরে 1A (সোজা), নিচে 1B (180° উল্টো) — কাগজ উপর-নিচে উল্টালে 1A-এর পিঠে 1B পড়ে", "Top 1A (upright), bottom 1B (180° rotated) — tumbling top-to-bottom backs 1A with 1B")
+            : bnOr(p.bn, "বামে 1A, ডানে 1B — কাগজ বাম-ডানে উল্টালে 1A-এর পিঠে 1B পড়ে, প্লেট বদলায় না", "Left 1A, right 1B — flipping side-to-side backs 1A with 1B on the same plate")}
       </figcaption>
     </figure>
   );
@@ -308,30 +345,25 @@ function FullSheet(p: Props) {
 /* ── Right: the piece that enters the press ───────────────────────────── */
 function PressPiece(p: Props) {
   const [fu, u] = useFu();
-  // Feed the piece the way it actually enters the press.
+  // Keep the exact engine orientation (gripper always sits on the pieceW edge, deducted from pieceH)
+  // so the gripper strip and A/B cells never mismatch the calculated grid.
   const fitsAsIs = p.pieceW <= p.machineW && p.pieceH <= p.machineH;
   const fitsTurned = p.pieceH <= p.machineW && p.pieceW <= p.machineH;
   const turn = !fitsAsIs && fitsTurned;
   const fits = fitsAsIs || fitsTurned;
+  const isTumble = p.mode === "wtumble";
 
-  const PW = turn ? p.pieceH : p.pieceW;
-  const PH = turn ? p.pieceW : p.pieceH;
+  const PW = p.pieceW;
+  const PH = p.pieceH;
 
-  // product footprint on the piece (already includes engine's rotation choice)
-  let uw = p.rotated ? p.prodH : p.prodW;
-  let uh = p.rotated ? p.prodW : p.prodH;
-  let cols = p.cols;
-  let rows = p.rows;
-  if (turn) {
-    [uw, uh] = [uh, uw];
-    [cols, rows] = [rows, cols];
-  }
-  // mixed fill: leftover strip holds the same product turned the other way (one-sided work)
-  let sw = p.rotated ? p.prodW : p.prodH;
-  let sh = p.rotated ? p.prodH : p.prodW;
-  let sc = p.stripCols ?? 0;
-  let sr = p.stripRows ?? 0;
-  if (turn) [sw, sh] = [sh, sw];
+  const uw = p.rotated ? p.prodH : p.prodW;
+  const uh = p.rotated ? p.prodW : p.prodH;
+  const cols = p.cols;
+  const rows = p.rows;
+  const sw = p.rotated ? p.prodW : p.prodH;
+  const sh = p.rotated ? p.prodH : p.prodW;
+  const sc = p.stripCols ?? 0;
+  const sr = p.stripRows ?? 0;
 
   const P = 220 / Math.max(PW, PH, 1);
   const pw = PW * P;
@@ -352,10 +384,13 @@ function PressPiece(p: Props) {
     for (let c = 0; c < capCols; c++) {
       const x = ox + c * (w + g);
       const y = oy + r * (h + g);
-      const half = Math.floor((capCols >= 2 ? capCols : capRows) / 2);
-      const isB = p.mode === "wt" && (capCols >= 2 ? c >= capCols - half : r >= capRows - half) && half > 0;
-      const empty = p.mode === "wt" && (capCols >= 2 ? capCols % 2 === 1 && c === half : capRows % 2 === 1 && r === half);
-      const tag = p.mode === "wt" ? (empty ? "—" : isB ? "B" : "A") : null;
+      const samePlate = p.mode ? isSamePlateMode(p.mode) : false;
+      const axisN = isTumble ? capRows : capCols;
+      const pos = isTumble ? r : c;
+      const half = Math.floor(axisN / 2);
+      const isB = samePlate && axisN >= 2 && pos >= axisN - half && half > 0;
+      const empty = samePlate && (axisN < 2 || (axisN % 2 === 1 && pos === half));
+      const tag = samePlate ? (empty ? "—" : isB ? (isTumble ? "B ↻" : "B") : "A") : null;
       cells.push(
         <g key={`${r}-${c}`}>
           <rect
@@ -394,7 +429,8 @@ function PressPiece(p: Props) {
   const rx = ox + blockW + (stripW > 0 ? stripW + g : 0);
   const rw = Math.max(0, pw - rx);
   const by = oy + blockH;
-  const bh = Math.max(0, ph - by);
+  const bottomGrip = isTumble ? p.gripper * P : 0;
+  const bh = Math.max(0, ph - bottomGrip - by);
   const pieceWaste = PW * PH > 0 ? Math.max(0, Math.round((1 - (sellable(p) * p.prodW * p.prodH) / (PW * PH)) * 100)) : 0;
   const stripCells = [];
   for (let r = 0; r < capSr; r++) {
@@ -442,8 +478,16 @@ function PressPiece(p: Props) {
           <>
             <rect x={0} y={0} width={pw} height={p.gripper * P} className="fill-destructive/15 stroke-destructive/40" strokeWidth={0.4} />
             <text x={pw / 2} y={Math.max(3, (p.gripper * P) / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={4} className="fill-destructive" fontWeight={600}>
-              {bnOr(p.bn, "গ্রিপার", "gripper")} {fu(p.gripper)} {u}
+              {bnOr(p.bn, isTumble ? "গ্রিপার 1 (উপর)" : "গ্রিপার", isTumble ? "gripper 1 (top)" : "gripper")} {fu(p.gripper)} {u}
             </text>
+            {isTumble && (
+              <>
+                <rect x={0} y={ph - p.gripper * P} width={pw} height={p.gripper * P} className="fill-destructive/15 stroke-destructive/40" strokeWidth={0.4} />
+                <text x={pw / 2} y={ph - Math.max(3, (p.gripper * P) / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={4} className="fill-destructive" fontWeight={600}>
+                  {bnOr(p.bn, "গ্রিপার 2 (নিচ)", "gripper 2 (bottom)")} {fu(p.gripper)} {u}
+                </text>
+              </>
+            )}
           </>
         )}
 
@@ -453,7 +497,7 @@ function PressPiece(p: Props) {
             x={ox}
             y={oy}
             width={Math.max(0, pw - 2 * ox)}
-            height={Math.max(0, ph - oy - ox)}
+            height={Math.max(0, ph - oy - ox - bottomGrip)}
             fill="none"
             className="stroke-foreground/40"
             strokeWidth={0.4}

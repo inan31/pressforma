@@ -37,6 +37,7 @@ const About = page(() => import("@/pages/About"));
 const OurCustomers = page(() => import("@/pages/OurCustomers"));
 const Contact = page(() => import("@/pages/Contact"));
 const TermsPrivacy = page(() => import("@/pages/TermsPrivacy"));
+const Manual = page(() => import("@/pages/Manual"));
 const Account = page(() => import("@/pages/Account"));
 const Notices = page(() => import("@/pages/Notices"));
 const PaperCutting = page(() => import("@/pages/PaperCutting"));
@@ -128,6 +129,8 @@ const App = () => (
 
               <Route path="/terms-privacy" element={<TermsPrivacy />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/manual" element={<Manual />} />
+              <Route path="/help" element={<Navigate to="/manual" replace />} />
               <Route path="/refund-policy" element={<Navigate to="/terms-privacy#refund" replace />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/our-customers" element={SHOW_CUSTOMERS ? <OurCustomers /> : <Navigate to="/" replace />} />

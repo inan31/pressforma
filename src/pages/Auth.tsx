@@ -168,7 +168,7 @@ export default function Auth() {
           <div className="my-7 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />{bn ? "নতুন অ্যাকাউন্ট খুলতে চান?" : "New to PressForma?"}<span className="h-px flex-1 bg-border" /></div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {([["bd", MapPin, "navbar"], ["intl", Globe2, "accent"]] as const).map(([r, Icon, c]) => { const isBd = r === "bd"; return (
+            {([["intl", Globe2, "accent"], ["bd", MapPin, "navbar"]] as const).map(([r, Icon, c]) => { const isBd = r === "bd"; return (
               <div key={r} lang={isBd ? undefined : "en"} className={cn("rounded-2xl border-2 p-4", isBd ? "border-navbar/40" : "border-accent/40")}>
                 <span className="flex items-center gap-2"><Icon className={cn("h-6 w-6", isBd ? "text-navbar" : "text-accent")} /><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", isBd ? "bg-navbar/10 text-navbar" : "bg-accent/10 text-accent")}>{isBd ? (bn ? "বাংলাদেশ" : "Bangladesh") : "International"}</span></span>
                 <strong className="mt-2 block text-base">{isBd ? (bn ? "বাংলাদেশ থেকে" : "From Bangladesh") : "Outside Bangladesh"}</strong>
@@ -177,7 +177,7 @@ export default function Auth() {
                 <button type="button" onClick={() => setBdOpen(true)} className={cn("mt-2 w-full rounded-xl border-2 border-border py-2 text-sm font-bold", c === "navbar" ? "hover:border-navbar" : "hover:border-accent")}>{isBd ? (bn ? "যোগাযোগের তথ্য দেখুন" : "Contact details") : "Contact us"}</button>
               </div>); })}
           </div>
-          <Link to={bn ? "/plans?region=bd" : "/plans"} className="mt-4 flex items-center justify-center gap-2 rounded-xl border-2 border-accent bg-accent/10 py-3 text-base font-extrabold text-accent hover:bg-accent/20"><span className="text-center leading-tight">{bn ? "প্ল্যান, দাম ও রেজিস্ট্রেশনের নিয়ম" : "Plans, pricing & how to register"}</span><ArrowRight className="h-4 w-4 shrink-0" /></Link>
+          <Link to="/plans" className="mt-4 flex items-center justify-center gap-2 rounded-xl border-2 border-accent bg-accent/10 py-3 text-base font-extrabold text-accent hover:bg-accent/20"><span className="text-center leading-tight">{bn ? "প্ল্যান, দাম ও রেজিস্ট্রেশনের নিয়ম" : "Plans, pricing & how to register"}</span><ArrowRight className="h-4 w-4 shrink-0" /></Link>
           <ContactDialog open={bdOpen} onOpenChange={setBdOpen} bn={bn} />
         </main>
       </div>

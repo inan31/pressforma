@@ -7,11 +7,12 @@ export const SEO_PAGES: Page[] = [
   { route: '/about', label: 'আমাদের সম্পর্কে', title: 'About PressForma – Printing Press Costing & Quotation', description: 'প্রিন্টিং প্রেসের কাগজ, প্লেট, ছাপা, কাটিং ও কোটেশন হিসাব ক্যালকুলেটর। Printing cost calculator, quotation software for printing press, packaging design, layout', keywords: HOME_KW },
   { route: '/our-customers', label: 'আমাদের কাস্টমার', title: 'PressForma কাস্টমার | Print Shops', description: 'PressForma ব্যবহারকারী প্রেস ও দোকানের পরিচিতি। Print shops using PressForma for costing and quotations.', keywords: 'PressForma customers, প্রিন্টিং প্রেস' },
   { route: '/contact', label: 'যোগাযোগ', title: 'PressForma যোগাযোগ | Printing Software Support', description: 'PressForma সাবস্ক্রিপশন ও সহায়তার জন্য WhatsApp বা ইমেইলে যোগাযোগ করুন। Printing software support in Bangladesh.', keywords: 'PressForma subscription, PressForma support, প্রেস সফটওয়্যার' },
+  { route: '/manual', label: 'লেআউট ম্যানুয়াল', title: 'PressForma Layout Manual | Imposition & Costing Guide', description: 'Learn Sheetwise, Work-and-Turn, Work-and-Tumble (2-Gripper), bleed, gripper, die-cutting gap, gang-run and book signatures in PressForma.', keywords: 'Sheetwise, Work-and-Turn, Work-and-Tumble, 2-Gripper, printing imposition guide, PressForma manual' },
   { route: '/terms-privacy', label: 'শর্ত ও গোপনীয়তা', title: 'PressForma – Terms of Use, Privacy & Refund Policy', description: 'PressForma-এর ব্যবহারবিধি, তথ্যের গোপনীয়তা, সাবস্ক্রিপশন ও রিফান্ড নীতি। Read the terms of use, privacy policy, subscription and refund policy for PressForma.', keywords: HOME_KW },
   { route: '/refund-policy', label: 'ফেরত নীতিমালা', title: 'PressForma ফেরত নীতিমালা | Refund Policy', description: 'PressForma সাবস্ক্রিপশনের টাকা ফেরতের শর্ত ও আবেদন করার নিয়ম জানুন। Read the refund policy and claim process for PressForma printing software.', keywords: 'PressForma refund policy, সাবস্ক্রিপশন ফেরত, ফেরত নীতিমালা' },
   ...SEO_TOOLS.map(t => ({ route: t.slug, label: t.label, title: t.title, description: t.description, keywords: t.keywords })),
 ];
-export const PUBLIC_PAGES = SEO_PAGES.filter(p => ['/', '/about', '/terms-privacy', '/contact'].includes(p.route));
+export const PUBLIC_PAGES = SEO_PAGES.filter(p => ['/', '/about', '/terms-privacy', '/contact', '/manual'].includes(p.route));
 export const SITE_KEY = '_site';
 export const SEO_TITLE_MAX = 60;
 export const SEO_DESCRIPTION_MAX = 160;

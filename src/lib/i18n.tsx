@@ -103,10 +103,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return "en";
     const saved = localStorage.getItem("pf.lang");
     if (saved) return langInfo(saved).code;
-    // First visit: Bangladesh (Dhaka time zone or Bangla browser) gets Bangla, everyone else English.
-    let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* ignore */ }
-    const langs = (navigator.languages || [navigator.language || ""]).join(",");
-    return tz === "Asia/Dhaka" || tz === "Asia/Dacca" || /(^|,)bn/i.test(langs) ? "bn" : "en";
+    // First visit always opens in English regardless of IP, timezone, or browser region.
+    return "en";
   });
   const lang: Lang = baseLang(uiLang);
   // Remember the auto-detected language so non-React readers (order names, autoTx) agree with the screen.

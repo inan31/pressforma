@@ -6,12 +6,15 @@ export const autoStyles = (size: number): FormaStyle[] =>
 
 /** Short per-line method name for cards and labels. */
 export const styleShort = (style?: FormaStyle) =>
-  style === "b2b-8" || style === "b2b-16" ? "জুরি" : style === "jury-8-8" || style === "jury-16-16" ? "ব্যাক টু ব্যাক" : "";
+  style === "b2b-8" ? "Work-and-Turn"
+    : style === "b2b-16" ? "Work-and-Tumble (2-Gripper)"
+      : style === "jury-8-8" || style === "jury-16-16" ? "Sheetwise" : "";
 
 /** One plain shop line explaining the method (display only). */
 export const styleNote = (style?: FormaStyle) =>
-  style === "jury-8-8" || style === "jury-16-16" ? "এক শিটে দুই ফর্মা, একবার কেটে আলাদা — কাজ তাড়াতাড়ি হয়"
-    : style === "b2b-8" || style === "b2b-16" ? "একই প্লেট, কাগজ উল্টে ছাপা — ফর্মা/ভাগ বেশি" : "";
+  style === "jury-8-8" || style === "jury-16-16" ? "Sheetwise (আলাদা প্লেট): এক শিটে দুই ফর্মা, একবার কেটে আলাদা — কাজ তাড়াতাড়ি হয়"
+    : style === "b2b-8" ? "Work-and-Turn (এক প্লেট): পাশে উল্টে ছাপা, একই গ্রিপার"
+      : style === "b2b-16" ? "Work-and-Tumble (এক প্লেট, 2-Gripper): উপর-নিচে উল্টে ছাপা, দুই কিনারায় গ্রিপার" : "";
 
 export type ImposedPage = {
   page: number;
@@ -112,12 +115,12 @@ export function samePlateImposition(size: 8 | 16, startPage = 1): SamePlateImpos
 }
 
 export const formaStyleLabel = (style: FormaStyle) =>
-  style === "b2b-8" ? "8 পৃষ্ঠা জুরি (একই প্লেট)"
-    : style === "b2b-16" ? "16 পৃষ্ঠা জুরি (একই প্লেট)"
-      : style === "jury-8-8" ? "8+8 = 16 পৃষ্ঠা ব্যাক টু ব্যাক"
-        : style === "jury-16-16" ? "16+16 = 32 পৃষ্ঠা ব্যাক টু ব্যাক"
+  style === "b2b-8" ? "8 পৃষ্ঠা Work-and-Turn (একই প্লেট)"
+    : style === "b2b-16" ? "16 পৃষ্ঠা Work-and-Tumble / 2-Gripper (একই প্লেট)"
+      : style === "jury-8-8" ? "8+8 = 16 পৃষ্ঠা Sheetwise (আলাদা প্লেট)"
+        : style === "jury-16-16" ? "16+16 = 32 পৃষ্ঠা Sheetwise (আলাদা প্লেট)"
           : style === "auto" ? "সেরা উপায় নিজে বাছাই"
-          : "পুরোনো সামনে-পিছনে আলাদা প্লেট";
+          : "Sheetwise (আলাদা প্লেট)";
 
 export const isSamePlateStyle = (style: FormaStyle) => style === "b2b-8" || style === "b2b-16";
 /** Same-plate B2B: one plate set serves both sides (the larger colour count); all others need front + back. */

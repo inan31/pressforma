@@ -1,3 +1,4 @@
+import { isSamePlateMode, modeLabel, modeShort, type PrintMode } from "@/lib/press/sides";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import PressExtrasRow from "@/components/press/PressExtrasRow";
 import JobPriceList from "@/components/gang/JobPriceList";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import GangSheet from "@/components/gang/GangSheet";
+import LayoutTip from "@/components/press/LayoutTip";
 import ExtrasEditor from "@/components/gang/ExtrasEditor";
 import { StepBox, StepGuide, PriceRow, PlatePick, ProductLegendCard, ResetButton } from "@/components/press/StepUI";
 import ProductionSummary, { passText } from "@/components/press/ProductionSummary";
@@ -124,11 +126,18 @@ export default function ManualGang({ s, setS }: Props) {
         )}
         <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-border pt-5">
           <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">ছাপা</div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>ছাপা</span>
+              <LayoutTip
+                anchor="two-sided"
+                en="Sheetwise uses separate front/back plates. Work-and-Turn flips side-to-side (same gripper). Work-and-Tumble (2-Gripper) flips top-to-bottom and deducts gripper from both edges."
+                bn="Sheetwise = আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো ও দুই দিকে গ্রিপার।"
+              />
+            </div>
              <div className="flex flex-wrap gap-2">
-              {(["single", "b2b", "wt"] as const).map((m) => (
+              {(["single", "b2b", "wt", "wtumble"] as PrintMode[]).map((m) => (
                  <Button key={m} size="sm" className="h-10 max-w-full whitespace-normal" variant={(s.mode ?? "single") === m ? "default" : "outline"} onClick={() => set({ mode: m })}>
-                  {m === "single" ? "1 পাশ" : m === "b2b" ? "2 পাশ (ব্যাক টু ব্যাক)" : "2 পাশ (জুরি)"}
+                  {modeShort(m, true)}
                 </Button>
               ))}
             </div>
@@ -142,7 +151,7 @@ export default function ManualGang({ s, setS }: Props) {
             সব কাজের পেছনে একই ছাপা? (টিক দিলে পেছনের প্লেট একটাই লাগবে)
           </label>
         )}
-        {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">জুরিতে ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
+        {(s.mode ?? "single") !== "single" && r.sides?.evened && !s.sharedBack && <p className="text-xs text-muted-foreground">এক প্লেটে দুই পাশ ছাপায় (Work-and-Turn / Work-and-Tumble) ঘর জোড় লাগে — বিজোড় ঘর নিজে 1 বাড়িয়ে নিয়েছি।</p>}
         {!r.press.fits && <p className="text-sm font-semibold text-destructive">কাগজ মেশিনে ঢুকবে না — মেশিনের মাপ দেখুন।</p>}
         {r.press.fits && r.press.cut && (
           <p className="text-sm bg-accent/15 rounded-md px-3 py-2">ফুল শিট {r.press.parts} ভাগ করে মেশিনে যাবে ({formatIn(r.press.w, unit)}×{formatIn(r.press.h, unit)} {u})।</p>
@@ -173,7 +182,7 @@ export default function ManualGang({ s, setS }: Props) {
           {s.items.map((it, i) => {
             const row = r.rows[i];
             const notPlaced = row && layout && row.placed < row.ups;
-            const upStep = (s.mode ?? "single") === "wt" && !s.sharedBack ? 2 : 1;
+            const upStep = isSamePlateMode(s.mode ?? "single") && !s.sharedBack ? 2 : 1;
             const aw = sizes.find((a) => a.name.toUpperCase() === it.size.trim().toUpperCase());
              const oldSize = it.size.match(/([\d.]+)\s*[x×*]\s*([\d.]+)/i);
              const sizeW = String(aw?.w ?? oldSize?.[1] ?? it.w);
@@ -262,8 +271,8 @@ export default function ManualGang({ s, setS }: Props) {
           <p className="text-sm text-muted-foreground py-16 text-center">উপরে কাগজের মাপ আর কাজের সাইজ দিলে এখানে ছবি আসবে</p>
         ) : blocked ? (
           <div className="rounded-md bg-destructive/10 text-destructive text-sm px-3 py-6 font-medium text-center">
-            {r.mode === "wt"
-              ? `জুরিতে সব ঘর এই টুকরায় ধরছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, বড় মেশিন নিন, বা ব্যাক টু ব্যাক বেছে নিন।`
+            {isSamePlateMode(r.mode)
+              ? `${modeShort(r.mode, true)}-এ সব ঘর এই টুকরায় ধরছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, বড় মেশিন নিন, বা Sheetwise বেছে নিন।`
               : `জায়গা নেই — ${layout.missing}টা ঘর বসেনি, তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। ঘর কমান, দিক বদলান বা বড় শিট নিন।`}
           </div>
          ) : (
@@ -275,16 +284,17 @@ export default function ManualGang({ s, setS }: Props) {
              </div>
             {r.backLayout ? (
               <div className="grid gap-3 md:grid-cols-2">
-                <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} onCellClick={tapCell} /></div>
-                <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} /></div>
+                <div><div className="text-sm font-semibold mb-1">সামনের পাশ</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} tumbleLine={r.mode === "wtumble"} onCellClick={tapCell} /></div>
+                <div><div className="text-sm font-semibold mb-1">পিছনের পাশ (কাগজ উল্টানোর পর)</div><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={r.backLayout} rows={r.rows} baseUps={r.baseUps} turnLine={r.mode === "wt"} tumbleLine={r.mode === "wtumble"} /></div>
               </div>
               ) : <div className="max-w-3xl mx-auto"><GangSheet sheetW={SW} sheetH={SH} gripper={num(s.gripper)} area={r.area} layout={layout} rows={r.rows} baseUps={r.baseUps} onCellClick={tapCell} /></div>}
               {r.baseUps && <p className="mt-1 text-center text-xs text-muted-foreground">ছবিতে + দেওয়া ঘরগুলো বাড়তি ছাপা হবে</p>}
             {r.runs > 0 && <div className="mt-3 rounded-md border-2 border-primary bg-primary/5 p-3 text-center text-lg font-bold text-primary">মোট {r.runs.toLocaleString("en-US")} শিট ছাপুন</div>}
               {s.fill && <div className="mt-3 text-sm text-muted-foreground">{r.baseUps ? r.rows.filter((row) => row.ups > (r.baseUps?.[row.item.id] ?? row.ups)).map((row) => `${row.item.name || "কাজ"}: চাই ${row.need}, ছাপা হবে ${row.get} (+${row.extra} বাড়তি)`).join(" · ") : "এই শিটে আর বাড়তি ঘর বসানো যায়নি"}</div>}
              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              {r.mode === "wt" && <span>জুরি: {r.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
-              {r.mode === "b2b" && <span>ব্যাক টু ব্যাক: {r.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের আলাদা প্লেটে আবার ছাপুন।</span>}
+              {r.mode === "wt" && <span>Work-and-Turn: {r.runs} শিট ছাপুন → বাম-ডানে উল্টে (একই গ্রিপার) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
+              {r.mode === "wtumble" && <span>Work-and-Tumble (2-Gripper): {r.runs} শিট ছাপুন → উপর-নিচে উল্টে (দুই কিনারায় গ্রিপার) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন।</span>}
+              {r.mode === "b2b" && <span>Sheetwise: {r.runs} শিট সামনের প্লেটে ছাপুন → উল্টে (একই গ্রিপার) পিছনের আলাদা প্লেটে আবার ছাপুন।</span>}
               <Button size="sm" variant="outline" className="h-7" onClick={resetOrient}><RotateCcw className="h-3.5 w-3.5" /> আগের মতো করে দিন</Button>
             </div>
             {layout.free.filter((f) => f.w * f.h >= 4).length > 0 && (
@@ -331,7 +341,7 @@ export default function ManualGang({ s, setS }: Props) {
             `কাগজ আনা: বড় শিট ${formatIn(num(s.sheetW) || 0, unit)}×${formatIn(num(s.sheetH) || 0, unit)} ${u} — মোট ${r.fullSheets.toLocaleString("en-US")}টা (${(r.fullSheets / 500).toFixed(2)} রিম)`,
             `কাটিং: ${r.press.cutsX}×${r.press.cutsY} = ${r.press.parts} ভাগ — প্রতিটা কাটা কাগজ ${formatIn(r.press.w, unit)}×${formatIn(r.press.h, unit)} ${u}`,
             `মেশিন: কাটা কাগজে ${r.layout?.placed?.length ?? "—"}টা প্রোডাক্ট বসছে`,
-            `ছাপার ধরন: ${r.mode === "single" ? "শুধু সামনে (1 পাশ)" : r.mode === "b2b" ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "জুরি — একই প্লেটে দুই পাশ"}`,
+            `ছাপার ধরন: ${modeLabel(r.mode, true)}`,
           ]}
           stats={[
             { label: "মোট বড় শিট কিনতে হবে", value: r.fullSheets.toLocaleString("en-US"), sub: `${(r.fullSheets / 500).toFixed(2)} রিম` },
@@ -371,7 +381,7 @@ export default function ManualGang({ s, setS }: Props) {
           </div>
           {Math.abs(r.cost.sell - r.cost.total) > 0.01 && <div className="mt-3 text-sm text-muted-foreground">মোট খরচ {money(r.cost.total)}</div>}
           <div className="mt-2 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-primary-foreground"><span className="font-bold">সব মিলিয়ে মোট দাম</span><span className="text-2xl font-extrabold tabular-nums">{money(r.cost.sell)}</span></div>
-          {r.alt && <div className="mt-2 rounded-lg bg-card p-3 text-xs text-muted-foreground">{r.alt.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
+          {r.alt && <div className="mt-2 rounded-lg bg-card p-3 text-xs text-muted-foreground">{modeShort(r.alt.mode, true)} করলে: {money(r.alt.total)} ({r.alt.total >= r.cost.total ? `${money(r.alt.total - r.cost.total)} বেশি` : `${money(r.cost.total - r.alt.total)} কম`})</div>}
         </div>
       </StepBox>
       )}

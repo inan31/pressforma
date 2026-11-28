@@ -67,17 +67,17 @@ export const calendarPrintMethod = (c: CalendarOpts | undefined): NonNullable<Ca
 
 export const calendarMethodLabel = (c: CalendarOpts | undefined, bn = true) =>
   calendarPrintMethod(c) === "juri"
-    ? (bn ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "Back-to-back — separate front/back plates")
-    : (bn ? "জুরি — একই প্লেটে কাগজ ঘুরিয়ে" : "Juri — same plates, sheet turned");
+    ? (bn ? "Sheetwise — সামনে ও পিছনে আলাদা প্লেট" : "Sheetwise — separate front & back plates")
+    : (bn ? "Work-and-Turn — এক প্লেট, পাশে উল্টানো" : "Work-and-Turn — same plate, side-to-side flip");
 
 export const calendarPressGuide = (c: CalendarOpts | undefined, bn = true, method?: CalendarOpts["printMethod"]) => {
   const juri = (method ?? calendarPrintMethod(c)) === "juri";
   if (bn) return juri
-    ? "ব্যাক টু ব্যাক: সামনের প্লেটে ছাপুন → একই গ্রিপার দিক রেখে কাগজ উল্টান → পিছনের আলাদা প্লেটে ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।"
-    : "জুরি: একই প্লেটে সামনে-পিছনের নকশা মাথায়-মাথায় বসান → ছাপুন → একই গ্রিপার দিক রেখে কাগজ পাশ থেকে ঘোরান → একই প্লেটে আবার ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।";
+    ? "Sheetwise: সামনের প্লেটে ছাপুন → একই গ্রিপার দিক রেখে কাগজ উল্টান → পিছনের আলাদা প্লেটে ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।"
+    : "Work-and-Turn: একই প্লেটে সামনে-পিছনের নকশা পাশাপাশি বসান → ছাপুন → একই গ্রিপার দিক রেখে কাগজ বাম-ডানে উল্টান → একই প্লেটে আবার ছাপুন → রেজিস্ট্রেশন মার্ক মিলিয়ে কাটুন।";
   return juri
-    ? "Back-to-back: print the front plates -> turn the sheet while keeping the same gripper edge -> print the separate back plates -> align registration marks and cut."
-    : "Juri: impose front and back head-to-head on one plate -> print -> turn side-to-side while keeping the same gripper edge -> print again with the same plates -> align registration marks and cut.";
+    ? "Sheetwise: print the front plates -> flip the sheet while keeping the same gripper edge -> print the separate back plates -> align registration marks and cut."
+    : "Work-and-Turn: impose front and back side-by-side on one plate -> print -> flip side-to-side while keeping the same gripper edge -> print again with the same plates -> align registration marks and cut.";
 };
 
 /** bn/en = full name (lists, PDF); shortBn/shortEn = picture-cell name that fits a small cell */
@@ -196,8 +196,8 @@ export function calendarCutText(d0: DiaryState, l: DLine, bn: boolean): string {
     : d0.calendar
       ? calendarMethodLabel({ ...d0.calendar, printMethod: calendarLineMethod(l) }, bn)
       : l.seg?.printMode === "b2b"
-        ? (bn ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "Back-to-back — separate front/back plates")
-        : (bn ? "জুরি — একই প্লেটে কাগজ ঘুরিয়ে" : "Juri — same plates, sheet turned");
+        ? (bn ? "Sheetwise — সামনে ও পিছনে আলাদা প্লেট" : "Sheetwise — separate front & back plates")
+        : (bn ? "Work-and-Turn — এক প্লেট, পাশে উল্টানো" : "Work-and-Turn — same plate, side-to-side flip");
   if (l.forma) {
     const fl = l.forma, pc = l.wtForma ? l.wtForma.piece : fl.piece;
     const perSheet = (l.wtForma ? l.wtForma.size : fl.size) / 2;
@@ -545,7 +545,7 @@ function innerForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
     const printCost = printCharge(plates, printBlocks(perPlate, 1000), mi.printRate);
     lines.push({
       part: "inner", method: "forma", machine: m,
-      label: turnable && useWt ? `${p.size}×${p.count} · জুরি: A|B এক প্লেটে, শিট উল্টে ছাপা` : `${p.size}×${p.count}`,
+      label: turnable && useWt ? `${p.size}×${p.count} · Work-and-Turn: A|B এক প্লেটে, পাশে উল্টে ছাপা` : `${p.size}×${p.count}`,
       plates, pressSheets: l.pressSheets, fullSheets: l.fullSheets,
       plateCost, printCost, paper: l.paper, total: r2(plateCost + printCost + l.paper), forma: l, startPage,
     });
@@ -591,9 +591,9 @@ function uniqueForma(d: DiaryState, f: DiaryFacts, m: Machine): PartResult {
       // repeat factor when the forma is only partly filled (e.g. 1 real leaf in a 4-page forma)
       const rep = p.count === 1 && realSides > 0 ? Math.max(1, Math.floor(p.size / realSides)) : 1;
       const big = p.size <= 8 ? costLine({ ...mi, copies: Math.ceil(mi.copies / (2 * rep)) }, p.size * 2, p.count) : null;
-      if (big) make(big, p.count, "জুরি");
+      if (big) make(big, p.count, "Work-and-Turn");
       const same = costLine({ ...mi, copies: Math.ceil(mi.copies / 2) }, p.size, p.count);
-      if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "জুরি");
+      if (same) make(same, p.count * (rep >= 2 ? 1 : 2), "Work-and-Turn");
       return opts.sort((a, b) => a.total - b.total)[0] ?? null;
     };
     let calWt: DLine | null = null;
@@ -676,11 +676,11 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
     const mixed = !!juri.unique?.lines.some((l) => l.wtForma);
     const allWt = !!juri.unique?.lines.length && juri.unique.lines.every((l) => l.wtForma);
     out.push({ ...b2b, key: `${m.id}|back-to-back`, method: "back-to-back", machineLabel: m.name,
-      label: `${m.name} — জুরি`, methodNote: "একই প্লেটে সামনে-পিছন; কাগজ ঘুরিয়ে আবার ছাপা" });
+      label: `${m.name} — Work-and-Turn`, methodNote: "একই প্লেটে সামনে-পিছন; পাশে উল্টে আবার ছাপা" });
     // Juri that ends up all back-to-back is the same job — show it once.
     if (!allWt || !b2b.ok) out.push({ ...juri, key: `${m.id}|juri`, method: "juri", machineLabel: m.name,
-      label: mixed ? `${m.name} — ব্যাক টু ব্যাক + শেষ শিট জুরি` : `${m.name} — ব্যাক টু ব্যাক`,
-      methodNote: mixed ? "ভরা শিট আলাদা প্লেটে; আধা-খালি শেষ শিট একই প্লেটে ঘুরিয়ে" : "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা" });
+      label: mixed ? `${m.name} — Sheetwise + শেষ শিট Work-and-Turn` : `${m.name} — Sheetwise`,
+      methodNote: mixed ? "ভরা শিট আলাদা প্লেটে (Sheetwise); আধা-খালি শেষ শিট এক প্লেটে (Work-and-Turn)" : "সামনের প্লেট আলাদা, পিছনের প্লেট আলাদা (Sheetwise)" });
     const pb = plates(b2b), pj = plates(juri);
     const last = out[out.length - 1];
     if (last.method === "juri" && b2b.ok && juri.ok && pj !== pb) last.plateDiff = pj - pb;
@@ -710,7 +710,7 @@ export function compareDiary(d0: DiaryState, machines: Machine[]): Card[] {
     const unique: NonNullable<PartResult> = { lines, method: "forma", machine: lines[0].machine, total: mixed.total };
     out.push({
       key: `mix-${method}-${lines.map((line) => `${line.machine.id}:${line.startPage}`).join("-")}`,
-      label: `${machineNames.join(" + ")} — ${method === "juri" ? "ব্যাক টু ব্যাক" : "জুরি"}`,
+      label: `${machineNames.join(" + ")} — ${method === "juri" ? "Sheetwise" : "Work-and-Turn"}`,
       method, machineLabel: machineNames.join(" + "), methodNote: "প্রতিটি শিটের ভাগ যে মেশিনে সস্তা, সেই মেশিনে ছাপা", mixed: true,
       inner: null, unique, total: mixed.total, ok: true,
     });
@@ -788,7 +788,7 @@ export function pickedCard(d: DiaryState, cards: Card[]): Card | undefined {
     ?? ok[0];
 }
 
-const methodBn = { loose: "খোলা পাতা (জুরি)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
+const methodBn = { loose: "খোলা পাতা (Work-and-Turn)", forma: "ফর্মা", leaflet: "লিফলেটের মতো আলাদা পাতা" } as const;
 
 /** Segment result for a diary part, shaped like every other part (totals, save, PDF, quotation). */
 export function computeDiarySegment(s: SegmentState, machines: Machine[] = loadMachines()): SegmentResult {
@@ -842,7 +842,7 @@ export function diaryCutText(d: DiaryState, l: DLine, bn: boolean): string {
         : (bn ? `${diaryDesignLabel(d, true)}, সামনে-পিছন আলাদা প্লেট` : `${diaryDesignLabel(d, false)}, separate front/back plates`);
     return bn
       ? `ফুল শিট ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} পৃষ্ঠা এক প্লেটে সামনে-পিছন (কাগজ ঘুরিয়ে)` : l.part === "inner" ? `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (${innerMethod})` : `${fl.size} পৃষ্ঠার ফর্মা × ${fl.count} (সামনে-পিছন আলাদা প্লেট)`}${a}${l.fullSheets.toLocaleString("en-US")} ফুল শিট কিনবেন (${l.machine.name})`
-      : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (back-to-back)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (Juri: separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
+      : `Sheet ${F(sw)}${x}${F(sh)} ${U}${a}${cut}${a}${l.wtForma ? `${fl.size} pages front+back on one plate (Work-and-Turn)` : l.part === "inner" ? `${fl.size}-page forma x ${fl.count} (${innerMethod})` : `${fl.size}-page forma x ${fl.count} (Sheetwise: separate front/back plates)`}${a}buy ${l.fullSheets} full sheets (${l.machine.name})`;
   }
   const p = l.pick; if (!p) return "";
   const per = l.perSheet ?? p.upsPerSheet;

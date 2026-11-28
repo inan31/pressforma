@@ -14,8 +14,8 @@ export type LangInfo = {
 };
 
 export const LANGS: LangInfo[] = [
-  { code: "bn", label: "বাংলা", dir: "ltr", pdfFont: "bengali", ready: true },
   { code: "en", label: "English", dir: "ltr", pdfFont: "latin", ready: true },
+  { code: "bn", label: "বাংলা", dir: "ltr", pdfFont: "bengali", ready: true },
   { code: "hi", label: "हिन्दी", dir: "ltr", pdfFont: "devanagari", ready: true },
   { code: "ar", label: "العربية", dir: "rtl", pdfFont: "arabic", ready: true },
   { code: "ur", label: "اردو", dir: "rtl", pdfFont: "arabic", ready: true },
@@ -30,7 +30,7 @@ export const LANGS: LangInfo[] = [
 
 export const readyLangs = () => LANGS.filter(l => l.ready);
 export const langInfo = (c: string | null | undefined): LangInfo =>
-  LANGS.find(l => l.code === c && l.ready) ?? LANGS[1];
+  LANGS.find(l => l.code === c && l.ready) ?? LANGS[0];
 
 /** The base the existing screens understand: Bangla stays Bangla, everything else uses English wording. */
 export const baseLang = (c: UiLang): "bn" | "en" => (c === "bn" ? "bn" : "en");

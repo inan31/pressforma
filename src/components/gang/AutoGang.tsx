@@ -11,6 +11,7 @@ import PressExtrasRow from "@/components/press/PressExtrasRow";
 import PaperMachineBox from "@/components/press/PaperMachineBox";
 import { useRoughParts } from "@/components/press/RoughParts";
 import JobPriceList from "@/components/gang/JobPriceList";
+import LayoutTip from "@/components/press/LayoutTip";
 import { useEffect, useMemo, useState } from "react";
 import { useAutoCalc } from "@/lib/gang/useAutoCalc";
 import { Plus, Minus, Trash2, ClipboardPaste, Save, FileDown, Eye, RotateCcw, Copy, X } from "lucide-react";
@@ -31,7 +32,7 @@ import {
   autoPlans, buildManualPlan, duplicateOrderItem, emptyAuto, hasRates, newOrderItem, normalizeAutoState, orderNeed, parseOrderText, planToManual, unfitJobs, usableMachines,
   type AutoState, type ManualGroup, type OrderItem,
 } from "@/lib/gang/autoplan";
-import type { PrintMode } from "@/lib/press/sides";
+import { isSamePlateMode, modeLabel, modeShort, type PrintMode } from "@/lib/press/sides";
 import { buildAutoGangPDF, groupShares } from "@/lib/gang/pdf";
 import { groupPriceRows, productShares } from "@/lib/gang/autoSummary";
 import ExtrasEditor, { extrasTotal } from "@/components/gang/ExtrasEditor";
@@ -155,7 +156,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
     if (!manual) return;
     setManual(manual.map((g, i) => {
       if (i !== gi) return g;
-      const ups = mode === "wt" ? Object.fromEntries(Object.entries(g.ups).map(([k, v]) => [k, v % 2 ? v + 1 : v])) : g.ups;
+      const ups = isSamePlateMode(mode) && !s.sharedBack ? Object.fromEntries(Object.entries(g.ups).map(([k, v]) => [k, v % 2 ? v + 1 : v])) : g.ups;
       return { ...g, mode, ups };
     }));
   };
@@ -400,11 +401,12 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
               {(g.backLayout ? [["সামনের পাশ", g.layout], ["পিছনের পাশ (কাগজ উল্টানোর পর)", g.backLayout]] as const : [["", g.layout]] as const).map(([title, L]) => (
                 <div key={title}>
                   {title && <div className="text-sm font-semibold mb-1">{title}</div>}
-                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: 0, y: Number(s.gripper) || 0, w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} blankIds={L === g.backLayout ? new Set(g.jobs.filter((j) => j.sides === 1).map((j) => j.id)) : undefined} />
+                   <GangSheet sheetW={g.pieceW} sheetH={g.pieceH} gripper={Number(s.gripper) || 0} area={{ x: Number(s.margin) || 0, y: (Number(s.gripper) || 0) + (Number(s.margin) || 0), w: L.areaW, h: L.areaH }} layout={L} rows={rows} turnLine={g.mode === "wt"} tumbleLine={g.mode === "wtumble"} blankIds={L === g.backLayout ? new Set(g.jobs.filter((j) => j.sides === 1).map((j) => j.id)) : undefined} />
                 </div>
               ))}
-              {g.mode === "wt" && <p className="text-xs">কিভাবে: {g.runs} শিট ছাপুন → কাগজ পাশ থেকে উল্টে (গ্রিপার একই দিকে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই রকম দেখায় (একই প্লেট)।</p>}
-              {g.mode === "b2b" && <p className="text-xs">কিভাবে: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
+              {g.mode === "wt" && <p className="text-xs">Work-and-Turn: {g.runs} শিট ছাপুন → কাগজ বাম-ডানে উল্টে (গ্রিপার একই কিনারায়) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। প্রতিটা ঘরের সামনে A, পিছনে B পড়বে — তাই উল্টানোর পরের ছবিও একই প্লেট।</p>}
+              {g.mode === "wtumble" && <p className="text-xs">Work-and-Tumble (2-Gripper): {g.runs} শিট ছাপুন → কাগজ উপর-নিচে উল্টে (দুই কিনারায় গ্রিপার জায়গা রেখে) একই প্লেটে আবার ছাপুন → লাল দাগে কাটুন। উপরের A-এর পিঠে নিচের 180° উল্টানো B পড়বে।</p>}
+              {g.mode === "b2b" && <p className="text-xs">Sheetwise: {g.runs} শিট সামনের প্লেটে ছাপুন → কাগজ উল্টে (গ্রিপার একই কিনারায়) পিছনের আলাদা প্লেট লাগিয়ে আবার ছাপুন। পিছনের ছবি আয়নার মতো উল্টো বসানো, যাতে প্রতিটা কাজের পিঠে ঠিক তার পিছন পড়ে।</p>}
             </div>
              <div className="min-w-0 space-y-5 text-sm order-1 lg:order-2">
                {manual && <div className="overflow-x-auto">
@@ -439,29 +441,36 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                </div>}
               {g.sides === 2 && (
                 <div className="rounded-md border border-border p-2 space-y-1">
-                  <div className="font-semibold">2 পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</div>
+                  <div className="flex flex-wrap items-center gap-2 font-semibold">
+                    <span>2 পাশ ছাপা — সামনে {g.colors} রং, পিছনে {g.back} রং</span>
+                    <LayoutTip
+                      anchor="gang-run"
+                      en="Auto Layout compares Sheetwise, Work-and-Turn, and Work-and-Tumble (2-Gripper) in a registration-safe paired grid and picks the cheapest valid plan."
+                      bn="অটো লেআউট Sheetwise, Work-and-Turn ও Work-and-Tumble (2-Gripper) তুলনা করে সবচেয়ে সাশ্রয়ী ও রেজিস্ট্রেশন-নিরাপদ পরিকল্পনা বেছে নেয়।"
+                    />
+                  </div>
                   {manual ? (
-                    <div className="flex gap-1">
-                      {(["b2b", "wt"] as const).map((md) => (
-                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{md === "b2b" ? "ব্যাক টু ব্যাক" : "জুরি"}</Button>
+                    <div className="flex flex-wrap gap-1">
+                      {(["b2b", "wt", "wtumble"] as const).map((md) => (
+                        <Button key={md} size="sm" variant={g.mode === md ? "default" : "outline"} onClick={() => setGroupMode(gi, md)}>{modeShort(md, true)}</Button>
                       ))}
                     </div>
-                  ) : <div>পদ্ধতি: <b>{g.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"}</b></div>}
-                  {g.alt && <div className="text-xs text-muted-foreground">{g.alt.mode === "wt" ? "জুরি" : "ব্যাক টু ব্যাক"} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
+                  ) : <div>পদ্ধতি: <b>{modeShort(g.mode, true)}</b></div>}
+                  {g.alt && <div className="text-xs text-muted-foreground">{modeShort(g.alt.mode, true)} করলে: {g.alt.plates} প্লেট, {tk(g.alt.total)} ({g.alt.total >= g.total ? `${tk(g.alt.total - g.total)} বেশি` : `${tk(g.total - g.alt.total)} কম`})</div>}
                   {(() => {
                     const one = g.jobs.filter((j) => j.sides === 1);
-                    if (!one.length) return g.wtNote ? <div className="text-xs text-destructive">জুরি হয় না — {g.wtNote}</div> : null;
+                    if (!one.length) return g.wtNote ? <div className="text-xs text-destructive">এক প্লেটে দুই পাশ হয় না — {g.wtNote}</div> : null;
                     const two = g.jobs.filter((j) => j.sides !== 1);
                     return <>
                       <div className="rounded-md border-2 border-primary/40 bg-primary/10 p-2 text-xs font-semibold">{one.map((j) => j.name).join(", ")} এক পাশের কাজ — এদের পিছনে কিছু ছাপা হবে না; পিছনের প্লেটে শুধু {two.map((j) => j.name).join(", ")}-এর পিছন।</div>
-                      <div className="text-xs text-muted-foreground">এক পাশের কাজ সাথে থাকায় জুরি করা যায় না, তাই ব্যাক টু ব্যাক।</div>
+                      <div className="text-xs text-muted-foreground">এক পাশের কাজ সাথে থাকায় Work-and-Turn / Work-and-Tumble করা যায় না, তাই Sheetwise (আলাদা প্লেট)।</div>
                     </>;
                   })()}
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-xs">
                     <Checkbox checked={!!s.sharedBack} onCheckedChange={(v) => setS({ ...s, sharedBack: v === true })} />
                     সব কাজের পেছনে একই ছাপা? (টিক দিলে পেছনের প্লেট একটাই লাগবে)
                   </label>
-                  {manual && g.mode === "wt" && !s.sharedBack && <div className="text-xs text-muted-foreground">জুরিতে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
+                  {manual && isSamePlateMode(g.mode) && !s.sharedBack && <div className="text-xs text-muted-foreground">এক প্লেটে দুই পাশে প্রতিটা কাজের ঘর জোড় লাগে — বিজোড় হলে নিজে এক ঘর বাড়িয়ে নিয়েছি।</div>}
                 </div>
               )}
 
@@ -491,7 +500,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                   `কাগজ আনা: বড় শিট ${formatIn(num(s.sheetW), unit)}×${formatIn(num(s.sheetH), unit)} ${UNIT_LABEL_SHORT[unit]} — মোট ${g.fullSheets.toLocaleString("en-US")}টা (${(g.fullSheets / 500).toFixed(2)} রিম)`,
                   `কাটিং: ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ — প্রতিটা কাটা কাগজ ${formatIn(g.pieceW, unit)}×${formatIn(g.pieceH, unit)} ${UNIT_LABEL_SHORT[unit]}`,
                   `মেশিন: ${g.machine.name} — কাটা কাগজে ${g.layout.placed.length}টা প্রোডাক্ট`,
-                  `ছাপার ধরন: ${g.mode === "single" ? "শুধু সামনে (1 পাশ)" : g.mode === "b2b" ? "ব্যাক টু ব্যাক — সামনে-পিছনে আলাদা প্লেট" : "জুরি — একই প্লেটে দুই পাশ"}`,
+                  `ছাপার ধরন: ${modeLabel(g.mode, true)}`,
                 ]}
                 stats={[
                   { label: "মোট বড় শিট কিনতে হবে", value: g.fullSheets.toLocaleString("en-US"), sub: `${(g.fullSheets / 500).toFixed(2)} রিম` },
@@ -511,8 +520,8 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
                 <summary className="cursor-pointer text-xs font-semibold">বিস্তারিত হিসাব দেখুন</summary>
               <ul className="mt-1 space-y-0.5">
                 <li>• কাগজ ছাপা: {g.runs.toLocaleString("en-US")} শিট{g.mode !== "single" ? ` — মেশিনে চলবে ${g.passes.toLocaleString("en-US")} বার (2 পাশ)` : ""}</li>
-                <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : g.mode === "wt" ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
-                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{g.mode === "wt" ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে 2 পাশ)` : ""}</li>
+                <li>• প্লেট: {g.plates} টা{g.mode === "b2b" ? ` (সামনে ${g.colors} + পিছনে ${g.back})` : isSamePlateMode(g.mode) ? " (সামনে-পিছন একই প্লেটে)" : ""} = {tk(g.plate)}</li>
+                <li>• প্রতি প্লেট ছাপে: {g.perPlate.toLocaleString("en-US")} বার{isSamePlateMode(g.mode) ? ` (${g.runs.toLocaleString("en-US")} × 2, একই প্লেটে 2 পাশ)` : ""}</li>
                 <li>• ছাপা: {g.plates} প্লেট × {Math.round(g.impressions / Math.max(1, g.plates))} হাজার × ৳{Number(g.machine.printRate) || 0} = {tk(g.printing)} (1000-এর কম হলেও পুরো 1000)</li>
                 {g.compare.length > 1 && <li className="text-xs text-muted-foreground">কেন এই মেশিন: {g.compare.map((c) => `${c.name}-এ ${tk(c.total)}`).join(", ")}</li>}
               </ul>

@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import JobSegment from "@/components/press/JobSegment";
+import LayoutTip from "@/components/press/LayoutTip";
 import SimpleSegment from "@/components/press/SimpleSegment";
 import FormaSheet from "@/components/magazine/FormaSheet";
 import DetailedSummary from "@/components/press/DetailedSummary";
@@ -424,7 +425,14 @@ function InnerSegment({ s, copies, onCopies, upd }: { s: Inner; copies: number; 
           )}
           <StepBox n={3} title="ফর্মা বাছাই" hint="একটা চাপুন — নিচের হিসাব সেভাবে বদলাবে">
             {formaStyle === "auto" ? (
-              <p className="mb-3 rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold text-primary">প্রতিটা ফর্মায় জুরি (একই প্লেট) আর ব্যাক টু ব্যাক (আলাদা প্লেট) দুইভাবেই সব মেশিনে হিসাব করে সস্তাটা নিজে বাছা হয়েছে।</p>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold text-primary">
+                <span>প্রতিটা ফর্মায় Work-and-Turn / Work-and-Tumble (একই প্লেট) আর Sheetwise (আলাদা প্লেট) সব মেশিনে হিসাব করে সস্তাটা নিজে বাছা হয়েছে।</span>
+                <LayoutTip
+                  anchor="book-forma"
+                  en="Book signatures use 4, 8, 16, or 32 pages per folded sheet. For glue/perfect binding, allow ~2–3 mm spine milling margin, and place the front cover near the gripper edge for stable ink density."
+                  bn="বই-ম্যাগাজিনে 4, 8, 16 বা 32 পৃষ্ঠার ফর্মা হয়। গ্লু বাইন্ডিংয়ে স্পাইনে প্রায় 2–3 mm মিলিং মার্জিন রাখুন এবং সামনের কভার গ্রিপারের দিকে বসালে রঙের মান ভালো থাকে।"
+                />
+              </div>
             ) : calc.styleFallback ? (
               <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-primary/40 bg-primary/5 px-3 py-2 text-xs">
                 <span>পুরোনো সেভের <b>{formaStyleLabel(formaStyle)}</b> পদ্ধতিতে এই মাপ কোনো মেশিনে ধরে না — তাই সব উপায়ে তুলনা করে সস্তাটা দেখানো হচ্ছে।</span>

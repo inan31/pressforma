@@ -3,7 +3,7 @@ import { costLineAmount, costLineCalc } from "@/lib/press/costLine";
 // Gang layout — many jobs on one press sheet. Pure calculation, no UI.
 // Packing is guillotine-style so every layout can be cut on a real cutter.
 import { A_SERIES } from "@/lib/cutting/aseries";
-import { calcSides, printBlocks, printCharge, type PrintMode } from "@/lib/press/sides";
+import { calcSides, gripperCountForMode, isSamePlateMode, printBlocks, printCharge, type PrintMode } from "@/lib/press/sides";
 import { cutCandidates, type CutCandidate } from "@/lib/press/engine";
 import { twoSidedLayouts } from "./pairgrid";
 
@@ -97,7 +97,7 @@ export function itemSize(it: GangItem): { w: number; h: number } {
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Placed = Rect & { itemId: string; rotated: boolean; side?: "A" | "B"; pair?: number; mirrored?: boolean };
+export type Placed = Rect & { itemId: string; rotated: boolean; side?: "A" | "B"; pair?: number; mirrored?: boolean; tumbled?: boolean };
 
 export type ItemRow = {
   item: GangItem;
@@ -294,14 +294,16 @@ function computeGangRaw(s0: GangState): GangResult {
 
 function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): GangResult {
   const gripper = num(s.gripper), margin = num(s.margin), gap = num(s.gap);
+  const mode: PrintMode = s.mode ?? "single";
+  const gEdges = gripperCountForMode(mode);
   const area: Rect = {
     x: margin, y: gripper + margin,
     w: press.fits ? Math.max(0, press.w - margin * 2) : 0,
-    h: press.fits ? Math.max(0, press.h - gripper - margin * 2) : 0,
+    h: press.fits ? Math.max(0, press.h - gripper * gEdges - margin * 2) : 0,
   };
 
-  const mode: PrintMode = s.mode ?? "single";
   const twoSided = mode !== "single";
+  const samePlate = isSamePlateMode(mode);
   const valid = s.items.map((it) => {
     const sz = itemSize(it), o = orientOf(it);
     const turned = o === "turned";
@@ -315,7 +317,7 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
     const ups = manual > 0 ? Math.round(manual) : R > 0 && v.need > 0 ? Math.ceil(v.need / R) : 0;
     // Work-and-turn mirrors A|A around the fold — normally even cells; with one shared
     // back design the right half is the common back, so odd counts work too.
-    const even = mode === "wt" && !s.sharedBack && ups % 2 === 1;
+    const even = samePlate && !s.sharedBack && ups % 2 === 1;
     return { ...v, ups: even ? ups + 1 : ups, autoUps: !(manual > 0), even };
   });
 
@@ -326,14 +328,15 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
       const ps = sized(p);
       if (!ps.length) return false;
       if (ps.some((v) => !((v.w <= area.w + 1e-6 && v.h <= area.h + 1e-6) || (v.canRotate && v.h <= area.w + 1e-6 && v.w <= area.h + 1e-6)))) return false;
-      const a = ps.reduce((t, v) => t + (mode === "wt" ? (s.sharedBack ? v.ups : v.ups / 2) : v.ups) * (v.w + gap) * (v.h + gap), 0);
+      const a = ps.reduce((t, v) => t + (samePlate ? (s.sharedBack ? v.ups : v.ups / 2) : v.ups) * (v.w + gap) * (v.h + gap), 0);
       if (a > (area.w + gap) * (area.h + gap) + 1e-6) return false;
       if (twoSided) {
         const gj = ps.map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
         const ups = Object.fromEntries(ps.map((v) => [v.it.id, v.ups]));
         const ok = (t: ReturnType<typeof twoSidedLayouts>) => !!t && t.front.missing === 0;
-        if (ok(twoSidedLayouts(area.w, area.h, gj, ups, mode, gap, !!s.sharedBack))) return true;
-        return ok(twoSidedLayouts(area.w, area.h, gj.map((g) => (ps.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap, !!s.sharedBack));
+        const m2 = mode as "b2b" | "wt" | "wtumble";
+        if (ok(twoSidedLayouts(area.w, area.h, gj, ups, m2, gap, !!s.sharedBack))) return true;
+        return ok(twoSidedLayouts(area.w, area.h, gj.map((g) => (ps.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, m2, gap, !!s.sharedBack));
       }
       const pieces: Piece[] = [];
       for (const v of ps) for (let k = 0; k < v.ups; k++) pieces.push({ itemId: v.it.id, w: v.w, h: v.h, rotate: v.canRotate });
@@ -432,10 +435,11 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
     const ups = Object.fromEntries(pre.map((v) => [v.it.id, v.ups]));
     const total = pre.reduce((a, v) => a + (v.w > 0 && v.h > 0 ? v.ups : 0), 0);
     const empty: Layout = { placed: [], free: [], usedArea: 0, areaW: area.w, areaH: area.h, util: 0, missing: total };
-    const straight = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, mode, gap, !!s.sharedBack) : null;
+    const m2 = mode as "b2b" | "wt" | "wtumble";
+    const straight = gj.length ? twoSidedLayouts(area.w, area.h, gj, ups, m2, gap, !!s.sharedBack) : null;
     const canTurn = pre.some((v) => v.canRotate && v.w !== v.h && v.ups > 0);
     const turned = gj.length && canTurn
-      ? twoSidedLayouts(area.w, area.h, gj.map((g) => (pre.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, mode, gap, !!s.sharedBack)
+      ? twoSidedLayouts(area.w, area.h, gj.map((g) => (pre.find((v) => v.it.id === g.id)?.canRotate ? { ...g, w: g.h, h: g.w } : g)), ups, m2, gap, !!s.sharedBack)
       : null;
     const rawOpts = [{ t: straight, label: "সব সোজা" }, { t: turned, label: "সব ঘোরানো" }].filter((o) => o.t && o.t.front.placed.length > 0);
     const opts = rawOpts.some((o) => o.t?.front.missing === 0) ? rawOpts.filter((o) => o.t?.front.missing === 0) : rawOpts;
@@ -493,9 +497,19 @@ function computeGangOn(s: GangState, press: ReturnType<typeof pressPiece>): Gang
   const withM = (n: number) => r2(r2(n * (1 + markup / 100)) * (1 + Math.max(0, num(s.extraPct)) / 100));
   let alt: GangResult["alt"] = null;
   if (twoSided && colorsGiven) {
-    const om: PrintMode = mode === "wt" ? "b2b" : "wt";
-    const o = sdFor(om);
-    alt = { mode: om, plates: o.plates, total: r2(paper + o.plates * num(s.plateRate) + printCharge(o.plates, o.blocks, num(s.printRate)) + others + own) };
+    // Compare the cheapest valid other two-sided method (checking actual fit with that method's gripper rule).
+    const othersModes: ("b2b" | "wt" | "wtumble")[] = (["b2b", "wt", "wtumble"] as const).filter((m) => m !== mode);
+    const gj = pre.filter((v) => v.w > 0 && v.h > 0 && v.ups > 0).map((v) => ({ id: v.it.id, w: v.w, h: v.h }));
+    for (const om of othersModes) {
+      const og = gripperCountForMode(om);
+      const oAreaH = press.fits ? Math.max(0, press.h - gripper * og - margin * 2) : 0;
+      const oUps = Object.fromEntries(pre.map((v) => [v.it.id, isSamePlateMode(om) && !s.sharedBack && v.ups % 2 === 1 ? v.ups + 1 : v.ups]));
+      const fitsAlt = gj.length > 0 && oAreaH > 0 && !!twoSidedLayouts(area.w, oAreaH, gj, oUps, om, gap, !!s.sharedBack);
+      if (!fitsAlt) continue;
+      const o = sdFor(om);
+      const altTotal = r2(paper + o.plates * num(s.plateRate) + printCharge(o.plates, o.blocks, num(s.printRate)) + others + own);
+      if (!alt || altTotal < alt.total) alt = { mode: om, plates: o.plates, total: altTotal };
+    }
   }
   const sides = sd || plates > 0
     ? { plates, blocks, impressions: printCount, perPlate, passes: sd ? sd.passes : runs, autoPlates, autoPrint, evened }
@@ -528,7 +542,7 @@ export function fillGangSurplus(s: GangState, base: GangResult): GangResult {
     let chosen: { id: string; result: GangResult; area: number; surplus: number } | null = null;
     for (const row of eligible) {
       const id = row.item.id;
-      const nextUps = { ...ups, [id]: ups[id] + (base.mode === "wt" && !s.sharedBack ? 2 : 1) };
+      const nextUps = { ...ups, [id]: ups[id] + (isSamePlateMode(base.mode) && !s.sharedBack ? 2 : 1) };
       const candidate = computeGang({ ...s, fill: false, runs: String(base.runs), alt: 0, items: s.items.map((it) => ({ ...it, ups: String(nextUps[it.id] ?? 0) })) });
       if (candidate.layout?.missing !== 0 || candidate.rows.some((r) => r.ups > 0 && r.placed < r.ups) || candidate.backLayout?.missing) continue;
       const area = candidate.layout.usedArea;
@@ -536,7 +550,7 @@ export function fillGangSurplus(s: GangState, base: GangResult): GangResult {
       if (!chosen || area > chosen.area + 1e-6 || (Math.abs(area - chosen.area) < 1e-6 && surplus < chosen.surplus)) chosen = { id, result: candidate, area, surplus };
     }
     if (!chosen) break;
-    ups[chosen.id] += base.mode === "wt" && !s.sharedBack ? 2 : 1;
+    ups[chosen.id] += isSamePlateMode(base.mode) && !s.sharedBack ? 2 : 1;
     best = chosen.result;
   }
   if (best === base) return base;

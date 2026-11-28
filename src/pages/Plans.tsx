@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/AuthShell";
 import { usePlans, curSign, type Region } from "@/lib/plans";
 import { cn } from "@/lib/utils";
-import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import MyPlanCard from "@/components/account/MyPlanCard";
 import ContactDialog from "@/components/auth/ContactDialog";
@@ -15,14 +13,9 @@ import { usePlansGuide, fillDays, trialLabel } from "@/lib/plansGuide";
 export default function Plans() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
-  const [mine, setMine] = useState<Region | null>(null);
   const [contact, setContact] = useState(false);
-  // Signed-in members only see their own country's plans (Bangladesh = ৳, everyone else = $).
-  useEffect(() => { if (!user) { setMine(null); return; } void supabase.from("profiles").select("country").eq("id", user.id).maybeSingle().then(async ({ data }) => {
-    let c = data?.country || "";
-    if (!c) { const { data: s } = await supabase.from("intl_signups").select("region").eq("user_id", user.id).maybeSingle(); if (s) { setMine(s.region === "intl" ? "intl" : "bd"); return; } }
-    setMine(!c || /^bangladesh$/i.test(c.trim()) ? "bd" : "intl"); }); }, [user]);
-  const region: Region = mine ?? (params.get("region") === "bd" ? "bd" : "intl");
+  // Everyone (visitors and signed-in members) can freely view both International and Bangladesh plans with no IP/country lock.
+  const region: Region = params.get("region") === "bd" ? "bd" : "intl";
   const bd = region === "bd";
   const all = usePlans(region);
   const navigate = useNavigate();
@@ -38,9 +31,9 @@ export default function Plans() {
         <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} className="mb-6 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-surface px-3 py-1.5 text-sm font-bold hover:border-navbar hover:text-navbar"><ArrowLeft className="h-4 w-4" />Back</button>
         <div className="mx-auto max-w-2xl text-center">
           {user && <div className="mx-auto mb-6 max-w-xl text-left"><MyPlanCard bn={bd} showPlansLink={false} /></div>}
-          {!user && <div role="tablist" className="mx-auto inline-flex rounded-full border-2 border-navbar/30 bg-surface p-1">
-            {(["bd", "intl"] as const).map(k => <button key={k} role="tab" aria-selected={region === k} onClick={() => setParams({ region: k }, { replace: true })} className={cn("rounded-full px-5 py-2 text-sm font-bold", region === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "bd" ? "বাংলাদেশ" : "International"}</button>)}
-          </div>}
+          <div role="tablist" className="mx-auto inline-flex rounded-full border-2 border-navbar/30 bg-surface p-1">
+            {(["intl", "bd"] as const).map(k => <button key={k} role="tab" aria-selected={region === k} onClick={() => setParams({ region: k }, { replace: true })} className={cn("rounded-full px-5 py-2 text-sm font-bold", region === k ? "bg-navbar text-navbar-foreground" : "text-muted-foreground")}>{k === "intl" ? "International" : "বাংলাদেশ"}</button>)}
+          </div>
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl" data-no-tx>{g.title}</h1>
           <p className="mt-3 text-lg text-muted-foreground" data-no-tx>{g.subtitle}</p>
           <p className="mx-auto mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-accent bg-accent/10 px-5 py-3 text-base font-bold" data-no-tx><Sparkles className="h-5 w-5 text-accent" />{fillDays(g.banner, days)}</p>

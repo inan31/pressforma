@@ -1,4 +1,4 @@
-import { effectiveUpsForMode } from "@/lib/press/sides";
+import { effectiveUpsForMode, isSamePlateMode, modeShort } from "@/lib/press/sides";
 import CostLinesEditor from "@/components/press/CostLinesEditor";
 import { segCostCtx } from "@/lib/press/segment";
 import { PasteBox } from "./LayersBox";
@@ -17,6 +17,7 @@ import { usePresetLists, paperSheetPrice } from "@/lib/settings/presets";
 import { trimPaperNote } from "@/lib/magazine/forma";
 import { taka, cutPlanSentence } from "@/lib/press/engine";
 import SheetPlan from "@/components/press/SheetPlan";
+import LayoutTip from "@/components/press/LayoutTip";
 import OwnCutBox from "@/components/press/OwnCutBox";
 import UnitInput from "@/components/UnitInput";
 import UnitToggle from "@/components/UnitToggle";
@@ -95,8 +96,12 @@ function PrintSegment({ s, r, bn, upd }: Props) {
 
   const { sizes, papers } = usePresetLists();
   const [machines] = useState(loadMachines);
-  const b2bT = compare ? cmpTotal(compare.b2b) : 0;
-  const wtT = compare ? cmpTotal(compare.wt) : 0;
+  const cmpEntries = compare
+    ? ([["b2b", compare.b2b], ["wt", compare.wt], ["wtumble", compare.wtumble]] as const)
+    : [];
+  const possibleCmp = cmpEntries.filter(([, x]) => x.possible).map(([m, x]) => ({ m, x, total: cmpTotal(x) })).sort((a, b) => a.total - b.total);
+  const cheapestCmp = possibleCmp[0];
+  const currentCmp = possibleCmp.find((c) => c.m === mode);
   // Old saves kept lamination/foil in a separate `charges` list. Show those rows
   // in the universal editor, then convert them to ordinary extras on any edit.
   const costLines: ExtraRow[] = [
@@ -134,12 +139,19 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <span className="block text-[11px] font-medium text-muted-foreground mb-1">{bn ? "ছাপা" : "Print"}</span>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[11px] font-medium text-muted-foreground">{bn ? "ছাপা" : "Print"}</span>
+              <LayoutTip
+                anchor="two-sided"
+                en="Sheetwise = separate front/back plates. Work-and-Turn = 1 plate, flip left↔right (same gripper, ≥2 cols). Work-and-Tumble (2-Gripper) = 1 plate, flip top↕bottom (leaves gripper on both edges, ≥2 rows, trim sheets square)."
+                bn="Sheetwise = সামনে-পিছনে আলাদা প্লেট। Work-and-Turn = ১ প্লেট, বাম-ডানে উল্টানো (১ গ্রিপার, ২+ কলাম)। Work-and-Tumble (2-Gripper) = ১ প্লেট, উপর-নিচে উল্টানো (উপর-নিচ দুই দিকেই গ্রিপার, ২+ সারি, শিট সমান কাটা জরুরি)।"
+              />
+            </div>
             <div className="flex flex-wrap gap-1">
-              {(["single", "b2b", "wt"] as PrintMode[]).map((m) => (
+              {(["single", "b2b", "wt", "wtumble"] as PrintMode[]).map((m) => (
                 <button key={m} type="button" onClick={() => setPrintMode(m)}
                   className={`rounded-md border px-3 py-2 text-xs font-semibold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
-                  {m === "single" ? (bn ? "1 পাশ" : "One side") : m === "b2b" ? (bn ? "2 পাশ (ব্যাক টু ব্যাক)" : "Both (Back-to-back)") : (bn ? "2 পাশ (জুরি)" : "Both (Juri)")}
+                  {modeShort(m, bn)}
                   {m !== "single" && colorFront > 0 && <span className="ml-1 opacity-80">· {platesFor(m)} {bn ? "প্লেট" : "plates"}</span>}
                 </button>
               ))}
@@ -184,12 +196,14 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         )}
           </div>
         </details>}
-        {wtImpossible && <p className="text-xs font-semibold text-destructive">{bn ? "এই মাপে জুরি হয় না (1 টুকরায় সামনে-পিছন 2টা বসে না) — ব্যাক টু ব্যাক নিন।" : "Juri is not possible — use Back-to-back."}</p>}
-        {compare && compare.b2b.possible && compare.wt.possible && b2bT !== wtT && (
+        {wtImpossible && <p className="text-xs font-semibold text-destructive">{mode === "wtumble"
+          ? (bn ? "এই মাপে Work-and-Tumble (2-Gripper) হয় না (উপর-নিচে কমপক্ষে 2 সারি আর দুই দিকে গ্রিপার জায়গা লাগে) — Work-and-Turn বা Sheetwise বেছে নিন।" : "Work-and-Tumble (2-Gripper) is not possible here (needs at least 2 rows plus double gripper) — try Work-and-Turn or Sheetwise.")
+          : (bn ? "এই মাপে Work-and-Turn হয় না (পাশাপাশি কমপক্ষে 2 কলাম লাগে) — Work-and-Tumble (2-Gripper) বা Sheetwise বেছে নিন।" : "Work-and-Turn is not possible here (needs at least 2 columns) — try Work-and-Tumble (2-Gripper) or Sheetwise.")}</p>}
+        {cheapestCmp && currentCmp && cheapestCmp.m !== mode && currentCmp.total > cheapestCmp.total && (
           <p className="rounded-md bg-accent/15 px-3 py-2 text-sm">
-            {b2bT > wtT
-              ? (bn ? `জুরিতে ${taka(b2bT - wtT)} কম, ${compare.b2b.plates - compare.wt.plates}টা প্লেট কম।` : `Juri saves ${taka(b2bT - wtT)}.`)
-              : (bn ? `ব্যাক টু ব্যাকে ${taka(wtT - b2bT)} কম।` : `Back-to-back saves ${taka(wtT - b2bT)}.`)}
+            {bn
+              ? `${modeShort(cheapestCmp.m, true)}-এ ${taka(currentCmp.total - cheapestCmp.total)} কম${currentCmp.x.plates > cheapestCmp.x.plates ? `, ${currentCmp.x.plates - cheapestCmp.x.plates}টা প্লেট কম` : ""}।`
+              : `${modeShort(cheapestCmp.m, false)} saves ${taka(currentCmp.total - cheapestCmp.total)}${currentCmp.x.plates > cheapestCmp.x.plates ? ` (${currentCmp.x.plates - cheapestCmp.x.plates} fewer plates)` : ""}.`}
           </p>
         )}
       </StepBox>
@@ -217,6 +231,15 @@ function PrintSegment({ s, r, bn, upd }: Props) {
         </div>
         <details className="rounded-xl border-[3px] border-primary bg-primary/5 px-3 py-2 shadow-sm">
           <summary className="cursor-pointer py-1 text-base font-bold text-primary">{bn ? "আরও সেটিং (ওয়েস্টেজ, গ্রিপার, মার্জিন, প্রোডাক্টের মাঝে গ্যাপ) — দরকার না হলে খুলবেন না" : "More settings"}</summary>
+          <div className="mt-2">
+            <LayoutTip
+              anchor="gripper-margin"
+              labelEn="Press gaps & bleed tip"
+              labelBn="গ্রিপার, ব্লিড ও ডাই-কাট গ্যাপ টিপস"
+              en="Typical gripper: 10–12 mm (~0.4–0.5 in); Work-and-Tumble deducts gripper from BOTH edges. Full-bleed jobs need 3 mm bleed each side (6 mm gutter between designs). Die-cutting typically needs 3–4 mm gap between blades so the die wood doesn't crack."
+              bn="সাধারণত গ্রিপার 10–12 mm (~0.4–0.5 ইঞ্চি); Work-and-Tumble-এ উপর-নিচ দুই দিকেই গ্রিপার বাদ যায়। ব্লিড থাকলে প্রতি পাশে 3 mm (দুই কাজের মাঝে মোট 6 mm গ্যাপ) রাখুন। ডাই-কাটিং হলে ব্লেডের মাঝে সাধারণত 3–4 mm গ্যাপ রাখলে ডাই-বোর্ড ভাঙে না।"
+            />
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Field label={bn ? "ওয়েস্টেজ (অতিরিক্ত ফুল শিট)" : "Wastage (extra full sheets)"}><NumInput value={s.spare ?? ""} onChange={(v) => upd({ spare: v })} /></Field>
             <Field label={bn ? `গ্রিপার (${u})` : `Gripper (${u})`}><UnitInput value={s.gripper} onChange={(v) => upd({ gripper: v })} /></Field>
@@ -235,7 +258,9 @@ function PrintSegment({ s, r, bn, upd }: Props) {
             {num(s.prodW) <= 0 || num(s.sheetW) <= 0 || num(s.machineW) <= 0
               ? <span className="text-muted-foreground">{bn ? "উপরে কাজের মাপ, ফুল শিট আর মেশিন দিলে এখানে কাটার ছবি আসবে।" : "Enter sizes above to see the cut plan."}</span>
               : wtImpossible
-              ? (bn ? "এই মাপে জুরি হয় না — ব্যাক টু ব্যাক নিন।" : "Juri is not possible here — use Back-to-back.")
+              ? (mode === "wtumble"
+                ? (bn ? "এই মাপে Work-and-Tumble (2-Gripper) হয় না — Work-and-Turn বা Sheetwise নিন।" : "Work-and-Tumble (2-Gripper) does not fit here — try Work-and-Turn or Sheetwise.")
+                : (bn ? "এই মাপে Work-and-Turn হয় না — Work-and-Tumble (2-Gripper) বা Sheetwise নিন।" : "Work-and-Turn does not fit here — try Work-and-Tumble (2-Gripper) or Sheetwise."))
               : (bn ? "এই মেশিনে এই মাপ বসছে না — তাই কোনো ছবি বা হিসাব দেখানো হচ্ছে না। মাপ বা মেশিন বদলান।" : "This size does not fit — change sizes.")}
           </div>
         ) : (
@@ -263,8 +288,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 foldKind={foldKind} triFoldStyle={triFoldStyle} foldInset={num(s.foldInset ?? "0.12")}
               />
             </div>
-            {s.printMode === "wt" && effectiveUpsPerPiece < picked.upsPerPiece && (
-              <p className="text-xs font-semibold text-destructive">{bn ? `${picked.upsPerPiece} ঘরের মধ্যে ${picked.upsPerPiece - effectiveUpsPerPiece}টি খালি থাকবে (কাগজ ঘোরালে মাঝের ঘর নিজের জায়গায় পড়ে, পিছন মেলে না) — হিসাব ${effectiveUpsPerPiece} পিস ধরে। অন্য কাটিং বেছে দেখুন।` : `${picked.upsPerPiece - effectiveUpsPerPiece} of ${picked.upsPerPiece} cells stay blank (middle cells cannot pair when turned) — counted as ${effectiveUpsPerPiece}.`}</p>
+            {isSamePlateMode(mode) && effectiveUpsPerPiece < picked.upsPerPiece && (
+              <p className="text-xs font-semibold text-destructive">{mode === "wtumble"
+                ? (bn ? `${picked.upsPerPiece} ঘরের মধ্যে ${picked.upsPerPiece - effectiveUpsPerPiece}টি খালি থাকবে (উপর-নিচে উল্টালে মাঝের সারি নিজের জায়গায় পড়ে, পিছন মেলে না) — হিসাব ${effectiveUpsPerPiece} পিস ধরে। অন্য কাটিং বেছে দেখুন।` : `${picked.upsPerPiece - effectiveUpsPerPiece} of ${picked.upsPerPiece} cells stay blank (middle row cannot pair when tumbled) — counted as ${effectiveUpsPerPiece}.`)
+                : (bn ? `${picked.upsPerPiece} ঘরের মধ্যে ${picked.upsPerPiece - effectiveUpsPerPiece}টি খালি থাকবে (পাশে উল্টালে মাঝের কলাম নিজের জায়গায় পড়ে, পিছন মেলে না) — হিসাব ${effectiveUpsPerPiece} পিস ধরে। অন্য কাটিং বেছে দেখুন।` : `${picked.upsPerPiece - effectiveUpsPerPiece} of ${picked.upsPerPiece} cells stay blank (middle column cannot pair when turned) — counted as ${effectiveUpsPerPiece}.`)}</p>
             )}
             {ranked.filter((x) => x.valid).length > 1 && (
               <details>
@@ -274,7 +301,7 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                     <button key={o.id} onClick={() => upd({ pickedKey: o.id })}
                       className={`rounded-md border px-2.5 py-1.5 text-left text-xs leading-tight ${picked.id === o.id ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
                       <span className="font-semibold">{o.parts} {bn ? "ভাগ" : "parts"} · {formatIn(o.pieceW, unit)}×{formatIn(o.pieceH, unit)} {u}</span>
-                      <span className="block text-[11px] text-muted-foreground">{bn ? "প্রতি টুকরায়" : "per part"} {o.cols}×{o.rows}{o.strip ? ` + ${o.strip.cols}×${o.strip.rows}` : ""} = {mode === "wt" ? effectiveUpsForMode("wt", o.upsPerPiece, o.cols, o.rows) : o.upsPerPiece} {bn ? "পিস" : "pcs"}{o.strip ? (bn ? " · মিশ্র (কিছু ঘুরিয়ে)" : " · mixed") : o.rotated ? (bn ? " · পণ্য ঘুরিয়ে" : " · turned") : ""}</span>
+                      <span className="block text-[11px] text-muted-foreground">{bn ? "প্রতি টুকরায়" : "per part"} {o.cols}×{o.rows}{o.strip ? ` + ${o.strip.cols}×${o.strip.rows}` : ""} = {isSamePlateMode(mode) ? effectiveUpsForMode(mode, o.upsPerPiece, o.cols, o.rows) : o.upsPerPiece} {bn ? "পিস" : "pcs"}{o.strip ? (bn ? " · মিশ্র (কিছু ঘুরিয়ে)" : " · mixed") : o.rotated ? (bn ? " · পণ্য ঘুরিয়ে" : " · turned") : ""}</span>
                       {idx === 0 && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] font-bold text-primary">{bn ? "সেরা" : "Best"}</span>}
                       <span className="block text-[11px] text-muted-foreground">{full} {bn ? "ফুল শিট" : "full"} · {press} {bn ? "ছাপা" : "press"} · {taka(paper)}</span>
                     </button>
@@ -417,10 +444,10 @@ function PrintSegment({ s, r, bn, upd }: Props) {
                 <div className="grid grid-cols-5 bg-muted px-2 py-1 font-semibold">
                   <span></span><span className="text-right">{bn ? "শিট" : "Sheets"}</span><span className="text-right">{bn ? "প্লেট" : "Plates"}</span><span className="text-right">{bn ? "চালানো" : "Runs"}</span><span className="text-right">{bn ? "মোট" : "Total"}</span>
                 </div>
-                {([["b2b", compare.b2b], ["wt", compare.wt]] as const).map(([m, x]) => (
+                {cmpEntries.map(([m, x]) => (
                   <div key={m} className={`grid grid-cols-5 px-2 py-1 ${mode === m ? "font-bold text-primary" : ""}`}>
-                    <span>{modeLabel(m, bn)}{!x.possible && <span className="block text-destructive">{bn ? "হয় না" : "N/A"}</span>}</span>
-                    <span className="text-right">{x.totalSheets}</span><span className="text-right">{x.plates}</span><span className="text-right">{x.passes}</span><span className="text-right">{taka(cmpTotal(x))}</span>
+                    <span>{modeShort(m, bn)}{!x.possible && <span className="block text-destructive">{bn ? "হয় না" : "N/A"}</span>}</span>
+                    <span className="text-right">{x.possible ? x.totalSheets : "—"}</span><span className="text-right">{x.possible ? x.plates : "—"}</span><span className="text-right">{x.possible ? x.passes : "—"}</span><span className="text-right">{x.possible ? taka(cmpTotal(x)) : "—"}</span>
                   </div>
                 ))}
               </div>

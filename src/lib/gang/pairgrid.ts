@@ -64,9 +64,22 @@ export function mirror(L: Layout, W: number, side?: (s?: "A" | "B") => "A" | "B"
   };
 }
 
+/** Mirror top↔bottom (what the sheet looks like after head-to-foot tumble / 2-Gripper). */
+export function mirrorVertical(L: Layout, H: number, side?: (s?: "A" | "B") => "A" | "B" | undefined): Layout {
+  return {
+    ...L,
+    placed: L.placed.map((p) => ({ ...p, y: H - p.y - p.h, side: side ? side(p.side) : p.side, tumbled: !p.tumbled })),
+    free: L.free.map((f) => ({ ...f, y: H - f.y - f.h })),
+  };
+}
 
-/** Front + back layouts for a two-sided sheet. WT: A grid in the left half against the centre, B mirrored right. */
-export function twoSidedLayouts(W: number, H: number, jobs: GridJob[], ups: Record<string, number>, mode: "b2b" | "wt", gap = 0, sharedBack = false): { front: Layout; back: Layout } | null {
+/**
+ * Front + back layouts for a two-sided sheet:
+ * - b2b (Sheetwise): full sheet front (A), mirrored full sheet back (B) on separate plates.
+ * - wt (Work-and-Turn): A in left half against centre, B mirrored right on one plate; flip side-to-side.
+ * - wtumble (Work-and-Tumble / 2-Gripper): A in top half, B mirrored 180° in bottom half on one plate; flip top-to-bottom.
+ */
+export function twoSidedLayouts(W: number, H: number, jobs: GridJob[], ups: Record<string, number>, mode: "b2b" | "wt" | "wtumble", gap = 0, sharedBack = false): { front: Layout; back: Layout } | null {
   if (mode === "wt") {
     // Normally cells split A|A mirrored around the fold (ups must be even). With one
     // shared back design the right half is the common back, so odd counts work too.
@@ -82,6 +95,20 @@ export function twoSidedLayouts(W: number, H: number, jobs: GridJob[], ups: Reco
     const front: Layout = { placed: [...A, ...B], free, usedArea, areaW: W, areaH: H, util: (usedArea / (W * H)) * 100, missing: 0 };
     // after turning, the cell under A carries B on its back → same plate image
     return { front, back: mirror(front, W, (s) => (s === "A" ? "B" : "A")) };
+  }
+  if (mode === "wtumble") {
+    const halfCells: Record<string, number> = {};
+    for (const j of jobs) halfCells[j.id] = sharedBack ? ups[j.id] : ups[j.id] / 2;
+    if (jobs.some((j) => !sharedBack && (ups[j.id] / 2) % 1 !== 0)) return null;
+    const half = gridImpose(W, (H - gap) / 2, jobs, halfCells, false, gap);
+    if (!half) return null;
+    const A = half.placed.map((p) => ({ ...p, side: "A" as const }));
+    const B = A.map((p) => ({ ...p, y: H - p.y - p.h, side: "B" as const, tumbled: true }));
+    const free = [...half.free, ...half.free.map((f) => ({ ...f, y: H - f.y - f.h }))];
+    const usedArea = half.usedArea * 2;
+    const front: Layout = { placed: [...A, ...B], free, usedArea, areaW: W, areaH: H, util: (usedArea / (W * H)) * 100, missing: 0 };
+    // after head-to-foot tumble, the cell under A carries B on its back → same plate image
+    return { front, back: mirrorVertical(front, H, (s) => (s === "A" ? "B" : "A")) };
   }
   const L = gridImpose(W, H, jobs, ups, false, gap);
   if (!L) return null;

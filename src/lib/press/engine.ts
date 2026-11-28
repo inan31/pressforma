@@ -31,6 +31,8 @@ export type FitInput = {
   prodH: number;
   /** gripper deducted once from the feeding (height) edge */
   gripper: number;
+  /** 1 for normal / Sheetwise / Work-and-Turn; 2 for Work-and-Tumble (top & bottom gripper). */
+  gripperEdges?: 1 | 2;
   /** margin deducted from every side (registration marks etc.) */
   margin: number;
   /** gap between two products */
@@ -40,8 +42,9 @@ export type FitInput = {
 export type FitResult = { count: number; cols: number; rows: number; rotated: boolean };
 
 export function fitOnPiece(i: FitInput, force?: "straight" | "turned"): FitResult {
+  const gEdges = i.gripperEdges ?? 1;
   const usableW = Math.max(0, i.pieceW - 2 * i.margin);
-  const usableH = Math.max(0, i.pieceH - i.gripper - 2 * i.margin);
+  const usableH = Math.max(0, i.pieceH - i.gripper * gEdges - 2 * i.margin);
   const w = i.prodW + i.gap;
   const h = i.prodH + i.gap;
   const fit = (a: number, b: number) => {
@@ -65,6 +68,8 @@ export type SplitInput = {
   prodW: number;
   prodH: number;
   gripper: number;
+  /** 1 for single / Sheetwise / Work-and-Turn; 2 for Work-and-Tumble (2-Gripper). */
+  gripperEdges?: 1 | 2;
   margin: number;
   gap: number;
   /** max divisions tried per axis */
@@ -197,8 +202,9 @@ export function splitOptions(i: SplitInput): SplitOption[] {
     }
   });
   // Tight strips just around the product (+ allowances).
+  const gEdges = i.gripperEdges ?? 1;
   const allowW = 2 * i.margin;
-  const allowH = i.gripper + 2 * i.margin;
+  const allowH = i.gripper * gEdges + 2 * i.margin;
   [i.prodW, i.prodH].forEach((p) => {
     if (p + allowW <= i.sheetW) dimsW.add(p + allowW);
     if (p + allowH <= i.sheetH) dimsH.add(p + allowH);
@@ -221,7 +227,7 @@ export function splitOptions(i: SplitInput): SplitOption[] {
       const f = fitOnPiece({
         pieceW: pw, pieceH: ph,
         prodW: i.prodW, prodH: i.prodH,
-        gripper: i.gripper, margin: i.margin, gap: i.gap,
+        gripper: i.gripper, gripperEdges: gEdges, margin: i.margin, gap: i.gap,
       });
       if (f.count <= 0) return;
       const parts = cutsX * cutsY;
@@ -232,14 +238,14 @@ export function splitOptions(i: SplitInput): SplitOption[] {
       // Single-side mixed fill: straight rows, then the leftover width strip filled with
       // turned products (and vice versa) — the designer's trick to waste no paper.
       const pureBest = Math.max(
-        fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, "straight").count,
-        fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, "turned").count,
+        fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, gripperEdges: gEdges, margin: i.margin, gap: i.gap }, "straight").count,
+        fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, gripperEdges: gEdges, margin: i.margin, gap: i.gap }, "turned").count,
       );
       const mixedOf = (force: "straight" | "turned") => {
-        const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, force);
+        const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, gripperEdges: gEdges, margin: i.margin, gap: i.gap }, force);
         if (g.count <= 0) return null;
         const usableW = Math.max(0, pw - 2 * i.margin);
-        const usableH = Math.max(0, ph - i.gripper - 2 * i.margin);
+        const usableH = Math.max(0, ph - i.gripper * gEdges - 2 * i.margin);
         const w = i.prodW + i.gap, h = i.prodH + i.gap;
         const gridW = g.rotated ? h : w;      // width of one product cell in the main grid
         const cellH = g.rotated ? w : h;      // height of one product cell in the main grid
@@ -260,10 +266,14 @@ export function splitOptions(i: SplitInput): SplitOption[] {
           wastePct: sheetArea > 0 ? Math.max(0, ((sheetArea - m.count * parts * i.prodW * i.prodH) / sheetArea) * 100) : 100,
         });
       }
-      // Back-to-back needs an even column count: with odd columns also offer the other orientation.
-      if (f.cols % 2 === 1) {
-        const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, margin: i.margin, gap: i.gap }, f.rotated ? "straight" : "turned");
-        if (g.count > 0 && g.cols % 2 === 0) out.push({
+      // Work-and-Turn needs even columns (>=2); Work-and-Tumble needs even rows (>=2).
+      // When the default orientation has an odd count on the required axis, also offer the turned orientation.
+      const wantEvenCols = gEdges === 1 && f.cols % 2 === 1;
+      const wantEvenRows = gEdges === 2 && f.rows % 2 === 1;
+      if (wantEvenCols || wantEvenRows) {
+        const g = fitOnPiece({ pieceW: pw, pieceH: ph, prodW: i.prodW, prodH: i.prodH, gripper: i.gripper, gripperEdges: gEdges, margin: i.margin, gap: i.gap }, f.rotated ? "straight" : "turned");
+        const helps = (wantEvenCols && g.cols >= 2 && g.cols % 2 === 0) || (wantEvenRows && g.rows >= 2 && g.rows % 2 === 0);
+        if (g.count > 0 && helps) out.push({
           id: id + "~t", cutsX, cutsY, parts, pieceW: round(pw), pieceH: round(ph), fitsMachine: true,
           upsPerPiece: g.count, upsPerSheet: g.count * parts, rotated: g.rotated, cols: g.cols, rows: g.rows,
           wastePct: sheetArea > 0 ? Math.max(0, ((sheetArea - g.count * parts * i.prodW * i.prodH) / sheetArea) * 100) : 100,

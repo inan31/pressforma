@@ -2,11 +2,8 @@ import type { Lang } from "./i18n";
 
 const MANUAL = "pf.lang.manual";
 
-/** Language a signed-in member should see: intl → English, bd → Bangla, unless they chose one themselves. */
-export function accountLang(region: string | null | undefined, manual: boolean): Lang | null {
-  if (manual) return null;
-  if (region === "intl") return "en";
-  if (region === "bd") return "bn";
+/** Never auto-switch a visitor's language based on IP, country, or region. English is the default until they switch manually. */
+export function accountLang(_region: string | null | undefined, _manual: boolean): Lang | null {
   return null;
 }
 

@@ -1,3 +1,4 @@
+import { modeShort } from "@/lib/press/sides";
 import { pdfCur } from "@/lib/currency";
 import { costLineAmount } from "@/lib/press/costLine";
 // Gang layout → A4 PDF: sheet drawing, job list, cost, per-job share.
@@ -121,7 +122,7 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     if (y + need > pageH - 60) { doc.addPage(); header(); y = 80; }
     doc.setFillColor(244, 243, 252); doc.rect(m, y - 12, cw, 20, "F");
     T(`দল ${gi + 1} — ${g.machine.name} (${fu(g.pieceW)}×${fu(g.pieceH)} ${U})`, m + 6, y + 2, { size: 11, bold: true, color: INK });
-    const modeTxt = g.mode === "wt" ? "জুরি — একই প্লেট" : g.mode === "b2b" ? "ব্যাক টু ব্যাক — আলাদা প্লেট" : "1 পাশ";
+    const modeTxt = modeShort(g.mode, true);
     T(`${modeTxt} · ${g.sides === 2 ? `সামনে ${g.colors} + পিছনে ${g.back} রং` : `${g.colors} রং`} · প্লেট ${g.plates} · প্রেস শিট ${g.runs.toLocaleString("en-US")} · মেশিনে ${g.passes.toLocaleString("en-US")} বার`, m + cw - 6, y + 2, { size: 8, color: MUTED, align: "right" });
     y += 16;
     T(`ফুল শিট ${fu(num(s.sheetW))}×${fu(num(s.sheetH))} ${U} → ${g.cutsX}×${g.cutsY} = ${g.parts} ভাগ → ${fu(g.pieceW)}×${fu(g.pieceH)} ${U} · দরকার ${g.requiredFullSheets} + অতিরিক্ত ${num(s.spare)} = মোট ${g.fullSheets} ফুল শিট`, m, y + 8, { size: 8, color: INK });
@@ -167,8 +168,10 @@ export async function buildAutoGangPDF(s: AutoState, plan: AutoPlan): Promise<js
     }
     if (g.mode !== "single") {
       T(g.mode === "wt"
-        ? `${g.runs} শিট ছাপুন → পাশ থেকে উল্টে একই প্লেটে আবার ছাপুন → মাঝ বরাবর কাটুন`
-        : `${g.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের প্লেট লাগিয়ে আবার ছাপুন`, ox, oy + 4, { size: 7, color: INK });
+        ? `Work-and-Turn: ${g.runs} শিট ছাপুন → বাম-ডানে উল্টে (একই গ্রিপার) একই প্লেটে আবার ছাপুন → মাঝ বরাবর কাটুন`
+        : g.mode === "wtumble"
+          ? `Work-and-Tumble (2-Gripper): ${g.runs} শিট ছাপুন → উপর-নিচে উল্টে (দুই দিকে গ্রিপার) একই প্লেটে আবার ছাপুন → মাঝ বরাবর কাটুন`
+          : `Sheetwise: ${g.runs} শিট সামনের প্লেটে ছাপুন → উল্টে পিছনের আলাদা প্লেটে আবার ছাপুন`, ox, oy + 4, { size: 7, color: INK });
       oy += 12;
     }
 

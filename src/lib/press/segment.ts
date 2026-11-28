@@ -16,7 +16,7 @@ import { layersPerSheet, layerSheetPrice, round2, pasteFromBacking, pasteLayerPr
 import { computeGang, emptyGang, type GangState, type GangResult } from "@/lib/gang/compute";
 import { computeDiarySegment, emptyDiary, type DiaryState } from "@/lib/diary/compute";
 import { computeBox, emptyBox, type BoxState } from "@/lib/box/compute";
-import { calcSides, effectiveUpsForMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
+import { calcSides, effectiveUpsForMode, gripperCountForMode, isSamePlateMode, printBlocks, type PrintMode, type SidesResult } from "./sides";
 import type { FoldKind, FoldStyle } from "./fold";
 
 export type { FoldKind } from "./fold";
@@ -188,7 +188,7 @@ export type SegmentResult = {
   totalSheets: number;
   cost: CostResult | null;
   sides: SidesResult | null;
-  compare: { b2b: MethodComparison; wt: MethodComparison } | null;
+  compare: { b2b: MethodComparison; wt: MethodComparison; wtumble: MethodComparison } | null;
   topPlans: TopPlan[];
   effPlateCount: number;
   effImpressions: number;
@@ -289,14 +289,23 @@ function computePrint(s: SegmentState): SegmentResult {
     gripper: num(s.gripper), margin: num(s.margin), gap: num(s.gap),
     minPieceW: num(s.minW ?? ""), minPieceH: num(s.minH ?? ""),
   };
-  const autoOptions = splitOptions(splitIn);
+  const mode: PrintMode = s.printMode ?? "single";
   const cw = num(s.cutW ?? ""), ch = num(s.cutH ?? "");
-  const own = cw > 0 && ch > 0 ? ownCutStatus(splitIn, cw, ch) : null;
-  const options = own?.status === "ok" ? own.options : autoOptions;
+  const optionsForEdges = (gEdges: 1 | 2) => {
+    const inp = { ...splitIn, gripperEdges: gEdges };
+    const auto = splitOptions(inp);
+    const ownCheck = cw > 0 && ch > 0 ? ownCutStatus(inp, cw, ch) : null;
+    return { auto, own: ownCheck, options: ownCheck?.status === "ok" ? ownCheck.options : auto };
+  };
+  const oneGrip = optionsForEdges(1);
+  const twoGrip = mode !== "single" ? optionsForEdges(2) : null;
+  const activeSet = gripperCountForMode(mode) === 2 && twoGrip ? twoGrip : oneGrip;
+  const autoOptions = activeSet.auto;
+  const own = activeSet.own;
+  const options = activeSet.options;
 
   const q = num(s.qty);
   const sp = num(s.sheetPrice);
-  const mode: PrintMode = s.printMode ?? "single";
 
   // Rank for a given method. A plan that yields 0 finished products (e.g. work & turn
   // on a piece that holds only one product — no room for A + B) is invalid and sorts last.
@@ -304,8 +313,8 @@ function computePrint(s: SegmentState): SegmentResult {
   // on the back the turned cells would land on the wrong cards.
   const effUps = (m: PrintMode, o: SplitOption) =>
     o.strip && m !== "single" ? 0 : effectiveUpsForMode(m, o.upsPerPiece, o.cols, o.rows);
-  const rankFor = (m: PrintMode): RankedPlan[] =>
-    options
+  const rankFor = (m: PrintMode, list?: SplitOption[]): RankedPlan[] =>
+    (list ?? (gripperCountForMode(m) === 2 && twoGrip ? twoGrip.options : oneGrip.options))
       .map((o) => {
         const effectiveUps = effUps(m, o);
         const valid = effectiveUps > 0;
@@ -315,10 +324,10 @@ function computePrint(s: SegmentState): SegmentResult {
       })
       .sort((a, b) => Number(b.valid) - Number(a.valid) || a.full - b.full || a.press - b.press);
 
-  const allRanked = rankFor(mode);
+  const allRanked = rankFor(mode, options);
   const validRanked = allRanked.filter((x) => x.valid);
   const ranked = [...validRanked.slice(0, 6), ...allRanked.filter((x) => !x.valid).slice(0, 2)];
-  const wtImpossible = mode === "wt" && options.length > 0 && validRanked.length === 0;
+  const wtImpossible = isSamePlateMode(mode) && (options.length > 0 || oneGrip.options.length > 0) && validRanked.length === 0;
 
   const userPick = validRanked.find((x) => x.o.id === s.pickedKey)?.o;
   const picked = userPick ?? validRanked[0]?.o ?? null;
@@ -341,10 +350,11 @@ function computePrint(s: SegmentState): SegmentResult {
   const front = num(s.colorsFront ?? "");
   const back = num(s.colorsBack ?? "") || front;
   const sides = front > 0
-    ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups })
+    ? calcSides({ mode, front, back, pressSheets: cutPieces, upsPerPiece: ups, cols: picked?.cols, rows: picked?.rows })
     : null;
-  const comparisonFor = (comparisonMode: "b2b" | "wt"): MethodComparison => {
-    const plan = picked && !picked.strip && effectiveUpsForMode(comparisonMode, picked.upsPerPiece, picked.cols, picked.rows) > 0
+  const comparisonFor = (comparisonMode: "b2b" | "wt" | "wtumble"): MethodComparison => {
+    const sameGrip = gripperCountForMode(comparisonMode) === gripperCountForMode(mode);
+    const plan = sameGrip && picked && !picked.strip && effectiveUpsForMode(comparisonMode, picked.upsPerPiece, picked.cols, picked.rows) > 0
       ? picked
       : rankFor(comparisonMode).find((x) => x.valid)?.o ?? null;
     const planUps = plan?.upsPerPiece ?? 0;
@@ -352,7 +362,7 @@ function computePrint(s: SegmentState): SegmentResult {
     const comparisonPieces = effectiveUps > 0 ? Math.ceil(q / effectiveUps) : 0;
     const comparisonSheets = plan && plan.parts > 0 ? Math.ceil(comparisonPieces / plan.parts) : 0;
     return {
-      ...calcSides({ mode: comparisonMode, front, back, pressSheets: comparisonPieces, upsPerPiece: planUps }),
+      ...calcSides({ mode: comparisonMode, front, back, pressSheets: comparisonPieces, upsPerPiece: planUps, cols: plan?.cols, rows: plan?.rows }),
       cutPieces: comparisonPieces,
       totalSheets: comparisonSheets,
       paperCost: comparisonSheets * sp,
@@ -360,7 +370,7 @@ function computePrint(s: SegmentState): SegmentResult {
     };
   };
   const compare = front > 0 && mode !== "single"
-    ? { b2b: comparisonFor("b2b"), wt: comparisonFor("wt") }
+    ? { b2b: comparisonFor("b2b"), wt: comparisonFor("wt"), wtumble: comparisonFor("wtumble") }
     : null;
   const effPlateCount = s.plateCount.trim() !== "" ? num(s.plateCount) : (sides?.plates ?? 0);
   // Shop rule: print rate is per plate per 1000 (below 1000 = full 1000).
@@ -389,7 +399,8 @@ function computePrint(s: SegmentState): SegmentResult {
   // Purely informational — the picked plan above still drives the price.
   const topPlans: TopPlan[] = [];
   if (front > 0 && q > 0 && (sp > 0 || num(s.plateRate) > 0 || num(s.printRate) > 0)) {
-    for (const m of ["single", "wt", "b2b"] as PrintMode[]) {
+    const modesToTry: PrintMode[] = mode === "single" ? ["single", "b2b", "wt"] : ["single", "b2b", "wt", "wtumble"];
+    for (const m of modesToTry) {
       const plan = m === mode && picked && !picked.strip
         ? picked
         : rankFor(m).find((x) => x.valid)?.o ?? null;
@@ -399,7 +410,7 @@ function computePrint(s: SegmentState): SegmentResult {
       const pieces = Math.ceil(q / effUps);
       if (!(pieces > 0) || !(plan.parts > 0)) continue;
       const sheets = Math.ceil(pieces / plan.parts);
-      const sd = calcSides({ mode: m, front, back: m === "single" ? 0 : back, pressSheets: pieces, upsPerPiece: plan.upsPerPiece });
+      const sd = calcSides({ mode: m, front, back: m === "single" ? 0 : back, pressSheets: pieces, upsPerPiece: plan.upsPerPiece, cols: plan.cols, rows: plan.rows });
       const total = sheets * sp + sd.plates * num(s.plateRate) + sd.plates * sd.blocks * num(s.printRate);
       topPlans.push({ pieceW: plan.pieceW, pieceH: plan.pieceH, parts: plan.parts, method: m, sheets, plates: sd.plates, blocks: sd.blocks, total, best: false });
     }

@@ -11,7 +11,7 @@ import { refreshCentral } from "@/lib/central";
 import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Home, Info, Languages, CircleDollarSign,
+  Home, Info, Languages, CircleDollarSign, BookOpen,
   FileText, Menu,
   Sun, Moon, Inbox, Receipt, LogIn, LogOut,
   UserRound, MessageCircleQuestion, ShieldCheck, FileLock2, Settings, ChevronRight,
@@ -146,6 +146,7 @@ function Header() {
     { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/books", label: bn ? "হিসাবের খাতা ও নোট" : "Books & notes" },
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
+    { to: "/manual", label: bn ? "ম্যানুয়াল" : "Manual" },
     { to: "/contact", label: bn ? "যোগাযোগ" : "Contact" },
     { to: "/terms-privacy", label: bn ? "শর্ত ও রিফান্ড" : "Terms & refund" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
@@ -210,6 +211,7 @@ function MoreDrawer() {
   ];
   const infoItems = [
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us", sub: "PressForma", icon: Info },
+    { to: "/manual", label: bn ? "লেআউট ম্যানুয়াল ও হেল্প" : "Layout Manual & Help", sub: bn ? "Sheetwise, Work-and-Turn, 2-Gripper, ব্লিড ও গ্যাপ" : "Sheetwise, Work-and-Turn, 2-Gripper, bleed & gaps", icon: BookOpen },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers", sub: "Our customers", icon: Info }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help", sub: biz.phone, icon: MessageCircleQuestion },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund", sub: "Terms & Privacy", icon: FileLock2 },
@@ -330,6 +332,7 @@ function Footer() {
     { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
     { to: "/quotes", label: bn ? "সেভ করা কাজ" : "Saved work" },
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
+    { to: "/manual", label: bn ? "লেআউট ম্যানুয়াল ও হেল্প" : "Layout Manual & Help" },
     ...(SHOW_CUSTOMERS ? [{ to: "/our-customers", label: bn ? "আমাদের কাস্টমার" : "Our customers" }] : []),
     { to: "/contact", label: bn ? "যোগাযোগ ও সহায়তা" : "Contact & help" },
     { to: "/terms-privacy", label: bn ? "শর্ত, গোপনীয়তা ও রিফান্ড নীতি" : "Terms, privacy & refund" },

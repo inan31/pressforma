@@ -55,7 +55,7 @@ const finalBatch = finalLine ? calendarPrintBatches(fiveHundred, finalLine)[0] :
 eq(finalBatch?.front.length, 2, "final plate front has no false blank cell");
 eq(finalBatch?.back.length, 2, "final plate back has no false blank cell");
 eq(juriCard.unique!.lines.every((line) => line.wtForma || line.plates === 8 * (line.forma?.count ?? 1)), true, "4+4 Juri uses 8 separate front/back plates per sheet kind");
-eq(calendarMethodLabel(juri.calendar, false), "Back-to-back — separate front/back plates", "Juri method is explicit in PDF wording");
+eq(calendarMethodLabel(juri.calendar, false), "Sheetwise — separate front & back plates", "Sheetwise method is explicit in PDF wording");
 eq(calendarPressGuide(backToBack.calendar, false).includes("same gripper edge"), true, "back-to-back guide keeps the same gripper edge");
 
 // top sheet on the same paper adds one leaf (12-page + top = 13)
@@ -79,10 +79,10 @@ eq(wallLine.plates, 24, "6 front-only 4-colour wall leaves use 24 plates");
 eq(wallLine.seg?.printMode, "single", "front-only wall layout is single-side");
 const wallCut = calendarCutText(wall, wallLine, true);
 eq(wallCut.includes("কাগজ ঘোরাবেন না"), true, "front-only cut text says not to turn the sheet");
-eq(wallCut.includes("জুরি"), false, "front-only cut text never says back-to-back");
+eq(wallCut.includes("Work-and-Turn"), false, "front-only cut text never says Work-and-Turn");
 const twoSidedWall = { ...wall, calendar: { ...wall.calendar, sides: "both", printMethod: "back-to-back" } } as any;
 const twoSidedWallLine = compareDiaryRaw(twoSidedWall, ms as any)[0].unique!.lines[0];
-eq(calendarCutText(twoSidedWall, twoSidedWallLine, true).includes("জুরি"), true, "two-sided wall cut text keeps its selected method");
+eq(calendarCutText(twoSidedWall, twoSidedWallLine, true).includes("Work-and-Turn"), true, "two-sided wall cut text keeps its selected method");
 
 // top sheet on other paper: empty back colour = front only = 1 plate for 1 colour
 import { computeInserts, emptyInsert } from "../compute";
