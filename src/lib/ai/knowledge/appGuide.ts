@@ -19,10 +19,11 @@ export const SUGGESTED_ROUTES = [
   "/job?mode=single",
   "/job?mode=auto",
   "/job?mode=many",
-  "/job?mode=box",
   "/job?mode=magazine",
   "/job?mode=diary",
   "/job?mode=calendar",
+  "/job?mode=laser",
+  "/job?mode=digital",
   "/job?mode=blank",
   "/job?mode=spine",
   "/cutting",
@@ -43,10 +44,11 @@ export const ROUTE_LABELS: Record<Exclude<SuggestedRoute, "">, { en: string; bn:
   "/job?mode=single": { en: "Open Single Job", bn: "একক জব খুলুন" },
   "/job?mode=auto": { en: "Open Auto Layout (Many Jobs)", bn: "অটো লেআউট খুলুন" },
   "/job?mode=many": { en: "Open Manual Gang", bn: "এক শিটে অনেক কাজ (ম্যানুয়াল)" },
-  "/job?mode=box": { en: "Open Box / Multi-Ply Pasting", bn: "বক্স / বহুস্তর পেস্টিং খুলুন" },
   "/job?mode=magazine": { en: "Open Magazine / Book", bn: "ম্যাগাজিন / বই খুলুন" },
   "/job?mode=diary": { en: "Open Diary / Notebook", bn: "ডায়েরি / নোটবুক খুলুন" },
   "/job?mode=calendar": { en: "Open Calendar", bn: "ক্যালেন্ডার খুলুন" },
+  "/job?mode=laser": { en: "Open Colour Laser / Photocopy", bn: "কালার লেজার / ফটোকপি খুলুন" },
+  "/job?mode=digital": { en: "Open Digital Print (Banner / Sticker)", bn: "ডিজিটাল প্রিন্ট (ব্যানার / স্টিকার) খুলুন" },
   "/job?mode=blank": { en: "Open Blank Calculation", bn: "ব্ল্যাংক হিসাব খুলুন" },
   "/job?mode=spine": { en: "Open Spine Calculator", bn: "স্পাইন হিসাব খুলুন" },
   "/cutting": { en: "Open Paper Cutting", bn: "পেপার কাটিং খুলুন" },
@@ -68,7 +70,7 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   },
   "job-landing": {
     label: "Job Calculator Home (/job)",
-    summary: "Work-type picker for Single Job, Auto Layout, Manual Gang, Magazine/Book, Diary/Notebook, Calendar, Box/Multi-Ply, Blank Calculation, and Spine.",
+    summary: "Work-type picker for Single Job, Auto Layout, Manual Gang, Magazine/Book, Diary/Notebook, Calendar, Colour Laser / Photocopy, Digital Print (Banner / Sticker), Blank Calculation, and Spine.",
   },
   "job-single": {
     label: "Single Job (/job?mode=single)",
@@ -82,10 +84,6 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
     label: "Manual Gang (/job?mode=many)",
     summary: "Manually combine multiple jobs on a single chosen press machine, adjust orientation or packer alternatives, and split shared costs.",
   },
-  "job-box": {
-    label: "Multi-Ply Box & Pasting (/job?mode=box)",
-    summary: "Multi-layer corrugated carton or multi-board pasted box calculator (3-ply, 5-ply, 7-ply cartons or sweet boxes with separate pasted board layers + pasting joints + making). Ordinary single-board auto-lock/tuck boxes belong in Single Job.",
-  },
   "job-magazine": {
     label: "Magazine & Book (/job?mode=magazine)",
     summary: "Multi-page book, magazine, catalogue & souvenir costing with 4/8/16/32-page signatures (formas), cover + inner sections, saddle-stitch vs glue binding, and page creep guidance.",
@@ -97,6 +95,14 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   "job-calendar": {
     label: "Calendar (/job?mode=calendar)",
     summary: "Wall calendar & desk calendar costing by leaf count, single/both-side printing, stand/spiral extras.",
+  },
+  "job-laser": {
+    label: "Colour Laser / Photocopy (/job?mode=laser)",
+    summary: "Short-run per-sheet digital laser printing & photocopy calculator (no CTP plates): supports cut-sheet items (one-side / two-side pricing, shared sheet packing) and short-run books (pages, colour/B&W/mixed modes, cover, lamination, spine, binding).",
+  },
+  "job-digital": {
+    label: "Digital Print — Banner / Sticker (/job?mode=digital)",
+    summary: "Wide-format roll media calculator for PVC/Flex banners, vinyl/inkjet stickers, festoons, and signboards: sq-ft selling price vs roll media cost (default 164 ft roll), roll waste, panel joints, and optional PVC/foam board pasting.",
   },
   "job-blank": {
     label: "Blank Calculation (/job?mode=blank)",
@@ -163,7 +169,7 @@ PressForma is a commercial offset printing & packaging estimation, imposition, c
 
 APP SECTIONS & WHEN TO USE EACH:
 1. Single Job (/job?mode=single):
-   - Use for ONE printed product at a time: leaflet, flyer, visiting card, poster, sticker, letterhead, paper shopping bag, single-board tuck-end box, or single-board auto-lock box.
+   - Use for ONE offset printed product at a time: leaflet, flyer, visiting card, poster, sticker, letterhead, paper shopping bag, tuck-end box, sweet box, auto-lock box, or carton box.
    - Steps: (1) Job details: part name, quantity, finished/open size, Single-side vs Both-side printing (choosing Both-side reveals Sheetwise, Work-and-Turn, Work-and-Tumble 2-Gripper), front/back colours, optional leaflet fold guide (bi-fold/tri-fold/4-panel); (2) Paper & Machine: full sheet size & sheet price, press machine & plate/print rates, plus expandable "More settings" for wastage, gripper, margin, gap; (3) Cutting & layout visual showing best ups & waste %; (4) Cost & price breakdown, optional "Pasting?" toggle (for glued boards on the same or backing sheet), extra costs (lamination, die-cutting, binding), profit/VAT %, Save & PDF.
    - You can also add multiple parts to one Single Job (e.g., Cover + Extra cost + Blank rough check).
 2. Auto Layout / Many Jobs on One Sheet (/job?mode=auto):
@@ -173,28 +179,32 @@ APP SECTIONS & WHEN TO USE EACH:
    - Same multi-job sheet concept, but you pick one specific press machine and adjust each job's orientation or choose layout alternatives yourself.
 4. Paper Cutting (/cutting):
    - Quick standalone cutting tool (no pricing). Enter full market sheet size (e.g. 23x36 in) and cut piece size (e.g. 8.5x11 in) to see max pieces per sheet, cutting diagram, best rotation, and waste percentage.
-5. Box / Multi-Ply Carton (/job?mode=box):
-   - ONLY for multi-layer boxes: 3-ply / 5-ply / 7-ply corrugated cartons, or pasted multi-board sweet boxes where you combine separate layers (top printed board + corrugated media + liner layers) plus pasting rate per joint and making cost.
-   - IMPORTANT: Ordinary single-board auto-lock boxes, medicine/cosmetic tuck boxes, and shopping bags go to Single Job (where you just enter the calculated open flat size and toggle "Pasting?" if needed) — NEVER send ordinary single-board auto-lock boxes to Box/Multi-Ply mode!
-6. Magazine / Book (/job?mode=magazine):
+5. Colour Laser / Photocopy (/job?mode=laser):
+   - For short-run digital laser printing and photocopy (no CTP plates — priced per printed sheet for 1-side or 2-side).
+   - Supports two part types: (a) Cut-sheet jobs (visiting cards, flyers, certificates, stickers, A4/A5/12x18 sheets — automatically fits ups per sheet and can pack multiple items together onto shared sheets); (b) Short-run Books (total pages, colour / B&W / mixed colour+B&W pages, duplex, cut or folded spreads, cover with spine/bleed, lamination, binding).
+   - Enter item size, copies/qty, 1-side or 2-side, then pick paper & per-sheet rates configured in Settings.
+6. Digital Print — Banner / Sticker (/job?mode=digital):
+   - For wide-format roll printing: PVC/Flex banners, vinyl/clear stickers, festoons, roll-up/X-banners, and signboards.
+   - Enter item width & height (in feet or inches) and quantity, then choose roll width/media (standard 164 ft roll) and buy/sell per sq-ft rates. Calculates sq-ft price, roll media length used, start/side/gap waste, panel joints (when wider than roll), and optional PVC/foam board pasting. Without a roll width, it prices sq-ft x customer rate directly.
+7. Magazine / Book (/job?mode=magazine):
    - For multi-page books, magazines, catalogues, souvenirs. Calculates 4/8/16/32-page signatures (formas), cover + inner sections, saddle-stitch vs glue binding, and page creep.
-7. Diary / Notebook (/job?mode=diary):
+8. Diary / Notebook (/job?mode=diary):
    - For diaries, notebooks, exercise khata with ordered parts (ruled inner pages, colour inserts, cover) and design reuse.
-8. Calendar (/job?mode=calendar):
+9. Calendar (/job?mode=calendar):
    - For Wall Calendars and Desk Calendars: leaf/sheet count, single vs both sides, stand/spiral extras.
-9. Blank Calculation (/job?mode=blank):
+10. Blank Calculation (/job?mode=blank):
    - Quick unprinted board/paper cutting & material costing without plates or printing charges.
-10. Spine Calculator (/job?mode=spine):
+11. Spine Calculator (/job?mode=spine):
    - Calculates book spine width (mm/in) from page count, paper GSM, and cover thickness for designers (no pricing).
-11. Bill / Cash Memo & Quotation (/quotation):
+12. Bill / Cash Memo & Quotation (/quotation):
    - Build printable customer Bills, Cash Memos, and Quotations with customer details, itemized rows, built-in AI text/screenshot reader, editable terms, Draft/Final save, and PDF download.
-12. Books & Notes (/books -> /orders, /parties, /notes, /quick-tasks, /today):
+13. Books & Notes (/books -> /orders, /parties, /notes, /quick-tasks, /today):
    - Shop operations hub: Orders tracks customer production jobs with step checklists & photos; Parties/Staff stores dated notes & printable history per client/vendor/staff; Notes keeps folder-organized cloud notes; Quick Tasks & Today's Tasks track daily reminders.
-13. Saved Work (/quotes) & Recycle Bin (/recycle-bin):
+14. Saved Work (/quotes) & Recycle Bin (/recycle-bin):
    - All saved quotes sorted by work type. Opening a saved quote opens a fresh working tab so originals stay safe. Deleted items stay recoverable in Recycle Bin for 30 days.
-14. Settings (/settings) & Market Rates (/market-rates):
+15. Settings (/settings) & Market Rates (/market-rates):
    - Set your shop's machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate & printing rates, paper presets, standard sizes, default press extras (wastage/gripper/margin/gap), and currency. Market Rates shows reference paper/board prices you can copy into Settings.
-15. Layout Manual (/manual):
+16. Layout Manual (/manual):
    - Visual guide for two-sided methods, gripper/bleed/die-cut gaps, gang-runs, book formas, grain direction, and costing rules.
 
 === PRINTING PRESS ENGINEERING KNOWLEDGE (FROM PRESSFORMA HANDBOOK & MANUAL) ===
@@ -290,6 +300,28 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
       reply: bn
         ? `### একক জব (Single Job) কীভাবে ব্যবহার করবেন?\n\nএকটা নির্দিষ্ট প্রিন্টিং কাজের (যেমন লিফলেট, ভিজিটিং কার্ড, শপিং ব্যাগ, অটো-লক বক্স, স্টিকার) পুরো খরচ বের করার মূল ক্যালকুলেটর হলো **একক জব**।\n\n1. **ধাপ ১ (কাজ):** কাজের নাম, পিস সংখ্যা, মাপ, **একপাশ নাকি দুইপাশ ছাপা** এবং রঙ সংখ্যা লিখুন।\n2. **ধাপ ২ (কাগজ ও মেশিন):** ফুল শিটের মাপ ও দাম আর মেশিন (GTO / Demai / Double Demai) ও রেট বাছুন।\n3. **ধাপ ৩ (কাটিং ও ছবি):** শিটে কত আপ (ups) বসবে আর অপচয় কত তা ছবি-সহ দেখুন।\n4. **ধাপ ৪ (হিসাব ও দাম):** কাগজ, প্লেট, ছাপা, দরকার হলে **পেস্টিং**, বাড়তি খরচ, লাভ/ভ্যাট যোগ করে PDF বা সেভ করুন।`
         : `### How to use Single Job\n\nUse **Single Job** whenever you are costing one printed item (leaflet, visiting card, shopping bag, auto-lock box, tuck box, sticker, poster).\n\n1. **Step 1 (Job):** Enter name, quantity, size, **Single-side vs Both-side**, and colour count.\n2. **Step 2 (Paper & Machine):** Pick full sheet size/price and press machine (GTO / Demai / Double Demai) with plate & print rates.\n3. **Step 3 (Cutting & Layout):** Compare cutting options, ups per sheet, waste %, and see the visual sheet plan.\n4. **Step 4 (Cost & Price):** Review full breakdown, toggle **Pasting?** if needed, add finishing extras & profit/VAT, then Save or download PDF.`,
+    };
+  }
+
+  // Colour Laser / Photocopy help
+  if (/colou?r\s*laser|\blaser\b|photo\s*copy|\u09B2\u09C7\u099C\u09BE\u09B0|\u09AB\u099F\u09CB\u0995\u09AA\u09BF/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/job?mode=laser",
+      reply: bn
+        ? `### কালার লেজার / ফটোকপি (Colour Laser) কীভাবে কাজ করে?\n\nঅল্প সংখ্যার (যেমন 10–300 কপি) দ্রুত কাজের জন্য **কালার লেজার / ফটোকপি** পাতা ব্যবহার করুন — এখানে কোনো প্লেট খরচ লাগে না, সরাসরি প্রতি শিট (এক পিঠ বা দুই পিঠ) রেটে হিসাব হয়।\n\n- **শিট কাজ (Sheet Job):** A4, A5, ভিজিটিং কার্ড, সার্টিফিকেট বা স্টিকারের মাপ ও কপি লিখলে অ্যাপ নিজেই শিটে কয় আপ বসবে এবং কয় শিট লাগবে তা বের করে।\n- **বই (Book):** মোট পৃষ্ঠা, কপি, সম্পূর্ণ রঙিন / সাদাকালো / মিক্সড পেজ, কভার, লেমিনেশন ও বাঁধাইয়ের খরচ একসাথে হিসাব করা যায়।\n- **কী লিখতে হয়:** পিসের মাপ, সংখ্যা (কপি), এক পিঠ নাকি দুই পিঠ, তারপর নিজের শিট সাইজ ও রেট বাছুন।`
+        : `### How Colour Laser / Photocopy Works\n\nUse **Colour Laser / Photocopy** for short-run digital jobs (no CTP plate cost — priced per printed sheet for 1-side or 2-side).\n\n- **Sheet jobs:** Enter item size, quantity, and 1-side or 2-side — PressForma calculates ups per sheet, total sheets, and can pack multiple items onto shared sheets.\n- **Short-run books:** Enter page count, size, copies, colour / B&W / mixed pages, cover, spine, lamination, and binding.\n- **What to enter:** Item dimensions, copies, single/both sides, then select your paper and per-sheet rates.`,
+    };
+  }
+
+  // Digital Print / Banner / Flex / PVC help
+  if (/\b(banner|flex|pvc|vinyl|festoon|signboard|digital\s*print|roll\s*media)\b|\u09AC\u09CD\u09AF\u09BE\u09A8\u09BE\u09B0|\u09AB\u09CD\u09B2\u09C7\u0995\u09CD\u09B8|\u09AA\u09BF\u09AD\u09BF\u09B8\u09BF|\u09AD\u09BF\u09A8\u09BE\u0987\u09B2|\u09AB\u09C7\u09B8\u09CD\u099F\u09C1\u09A8|\u09A1\u09BF\u099C\u09BF\u099F\u09BE\u09B2\s*\u09AA\u09CD\u09B0\u09BF\u09A8\u09CD\u099F/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/job?mode=digital",
+      reply: bn
+        ? `### ডিজিটাল প্রিন্ট — ব্যানার / ফ্লেক্স / PVC স্টিকার কীভাবে কাজ করে?\n\nবড় মাপের ব্যানার, ফ্লেক্স, ফেস্টুন, PVC বা ভিনাইল স্টিকারের জন্য **ডিজিটাল প্রিন্ট** পাতা ব্যবহার করুন।\n\n- **কীভাবে হিসাব হয়:** চওড়া × উচ্চতা (ফুট বা ইঞ্চি) ও পিস সংখ্যা লিখলে মোট স্কয়ার ফিট বের হয়।\n- **রোল মিডিয়া ও নষ্ট:** রোলের চওড়া (যেমন 3 ft, 4 ft, 5 ft, সাধারণত 164 ft রোল) ও কেনা/বেচা স্কয়ার-ফিট দর দিলে রোল কত ফুট খরচ হবে, সাইড/শুরুর নষ্ট ও জোড়া (joint) ছবি-সহ দেখাবে।\n- **বোর্ড পেস্টিং:** চাইলে PVC বা ফোম বোর্ড পেস্টিং খরচও একসাথে যোগ করতে পারবেন।`
+        : `### How Digital Print (Banner / Flex / PVC Sticker) Works\n\nUse **Digital Print** for wide-format PVC/Flex banners, vinyl stickers, festoons, and signboards.\n\n- **What to enter:** Width × Height (in feet or inches), quantity, roll width/media (standard 164 ft roll), and buy/sell per sq-ft rates.\n- **What it calculates:** Total square feet, customer sell price, roll media length consumed, load/side/gap waste, panel joints when wider than the roll, and optional PVC/foam board pasting.`,
     };
   }
 

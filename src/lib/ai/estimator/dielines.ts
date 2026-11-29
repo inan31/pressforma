@@ -41,7 +41,7 @@ export type AllowanceItem = {
 };
 
 export type DielineResult = {
-  productType: Exclude<ProductType, "unsupported">;
+  productType: Exclude<ProductType, "unsupported" | "digital_banner" | "colour_laser">;
   /** Open flat width in inches (one cut piece) */
   flatW: number;
   /** Open flat height in inches (one cut piece) */
@@ -96,7 +96,7 @@ export function calcDieline(args: {
   unit: DimUnit;
   allowances?: Partial<DielineAllowances>;
 }): DielineResult | null {
-  if (args.productType === "unsupported") return null;
+  if (args.productType === "unsupported" || args.productType === "digital_banner" || args.productType === "colour_laser") return null;
   if (!args.dim1 || !args.dim2 || args.dim1 <= 0 || args.dim2 <= 0) return null;
 
   const a: DielineAllowances = {

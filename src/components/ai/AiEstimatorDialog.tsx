@@ -8,12 +8,11 @@ import { openAskAi, subscribeAskAi, type AskAiOpenDetail } from "@/lib/ai/askAiB
 import EstimatorWorkspace from "./EstimatorWorkspace";
 
 type Props = {
-  targetMode: "single" | "box";
   pageContext?: string;
   onApply: (bridge: AiJobBridge) => void;
 };
 
-export default function AiEstimatorDialog({ targetMode, pageContext, onApply }: Props) {
+export default function AiEstimatorDialog({ pageContext, onApply }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -38,7 +37,6 @@ export default function AiEstimatorDialog({ targetMode, pageContext, onApply }: 
         </DialogHeader>
         <EstimatorWorkspace
           compact
-          preferredTarget={targetMode}
           pageContext={pageContext}
           onApply={(bridge) => {
             onApply(bridge);

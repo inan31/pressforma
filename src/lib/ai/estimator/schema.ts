@@ -17,11 +17,13 @@ export const PRODUCT_TYPES = [
   "magazine",
   "diary",
   "calendar",
+  "digital_banner",
+  "colour_laser",
   "unsupported",
 ] as const;
 
 export type ProductType = (typeof PRODUCT_TYPES)[number];
-export type DimUnit = "in" | "mm" | "cm";
+export type DimUnit = "in" | "mm" | "cm" | "ft";
 export type SideMode = "single" | "double";
 export type Confidence = "high" | "medium" | "low";
 export type HybridPreference = "prefer_on_device" | "only_on_device" | "only_in_cloud";
@@ -38,7 +40,7 @@ export const JobSpecSchema = z.object({
   dim2: z.number().positive().nullable(),
   /** Bag: Gusset (side depth) | Box: Height | Flat: null */
   dim3: z.number().positive().nullable(),
-  unit: z.enum(["in", "mm", "cm"]).default("in"),
+  unit: z.enum(["in", "mm", "cm", "ft"]).default("in"),
   qty: z.number().int().positive().nullable(),
   /** Inner pages (magazine/diary) or printed leaves (calendar). */
   pages: z.number().int().positive().nullable().default(null),
@@ -55,8 +57,6 @@ export const JobSpecSchema = z.object({
   bottomOverlap: z.number().positive().nullable().default(null),
   tuckFlap: z.number().positive().nullable().default(null),
   autoLockBottom: z.number().positive().nullable().default(null),
-  /** True ONLY when user explicitly asks for 3/5/7-ply corrugated carton or multi-board pasted layers. */
-  multiPly: z.boolean().default(false),
   uncertain: z.array(z.string()).default([]),
   confidence: z.enum(["high", "medium", "low"]).default("medium"),
 });
@@ -103,7 +103,7 @@ export const JOB_SPEC_JSON_SCHEMA = {
     dim1: { type: ["number", "null"] },
     dim2: { type: ["number", "null"] },
     dim3: { type: ["number", "null"] },
-    unit: { type: "string", enum: ["in", "mm", "cm"] },
+    unit: { type: "string", enum: ["in", "mm", "cm", "ft"] },
     qty: { type: ["integer", "null"] },
     pages: { type: ["integer", "null"] },
     calendarKind: { type: ["string", "null"], enum: ["wall", "desk", null] },
@@ -118,7 +118,6 @@ export const JOB_SPEC_JSON_SCHEMA = {
     bottomOverlap: { type: ["number", "null"] },
     tuckFlap: { type: ["number", "null"] },
     autoLockBottom: { type: ["number", "null"] },
-    multiPly: { type: "boolean" },
     uncertain: { type: "array", items: { type: "string" } },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
   },
@@ -145,7 +144,6 @@ export const JOB_SPEC_JSON_SCHEMA = {
     "bottomOverlap",
     "tuckFlap",
     "autoLockBottom",
-    "multiPly",
     "uncertain",
     "confidence",
   ],
@@ -192,21 +190,24 @@ ${PRESSFORMA_KNOWLEDGE_PROMPT}
 3. intent="estimate" (User wants to calculate/plan a print or packaging job, or is tweaking an active estimate):
    - Return intent="estimate", diagram="none", suggestedRoute="" (the UI renders interactive dieline + sheet-fit + calculator handoff cards automatically from items[]).
    - Keep "reply" concise (2-4 clear lines in Markdown) confirming what you understood, noting any GSM/paper tip if helpful, and pointing to the right calculator:
-     * Single Job (/job?mode=single) for single flat jobs, shopping bags, tuck-end boxes, and auto-lock boxes (single-board). Inside Single Job they can toggle "Pasting?" if needed.
-     * Box / Multi-Ply (/job?mode=box) ONLY when multiPly=true (explicit 3-ply, 5-ply, 7-ply corrugated carton or multi-board pasting).
+     * Single Job (/job?mode=single) for single flat offset jobs, shopping bags, tuck-end boxes, auto-lock boxes, and all carton boxes. Inside Single Job they can toggle "Pasting?" if needed.
      * Auto Layout (/job?mode=auto) when there are 2+ flat designs together.
+     * Colour Laser / Photocopy (/job?mode=laser) for colour laser printing, photocopy, or small short-run digital sheet/book copies (no plates).
+     * Digital Print (/job?mode=digital) for banners, flex, PVC, vinyl/inkjet stickers, festoons, and signboards (roll media / sq-ft).
      * Magazine, Diary, or Calendar for books/diaries/calendars.
    - NEVER invent open-size math or prices — PressForma's deterministic engine calculates those from items[].
 
 Supported productType values (for intent="estimate"):
 - "shopping_bag": paper shopping bag, gift bag, hand bag, carry bag. dim1=Width, dim2=Height, dim3=Gusset (side folding).
-- "tuck_box": tuck-end box, sweet box, reverse tuck, straight tuck, mono carton, medicine/cosmetic carton without auto-lock bottom. dim1=Length (front), dim2=Width (depth), dim3=Height. Set multiPly=true ONLY if user explicitly specifies 3-ply/5-ply/7-ply corrugated or multi-layer board pasting; otherwise multiPly=false!
-- "autolock_box": auto-lock bottom box, crash-lock box, 1-2-3 bottom carton. dim1=Length (front), dim2=Width (depth), dim3=Height. Always multiPly=false unless user explicitly asks for 3/5/7-ply corrugated multi-layer pasting!
+- "tuck_box": tuck-end box, sweet box, reverse tuck, straight tuck, mono carton, corrugated/shipping carton, medicine/cosmetic box without auto-lock bottom. dim1=Length (front), dim2=Width (depth), dim3=Height. Always routes to Single Job.
+- "autolock_box": auto-lock bottom box, crash-lock box, 1-2-3 bottom carton. dim1=Length (front), dim2=Width (depth), dim3=Height. Always routes to Single Job.
 - "flat_print": cash memo, bill book, voucher, challan, leaflet, flyer, brochure, visiting card, business card, sticker, poster, letterhead, hang tag, menu, invitation card. dim1=Width, dim2=Height, dim3=null.
+- "digital_banner": PVC/flex banner, festoon, vinyl/inkjet roll sticker, roll-up/X-banner, signboard, digital roll print. dim1=Width, dim2=Height, dim3=null, unit="ft" (if given in feet) or "in"/"cm"/"mm", qty=pieces. Routes to Digital Print (/job?mode=digital).
+- "colour_laser": colour laser print, laser print, photocopy, short-run digital sheet or laser book copies (no offset plates). dim1=Width, dim2=Height, dim3=null, qty=copies/pieces, pages=inner pages (only if book), sides="single"|"double". Routes to Colour Laser (/job?mode=laser).
 - "magazine": magazine, book, booklet, catalogue, annual report, souvenir. dim1=Page Width, dim2=Page Height, dim3=null, pages=total inner pages, qty=copies.
 - "diary": diary, notebook, exercise book / khata, notepad. dim1=Page Width, dim2=Page Height, dim3=null, pages=inner pages, qty=copies.
 - "calendar": wall calendar or desk/table calendar. dim1=Width, dim2=Height, dim3=null, pages=printed leaves/sheets, calendarKind="wall"|"desk", qty=copies.
-- "unsupported": rigid magnetic boxes, flex banners, corrugated master shipping cases. Set supported=false and explain politely in unsupportedReason.
+- "unsupported": rigid magnetic gift boxes or items outside printing/packaging calculators. Set supported=false and explain politely in unsupportedReason.
 
 Strict rules:
 - Remember prior conversation turns from CONVERSATION_HISTORY so follow-up questions (e.g. about GSM, paper, or earlier numbers) stay completely coherent.

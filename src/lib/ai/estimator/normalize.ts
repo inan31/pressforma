@@ -32,6 +32,7 @@ export function toInches(value: number, unit: DimUnit): number {
   if (!Number.isFinite(value) || value <= 0) return 0;
   if (unit === "mm") return Math.round((value / 25.4) * 1000) / 1000;
   if (unit === "cm") return Math.round((value / 2.54) * 1000) / 1000;
+  if (unit === "ft") return Math.round(value * 12 * 1000) / 1000;
   return Math.round(value * 1000) / 1000;
 }
 
@@ -39,6 +40,7 @@ export function fromInches(inches: number, unit: DimUnit): number {
   if (!Number.isFinite(inches) || inches <= 0) return 0;
   if (unit === "mm") return Math.round(inches * 25.4 * 10) / 10;
   if (unit === "cm") return Math.round(inches * 2.54 * 100) / 100;
+  if (unit === "ft") return Math.round((inches / 12) * 100) / 100;
   return Math.round(inches * 100) / 100;
 }
 
@@ -74,12 +76,14 @@ export function sanitizeJobSpec(raw: unknown): JobSpec {
     obj.productType === "magazine" ||
     obj.productType === "diary" ||
     obj.productType === "calendar" ||
+    obj.productType === "digital_banner" ||
+    obj.productType === "colour_laser" ||
     obj.productType === "unsupported"
       ? obj.productType
       : "unsupported";
 
   const supported = productType !== "unsupported" && obj.supported !== false;
-  const unit: DimUnit = obj.unit === "mm" || obj.unit === "cm" ? obj.unit : "in";
+  const unit: DimUnit = obj.unit === "mm" || obj.unit === "cm" || obj.unit === "ft" ? obj.unit : "in";
   const sides = obj.sides === "double" ? "double" : "single";
   const colorsFront = intOrNull(obj.colorsFront, 0, 8);
   const colorsBack = sides === "single" ? 0 : intOrNull(obj.colorsBack, 0, 8);
@@ -111,7 +115,6 @@ export function sanitizeJobSpec(raw: unknown): JobSpec {
     bottomOverlap: productType === "shopping_bag" ? posOrNull(obj.bottomOverlap) : null,
     tuckFlap: productType === "tuck_box" || productType === "autolock_box" ? posOrNull(obj.tuckFlap) : null,
     autoLockBottom: productType === "autolock_box" ? posOrNull(obj.autoLockBottom) : null,
-    multiPly: obj.multiPly === true,
     uncertain: Array.isArray(obj.uncertain)
       ? obj.uncertain.map((x) => String(x).trim()).filter(Boolean).slice(0, 6)
       : [],
@@ -144,11 +147,11 @@ export function parsePromptLocally(prompt: string): JobSpec {
   const lower = text.toLowerCase();
 
   // Truly unsupported specialty products
-  if (/\b(banner|flex|rigid|magnetic)\b/i.test(text)) {
+  if (/\b(rigid|magnetic)\b/i.test(text)) {
     return sanitizeJobSpec({
       supported: false,
       productType: "unsupported",
-      unsupportedReason: "This item needs Digital or custom setup — open the Digital / Box calculator directly.",
+      unsupportedReason: "This specialty rigid/magnetic item needs custom setup — open the calculators directly.",
       productName: text.slice(0, 40),
       dim1: null, dim2: null, dim3: null, unit: "in", qty: null, sides: "single",
       colorsFront: null, colorsBack: 0, paperNote: "", gsm: null, finishing: [], uncertain: [], confidence: "high",
@@ -159,7 +162,17 @@ export function parsePromptLocally(prompt: string): JobSpec {
   let productName = "Print Job";
   let calendarKind: "wall" | "desk" | null = null;
 
-  if (/\bcalendar\b|\u0995\u09CD\u09AF\u09BE\u09B2\u09C7\u09A8\u09CD\u09A1\u09BE\u09B0/i.test(text)) {
+  if (/\b(banner|flex|pvc|vinyl|festoon|signboard|roll[\s-]*up|x[\s-]*banner)\b|\u09AC\u09CD\u09AF\u09BE\u09A8\u09BE\u09B0|\u09AB\u09CD\u09B2\u09C7\u0995\u09CD\u09B8|\u09AA\u09BF\u09AD\u09BF\u09B8\u09BF|\u09AD\u09BF\u09A8\u09BE\u0987\u09B2|\u09AB\u09C7\u09B8\u09CD\u099F\u09C1\u09A8/i.test(text)) {
+    productType = "digital_banner";
+    if (/festoon|\u09AB\u09C7\u09B8\u09CD\u099F\u09C1\u09A8/i.test(text)) productName = "Festoon / Banner";
+    else if (/vinyl|sticker|\u09AD\u09BF\u09A8\u09BE\u0987\u09B2|\u09B8\u09CD\u099F\u09BF\u0995\u09BE\u09B0/i.test(text)) productName = "Digital Vinyl / Sticker";
+    else if (/pvc|\u09AA\u09BF\u09AD\u09BF\u09B8\u09BF/i.test(text)) productName = "PVC Banner";
+    else if (/flex|\u09AB\u09CD\u09B2\u09C7\u0995\u09CD\u09B8/i.test(text)) productName = "Flex Banner";
+    else productName = "Digital Banner";
+  } else if (/colou?r\s*laser|\blaser\b|photo\s*copy|\u09B2\u09C7\u099C\u09BE\u09B0|\u09AB\u099F\u09CB\u0995\u09AA\u09BF/i.test(text)) {
+    productType = "colour_laser";
+    productName = /photo\s*copy|\u09AB\u099F\u09CB\u0995\u09AA\u09BF/i.test(text) ? "Photocopy / Laser Print" : "Colour Laser Print";
+  } else if (/\bcalendar\b|\u0995\u09CD\u09AF\u09BE\u09B2\u09C7\u09A8\u09CD\u09A1\u09BE\u09B0/i.test(text)) {
     productType = "calendar";
     calendarKind = /\b(desk|table)\b|\u09A1\u09C7\u09B8\u09CD\u0995|\u099F\u09C7\u09AC\u09BF\u09B2/i.test(text) ? "desk" : "wall";
     productName = calendarKind === "desk" ? "Desk Calendar" : "Wall Calendar";
@@ -191,6 +204,7 @@ export function parsePromptLocally(prompt: string): JobSpec {
   let unit: DimUnit = "in";
   if (/(?:\d|\b)mm\b|millimet|\u09AE\u09BF\u09AE\u09BF/i.test(text)) unit = "mm";
   else if (/(?:\d|\b)cm\b|centimet|\u09B8\u09C7\u09AE\u09BF/i.test(text)) unit = "cm";
+  else if (/(?:\d|\b)(?:ft|feet|foot)\b|\u09AB\u09C1\u099F/i.test(text)) unit = "ft";
 
   let dim1: number | null = null;
   let dim2: number | null = null;
@@ -220,7 +234,7 @@ export function parsePromptLocally(prompt: string): JobSpec {
 
   const qtyMatch =
     text.match(/(?:qty|quantity)\s*(?:=|:|-)?\s*(\d[\d,]*)/i)
-    ?? text.match(/(\d[\d,]*)\s*(?:pcs?|pieces?|bags?|boxes?|cards?|copies|books?|\u09AA\u09BF\u09B8|\u099F\u09BF|\u0995\u09AA\u09BF)/i)
+    ?? text.match(/(\d[\d,]*)\s*(?:pcs?|pieces?|bags?|boxes?|cards?|cop(?:y|ies)|books?|banners?|\u09AA\u09BF\u09B8|\u099F\u09BF|\u0995\u09AA\u09BF)/i)
     ?? (productType !== "calendar" ? text.match(/(\d[\d,]*)\s*sheets?/i) : null);
   const qty = qtyMatch ? Number(qtyMatch[1].replace(/,/g, "")) : null;
 
@@ -263,8 +277,6 @@ export function parsePromptLocally(prompt: string): JobSpec {
   else if (gsm) paperNote = `${gsm} GSM Paper/Board`;
 
   const allow = extractAllowances(text);
-  const multiPly =
-    /\b(?:3|5|7)[\s-]*ply\b|corrugat|multi[\s-]*(?:ply|layer|board)|\u09AA\u09CD\u09B2\u09BE\u0987|\u0995\u09B0\u09C1\u0997\u09C7\u099F\u09C7\u09A1|\u09AC\u09B9\u09C1\u09B8\u09CD\u09A4\u09B0/i.test(text);
   const uncertain: string[] = [];
   if (!dim1 || !dim2) uncertain.push("Finished width/length and height are missing.");
   if (isPkg && !dim3) {
@@ -274,8 +286,10 @@ export function parsePromptLocally(prompt: string): JobSpec {
     uncertain.push(productType === "calendar" ? "Calendar leaf/sheet count was not mentioned." : "Total inner pages were not mentioned.");
   }
   if (!qty) uncertain.push("Order quantity (pcs) was not mentioned.");
-  if (!colorsFront) uncertain.push("Print colour count was not specified (defaulting to 4-colour if needed).");
-  if (!paperNote) uncertain.push("Paper or board type / GSM was not specified.");
+  if (productType !== "digital_banner" && productType !== "colour_laser") {
+    if (!colorsFront) uncertain.push("Print colour count was not specified (defaulting to 4-colour if needed).");
+    if (!paperNote) uncertain.push("Paper or board type / GSM was not specified.");
+  }
 
   return sanitizeJobSpec({
     supported: true,
@@ -296,14 +310,13 @@ export function parsePromptLocally(prompt: string): JobSpec {
     gsm,
     finishing,
     ...allow,
-    multiPly,
     uncertain,
     confidence: uncertain.length === 0 ? "high" : uncertain.length <= 2 ? "medium" : "low",
   });
 }
 
 const PRODUCT_KEYWORD_RE =
-  /cash\s*memo|bill\s*book|voucher|challan|shopping\s*bag|paper\s*bag|gift\s*bag|carry\s*bag|\bbag\b|auto[\s-]*lock|crash[\s-]*lock|lock[\s-]*bottom|1-2-3|\bbox\b|carton|sweet|tuck[\s-]*(?:box|carton|end)|leaflet|flyer|brochure|visiting\s*card|business\s*card|sticker|poster|letterhead|hang\s*tag|menu|magazine|booklet|catalogue|diary|notebook|khata|calendar|banner|flex|rigid|magnetic|\u0995\u09CD\u09AF\u09BE\u09B6\s*\u09AE\u09C7\u09AE\u09CB|\u09B6\u09AA\u09BF\u0982|\u09AC\u09CD\u09AF\u09BE\u0997|\u0985\u099F\u09CB\s*\u09B2\u0995|\u09AC\u0995\u09CD\u09B8|\u09AE\u09BF\u09B7\u09CD\u099F\u09BF|\u09B2\u09BF\u09AB\u09B2\u09C7\u099F|\u0995\u09BE\u09B0\u09CD\u09A1|\u09B8\u09CD\u099F\u09BF\u0995\u09BE\u09B0|\u09AE\u09CD\u09AF\u09BE\u0997\u09BE\u099C\u09BF\u09A8|\u09A1\u09BE\u09DF\u09C7\u09B0\u09BF|\u0995\u09CD\u09AF\u09BE\u09B2\u09C7\u09A8\u09CD\u09A1\u09BE\u09B0/i;
+  /cash\s*memo|bill\s*book|voucher|challan|shopping\s*bag|paper\s*bag|gift\s*bag|carry\s*bag|\bbag\b|auto[\s-]*lock|crash[\s-]*lock|lock[\s-]*bottom|1-2-3|\bbox\b|carton|sweet|tuck[\s-]*(?:box|carton|end)|leaflet|flyer|brochure|visiting\s*card|business\s*card|sticker|poster|letterhead|hang\s*tag|menu|magazine|booklet|catalogue|diary|notebook|khata|calendar|banner|flex|pvc|vinyl|festoon|signboard|colou?r\s*laser|\blaser\b|photo\s*copy|rigid|magnetic|\u0995\u09CD\u09AF\u09BE\u09B6\s*\u09AE\u09C7\u09AE\u09CB|\u09B6\u09AA\u09BF\u0982|\u09AC\u09CD\u09AF\u09BE\u0997|\u0985\u099F\u09CB\s*\u09B2\u0995|\u09AC\u0995\u09CD\u09B8|\u09AE\u09BF\u09B7\u09CD\u099F\u09BF|\u09B2\u09BF\u09AB\u09B2\u09C7\u099F|\u0995\u09BE\u09B0\u09CD\u09A1|\u09B8\u09CD\u099F\u09BF\u0995\u09BE\u09B0|\u09AE\u09CD\u09AF\u09BE\u0997\u09BE\u099C\u09BF\u09A8|\u09A1\u09BE\u09DF\u09C7\u09B0\u09BF|\u0995\u09CD\u09AF\u09BE\u09B2\u09C7\u09A8\u09CD\u09A1\u09BE\u09B0|\u09AC\u09CD\u09AF\u09BE\u09A8\u09BE\u09B0|\u09AB\u09CD\u09B2\u09C7\u0995\u09CD\u09B8|\u09AA\u09BF\u09AD\u09BF\u09B8\u09BF|\u09AD\u09BF\u09A8\u09BE\u0987\u09B2|\u09AB\u09C7\u09B8\u09CD\u099F\u09C1\u09A8|\u09B2\u09C7\u099C\u09BE\u09B0|\u09AB\u099F\u09CB\u0995\u09AA\u09BF/i;
 
 const SPECIFIC_FLAT_PRODUCT_RE =
   /cash\s*memo|bill|voucher|challan|receipt|leaflet|flyer|brochure|card|sticker|poster|letterhead|pad|tag|menu|invitation|envelope|folder|label|\u0995\u09CD\u09AF\u09BE\u09B6\s*\u09AE\u09C7\u09AE\u09CB|\u09AC\u09BF\u09B2|\u09B2\u09BF\u09AB\u09B2\u09C7\u099F|\u0995\u09BE\u09B0\u09CD\u09A1|\u09B8\u09CD\u099F\u09BF\u0995\u09BE\u09B0|\u09AA\u09CB\u09B8\u09CD\u099F\u09BE\u09B0|\u0996\u09BE\u09AE|\u09B2\u09C7\u09AC\u09C7\u09B2/i;
@@ -342,8 +355,8 @@ function buildChatOnlyReply(text: string, lang: "bn" | "en"): string {
       : "You're welcome! Let me know whenever you want to plan another print job.";
   }
   return lang === "bn"
-    ? "জি ভাই, বলুন — ব্যাগ, বক্স, ক্যাশ মেমো, লিফলেট, ম্যাগাজিন, ডায়েরি বা ক্যালেন্ডারের মাপ আর সংখ্যা লিখলে এখনই হিসাব দেখিয়ে দিচ্ছি।"
-    : "Hi! Tell me the product, size, and quantity (shopping bag, box, flyer, magazine, diary, or calendar) and I'll calculate it for you.";
+    ? "জি ভাই, বলুন — ব্যাগ, বক্স, ক্যাশ মেমো, লিফলেট, ব্যানার, কালার লেজার, ম্যাগাজিন, ডায়েরি বা ক্যালেন্ডারের মাপ আর সংখ্যা লিখলে এখনই হিসাব দেখিয়ে দিচ্ছি।"
+    : "Hi! Tell me the product, size, and quantity (shopping bag, box, flyer, banner, colour laser, magazine, diary, or calendar) and I'll calculate it for you.";
 }
 
 function rebuildUncertain(spec: JobSpec): JobSpec {
@@ -414,10 +427,11 @@ export function buildQuestionsForItems(items: JobSpec[], lang: "bn" | "en"): str
   if (valid.some((it) => !it.qty)) {
     qs.push(bn ? "মোট কত পিস / কপি ছাপতে হবে?" : "How many pieces / copies are needed?");
   }
-  if (valid.every((it) => !it.colorsFront)) {
+  const isDigitalOrLaserOnly = valid.every((it) => it.productType === "digital_banner" || it.productType === "colour_laser");
+  if (!isDigitalOrLaserOnly && valid.every((it) => !it.colorsFront)) {
     qs.push(bn ? "কত কালারে ছাপবেন, আর এক পিঠ নাকি দুই পিঠ?" : "How many colours, and single-side or both-side?");
   }
-  if (valid.every((it) => !it.paperNote && !it.gsm)) {
+  if (!isDigitalOrLaserOnly && valid.every((it) => !it.paperNote && !it.gsm)) {
     qs.push(bn ? "কোন কাগজ বা শিট সাইজ (যেমন 23×36) ব্যবহার করবেন?" : "Which paper/GSM or sheet size (e.g. 23×36) will you use?");
   }
   return qs.slice(0, 3);
@@ -451,6 +465,7 @@ export function mergeFollowUpLocally(prev: JobSpec, rawCorrection: string): JobS
 
   if (/(?:\d|\b)mm\b|millimet|\u09AE\u09BF\u09AE\u09BF/i.test(text)) next.unit = "mm";
   else if (/(?:\d|\b)cm\b|centimet|\u09B8\u09C7\u09AE\u09BF/i.test(text)) next.unit = "cm";
+  else if (/(?:\d|\b)(?:ft|feet|foot)\b|\u09AB\u09C1\u099F/i.test(text)) next.unit = "ft";
   else if (/\binch(?:es)?\b|\bin\b|\u0987\u099E\u09CD\u099A\u09BF/i.test(text)) next.unit = "in";
 
   const m3 = text.match(/(\d+(?:\.\d+)?)\s*[x*]\s*(\d+(?:\.\d+)?)\s*[x*]\s*(\d+(?:\.\d+)?)/i);
@@ -498,7 +513,7 @@ export function mergeFollowUpLocally(prev: JobSpec, rawCorrection: string): JobS
   }
 
   const qtyExplicit = text.match(/(?:qty|quantity|pieces?|pcs|bags?|boxes?|cards?|copies|\u09AA\u09BF\u09B8|\u099F\u09BF)\s*(?:=|:|-)?\s*(\d[\d,]*)/i)
-    ?? text.match(/(\d[\d,]*)\s*(?:pcs?|pieces?|bags?|boxes?|cards?|copies|sheets?|\u09AA\u09BF\u09B8|\u099F\u09BF|\u0995\u09AA\u09BF)/i);
+    ?? text.match(/(\d[\d,]*)\s*(?:pcs?|pieces?|bags?|boxes?|cards?|cop(?:y|ies)|sheets?|banners?|\u09AA\u09BF\u09B8|\u099F\u09BF|\u0995\u09AA\u09BF)/i);
   if (qtyExplicit) {
     const q = Number(qtyExplicit[1].replace(/,/g, ""));
     if (Number.isFinite(q) && q > 0) next.qty = Math.round(q);
@@ -542,7 +557,7 @@ export function parsePromptBatchLocally(
   const namesProduct = PRODUCT_KEYWORD_RE.test(text);
   const hasJobSignal = JOB_SIGNAL_RE.test(text);
   const hasDimsOrQty =
-    /\d+(?:\.\d+)?\s*[x*]\s*\d+(?:\.\d+)?|\b\d[\d,]*\s*(?:pcs?|pieces?|bags?|boxes?|cards?|copies|books?|pages?|leaves?|sheets?|\u09AA\u09BF\u09B8|\u0995\u09AA\u09BF|\u09AA\u09C3\u09B7\u09CD\u09A0\u09BE)\b/i.test(text);
+    /\d+(?:\.\d+)?\s*[x*]\s*\d+(?:\.\d+)?|\b\d[\d,]*\s*(?:pcs?|pieces?|bags?|boxes?|cards?|cop(?:y|ies)|books?|pages?|leaves?|sheets?|banners?|\u09AA\u09BF\u09B8|\u0995\u09AA\u09BF|\u09AA\u09C3\u09B7\u09CD\u09A0\u09BE)\b/i.test(text);
 
   // Check app / printing knowledge questions when the user is not entering dimensions/quantity
   if (!hasDimsOrQty) {
@@ -686,7 +701,13 @@ export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
 /** Return true only when an item has enough dimensions/details to render a real result card. */
 export function isRenderableItemCard(spec: JobSpec): boolean {
   if (!spec.supported) return Boolean(spec.unsupportedReason?.trim());
-  if (spec.productType === "magazine" || spec.productType === "diary" || spec.productType === "calendar") {
+  if (
+    spec.productType === "magazine" ||
+    spec.productType === "diary" ||
+    spec.productType === "calendar" ||
+    spec.productType === "digital_banner" ||
+    spec.productType === "colour_laser"
+  ) {
     return Boolean((spec.dim1 && spec.dim2) || spec.pages || spec.qty);
   }
   if (spec.productType === "flat_print") {

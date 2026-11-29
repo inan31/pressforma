@@ -29,10 +29,14 @@ import {
   stashAiAutoGangBridge,
   stashAiBridge,
   stashAiDiaryBridge,
+  stashAiDigitalBridge,
+  stashAiLaserBridge,
   stashAiMagazineBridge,
   type AiAutoGangBridge,
   type AiDiaryBridge,
+  type AiDigitalBridge,
   type AiJobBridge,
+  type AiLaserBridge,
   type AiMagazineBridge,
 } from "@/lib/ai/estimator/apply";
 import { useVoiceInput } from "@/lib/ai/estimator/useVoice";
@@ -70,7 +74,6 @@ type ChatMessage =
 
 type Props = {
   compact?: boolean;
-  preferredTarget?: "single" | "box";
   pageContext?: string;
   initialPrompt?: string;
   autoSend?: boolean;
@@ -80,7 +83,6 @@ type Props = {
 
 export default function EstimatorWorkspace({
   compact = false,
-  preferredTarget,
   pageContext,
   initialPrompt,
   autoSend = false,
@@ -233,6 +235,18 @@ export default function EstimatorWorkspace({
     navigate(`/job?mode=${bridge.targetMode}`);
   }
 
+  function handleOpenDigital(bridge: AiDigitalBridge) {
+    stashAiDigitalBridge(bridge);
+    onNavigated?.();
+    navigate("/job?mode=digital");
+  }
+
+  function handleOpenLaser(bridge: AiLaserBridge) {
+    stashAiLaserBridge(bridge);
+    onNavigated?.();
+    navigate("/job?mode=laser");
+  }
+
   function handleOpenRoute(route: string) {
     onNavigated?.();
     navigate(route);
@@ -373,10 +387,11 @@ export default function EstimatorWorkspace({
                                   spec={item}
                                   index={idx}
                                   total={arr.length}
-                                  preferredTarget={preferredTarget}
                                   onApply={handleApply}
                                   onOpenMagazine={handleOpenMagazine}
                                   onOpenDiary={handleOpenDiary}
+                                  onOpenDigital={handleOpenDigital}
+                                  onOpenLaser={handleOpenLaser}
                                   onOpenCalculators={() => handleOpenRoute("/job")}
                                 />
                               ))}

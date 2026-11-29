@@ -53,10 +53,8 @@ import { blankRecord, blankGrandTotal } from "@/lib/press/blankSaves";
 import { loadBlank, type BlankSheet } from "@/lib/press/blank";
 import AiEstimatorDialog from "@/components/ai/AiEstimatorDialog";
 import {
-  AI_BRIDGE_KEY,
   AI_DIARY_BRIDGE_KEY,
   ALL_AI_BRIDGE_KEYS,
-  boxSegmentFromBridge,
   consumeAiBridge,
   consumeAiDiaryBridge,
   diarySegmentFromBridge,
@@ -322,9 +320,9 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  // AI Smart Estimator handoff (/ai-estimator -> /job?mode=single|box)
+  // AI Smart Estimator handoff (/ai-estimator -> /job?mode=single)
   function applyAiEstimate(b: AiJobBridge, replaceAll = false) {
-    const nextSeg = mode === "box" ? boxSegmentFromBridge(b) : segmentFromBridge(b);
+    const nextSeg = segmentFromBridge(b);
     const isBlankSeg = (seg: SegmentState | undefined) =>
       !seg || ((seg.kind ?? "print") === "print"
         ? !seg.qty && !seg.prodW
@@ -344,7 +342,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   }
 
   useEffect(() => {
-    if (mode !== "single" && mode !== "box") return;
+    if (mode !== "single") return;
     const b = consumeAiBridge();
     if (!b) return;
     applyAiEstimate(b, true);
@@ -384,7 +382,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   // ডাইরি মোডে প্রথম অংশ সবসময় ডাইরির অংশ (না থাকলে নতুন হবে)।
   const hasBox = segments.some((s) => s.kind === "box");
   useEffect(() => {
-    if (mode !== "box" || hasBox || sessionStorage.getItem(AI_BRIDGE_KEY)) return;
+    if (mode !== "box" || hasBox) return;
     const d = newSegment(bn ? "বক্স / পেস্টিং" : "Box / pasting", undefined, "box");
     setSegments((ss) => {
       const blank = ss.length === 1 && (ss[0].kind ?? "print") === "print" && !ss[0].qty && !ss[0].prodW;
@@ -689,10 +687,9 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   return (
     <div className={`container py-6 ${bn ? "font-bn" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        {(mode === "single" || mode === "box") ? (
+        {mode === "single" ? (
           <AiEstimatorDialog
-            targetMode={mode}
-            pageContext={mode === "box" ? "job-box" : "job-single"}
+            pageContext="job-single"
             onApply={applyAiEstimate}
           />
         ) : <span />}

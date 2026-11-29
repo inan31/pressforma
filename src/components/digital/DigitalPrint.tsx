@@ -19,6 +19,7 @@ import { planBoards, type BoardPlan } from "@/lib/digital/board";
 import { loadMedia, loadWaste, loadBoards } from "@/lib/digital/media";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
+import { consumeAiDigitalBridge } from "@/lib/ai/estimator/apply";
 
 const DRAFT = "digital-draft-v1";
 type Extra = { id: string; label: string; amount: string };
@@ -155,6 +156,16 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
     sessionStorage.removeItem("pf-open-digital");
     try { const o = JSON.parse(raw) as { id: string; data: unknown }; if (onOpenSaved) { openingSaved.current = true; onOpenSaved(o.data, o.id); } else setD({ ...normalizeDraft(o.data), savedId: o.id }); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const b = consumeAiDigitalBridge();
+    if (!b) return;
+    const p = freshPart();
+    p.name = b.jobName;
+    p.items = [{ id: nid(), name: b.jobName, w: b.w, h: b.h, unit: b.unit, qty: b.qty }];
+    setDu(b.unit);
+    setD({ jobName: b.jobName, customer: "", parts: [p], active: p.id, extras: [], profit: "", vat: "" });
+    toast.success("AI Smart Estimator values applied — pick roll media & rates");
   }, []);
   useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
   useEffect(() => {

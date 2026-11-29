@@ -14,14 +14,16 @@ import {
 } from "../normalize";
 import {
   autoStateFromBridge,
-  boxSegmentFromBridge,
   buildAiAutoGangBridge,
   buildAiBridge,
   buildAiDiaryBridge,
+  buildAiDigitalBridge,
+  buildAiLaserBridge,
   buildAiMagazineBridge,
   diarySegmentFromBridge,
   segmentFromBridge,
 } from "../apply";
+import { SUGGESTED_ROUTES } from "../../knowledge/appGuide";
 import { emptyAuto } from "@/lib/gang/autoplan";
 
 // 1. Shopping Bag 1-part exact match with PressForma Handbook Ch. 10.10 (8 x 10 x 3 in -> 22.5 x 12.75 in)
@@ -145,7 +147,7 @@ for (const c of CASES) {
 // Normalization helper
 assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), "10x14x4");
 
-// 7. Bridge mapping (2-part bag doubles single-job printed piece count; box mode builds printed board layer)
+// 7. Bridge mapping (2-part bag doubles single-job printed piece count; all boxes route to Single Job)
 {
   const spec = parsePromptLocally("Shopping bag 8x10x3 inch, 2000 pcs, 4 colour");
   const d2 = calcDieline({ productType: "shopping_bag", dim1: 8, dim2: 10, dim3: 3, unit: "in", allowances: { bagParts: 2 } })!;
@@ -160,13 +162,12 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
 
   const boxSpec = parsePromptLocally("Sweet box 8x6x3 inch, 3000 pcs, 4 colour");
   const dBox = calcDieline({ productType: "tuck_box", dim1: 8, dim2: 6, dim3: 3, unit: "in" })!;
-  const bb = buildAiBridge(boxSpec, dBox, "box", null);
-  const bseg = boxSegmentFromBridge(bb);
-  assert.equal(bseg.kind, "box");
-  assert.equal(bseg.box?.qty, "3000");
-  assert.equal(bseg.box?.w, "28.5");
-  assert.equal(bseg.box?.h, "16.2");
-  assert.equal(bseg.box?.layers.length, 1);
+  const bb = buildAiBridge(boxSpec, dBox, "single", null);
+  assert.equal(bb.targetMode, "single");
+  const bseg = segmentFromBridge(bb);
+  assert.equal(bseg.qty, "3000");
+  assert.equal(bseg.prodW, "28.5");
+  assert.equal(bseg.prodH, "16.2");
 }
 
 // 8. Separate gusset phrasing ("Shopping bag 12x14, gusset 3, 2000 pcs")
@@ -347,14 +348,68 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(cleaned.reply, "ওয়ালাইকুম আসসালাম ভাই! কী প্রিন্ট করাতে চান?");
 }
 
-// 16. Auto-lock & tuck boxes default to single-board (multiPly=false); only explicit 3/5/7-ply sets multiPly=true
+// 16. No Box/Multi-Ply in AI: even "5-ply carton" routes to Single Job, and /job?mode=box is excluded
 {
-  const autoLock = parsePromptLocally("Auto-lock box 4x3x6 inch, 1000 pcs, 4 colour");
-  assert.equal(autoLock.productType, "autolock_box");
-  assert.equal(autoLock.multiPly, false);
+  assert.equal((SUGGESTED_ROUTES as readonly string[]).includes("/job?mode=box"), false);
+  assert.equal((SUGGESTED_ROUTES as readonly string[]).includes("/job?mode=digital"), true);
+  assert.equal((SUGGESTED_ROUTES as readonly string[]).includes("/job?mode=laser"), true);
 
   const fivePly = parsePromptLocally("5-ply corrugated carton box 12x10x8 inch, 500 pcs");
-  assert.equal(fivePly.multiPly, true);
+  assert.equal(fivePly.supported, true);
+  assert.equal(fivePly.productType, "tuck_box");
+  assert.equal("multiPly" in fivePly, false);
+  const d = calcDieline({ productType: fivePly.productType, dim1: fivePly.dim1, dim2: fivePly.dim2, dim3: fivePly.dim3, unit: fivePly.unit })!;
+  const bridge = buildAiBridge(fivePly, d, "single", null);
+  assert.equal(bridge.targetMode, "single");
+}
+
+// 16b. Digital Banner/Flex/PVC -> Digital Print (/job?mode=digital) & Colour Laser -> Colour Laser (/job?mode=laser)
+{
+  const banner = parsePromptLocally("banner 6x3 ft 2 pcs");
+  assert.equal(banner.supported, true);
+  assert.equal(banner.productType, "digital_banner");
+  assert.equal(banner.dim1, 6);
+  assert.equal(banner.dim2, 3);
+  assert.equal(banner.unit, "ft");
+  assert.equal(banner.qty, 2);
+  assert.equal(isRenderableItemCard(banner), true);
+  const db = buildAiDigitalBridge(banner);
+  assert.equal(db.w, "6");
+  assert.equal(db.h, "3");
+  assert.equal(db.unit, "ft");
+  assert.equal(db.qty, "2");
+
+  const laser = parsePromptLocally("colour laser A4 50 copy");
+  assert.equal(laser.supported, true);
+  assert.equal(laser.productType, "colour_laser");
+  assert.equal(laser.dim1, 8.27);
+  assert.equal(laser.dim2, 11.69);
+  assert.equal(laser.qty, 50);
+  assert.equal(laser.sides, "single");
+  assert.equal(isRenderableItemCard(laser), true);
+  const lb = buildAiLaserBridge(laser);
+  assert.equal(lb.kind, "sheet");
+  assert.equal(lb.w, "8.27");
+  assert.equal(lb.h, "11.69");
+  assert.equal(lb.qty, "50");
+  assert.equal(lb.sides, "1");
+
+  const laserBook = parsePromptLocally("colour laser A5 40 pages 20 copies both side");
+  assert.equal(laserBook.productType, "colour_laser");
+  assert.equal(laserBook.sides, "double");
+  const lbb = buildAiLaserBridge(laserBook);
+  assert.equal(lbb.kind, "book");
+  assert.equal(lbb.pages, "40");
+  assert.equal(lbb.qty, "20");
+  assert.equal(lbb.sides, "2");
+
+  const bannerHelp = parsePromptBatchLocally("banner kivabe hisab korbo?");
+  assert.equal(bannerHelp.intent, "help");
+  assert.equal(bannerHelp.suggestedRoute, "/job?mode=digital");
+
+  const laserHelp = parsePromptBatchLocally("colour laser ki?");
+  assert.equal(laserHelp.intent, "help");
+  assert.equal(laserHelp.suggestedRoute, "/job?mode=laser");
 }
 
 // 17. App guide & printing press knowledge Q&A (intent="help", diagrams, routes, no bogus items, no 260-char truncation)

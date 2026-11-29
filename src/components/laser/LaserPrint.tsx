@@ -29,6 +29,7 @@ import { sheetDrawing, coverDrawing, packedDrawings } from "@/lib/laser/layout";
 import { sizeText, type DrawingPlan, type Fmt } from "@/lib/laser/geometry";
 import { txPdf as tx } from "@/lib/autoTx";
 import { pdfCur } from "@/lib/currency";
+import { consumeAiLaserBridge } from "@/lib/ai/estimator/apply";
 
 const DRAFT = "laser-draft-v1";
 const nid = () => Math.random().toString(36).slice(2, 10);
@@ -156,6 +157,19 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     if (!raw) return;
     sessionStorage.removeItem("pf-open-laser");
     try { const o = JSON.parse(raw) as { id: string; data: Draft }; if (onOpenSaved) { openingSaved.current = true; onOpenSaved(o.data, o.id); } else setD(normalizeDraft({ ...o.data, savedId: o.id })); toast.success("হিসাব খোলা হয়েছে"); } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    const b = consumeAiLaserBridge();
+    if (!b) return;
+    const p = newPart(b.kind);
+    p.name = b.jobName;
+    if (b.kind === "book") {
+      p.book = { ...freshBook(), pages: b.pages, bookW: b.w, bookH: b.h, copies: b.qty, duplex: b.sides === "2" };
+    } else {
+      p.sheet = { ...freshSheet(), items: [{ id: nid(), name: b.jobName, w: b.w, h: b.h, qty: b.qty, sides: b.sides }] };
+    }
+    setD({ jobName: b.jobName, customer: "", parts: [p], active: p.id, extras: [], profit: "", extraPct: "" });
+    toast.success("AI Smart Estimator values applied — pick paper & per-sheet rates");
   }, []);
   useEffect(() => { if (openingSaved.current) return; localStorage.setItem(DRAFT, JSON.stringify(d)); draftCallback.current?.(); }, [d]);
   useEffect(() => {

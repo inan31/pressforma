@@ -1,8 +1,7 @@
 // Bridges from AI Smart Estimator -> PressForma's existing calculators
-// (Single Job, Auto Gang, Box/Pasting, Magazine, Diary, Calendar).
+// (Single Job, Auto Gang, Magazine, Diary, Calendar, Digital Print, Colour Laser).
 // Never alters costing math; only seeds editable calculator inputs.
-import { newId, newSegment, type SegmentState } from "@/lib/press/segment";
-import { emptyBox, type BoxLayer, type BoxState } from "@/lib/box/compute";
+import { newSegment, type SegmentState } from "@/lib/press/segment";
 import { emptyCalendar, emptyDiary } from "@/lib/diary/compute";
 import { newOrderItem, normalizeAutoState, type AutoState } from "@/lib/gang/autoplan";
 import { toInches } from "./normalize";
@@ -14,15 +13,19 @@ export const AI_BRIDGE_KEY = "pf-open-ai-job";
 export const AI_GANG_BRIDGE_KEY = "pf-open-ai-auto";
 export const AI_MAG_BRIDGE_KEY = "pf-open-ai-mag";
 export const AI_DIARY_BRIDGE_KEY = "pf-open-ai-diary";
+export const AI_DIGITAL_BRIDGE_KEY = "pf-open-ai-digital";
+export const AI_LASER_BRIDGE_KEY = "pf-open-ai-laser";
 export const ALL_AI_BRIDGE_KEYS = [
   AI_BRIDGE_KEY,
   AI_GANG_BRIDGE_KEY,
   AI_MAG_BRIDGE_KEY,
   AI_DIARY_BRIDGE_KEY,
+  AI_DIGITAL_BRIDGE_KEY,
+  AI_LASER_BRIDGE_KEY,
 ] as const;
 
 export type AiJobBridge = {
-  targetMode: "single" | "box";
+  targetMode: "single";
   jobName: string;
   qty: string;
   flatW: string;
@@ -44,11 +47,11 @@ export type AiJobBridge = {
 export function buildAiBridge(
   spec: JobSpec,
   dieline: DielineResult,
-  targetMode: "single" | "box",
+  targetMode: "single" = "single",
   pickedSheet?: SheetFitRow | null,
 ): AiJobBridge {
   const baseQty = spec.qty && spec.qty > 0 ? spec.qty : 1000;
-  const calcQty = targetMode === "single" ? baseQty * dieline.partsPerProduct : baseQty;
+  const calcQty = baseQty * dieline.partsPerProduct;
   const cf = spec.colorsFront != null ? String(spec.colorsFront) : "4";
   const cb = spec.sides === "double" ? String(spec.colorsBack ?? spec.colorsFront ?? 4) : "0";
 
@@ -112,28 +115,6 @@ export function segmentFromBridge(b: AiJobBridge): SegmentState {
     ...(b.plateRate ? { plateRate: b.plateRate } : {}),
     ...(b.printRate ? { printRate: b.printRate } : {}),
   };
-}
-
-/** Build a ready-to-edit Box segment (printed top board layer prefilled with open size). */
-export function boxSegmentFromBridge(b: AiJobBridge): SegmentState {
-  const base = newSegment(b.jobName, undefined, "box", false);
-  const topSeg = segmentFromBridge(b);
-  const topLayer: BoxLayer = {
-    id: newId(),
-    name: "Printed Board",
-    printed: true,
-    makeCost: "",
-    seg: topSeg,
-  };
-  const box: BoxState = {
-    ...emptyBox(),
-    qty: b.qty,
-    w: b.flatW,
-    h: b.flatH,
-    layers: [topLayer],
-    activeLayer: topLayer.id,
-  };
-  return { ...base, name: b.jobName, qty: b.qty, box };
 }
 
 // ---------------- Auto Gang bridge (multiple flat designs -> /job?mode=auto) ----------------
@@ -351,4 +332,84 @@ export function diarySegmentFromBridge(b: AiDiaryBridge): SegmentState {
     d.innerBack = b.back;
   }
   return { ...seg, name: b.jobName, qty: b.copies, diary: d };
+}
+
+// ---------------- Digital Print bridge (/job?mode=digital) ----------------
+
+export type AiDigitalBridge = {
+  jobName: string;
+  w: string;
+  h: string;
+  unit: "ft" | "in";
+  qty: string;
+};
+
+export function buildAiDigitalBridge(spec: JobSpec): AiDigitalBridge {
+  const useFt = spec.unit === "ft";
+  const w = spec.dim1 ? String(useFt ? r2(spec.dim1) : r2(toInches(spec.dim1, spec.unit))) : "";
+  const h = spec.dim2 ? String(useFt ? r2(spec.dim2) : r2(toInches(spec.dim2, spec.unit))) : "";
+  return {
+    jobName: spec.productName || "Digital Banner",
+    w,
+    h,
+    unit: useFt ? "ft" : "in",
+    qty: spec.qty ? String(spec.qty) : "1",
+  };
+}
+
+export function stashAiDigitalBridge(payload: AiDigitalBridge) {
+  sessionStorage.setItem(AI_DIGITAL_BRIDGE_KEY, JSON.stringify(payload));
+}
+
+export function consumeAiDigitalBridge(): AiDigitalBridge | null {
+  const raw = sessionStorage.getItem(AI_DIGITAL_BRIDGE_KEY);
+  if (!raw) return null;
+  sessionStorage.removeItem(AI_DIGITAL_BRIDGE_KEY);
+  try {
+    return JSON.parse(raw) as AiDigitalBridge;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------- Colour Laser bridge (/job?mode=laser) ----------------
+
+export type AiLaserBridge = {
+  jobName: string;
+  kind: "sheet" | "book";
+  w: string;
+  h: string;
+  qty: string;
+  pages: string;
+  sides: "1" | "2";
+};
+
+export function buildAiLaserBridge(spec: JobSpec): AiLaserBridge {
+  const w = spec.dim1 ? String(r2(toInches(spec.dim1, spec.unit))) : "";
+  const h = spec.dim2 ? String(r2(toInches(spec.dim2, spec.unit))) : "";
+  const isBook = Boolean(spec.pages && spec.pages > 1);
+  return {
+    jobName: spec.productName || "Colour Laser Print",
+    kind: isBook ? "book" : "sheet",
+    w,
+    h,
+    qty: spec.qty ? String(spec.qty) : "",
+    pages: spec.pages ? String(spec.pages) : "",
+    sides: spec.sides === "double" ? "2" : "1",
+  };
+}
+
+export function stashAiLaserBridge(payload: AiLaserBridge) {
+  sessionStorage.setItem(AI_LASER_BRIDGE_KEY, JSON.stringify(payload));
+}
+
+export function consumeAiLaserBridge(): AiLaserBridge | null {
+  const raw = sessionStorage.getItem(AI_LASER_BRIDGE_KEY);
+  if (!raw) return null;
+  sessionStorage.removeItem(AI_LASER_BRIDGE_KEY);
+  try {
+    return JSON.parse(raw) as AiLaserBridge;
+  } catch {
+    return null;
+  }
 }

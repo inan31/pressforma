@@ -67,7 +67,6 @@ function buildModelInput(
       bottomOverlap: it.bottomOverlap,
       tuckFlap: it.tuckFlap,
       autoLockBottom: it.autoLockBottom,
-      multiPly: it.multiPly,
     }));
     sections.push(`PREVIOUS_ITEMS:\n${JSON.stringify(compactPrev)}`);
   }

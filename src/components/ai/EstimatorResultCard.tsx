@@ -14,9 +14,13 @@ import { recommendSheets, type SheetFitRow } from "@/lib/ai/estimator/sheetFit";
 import {
   buildAiBridge,
   buildAiDiaryBridge,
+  buildAiDigitalBridge,
+  buildAiLaserBridge,
   buildAiMagazineBridge,
   type AiDiaryBridge,
+  type AiDigitalBridge,
   type AiJobBridge,
+  type AiLaserBridge,
   type AiMagazineBridge,
 } from "@/lib/ai/estimator/apply";
 import type { JobSpec } from "@/lib/ai/estimator/schema";
@@ -26,10 +30,11 @@ type Props = {
   spec: JobSpec;
   index?: number;
   total?: number;
-  preferredTarget?: "single" | "box";
   onApply: (bridge: AiJobBridge) => void;
   onOpenMagazine?: (bridge: AiMagazineBridge) => void;
   onOpenDiary?: (bridge: AiDiaryBridge) => void;
+  onOpenDigital?: (bridge: AiDigitalBridge) => void;
+  onOpenLaser?: (bridge: AiLaserBridge) => void;
   onOpenCalculators: () => void;
 };
 
@@ -54,11 +59,13 @@ function specSummaryLine(spec: JobSpec): string {
 }
 
 export default function EstimatorResultCard({
-  spec, index = 0, total = 1, preferredTarget, onApply, onOpenMagazine, onOpenDiary, onOpenCalculators,
+  spec, index = 0, total = 1, onApply, onOpenMagazine, onOpenDiary, onOpenDigital, onOpenLaser, onOpenCalculators,
 }: Props) {
   const isBag = spec.productType === "shopping_bag";
   const isPackaging = isPackagingType(spec.productType);
   const isBookLike = spec.productType === "magazine" || spec.productType === "diary" || spec.productType === "calendar";
+  const isDigital = spec.productType === "digital_banner";
+  const isLaser = spec.productType === "colour_laser";
 
   const bagOne = useMemo(() => (
     isBag && spec.supported
@@ -93,10 +100,10 @@ export default function EstimatorResultCard({
   }, [spec, isBag, activeBagParts, bagOne, bagTwo]);
 
   const sheetRows = useMemo<SheetFitRow[]>(() => {
-    if (!activeDieline || isBookLike) return [];
+    if (!activeDieline || isBookLike || isDigital || isLaser) return [];
     if (isBag) return activeBagParts === 2 ? bagTwoFits : bagOneFits;
     return recommendSheets(activeDieline, spec.qty);
-  }, [activeDieline, isBookLike, isBag, activeBagParts, bagOneFits, bagTwoFits, spec.qty]);
+  }, [activeDieline, isBookLike, isDigital, isLaser, isBag, activeBagParts, bagOneFits, bagTwoFits, spec.qty]);
 
   const [pickedSheetId, setPickedSheetId] = useState<string | null>(null);
   const [showMoreSheets, setShowMoreSheets] = useState(false);
@@ -119,9 +126,49 @@ export default function EstimatorResultCard({
   const title = spec.productName || (isBag ? "Paper Shopping Bag" : spec.productType === "flat_print" ? "Print Job" : "Packaging Box");
   const summary = specSummaryLine(spec);
   const isBox = spec.productType === "tuck_box" || spec.productType === "autolock_box";
-  // Ordinary auto-lock boxes, tuck boxes, and shopping bags go straight to Single Job.
-  // Box / Multi-Ply mode is used ONLY when user explicitly asked for 3/5/7-ply or multi-layer board pasting.
-  const defaultTarget: "single" | "box" = preferredTarget ?? (spec.multiPly ? "box" : "single");
+
+  // Digital Banner / PVC / Flex & Colour Laser / Photocopy routing cards
+  if (isDigital || isLaser) {
+    const badgeLabel = isDigital ? "Digital Print" : "Colour Laser";
+    const destLabel = isDigital ? "Open Digital Print Calculator" : "Open Colour Laser Calculator";
+    const fillNote = isDigital
+      ? "Pre-fills width, height (ft/in) & pieces. Pick roll media and buy/sell sq-ft rates on the Digital Print page."
+      : "Pre-fills size, copies, single/both sides (and pages for books). Choose paper and per-sheet rates on the Colour Laser page.";
+    return (
+      <div className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-xs">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              {total > 1 ? `${index + 1}. ` : ""}{spec.productName || (isDigital ? "Digital Banner" : "Colour Laser Print")}
+            </p>
+            {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+          </div>
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+            {badgeLabel}
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">{fillNote}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span className="text-[11px] text-muted-foreground">
+            Need to change size, quantity, or sides? Just reply in chat.
+          </span>
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            className="h-8 gap-1 px-3 text-xs font-medium"
+            onClick={() => {
+              if (isDigital && onOpenDigital) onOpenDigital(buildAiDigitalBridge(spec));
+              else if (isLaser && onOpenLaser) onOpenLaser(buildAiLaserBridge(spec));
+              else onOpenCalculators();
+            }}
+          >
+            {destLabel} <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   // Magazine / Diary / Calendar routing card (no dieline; guides directly to the right calculator)
   if (isBookLike) {
@@ -341,25 +388,14 @@ export default function EstimatorResultCard({
                 : 'Adjust in chat: e.g. "4 color both side" or "5000 pcs".'}
             </span>
             <div className="flex items-center gap-1.5">
-              {isBox && !preferredTarget && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => onApply(buildAiBridge(spec, activeDieline, defaultTarget === "box" ? "single" : "box", pickedSheet))}
-                >
-                  {defaultTarget === "box" ? "Single Job" : "Multi-Ply Box"}
-                </Button>
-              )}
               <Button
                 type="button"
                 variant="soft"
                 size="sm"
                 className="h-8 gap-1 px-3 text-xs font-medium"
-                onClick={() => onApply(buildAiBridge(spec, activeDieline, defaultTarget, pickedSheet))}
+                onClick={() => onApply(buildAiBridge(spec, activeDieline, "single", pickedSheet))}
               >
-                {defaultTarget === "box" ? "Open Box / Pasting" : "Open Single Job"} <ArrowRight className="h-3.5 w-3.5" />
+                Open Single Job <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>

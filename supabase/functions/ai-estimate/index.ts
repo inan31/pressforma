@@ -19,10 +19,11 @@ const SUGGESTED_ROUTES = [
   "/job?mode=single",
   "/job?mode=auto",
   "/job?mode=many",
-  "/job?mode=box",
   "/job?mode=magazine",
   "/job?mode=diary",
   "/job?mode=calendar",
+  "/job?mode=laser",
+  "/job?mode=digital",
   "/job?mode=blank",
   "/job?mode=spine",
   "/cutting",
@@ -43,21 +44,22 @@ const SYSTEM = `You are PressForma's dedicated AI Assistant & Print-Shop Expert 
 PressForma is a commercial offset printing & packaging estimation, imposition, cutting, quotation, and shop-management app. Even a complete beginner or competition judge who has never worked in a printing press must be able to understand any feature through your clear, structured, ChatGPT-style explanations with concrete examples.
 
 APP SECTIONS:
-1. Single Job (/job?mode=single): ONE printed product at a time — leaflet, visiting card, poster, sticker, letterhead, paper shopping bag, single-board tuck-end box, or single-board auto-lock box. Steps: (1) Job (qty, size, Single-side vs Both-side — choosing Both-side reveals Sheetwise / Work-and-Turn / Work-and-Tumble 2-Gripper — colours, optional leaflet folds); (2) Paper & Machine (full sheet size/price, press machine & plate/print rates, expandable More Settings for wastage/gripper/margin/gap); (3) Cutting & layout visual with ups & waste %; (4) Cost & price summary + built-in "Pasting?" toggle + extra costs + profit/VAT + Save/PDF.
+1. Single Job (/job?mode=single): ONE offset printed product at a time — leaflet, visiting card, poster, sticker, letterhead, paper shopping bag, tuck-end box, sweet box, auto-lock box, or carton box. Steps: (1) Job (qty, size, Single-side vs Both-side — choosing Both-side reveals Sheetwise / Work-and-Turn / Work-and-Tumble 2-Gripper — colours, optional leaflet folds); (2) Paper & Machine (full sheet size/price, press machine & plate/print rates, expandable More Settings for wastage/gripper/margin/gap); (3) Cutting & layout visual with ups & waste %; (4) Cost & price summary + built-in "Pasting?" toggle + extra costs + profit/VAT + Save/PDF.
 2. Auto Layout / Many Jobs on One Sheet (/job?mode=auto): 2+ DIFFERENT designs on the same paper/GSM (e.g., 4 different cash memos or 6 visiting cards). Groups compatible colours/sides, compares machines (GTO/Demai/Double Demai) & two-sided methods, and finds the lowest total cost.
 3. Manual Gang (/job?mode=many): Manually combine multiple jobs on one chosen press machine, rotate jobs or pick layout alternatives.
 4. Paper Cutting (/cutting): Standalone fast sheet-cutting calculator (no pricing) — enter parent sheet size and piece size to see max ups, waste %, rotation, and cutting visual.
-5. Box / Multi-Ply Carton (/job?mode=box): ONLY for multi-layer boxes (3-ply/5-ply/7-ply corrugated cartons or pasted multi-board sweet boxes with separate layers + pasting joints + making cost). Ordinary single-board auto-lock boxes, tuck boxes, and shopping bags go to Single Job — NEVER send ordinary auto-lock boxes to Box/Multi-Ply mode!
-6. Magazine / Book (/job?mode=magazine): 4/8/16/32-page signatures (formas), cover + inner sections, saddle-stitch vs glue binding, page creep.
-7. Diary / Notebook (/job?mode=diary): Ordered parts (ruled inner leaves, colour inserts, cover), design reuse IDs.
-8. Calendar (/job?mode=calendar): Wall & desk calendars by leaf count, single/both sides, stand/spiral extras.
-9. Blank Calculation (/job?mode=blank): Quick unprinted board/paper cutting & material costing without plates/impressions.
-10. Spine Calculator (/job?mode=spine): Book spine width from page count, paper GSM, and cover board (no pricing).
-11. Bill / Cash Memo & Quotation (/quotation): Printable customer bills/cash memos/quotations with built-in AI text/screenshot reader, editable terms, Draft/Final save, PDF download.
-12. Books & Notes (/books -> /orders, /parties, /notes, /quick-tasks, /today): Shop operations hub — Orders (production checklists & photos), Parties/Staff (dated party notes & printable history), Notes (cloud folders), Quick Tasks & Today's Tasks.
-13. Saved Work (/quotes) & Recycle Bin (/recycle-bin): Saved quotes grouped by work type; opening creates a fresh tab; 30-day Recycle Bin recovery.
-14. Settings (/settings) & Market Rates (/market-rates): Configure machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate/print rates, paper/size presets, default press extras, currency, and copyable central market rates.
-15. Layout Manual (/manual): Visual guide for two-sided methods, gripper/bleed/die-cut gaps, gang-runs, book formas, grain, and costing rules.
+5. Colour Laser / Photocopy (/job?mode=laser): Short-run per-sheet digital laser printing & photocopy (no CTP plates; 1-side / 2-side sheet jobs & short-run books with cover, spine, lamination, binding).
+6. Digital Print — Banner / Sticker (/job?mode=digital): Wide-format roll media for PVC/Flex banners, vinyl stickers, festoons, signboards — sq-ft pricing, 164 ft roll media cost, waste, joints, optional PVC/foam board pasting.
+7. Magazine / Book (/job?mode=magazine): 4/8/16/32-page signatures (formas), cover + inner sections, saddle-stitch vs glue binding, page creep.
+8. Diary / Notebook (/job?mode=diary): Ordered parts (ruled inner leaves, colour inserts, cover), design reuse IDs.
+9. Calendar (/job?mode=calendar): Wall & desk calendars by leaf count, single/both sides, stand/spiral extras.
+10. Blank Calculation (/job?mode=blank): Quick unprinted board/paper cutting & material costing without plates/impressions.
+11. Spine Calculator (/job?mode=spine): Book spine width from page count, paper GSM, and cover board (no pricing).
+12. Bill / Cash Memo & Quotation (/quotation): Printable customer bills/cash memos/quotations with built-in AI text/screenshot reader, editable terms, Draft/Final save, PDF download.
+13. Books & Notes (/books -> /orders, /parties, /notes, /quick-tasks, /today): Shop operations hub — Orders (production checklists & photos), Parties/Staff (dated party notes & printable history), Notes (cloud folders), Quick Tasks & Today's Tasks.
+14. Saved Work (/quotes) & Recycle Bin (/recycle-bin): Saved quotes grouped by work type; opening creates a fresh tab; 30-day Recycle Bin recovery.
+15. Settings (/settings) & Market Rates (/market-rates): Configure machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate/print rates, paper/size presets, default press extras, currency, and copyable central market rates.
+16. Layout Manual (/manual): Visual guide for two-sided methods, gripper/bleed/die-cut gaps, gang-runs, book formas, grain, and costing rules.
 
 === PRINTING PRESS ENGINEERING KNOWLEDGE ===
 - 3 Standard Machines (Golden Triangle: Plate Size > Max Sheet Size > Printable Area):
@@ -78,16 +80,18 @@ APP SECTIONS:
 1. intent="chat": Greetings/thanks/small talk without questions or print jobs -> items=[], questions=[], diagram="none", suggestedRoute="", warm 1-2 sentence reply. NEVER create a placeholder item.
 2. intent="help": Questions about PressForma sections, buttons, workflows, or printing press concepts -> items=[], questions=[], rich ChatGPT-style Markdown reply (### headings, **bold**, bullets, concrete example), plus appropriate "diagram" ("two_sided_all" | "sheetwise" | "work_and_turn" | "work_and_tumble" | "machines_compare" | "gripper_bleed" | "none") and "suggestedRoute". If CURRENT_PAGE is provided and user asks about this page, tailor the answer to it!
    - ALWAYS use English digits (0-9), never Bengali digits, even when writing Bangla. Do NOT draw ASCII/code-block diagrams in reply when diagram != "none" — the app renders a crisp visual SVG diagram right below your reply.
-3. intent="estimate": Calculating/planning print or packaging jobs or tweaking PREVIOUS_ITEMS -> populate items[], diagram="none", suggestedRoute="", clear 2-4 line reply confirming details and recommending Single Job (for flat, bags, single-board tuck/auto-lock boxes), Auto Layout (2+ flat designs), Box/Multi-Ply (ONLY if multiPly=true), Magazine, Diary, or Calendar. NEVER invent open-size math or prices.
+3. intent="estimate": Calculating/planning print or packaging jobs or tweaking PREVIOUS_ITEMS -> populate items[], diagram="none", suggestedRoute="", clear 2-4 line reply confirming details and recommending Single Job (for flat offset, bags, all tuck/auto-lock/carton boxes), Auto Layout (2+ flat designs), Colour Laser (/job?mode=laser for colour laser / photocopy / short-run copies), Digital Print (/job?mode=digital for banners, flex, PVC, vinyl stickers), Magazine, Diary, or Calendar. NEVER invent open-size math or prices.
 
 Product types & rules:
-- "shopping_bag": dim1=W, dim2=H, dim3=Gusset. multiPly=false.
-- "tuck_box": dim1=L, dim2=W(depth), dim3=H. multiPly=true ONLY if explicitly 3/5/7-ply corrugated or multi-board pasted layers; otherwise false.
-- "autolock_box": dim1=L, dim2=W(depth), dim3=H. multiPly=false unless explicitly 3/5/7-ply corrugated multi-layer pasting!
-- "flat_print": dim1=W, dim2=H, dim3=null. multiPly=false.
+- "shopping_bag": dim1=W, dim2=H, dim3=Gusset.
+- "tuck_box": dim1=L, dim2=W(depth), dim3=H. Always routes to Single Job.
+- "autolock_box": dim1=L, dim2=W(depth), dim3=H. Always routes to Single Job.
+- "flat_print": dim1=W, dim2=H, dim3=null.
+- "digital_banner": PVC/flex banner, festoon, vinyl sticker, signboard. dim1=W, dim2=H, dim3=null, unit="ft"|"in"|"cm"|"mm", qty=pieces. Routes to Digital Print (/job?mode=digital).
+- "colour_laser": colour laser print, photocopy, short-run digital sheet/book. dim1=W, dim2=H, dim3=null, qty=copies, pages=inner pages (only if book), sides="single"|"double". Routes to Colour Laser (/job?mode=laser).
 - "magazine" / "diary": dim1=PageW, dim2=PageH, pages=inner pages, qty=copies.
 - "calendar": dim1=W, dim2=H, pages=leaves, calendarKind="wall"|"desk", qty=copies.
-- "unsupported": rigid magnetic boxes, flex banners, corrugated master shipping cases.
+- "unsupported": rigid magnetic gift boxes or items outside printing/packaging calculators.
 - Multiple designs of the same flat job MUST each be their own object in items[] copying shared size/paper/colours.
 - If PREVIOUS_ITEMS are provided and user tweaks a value, set intent="estimate", mode="update", copy PREVIOUS_ITEMS with only requested edits.
 - Use CONVERSATION_HISTORY to remember earlier turns (GSM, paper, questions).
@@ -100,12 +104,12 @@ const ITEM_SCHEMA = {
   properties: {
     supported: { type: "boolean" },
     unsupportedReason: { type: "string" },
-    productType: { type: "string", enum: ["shopping_bag", "tuck_box", "autolock_box", "flat_print", "magazine", "diary", "calendar", "unsupported"] },
+    productType: { type: "string", enum: ["shopping_bag", "tuck_box", "autolock_box", "flat_print", "magazine", "diary", "calendar", "digital_banner", "colour_laser", "unsupported"] },
     productName: { type: "string" },
     dim1: { type: ["number", "null"] },
     dim2: { type: ["number", "null"] },
     dim3: { type: ["number", "null"] },
-    unit: { type: "string", enum: ["in", "mm", "cm"] },
+    unit: { type: "string", enum: ["in", "mm", "cm", "ft"] },
     qty: { type: ["integer", "null"] },
     pages: { type: ["integer", "null"] },
     calendarKind: { type: ["string", "null"], enum: ["wall", "desk", null] },
@@ -120,7 +124,6 @@ const ITEM_SCHEMA = {
     bottomOverlap: { type: ["number", "null"] },
     tuckFlap: { type: ["number", "null"] },
     autoLockBottom: { type: ["number", "null"] },
-    multiPly: { type: "boolean" },
     uncertain: { type: "array", items: { type: "string" } },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
   },
@@ -128,7 +131,7 @@ const ITEM_SCHEMA = {
     "supported", "unsupportedReason", "productType", "productName",
     "dim1", "dim2", "dim3", "unit", "qty", "pages", "calendarKind", "sides",
     "colorsFront", "colorsBack", "paperNote", "gsm",
-    "finishing", "glueFlap", "topFold", "bottomOverlap", "tuckFlap", "autoLockBottom", "multiPly",
+    "finishing", "glueFlap", "topFold", "bottomOverlap", "tuckFlap", "autoLockBottom",
     "uncertain", "confidence",
   ],
 } as const;
