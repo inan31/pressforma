@@ -102,10 +102,10 @@ export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) 
             </div>
             <div className="rounded-lg border border-border bg-muted/40 p-2.5">
               <div className="flex items-center gap-1.5 font-semibold">
-                <Cloud className="h-4 w-4 text-accent" /> Cloud Fallback
+                <Cloud className="h-4 w-4 text-accent" /> Firebase Cloud Gemini
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {current ? `Firebase project: ${current.projectId}` : "Using PressForma backup Cloud AI until Firebase is linked"}
+                {current ? `Firebase project: ${current.projectId}` : "Firebase is not linked yet"}
               </p>
             </div>
           </div>

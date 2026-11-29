@@ -25,7 +25,7 @@ export type DimUnit = "in" | "mm" | "cm";
 export type SideMode = "single" | "double";
 export type Confidence = "high" | "medium" | "low";
 export type HybridPreference = "prefer_on_device" | "only_on_device" | "only_in_cloud";
-export type InferenceSourceKind = "on_device" | "firebase_cloud" | "lovable_cloud" | "local_fallback";
+export type InferenceSourceKind = "on_device" | "firebase_cloud" | "local_fallback";
 
 export const JobSpecSchema = z.object({
   supported: z.boolean(),

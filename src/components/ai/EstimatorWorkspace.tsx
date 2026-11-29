@@ -48,10 +48,9 @@ import MultiFlatGroupCard from "./MultiFlatGroupCard";
 import FirebaseSetupDialog from "./FirebaseSetupDialog";
 
 const SOURCE_LABEL: Record<InferenceSourceKind, string> = {
-  on_device: "On-device Gemini Nano",
-  firebase_cloud: "Firebase Gemini",
-  lovable_cloud: "Cloud AI",
-  local_fallback: "Offline parser",
+  on_device: "Firebase AI · On-device (Gemini Nano)",
+  firebase_cloud: "Firebase AI · Cloud (Gemini)",
+  local_fallback: "Offline reader (not AI)",
 };
 
 type ChatMessage =
@@ -252,8 +251,8 @@ export default function EstimatorWorkspace({
             {onDeviceStatus === "available"
               ? "On-device Gemini Nano ready"
               : firebaseReady
-              ? "Firebase Gemini connected"
-              : "Cloud AI active"}
+              ? "Firebase Hybrid AI connected"
+              : "Firebase AI not linked"}
           </span>
           {pageInfo && (
             <span className="hidden rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground sm:inline">

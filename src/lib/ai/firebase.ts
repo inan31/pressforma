@@ -1,4 +1,4 @@
-// Firebase AI Logic client (Hybrid Inference: Gemini Nano on-device -> Cloud Gemini fallback).
+// Firebase AI Logic client (Hybrid Inference: Gemini Nano on-device -> Firebase Cloud Gemini). The only AI path for estimator/Ask AI/Cash Memo.
 // Uses public Firebase Web SDK configuration only (never private keys).
 import { initializeApp, getApps, deleteApp, type FirebaseApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
@@ -158,7 +158,7 @@ export function getHybridJsonModel(opts: {
         responseConstraint: opts.jsonSchema,
       },
     },
-  });
+  }, { timeout: 45_000 });
 }
 
 export function getHybridEstimatorModel(pref: HybridPreference): GenerativeModel | null {

@@ -1,5 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
 import { getHybridEstimatorModel, InferenceSource } from "../firebase";
+import { friendlyAiError, withAiRetry } from "../retry";
 import {
   normalizePromptText,
   parsePromptBatchLocally,
@@ -118,7 +118,7 @@ async function tryDirectChromeNano(
   }
 }
 
-/** Parse a natural-language print order via Firebase AI Logic Hybrid -> Cloud fallback -> offline parser. */
+/** Parse a natural-language print order via Firebase AI Logic Hybrid only; offline reader only without internet. */
 export async function parseJobRequest(
   rawPrompt: string,
   pref: HybridPreference = "prefer_on_device",
@@ -131,11 +131,12 @@ export async function parseJobRequest(
   const started = performance.now();
   const modelInput = buildModelInput(prompt, previousItems, opts);
 
-  // 1. Primary path: Firebase AI Logic Hybrid SDK (PREFER_ON_DEVICE / ONLY_ON_DEVICE / ONLY_IN_CLOUD)
+  // Only AI path: Firebase AI Logic Hybrid SDK (on-device Gemini Nano first, then Firebase Cloud Gemini).
+  let aiError: unknown = null;
   const model = getHybridEstimatorModel(pref);
   if (model) {
     try {
-      const res = await model.generateContent(modelInput);
+      const res = await withAiRetry(() => model.generateContent(modelInput));
       const rawText = res.response.text();
       const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
       const src = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "on_device" : "firebase_cloud";
@@ -153,7 +154,7 @@ export async function parseJobRequest(
         note:
           src === "on_device"
             ? "Firebase AI Logic ran on-device (Gemini Nano)."
-            : "Firebase AI Logic fell back to Cloud Gemini.",
+            : "Firebase AI Logic used Firebase Cloud Gemini.",
       };
     } catch (err) {
       if (pref === "only_on_device") {
@@ -163,54 +164,26 @@ export async function parseJobRequest(
             : "On-device AI is not ready on this browser.",
         );
       }
-      // Otherwise continue to backup cloud fallback
+      aiError = err;
     }
   } else if (pref !== "only_in_cloud") {
-    // 1b. If Firebase config is not linked yet, still try Chrome built-in on-device AI first
+    // Firebase config missing: still try Chrome built-in on-device AI
     try {
       const nano = await tryDirectChromeNano(prompt, previousItems, opts);
       if (nano) return nano;
-    } catch {
-      if (pref === "only_on_device") {
-        throw new Error("On-device Gemini Nano is not available in this browser. Switch to Hybrid or Cloud mode.");
-      }
+    } catch (err) {
+      aiError = err;
     }
     if (pref === "only_on_device") {
       throw new Error("On-device Gemini Nano is not available in this browser. Switch to Hybrid or Cloud mode.");
     }
   }
 
-  // 2. Cloud fallback via Lovable Cloud edge function
-  try {
-    const pageInfo = opts?.pageContext ? PAGE_CONTEXT_INFO[opts.pageContext] : undefined;
-    const { data, error } = await supabase.functions.invoke("ai-estimate", {
-      body: {
-        text: prompt,
-        previousItems: previousItems?.slice(0, 6),
-        history: opts?.history?.slice(-8),
-        pageContext: pageInfo ? `${pageInfo.label} — ${pageInfo.summary}` : undefined,
-      },
-    });
-    const rawPayload = data?.batch ?? data?.spec;
-    if (!error && data && !data.error && rawPayload) {
-      const batch = sanitizeEstimateBatch(rawPayload);
-      return {
-        intent: batch.intent,
-        spec: batch.items[0] ?? null,
-        items: batch.items,
-        mode: batch.mode,
-        reply: batch.reply,
-        questions: batch.questions,
-        diagram: batch.diagram,
-        suggestedRoute: batch.suggestedRoute,
-        source: "lovable_cloud",
-        latencyMs: Math.round(performance.now() - started),
-        note: "Cloud AI backup active.",
-      };
-    }
-  } catch { /* fall through to offline local parser */ }
+  // Online but Firebase AI failed: say so plainly (no hidden non-Firebase AI backup).
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  if (!offline && (aiError || model)) throw new Error(friendlyAiError(aiError));
 
-  // 3. Offline deterministic safety fallback so the user is never blocked
+  // No internet: deterministic offline reader (not AI, labelled as such)
   const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext);
   return {
     intent: localBatch.intent,
@@ -223,6 +196,6 @@ export async function parseJobRequest(
     suggestedRoute: localBatch.suggestedRoute,
     source: "local_fallback",
     latencyMs: Math.round(performance.now() - started),
-    note: "Offline parser used.",
+    note: "Offline reader used (not AI).",
   };
 }

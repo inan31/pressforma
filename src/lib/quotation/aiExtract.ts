@@ -1,8 +1,8 @@
 // Client-side helper for Cash Memo / Quotation AI extraction.
-// Tries Firebase AI Logic Hybrid Inference (on-device Gemini Nano -> Firebase Gemini)
-// first, then seamlessly falls back to Lovable Cloud edge functions.
-import { supabase } from "@/integrations/supabase/client";
+// Uses only Firebase AI Logic Hybrid Inference (on-device Gemini Nano -> Firebase Cloud Gemini),
+// retrying temporary Google errors.
 import { dataUrlToInlinePart, getHybridJsonModel } from "@/lib/ai/firebase";
+import { friendlyAiError, withAiRetry } from "@/lib/ai/retry";
 import type { Part } from "firebase/ai";
 
 export type ExtractedClient = {
@@ -138,7 +138,7 @@ async function runFirebaseExtract(opts: {
   jsonSchema: Record<string, unknown>;
   promptText: string;
   images: string[];
-}): Promise<Record<string, unknown> | null> {
+}): Promise<Record<string, unknown>> {
   const imageParts = opts.images
     .slice(0, 4)
     .map(dataUrlToInlinePart)
@@ -150,9 +150,9 @@ async function runFirebaseExtract(opts: {
     pref: imageParts.length > 0 ? "only_in_cloud" : "prefer_on_device",
     temperature: 0.1,
   });
-  if (!model) return null;
+  if (!model) throw new Error("Firebase AI is not linked.");
   const parts: Part[] = [{ type: "text", text: opts.promptText }, ...imageParts];
-  const res = await model.generateContent(parts);
+  const res = await withAiRetry(() => model.generateContent(parts));
   return parseJsonReply(res.response.text());
 }
 
@@ -183,58 +183,26 @@ export async function extractClient(args: {
   images: string[];
   text: string;
 }): Promise<ExtractedClient> {
-  // 1. Primary: Firebase AI Logic Hybrid Inference
+  const promptText = args.text
+    ? `Extract the customer details from the following message and any attached screenshots.\n\n${args.text}`
+    : "Extract the customer details from the attached screenshot(s).";
+  let parsed: Record<string, unknown>;
   try {
-    const promptText = args.text
-      ? `Extract the customer details from the following message and any attached screenshots.\n\n${args.text}`
-      : "Extract the customer details from the attached screenshot(s).";
-    const parsed = await runFirebaseExtract({
+    parsed = await runFirebaseExtract({
       systemPrompt: CLIENT_SYSTEM,
       jsonSchema: CLIENT_SCHEMA,
       promptText,
       images: args.images,
     });
-    if (parsed) {
-      return {
-        name: String(parsed.name ?? "").trim(),
-        company: String(parsed.company ?? "").trim(),
-        phone: normalizePhone(String(parsed.phone ?? "")),
-        email: String(parsed.email ?? "").trim(),
-        address: String(parsed.address ?? "").trim(),
-      };
-    }
-  } catch {
-    // Fall back seamlessly to Lovable Cloud edge function
+  } catch (err) {
+    throw new Error(friendlyAiError(err));
   }
-
-  // 2. Fallback: Lovable Cloud edge function
-  const { data, error } = await supabase.functions.invoke("extract-client", {
-    body: { images: args.images, text: args.text },
-  });
-
-  if (error) {
-    // Try to surface the function's own message.
-    let msg = error.message || "AI request failed.";
-    const ctx = (error as { context?: Response }).context;
-    if (ctx && typeof ctx.text === "function") {
-      try {
-        const body = await ctx.text();
-        const parsed = JSON.parse(body);
-        if (parsed?.error) msg = parsed.error;
-      } catch {
-        /* ignore */
-      }
-    }
-    throw new Error(msg);
-  }
-  if (data?.error) throw new Error(data.error);
-
   return {
-    name: String(data?.name ?? "").trim(),
-    company: String(data?.company ?? "").trim(),
-    phone: normalizePhone(String(data?.phone ?? "")),
-    email: String(data?.email ?? "").trim(),
-    address: String(data?.address ?? "").trim(),
+    name: String(parsed.name ?? "").trim(),
+    company: String(parsed.company ?? "").trim(),
+    phone: normalizePhone(String(parsed.phone ?? "")),
+    email: String(parsed.email ?? "").trim(),
+    address: String(parsed.address ?? "").trim(),
   };
 }
 
@@ -249,44 +217,19 @@ export async function extractLines(args: {
   images: string[];
   text: string;
 }): Promise<ExtractedLine[]> {
-  // 1. Primary: Firebase AI Logic Hybrid Inference
+  const promptText = args.text
+    ? `Extract the order line items from the following message and any attached screenshots.\n\n${args.text}`
+    : "Extract the order line items from the attached screenshot(s).";
+  let parsed: Record<string, unknown>;
   try {
-    const promptText = args.text
-      ? `Extract the order line items from the following message and any attached screenshots.\n\n${args.text}`
-      : "Extract the order line items from the attached screenshot(s).";
-    const parsed = await runFirebaseExtract({
+    parsed = await runFirebaseExtract({
       systemPrompt: LINES_SYSTEM,
       jsonSchema: LINES_SCHEMA,
       promptText,
       images: args.images,
     });
-    if (parsed && Array.isArray(parsed.items)) {
-      return normalizeExtractedLines(parsed.items);
-    }
-  } catch {
-    // Fall back seamlessly to Lovable Cloud edge function
+  } catch (err) {
+    throw new Error(friendlyAiError(err));
   }
-
-  // 2. Fallback: Lovable Cloud edge function
-  const { data, error } = await supabase.functions.invoke("extract-lines", {
-    body: { images: args.images, text: args.text },
-  });
-
-  if (error) {
-    let msg = error.message || "AI request failed.";
-    const ctx = (error as { context?: Response }).context;
-    if (ctx && typeof ctx.text === "function") {
-      try {
-        const parsed = JSON.parse(await ctx.text());
-        if (parsed?.error) msg = parsed.error;
-      } catch {
-        /* ignore */
-      }
-    }
-    throw new Error(msg);
-  }
-  if (data?.error) throw new Error(data.error);
-
-  const list = Array.isArray(data?.items) ? data.items : [];
-  return normalizeExtractedLines(list);
+  return normalizeExtractedLines(Array.isArray(parsed.items) ? parsed.items : []);
 }
