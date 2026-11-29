@@ -4,29 +4,6 @@
 
 # ── Redirects ──────────────────────────────────────────────
 
-# Sitemap proxy to edge function
-[[redirects]]
-  from = "/sitemap.xml"
-  to = "https://felhggzmuptsukuysbzy.supabase.co/functions/v1/generate-sitemap"
-  status = 200
-  force = true
-
-# SEO-friendly 301 redirects
-[[redirects]]
-  from = "/search"
-  to = "/printing-products-service-bd"
-  status = 301
-
-[[redirects]]
-  from = "/products"
-  to = "/printing-products-service-bd"
-  status = 301
-
-[[redirects]]
-  from = "/blog"
-  to = "/printing-service-blog"
-  status = 301
-
 # SPA fallback — must be last
 [[redirects]]
   from = "/*"

@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model: 'google/gemini-3-flash-preview',
         messages: [
-          { role: 'system', content: `You organise website info pages for PressForma, a Bangladeshi print-shop costing software. Rewrite the admin's rough notes into clear, professional, well-structured sections, in both Bangla and English. Keep every fact the admin gave; never invent facts, numbers, licences or addresses. Never mention "Sun Printing" or "Printingsun". Use English digits. One idea per line in body (lines become bullet points). No emojis. Pick icon names only from: ${ICONS}.` },
+          { role: 'system', content: `You organise website info pages for PressForma, a print-shop costing software. Rewrite the admin's rough notes into clear, professional, well-structured sections, in both Bangla and English. Keep every fact the admin gave; never invent facts, numbers, licences or addresses. Never mention unrelated company or shop names. Use English digits. One idea per line in body (lines become bullet points). No emojis. Pick icon names only from: ${ICONS}.` },
           { role: 'user', content: `Page: ${page}\n\nNotes:\n${text}` },
         ],
         tools: [{ type: 'function', function: { name: 'page', parameters: { type: 'object', properties: {

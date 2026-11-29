@@ -1,6 +1,6 @@
 // Bangladesh standard CTP/CTCP plate classes.
-// Sizes sourced from local industry reference (Design Bangla IT chart) +
-// samity-issued price list. Prices are user-editable in /settings.
+// Sizes sourced from local industry standard reference +
+// association price list. Prices are user-editable in /settings.
 
 export type PlateClassId = string;
 

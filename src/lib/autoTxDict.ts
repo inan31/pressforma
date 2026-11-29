@@ -2713,7 +2713,6 @@ export const TX: Record<string, string> = {
   "কালার পৃষ্ঠার নম্বর ঠিক করুন": "Set color page numbers",
   "ইমপ্রেশন": "Impression",
   "ফিনিশিং": "Finishing",
-  "মিরপুর রোড, ঢাকা": "Mirpur Road, Dhaka",
   "প্রাপক": "Recipient",
   "স্পেসিফিকেশন": "Specification",
   "মার্কআপ": "Markup",

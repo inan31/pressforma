@@ -21,7 +21,7 @@
 - Info never changes costing/terms; refund redirects to combined policy fragment; Home uses enabled home-content; private URLs are signed; admin-control checks server roles.
 - Account access is manual (status + optional subscription dates); account_is_active() guards only writes via restrictive RLS, so paused users keep read access. UI: readOnlyRules allow-list + ReadOnlyZone blocks edit taps (safe buttons use data-ro-ok).
 - Plans: app_full (main app) and addon_market (market add-on) are independent flags set only via admin_set_plan; plan_scope is deprecated. Member-facing banners derive from lib/accessMessage accessKind (tested), so trial users never see "paused".
-- Public visuals follow REAL PRINTINGSUN; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
+- Public visuals follow the PressForma dark-green and coral-amber brand theme; logo/icons keep white circles; dark surfaces use invariant light tokens for contrast.
 
 - Trash: owner RPCs/server deleted_at; active reads/updates exclude it; expiry leaves orders/media. Saved Work/bin share savedWork taxonomy and subtype metadata for parity.
 - SEO_PAGES supplies editable metadata; only PUBLIC_PAGES is indexable to protect shop data.

@@ -1,4 +1,4 @@
-// Shared numbered list (BekarJobs style): rank, up/down order, title, extra columns, badges, star/edit/delete.
+// Shared numbered list: rank, up/down order, title, extra columns, badges, star/edit/delete.
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp, Pencil, Search, Star, Trash2 } from "lucide-react";
