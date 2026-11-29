@@ -44,6 +44,7 @@ import { taka } from "@/lib/press/engine";
 import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, newId, num, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
 import { autoStateFromBridge, consumeAiAutoGangBridge } from "@/lib/ai/estimator/apply";
+import AiEstimatorDialog from "@/components/ai/AiEstimatorDialog";
 
 const KEY = "gang-auto-v1";
 const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US");
@@ -262,7 +263,20 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
 
       {/* 2. Jobs */}
       <StepBox n={2} title="কাজগুলো লিখুন" hint="প্রতিটা কাজের নাম, মাপ, পিস আর রং"
-        right={<Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>}>
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            <AiEstimatorDialog
+              pageContext="gang-auto"
+              label="Fill with AI"
+              onApplyAutoGang={(b) => {
+                setS(autoStateFromBridge(b, freshAutoState()));
+                setFixed("");
+                toast.success("AI items added to Auto Layout");
+              }}
+            />
+            <Button variant="outline" size="sm" onClick={() => setPaste("")}><ClipboardPaste className="h-4 w-4" /> লেখা পেস্ট করুন</Button>
+          </div>
+        }>
         {paste !== null && (
           <div className="mb-3 space-y-2">
             <textarea className="w-full min-h-40 rounded-md border border-input bg-background p-2 text-sm" placeholder={"1. Letterhead\nSize: A4\nQuantity: 10,000"} value={paste} onChange={(e) => setPaste(e.target.value)} />

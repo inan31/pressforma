@@ -443,9 +443,9 @@ export default function Quotation() {
             action={
               <button
                 onClick={() => setAiOpen(true)}
-                className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 transition"
+                className="inline-flex items-center gap-1 rounded-md bg-navbar px-2.5 py-1 text-[11px] font-semibold text-navbar-foreground hover:bg-navbar/90 transition"
               >
-                <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
+                <Sparkles className="h-3 w-3 text-accent" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
               </button>
             }
           >
@@ -504,9 +504,9 @@ export default function Quotation() {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setAiLinesOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground hover:bg-destructive/90 transition"
+                  className="inline-flex items-center gap-1 rounded-md bg-navbar px-2.5 py-1 text-[11px] font-semibold text-navbar-foreground hover:bg-navbar/90 transition"
                 >
-                  <Sparkles className="h-3 w-3" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
+                  <Sparkles className="h-3 w-3 text-accent" /> {bn ? "এআই অ্যাসিস্ট" : "AI Assist"}
                 </button>
                 <button
                   onClick={addLine}

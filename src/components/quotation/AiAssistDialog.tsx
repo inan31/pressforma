@@ -1,13 +1,15 @@
 // AI Assist — read client details from screenshots / pasted text.
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Loader2, ImagePlus } from "lucide-react";
+import { AlertCircle, Sparkles, X, Loader2, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   compressImage,
-  extractClient,
+  extractClientWithSource,
   type ExtractedClient,
 } from "@/lib/quotation/aiExtract";
+import type { InferenceSourceKind } from "@/lib/ai/estimator/schema";
+import SourceBadge from "@/components/ai/SourceBadge";
 
 type FieldKey = keyof ExtractedClient;
 
@@ -34,6 +36,8 @@ export default function AiAssistDialog({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ExtractedClient | null>(null);
+  const [source, setSource] = useState<InferenceSourceKind | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<FieldKey, boolean>>({
     name: true,
     company: true,
@@ -48,6 +52,8 @@ export default function AiAssistDialog({
       setImages([]);
       setText("");
       setResult(null);
+      setSource(null);
+      setErrorMsg(null);
       setBusy(false);
     }
   }, [open]);
@@ -86,9 +92,11 @@ export default function AiAssistDialog({
       return;
     }
     setBusy(true);
+    setErrorMsg(null);
     try {
-      const r = await extractClient({ images, text: text.trim() });
+      const { client: r, source: src } = await extractClientWithSource({ images, text: text.trim() });
       setResult(r);
+      setSource(src);
       setPicked({
         name: !!r.name,
         company: !!r.company,
@@ -100,7 +108,9 @@ export default function AiAssistDialog({
         toast.error(bn ? "কিছু পাওয়া যায়নি" : "Nothing could be extracted");
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "AI request failed");
+      const msg = e instanceof Error ? e.message : "Firebase AI could not read this right now. You can fill manually.";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -216,12 +226,31 @@ export default function AiAssistDialog({
             {busy ? (bn ? "পড়ছি…" : "Reading…") : bn ? "তথ্য বের করো" : "Extract"}
           </button>
 
+          {errorMsg && (
+            <div className="rounded-lg border border-destructive/35 bg-destructive/5 p-3 text-xs">
+              <div className="flex items-start gap-2 text-destructive">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p className="leading-relaxed">{errorMsg}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-2.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition"
+              >
+                Fill manually
+              </button>
+            </div>
+          )}
+
           {/* Result */}
           {result && (
             <div className="rounded-lg border border-border bg-surface/60 p-3">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {bn ? "যেগুলো বসবে" : "Fields to apply"}
-              </p>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {bn ? "যেগুলো বসবে" : "Fields to apply"}
+                </p>
+                {source && <SourceBadge source={source} />}
+              </div>
               <div className="space-y-1.5">
                 {FIELDS.map((f) => {
                   const val = result[f.key];

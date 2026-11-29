@@ -1,8 +1,9 @@
 // Client-side helper for Cash Memo / Quotation AI extraction.
 // Uses only Firebase AI Logic Hybrid Inference (on-device Gemini Nano -> Firebase Cloud Gemini),
 // retrying temporary Google errors.
-import { dataUrlToInlinePart, getHybridJsonModel } from "@/lib/ai/firebase";
+import { dataUrlToInlinePart, getHybridJsonModel, mapInferenceSource } from "@/lib/ai/firebase";
 import { friendlyAiError, withAiRetry } from "@/lib/ai/retry";
+import type { InferenceSourceKind } from "@/lib/ai/estimator/schema";
 import type { Part } from "firebase/ai";
 
 export type ExtractedClient = {
@@ -138,7 +139,7 @@ async function runFirebaseExtract(opts: {
   jsonSchema: Record<string, unknown>;
   promptText: string;
   images: string[];
-}): Promise<Record<string, unknown>> {
+}): Promise<{ data: Record<string, unknown>; source: InferenceSourceKind }> {
   const imageParts = opts.images
     .slice(0, 4)
     .map(dataUrlToInlinePart)
@@ -153,7 +154,10 @@ async function runFirebaseExtract(opts: {
   if (!model) throw new Error("Firebase AI is not linked.");
   const parts: Part[] = [{ type: "text", text: opts.promptText }, ...imageParts];
   const res = await withAiRetry(() => model.generateContent(parts));
-  return parseJsonReply(res.response.text());
+  return {
+    data: parseJsonReply(res.response.text()),
+    source: mapInferenceSource(res.response.inferenceSource),
+  };
 }
 
 export function normalizeExtractedLines(list: unknown[]): ExtractedLine[] {
@@ -179,16 +183,16 @@ export function normalizeExtractedLines(list: unknown[]): ExtractedLine[] {
     .slice(0, 25);
 }
 
-export async function extractClient(args: {
+export async function extractClientWithSource(args: {
   images: string[];
   text: string;
-}): Promise<ExtractedClient> {
+}): Promise<{ client: ExtractedClient; source: InferenceSourceKind }> {
   const promptText = args.text
     ? `Extract the customer details from the following message and any attached screenshots.\n\n${args.text}`
     : "Extract the customer details from the attached screenshot(s).";
-  let parsed: Record<string, unknown>;
+  let out: { data: Record<string, unknown>; source: InferenceSourceKind };
   try {
-    parsed = await runFirebaseExtract({
+    out = await runFirebaseExtract({
       systemPrompt: CLIENT_SYSTEM,
       jsonSchema: CLIENT_SCHEMA,
       promptText,
@@ -197,13 +201,24 @@ export async function extractClient(args: {
   } catch (err) {
     throw new Error(friendlyAiError(err));
   }
+  const parsed = out.data;
   return {
-    name: String(parsed.name ?? "").trim(),
-    company: String(parsed.company ?? "").trim(),
-    phone: normalizePhone(String(parsed.phone ?? "")),
-    email: String(parsed.email ?? "").trim(),
-    address: String(parsed.address ?? "").trim(),
+    client: {
+      name: String(parsed.name ?? "").trim(),
+      company: String(parsed.company ?? "").trim(),
+      phone: normalizePhone(String(parsed.phone ?? "")),
+      email: String(parsed.email ?? "").trim(),
+      address: String(parsed.address ?? "").trim(),
+    },
+    source: out.source,
   };
+}
+
+export async function extractClient(args: {
+  images: string[];
+  text: string;
+}): Promise<ExtractedClient> {
+  return (await extractClientWithSource(args)).client;
 }
 
 export type ExtractedLine = {
@@ -213,16 +228,16 @@ export type ExtractedLine = {
 };
 
 /** Extract quotation line items from screenshots and/or pasted text. */
-export async function extractLines(args: {
+export async function extractLinesWithSource(args: {
   images: string[];
   text: string;
-}): Promise<ExtractedLine[]> {
+}): Promise<{ lines: ExtractedLine[]; source: InferenceSourceKind }> {
   const promptText = args.text
     ? `Extract the order line items from the following message and any attached screenshots.\n\n${args.text}`
     : "Extract the order line items from the attached screenshot(s).";
-  let parsed: Record<string, unknown>;
+  let out: { data: Record<string, unknown>; source: InferenceSourceKind };
   try {
-    parsed = await runFirebaseExtract({
+    out = await runFirebaseExtract({
       systemPrompt: LINES_SYSTEM,
       jsonSchema: LINES_SCHEMA,
       promptText,
@@ -231,5 +246,16 @@ export async function extractLines(args: {
   } catch (err) {
     throw new Error(friendlyAiError(err));
   }
-  return normalizeExtractedLines(Array.isArray(parsed.items) ? parsed.items : []);
+  const parsed = out.data;
+  return {
+    lines: normalizeExtractedLines(Array.isArray(parsed.items) ? parsed.items : []),
+    source: out.source,
+  };
+}
+
+export async function extractLines(args: {
+  images: string[];
+  text: string;
+}): Promise<ExtractedLine[]> {
+  return (await extractLinesWithSource(args)).lines;
 }

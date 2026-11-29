@@ -1,4 +1,4 @@
-import { getHybridEstimatorModel, InferenceSource } from "../firebase";
+import { checkOnDeviceReadiness, getHybridEstimatorModel, mapInferenceSource } from "../firebase";
 import { friendlyAiError, withAiRetry } from "../retry";
 import {
   normalizePromptText,
@@ -129,8 +129,58 @@ export async function parseJobRequest(
 
   const started = performance.now();
   const modelInput = buildModelInput(prompt, previousItems, opts);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
 
-  // Only AI path: Firebase AI Logic Hybrid SDK (on-device Gemini Nano first, then Firebase Cloud Gemini).
+  // When offline: run on-device Gemini Nano if ready, otherwise skip cloud retries and fall back cleanly.
+  if (offline) {
+    if (pref === "only_in_cloud") {
+      throw new Error(friendlyAiError(null, { offline: true }));
+    }
+    const readiness = await checkOnDeviceReadiness();
+    if (readiness === "available") {
+      const onDeviceModel = getHybridEstimatorModel("only_on_device");
+      if (onDeviceModel) {
+        try {
+          const res = await onDeviceModel.generateContent(modelInput);
+          const batch = sanitizeEstimateBatch(extractJsonObject(res.response.text()));
+          return {
+            intent: batch.intent,
+            spec: batch.items[0] ?? null,
+            items: batch.items,
+            mode: batch.mode,
+            reply: batch.reply,
+            questions: batch.questions,
+            diagram: batch.diagram,
+            suggestedRoute: batch.suggestedRoute,
+            source: mapInferenceSource(res.response.inferenceSource),
+            latencyMs: Math.round(performance.now() - started),
+            note: "Firebase AI Logic ran on-device (offline Gemini Nano).",
+          };
+        } catch { /* fall through to local offline reader */ }
+      }
+      const nano = await tryDirectChromeNano(prompt, previousItems, opts).catch(() => null);
+      if (nano) return nano;
+    }
+    if (pref === "only_on_device") {
+      throw new Error(friendlyAiError(null, { offline: true }));
+    }
+    const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext);
+    return {
+      intent: localBatch.intent,
+      spec: localBatch.items[0] ?? null,
+      items: localBatch.items,
+      mode: localBatch.mode,
+      reply: localBatch.reply,
+      questions: localBatch.questions,
+      diagram: localBatch.diagram,
+      suggestedRoute: localBatch.suggestedRoute,
+      source: "local_fallback",
+      latencyMs: Math.round(performance.now() - started),
+      note: "Offline mode — local draft reader used (not AI).",
+    };
+  }
+
+  // Online AI path: Firebase AI Logic Hybrid SDK (on-device Gemini Nano first, then Firebase Cloud Gemini).
   let aiError: unknown = null;
   const model = getHybridEstimatorModel(pref);
   if (model) {
@@ -138,7 +188,7 @@ export async function parseJobRequest(
       const res = await withAiRetry(() => model.generateContent(modelInput));
       const rawText = res.response.text();
       const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
-      const src = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "on_device" : "firebase_cloud";
+      const src = mapInferenceSource(res.response.inferenceSource);
       return {
         intent: batch.intent,
         spec: batch.items[0] ?? null,
@@ -179,7 +229,6 @@ export async function parseJobRequest(
   }
 
   // Online but Firebase AI failed: say so plainly (no hidden non-Firebase AI backup).
-  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
   if (!offline && (aiError || model)) throw new Error(friendlyAiError(aiError));
 
   // No internet: deterministic offline reader (not AI, labelled as such)

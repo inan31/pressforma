@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowRight, ArrowUp, Mic, MicOff, RotateCcw } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Calculator, Mic, MicOff, RefreshCw, RotateCcw, WifiOff } from "lucide-react";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -50,12 +50,8 @@ import type {
 import EstimatorResultCard from "./EstimatorResultCard";
 import MultiFlatGroupCard from "./MultiFlatGroupCard";
 import FirebaseSetupDialog from "./FirebaseSetupDialog";
-
-const SOURCE_LABEL: Record<InferenceSourceKind, string> = {
-  on_device: "Firebase AI · On-device (Gemini Nano)",
-  firebase_cloud: "Firebase AI · Cloud (Gemini)",
-  local_fallback: "Offline reader (not AI)",
-};
+import SourceBadge from "./SourceBadge";
+import HybridAiGuide from "./HybridAiGuide";
 
 type ChatMessage =
   | { id: string; role: "user"; text: string }
@@ -70,6 +66,7 @@ type ChatMessage =
       source: InferenceSourceKind;
       latencyMs: number;
       error?: string;
+      retryText?: string;
     };
 
 type Props = {
@@ -78,6 +75,7 @@ type Props = {
   initialPrompt?: string;
   autoSend?: boolean;
   onApply?: (bridge: AiJobBridge) => void;
+  onApplyAutoGang?: (bridge: AiAutoGangBridge) => void;
   onNavigated?: () => void;
 };
 
@@ -87,6 +85,7 @@ export default function EstimatorWorkspace({
   initialPrompt,
   autoSend = false,
   onApply,
+  onApplyAutoGang,
   onNavigated,
 }: Props) {
   const navigate = useNavigate();
@@ -97,6 +96,7 @@ export default function EstimatorWorkspace({
   const [pref, setPref] = useState<HybridPreference>("prefer_on_device");
   const [busy, setBusy] = useState(false);
   const [onDeviceStatus, setOnDeviceStatus] = useState<OnDeviceReadiness>("unavailable");
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [, setCfgTick] = useState(0);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -107,6 +107,14 @@ export default function EstimatorWorkspace({
   useEffect(() => {
     void checkOnDeviceReadiness().then(setOnDeviceStatus);
     textareaRef.current?.focus();
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
   }, []);
 
   // Scroll gently to the start of the latest message so long replies are read from the top
@@ -186,7 +194,19 @@ export default function EstimatorWorkspace({
       toast.error(errMsg);
       setMessages((cur) => [
         ...cur,
-        { id: `e-${Date.now()}`, role: "assistant", reply: "", questions: [], items: [], diagram: "none", suggestedRoute: "", source: "local_fallback", latencyMs: 0, error: errMsg },
+        {
+          id: `e-${Date.now()}`,
+          role: "assistant",
+          reply: "",
+          questions: [],
+          items: [],
+          diagram: "none",
+          suggestedRoute: "",
+          source: "local_fallback",
+          latencyMs: 0,
+          error: errMsg,
+          retryText: text,
+        },
       ]);
     } finally {
       setBusy(false);
@@ -218,6 +238,10 @@ export default function EstimatorWorkspace({
   }
 
   function handleOpenAutoGang(bridge: AiAutoGangBridge) {
+    if (onApplyAutoGang) {
+      onApplyAutoGang(bridge);
+      return;
+    }
     stashAiAutoGangBridge(bridge);
     onNavigated?.();
     navigate("/job?mode=auto");
@@ -252,6 +276,14 @@ export default function EstimatorWorkspace({
     navigate(route);
   }
 
+  function handleFillManually() {
+    if (compact && onNavigated) {
+      onNavigated();
+      return;
+    }
+    handleOpenRoute("/job");
+  }
+
   const firebaseReady = isFirebaseConfigured();
   const pageInfo = pageContext ? PAGE_CONTEXT_INFO[pageContext] : undefined;
 
@@ -260,9 +292,13 @@ export default function EstimatorWorkspace({
       {/* Slim quiet status bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2 w-2 rounded-full bg-success" />
+          <span className={cn("inline-block h-2 w-2 rounded-full", !isOnline ? "bg-accent" : "bg-success")} />
           <span>
-            {onDeviceStatus === "available"
+            {!isOnline
+              ? onDeviceStatus === "available"
+                ? "Offline · On-device Gemini Nano active"
+                : "Offline · Local draft reader ready"
+              : onDeviceStatus === "available"
               ? "On-device Gemini Nano ready"
               : firebaseReady
               ? "Firebase Hybrid AI connected"
@@ -298,7 +334,7 @@ export default function EstimatorWorkspace({
         >
           <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7">
           {messages.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center py-12 text-center sm:py-20">
+            <div className={cn("flex flex-1 flex-col items-center justify-center text-center", compact ? "py-8 sm:py-12" : "py-6 sm:py-10")}>
               <div className="mb-4 grid h-14 w-14 place-items-center rounded-full border border-border/60 bg-background p-1.5 shadow-sm">
                 <img src={pressformaLogo} alt="PressForma" className="h-full w-full rounded-full object-contain" />
               </div>
@@ -312,6 +348,11 @@ export default function EstimatorWorkspace({
                   ? "বাংলা, বাংলিশ বা ইংরেজিতে লিখুন — ব্যাগ/বক্সের খোলা মাপ, শিট ফিট, কিংবা প্রেসফর্মার যেকোনো পাতা ও ছাপার নিয়ম ছবিসহ সহজভাবে জানুন।"
                   : "Write in English, Bangla, or Banglish — get bag/box open sizes & dielines, or ask how any PressForma tool or printing rule works."}
               </p>
+              {!compact && (
+                <div className="mt-6 w-full">
+                  <HybridAiGuide onNavigate={onNavigated} />
+                </div>
+              )}
             </div>
           ) : (
             messages.map((msg, mi) =>
@@ -326,7 +367,34 @@ export default function EstimatorWorkspace({
                 <Message from="assistant" className="max-w-full">
                   <MessageContent className="w-full bg-transparent p-0 text-foreground">
                     {msg.error ? (
-                      <p className="text-[15px] leading-relaxed text-destructive">{msg.error}</p>
+                      <div className="rounded-2xl border border-destructive/35 bg-destructive/5 p-3.5 text-sm">
+                        <div className="flex items-start gap-2 text-destructive">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                          <p className="leading-relaxed">{msg.error}</p>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {msg.retryText && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-8 gap-1.5 text-xs"
+                              onClick={() => void sendText(msg.retryText!)}
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" /> Try again
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="h-8 gap-1.5 text-xs"
+                            onClick={handleFillManually}
+                          >
+                            <Calculator className="h-3.5 w-3.5" /> Fill manually
+                          </Button>
+                        </div>
+                      </div>
                     ) : (
                       <div className="space-y-3.5">
                         {msg.reply && (
@@ -398,9 +466,15 @@ export default function EstimatorWorkspace({
                             </>
                           );
                         })()}
-                        <p className="select-none pt-0.5 text-[11px] text-muted-foreground/60">
-                          {SOURCE_LABEL[msg.source]} · {msg.latencyMs} ms
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <SourceBadge source={msg.source} latencyMs={msg.latencyMs} />
+                          {msg.source === "local_fallback" && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <WifiOff className="h-3 w-3" />
+                              Offline mode — local draft so you can still open the calculator
+                            </span>
+                          )}
+                        </div>
                       </div>
                     )}
                   </MessageContent>

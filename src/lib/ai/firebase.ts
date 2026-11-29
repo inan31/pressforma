@@ -15,6 +15,7 @@ import {
   ESTIMATE_BATCH_JSON_SCHEMA,
   ESTIMATOR_SYSTEM_PROMPT,
   type HybridPreference,
+  type InferenceSourceKind,
 } from "./estimator/schema";
 
 export type FirebasePublicConfig = {
@@ -197,3 +198,27 @@ export async function checkOnDeviceReadiness(): Promise<OnDeviceReadiness> {
 }
 
 export { InferenceSource };
+
+/** Map Firebase AI Logic InferenceSource to our app's badge source kind. */
+export function mapInferenceSource(source?: InferenceSource | string | null): InferenceSourceKind {
+  if (source === InferenceSource.ON_DEVICE) return "on_device";
+  if (typeof source === "string" && source.toLowerCase() === "on_device") return "on_device";
+  return "firebase_cloud";
+}
+
+export type SourceBadgeInfo = {
+  label: string;
+  detail: string;
+  tone: "device" | "cloud" | "offline";
+};
+
+/** Human-readable Hybrid AI source badge shown on every AI answer. */
+export function sourceBadgeMeta(source: InferenceSourceKind): SourceBadgeInfo {
+  if (source === "on_device") {
+    return { label: "On this device", detail: "Gemini Nano · offline-capable", tone: "device" };
+  }
+  if (source === "firebase_cloud") {
+    return { label: "Google Cloud", detail: "Firebase AI · Gemini", tone: "cloud" };
+  }
+  return { label: "Offline reader", detail: "No internet · local draft, not AI", tone: "offline" };
+}

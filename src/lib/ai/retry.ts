@@ -3,21 +3,43 @@
 
 const RETRYABLE = /\b(429|500|502|503|504)\b|high demand|overloaded|unavailable|resource[_ ]exhausted|internal|timed? ?out|timeout|aborted|failed to fetch|network/i;
 
+export type AiErrorKind = "offline" | "daily_quota" | "app_check" | "busy" | "unknown";
+
+function errStatus(err: unknown): number | undefined {
+  const e = err as { status?: number; customErrorData?: { status?: number } } | null;
+  const status = e?.customErrorData?.status ?? e?.status;
+  return typeof status === "number" ? status : undefined;
+}
+
+function errText(err: unknown): string {
+  const e = err as { message?: string; code?: string } | null;
+  return `${e?.code ?? ""} ${e?.message ?? String(err ?? "")}`;
+}
+
 /** Daily free-tier quota used up: waiting seconds won't help, so never retry. */
 export function isDailyQuotaError(err: unknown): boolean {
-  const msg = String((err as { message?: string } | null)?.message ?? err ?? "");
-  return /per ?day|free[_ ]tier|exceeded your current quota/i.test(msg);
+  return /per ?day|free[_ ]tier|exceeded your current quota/i.test(errText(err));
+}
+
+/** Firebase App Check / auth rejection (401/403 or invalid token). */
+export function isAppCheckError(err: unknown): boolean {
+  const status = errStatus(err);
+  const text = errText(err);
+  if (/app[- ]?check|recaptcha|attestation/i.test(text)) return true;
+  if (status === 401 || status === 403) return true;
+  return /\b(401|403)\b/.test(text);
 }
 
 export function isRetryableAiError(err: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
   if (isDailyQuotaError(err)) return false;
-  const e = err as { status?: number; customErrorData?: { status?: number }; message?: string; code?: string } | null;
-  const status = e?.customErrorData?.status ?? e?.status;
+  if (isAppCheckError(err)) return false;
+  const status = errStatus(err);
   if (typeof status === "number") {
     if (status === 429 || status >= 500) return true;
     if (status >= 400) return false;
   }
-  const text = `${e?.code ?? ""} ${e?.message ?? String(err ?? "")}`;
+  const text = errText(err);
   if (/\b(400|401|403|404)\b/.test(text)) return false;
   return RETRYABLE.test(text);
 }
@@ -39,16 +61,30 @@ export async function withAiRetry<T>(fn: () => Promise<T>, delays: number[] = [1
   throw lastErr;
 }
 
-/** Plain bilingual message for a Firebase AI failure (shown to the shop user). */
-export function friendlyAiError(err: unknown): string {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return "ইন্টারনেট নেই — No internet connection.";
+/** Classify a Firebase AI failure into a clear user-facing category. */
+export function classifyAiError(err: unknown, opts?: { offline?: boolean }): AiErrorKind {
+  const offline = opts?.offline ?? (typeof navigator !== "undefined" && navigator.onLine === false);
+  if (offline) return "offline";
+  if (isDailyQuotaError(err)) return "daily_quota";
+  if (isAppCheckError(err)) return "app_check";
+  if (isRetryableAiError(err)) return "busy";
+  return "unknown";
+}
+
+/** Clear English message for a Firebase AI failure so work never stalls. */
+export function friendlyAiError(err: unknown, opts?: { offline?: boolean }): string {
+  const kind = classifyAiError(err, opts);
+  if (kind === "offline") {
+    return "No internet connection. On-device AI is not ready on this browser — you can fill the form manually.";
   }
-  if (isDailyQuotaError(err)) {
-    return "আজকের ফ্রি Google AI সীমা শেষ — Today's free Google AI limit is used up. Try again later.";
+  if (kind === "daily_quota") {
+    return "Today's free Google Cloud AI quota is used up. Try again later or fill the calculator manually.";
   }
-  if (isRetryableAiError(err)) {
-    return "Google AI এখন ব্যস্ত, একটু পরে আবার চাপুন — Google AI is busy right now, please try again.";
+  if (kind === "app_check") {
+    return "Firebase App Check blocked this request (401/403). Add your reCAPTCHA v3 key in Firebase Setup, keep App Check unenforced, or fill manually.";
   }
-  return "Google Firebase AI উত্তর দিতে পারেনি — Firebase AI could not answer. Please try again.";
+  if (kind === "busy") {
+    return "Google Cloud AI is experiencing high demand right now. Please try again in a moment, or fill manually.";
+  }
+  return "Firebase AI could not answer right now. Please try again or fill the calculator manually.";
 }

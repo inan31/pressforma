@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Sparkles } from "lucide-react";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import type { AiJobBridge } from "@/lib/ai/estimator/apply";
+import type { AiAutoGangBridge, AiJobBridge } from "@/lib/ai/estimator/apply";
 import { openAskAi, subscribeAskAi, type AskAiOpenDetail } from "@/lib/ai/askAiBus";
 import EstimatorWorkspace from "./EstimatorWorkspace";
 
 type Props = {
   pageContext?: string;
-  onApply: (bridge: AiJobBridge) => void;
+  label?: string;
+  onApply?: (bridge: AiJobBridge) => void;
+  onApplyAutoGang?: (bridge: AiAutoGangBridge) => void;
 };
 
-export default function AiEstimatorDialog({ pageContext, onApply }: Props) {
+export default function AiEstimatorDialog({ pageContext, label = "Fill with AI", onApply, onApplyAutoGang }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -22,10 +24,10 @@ export default function AiEstimatorDialog({ pageContext, onApply }: Props) {
           variant="outline"
           size="sm"
           data-ro-ok
-          className="gap-1.5 border border-border bg-surface font-semibold text-foreground hover:bg-muted"
+          className="gap-1.5 border-navbar/30 bg-navbar font-semibold text-navbar-foreground hover:bg-navbar/90 hover:text-navbar-foreground"
         >
-          <MessageSquare className="h-3.5 w-3.5 text-navbar" />
-          Ask AI
+          <Sparkles className="h-3.5 w-3.5 text-accent" />
+          {label}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-hidden p-4 sm:p-5">
@@ -38,10 +40,8 @@ export default function AiEstimatorDialog({ pageContext, onApply }: Props) {
         <EstimatorWorkspace
           compact
           pageContext={pageContext}
-          onApply={(bridge) => {
-            onApply(bridge);
-            setOpen(false);
-          }}
+          onApply={onApply ? (bridge) => { onApply(bridge); setOpen(false); } : undefined}
+          onApplyAutoGang={onApplyAutoGang ? (bridge) => { onApplyAutoGang(bridge); setOpen(false); } : undefined}
           onNavigated={() => setOpen(false)}
         />
       </DialogContent>

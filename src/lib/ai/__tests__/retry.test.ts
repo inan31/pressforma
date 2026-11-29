@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { isDailyQuotaError, isRetryableAiError, withAiRetry } from "../retry";
+import {
+  classifyAiError,
+  friendlyAiError,
+  isAppCheckError,
+  isDailyQuotaError,
+  isRetryableAiError,
+  withAiRetry,
+} from "../retry";
+import { InferenceSource, mapInferenceSource, sourceBadgeMeta } from "../firebase";
 
 // Temporary Google errors are retried
 assert.equal(isRetryableAiError(new Error("[500 ] This model is currently experiencing high demand.")), true);
@@ -34,5 +42,30 @@ assert.equal(calls404, 1);
 let callsBusy = 0;
 await assert.rejects(withAiRetry(async () => { callsBusy++; throw new Error("[500 ] high demand"); }, [0, 0]));
 assert.equal(callsBusy, 3);
+
+// App Check detection & clear English error mapping
+assert.equal(isAppCheckError(new Error("[401 ] App Check token is invalid")), true);
+assert.equal(isAppCheckError({ customErrorData: { status: 403 }, message: "Forbidden" }), true);
+assert.equal(isAppCheckError(new Error("[503 ] high demand")), false);
+
+assert.equal(classifyAiError(null, { offline: true }), "offline");
+assert.equal(classifyAiError(new Error("requests per day limit exceeded on Free Tier")), "daily_quota");
+assert.equal(classifyAiError(new Error("[401 ] App Check token is invalid")), "app_check");
+assert.equal(classifyAiError(new Error("[503 ] high demand")), "busy");
+assert.equal(classifyAiError(new Error("[400 ] invalid argument")), "unknown");
+
+assert.match(friendlyAiError(null, { offline: true }), /No internet connection/i);
+assert.match(friendlyAiError(new Error("Free Tier quota")), /quota|manually/i);
+assert.match(friendlyAiError(new Error("[401 ] App Check")), /App Check/i);
+assert.match(friendlyAiError(new Error("[503 ] high demand")), /high demand/i);
+
+// Hybrid AI InferenceSource -> badge label mapping
+assert.equal(mapInferenceSource(InferenceSource.ON_DEVICE), "on_device");
+assert.equal(mapInferenceSource(InferenceSource.IN_CLOUD), "firebase_cloud");
+assert.equal(mapInferenceSource(undefined), "firebase_cloud");
+
+assert.equal(sourceBadgeMeta("on_device").label, "On this device");
+assert.equal(sourceBadgeMeta("firebase_cloud").label, "Google Cloud");
+assert.equal(sourceBadgeMeta("local_fallback").label, "Offline reader");
 
 console.log("retry tests ok");

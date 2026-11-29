@@ -147,6 +147,13 @@ export default function FirebaseSetupDialog({ onDeviceStatus, onSaved }: Props) 
             <input className="mt-1 h-9 w-full rounded-md border border-border bg-background px-2 text-xs" value={recaptchaSiteKey} onChange={(e) => setRecaptchaSiteKey(e.target.value)} placeholder="6Lc..." />
           </label>
 
+          <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+            <strong className="text-foreground">App Check status:</strong>{" "}
+            {current?.recaptchaSiteKey
+              ? "reCAPTCHA v3 token verification enabled."
+              : "No reCAPTCHA v3 site key set — keep App Check unenforced in Firebase Console for Firebase AI Logic, or add your site key above."}
+          </div>
+
           <p className="text-xs text-muted-foreground">
             Built-in project <strong>pressforma-ai</strong> is pre-linked automatically. If Firebase App Check is enforced on your project, add your reCAPTCHA v3 site key above.
           </p>
