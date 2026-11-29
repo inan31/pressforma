@@ -10,13 +10,15 @@ export function sectionIcon(name: string): LucideIcon {
   return I ?? Icons.FileText;
 }
 
-const LINK_RE = /(\S+@\S+\.[A-Za-z]{2,}|\+?\d[\d\s-]{7,}\d)/g;
+const LINK_RE = /(https?:\/\/[^\s)>,]+|\S+@\S+\.[A-Za-z]{2,}|\+?\d[\d\s-]{7,}\d)/g;
 const linkCls = "underline-offset-4 hover:text-accent hover:underline";
-/** Each phone number / email inside a line becomes its own tap target (lines may hold several). */
+/** Each URL, phone number or email inside a line becomes its own tap target (lines may hold several). */
 const linkify = (t: string) => {
   const parts = t.trim().split(LINK_RE);
   if (parts.length === 1) return parts[0];
-  return parts.map((p, i) => i % 2 === 0 ? p : p.includes("@")
+  return parts.map((p, i) => i % 2 === 0 ? p : p.startsWith("http")
+    ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" className={linkCls}>{p}</a>
+    : p.includes("@")
     ? <a key={i} href={`mailto:${p}`} className={linkCls}>{p}</a>
     : <a key={i} href={`tel:${p.replace(/[\s-]/g, "")}`} className={linkCls}>{p}</a>);
 };

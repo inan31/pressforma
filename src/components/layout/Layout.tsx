@@ -145,7 +145,7 @@ function Header() {
     { to: "/", label: t("nav.home") },
     { to: "/job", label: bn ? "জব" : "Job", primary: true },
     { to: "/quotation", label: bn ? "বিল / ক্যাশ মেমো" : "Bill / cash memo" },
-    { to: "/books", label: bn ? "হিসাবের খাতা ও নোট" : "Books & notes" },
+    { to: "/books", label: bn ? "হিসাবের খাতা ও নোট" : "Orders & Notes" },
     { to: "/about", label: bn ? "আমাদের সম্পর্কে" : "About us" },
     { to: "/manual", label: bn ? "ম্যানুয়াল" : "Manual" },
     { to: "/contact", label: bn ? "যোগাযোগ" : "Contact" },
@@ -316,7 +316,7 @@ function MobileNav() {
         ))}
         <NavLink to="/books" className={() => cn("flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition", ["/books", "/orders", "/parties", "/notes"].some((p) => pathname.startsWith(p)) ? "text-primary" : "text-muted-foreground")}>
           <CircleDollarSign className="h-[18px] w-[18px]" />
-          {bn ? "হিসাব ও নোট" : "Books & notes"}
+          {bn ? "হিসাব ও নোট" : "Orders & Notes"}
         </NavLink>
         <MoreDrawer />
       </div>

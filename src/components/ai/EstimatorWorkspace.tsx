@@ -51,7 +51,6 @@ import EstimatorResultCard from "./EstimatorResultCard";
 import MultiFlatGroupCard from "./MultiFlatGroupCard";
 import FirebaseSetupDialog from "./FirebaseSetupDialog";
 import SourceBadge from "./SourceBadge";
-import HybridAiGuide from "./HybridAiGuide";
 
 type ChatMessage =
   | { id: string; role: "user"; text: string }
@@ -350,11 +349,6 @@ export default function EstimatorWorkspace({
                   ? "বাংলা, বাংলিশ বা ইংরেজিতে যেকোনো প্রশ্ন করুন — প্রেসফর্মার কোন পাতা কীভাবে চালাবেন, ছাপার নিয়ম, কিংবা যেকোনো কাজের মাপ, লেআউট ও শিট ফিট সহজভাবে জানুন।"
                   : "Ask anything in English, Bangla, or Banglish — get guided help on any PressForma feature, printing rules, or instant job layouts & sheet fit."}
               </p>
-              {!compact && (
-                <div className="mt-6 w-full">
-                  <HybridAiGuide onNavigate={onNavigated} />
-                </div>
-              )}
             </div>
           ) : (
             messages.map((msg, mi) =>
