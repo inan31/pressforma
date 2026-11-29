@@ -135,17 +135,17 @@ export default function Home() {
                   </span>
                 </div>
                 <h3 className="mt-1.5 text-lg font-extrabold tracking-tight text-navbar-foreground sm:text-2xl">
-                  {bn ? "AI Smart Estimator — লিখে বা বলে হিসাব করুন" : "AI Smart Estimator — Estimate by Text or Voice"}
+                  {bn ? "PressForma AI অ্যাসিস্ট্যান্ট — প্রশ্ন করুন বা হিসাব বের করুন" : "PressForma AI Assistant — Ask, Plan & Estimate"}
                 </h3>
                 <p className="mt-1 max-w-2xl text-xs leading-5 text-navbar-foreground/85 sm:text-sm sm:leading-6">
                   {bn
-                    ? "শপিং ব্যাগ, বক্স, লিফলেট, ব্যানার বা যেকোনো প্রেসের কাজের কথা লিখুন — মুহূর্তেই ওপেন সাইজ, ডাইলাইন, শিট ফিট এবং অ্যাপের যেকোনো ফিচারের সহজ ব্যাখ্যা পান।"
-                    : "Describe any shopping bag, box, leaflet, banner, or print job in plain words — get instant open size, dieline preview, best sheet fit, and guided calculator handoff."}
+                    ? "যেকোনো প্রেসের কাজ, ছাপার নিয়ম বা অ্যাপের কোন ফিচার কীভাবে চালাবেন তা সহজ বাংলায় লিখুন — সঠিক ক্যালকুলেটর, লেআউট সাইজ ও শিট ফিট বুঝে নিন মুহূর্তেই।"
+                    : "Ask any printing question, get step-by-step guidance on PressForma tools, or describe your print job for instant layout sizes, sheet fit, and calculator handoff."}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(bn
-                    ? ["ওপেন সাইজ ও ডাইলাইন", "সেরা শিট ফিট", "অ্যাপ ও প্রেস গাইড"]
-                    : ["Open Size & Dieline", "Best Sheet Fit", "App & Press Guide"]
+                    ? ["অ্যাপ ও প্রেস গাইড", "কাজের মাপ ও লেআউট", "সেরা শিট ফিট"]
+                    : ["App & Press Guide", "Layouts & Sizes", "Best Sheet Fit"]
                   ).map((chip) => (
                     <span key={chip} className="rounded-full border border-navbar-foreground/20 bg-navbar-foreground/10 px-2.5 py-0.5 text-[11px] font-semibold text-navbar-foreground/95">
                       {chip}
@@ -155,7 +155,7 @@ export default function Home() {
               </div>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-foreground shadow-sm transition group-hover:scale-[1.02]">
-              {bn ? "AI অ্যাসিস্ট্যান্ট খুলুন" : "Open AI Estimator"}
+              {bn ? "AI অ্যাসিস্ট্যান্ট খুলুন" : "Open AI Assistant"}
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
             </span>
           </Link>

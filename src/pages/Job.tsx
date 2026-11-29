@@ -227,8 +227,8 @@ function JobWorkspace() {
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-accent-foreground"><Sparkles className="h-7 w-7" /></span>
               <span className="rounded-full border border-accent/50 bg-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-accent">Hybrid AI</span>
             </div>
-            <span className="block text-xl font-bold text-navbar-foreground">{bn ? "AI স্মার্ট এস্টিমেটর" : "AI Smart Estimator"}</span>
-            <span className="block text-sm text-navbar-foreground/80">{bn ? "কথায় বা লিখে ব্যাগ, বক্স ও যেকোনো কাজের মাপ, ডাইলাইন ও সঠিক ক্যালকুলেটর খুলুন" : "Describe any bag, box or print job by text or voice — auto open size, dieline & calculator"}</span>
+            <span className="block text-xl font-bold text-navbar-foreground">{bn ? "PressForma AI অ্যাসিস্ট্যান্ট" : "PressForma AI Assistant"}</span>
+            <span className="block text-sm text-navbar-foreground/80">{bn ? "যেকোনো প্রেসের কাজ, ছাপার নিয়ম বা অ্যাপ ব্যবহারের প্রশ্ন করুন — এআই সঠিক ক্যালকুলেটর, মাপ ও লেআউট দেখিয়ে দেবে" : "Ask about any print job, press rules, or how to use PressForma — AI guides you to the right calculator and layout"}</span>
           </Link>
         </div>
       </div>

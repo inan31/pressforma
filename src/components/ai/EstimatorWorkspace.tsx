@@ -345,8 +345,8 @@ export default function EstimatorWorkspace({
               </h2>
               <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
                 {bn
-                  ? "বাংলা, বাংলিশ বা ইংরেজিতে লিখুন — ব্যাগ/বক্সের খোলা মাপ, শিট ফিট, কিংবা প্রেসফর্মার যেকোনো পাতা ও ছাপার নিয়ম ছবিসহ সহজভাবে জানুন।"
-                  : "Write in English, Bangla, or Banglish — get bag/box open sizes & dielines, or ask how any PressForma tool or printing rule works."}
+                  ? "বাংলা, বাংলিশ বা ইংরেজিতে যেকোনো প্রশ্ন করুন — প্রেসফর্মার কোন পাতা কীভাবে চালাবেন, ছাপার নিয়ম, কিংবা যেকোনো কাজের মাপ, লেআউট ও শিট ফিট সহজভাবে জানুন।"
+                  : "Ask anything in English, Bangla, or Banglish — get guided help on any PressForma feature, printing rules, or instant job layouts & sheet fit."}
               </p>
               {!compact && (
                 <div className="mt-6 w-full">

@@ -34,7 +34,7 @@ export default function AiEstimatorDialog({ pageContext, label = "Fill with AI",
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <img src={pressformaLogo} alt="PressForma" className="h-6 w-6 rounded-full border border-border/60 bg-background object-contain p-0.5" />
-            AI Smart Estimator
+            PressForma AI Assistant
           </DialogTitle>
         </DialogHeader>
         <EstimatorWorkspace
