@@ -1,34 +1,36 @@
-# PressForma — Hackathon readiness plan (Hybrid AI)
+# Manual + AI Assistant: finishing costs, calendar, machines and worked examples
 
-## What the winners had in common (from the shared analysis)
-- AI sits inside the real work, not only as a chatbot (Mentelo, Pet Shelter).
-- A clear reason for on-device AI: works when the internet is gone (Trail).
-- The app still works if AI fails; user always confirms (AAC Board, Pet Shelter).
-- Demo shows "on-device vs cloud" plainly and admits limits (Phonaify).
+## What exists today (checked)
+- AI guide already lists the 14 order steps (Lamination, Foil, Emboss, Die Cutting, Binding…), GTO 13×19 / Demai 18×23 / Double Demai 23×36, gripper/bleed/die-cut gap, GSM and grain. Answers exist in both Bangla and English.
+- Missing in AI: how lamination is charged per square inch, foil/emboss block making (per sq inch) plus the running ("mara") charge, die (dies) making plus die-cutting charge, pasting labour (sheets × joins × rate), binding types, calendar month options (1/2/3/4/6 months per side, custom sheet count), and plate cost per colour per machine.
+- Layout Manual has 6 sections (two-sided methods, gripper/bleed, gang-run, book formas, cutting/grain, plate & print costing). It has nothing on finishing, pasting, calendar or beginner machine basics.
 
-## Where PressForma already matches
-- Firebase AI Logic hybrid mode (on-device first, cloud fallback) is in the code.
-- AI understands Bangla/English order text; exact sizes and prices come from fixed formulas, then go to an editable calculator.
-- Cash Memo AI reads text/screenshots into items; offline local reader exists.
+## What will be added
 
-## Gaps to fix before buying the cloud plan
-1. Show on every AI answer a small badge: "On this device" or "Google Cloud" so judges see Hybrid working.
-2. Offline demo path: with internet off, typing a bag/box order still gives a draft (on-device if available, else clearly labelled local reader), and the calculator still works.
-3. Clear error messages in English for quota/high-demand/App Check failures, with a "fill manually" button so work never stops.
-4. AI inside the work: an "Ask AI / fill from text" entry inside Single Job, Auto Gang and Cash Memo forms (already partly there) — make it consistent and visible.
-5. One "How Hybrid AI works" panel on the AI page (3 steps diagram) for judges.
-6. Check App Check / reCAPTCHA setup so cloud calls are verified; test one real cloud call after the subscription is active.
+### A. Manual (Bangla + English, same look as the current sections)
+1. Machines for beginners: GTO, Demai, Double Demai sizes (used as learning standards), every machine needs its own plate size, one plate per colour, so 4 colours = 4 plates.
+2. Worked example: leaflet 5.5×8.5 in, 23×36 sheet cut into 4 pieces, ups per piece, sheets needed, plates × print blocks × rate. Second example: cash memo 7×10 in.
+3. Lamination: charged by area (sheet W × H in sq inch × rate), matte vs gloss, example sum.
+4. Foil and Emboss: block making = block W × H sq inch × rate (one-time), plus running charge per 1000; example.
+5. Die-cutting: dies making cost (one-time) + die-cutting running charge; gap rule link.
+6. Pasting: sheets × joins × rate, board pasting for boxes.
+7. Binding: saddle stitch, perfect/glue, spiral, sewing — when each is used.
+8. Calendar: wall vs desk, months per side (1/2/3/4/6 or custom), how leaf/sheet count comes from it, where each button is.
+9. "Where to enter these costs" — the extra-cost groups (লেমিনেশন, ফয়েল ও এমবস, ডাইস ও কাটিং, বাইন্ডিং) in the calculators.
+
+### B. AI Assistant knowledge
+- Add the same topics to the AI guide so it explains them with examples, in English when asked in English and Bangla when asked in Bangla.
+- Add quick offline answers for: lamination, foil/emboss block, die/dies, pasting, binding, calendar months, plate per colour, beginner machine explanation, and a full worked leaflet example.
+- AI ends each answer with a short helpful suggestion or follow-up question and a button to the right calculator/manual section.
+- Example rates shown are clearly labelled "example only — set your own rate"; the AI never invents a final price.
+
+### C. Checks
+- Tests: each new question (Bangla and English, e.g. "how is lamination charged", "ল্যামিনেশন হিসাব", "calendar 6 months", "foil block cost") returns the right topic.
+- English coverage test stays passing; Manual checked on mobile in both languages.
 
 ## Not changing
-- Calculation formulas, prices, saved data, Book Studio removal, other features.
-
-## Demo script (3 min)
-Problem → type a Bangla bag order → badge shows device/cloud → dieline + sheet fit → open calculator → turn internet off and repeat → Cash Memo from a screenshot.
+Formulas, prices, saved data, calculators, Settings.
 
 ## Technical details
-- Use InferenceSource from Firebase SDK result to set the badge (src/lib/ai/firebase.ts, EstimatorWorkspace, Cash Memo AI dialog).
-- Error mapping in src/lib/ai/retry.ts.
-- Tests: badge mapping and error-message mapping.
-
-## Note
-The six "winners" listed are from Chrome Built-in AI Challenge 2025, not confirmed for #BuildHybridAI; prizes cannot be guaranteed.
+- Files: `src/pages/Manual.tsx` (new sections + nav ids), `src/lib/ai/knowledge/appGuide.ts` (guide text + regex topic answers bn/en), `autoTxDict` entries, new test in the existing AI knowledge tests.
+- Facts taken from code: `costLine.ts` cost groups/area field, `segment.ts` pasting rows, `diary/compute.ts` deskMonths, `press/sides.ts` print blocks.
