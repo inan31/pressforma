@@ -540,6 +540,13 @@
       "when": 1795945736314,
       "tag": "0076_fix_trial_on_email_confirm",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795978234367,
+      "tag": "0077_append_terms_admin_access_and_analytics",
+      "breakpoints": true
     }
   ]
 }
