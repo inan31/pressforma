@@ -558,9 +558,11 @@ export function parsePromptBatchLocally(
   const hasJobSignal = JOB_SIGNAL_RE.test(text);
   const hasDimsOrQty =
     /\d+(?:\.\d+)?\s*[x*]\s*\d+(?:\.\d+)?|\b\d[\d,]*\s*(?:pcs?|pieces?|bags?|boxes?|cards?|cop(?:y|ies)|books?|pages?|leaves?|sheets?|banners?|\u09AA\u09BF\u09B8|\u0995\u09AA\u09BF|\u09AA\u09C3\u09B7\u09CD\u09A0\u09BE)\b/i.test(text);
+  const isPreviousNumericTweak =
+    hasPrevious && /\d/.test(text) && !/[?？]|\b(?:how|what|why|explain|guide|difference)\b|কীভাবে|কিভাবে|কী|কত|বোঝা/i.test(text);
 
   // Check app / printing knowledge questions when the user is not entering dimensions/quantity
-  if (!hasDimsOrQty) {
+  if (!hasDimsOrQty && !isPreviousNumericTweak) {
     const helpHit = matchLocalHelpAnswer(prompt, lang, pageContext);
     if (helpHit) {
       return {

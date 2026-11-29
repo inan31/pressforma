@@ -1,6 +1,7 @@
 // PressForma domain knowledge + complete app guide for the AI assistant.
 // Kept in crisp English so AI models respond natively in Bangla, Banglish, or English
 // matching the user's message, while keeping englishCoverage clean.
+import { matchFinishingOrCalendarHelp } from "./finishingGuide";
 
 export const DIAGRAM_KEYS = [
   "none",
@@ -40,6 +41,16 @@ export const SUGGESTED_ROUTES = [
   "/settings",
   "/market-rates",
   "/manual",
+  "/manual#costing",
+  "/manual#machines-basics",
+  "/manual#worked-examples",
+  "/manual#calendar-guide",
+  "/manual#lamination",
+  "/manual#foil-emboss",
+  "/manual#die-cutting",
+  "/manual#pasting",
+  "/manual#binding",
+  "/manual#extra-costs",
   "/account",
   "/memory-usage",
 ] as const;
@@ -71,6 +82,16 @@ export const ROUTE_LABELS: Record<Exclude<SuggestedRoute, "">, { en: string; bn:
   "/settings": { en: "Open Settings", bn: "সেটিংস খুলুন" },
   "/market-rates": { en: "Open Market Rates", bn: "বাজার দর খুলুন" },
   "/manual": { en: "Open Layout Manual", bn: "লেআউট ম্যানুয়াল খুলুন" },
+  "/manual#costing": { en: "Read Plate & Print Costing", bn: "প্লেট ও ছাপার হিসাব পড়ুন" },
+  "/manual#machines-basics": { en: "Read Machines & Plates Guide", bn: "মেশিন ও প্লেট গাইড পড়ুন" },
+  "/manual#worked-examples": { en: "See Worked Examples", bn: "হিসাবের উদাহরণ দেখুন" },
+  "/manual#calendar-guide": { en: "Read Calendar Guide", bn: "ক্যালেন্ডার গাইড পড়ুন" },
+  "/manual#lamination": { en: "Read Lamination Guide", bn: "ল্যামিনেশন গাইড পড়ুন" },
+  "/manual#foil-emboss": { en: "Read Foil & Emboss Guide", bn: "ফয়েল ও এমবস গাইড পড়ুন" },
+  "/manual#die-cutting": { en: "Read Die-Cutting Guide", bn: "ডাই-কাটিং গাইড পড়ুন" },
+  "/manual#pasting": { en: "Read Pasting Guide", bn: "পেস্টিং গাইড পড়ুন" },
+  "/manual#binding": { en: "Read Binding Guide", bn: "বাঁধাই গাইড পড়ুন" },
+  "/manual#extra-costs": { en: "Read Extra Costs Guide", bn: "খরচ বসানোর নিয়ম পড়ুন" },
   "/account": { en: "Open My Account", bn: "মাই অ্যাকাউন্ট খুলুন" },
   "/memory-usage": { en: "Open Storage & Backup", bn: "মেমোরি ও ব্যাকআপ খুলুন" },
 };
@@ -106,7 +127,7 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   },
   "job-calendar": {
     label: "Calendar (/job?mode=calendar)",
-    summary: "Wall calendar & desk calendar costing by leaf count, single/both-side printing, stand/spiral extras.",
+    summary: "Wall calendar (1/3/4/6/12 quick leaf buttons, front-only vs front-and-back, top sheet on same/other paper) & Desk calendar (1/2/3/4/6 months per side or Custom ring sheets, Cover & Year toggles, auto Sheetwise vs Work-and-Turn comparison, 180-degree flip guidance).",
   },
   "job-laser": {
     label: "Colour Laser / Photocopy (/job?mode=laser)",
@@ -170,7 +191,7 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   },
   "manual": {
     label: "Layout Manual (/manual)",
-    summary: "Visual shop-floor guide covering 3 international two-sided printing methods, gripper/bleed/die-cut gaps, gang-runs, book formas, paper grain, and costing formulas.",
+    summary: "Visual shop-floor guide covering 3 two-sided methods, gripper/bleed/die-cut gaps, gang-runs, book formas, grain, beginner offset machines & plates, worked leaflet/cash-memo examples, Wall/Desk calendar guide, lamination per sq inch, foil/emboss blocks, die-cutting, pasting, binding, and Extra Cost boxes.",
   },
   "account": {
     label: "My Account (/account)",
@@ -211,7 +232,9 @@ APP SECTIONS & WHEN TO USE EACH:
 8. Diary / Notebook (/job?mode=diary):
    - For diaries, notebooks, exercise khata with ordered parts (ruled inner pages, colour inserts, cover) and design reuse.
 9. Calendar (/job?mode=calendar):
-   - For Wall Calendars and Desk Calendars: leaf/sheet count, single vs both sides, stand/spiral extras.
+   - Wall Calendar: Pick page size, copies, leaf count (quick buttons: 1, 3, 4, 6, 12 leaves — e.g. 6 leaves both sides = 12 months, or 12 leaves front-only = 12 months), Front-only vs Front-and-back, front/back colours, and Top sheet? (No / Yes — same paper adds +1 leaf e.g. 12->13 / Yes — other paper like art card priced separately in Step 6).
+   - Desk Calendar: Pick "How many months on one side?" buttons: 1, 2, 3, 4, or 6 months, or "Custom" to type exact ring sheets. Toggle "Cover side at the start" and "Year page at the end". Each month design prints twice so both sides of the desk see it; physical ring sheets = ceil(printed sides / 2): with cover+year, 1 mo/side = 13 sheets (26 sides), 2 mo = 7 sheets (14 sides), 3 mo = 5 sheets (10 sides), 4 mo = 4 sheets (8 sides), 6 mo = 3 sheets (6 sides). Ring-bound desk backs are imposed 180 degrees upside down so they read upright when flipped.
+   - Two-sided calendars automatically compare Sheetwise and Work-and-Turn on every machine and pick the cheapest card (user can tap any other card to switch).
 10. Blank Calculation (/job?mode=blank):
    - Quick unprinted board/paper cutting & material costing without plates or printing charges.
 11. Spine Calculator (/job?mode=spine):
@@ -243,11 +266,12 @@ APP SECTIONS & WHEN TO USE EACH:
    - PressForma AI Assistant: Hybrid AI assistant (on-device + Firebase cloud) — ask any question about PressForma tools or printing rules in Bangla, Banglish, or English by typing or voice, or describe any job to get instant layout sizes, sheet fit, and one-click calculator handoff.
 
 === PRINTING PRESS ENGINEERING KNOWLEDGE (FROM PRESSFORMA HANDBOOK & MANUAL) ===
-1. Three Standard Offset Press Machines (Golden Triangle: Plate Size > Max Sheet Size > Printable Area):
+1. Three Standard Offset Press Machines (used as standard learning references; shops can customize sizes & rates in Settings):
    - GTO (Crown / Small): Max sheet ~13x19 in (12.5x18 in), printable area ~12x17.5 in, plate ~13.5x19.5 in. Best for: visiting card gang-runs, cash memos, small leaflets, bill books, prescription pads, small runs. Paper usually cut from 20x30 or 23x36 full sheets.
    - Demai (Medium): Max sheet ~18x23 in (up to 18x24 in; exact half of a 23x36 full sheet!), printable area ~17.5x23.5 in, plate ~20.5x25.5 in. Best for: posters, 8-page book/magazine formas, folders, medium flyers, small cartons/boxes.
    - Double Demai (Full Demai / Large): Max sheet ~23x36 in (larger models up to 25x37 or 28x40 in), printable area ~22.5x35.5 in, plate ~28.5x35.5 in. Best for: 16-page book/diary formas, large wall calendars, packaging cartons, large shopping bags, big gang-runs.
-   - Key rule: Printable area is ALWAYS smaller than sheet size because gripper (~10-12 mm) and side margins cannot be printed. Never design 23x36 artwork on a 23x36 sheet!
+   - Plates & Colours Rule: Every machine needs its own CTP plate size and price (a GTO plate cannot fit Demai/Double Demai). Each ink colour needs 1 plate: 1 colour = 1 plate, 2 colours = 2 plates, full-colour CMYK = 4 plates per side (4+4 Sheetwise = 8 plates; 4+4 Work-and-Turn / Work-and-Tumble = 4 plates).
+   - Key rule: Printable area is ALWAYS smaller than sheet size because gripper (~10-12 mm) and side margins cannot be printed.
 2. Three International Two-Sided Printing Methods:
    - Sheetwise (Separate front & back plates): Uses 2 plate sets (e.g., 4+4 = 8 plates), 1 gripper edge, flip paper Left <-> Right. Best for long runs, unequal front/back colours (e.g., 4+1), or odd/1-up layouts.
    - Work-and-Turn (1 plate, side flip): Front and back sit side-by-side on ONE plate set (4+4 = 4 plates -> halves plate cost!). Needs at least 2 columns. Print pass 1, flip paper Left <-> Right keeping the SAME gripper edge, print pass 2 on the same plate, then cut down the centre.
@@ -266,6 +290,19 @@ APP SECTIONS & WHEN TO USE EACH:
    - Offset Printing Charge Formula: Plates x 1,000-sheet impression blocks per plate (minimum 1,000 per plate; under 1,000 counts as full 1,000) x rate per 1,000. CTP plate cost is separate.
    - Make-ready Wastage: Add 3%-5% extra sheets (up to 7% for multi-colour / double-side / lamination / die-cut jobs).
    - Pre-press & Finishing: Always design in CMYK (not RGB); keep total ink below 300% to prevent set-off smudging; Matte/Gloss lamination covers the whole sheet with film while Spot UV coats only selected glossy highlights; thick saddle-stitch books experience Page Creep (inner pages push out); glue/perfect binding needs 2-3 mm spine milling gutter.
+6. Post-Press Finishing, Pasting, Binding & Extra Cost Boxes (IMPORTANT — always label any sample rate as "example only — set your own shop rate" and NEVER invent a final customer price):
+   - Lamination (per square inch): Formula = Sheet W (in) x Sheet H (in) x Sheet count x Rate per sq inch. Example only: 18x23 in = 414 sq in; 1,000 sheets at 0.005/sq in = 2,070. Matte = smooth glare-free finish; Gloss = shiny; Spot UV = glossy highlight on selected areas only.
+   - Foil & Emboss (two separate costs): (1) One-time metal Block Making = Block W (in) x Block H (in) x rate per sq inch (small blocks may have a minimum fee; reusable on repeat orders); (2) Running / stamping ("mara") charge = per 1,000 impressions (min 1,000) or per piece. Example only: 3x2 in logo = 6 sq in block + 2 blocks of stamping for 2,000 sheets.
+   - Die-Cutting (two separate costs): (1) One-time Die ("Dies") Making = wooden die board with steel cutting & creasing rules (reusable on repeat orders); (2) Die-cutting running ("mara") charge = per 1,000 sheets (min 1,000) or per piece. Keep 3-4 mm gap (5-6 mm on heavy board) between steel rules.
+   - Pasting: Board pasting labour = Printed sheets x Joins (layers joined) x Pasting rate per sheet (+ backing board paper cost). In Single Job, toggle "Pasting?" to calculate backing sheets and pasting labour automatically; for box/bag flap gluing, add a line in Extra Costs.
+   - Binding Types: Saddle-Stitch/Pinning (8-64 page booklets, brochures, watch Page Creep), Perfect/Glue Binding (thicker books/catalogues, 2-3 mm inner spine gutter), Section Sewing/Hardcover (diaries, textbooks, strongest durability), Spiral/Wire-O (360-degree flat lay for desk calendars, notebooks, menus).
+   - Where to enter finishing costs in PressForma: Every calculator has an Extra Costs section ("Add cost") with a "Pick from Settings..." dropdown grouped into Lamination, Foil & Emboss, Die & Cutting, Binding, and Other, plus 4 multiply boxes [ ] x [ ] x [ ] x [ ] = [Total] (filled boxes multiply automatically, or leave blank and type a fixed Total directly).
+7. Worked Teaching Examples (use concrete walkthroughs when beginners/judges ask how offset costing works; label sample rates as examples only):
+   - Example A (Leaflet 5.5 x 8.5 in, 4,000 pcs, 4-colour 1-side): Cut 23x36 parent sheet into 4 pieces -> 11.5x18 in press sheet (fits GTO 13x19). Fits 4 ups per piece (2x2 = 11x17 in, room for gripper & trim). Press sheets = 4,000 / 4 = 1,000 (+ spare) -> 250 full 23x36 sheets (+ spare). 4 colours = 4 plates; 1,000 sheets = 1 block -> Printing charge = 4 plates x 1 block x shop rate per 1,000 (plate cost separate).
+   - Example B (Cash Memo 7 x 10 in, 2,000 sheets, 1-colour): Cut 23x36 into 2 pieces -> 18x23 (Demai) fits 4 ups -> 2,000 / 4 = 500 press sheets (250 full sheets); or cut into 4 for GTO -> 2 ups. Under 1,000 still bills as 1 full block -> 1 plate x 1 block x rate + numbering, perforation & binding.
+
+HELP ANSWER STYLE:
+- End every help explanation with a short, warm follow-up question or practical next-step suggestion in the user's language (Bangla or English) so judges and beginners naturally discover more features.
 `;
 
 type LocalHelpMatch = {
@@ -279,6 +316,17 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
   const t = raw.toLowerCase();
   const bn = lang === "bn";
 
+  // Complete App Overview first so generic overview queries never match narrower topics
+  if (/(?:what\s*can\s*(?:i|you|this\s*app|pressforma)\s*do|all\s*features|overview\s*of\s*pressforma|ki\s*ki\s*(?:kora\s*jay|korte\s*parb|ase|ache)|কী\s*কী\s*(?:করতে\s*পারব|করা\s*যায়|আছে|কাজ))/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/job",
+      reply: bn
+        ? `### PressForma দিয়ে আপনি যা যা করতে পারবেন\n\nPressForma হলো একটি সম্পূর্ণ প্রিন্টিং প্রেস ও প্যাকেজিং সফটওয়্যার — হিসাব থেকে শুরু করে বিল, অর্ডার ট্র্যাকিং, কর্মচারী খাতা ও নোট সব এক জায়গায়:\n\n- **১. ১১টি প্রিন্টিং ও প্যাকেজিং ক্যালকুলেটর (Job):**\n  - **একক জব (Single Job):** লিফলেট, ভিজিটিং কার্ড, শপিং ব্যাগ, অটো-লক ও টাক বক্স, পোস্টার, স্টিকার — একপাশ বা দুইপাশ (Sheetwise / Work-and-Turn / 2-Gripper), প্লেট, কাগজ, ছাপা, পেস্টিং, বাড়তি খরচ ও PDF।\n  - **অটো লেআউট ও ম্যানুয়াল গ্যাং:** এক শিটে অনেকগুলো আলাদা কাজ একসাথে বসিয়ে সবচেয়ে কম খরচের প্ল্যান।\n  - **পেপার কাটিং, ম্যাগাজিন/বই, ডায়েরি/নোটবুক, ক্যালেন্ডার, কালার লেজার/ফটোকপি, ডিজিটাল ব্যানার/PVC স্টিকার, ব্ল্যাংক হিসাব ও বইয়ের স্পাইন।**\n- **২. বিল / ক্যাশ মেমো ও কোটেশন (Cash Memo):**\n  - নিজের দোকানের নাম ও স্বাক্ষর বসিয়ে বিল/কোটেশন তৈরি, জব থেকে ১ ক্লিকে ইমপোর্ট, ভেতরের **AI Assist** দিয়ে কাস্টমারের লেখা/স্ক্রিনশট পড়া, **Draft / Final সেভ**, জমা-বাকি, শর্তাবলি, WhatsApp শেয়ার ও PDF ডাউনলোড।\n- **৩. সেভ করা কাজ ও রিসাইকেল বিন (Saved Work & Recycle Bin):**\n  - সব হিসাব ও মেমো ধরন অনুযায়ী সেভ থাকে। কোনো কাজ, মেমো, নোট বা ফোল্ডার মুছে ফেললে **রিসাইকেল বিনে ৩০ দিন পর্যন্ত** জমা থাকে — ১ ক্লিকে ফেরত আনা (Restore) যায়।\n- **৪. হিসাবের খাতা ও নোট (Books & Notes):**\n  - **কুইক কাজ (Quick Tasks):** ছোট জরুরি কাজ ডেডলাইন ও ফিল্টার-সহ লিখে রাখা, টিক দিলেই শেষ (৩০ দিন পর অটো পরিষ্কার)।\n  - **অর্ডারের খাতা (Orders):** কাস্টমারের অর্ডার ও একাধিক পণ্যের নোট, ছবি/ভিডিও এবং **কাজের ধাপ চেকলিস্ট** (ডিজাইন, প্রুফ, প্লেট, ছাপা, লেমিনেশন, ফয়েল, ডাই-কাটিং, বাঁধাই, প্যাকিং, ডেলিভারি — সাথে নিজের মতো ধাপ যোগ/বদলানো যায়)।\n  - **কর্মচারী ও পার্টি খাতা (Staff / Parties):** কর্মচারী, কাস্টমার ও সাপ্লায়ারের গ্রুপ করে তারিখসহ একাধিক নোট লেখা ও প্রিন্টযোগ্য ইতিহাস।\n  - **ক্লাউড নোট (Notes):** ফোল্ডার করে যেকোনো প্রোডাক্ট বা দোকানের লেখা, ছবি, অডিও ও ভিডিও সেভ।\n- **৫. সেটিংস, বাজার দর, PIN লক ও ব্যাকআপ:** নিজের মেশিন/কাগজের দর সেট, বাজার দর কপি, স্টাফদের জন্য ৪-অঙ্কের PIN লক, মেমোরি (MB/GB) দেখা এবং পুরো ZIP ব্যাকআপ।\n- **৬. PressForma AI অ্যাসিস্ট্যান্ট:** লিখে বা কথা বলে অ্যাপের যেকোনো ফিচার ও ছাপার নিয়ম জানা, এবং যেকোনো কাজের মাপ, লেআউট ও শিট ফিট বের করা।\n\nকোন ফিচার বা ক্যালকুলেটরটি আগে উদাহরণসহ জানতে চান?`
+        : `### Everything You Can Do with PressForma\n\nPressForma is a complete commercial printing & packaging workspace — from press costing to bills, live order tracking, staff ledgers, and cloud notes:\n\n- **1. 11 Printing & Packaging Calculators (/job):**\n  - **Single Job:** Leaflets, visiting cards, shopping bags, tuck/auto-lock boxes, posters, stickers — Single or Both-side (Sheetwise / Work-and-Turn / 2-Gripper), paper, plates, printing, pasting toggle, extras, and PDF.\n  - **Auto Layout & Manual Gang:** Combine multiple jobs onto one shared plate to pick the cheapest press plan automatically.\n  - **Paper Cutting, Magazine/Book, Diary/Notebook, Calendar, Colour Laser/Photocopy, Digital Banner/PVC Sticker, Blank Calculation & Spine Calculator.**\n- **2. Bill / Cash Memo & Quotation (/quotation):**\n  - Remembers your shop header & signature, imports lines from any calculator in 1 click, includes built-in **AI Assist** to extract client/item details from text or screenshots, supports Paid/Due & editable terms, **Draft vs Final Save**, WhatsApp share, Order Book handoff, and clean PDF download.\n- **3. Saved Work & 30-Day Recycle Bin (/quotes, /recycle-bin):**\n  - Every saved calculation and memo stays sorted by work type. Deleted quotes, memos, notes, or folders stay safely in **Recycle Bin for 30 days** for 1-tap Restore.\n- **4. Books & Notes — Daily Shop Management (/books):**\n  - **Quick Tasks:** Fast urgent to-dos with deadlines, Running/Due Soon/Overdue filters, priority reorder, and 1-tap completion.\n  - **Order Book:** Track customer orders with multiple products, per-product notes, photos/videos, and an interactive **Production Steps Checklist** (14 default press steps from Design → Delivery, plus custom steps you can add/edit anytime).\n  - **Staff & Parties Ledger:** Group staff, customers, and suppliers; store multiple dated written entries per person and print clean history sheets.\n  - **Cloud Notes:** Folder-organized text notes, photos, audio, and video records (recoverable from Recycle Bin).\n- **5. Settings, Market Rates, Area PIN Lock & ZIP Backup:** Custom machines/rates, copyable market prices, 4-digit PIN protection, storage usage viewer, and full ZIP backup/restore.\n- **6. PressForma AI Assistant:** Ask any question about PressForma tools or printing rules, or describe any job by text/voice to get instant layout sizes, sheet fit, and guided calculator handoff.\n\nWhich calculator or workflow would you like me to explain with an example first?`,
+    };
+  }
+
   // Two-sided printing methods
   if (/sheetwise|work[\s-]*and[\s-]*turn|work[\s-]*and[\s-]*tumble|2[\s-]*gripper|two[\s-]*side|both[\s-]*side|\u09B6\u09BF\u099F\u0993\u09DF\u09BE\u0987\u099C|\u09A6\u09C1\u0987\s*\u09AA\u09BE\u09B6|\u0997\u09CD\u09B0\u09BF\u09AA\u09BE\u09B0\s*2/i.test(raw)) {
     const onlySheetwise = /sheetwise|\u09B6\u09BF\u099F\u0993\u09DF\u09BE\u0987\u099C/i.test(raw) && !/turn|tumble|gripper|3|three|\u09A4\u09BF\u09A8/i.test(raw);
@@ -289,32 +337,36 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
       diagram,
       suggestedRoute: "/manual",
       reply: bn
-        ? `### দুই পাশ ছাপার আন্তর্জাতিক ৩টি পদ্ধতি\n\nএকক জবে **দুইপাশ ছাপা** বাছলে নিচের ৩টি অপশন খুলে যায়:\n\n- **1. Sheetwise (আলাদা প্লেট):** সামনের জন্য আলাদা প্লেট, পিছনের জন্য আলাদা প্লেট (4+4 রঙে 8 প্লেট)। কাগজ বাম ↔ ডানে উল্টে একই গ্রিপারে ছাপা হয়। বড় অর্ডার, সামনে-পিছনে আলাদা রঙ (যেমন 4+1) বা বিজোড় ঘরের জন্য সেরা।\n- **2. Work-and-Turn (এক প্লেট, বাম-ডানে উল্টানো):** সামনে ও পিছন পাশাপাশি একই প্লেটে বসে (4+4 রঙে মাত্র 4 প্লেট — প্লেট খরচ অর্ধেক!)। কমপক্ষে ২ কলাম লাগে। একবার ছেপে কাগজ বাম ↔ ডানে উল্টে একই গ্রিপারে আবার ছাপুন, তারপর মাঝখানে কাটুন।\n- **3. Work-and-Tumble / 2-Gripper (এক প্লেট, উপর-নিচে উল্টানো):** চওড়া কাজে যখন ১ কলাম × ২ সারি ধরে তখন ব্যবহৃত হয়। ২য় ছাপায় উল্টো কিনারা গ্রিপারে ঢোকে বলে উপরে-নিচে দুই দিকেই গ্রিপার বাদ দিতে হয় এবং শিট একদম সমান কাটা থাকতে হয়।`
-        : `### Three International Two-Sided Printing Methods\n\nWhen you select **Both-side printing** in Single Job or Gang, three methods appear:\n\n- **1. Sheetwise (Separate plates):** Uses separate front and back plates (4+4 = 8 plates), 1 gripper edge, flip Left ↔ Right. Safest for long runs, unequal colours (e.g. 4+1), or odd layouts.\n- **2. Work-and-Turn (1 plate, side flip):** Front and back sit side-by-side on one plate (4+4 = 4 plates — halves plate cost!). Needs at least 2 columns. Flip Left ↔ Right on the same gripper edge, print again, then cut down the centre.\n- **3. Work-and-Tumble / 2-Gripper (1 plate, top-bottom flip):** Used for wide jobs fitting 1 col × 2 rows. Because the opposite edge enters the gripper on pass 2, leave gripper margin on BOTH top and bottom edges and square-trim sheets accurately first.`,
+        ? `### দুই পাশ ছাপার আন্তর্জাতিক ৩টি পদ্ধতি\n\nএকক জবে **দুইপাশ ছাপা** বাছলে নিচের ৩টি অপশন খুলে যায়:\n\n- **1. Sheetwise (আলাদা প্লেট):** সামনের জন্য আলাদা প্লেট, পিছনের জন্য আলাদা প্লেট (4+4 রঙে 8 প্লেট)। কাগজ বাম ↔ ডানে উল্টে একই গ্রিপারে ছাপা হয়। বড় অর্ডার, সামনে-পিছনে আলাদা রঙ (যেমন 4+1) বা বিজোড় ঘরের জন্য সেরা।\n- **2. Work-and-Turn (এক প্লেট, বাম-ডানে উল্টানো):** সামনে ও পিছন পাশাপাশি একই প্লেটে বসে (4+4 রঙে মাত্র 4 প্লেট — প্লেট খরচ অর্ধেক!)। কমপক্ষে ২ কলাম লাগে। একবার ছেপে কাগজ বাম ↔ ডানে উল্টে একই গ্রিপারে আবার ছাপুন, তারপর মাঝখানে কাটুন।\n- **3. Work-and-Tumble / 2-Gripper (এক প্লেট, উপর-নিচে উল্টানো):** চওড়া কাজে যখন ১ কলাম × ২ সারি ধরে তখন ব্যবহৃত হয়। ২য় ছাপায় উল্টো কিনারা গ্রিপারে ঢোকে বলে উপরে-নিচে দুই দিকেই গ্রিপার বাদ দিতে হয় এবং শিট একদম সমান কাটা থাকতে হয়।\n\nকোনো কাজের প্লেট ও ছাপার উদাহরণ দেখতে চান?`
+        : `### Three International Two-Sided Printing Methods\n\nWhen you select **Both-side printing** in Single Job or Gang, three methods appear:\n\n- **1. Sheetwise (Separate plates):** Uses separate front and back plates (4+4 = 8 plates), 1 gripper edge, flip Left ↔ Right. Safest for long runs, unequal colours (e.g. 4+1), or odd layouts.\n- **2. Work-and-Turn (1 plate, side flip):** Front and back sit side-by-side on one plate (4+4 = 4 plates — halves plate cost!). Needs at least 2 columns. Flip Left ↔ Right on the same gripper edge, print again, then cut down the centre.\n- **3. Work-and-Tumble / 2-Gripper (1 plate, top-bottom flip):** Used for wide jobs fitting 1 col × 2 rows. Because the opposite edge enters the gripper on pass 2, leave gripper margin on BOTH top and bottom edges and square-trim sheets accurately first.\n\nWould you like to see a worked plate & printing cost example next?`,
     };
   }
 
-  // Machines: GTO, Demai, Double Demai
-  if (/\b(gto|demai|demi|double\s*demai|double\s*demi)\b|\u09A1\u09BF\u09AE\u09BE\u0987|\u09A1\u09C7\u09AE\u09BE\u0987|\u099C\u09BF\u099F\u09BF\u0993/i.test(raw)) {
+  // Machines: GTO, Demai, Double Demai + beginner machine basics
+  if (/\b(gto|demai|demi|double\s*demai|double\s*demi)\b|\u09A1\u09BF\u09AE\u09BE\u0987|\u09A1\u09C7\u09AE\u09BE\u0987|\u099C\u09BF\u099F\u09BF\u0993|\b(?:offset|press|printing|which|what)\s+machines?\b|কোন\s*মেশিন|মেশিন\s*(?:গুলো|সাইজ|পার্থক্য|কী|সম্পর্কে)/i.test(raw)) {
     return {
       diagram: "machines_compare",
-      suggestedRoute: "/settings",
+      suggestedRoute: "/manual#machines-basics",
       reply: bn
-        ? `### GTO, Demai ও Double Demai মেশিনের পার্থক্য\n\n- **GTO (13×19 ইঞ্চি · প্রিন্ট এরিয়া ~12×17.5"):** ছোট মেশিন। ভিজিটিং কার্ডের গ্যাং-রান, ক্যাশ মেমো, ছোট লিফলেট, রিসিট ও প্রেসক্রিপশন প্যাডের জন্য সবচেয়ে সাশ্রয়ী।\n- **Demai (18×23 ইঞ্চি · প্রিন্ট এরিয়া ~17.5×23.5"):** মাঝারি মেশিন — 23×36 ফুল শিটের ঠিক অর্ধেক! পোস্টার, বই-ম্যাগাজিনের 8-পেজ ফর্মা, ফাইল ফোল্ডার ও ছোট-মাঝারি বক্সের জন্য দারুণ।\n- **Double Demai (23×36 ইঞ্চি · প্রিন্ট এরিয়া ~22.5×35.5"):** বড় মেশিন। বই-ডায়েরির 16-পেজ ফর্মা, বড় ওয়াল ক্যালেন্ডার, বড় শপিং ব্যাগ, কার্টন বক্স এবং অনেক কাজের বড় গ্যাং-রানের জন্য সেরা।\n\n**মনে রাখুন:** শিট সাইজ আর প্রিন্ট এরিয়া এক নয় — গ্রিপার (10–12 mm) ও মার্জিন বাদ দিয়ে প্রিন্ট এরিয়া সবসময় একটু ছোট হয়। আপনি **Settings** পাতা থেকে নিজের মেশিনের মাপ ও প্লেট/ছাপা রেট ঠিক করে নিতে পারবেন।`
-        : `### GTO vs Demai vs Double Demai Offset Presses\n\n- **GTO (13×19 in · printable area ~12×17.5"):** Small press ideal for visiting card gang-runs, cash memos, small flyers, receipts, and pads.\n- **Demai (18×23 in · printable area ~17.5×23.5"):** Medium press — exact half of a 23×36 full sheet. Best for posters, 8-page book signatures, presentation folders, and small-to-medium boxes.\n- **Double Demai (23×36 in · printable area ~22.5×35.5"):** Large press for 16-page book/diary signatures, large wall calendars, packaging cartons, large shopping bags, and high-volume gang-runs.\n\n**Golden rule:** Printable area is always smaller than max sheet size because of gripper (10–12 mm) and side margins. You can edit machine sizes and plate/print rates anytime in **Settings**.`,
+        ? `### নতুনদের জন্য অফসেট মেশিন ও প্লেট (GTO, Demai, Double Demai)\n\nসহজে শেখা ও হিসাব বোঝার জন্য স্ট্যান্ডার্ড হিসেবে ৩টি অফসেট মেশিন ব্যবহার করা হয় (Settings-এ নিজের মেশিন বদলানো যায়):\n\n- **GTO (13×19 ইঞ্চি · প্রিন্ট এরিয়া ~12×17.5"):** ছোট মেশিন — ভিজিটিং কার্ড গ্যাং, ক্যাশ মেমো, ছোট লিফলেট ও রিসিটের জন্য সেরা।\n- **Demai (18×23 ইঞ্চি · প্রিন্ট এরিয়া ~17.5×22.5"):** মাঝারি মেশিন (23×36 শিটের ঠিক অর্ধেক!) — পোস্টার, 8-পেজ ফর্মা, ফোল্ডার ও মাঝারি বক্সের জন্য।\n- **Double Demai (23×36 ইঞ্চি · প্রিন্ট এরিয়া ~22.5×35.5"):** বড় মেশিন — 16-পেজ বই ফর্মা, বড় ক্যালেন্ডার, শপিং ব্যাগ, বড় কার্টন ও বড় গ্যাং-রানের জন্য।\n\n**প্লেটের মূল নিয়ম:** প্রতিটি মেশিনের প্লেট আলাদা, আর **প্রতি রঙের জন্য আলাদা ১টি প্লেট** লাগে (যেমন 4 রঙ = 4 প্লেট)। শিট সাইজের চেয়ে প্রিন্ট এরিয়া সবসময় একটু ছোট (গ্রিপার 10–12 mm বাদ যায়)।\n\nএকটি পূর্ণ লিফলেট বা ক্যাশ মেমো হিসাবের উদাহরণ দেখতে চান?`
+        : `### Offset Machines & Plates for Beginners (GTO, Demai, Double Demai)\n\nFor clear learning and standard reference, PressForma uses three common offset press sizes (editable anytime in Settings):\n\n- **GTO (13×19 in · printable ~12×17.5"):** Small press ideal for visiting card gang-runs, cash memos, small leaflets, and receipts.\n- **Demai (18×23 in · printable ~17.5×22.5"):** Medium press — exact half of a 23×36 parent sheet. Great for posters, 8-page book signatures, folders, and medium boxes.\n- **Double Demai (23×36 in · printable ~22.5×35.5"):** Large press for 16-page book/diary signatures, large wall calendars, shopping bags, big cartons, and large gang-runs.\n\n**Key Plate Rule:** Every machine requires its own CTP plate size, and **every ink colour needs 1 plate** (so 4 colours = 4 plates per side). Printable area is always smaller than sheet size due to gripper (10–12 mm) and side margins.\n\nWould you like to see a worked step-by-step Leaflet or Cash Memo example?`,
     };
   }
 
   // Gripper, Bleed, Die-cut Gap
-  if (/\b(gripper|bleed|gutter|die[\s-]*cut\s*gap|safety\s*zone)\b|\u0997\u09CD\u09B0\u09BF\u09AA\u09BE\u09B0|\u09AC\u09CD\u09B2\u09BF\u09A1|\u09A1\u09BE\u0987[\s-]*\u0995\u09BE\u099F/i.test(raw)) {
+  if (/\b(gripper|bleed|gutter|die[\s-]*cut\s*gap|safety\s*zone)\b|\u0997\u09CD\u09B0\u09BF\u09AA\u09BE\u09B0|\u09AC\u09CD\u09B2\u09BF\u09A1|\u09A1\u09BE\u0987[\s-]*\u0995\u09BE\u099F.*\u0997\u09CD\u09AF\u09BE\u09AA/i.test(raw)) {
     return {
       diagram: "gripper_bleed",
       suggestedRoute: "/manual",
       reply: bn
-        ? `### গ্রিপার, ব্লিড, সেফটি জোন ও ডাই-কাট গ্যাপ\n\n- **গ্রিপার মার্জিন (10–12 mm / ~0.4–0.5"):** মেশিনের লোহার দাঁত কাগজের সামনের কিনারা ধরে টানে — এখানে কালি পড়ে না। Work-and-Tumble-এ উপর ও নিচ দুই দিকেই গ্রিপার বাদ যায়।\n- **ব্লিড (3 mm প্রতি পাশে):** রঙ কাটার দাগ পর্যন্ত থাকলে প্রতি পাশে 3 mm বাড়তি রাখুন; পাশাপাশি দুটি ব্লিড কাজের মাঝে মোট 6 mm গ্যাপ দিন।\n- **সেফটি জোন (3–5 mm):** জরুরি লেখা ও লোগো কাটার দাগের ভেতরে কমপক্ষে 3–5 mm দূরে রাখুন।\n- **ডাই-কাটিং গ্যাপ (3–4 mm, ভারী বোর্ডে 5–6 mm):** দুটি ডাই-ব্লেডের মাঝে এই গ্যাপ রাখলে ডাই-বোর্ডের কাঠ ভাঙে না।`
-        : `### Gripper, Bleed, Safety Zone & Die-Cut Gap\n\n- **Gripper Margin (10–12 mm / ~0.4–0.5"):** Non-printable leading edge gripped by the press teeth. Work-and-Tumble reserves gripper on BOTH top and bottom edges.\n- **Bleed (3 mm per side):** Extend background colour 3 mm past trim; leave a 6 mm gutter between two adjacent full-bleed designs.\n- **Safety Zone (3–5 mm):** Keep text and logos at least 3–5 mm inside the trim line.\n- **Die-Cut Gap (3–4 mm, or 5–6 mm on heavy board):** Space between adjacent steel cutting rules so the die wood stays strong.`,
+        ? `### গ্রিপার, ব্লিড, সেফটি জোন ও ডাই-কাট গ্যাপ\n\n- **গ্রিপার মার্জিন (10–12 mm / ~0.4–0.5"):** মেশিনের লোহার দাঁত কাগজের সামনের কিনারা ধরে টানে — এখানে কালি পড়ে না। Work-and-Tumble-এ উপর ও নিচ দুই দিকেই গ্রিপার বাদ যায়।\n- **ব্লিড (3 mm প্রতি পাশে):** রঙ কাটার দাগ পর্যন্ত থাকলে প্রতি পাশে 3 mm বাড়তি রাখুন; পাশাপাশি দুটি ব্লিড কাজের মাঝে মোট 6 mm গ্যাপ দিন।\n- **সেফটি জোন (3–5 mm):** জরুরি লেখা ও লোগো কাটার দাগের ভেতরে কমপক্ষে 3–5 mm দূরে রাখুন।\n- **ডাই-কাটিং গ্যাপ (3–4 mm, ভারী বোর্ডে 5–6 mm):** দুটি ডাই-ব্লেডের মাঝে এই গ্যাপ রাখলে ডাই-বোর্ডের কাঠ ভাঙে না।\n\nডাইস তৈরি ও ডাই-কাটিংয়ের খরচ কীভাবে হিসাব হয় তা জানতে চান?`
+        : `### Gripper, Bleed, Safety Zone & Die-Cut Gap\n\n- **Gripper Margin (10–12 mm / ~0.4–0.5"):** Non-printable leading edge gripped by the press teeth. Work-and-Tumble reserves gripper on BOTH top and bottom edges.\n- **Bleed (3 mm per side):** Extend background colour 3 mm past trim; leave a 6 mm gutter between two adjacent full-bleed designs.\n- **Safety Zone (3–5 mm):** Keep text and logos at least 3–5 mm inside the trim line.\n- **Die-Cut Gap (3–4 mm, or 5–6 mm on heavy board):** Space between adjacent steel cutting rules so the die wood stays strong.\n\nWould you also like to know how die making and die-cutting charges are calculated?`,
     };
   }
+
+  // Finishing costs (lamination, foil/emboss, die-cutting, pasting, binding), calendar, plates, extra costs & worked examples
+  const finishingHit = matchFinishingOrCalendarHelp(raw, bn);
+  if (finishingHit) return finishingHit;
 
   // Paper Cutting section help
   if (/\b(cutting|paper\s*cut)\b|\u0995\u09BE\u099F\u09BF\u0982/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
@@ -361,17 +413,6 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
   }
 
   // Books & Notes / Ledger / Orders / Parties
-  // Complete App Overview ("what can I do with this app?" / "ei app diye ki ki kora jay?")
-  if (/(?:what\s*can\s*(?:i|you|this\s*app|pressforma)\s*do|all\s*features|overview\s*of\s*pressforma|ki\s*ki\s*(?:kora\s*jay|korte\s*parb|ase|ache)|কী\s*কী\s*(?:করতে\s*পারব|করা\s*যায়|আছে|কাজ))/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
-    return {
-      diagram: "none",
-      suggestedRoute: "/job",
-      reply: bn
-        ? `### PressForma দিয়ে আপনি যা যা করতে পারবেন\n\nPressForma হলো একটি সম্পূর্ণ প্রিন্টিং প্রেস ও প্যাকেজিং সফটওয়্যার — হিসাব থেকে শুরু করে বিল, অর্ডার ট্র্যাকিং, কর্মচারী খাতা ও নোট সব এক জায়গায়:\n\n- **১. ১১টি প্রিন্টিং ও প্যাকেজিং ক্যালকুলেটর (Job):**\n  - **একক জব (Single Job):** লিফলেট, ভিজিটিং কার্ড, শপিং ব্যাগ, অটো-লক ও টাক বক্স, পোস্টার, স্টিকার — একপাশ বা দুইপাশ (Sheetwise / Work-and-Turn / 2-Gripper), প্লেট, কাগজ, ছাপা, পেস্টিং, বাড়তি খরচ ও PDF।\n  - **অটো লেআউট ও ম্যানুয়াল গ্যাং:** এক শিটে অনেকগুলো আলাদা কাজ একসাথে বসিয়ে সবচেয়ে কম খরচের প্ল্যান।\n  - **পেপার কাটিং, ম্যাগাজিন/বই, ডায়েরি/নোটবুক, ক্যালেন্ডার, কালার লেজার/ফটোকপি, ডিজিটাল ব্যানার/PVC স্টিকার, ব্ল্যাংক হিসাব ও বইয়ের স্পাইন।**\n- **২. বিল / ক্যাশ মেমো ও কোটেশন (Cash Memo):**\n  - নিজের দোকানের নাম ও স্বাক্ষর বসিয়ে বিল/কোটেশন তৈরি, জব থেকে ১ ক্লিকে ইমপোর্ট, ভেতরের **AI Assist** দিয়ে কাস্টমারের লেখা/স্ক্রিনশট পড়া, **Draft / Final সেভ**, জমা-বাকি, শর্তাবলি, WhatsApp শেয়ার ও PDF ডাউনলোড।\n- **৩. সেভ করা কাজ ও রিসাইকেল বিন (Saved Work & Recycle Bin):**\n  - সব হিসাব ও মেমো ধরন অনুযায়ী সেভ থাকে। কোনো কাজ, মেমো, নোট বা ফোল্ডার মুছে ফেললে **রিসাইকেল বিনে ৩০ দিন পর্যন্ত** জমা থাকে — ১ ক্লিকে ফেরত আনা (Restore) যায়।\n- **৪. হিসাবের খাতা ও নোট (Books & Notes):**\n  - **কুইক কাজ (Quick Tasks):** ছোট জরুরি কাজ ডেডলাইন ও ফিল্টার-সহ লিখে রাখা, টিক দিলেই শেষ (৩০ দিন পর অটো পরিষ্কার)।\n  - **অর্ডারের খাতা (Orders):** কাস্টমারের অর্ডার ও একাধিক পণ্যের নোট, ছবি/ভিডিও এবং **কাজের ধাপ চেকলিস্ট** (ডিজাইন, প্রুফ, প্লেট, ছাপা, লেমিনেশন, ফয়েল, ডাই-কাটিং, বাঁধাই, প্যাকিং, ডেলিভারি — সাথে নিজের মতো ধাপ যোগ/বদলানো যায়)।\n  - **কর্মচারী ও পার্টি খাতা (Staff / Parties):** কর্মচারী, কাস্টমার ও সাপ্লায়ারের গ্রুপ করে তারিখসহ একাধিক নোট লেখা ও প্রিন্টযোগ্য ইতিহাস।\n  - **ক্লাউড নোট (Notes):** ফোল্ডার করে যেকোনো প্রোডাক্ট বা দোকানের লেখা, ছবি, অডিও ও ভিডিও সেভ।\n- **৫. সেটিংস, বাজার দর, PIN লক ও ব্যাকআপ:** নিজের মেশিন/কাগজের দর সেট, বাজার দর কপি, স্টাফদের জন্য ৪-অঙ্কের PIN লক, মেমোরি (MB/GB) দেখা এবং পুরো ZIP ব্যাকআপ।\n- **৬. PressForma AI অ্যাসিস্ট্যান্ট:** লিখে বা কথা বলে অ্যাপের যেকোনো ফিচার ও ছাপার নিয়ম জানা, এবং যেকোনো কাজের মাপ, লেআউট ও শিট ফিট বের করা।`
-        : `### Everything You Can Do with PressForma\n\nPressForma is a complete commercial printing & packaging workspace — from press costing to bills, live order tracking, staff ledgers, and cloud notes:\n\n- **1. 11 Printing & Packaging Calculators (/job):**\n  - **Single Job:** Leaflets, visiting cards, shopping bags, tuck/auto-lock boxes, posters, stickers — Single or Both-side (Sheetwise / Work-and-Turn / 2-Gripper), paper, plates, printing, pasting toggle, extras, and PDF.\n  - **Auto Layout & Manual Gang:** Combine multiple jobs onto one shared plate to pick the cheapest press plan automatically.\n  - **Paper Cutting, Magazine/Book, Diary/Notebook, Calendar, Colour Laser/Photocopy, Digital Banner/PVC Sticker, Blank Calculation & Spine Calculator.**\n- **2. Bill / Cash Memo & Quotation (/quotation):**\n  - Remembers your shop header & signature, imports lines from any calculator in 1 click, includes built-in **AI Assist** to extract client/item details from text or screenshots, supports Paid/Due & editable terms, **Draft vs Final Save**, WhatsApp share, Order Book handoff, and clean PDF download.\n- **3. Saved Work & 30-Day Recycle Bin (/quotes, /recycle-bin):**\n  - Every saved calculation and memo stays sorted by work type. Deleted quotes, memos, notes, or folders stay safely in **Recycle Bin for 30 days** for 1-tap Restore.\n- **4. Books & Notes — Daily Shop Management (/books):**\n  - **Quick Tasks:** Fast urgent to-dos with deadlines, Running/Due Soon/Overdue filters, priority reorder, and 1-tap completion.\n  - **Order Book:** Track customer orders with multiple products, per-product notes, photos/videos, and an interactive **Production Steps Checklist** (14 default press steps from Design → Delivery, plus custom steps you can add/edit anytime).\n  - **Staff & Parties Ledger:** Group staff, customers, and suppliers; store multiple dated written entries per person and print clean history sheets.\n  - **Cloud Notes:** Folder-organized text notes, photos, audio, and video records (recoverable from Recycle Bin).\n- **5. Settings, Market Rates, Area PIN Lock & ZIP Backup:** Custom machines/rates, copyable market prices, 4-digit PIN protection, storage usage viewer, and full ZIP backup/restore.\n- **6. PressForma AI Assistant:** Ask any question about PressForma tools or printing rules, or describe any job by text/voice to get instant layout sizes, sheet fit, and guided calculator handoff.`,
-    };
-  }
-
   // Recycle Bin / Restore help
   if (/recycle\s*bin|trash|recover|restore\s*(?:work|quote|memo|note)|রিসাইকেল\s*বিন|মুছে\s*গেলে|ডিলিট.*ফেরত|ফেরত\s*আন/i.test(raw)) {
     return {

@@ -5,6 +5,8 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TwoSidedDiagrams } from "@/components/press/PressDiagrams";
+import { ManualBasicsSections } from "@/components/manual/ManualBasicsSections";
+import { ManualFinishingSections } from "@/components/manual/ManualFinishingSections";
 
 export default function Manual() {
   const { lang } = useI18n();
@@ -24,6 +26,15 @@ export default function Manual() {
     { id: "book-forma", label: bn ? "বই ও ম্যাগাজিন ফর্মা" : "Book & Magazine Formas" },
     { id: "cutting-grain", label: bn ? "কাটিং, শিট ও গ্রেইন" : "Cutting, Sheets & Grain" },
     { id: "costing", label: bn ? "প্লেট ও ছাপার হিসাব" : "Plate & Printing Costing" },
+    { id: "machines-basics", label: bn ? "মেশিন ও প্লেট পরিচিতি" : "Machines & Plates" },
+    { id: "worked-examples", label: bn ? "হিসাবের উদাহরণ" : "Worked Examples" },
+    { id: "calendar-guide", label: bn ? "ক্যালেন্ডার গাইড" : "Calendar Guide" },
+    { id: "lamination", label: bn ? "ল্যামিনেশন" : "Lamination" },
+    { id: "foil-emboss", label: bn ? "ফয়েল ও এমবস" : "Foil & Emboss" },
+    { id: "die-cutting", label: bn ? "ডাই-কাটিং ও ডাইস" : "Die-Cutting & Dies" },
+    { id: "pasting", label: bn ? "পেস্টিং" : "Pasting" },
+    { id: "binding", label: bn ? "বাঁধাই" : "Binding" },
+    { id: "extra-costs", label: bn ? "খরচ বসানোর নিয়ম" : "Extra Cost Boxes" },
   ];
 
   return (
@@ -242,6 +253,9 @@ export default function Manual() {
           </p>
         </CardContent>
       </Card>
+
+      <ManualBasicsSections bn={bn} />
+      <ManualFinishingSections bn={bn} />
     </div>
   );
 }

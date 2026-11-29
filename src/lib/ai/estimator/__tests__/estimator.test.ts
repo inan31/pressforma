@@ -425,7 +425,7 @@ assert.equal(normalizePromptText("\u09E7\u09E6\u00D7\u09E7\u09EA\u00D7\u09EA"), 
   assert.equal(machines.intent, "help");
   assert.equal(machines.items.length, 0);
   assert.equal(machines.diagram, "machines_compare");
-  assert.equal(machines.suggestedRoute, "/settings");
+  assert.equal(machines.suggestedRoute, "/manual#machines-basics");
 
   const cutting = parsePromptBatchLocally("cutting section ta asole ki?");
   assert.equal(cutting.intent, "help");
