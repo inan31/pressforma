@@ -65,6 +65,7 @@ type ChatMessage =
       suggestedRoute: SuggestedRoute;
       source: InferenceSourceKind;
       latencyMs: number;
+      note?: string;
       error?: string;
       retryText?: string;
     };
@@ -187,6 +188,7 @@ export default function EstimatorWorkspace({
           suggestedRoute: res.suggestedRoute ?? "",
           source: res.source,
           latencyMs: res.latencyMs,
+          note: res.note,
         },
       ]);
     } catch (e) {
@@ -471,7 +473,7 @@ export default function EstimatorWorkspace({
                           {msg.source === "local_fallback" && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                               <WifiOff className="h-3 w-3" />
-                              Offline mode — local draft so you can still open the calculator
+                              {msg.note || "Built-in guide answer (not AI) — you can still open the calculator"}
                             </span>
                           )}
                         </div>

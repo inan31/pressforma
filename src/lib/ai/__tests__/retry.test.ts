@@ -5,9 +5,10 @@ import {
   isAppCheckError,
   isDailyQuotaError,
   isRetryableAiError,
+  shouldSwitchCloudModel,
   withAiRetry,
 } from "../retry";
-import { InferenceSource, mapInferenceSource, sourceBadgeMeta } from "../firebase";
+import { CLOUD_MODELS, InferenceSource, mapInferenceSource, runWithCloudModels, sourceBadgeMeta } from "../firebase";
 
 // Temporary Google errors are retried
 assert.equal(isRetryableAiError(new Error("[500 ] This model is currently experiencing high demand.")), true);
@@ -66,6 +67,27 @@ assert.equal(mapInferenceSource(undefined), "firebase_cloud");
 
 assert.equal(sourceBadgeMeta("on_device").label, "On this device");
 assert.equal(sourceBadgeMeta("firebase_cloud").label, "Google Cloud");
-assert.equal(sourceBadgeMeta("local_fallback").label, "Offline reader");
+assert.equal(sourceBadgeMeta("local_fallback").label, "Built-in guide");
+
+// A model out of daily quota or retired hands over to the next model; App Check errors do not
+assert.equal(shouldSwitchCloudModel(new Error("[429 ] You exceeded your current quota, generate_content_free_tier_requests, limit: 20")), true);
+assert.equal(shouldSwitchCloudModel({ customErrorData: { status: 404 }, message: "model is no longer available" }), true);
+assert.equal(shouldSwitchCloudModel(new Error("[401 ] App Check token is invalid")), false);
+
+// First model used up → second model answers
+const tried: string[] = [];
+const answer = await runWithCloudModels(
+  (name) => ({ name }) as never,
+  async (m) => {
+    const name = (m as unknown as { name: string }).name;
+    tried.push(name);
+    if (tried.length === 1) throw new Error("[429 ] exceeded your current quota per day Free Tier");
+    return `answered by ${name}`;
+  },
+  shouldSwitchCloudModel,
+);
+assert.equal(tried.length, 2);
+assert.equal(answer, `answered by ${tried[1]}`);
+assert.ok(CLOUD_MODELS.length >= 2);
 
 console.log("retry tests ok");

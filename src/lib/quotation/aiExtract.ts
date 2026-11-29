@@ -1,8 +1,8 @@
 // Client-side helper for Cash Memo / Quotation AI extraction.
 // Uses only Firebase AI Logic Hybrid Inference (on-device Gemini Nano -> Firebase Cloud Gemini),
 // retrying temporary Google errors.
-import { dataUrlToInlinePart, getHybridJsonModel, mapInferenceSource } from "@/lib/ai/firebase";
-import { friendlyAiError, withAiRetry } from "@/lib/ai/retry";
+import { dataUrlToInlinePart, getHybridJsonModel, mapInferenceSource, runWithCloudModels } from "@/lib/ai/firebase";
+import { friendlyAiError, shouldSwitchCloudModel, withAiRetry } from "@/lib/ai/retry";
 import type { InferenceSourceKind } from "@/lib/ai/estimator/schema";
 import type { Part } from "firebase/ai";
 
@@ -145,15 +145,18 @@ async function runFirebaseExtract(opts: {
     .map(dataUrlToInlinePart)
     .filter((p): p is NonNullable<typeof p> => p !== null);
   // Text-only uses PREFER_ON_DEVICE (Gemini Nano -> Cloud); screenshots use Firebase Cloud Gemini.
-  const model = getHybridJsonModel({
-    systemPrompt: opts.systemPrompt,
-    jsonSchema: opts.jsonSchema,
-    pref: imageParts.length > 0 ? "only_in_cloud" : "prefer_on_device",
-    temperature: 0.1,
-  });
-  if (!model) throw new Error("Firebase AI is not linked.");
   const parts: Part[] = [{ type: "text", text: opts.promptText }, ...imageParts];
-  const res = await withAiRetry(() => model.generateContent(parts));
+  const res = await runWithCloudModels(
+    (cloudModel) => getHybridJsonModel({
+      systemPrompt: opts.systemPrompt,
+      jsonSchema: opts.jsonSchema,
+      pref: imageParts.length > 0 ? "only_in_cloud" : "prefer_on_device",
+      temperature: 0.1,
+      cloudModel,
+    }),
+    (model) => withAiRetry(() => model.generateContent(parts)),
+    shouldSwitchCloudModel,
+  );
   return {
     data: parseJsonReply(res.response.text()),
     source: mapInferenceSource(res.response.inferenceSource),

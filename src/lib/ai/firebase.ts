@@ -30,7 +30,12 @@ export type FirebasePublicConfig = {
 
 const CFG_KEY = "pf.firebase.config.v1";
 const APP_NAME = "pressforma-ai-logic";
-const CLOUD_MODEL = "gemini-3.8-flash";
+/**
+ * Cloud Gemini models tried in order. Each model has its own free daily quota, so when one is
+ * used up (429 per-day) or retired (404) the next one answers instead of the user seeing an error.
+ */
+export const CLOUD_MODELS = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.8-flash"] as const;
+const SKIP_KEY = "pf.ai.skipModels.v1";
 
 /** Public Firebase Web SDK config for the pressforma-ai project (safe client identifiers). */
 export const DEFAULT_FIREBASE_CONFIG: FirebasePublicConfig = {
@@ -136,6 +141,7 @@ export function getHybridJsonModel(opts: {
   jsonSchema: Record<string, unknown>;
   pref?: HybridPreference;
   temperature?: number;
+  cloudModel?: string;
 }): GenerativeModel | null {
   const app = getApp();
   if (!app) return null;
@@ -143,7 +149,7 @@ export function getHybridJsonModel(opts: {
   return getGenerativeModel(ai, {
     mode: toSdkMode(opts.pref ?? "prefer_on_device"),
     inCloudParams: {
-      model: CLOUD_MODEL,
+      model: opts.cloudModel ?? CLOUD_MODELS[0],
       systemInstruction: opts.systemPrompt,
       generationConfig: {
         responseMimeType: "application/json",
@@ -162,13 +168,58 @@ export function getHybridJsonModel(opts: {
   }, { timeout: 45_000 });
 }
 
-export function getHybridEstimatorModel(pref: HybridPreference): GenerativeModel | null {
+export function getHybridEstimatorModel(pref: HybridPreference, cloudModel?: string): GenerativeModel | null {
   return getHybridJsonModel({
     systemPrompt: ESTIMATOR_SYSTEM_PROMPT,
     jsonSchema: ESTIMATE_BATCH_JSON_SCHEMA as unknown as Record<string, unknown>,
     pref,
     temperature: 0.1,
+    cloudModel,
   });
+}
+
+/** Models whose quota is used up today (or retired) are skipped for the rest of the day on this device. */
+function skippedToday(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SKIP_KEY) || "null") as { day?: string; models?: string[] } | null;
+    const day = new Date().toISOString().slice(0, 10);
+    if (raw && raw.day === day && Array.isArray(raw.models)) return new Set(raw.models);
+  } catch { /* ignore */ }
+  return new Set();
+}
+
+function markSkipped(model: string) {
+  try {
+    const set = skippedToday();
+    set.add(model);
+    localStorage.setItem(SKIP_KEY, JSON.stringify({ day: new Date().toISOString().slice(0, 10), models: [...set] }));
+  } catch { /* ignore */ }
+}
+
+/**
+ * Run a Firebase AI call, moving to the next cloud model when one is out of daily quota or retired.
+ * `build` makes the model for a given cloud model name; `run` performs the call (with its own retries).
+ */
+export async function runWithCloudModels<T>(
+  build: (cloudModel: string) => GenerativeModel | null,
+  run: (model: GenerativeModel) => Promise<T>,
+  shouldSwitch: (err: unknown) => boolean,
+): Promise<T> {
+  const skipped = skippedToday();
+  const order = [...CLOUD_MODELS.filter((m) => !skipped.has(m)), ...CLOUD_MODELS.filter((m) => skipped.has(m))];
+  let lastErr: unknown = new Error("Firebase AI is not linked.");
+  for (const name of order) {
+    const model = build(name);
+    if (!model) throw new Error("Firebase AI is not linked.");
+    try {
+      return await run(model);
+    } catch (err) {
+      lastErr = err;
+      if (!shouldSwitch(err)) throw err;
+      markSkipped(name);
+    }
+  }
+  throw lastErr;
 }
 
 /** Convert a browser data:image/...;base64,... URL into a Firebase AI InlineDataPart. */
@@ -220,5 +271,5 @@ export function sourceBadgeMeta(source: InferenceSourceKind): SourceBadgeInfo {
   if (source === "firebase_cloud") {
     return { label: "Google Cloud", detail: "Firebase AI · Gemini", tone: "cloud" };
   }
-  return { label: "Offline reader", detail: "No internet · local draft, not AI", tone: "offline" };
+  return { label: "Built-in guide", detail: "PressForma guide · not AI", tone: "offline" };
 }

@@ -1,5 +1,5 @@
-import { checkOnDeviceReadiness, getHybridEstimatorModel, mapInferenceSource } from "../firebase";
-import { friendlyAiError, withAiRetry } from "../retry";
+import { checkOnDeviceReadiness, getHybridEstimatorModel, mapInferenceSource, runWithCloudModels } from "../firebase";
+import { friendlyAiError, shouldSwitchCloudModel, withAiRetry } from "../retry";
 import {
   normalizePromptText,
   parsePromptBatchLocally,
@@ -185,7 +185,11 @@ export async function parseJobRequest(
   const model = getHybridEstimatorModel(pref);
   if (model) {
     try {
-      const res = await withAiRetry(() => model.generateContent(modelInput));
+      const res = await runWithCloudModels(
+        (name) => getHybridEstimatorModel(pref, name),
+        (m) => withAiRetry(() => m.generateContent(modelInput)),
+        shouldSwitchCloudModel,
+      );
       const rawText = res.response.text();
       const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
       const src = mapInferenceSource(res.response.inferenceSource);
@@ -228,10 +232,11 @@ export async function parseJobRequest(
     }
   }
 
-  // Online but Firebase AI failed: say so plainly (no hidden non-Firebase AI backup).
-  if (!offline && (aiError || model)) throw new Error(friendlyAiError(aiError));
+  // Cloud-only mode asked for Google Cloud explicitly: say plainly why it failed.
+  if (pref === "only_in_cloud" && aiError) throw new Error(friendlyAiError(aiError));
 
-  // No internet: deterministic offline reader (not AI, labelled as such)
+  // Google AI failed (quota/busy/blocked): still answer from the built-in guide, clearly labelled not-AI.
+  const reason = aiError ? friendlyAiError(aiError) : "";
   const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext);
   return {
     intent: localBatch.intent,
@@ -244,6 +249,8 @@ export async function parseJobRequest(
     suggestedRoute: localBatch.suggestedRoute,
     source: "local_fallback",
     latencyMs: Math.round(performance.now() - started),
-    note: "Offline reader used (not AI).",
+    note: reason
+      ? `Google AI could not answer just now (${reason}) — answered from PressForma's built-in guide (not AI).`
+      : "Answered from PressForma's built-in guide (not AI).",
   };
 }

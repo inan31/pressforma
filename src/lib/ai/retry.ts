@@ -21,6 +21,15 @@ export function isDailyQuotaError(err: unknown): boolean {
   return /per ?day|free[_ ]tier|exceeded your current quota/i.test(errText(err));
 }
 
+/** The cloud model itself is out of quota or no longer offered: another model may still answer. */
+export function shouldSwitchCloudModel(err: unknown): boolean {
+  const status = errStatus(err);
+  const text = errText(err);
+  if (isDailyQuotaError(err)) return true;
+  if (status === 404 || /\b404\b|not[_ ]found|no longer available|not supported for generateContent/i.test(text)) return true;
+  return status === 429 || /\b429\b|resource[_ ]exhausted/i.test(text);
+}
+
 /** Firebase App Check / auth rejection (401/403 or invalid token). */
 export function isAppCheckError(err: unknown): boolean {
   const status = errStatus(err);
