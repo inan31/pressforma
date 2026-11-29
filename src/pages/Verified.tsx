@@ -5,7 +5,6 @@ import { AuthResultCard } from '@/components/auth/AuthResultCard';
 /** Landing page after clicking the email-verification link. Signs out so the user logs in fresh. */
 export default function Verified() {
   const [state, setState] = useState<'wait' | 'ok' | 'bad'>('wait');
-  const [intl, setIntl] = useState(false);
   useEffect(() => {
     (async () => {
       const url = new URL(window.location.href);
@@ -20,18 +19,17 @@ export default function Verified() {
       }
       window.history.replaceState(null, '', '/verified');
       if (!user) { setState(code || url.hash ? 'bad' : 'ok'); return; }
-      setIntl(user.user_metadata?.signup === 'intl');
       await supabase.auth.signOut();
       setState('ok');
     })();
   }, []);
-  if (state === 'wait') return <main className="py-24 text-center text-muted-foreground" data-no-tx>যাচাই হচ্ছে… / Verifying…</main>;
+  if (state === 'wait') return <main className="py-24 text-center text-muted-foreground" data-no-tx>Verifying your email…</main>;
   return state === 'ok'
-    ? <AuthResultCard ok intl={intl}
+    ? <AuthResultCard ok intl
         bn={{ title: 'আপনার ইমেইল যাচাই সম্পন্ন হয়েছে', text: 'এখন ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।' }}
-        en={{ title: 'Your email has been verified successfully', text: 'You can now sign in with your email and password.' }}
+        en={{ title: 'Your email has been verified', text: 'Your free trial is active. You can now sign in with your email and password.' }}
         action={{ bn: 'লগইন করুন', en: 'Sign in', to: '/signin' }} />
-    : <AuthResultCard ok={false}
+    : <AuthResultCard ok={false} intl
         bn={{ title: 'লিংকটি আর কাজ করছে না', text: 'লিংকের মেয়াদ শেষ বা আগেই ব্যবহার হয়েছে। লগইন করে "আবার পাঠান" চাপুন; আগে যাচাই হয়ে থাকলে সরাসরি লগইন করুন।' }}
         en={{ title: 'This link is no longer valid', text: 'The link has expired or was already used. Sign in and tap "Resend"; if already verified, just sign in.' }}
         action={{ bn: 'লগইন করুন', en: 'Sign in', to: '/signin' }} />;

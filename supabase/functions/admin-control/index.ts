@@ -13,7 +13,6 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('status'),id:z.string().uuid(),status:z.enum(['active','hold']),reason:z.string().max(2000).default('')}),
  z.object({action:z.literal('work'),id:z.string().uuid(),table:z.enum(['job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','shop_orders','parties','party_notes','notes','note_folders','note_groups','shop_tasks']),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('media'),id:z.string().uuid(),bucket:z.enum(['note-images','note-audio','work-videos','order-files','quotation-files','quick-media']),path:z.string().min(1).max(2048)}),
- z.object({action:z.literal('reset-sms'),id:z.string().uuid(),origin:z.string().url()}),
  z.object({action:z.literal('audit'),page:z.number().int().min(1).default(1)}),
  z.object({action:z.literal('reset-link'),id:z.string().uuid(),origin:z.string().url()}),
  z.object({action:z.literal('recovery-link'),id:z.string().uuid(),origin:z.string().url()}),
@@ -25,8 +24,6 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default(''),images:z.array(z.string().min(1).max(2048)).max(10).default([])}),
  z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
  z.object({action:z.literal('admins')}),
- z.object({action:z.literal('phone-code'),phone:z.string().min(6).max(30)}),
- z.object({action:z.literal('sms-log')}),
  z.object({action:z.literal('log-delete'),id:z.string().uuid(),entry:z.string().uuid()}),
  z.object({action:z.literal('set-email'),id:z.string().uuid(),email:z.string().trim().email().max(254)})
 ]);
@@ -68,22 +65,6 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
  catch{await db.from('account_access').update({status:'hold',hold_reason:'পরিচিতি অসম্পূর্ণ'}).eq('user_id',id);return json({error:'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু পরিচিতি অসম্পূর্ণ। তালিকা থেকে সম্পাদনা করে চালু করুন।',id},409);}
  }
  if(p.action==='audit'){const r=await db.from('admin_audit').select('*',{count:'exact'}).order('created_at',{ascending:false}).range((p.page-1)*50,p.page*50-1);return json({rows:checked(r),total:r.count});}
- if(p.action==='sms-log'){
- const rows=checked(await db.from('sms_log').select('*').order('created_at',{ascending:false}).limit(30));
- const tk=Deno.env.get('TELNYX_API_KEY');
- if(tk)for(const r of rows as any[]){if(!r.message_id||['delivered','delivery_failed','sending_failed','delivery_unconfirmed'].includes(r.delivery))continue;
-  try{const j=await (await fetch(`https://api.telnyx.com/v2/messages/${encodeURIComponent(r.message_id)}`,{headers:{Authorization:`Bearer ${tk}`}})).json();const to=j?.data?.to?.[0];const st=String(to?.status??'');const er=j?.data?.errors?.[0];
-  if(st){r.delivery=st;if(er){r.reason=String(er.code??r.reason);r.detail=String(er.title??er.detail??'').slice(0,400);}await db.from('sms_log').update({delivery:st,reason:r.reason,detail:r.detail}).eq('id',r.id);}}catch{/* keep old */}}
- return json({rows});
- }
- if(p.action==='phone-code'){
- const d=p.phone.replace(/\D/g,'');if(d.length<7)return json({error:'সঠিক মোবাইল নম্বর দিন'},400);const k=d.slice(-10);
- const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1_000_000).padStart(6,'0');
- const enc=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
- const h=await enc(`${k}:${code}`);const exp=new Date(Date.now()+30*60_000).toISOString();
- checked(await db.from('phone_otps').insert(['signup','verify','reset'].map(purpose=>({phone_key:k,purpose,code_hash:h,expires_at:exp,ip:'admin',provider:'manual'}))));
- await audit('phone_code_manual',user.id,{phone:p.phone});return json({code});
- }
  if(p.action==='admins'){const roles=checked(await db.from('user_roles').select('user_id,created_at').eq('role','admin'));const ids=roles.map((r:any)=>r.user_id);const ps=ids.length?checked(await db.from('profiles').select('id,full_name,email,phone,company').in('id',ids)):[];const au=ids.length?checked(await db.from('admin_audit').select('actor_id,target_id,created_at').eq('action','admin_granted').in('target_id',ids).order('created_at',{ascending:false})):[];const actorIds=[...new Set(au.map((a:any)=>a.actor_id))];const an=actorIds.length?checked(await db.from('profiles').select('id,full_name,email').in('id',actorIds)):[];const nm=new Map(an.map((x:any)=>[x.id,x.full_name||x.email]));return json({rows:roles.map((r:any)=>{const pr=ps.find((x:any)=>x.id===r.user_id)||{};const g=au.find((a:any)=>a.target_id===r.user_id);return {id:r.user_id,name:(pr as any).full_name||(pr as any).email||'সদস্য',email:(pr as any).email||'',phone:(pr as any).phone||'',company:(pr as any).company||'',since:g?.created_at||r.created_at,by:g?nm.get(g.actor_id)||'':''};}),me:user.id});}
  const target=checked(await db.from('profiles').select('*').eq('id',p.id).single());
  if(p.action==='device-delete'){checked(await db.from('user_devices').delete().eq('user_id',p.id).eq('device_id',String(p.device)));await audit('device_removed',p.id,{device:p.device});return json({ok:true});}
@@ -115,20 +96,6 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
  if(p.action==='reset-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))origin='https://pressforma.online';
  const {error}=await db.auth.resetPasswordForEmail(target.email,{redirectTo:origin+'/reset-password'});if(error){console.error('reset-link failed',error.status,error.message);const limited=error.status===429||/rate|limit/i.test(error.message);return json({error:limited?'এক ঘণ্টায় ইমেইল পাঠানোর সীমা শেষ — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান':'ইমেইল পাঠানো যায়নি — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান'},400);}await audit('password_reset_requested',p.id);return json({ok:true});
- }
- if(p.action==='reset-sms'){
- let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://pressforma.online';
- const {data:pr}=await db.from('profiles').select('phone').eq('id',p.id).maybeSingle();const raw=String(pr?.phone??'');let d=raw.replace(/\D/g,'');if(d.startsWith('880'))d=d.slice(3);if(d.length===10&&d.startsWith('1'))d='0'+d;const bd=/^01[3-9]\d{8}$/.test(d)?d:null;const intl='+'+raw.replace(/\D/g,'');
- if(!bd&&!/^\+[1-9]\d{7,14}$/.test(intl))return json({error:'এই সদস্যের প্রোফাইলে সঠিক মোবাইল নম্বর নেই'},400);
- const {data,error}=await db.auth.admin.generateLink({type:'recovery',email:target.email,options:{redirectTo:origin+'/reset-password'}});
- if(error||!data?.properties?.action_link)return json({error:'লিংক তৈরি হয়নি; কিছুক্ষণ পরে চেষ্টা করুন'},400);
- const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const rnd=crypto.getRandomValues(new Uint8Array(8));const code=Array.from(rnd,x=>abc[x%abc.length]).join('');checked(await db.from('password_link_codes').insert({code,user_id:p.id,action_link:data.properties.action_link}));
- const text=`Your PressForma password reset link: ${origin}/reset/${code} Do not share.`;
- let sent=false;
- if(bd){const cid=Deno.env.get('BULKSMS_CUSTOMER_ID'),key=Deno.env.get('BULKSMS_API_KEY');if(cid&&key){const r=await fetch('https://www.24bulksmsbd.com/api/smsSendApi',{method:'POST',body:new URLSearchParams({customer_id:cid,api_key:key,message:text,mobile_no:bd})});const t=await r.text();sent=r.ok&&/success/i.test(t);if(!sent)console.error('reset sms bd',t.slice(0,200));}}
- else{const tk=Deno.env.get('TELNYX_API_KEY'),from=Deno.env.get('TELNYX_FROM_NUMBER');if(tk&&from){const r=await fetch('https://api.telnyx.com/v2/messages',{method:'POST',headers:{Authorization:`Bearer ${tk}`,'Content-Type':'application/json'},body:JSON.stringify({from,to:intl,text})});sent=r.ok;if(!sent)console.error('reset sms intl',r.status,(await r.text()).slice(0,300));}}
- if(!sent)return json({error:'SMS পাঠানো যায়নি — "পাসওয়ার্ড বদলের লিংক কপি করুন" চেপে WhatsApp-এ পাঠান'},400);
- await audit('password_reset_sms',p.id);return json({ok:true,phone:bd??intl});
  }
  if(p.action==='recovery-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const ok=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!ok.has(origin))origin='https://pressforma.online';

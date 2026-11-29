@@ -27,7 +27,7 @@ import QtyCompare from "@/components/press/QtyCompare";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { quotationLinesFromGang, stashJobBridge } from "@/lib/quotation/fromJob";
-import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Scissors, Package, CalendarDays, Printer, Settings } from "lucide-react";
+import { Calculator, Download, Plus, X, Copy, NotebookPen, LayoutGrid, Save, FileText, Eye, FolderOpen, Wand2, BookOpen, BookMarked, ArrowLeft, Ruler, Scissors, Package, CalendarDays, Printer, Settings, Sparkles } from "lucide-react";
 import Spine from "@/pages/Spine";
 import Magazine from "@/pages/Magazine";
 import { useI18n } from "@/lib/i18n";
@@ -221,6 +221,15 @@ function JobWorkspace() {
               <span className="block text-sm text-muted-foreground">{t.d}</span>
             </Link>
           ))}
+          <Link to="/ai-estimator"
+            className="group flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-accent/60 bg-navbar p-5 text-left text-navbar-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-accent-foreground"><Sparkles className="h-7 w-7" /></span>
+              <span className="rounded-full border border-accent/50 bg-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-accent">Hybrid AI</span>
+            </div>
+            <span className="block text-xl font-bold text-navbar-foreground">{bn ? "AI স্মার্ট এস্টিমেটর" : "AI Smart Estimator"}</span>
+            <span className="block text-sm text-navbar-foreground/80">{bn ? "কথায় বা লিখে ব্যাগ, বক্স ও যেকোনো কাজের মাপ, ডাইলাইন ও সঠিক ক্যালকুলেটর খুলুন" : "Describe any bag, box or print job by text or voice — auto open size, dieline & calculator"}</span>
+          </Link>
         </div>
       </div>
     );

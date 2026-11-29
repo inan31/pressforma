@@ -107,22 +107,22 @@ export default function Register() {
   );
 
   if (done) return (
-    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">{l ? "Sign in" : "সাইন ইন"}</Link></Button>}>
-      <div className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
+    <AuthShell right={<Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/signin">Sign in</Link></Button>}>
+      <div lang="en" data-no-tx className="mx-auto max-w-lg rounded-3xl border-2 border-border bg-surface p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
         <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-success/15 shadow-[0_0_40px_hsl(var(--success)/0.35)]">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success"><Check className="h-11 w-11 text-primary-foreground" strokeWidth={3.5} /></div>
         </div>
-        <h1 className="mt-6 text-4xl font-extrabold text-foreground">{l ? "Congratulations!" : "অভিনন্দন!"}</h1>
-        <p className="mt-1 text-2xl font-bold text-foreground">{l ? "Your account is ready" : "আপনার অ্যাকাউন্ট তৈরি হয়েছে"}</p>
-        <p className="mt-4 text-base text-foreground">{l ? "Check your email to verify your address, then sign in with your email and password." : "ইমেইলের লিংকে ক্লিক করে যাচাই করুন, তারপর ইমেইল আর পাসওয়ার্ড দিয়ে লগইন করুন।"}</p>
-        <Button asChild className="mt-6 h-14 w-full rounded-xl text-lg font-bold"><Link to="/signin">{l ? "Go to sign in" : "সাইন ইন পাতায় যান"}<ArrowRight className="h-5 w-5" /></Link></Button>
+        <h1 className="mt-6 text-4xl font-extrabold text-foreground">Congratulations!</h1>
+        <p className="mt-1 text-2xl font-bold text-foreground">Your account is ready</p>
+        <p className="mt-4 text-base text-foreground">Check your email and click the verification link to activate your free trial, then sign in with your email and password.</p>
+        <Button asChild className="mt-6 h-14 w-full rounded-xl text-lg font-bold"><Link to="/signin">Go to sign in<ArrowRight className="h-5 w-5" /></Link></Button>
         <div className="mt-6 flex flex-col items-center gap-4 rounded-2xl border-2 border-primary bg-primary/5 p-5 text-center sm:flex-row sm:items-start sm:text-left">
           <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl bg-primary"><Mail className="h-8 w-8 text-primary-foreground" /></div>
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-bold text-foreground">{l ? "Verify your email" : "ইমেইল যাচাই করুন"}</p>
+            <p className="text-lg font-bold text-foreground">Verify your email</p>
             <p className="mt-1 break-all font-bold text-foreground" data-no-tx>{done}</p>
-            <p className="mt-1 text-foreground">{l ? "A confirmation link has been sent" : "যাচাইয়ের লিংক পাঠানো হয়েছে"}</p>
-            <ResendEmailButton email={done} kind="signup" en={!!l} strong />
+            <p className="mt-1 text-foreground">A confirmation link has been sent to your inbox.</p>
+            <ResendEmailButton email={done} kind="signup" en strong />
           </div>
         </div>
       </div>

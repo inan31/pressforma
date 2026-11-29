@@ -109,32 +109,57 @@ export default function Home() {
         { icon: Zap, c: "text-primary", bn: "দ্রুত হিসাব", en: "Fast costing" }, { icon: CheckCircle2, c: "text-success", bn: "নির্ভুল কাটিং", en: "Accurate cutting" }, { icon: ReceiptText, c: "text-navbar-active", bn: "এক ক্লিকে PDF", en: "One-click PDF" }, { icon: History, c: "text-accent", bn: "সব হিসাব সেভ", en: "Everything saved" },
       ].map((item) => <span key={item.en} className="flex min-w-0 flex-col items-center justify-start gap-1 text-center text-[10px] font-semibold leading-4 md:flex-row md:gap-2 md:text-xs lg:text-sm"><item.icon className={cn("h-5 w-5 shrink-0", item.c)} /><span className="min-w-0">{bn ? item.bn : item.en}</span></span>)}</div></section>
 
-      <section className="bg-background pt-6">
-        <div className="mx-auto max-w-[1400px] px-4 lg:px-8">
-          <Link to="/ai-estimator" className="group flex flex-col items-start justify-between gap-4 rounded-2xl border-2 border-primary/35 bg-surface p-5 shadow-sm transition hover:border-primary hover:shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3.5">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-                <Sparkles className="h-6 w-6" />
-              </span>
-              <div>
-                <span className="inline-block rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-bold text-accent">Firebase Hybrid AI</span>
-                <h2 className="mt-1 text-lg font-extrabold text-foreground sm:text-xl">AI Smart Estimator</h2>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground sm:text-sm">Type or speak any shopping bag, tuck box, auto-lock carton or leaflet — get open flat size, dieline &amp; best sheet fit in seconds.</p>
-              </div>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition group-hover:bg-primary/90 sm:text-sm">
-              Try AI Estimator <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
-        </div>
-      </section>
-
       {banners.length > 0 && <PromoCarousel bn={bn} banners={banners} />}{contentError && <p className="container py-3 text-sm text-muted-foreground">ব্যানার ও অন্যান্য বিষয়বস্তু এখন লোড হয়নি।</p>}
 
       <section className="bg-surface-2 py-12 md:py-16"><div className="mx-auto max-w-[1400px] px-4 lg:px-8">
         <SectionHeading title={bn ? "PressForma দিয়ে যা যা করতে পারবেন" : "Everything you can do with PressForma"} body={bn ? "হিসাবের ধরন বেছে সরাসরি কাজে যান। প্রতিটি অংশ বাস্তব প্রেসের কাজ অনুযায়ী সাজানো।" : "Choose a work type and get started. Every section follows real print-shop workflows."} />
         <div className="grid grid-cols-3 gap-2 lg:grid-cols-5 lg:gap-3">{tools.map((tool) => <Link key={tool.en} to={tool.to} className="group flex min-h-[156px] min-w-0 flex-col items-center justify-start rounded-xl border border-border bg-surface px-1.5 py-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-[var(--shadow-card)] sm:px-3"><span className={cn("home-work-icon mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-full", tool.tone)}><tool.icon className="h-5 w-5" /></span><strong className="w-full break-words text-xs leading-5 sm:text-sm">{bn ? tool.bn : tool.en}</strong><span className="mt-1 w-full break-words text-[11px] leading-4 text-muted-foreground sm:text-xs">{bn ? tool.en : tool.bn}</span></Link>)}</div>
         <div className="mt-6 flex justify-center"><Button asChild variant="ghost" size="lg" className="home-job-button h-11 max-w-full rounded-full px-6 text-sm motion-reduce:transition-none"><Link to="/job">{bn ? "পুরো জব পাতা দেখুন" : "View all job types"}<ArrowRight className="h-4 w-4" /></Link></Button></div>
+
+        <div className="mt-8 md:mt-10">
+          <Link
+            to="/ai-estimator"
+            className="group relative flex flex-col items-start justify-between gap-5 overflow-hidden rounded-2xl border-2 border-accent/40 bg-navbar p-5 text-navbar-foreground shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-accent md:flex-row md:items-center md:p-7"
+          >
+            <div className="flex items-start gap-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-sm">
+                <Sparkles className="h-6 w-6" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-full border border-accent/50 bg-accent/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-accent">
+                    Firebase Hybrid AI
+                  </span>
+                  <span className="text-[11px] font-semibold text-navbar-foreground/75">
+                    {bn ? "অন-ডিভাইস + ক্লাউড" : "On-Device + Cloud"}
+                  </span>
+                </div>
+                <h3 className="mt-1.5 text-lg font-extrabold tracking-tight text-navbar-foreground sm:text-2xl">
+                  {bn ? "AI Smart Estimator — লিখে বা বলে হিসাব করুন" : "AI Smart Estimator — Estimate by Text or Voice"}
+                </h3>
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-navbar-foreground/85 sm:text-sm sm:leading-6">
+                  {bn
+                    ? "শপিং ব্যাগ, বক্স, লিফলেট, ব্যানার বা যেকোনো প্রেসের কাজের কথা লিখুন — মুহূর্তেই ওপেন সাইজ, ডাইলাইন, শিট ফিট এবং অ্যাপের যেকোনো ফিচারের সহজ ব্যাখ্যা পান।"
+                    : "Describe any shopping bag, box, leaflet, banner, or print job in plain words — get instant open size, dieline preview, best sheet fit, and guided calculator handoff."}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {(bn
+                    ? ["ওপেন সাইজ ও ডাইলাইন", "সেরা শিট ফিট", "অ্যাপ ও প্রেস গাইড"]
+                    : ["Open Size & Dieline", "Best Sheet Fit", "App & Press Guide"]
+                  ).map((chip) => (
+                    <span key={chip} className="rounded-full border border-navbar-foreground/20 bg-navbar-foreground/10 px-2.5 py-0.5 text-[11px] font-semibold text-navbar-foreground/95">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-foreground shadow-sm transition group-hover:scale-[1.02]">
+              {bn ? "AI অ্যাসিস্ট্যান্ট খুলুন" : "Open AI Estimator"}
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        </div>
       </div></section>
 
       <section className="bg-home-feature py-12 md:py-16"><div className="mx-auto max-w-[1200px] px-4 lg:px-8">

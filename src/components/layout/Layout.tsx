@@ -364,6 +364,7 @@ export default function Layout() {
   const tutorialPlace = placeFor(loc.pathname, loc.search);
   const p = loc.pathname.replace(/\/+$/, "");
   const info = ["/about", "/terms-privacy", "/contact"].includes(p);
+  const isHome = p === "";
   const isChatPage = p === "/ai-estimator";
   const roomy = p === "/quotes" || p === "/books" || p === "/quick-tasks" || /^\/(orders|parties|notes)(\/|$)/.test(p);
   const jobModeParam = p === "/job" ? new URLSearchParams(loc.search).get("mode") : null;
@@ -384,7 +385,7 @@ export default function Layout() {
         className={cn(
           isChatPage
             ? "min-h-0 flex-1 flex flex-col overflow-hidden"
-            : cn("min-h-[100dvh] flex-1", info && "info-dark-page", roomy ? "pb-[60vh] lg:pb-[70vh]" : "pb-48 lg:pb-80"),
+            : cn(isHome ? "flex-1 pb-0" : "min-h-[100dvh] flex-1", info && "info-dark-page", !isHome && (roomy ? "pb-[60vh] lg:pb-[70vh]" : "pb-48 lg:pb-80")),
         )}
       >
         {["/orders", "/parties", "/notes"].includes(loc.pathname.replace(/\/+$/, "")) && (

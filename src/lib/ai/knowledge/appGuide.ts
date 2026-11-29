@@ -16,6 +16,7 @@ export type DiagramKey = (typeof DIAGRAM_KEYS)[number];
 
 export const SUGGESTED_ROUTES = [
   "",
+  "/job",
   "/job?mode=single",
   "/job?mode=auto",
   "/job?mode=many",
@@ -32,15 +33,21 @@ export const SUGGESTED_ROUTES = [
   "/orders",
   "/parties",
   "/notes",
+  "/quick-tasks",
+  "/today",
   "/quotes",
+  "/recycle-bin",
   "/settings",
   "/market-rates",
   "/manual",
+  "/account",
+  "/memory-usage",
 ] as const;
 
 export type SuggestedRoute = (typeof SUGGESTED_ROUTES)[number];
 
 export const ROUTE_LABELS: Record<Exclude<SuggestedRoute, "">, { en: string; bn: string }> = {
+  "/job": { en: "Open Job Calculators", bn: "জব ক্যালকুলেটর খুলুন" },
   "/job?mode=single": { en: "Open Single Job", bn: "একক জব খুলুন" },
   "/job?mode=auto": { en: "Open Auto Layout (Many Jobs)", bn: "অটো লেআউট খুলুন" },
   "/job?mode=many": { en: "Open Manual Gang", bn: "এক শিটে অনেক কাজ (ম্যানুয়াল)" },
@@ -57,10 +64,15 @@ export const ROUTE_LABELS: Record<Exclude<SuggestedRoute, "">, { en: string; bn:
   "/orders": { en: "Open Orders", bn: "অর্ডার তালিকা খুলুন" },
   "/parties": { en: "Open Parties / Staff", bn: "পার্টি ও স্টাফ খুলুন" },
   "/notes": { en: "Open Notes", bn: "নোট খুলুন" },
+  "/quick-tasks": { en: "Open Quick Tasks", bn: "কুইক কাজ খুলুন" },
+  "/today": { en: "Open Today's Tasks", bn: "আজকের কাজ খুলুন" },
   "/quotes": { en: "Open Saved Work", bn: "সেভ করা কাজ খুলুন" },
+  "/recycle-bin": { en: "Open Recycle Bin", bn: "রিসাইকেল বিন খুলুন" },
   "/settings": { en: "Open Settings", bn: "সেটিংস খুলুন" },
   "/market-rates": { en: "Open Market Rates", bn: "বাজার দর খুলুন" },
   "/manual": { en: "Open Layout Manual", bn: "লেআউট ম্যানুয়াল খুলুন" },
+  "/account": { en: "Open My Account", bn: "মাই অ্যাকাউন্ট খুলুন" },
+  "/memory-usage": { en: "Open Storage & Backup", bn: "মেমোরি ও ব্যাকআপ খুলুন" },
 };
 
 export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string }> = {
@@ -114,27 +126,27 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   },
   "quotation": {
     label: "Bill / Cash Memo & Quotation (/quotation)",
-    summary: "Create customer-ready Bills, Cash Memos, and Quotations with customer info, item rows, built-in AI client/item extraction, terms, Draft/Final save, and PDF download.",
+    summary: "Create customer-ready Bills, Cash Memos, and Quotations: starts clean, remembers your shop header & uploaded signature, imports lines directly from any job calculator, includes AI Assist (reads text/screenshots), supports Paid/Due amounts and editable terms, saves as Draft or Final, shares to WhatsApp, opens an Order directly, and downloads PDF (PDF download never alters Draft/Final stage). Red Reset clears the form.",
   },
   "books": {
     label: "Books & Notes (/books)",
-    summary: "Shop management hub linking Orders (task & photo tracking), Parties/Staff (dated party notes & printable history), Cloud Notes (folder-wise), Quick Tasks, and Today's Tasks.",
+    summary: "Daily shop management hub linking Quick Tasks (urgent to-dos with deadlines & filters), Order Book (production tracking per product with notes, photos/videos & customizable step checklists), Staff & Parties Ledger (dated written entries & printable history), Cloud Notes (folder/group organized text, photos, audio, video), and Today's Tasks.",
   },
   "orders": {
     label: "Orders (/orders)",
-    summary: "Track live production orders per customer with job notes, photos/videos, and step-by-step checklists.",
+    summary: "Track live customer production orders: add multiple products per order, attach detailed job notes and photos/videos per product, and check off production steps (14 default press stages: Design, Proof, Plate, Print, Lamination, Foil, Emboss, Spot UV, Die Cutting, Binding, Sewing, Cutting, Packing, Delivery — plus you can add/edit/remove your own custom steps anytime).",
   },
   "parties": {
     label: "Parties & Staff (/parties)",
-    summary: "Keep organized dated notes, contact details, groups, and printable history per customer, supplier, or staff member.",
+    summary: "Staff, customer, supplier & other accounts ledger: organize people into groups, record multiple dated written notes/entries under each person (work notes, advances/salary notes, supplier instructions), and print a clean history sheet anytime.",
   },
   "notes": {
     label: "Notes (/notes)",
-    summary: "Folder-organized cloud notes with photos and written entries for shop records.",
+    summary: "Folder- and group-organized cloud notebook for any product specs, paper measurements, formulas, client notes, photos, audio clips, or videos. Deleted notes and folders stay recoverable in Recycle Bin for 30 days.",
   },
   "quick-tasks": {
     label: "Quick Tasks (/quick-tasks)",
-    summary: "Fast shop to-do list for daily urgent tasks (completed items auto-clean after 30 days).",
+    summary: "Fast daily shop checklist: add quick tasks with title, details, and optional due date/time; filter by All, Running, Due Soon, or Overdue; reorder priorities up/down; tap the circle to mark done (done items auto-clear after 30 days).",
   },
   "today": {
     label: "Today's Tasks (/today)",
@@ -142,7 +154,11 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   },
   "quotes": {
     label: "Saved Work (/quotes)",
-    summary: "Browse all saved calculations grouped by work type (Single Job, Auto Layout, Magazine, Diary, Digital, Blank). Opening a saved quote creates a fresh working tab without overwriting the saved record.",
+    summary: "Browse all saved calculations & Cash Memos grouped by work type (Single Job, Auto Layout, Manual Gang, Magazine, Diary, Calendar, Digital Print, Colour Laser, Blank, Cash Memo) and filter by Draft/Final. Opening a saved item opens a fresh working tab so the original saved record stays safe. Deleting sends it to Recycle Bin for 30 days.",
+  },
+  "recycle-bin": {
+    label: "Recycle Bin (/recycle-bin)",
+    summary: "Holds deleted calculations, Cash Memos, notes, and note folders safely for 30 days. Tap Restore to bring any item right back where it was, or delete permanently / empty bin.",
   },
   "settings": {
     label: "Settings (/settings)",
@@ -158,7 +174,11 @@ export const PAGE_CONTEXT_INFO: Record<string, { label: string; summary: string 
   },
   "account": {
     label: "My Account (/account)",
-    summary: "Profile details, contact info, language/region, subscription status, and support requests.",
+    summary: "Manage profile & contact details, password, 4-digit Area PIN locks (to protect sensitive sections on shared shop devices), full ZIP data backup/restore (notes, orders, staff/parties, memos with media), subscription status, and support requests.",
+  },
+  "memory-usage": {
+    label: "Storage Usage (/memory-usage)",
+    summary: "View how many MB/GB your saved records, photos, videos, and Recycle Bin use across your cloud account.",
   },
 };
 
@@ -197,15 +217,30 @@ APP SECTIONS & WHEN TO USE EACH:
 11. Spine Calculator (/job?mode=spine):
    - Calculates book spine width (mm/in) from page count, paper GSM, and cover thickness for designers (no pricing).
 12. Bill / Cash Memo & Quotation (/quotation):
-   - Build printable customer Bills, Cash Memos, and Quotations with customer details, itemized rows, built-in AI text/screenshot reader, editable terms, Draft/Final save, and PDF download.
-13. Books & Notes (/books -> /orders, /parties, /notes, /quick-tasks, /today):
-   - Shop operations hub: Orders tracks customer production jobs with step checklists & photos; Parties/Staff stores dated notes & printable history per client/vendor/staff; Notes keeps folder-organized cloud notes; Quick Tasks & Today's Tasks track daily reminders.
-14. Saved Work (/quotes) & Recycle Bin (/recycle-bin):
-   - All saved quotes sorted by work type. Opening a saved quote opens a fresh working tab so originals stay safe. Deleted items stay recoverable in Recycle Bin for 30 days.
-15. Settings (/settings) & Market Rates (/market-rates):
-   - Set your shop's machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate & printing rates, paper presets, standard sizes, default press extras (wastage/gripper/margin/gap), and currency. Market Rates shows reference paper/board prices you can copy into Settings.
-16. Layout Manual (/manual):
-   - Visual guide for two-sided methods, gripper/bleed/die-cut gaps, gang-runs, book formas, grain direction, and costing rules.
+   - Starts blank (no fake shop name) and remembers your own shop header (name, address, phone, optional trade license) and uploaded signature image for future bills.
+   - Import line items in 1 click directly from any PressForma job calculator, OR type items manually, OR use the built-in AI Assist to paste customer text/screenshots and auto-fill client info and product rows.
+   - Supports Paid (advance/received) and Due balance rows, plus editable English Terms lines at the bottom.
+   - Draft vs Final Save: tap "Save Draft" to store an in-progress memo/quotation in Saved Work so you can edit it later; tap "Save Final" when confirmed. Simply downloading the PDF NEVER changes Draft/Final stage — only pressing the Save buttons does.
+   - Red "Reset" button clears the form for a fresh memo; you can also share via WhatsApp, download a clean PDF, or open the confirmed quotation directly as a production Order in the Order Book.
+13. Saved Work (/quotes) & Recycle Bin (/recycle-bin):
+   - Saved Work stores every calculation (Single Job, Auto Layout, Manual Gang, Magazine, Diary, Calendar, Digital Print, Colour Laser, Blank) and Cash Memo neatly filtered by category and Draft/Final status.
+   - Opening a saved calculation launches a fresh working tab so the saved original is never accidentally overwritten.
+   - Recycle Bin keeps any deleted calculation, Cash Memo, Note, or Note Folder for 30 days — you can Restore any item back to its exact place with 1 tap, or permanently delete / empty the bin.
+14. Books & Notes (/books) — Complete Shop-Floor & Office Management:
+   - Quick Tasks (/quick-tasks): Fast daily to-do list for urgent shop jobs. Add title, details, and optional due date/time; filter by All, Running, Due Soon, or Overdue; reorder priorities up/down; tap the circle to mark finished (completed tasks auto-clean after 30 days).
+   - Order Book (/orders): Full production tracking for every customer order. Each order holds one or more products; every product can store its own detailed production notes, proof/reference photos or videos, AND an interactive Production Steps Checklist.
+     * Default 14 printing production steps: Design, Proof, Plate, Print, Lamination, Foil, Emboss, Spot UV, Die Cutting, Binding, Sewing, Cutting, Packing, Delivery.
+     * Shop owners can freely edit the step list — add custom steps (e.g., Eyelet, Numbering, Creasing, Spiral) or remove unused steps, and tick each step as it finishes to track exact live job status!
+   - Staff & Parties Ledger (/parties): Dedicated ledger for staff members, customers, suppliers, and others. Organize people into groups, add multiple dated written entries/notes under each person (work log, salary/advance notes, special instructions, history), search anytime, and generate a clean printable history sheet.
+   - Cloud Notes (/notes): Organize notes inside folders and groups for anything — product specifications, custom box/bag measurements, paper formulas, client preferences, written notes, photos, audio voice notes, or work videos. Deleted notes/folders stay in Recycle Bin for 30 days.
+   - Today's Tasks (/today): Quick daily view of orders and tasks due today.
+15. Settings (/settings), Market Rates (/market-rates), Backup, PIN Lock & Storage (/account, /memory-usage):
+   - Settings: Configure machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate & printing rates, paper sheet presets, standard product sizes, default press extras (spare sheets, gripper, margin, gap — auto-seeded in Single Job & Gang while Magazine/Diary/Calendar stay manual), extra-cost presets, and currency symbol.
+   - Market Rates: Reference central rates for paper, boards, digital roll media, and finishing that members can copy into their own Settings.
+   - Security & Backup: Set 4-digit Area PIN locks on sensitive sections on shared shop devices; inspect MB/GB cloud storage usage; download a complete folder-organized ZIP backup (Notepad .txt + photos/media + restore file) of Notes, Orders, Staff/Parties, and Cash Memos and restore anytime.
+16. Layout Manual (/manual) & AI Smart Estimator (/ai-estimator):
+   - Layout Manual: Visual shop-floor guide for two-sided methods, gripper/bleed/die-cut gaps, gang-runs, book formas, grain direction, and costing rules.
+   - AI Smart Estimator: Hybrid AI assistant (on-device + Firebase cloud) — describe any job in Bangla, Banglish, or English by typing or voice to get instant open flat size, dieline preview, best sheet fit, one-click calculator handoff, and step-by-step help on any PressForma feature.
 
 === PRINTING PRESS ENGINEERING KNOWLEDGE (FROM PRESSFORMA HANDBOOK & MANUAL) ===
 1. Three Standard Offset Press Machines (Golden Triangle: Plate Size > Max Sheet Size > Printable Area):
@@ -326,13 +361,79 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
   }
 
   // Books & Notes / Ledger / Orders / Parties
-  if (/books\s*&?\s*notes|hisaber\s*khata|ledger|khata|\u09B9\u09BF\u09B8\u09BE\u09AC\u09C7\u09B0\s*\u0996\u09BE\u09A4\u09BE|\u09A8\u09CB\u099F|\u0985\u09B0\u09CD\u09A1\u09BE\u09B0|\u09AA\u09BE\u09B0\u09CD\u099F\u09BF/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
+  // Complete App Overview ("what can I do with this app?" / "ei app diye ki ki kora jay?")
+  if (/(?:what\s*can\s*(?:i|you|this\s*app|pressforma)\s*do|all\s*features|overview\s*of\s*pressforma|ki\s*ki\s*(?:kora\s*jay|korte\s*parb|ase|ache)|কী\s*কী\s*(?:করতে\s*পারব|করা\s*যায়|আছে|কাজ))/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/job",
+      reply: bn
+        ? `### PressForma দিয়ে আপনি যা যা করতে পারবেন\n\nPressForma হলো একটি সম্পূর্ণ প্রিন্টিং প্রেস ও প্যাকেজিং সফটওয়্যার — হিসাব থেকে শুরু করে বিল, অর্ডার ট্র্যাকিং, কর্মচারী খাতা ও নোট সব এক জায়গায়:\n\n- **১. ১১টি প্রিন্টিং ও প্যাকেজিং ক্যালকুলেটর (Job):**\n  - **একক জব (Single Job):** লিফলেট, ভিজিটিং কার্ড, শপিং ব্যাগ, অটো-লক ও টাক বক্স, পোস্টার, স্টিকার — একপাশ বা দুইপাশ (Sheetwise / Work-and-Turn / 2-Gripper), প্লেট, কাগজ, ছাপা, পেস্টিং, বাড়তি খরচ ও PDF।\n  - **অটো লেআউট ও ম্যানুয়াল গ্যাং:** এক শিটে অনেকগুলো আলাদা কাজ একসাথে বসিয়ে সবচেয়ে কম খরচের প্ল্যান।\n  - **পেপার কাটিং, ম্যাগাজিন/বই, ডায়েরি/নোটবুক, ক্যালেন্ডার, কালার লেজার/ফটোকপি, ডিজিটাল ব্যানার/PVC স্টিকার, ব্ল্যাংক হিসাব ও বইয়ের স্পাইন।**\n- **২. বিল / ক্যাশ মেমো ও কোটেশন (Cash Memo):**\n  - নিজের দোকানের নাম ও স্বাক্ষর বসিয়ে বিল/কোটেশন তৈরি, জব থেকে ১ ক্লিকে ইমপোর্ট, ভেতরের **AI Assist** দিয়ে কাস্টমারের লেখা/স্ক্রিনশট পড়া, **Draft / Final সেভ**, জমা-বাকি, শর্তাবলি, WhatsApp শেয়ার ও PDF ডাউনলোড।\n- **৩. সেভ করা কাজ ও রিসাইকেল বিন (Saved Work & Recycle Bin):**\n  - সব হিসাব ও মেমো ধরন অনুযায়ী সেভ থাকে। কোনো কাজ, মেমো, নোট বা ফোল্ডার মুছে ফেললে **রিসাইকেল বিনে ৩০ দিন পর্যন্ত** জমা থাকে — ১ ক্লিকে ফেরত আনা (Restore) যায়।\n- **৪. হিসাবের খাতা ও নোট (Books & Notes):**\n  - **কুইক কাজ (Quick Tasks):** ছোট জরুরি কাজ ডেডলাইন ও ফিল্টার-সহ লিখে রাখা, টিক দিলেই শেষ (৩০ দিন পর অটো পরিষ্কার)।\n  - **অর্ডারের খাতা (Orders):** কাস্টমারের অর্ডার ও একাধিক পণ্যের নোট, ছবি/ভিডিও এবং **কাজের ধাপ চেকলিস্ট** (ডিজাইন, প্রুফ, প্লেট, ছাপা, লেমিনেশন, ফয়েল, ডাই-কাটিং, বাঁধাই, প্যাকিং, ডেলিভারি — সাথে নিজের মতো ধাপ যোগ/বদলানো যায়)।\n  - **কর্মচারী ও পার্টি খাতা (Staff / Parties):** কর্মচারী, কাস্টমার ও সাপ্লায়ারের গ্রুপ করে তারিখসহ একাধিক নোট লেখা ও প্রিন্টযোগ্য ইতিহাস।\n  - **ক্লাউড নোট (Notes):** ফোল্ডার করে যেকোনো প্রোডাক্ট বা দোকানের লেখা, ছবি, অডিও ও ভিডিও সেভ।\n- **৫. সেটিংস, বাজার দর, PIN লক ও ব্যাকআপ:** নিজের মেশিন/কাগজের দর সেট, বাজার দর কপি, স্টাফদের জন্য ৪-অঙ্কের PIN লক, মেমোরি (MB/GB) দেখা এবং পুরো ZIP ব্যাকআপ।\n- **৬. AI Smart Estimator:** লিখে বা কথা বলে ব্যাগ/বক্স/যেকোনো কাজের ওপেন সাইজ, ডাইলাইন ও শিট ফিট বের করা।`
+        : `### Everything You Can Do with PressForma\n\nPressForma is a complete commercial printing & packaging workspace — from press costing to bills, live order tracking, staff ledgers, and cloud notes:\n\n- **1. 11 Printing & Packaging Calculators (/job):**\n  - **Single Job:** Leaflets, visiting cards, shopping bags, tuck/auto-lock boxes, posters, stickers — Single or Both-side (Sheetwise / Work-and-Turn / 2-Gripper), paper, plates, printing, pasting toggle, extras, and PDF.\n  - **Auto Layout & Manual Gang:** Combine multiple jobs onto one shared plate to pick the cheapest press plan automatically.\n  - **Paper Cutting, Magazine/Book, Diary/Notebook, Calendar, Colour Laser/Photocopy, Digital Banner/PVC Sticker, Blank Calculation & Spine Calculator.**\n- **2. Bill / Cash Memo & Quotation (/quotation):**\n  - Remembers your shop header & signature, imports lines from any calculator in 1 click, includes built-in **AI Assist** to extract client/item details from text or screenshots, supports Paid/Due & editable terms, **Draft vs Final Save**, WhatsApp share, Order Book handoff, and clean PDF download.\n- **3. Saved Work & 30-Day Recycle Bin (/quotes, /recycle-bin):**\n  - Every saved calculation and memo stays sorted by work type. Deleted quotes, memos, notes, or folders stay safely in **Recycle Bin for 30 days** for 1-tap Restore.\n- **4. Books & Notes — Daily Shop Management (/books):**\n  - **Quick Tasks:** Fast urgent to-dos with deadlines, Running/Due Soon/Overdue filters, priority reorder, and 1-tap completion.\n  - **Order Book:** Track customer orders with multiple products, per-product notes, photos/videos, and an interactive **Production Steps Checklist** (14 default press steps from Design → Delivery, plus custom steps you can add/edit anytime).\n  - **Staff & Parties Ledger:** Group staff, customers, and suppliers; store multiple dated written entries per person and print clean history sheets.\n  - **Cloud Notes:** Folder-organized text notes, photos, audio, and video records (recoverable from Recycle Bin).\n- **5. Settings, Market Rates, Area PIN Lock & ZIP Backup:** Custom machines/rates, copyable market prices, 4-digit PIN protection, storage usage viewer, and full ZIP backup/restore.\n- **6. AI Smart Estimator:** Type or speak any job to get instant open size, dieline preview, best sheet fit, and guided calculator handoff.`,
+    };
+  }
+
+  // Recycle Bin / Restore help
+  if (/recycle\s*bin|trash|recover|restore\s*(?:work|quote|memo|note)|রিসাইকেল\s*বিন|মুছে\s*গেলে|ডিলিট.*ফেরত|ফেরত\s*আন/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/recycle-bin",
+      reply: bn
+        ? `### রিসাইকেল বিন (Recycle Bin) — মুছে ফেলা কাজ ফেরত আনা\n\nভুল করে কোনো হিসাব, ক্যাশ মেমো, নোট বা ফোল্ডার মুছে ফেললেও চিন্তার কিছু নেই:\n\n- **৩০ দিন নিরাপদ সংরক্ষণ:** মুছে ফেলা প্রতিটি জব কোটেশন, ক্যাশ মেমো, নোট ও নোট ফোল্ডার **৩০ দিন পর্যন্ত রিসাইকেল বিনে** জমা থাকে।\n- **এক ক্লিকে ফেরত (Restore):** রিসাইকেল বিন খুলে পছন্দের কাজের পাশে **Restore / ফেরত আনুন** চাপলেই সেটি আবার আগের জায়গায় (সেভ করা কাজ বা নোটে) ফিরে আসবে।\n- **স্থায়ীভাবে মোছা:** চাইলে এককভাবে অথবা **Empty Bin** চেপে একেবারে মুছে মেমোরি খালি করতে পারবেন।`
+        : `### Recycle Bin — Recover Deleted Work\n\nAccidentally deleted a calculation, Cash Memo, note, or folder? It is not lost immediately:\n\n- **30-Day Recovery Window:** Deleted calculations, Cash Memos, notes, and note folders stay safely in **Recycle Bin for 30 days**.\n- **1-Tap Restore:** Open Recycle Bin and tap **Restore** on any item to return it straight back to Saved Work or Notes.\n- **Permanent Delete:** You can also permanently delete individual items or empty the bin anytime to free up storage.`,
+    };
+  }
+
+  // Quick Tasks help
+  if (/quick\s*task|কুইক\s*কাজ|কুইক\s*টাস্ক/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/quick-tasks",
+      reply: bn
+        ? `### কুইক কাজ (Quick Tasks) কীভাবে ব্যবহার করবেন?\n\nদোকানের ছোট ছোট জরুরি কাজ মনে রাখার সবচেয়ে সহজ তালিকা হলো **কুইক কাজ**:\n\n- **নতুন কাজ যোগ:** কাজের নাম, বিবরণ এবং চাইলে ডেডলাইন তারিখ-সময় লিখে সেভ করুন।\n- **স্মার্ট ফিল্টার:** **সব**, **চলমান কাজ**, **সময় বেশি নেই (Soon)** এবং **সময় শেষ (Late)** — এই ফিল্টার দিয়ে জরুরি কাজ সাথে সাথে খুঁজে নিন।\n- **উপর-নিচে সাজানো ও শেষ করা:** তীর চিহ্ন দিয়ে কাজের অগ্রাধিকার বদলানো যায়, আর বাম পাশের গোল ঘরে চাপ দিলেই কাজটি **শেষ হওয়া কাজ** ট্যাবে চলে যায় (৩০ দিন পর অটো পরিষ্কার হয়)।`
+        : `### How Quick Tasks Works\n\nUse **Quick Tasks** for fast, urgent daily print-shop reminders:\n\n- **Add fast:** Enter a task title, optional details, and due date/time.\n- **Smart filters:** Switch between **All**, **Running**, **Due Soon**, and **Overdue** instantly.\n- **Reorder & Complete:** Move urgent tasks up/down and tap the circle to mark done (completed items automatically clear after 30 days).`,
+    };
+  }
+
+  // Order Book & production steps help
+  if (/order\s*book|order\s*track|production\s*step|অর্ডারের\s*খাতা|অর্ডার\s*ট্র্যাক|কাজের\s*ধাপ|ধাপগুলো/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/orders",
+      reply: bn
+        ? `### অর্ডারের খাতা (Order Book) ও কাজের ধাপ ট্র্যাকিং\n\nকাস্টমারের প্রতিটি চলমান অর্ডার শুরু থেকে ডেলিভারি পর্যন্ত ট্র্যাক করার জন্য **অর্ডারের খাতা** ব্যবহার করুন:\n\n- **এক অর্ডারে একাধিক পণ্য:** প্রতিটি পণ্যের আলাদা **বিবরণ/নোট** এবং প্রুফ বা কাজের **ছবি ও ভিডিও** সংরক্ষণ করা যায়।\n- **১৪টি ডিফল্ট প্রিন্টিং ধাপ (Steps Checklist):** *ডিজাইন, প্রুফ, প্লেট, ছাপা, লেমিনেশন, ফয়েল, এমবস, স্পট ইউভি, ডাই কাটিং, বাঁধাই, সেলাই, কাটিং, প্যাকিং ও ডেলিভারি*।\n- **নিজের মতো ধাপ যোগ ও বদলানো:** আপনি চাইলে নিজের দোকানের কাজের ধরন অনুযায়ী নতুন ধাপ লিখে যোগ করতে বা পুরোনো ধাপ বদলাতে পারবেন। প্রতিটি ধাপ শেষ হলে টিক দিলেই এক নজরে বোঝা যায় অর্ডারটি এখন কোন পর্যায়ে আছে!`
+        : `### Order Book & Production Step Tracking\n\nTrack every active customer order from artwork to delivery in **Orders**:\n\n- **Multiple products per order:** Store detailed job notes plus proof/work **photos and videos** for each product.\n- **14 Built-in Production Steps:** *Design, Proof, Plate, Print, Lamination, Foil, Emboss, Spot UV, Die Cutting, Binding, Sewing, Cutting, Packing, and Delivery*.\n- **Fully Customizable Steps:** Add your own shop-specific steps or edit/remove steps anytime, and tick off completed steps per product to see live progress at a glance.`,
+    };
+  }
+
+  // Staff & Parties ledger help
+  if (/staff|party|parties|কর্মচারী|পার্টি\s*খাতা|স্টাফ/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/parties",
+      reply: bn
+        ? `### কর্মচারী ও পার্টি খাতা (Staff & Parties Ledger)\n\nকর্মচারী, কাস্টমার, সাপ্লায়ার ও অন্যান্যদের রেকর্ড আলাদা করে গুছিয়ে রাখার জন্য এটি ব্যবহৃত হয়:\n\n- **গ্রুপ ও আলাদা কার্ড:** কর্মচারী, কাস্টমার বা সাপ্লায়ার আলাদা গ্রুপ করে প্রত্যেকের নাম ও যোগাযোগ রাখা যায়।\n- **তারিখসহ একাধিক নোট:** প্রতিটি ব্যক্তির নিচে তারিখ দিয়ে যত খুশি নোট/হিসাবের বিবরণ (যেমন কাজের তথ্য, বেতন বা অগ্রিমের নোট, ডেলিভারি নির্দেশনা) লিখে রাখা যায়।\n- **প্রিন্টযোগ্য ইতিহাস:** যেকোনো সময় একজন ব্যক্তির পুরো ইতিহাস পরিষ্কারভাবে প্রিন্ট বা PDF করে নিতে পারবেন।`
+        : `### Staff & Parties Ledger\n\nKeep organized records for staff members, customers, and suppliers:\n\n- **Groups & Profiles:** Organize people by group with contact details.\n- **Dated Written Entries:** Add multiple dated notes under each person (work records, advance/salary notes, supplier instructions).\n- **Printable History:** Generate a clean printable history sheet for any person whenever needed.`,
+    };
+  }
+
+  // Notes help
+  if (/\bnotes?\b|নোট\s*(?:পাতা|খাতা|কী|কিভাবে|কীভাবে|রাখ)/i.test(raw) && !/books\s*&?\s*notes|hisaber\s*khata|\d+\s*x\s*\d+/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/notes",
+      reply: bn
+        ? `### নোট (Cloud Notes) কীভাবে কাজ করে?\n\nযেকোনো প্রোডাক্ট, কাগজের মাপ, পার্টির নির্দেশনা বা দোকানের দরকারি তথ্য ক্লাউডে গুছিয়ে রাখার জায়গা হলো **নোট**:\n\n- **ফোল্ডার ও গ্রুপ:** বিষয় বা কাস্টমার অনুযায়ী আলাদা ফোল্ডার ও গ্রুপ বানিয়ে নোট সাজানো যায়।\n- **লেখা, ছবি, অডিও ও ভিডিও:** শুধু লেখা নয় — কাজের ছবি, ভয়েস নোট (অডিও) বা ছোট ভিডিও সংরক্ষণ করা যায়।\n- **রিসাইকেল বিন সুরক্ষা:** কোনো নোট বা ফোল্ডার মুছে ফেললে ৩০ দিন রিসাইকেল বিনে থাকে, তাই সহজেই ফেরত আনা যায়।`
+        : `### How Cloud Notes Works\n\nUse **Notes** to store product specs, measurements, customer requirements, or any shop record in the cloud:\n\n- **Folders & Groups:** Organize notes cleanly into folders and groups.\n- **Rich Media:** Save written entries alongside photos, audio voice notes, and videos.\n- **Recycle Bin Safety:** Deleted notes and folders stay recoverable in Recycle Bin for 30 days.`,
+    };
+  }
+
+  if (/books\s*&?\s*notes|hisaber\s*khata|ledger|khata|হিসাবের\s*খাতা|হিসাব\s*ও\s*নোট|অর্ডার/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
     return {
       diagram: "none",
       suggestedRoute: "/books",
       reply: bn
-        ? `### হিসাবের খাতা ও নোট (Books & Notes) কীভাবে কাজ করে?\n\nএটি আপনার প্রেসের দৈনন্দিন কাজ গুছিয়ে রাখার ড্যাশবোর্ড। এর ভেতরে আছে:\n\n- **অর্ডার (Orders):** কাস্টমারের চলমান কাজ, কাজের ধাপের চেকলিস্ট ও ছবি/ভিডিও সংরক্ষণ।\n- **পার্টি ও স্টাফ (Parties / Staff):** প্রতিটি কাস্টমার, সাপ্লায়ার বা কর্মীর নামে তারিখসহ নোট এবং প্রিন্টযোগ্য ইতিহাস।\n- **নোট (Notes):** ফোল্ডার করে দোকানের দরকারি নোট ও ছবি ক্লাউডে সেভ রাখা।\n- **কুইক টাস্ক ও আজকের কাজ:** দিনের জরুরি কাজের তালিকা মনে রাখা।`
-        : `### How Books & Notes works\n\nBooks & Notes is PressForma's daily shop-management hub:\n\n- **Orders:** Track active customer jobs with production step checklists and photos/videos.\n- **Parties & Staff:** Keep dated notes, groups, and printable history per customer, vendor, or staff member.\n- **Notes:** Organize cloud notes and photos inside folders.\n- **Quick Tasks & Today:** Track urgent daily shop reminders.`,
+        ? `### হিসাবের খাতা ও নোট (Books & Notes) — পুরো ব্যবসার খাতা\n\nএটি আপনার প্রেসের দৈনন্দিন কাজ গুছিয়ে রাখার মূল কেন্দ্র। এর ভেতরে আছে:\n\n- **১. কুইক কাজ (Quick Tasks):** ছোট জরুরি কাজ ডেডলাইন ও ফিল্টার-সহ মনে রাখা — গোল ঘরে চাপলেই শেষ (৩০ দিন পর অটো পরিষ্কার)।\n- **২. অর্ডারের খাতা (Orders):** কাস্টমারের চলমান অর্ডারে একাধিক পণ্যের নোট, ছবি/ভিডিও এবং **১৪টি প্রিন্টিং ধাপের চেকলিস্ট** (ডিজাইন → প্রুফ → প্লেট → ছাপা → লেমিনেশন → ডাই-কাটিং → বাঁধাই → প্যাকিং → ডেলিভারি; নিজের মতো ধাপও যোগ/বদলানো যায়)।\n- **৩. কর্মচারী ও পার্টি খাতা (Staff / Parties):** কর্মচারী, কাস্টমার ও সাপ্লায়ারের গ্রুপ করে তারিখসহ একাধিক নোট এবং প্রিন্টযোগ্য ইতিহাস।\n- **৪. ক্লাউড নোট (Notes):** ফোল্ডার করে যেকোনো প্রোডাক্ট বা বিষয়ের লেখা, ছবি, অডিও ও ভিডিও রাখা (মুছে ফেললেও ৩০ দিন রিসাইকেল বিনে থাকে)।\n- **৫. আজকের কাজ (Today):** আজকের ডেডলাইনের অর্ডার ও কাজ এক নজরে দেখা।`
+        : `### Books & Notes — Complete Shop Management Hub\n\nBooks & Notes brings all daily print-shop tracking into one place:\n\n- **1. Quick Tasks:** Fast urgent reminders with deadlines, Running/Due Soon/Overdue filters, and 1-tap completion.\n- **2. Order Book:** Track customer orders with multiple products, per-product notes, photos/videos, and an editable **14-step production checklist** (Design → Proof → Plate → Print → Lamination → Die Cutting → Binding → Packing → Delivery, plus your own custom steps).\n- **3. Staff & Parties Ledger:** Group staff, customers, and suppliers with dated written notes and printable history.\n- **4. Cloud Notes:** Folder-organized text, photos, audio, and video notes (30-day Recycle Bin recovery).\n- **5. Today's Tasks:** Instant overview of everything due today.`,
     };
   }
 
@@ -342,8 +443,8 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
       diagram: "none",
       suggestedRoute: "/quotation",
       reply: bn
-        ? `### বিল / ক্যাশ মেমো ও কোটেশন পাতা\n\nকাস্টমারকে দেওয়ার জন্য প্রফেশনাল **Quotation** বা **Cash Memo** বানানোর জায়গা এটি।\n\n- কাস্টমারের নাম, ঠিকানা, আইটেম, পরিমাণ ও দর লিখুন — অথবা ভেতরের **AI Assist** দিয়ে লেখা/স্ক্রিনশট থেকে অটো পূরণ করুন।\n- শর্তাবলি (Terms) নিজের মতো বদলে **Draft / Final** সেভ করুন এবং সরাসরি **PDF ডাউনলোড** করুন।`
-        : `### Bill / Cash Memo & Quotation\n\nCreate customer-ready **Quotations** and **Cash Memos** here.\n\n- Fill customer details and line items manually, or use the built-in **AI Assist** to read customer messages/screenshots automatically.\n- Customize terms, save as **Draft** or **Final**, and download a clean PDF.`,
+        ? `### বিল / ক্যাশ মেমো ও কোটেশন পাতা কীভাবে কাজ করে?\n\nকাস্টমারকে দেওয়ার জন্য প্রফেশনাল **Quotation** বা **Cash Memo** বানানোর সম্পূর্ণ ব্যবস্থা এখানে আছে:\n\n- **নিজের দোকানের তথ্য ও স্বাক্ষর:** দোকানের নাম, ঠিকানা, ফোন ও স্বাক্ষরের ছবি একবার দিলে পরের মেমোগুলোতে নিজে থেকেই বসে যাবে।\n- **সহজ আইটেম এন্ট্রি:** হাতে লিখতে পারবেন, যেকোনো জব ক্যালকুলেটর থেকে ১ ক্লিকে আনতে পারবেন, অথবা ভেতরের **AI Assist** দিয়ে কাস্টমারের লেখা/স্ক্রিনশট থেকে অটো পূরণ করতে পারবেন।\n- **জমা/বাকি ও শর্তাবলি:** Paid (জমা), Due (বাকি) এবং নিচের শর্তাবলি (Terms) নিজের মতো যোগ-বিয়োগ করা যায়।\n- **Draft ও Final সেভ:**\n  - **Draft সেভ** করলে খসড়া হিসেবে **সেভ করা কাজ**-এ জমা থাকে — পরে আবার খুলে এডিট করতে পারবেন।\n  - **Final সেভ** করলে চূড়ান্ত বিল/কোটেশন হিসেবে সেভ হয়। শুধু PDF ডাউনলোড করলে ড্রাফট/ফাইনাল স্ট্যাটাস বদলায় না।\n- **রিসেট, WhatsApp, অর্ডার ও রিসাইকেল বিন:** লাল **রিসেট** বোতামে নতুন মেমো শুরু করা যায়, WhatsApp-এ শেয়ার বা অর্ডার খাতায় পাঠানো যায়, আর মুছে ফেললে **৩০ দিন রিসাইকেল বিনে** থাকে।`
+        : `### How Bill / Cash Memo & Quotation Works\n\nCreate clean, customer-ready **Quotations** and **Cash Memos**:\n\n- **Shop Header & Signature:** Enter your shop name, address, phone, and upload your signature once — PressForma remembers them for future memos.\n- **3 Ways to Add Items:** Type manually, import in 1 click from any calculator, or use built-in **AI Assist** to extract client/item details from pasted text or screenshots.\n- **Paid/Due & Terms:** Toggle Paid/Due amounts and customize terms lines.\n- **Draft vs Final Save:** Tap **Save Draft** for work-in-progress memos you'll edit later, or **Save Final** when confirmed (downloading PDF never changes Draft/Final stage). Saved memos live in **Saved Work**, and deleted ones stay recoverable in **Recycle Bin for 30 days**.\n- **Reset, PDF, WhatsApp & Orders:** Use the red **Reset** button to clear, download print-ready PDF, share to WhatsApp, or open the confirmed job directly in the **Order Book**.`,
     };
   }
 
