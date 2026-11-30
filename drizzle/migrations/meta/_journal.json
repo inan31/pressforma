@@ -568,6 +568,13 @@
       "when": 1796044033695,
       "tag": "0080_allow_anon_read_starter_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796052327656,
+      "tag": "0081_harden_trash_item_detail",
+      "breakpoints": true
     }
   ]
 }
