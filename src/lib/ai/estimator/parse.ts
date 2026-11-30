@@ -12,6 +12,7 @@ import {
   type JobSpec,
 } from "./schema";
 import { PAGE_CONTEXT_INFO } from "../knowledge/appGuide";
+import { formatTrialDuration, loadLiveAppContext, type LiveAppContext } from "../knowledge/liveAppContext";
 
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
@@ -35,8 +36,20 @@ function buildModelInput(
   prompt: string,
   previousItems?: JobSpec[],
   opts?: ParseJobOptions,
+  liveCtx?: LiveAppContext,
 ): string {
   const sections: string[] = [];
+  if (liveCtx?.trial.loaded) {
+    const bd = formatTrialDuration(liveCtx.trial.bdDays, liveCtx.trial.bdHours, false);
+    const intl = formatTrialDuration(liveCtx.trial.intlDays, liveCtx.trial.intlHours, false);
+    const contactBits = [
+      liveCtx.phone ? `WhatsApp/Phone: ${liveCtx.phone}` : "",
+      liveCtx.email ? `Email: ${liveCtx.email}` : "",
+    ].filter(Boolean).join(" | ");
+    sections.push(
+      `LIVE_APP_SETTINGS (AUTHORITATIVE — ALWAYS USE THESE EXACT VALUES):\nFree trial after email verification -> Bangladesh: ${bd}; International: ${intl}.${contactBits ? ` Contact: ${contactBits}` : ""}`,
+    );
+  }
   const pageInfo = opts?.pageContext ? PAGE_CONTEXT_INFO[opts.pageContext] : undefined;
   if (pageInfo) {
     sections.push(`CURRENT_PAGE:\n${pageInfo.label} — ${pageInfo.summary}`);
@@ -79,6 +92,7 @@ async function tryDirectChromeNano(
   prompt: string,
   previousItems?: JobSpec[],
   opts?: ParseJobOptions,
+  liveCtx?: LiveAppContext,
 ): Promise<EstimateOutcome | null> {
   const started = performance.now();
   const lm = (globalThis as unknown as {
@@ -96,7 +110,7 @@ async function tryDirectChromeNano(
   });
   try {
     const text = await session.prompt(
-      `Return valid JSON only (no markdown wrapper).\n${buildModelInput(prompt, previousItems, opts)}`,
+      `Return valid JSON only (no markdown wrapper).\n${buildModelInput(prompt, previousItems, opts, liveCtx)}`,
     );
     const batch = sanitizeEstimateBatch(extractJsonObject(text));
     return {
@@ -128,7 +142,8 @@ export async function parseJobRequest(
   if (!prompt) throw new Error("Please describe the print job first.");
 
   const started = performance.now();
-  const modelInput = buildModelInput(prompt, previousItems, opts);
+  const liveCtx = await loadLiveAppContext();
+  const modelInput = buildModelInput(prompt, previousItems, opts, liveCtx);
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
 
   // When offline: run on-device Gemini Nano if ready, otherwise skip cloud retries and fall back cleanly.
@@ -158,13 +173,13 @@ export async function parseJobRequest(
           };
         } catch { /* fall through to local offline reader */ }
       }
-      const nano = await tryDirectChromeNano(prompt, previousItems, opts).catch(() => null);
+      const nano = await tryDirectChromeNano(prompt, previousItems, opts, liveCtx).catch(() => null);
       if (nano) return nano;
     }
     if (pref === "only_on_device") {
       throw new Error(friendlyAiError(null, { offline: true }));
     }
-    const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext);
+    const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext, liveCtx);
     return {
       intent: localBatch.intent,
       spec: localBatch.items[0] ?? null,
@@ -222,7 +237,7 @@ export async function parseJobRequest(
   } else if (pref !== "only_in_cloud") {
     // Firebase config missing: still try Chrome built-in on-device AI
     try {
-      const nano = await tryDirectChromeNano(prompt, previousItems, opts);
+      const nano = await tryDirectChromeNano(prompt, previousItems, opts, liveCtx);
       if (nano) return nano;
     } catch (err) {
       aiError = err;
@@ -237,7 +252,7 @@ export async function parseJobRequest(
 
   // Google AI failed (quota/busy/blocked): still answer from the built-in guide, clearly labelled not-AI.
   const reason = aiError ? friendlyAiError(aiError) : "";
-  const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext);
+  const localBatch = parsePromptBatchLocally(prompt, previousItems, opts?.pageContext, liveCtx);
   return {
     intent: localBatch.intent,
     spec: localBatch.items[0] ?? null,

@@ -213,14 +213,6 @@ function JobWorkspace() {
         <h1 className="mb-1 font-display text-2xl font-bold">{bn ? "জব ক্যালকুলেটর" : "Job Calculator"}</h1>
         <p className="mb-6 text-sm text-muted-foreground">{bn ? "কোন ধরনের কাজ? একটা বাছুন — সেখান থেকেই কাজ শুরু হবে।" : "Pick a kind of work to start."}</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {jobTypes(bn).map((t) => (
-            <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
-              className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className={`grid h-14 w-14 place-items-center rounded-2xl ${workIconTone(t.k)}`}><t.icon className="h-7 w-7" /></span>
-              <span className="block text-xl font-bold text-foreground">{t.l}</span>
-              <span className="block text-sm text-muted-foreground">{t.d}</span>
-            </Link>
-          ))}
           <Link to="/ai-estimator"
             className="group flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-accent/60 bg-navbar p-5 text-left text-navbar-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <div className="flex w-full items-center justify-between gap-2">
@@ -230,6 +222,14 @@ function JobWorkspace() {
             <span className="block text-xl font-bold text-navbar-foreground">{bn ? "PressForma AI অ্যাসিস্ট্যান্ট" : "PressForma AI Assistant"}</span>
             <span className="block text-sm text-navbar-foreground/80">{bn ? "যেকোনো প্রেসের কাজ, ছাপার নিয়ম বা অ্যাপ ব্যবহারের প্রশ্ন করুন — এআই সঠিক ক্যালকুলেটর, মাপ ও লেআউট দেখিয়ে দেবে" : "Ask about any print job, press rules, or how to use PressForma — AI guides you to the right calculator and layout"}</span>
           </Link>
+          {jobTypes(bn).map((t) => (
+            <Link key={t.k} to={`/job?mode=${t.k}`} state={{ fromLanding: true }}
+              className="flex min-h-36 flex-col items-start gap-3 rounded-2xl border-[3px] border-foreground/30 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className={`grid h-14 w-14 place-items-center rounded-2xl ${workIconTone(t.k)}`}><t.icon className="h-7 w-7" /></span>
+              <span className="block text-xl font-bold text-foreground">{t.l}</span>
+              <span className="block text-sm text-muted-foreground">{t.d}</span>
+            </Link>
+          ))}
         </div>
       </div>
     );

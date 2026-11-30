@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Calculator, Mic, MicOff, RefreshCw, RotateCcw, WifiOff } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Calculator, History, Mic, MicOff, Plus, RefreshCw, Trash2, WifiOff } from "lucide-react";
 import pressformaLogo from "@/assets/brand-logo.png";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -15,13 +15,16 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AiInlineDiagram } from "@/components/press/PressDiagrams";
+import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/lib/i18n";
 import {
   checkOnDeviceReadiness,
   isFirebaseConfigured,
   type OnDeviceReadiness,
 } from "@/lib/ai/firebase";
+import { useAiChats, type ChatMessage } from "@/lib/ai/chatStore";
 import { parseJobRequest, type ChatTurn } from "@/lib/ai/estimator/parse";
 import { isRenderableItemCard, visibleFollowUpQuestions } from "@/lib/ai/estimator/normalize";
 import { PAGE_CONTEXT_INFO, ROUTE_LABELS } from "@/lib/ai/knowledge/appGuide";
@@ -52,28 +55,12 @@ import MultiFlatGroupCard from "./MultiFlatGroupCard";
 import FirebaseSetupDialog from "./FirebaseSetupDialog";
 import SourceBadge from "./SourceBadge";
 
-type ChatMessage =
-  | { id: string; role: "user"; text: string }
-  | {
-      id: string;
-      role: "assistant";
-      reply: string;
-      questions: string[];
-      items: JobSpec[];
-      diagram: DiagramKey;
-      suggestedRoute: SuggestedRoute;
-      source: InferenceSourceKind;
-      latencyMs: number;
-      note?: string;
-      error?: string;
-      retryText?: string;
-    };
-
 type Props = {
   compact?: boolean;
   pageContext?: string;
   initialPrompt?: string;
   autoSend?: boolean;
+  promptNonce?: number;
   onApply?: (bridge: AiJobBridge) => void;
   onApplyAutoGang?: (bridge: AiAutoGangBridge) => void;
   onNavigated?: () => void;
@@ -84,14 +71,26 @@ export default function EstimatorWorkspace({
   pageContext,
   initialPrompt,
   autoSend = false,
+  promptNonce = 0,
   onApply,
   onApplyAutoGang,
   onNavigated,
 }: Props) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { lang } = useI18n();
   const bn = lang === "bn";
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const {
+    activeId,
+    messages,
+    savedThreads,
+    appendMessage,
+    newChat,
+    selectThread,
+    deleteThread,
+    clearAll,
+  } = useAiChats(user?.id);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [pref, setPref] = useState<HybridPreference>("prefer_on_device");
   const [busy, setBusy] = useState(false);
@@ -170,45 +169,39 @@ export default function EstimatorWorkspace({
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", text };
     const prevItems = lastAssistantItems();
     const history = recentHistory();
-    setMessages((cur) => [...cur, userMsg]);
+    appendMessage(userMsg);
     setDraft("");
     setBusy(true);
     try {
       const res = await parseJobRequest(text, pref, prevItems, { history, pageContext });
-      setMessages((cur) => [
-        ...cur,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          reply: res.reply,
-          questions: res.questions ?? [],
-          items: res.items,
-          diagram: res.diagram ?? "none",
-          suggestedRoute: res.suggestedRoute ?? "",
-          source: res.source,
-          latencyMs: res.latencyMs,
-          note: res.note,
-        },
-      ]);
+      appendMessage({
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        reply: res.reply,
+        questions: res.questions ?? [],
+        items: res.items,
+        diagram: res.diagram ?? "none",
+        suggestedRoute: res.suggestedRoute ?? "",
+        source: res.source,
+        latencyMs: res.latencyMs,
+        note: res.note,
+      });
     } catch (e) {
       const errMsg = e instanceof Error ? e.message : "Could not understand that request.";
       toast.error(errMsg);
-      setMessages((cur) => [
-        ...cur,
-        {
-          id: `e-${Date.now()}`,
-          role: "assistant",
-          reply: "",
-          questions: [],
-          items: [],
-          diagram: "none",
-          suggestedRoute: "",
-          source: "local_fallback",
-          latencyMs: 0,
-          error: errMsg,
-          retryText: text,
-        },
-      ]);
+      appendMessage({
+        id: `e-${Date.now()}`,
+        role: "assistant",
+        reply: "",
+        questions: [],
+        items: [],
+        diagram: "none",
+        suggestedRoute: "",
+        source: "local_fallback",
+        latencyMs: 0,
+        error: errMsg,
+        retryText: text,
+      });
     } finally {
       setBusy(false);
       window.requestAnimationFrame(() => textareaRef.current?.focus());
@@ -218,15 +211,16 @@ export default function EstimatorWorkspace({
   // Auto-send when triggered from a Tip button or deep prompt
   useEffect(() => {
     if (!initialPrompt?.trim()) return;
+    const token = `${promptNonce}:${initialPrompt}`;
     if (autoSend) {
-      if (autoSentRef.current === initialPrompt) return;
-      autoSentRef.current = initialPrompt;
+      if (autoSentRef.current === token) return;
+      autoSentRef.current = token;
       void sendText(initialPrompt);
     } else {
       setDraft(initialPrompt);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialPrompt, autoSend]);
+  }, [initialPrompt, autoSend, promptNonce]);
 
   function handleApply(bridge: AiJobBridge) {
     if (onApply) {
@@ -290,15 +284,15 @@ export default function EstimatorWorkspace({
 
   return (
     <div className={cn("flex min-h-0 flex-col", compact ? "h-[70vh] max-h-[680px]" : "flex-1")}>
-      {/* Slim quiet status bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <span className={cn("inline-block h-2 w-2 rounded-full", !isOnline ? "bg-accent" : "bg-success")} />
-          <span>
+      {/* Slim quiet status & history bar */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-border/40 pb-2 text-xs text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className={cn("inline-block h-2 w-2 shrink-0 rounded-full", !isOnline ? "bg-accent" : "bg-success")} />
+          <span className="truncate">
             {!isOnline
               ? onDeviceStatus === "available"
-                ? "Offline · On-device Gemini Nano active"
-                : "Offline · Local draft reader ready"
+                ? "Offline · On-device AI"
+                : "Offline · Built-in guide"
               : onDeviceStatus === "available"
               ? "On-device Gemini Nano ready"
               : firebaseReady
@@ -311,14 +305,97 @@ export default function EstimatorWorkspace({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {savedThreads.length > 0 && (
+            <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-7 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  <span>{bn ? "আগের চ্যাট" : "History"}</span>
+                  <span className="rounded-full bg-muted px-1.5 text-[10px] font-semibold text-muted-foreground">
+                    {savedThreads.length}
+                  </span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 p-2 sm:w-80">
+                <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border/60 px-1.5 pb-1.5">
+                  <span className="text-xs font-semibold text-foreground">
+                    {bn ? "আগের চ্যাট (শেষ ২০টি)" : "Recent chats (last 20)"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm(bn ? "সব আগের চ্যাট মুছে ফেলবেন?" : "Delete all saved chats?")) return;
+                      clearAll();
+                      setHistoryOpen(false);
+                      window.requestAnimationFrame(() => textareaRef.current?.focus());
+                    }}
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    {bn ? "সব মুছুন" : "Delete all"}
+                  </button>
+                </div>
+                <div className="max-h-72 space-y-1 overflow-y-auto">
+                  {savedThreads.map((thread) => {
+                    const isActive = thread.id === activeId;
+                    const label = thread.title || (bn ? "পুরোনো চ্যাট" : "Saved chat");
+                    return (
+                      <div
+                        key={thread.id}
+                        className={cn(
+                          "flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs transition",
+                          isActive ? "bg-primary/10 text-foreground" : "hover:bg-muted",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            selectThread(thread.id);
+                            setHistoryOpen(false);
+                            window.requestAnimationFrame(() => textareaRef.current?.focus());
+                          }}
+                          className="min-w-0 flex-1 py-1 text-left"
+                        >
+                          <span className={cn("block truncate", isActive ? "font-semibold" : "font-medium")}>
+                            {label}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            {new Date(thread.updatedAt).toLocaleDateString()} · {thread.messages.length} {bn ? "বার্তা" : "msgs"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={bn ? "চ্যাট মুছুন" : "Delete chat"}
+                          onClick={() => {
+                            if (!window.confirm(bn ? "এই চ্যাটটা মুছে ফেলবেন?" : "Delete this chat?")) return;
+                            deleteThread(thread.id);
+                            window.requestAnimationFrame(() => textareaRef.current?.focus());
+                          }}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
           {messages.length > 0 && (
             <button
               type="button"
-              onClick={() => { setMessages([]); textareaRef.current?.focus(); }}
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              onClick={() => {
+                newChat();
+                window.requestAnimationFrame(() => textareaRef.current?.focus());
+              }}
+              className="inline-flex h-7 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground transition hover:bg-muted"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> New chat
+              <Plus className="h-3.5 w-3.5" /> {bn ? "নতুন চ্যাট" : "New chat"}
             </button>
           )}
           <FirebaseSetupDialog onDeviceStatus={onDeviceStatus} onSaved={() => setCfgTick((n) => n + 1)} />

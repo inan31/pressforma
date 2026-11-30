@@ -11,6 +11,7 @@ import {
   type SuggestedRoute,
 } from "./schema";
 import { matchLocalHelpAnswer } from "../knowledge/appGuide";
+import type { LiveAppContext } from "../knowledge/liveAppContext";
 
 /** Convert Bangla digits (U+09E6..U+09EF) and multiplication signs to ASCII. */
 export function normalizePromptText(raw: string): string {
@@ -23,7 +24,7 @@ export function normalizePromptText(raw: string): string {
 /** Auto-detect whether the user wrote in Bangla/Banglish or English. */
 export function detectPromptLang(raw: string): "bn" | "en" {
   if (/[\u0980-\u09FF]/.test(raw)) return "bn";
-  if (/\b(lagbe|ekta|arekta|arektar|vinno|hobe|koto|kagaj|pata|shite|ronger|bhai|vai|korbo|dibo|chai|taka|amake|amar|tumi|desing|baks|bakso|upore|niche|thot|assalam\w*|asslam\w*|salam|walaikum|kemon|achen|aso|dhonnobad|shukriya|bhalo|valo)\b/i.test(raw)) {
+  if (/\b(lagbe|ekta|arekta|arektar|vinno|hobe|koto|kagaj|pata|shite|ronger|bhai|vai|korbo|dibo|chai|taka|amake|amar|tumi|desing|baks|bakso|upore|niche|thot|assalam\w*|asslam\w*|salam|walaikum|kemon|achen|aso|dhonnobad|shukriya|bhalo|valo|kivabe|kibhabe|kemne|khulbo|khulbe|mane|diye|diya|dorkar|korte|parbo|kothay|bolen|bolo|bujhao|bujhai|hisab|khata|dokan|maile)\b/i.test(raw)) {
     return "bn";
   }
   return "en";
@@ -550,6 +551,7 @@ export function parsePromptBatchLocally(
   prompt: string,
   previousItems?: JobSpec[],
   pageContext?: string,
+  liveCtx?: LiveAppContext,
 ): EstimateBatch {
   const text = normalizePromptText(prompt);
   const lang = detectPromptLang(prompt);
@@ -563,7 +565,7 @@ export function parsePromptBatchLocally(
 
   // Check app / printing knowledge questions when the user is not entering dimensions/quantity
   if (!hasDimsOrQty && !isPreviousNumericTweak) {
-    const helpHit = matchLocalHelpAnswer(prompt, lang, pageContext);
+    const helpHit = matchLocalHelpAnswer(prompt, lang, pageContext, liveCtx);
     if (helpHit) {
       return {
         intent: "help",

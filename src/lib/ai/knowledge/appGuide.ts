@@ -2,6 +2,7 @@
 // Kept in crisp English so AI models respond natively in Bangla, Banglish, or English
 // matching the user's message, while keeping englishCoverage clean.
 import { matchFinishingOrCalendarHelp } from "./finishingGuide";
+import { formatLiveTrialSummary, type LiveAppContext } from "./liveAppContext";
 
 export const DIAGRAM_KEYS = [
   "none",
@@ -17,6 +18,14 @@ export type DiagramKey = (typeof DIAGRAM_KEYS)[number];
 
 export const SUGGESTED_ROUTES = [
   "",
+  "/",
+  "/signin",
+  "/register?region=bd",
+  "/register?region=intl",
+  "/plans",
+  "/about",
+  "/terms-privacy",
+  "/contact",
   "/job",
   "/job?mode=single",
   "/job?mode=auto",
@@ -58,6 +67,14 @@ export const SUGGESTED_ROUTES = [
 export type SuggestedRoute = (typeof SUGGESTED_ROUTES)[number];
 
 export const ROUTE_LABELS: Record<Exclude<SuggestedRoute, "">, { en: string; bn: string }> = {
+  "/": { en: "Open Home Page", bn: "হোম পাতা খুলুন" },
+  "/signin": { en: "Open Sign In Page", bn: "লগইন পাতা খুলুন" },
+  "/register?region=bd": { en: "Register (Bangladesh)", bn: "রেজিস্ট্রেশন করুন (বাংলাদেশ)" },
+  "/register?region=intl": { en: "Register (International)", bn: "রেজিস্ট্রেশন করুন (আন্তর্জাতিক)" },
+  "/plans": { en: "View Plans & Pricing", bn: "প্ল্যান ও দাম দেখুন" },
+  "/about": { en: "Read About PressForma", bn: "আমাদের সম্পর্কে পড়ুন" },
+  "/terms-privacy": { en: "Read Terms, Privacy & Refund", bn: "শর্ত, গোপনীয়তা ও রিফান্ড পড়ুন" },
+  "/contact": { en: "Open Contact Page", bn: "যোগাযোগ পাতা খুলুন" },
   "/job": { en: "Open Job Calculators", bn: "জব ক্যালকুলেটর খুলুন" },
   "/job?mode=single": { en: "Open Single Job", bn: "একক জব খুলুন" },
   "/job?mode=auto": { en: "Open Auto Layout (Many Jobs)", bn: "অটো লেআউট খুলুন" },
@@ -208,6 +225,27 @@ export const PRESSFORMA_KNOWLEDGE_PROMPT = `
 === PRESSFORMA APP COMPLETE GUIDE (YOU ARE BUILT SPECIFICALLY FOR THIS APP) ===
 PressForma is a commercial offset printing & packaging estimation, imposition, cutting, quotation, and shop-management app. Even a complete beginner or competition judge who has never worked in a printing press must be able to understand any feature through your clear, friendly, step-by-step explanations with concrete examples.
 
+ACCOUNT CREATION, SIGN-IN, VERIFICATION, TRIAL & SUBSCRIPTION (EXACT REAL FLOW — NEVER INVENT OTHER LOGIN METHODS):
+- PressForma uses EMAIL + PASSWORD sign-in ONLY. There is NO "Login with Google" button and NO SMS/OTP phone login. NEVER mention Google login or phone OTP!
+- How to create a new account step-by-step:
+  1. Open the Sign In page (/signin) — or tap "Plans & Pricing" (/plans).
+  2. Under "New to PressForma?", pick your region:
+     * From Bangladesh -> Register (/register?region=bd)
+     * Outside Bangladesh / International -> Register (/register?region=intl)
+  3. Fill out the registration form: Full Name, Business Name, Country, City/Address/ZIP (optional), Email (required), Phone / WhatsApp (optional), Password (minimum 8 characters), Confirm Password, and tick the Terms/Privacy/Refund agreement checkbox.
+  4. Submit the form. PressForma sends an email verification link to your inbox (check Spam/Junk too; a Resend button is shown on screen if needed).
+  5. Open your email and click the verification link (opens /verified). As soon as your email is verified, your account and FREE TRIAL activate automatically!
+  6. Return to Sign In (/signin) and log in with your email and password.
+- Free Trial Duration: ALWAYS report the exact trial length from LIVE_APP_SETTINGS if provided in this turn. NEVER invent or hardcode a trial duration if LIVE_APP_SETTINGS does not specify it — tell the user to check /plans for the current trial length.
+- Forgot Password: On /signin, click "Forgot password?", enter your email, click "Send reset link", open the email link (/reset-password), and set a new password.
+- Plans & After Trial (/plans): Monthly subscription plans are listed on /plans. To renew/continue after the free trial, contact PressForma on WhatsApp (+8801850880083) or email (pressforma.online@gmail.com) — in Bangladesh via bKash/Nagad/bank, and internationally via the Plans / contact options. If a trial or subscription expires, the account switches to read-only mode so saved data stays visible and safe (never deleted) until renewed.
+
+PUBLIC PAGES & SITE POLICIES:
+- Home Page (/): Features the PressForma hero, quick work-type cards, featured PressForma AI Assistant card, key benefits & features overview, printing press explanation, tutorial videos, and the built-in FAQ section (FAQ lives inside Home, not a separate page). First-time visitors also see a short bilingual disclaimer popup reminding them to verify final prices/production.
+- About Us (/about): Introduces PressForma, who it is built for (press owners, operators, packaging businesses), all costing & daily management solutions, the 4-step workflow, and the calculation-aid disclaimer.
+- Terms, Privacy & Refund Policy (/terms-privacy; /refund-policy redirects to /terms-privacy#refund): One combined policy page covering usage terms, data protection, authorized admin access (limited strictly to account support, payment verification, maintenance, and security — never misused or shared with third parties), visitor analytics/cookies, 30-day subscription terms, and individual case-by-case refund review (contact via WhatsApp or email with account email and issue details).
+- Contact (/contact): Official PressForma support channels — WhatsApp/Phone +8801850880083, email pressforma.online@gmail.com, office in Dhaka, Bangladesh.
+
 APP SECTIONS & WHEN TO USE EACH:
 1. Single Job (/job?mode=single):
    - Use for ONE offset printed product at a time: leaflet, flyer, visiting card, poster, sticker, letterhead, paper shopping bag, tuck-end box, sweet box, auto-lock box, or carton box.
@@ -221,12 +259,14 @@ APP SECTIONS & WHEN TO USE EACH:
 4. Paper Cutting (/cutting):
    - Quick standalone cutting tool (no pricing). Enter full market sheet size (e.g. 23x36 in) and cut piece size (e.g. 8.5x11 in) to see max pieces per sheet, cutting diagram, best rotation, and waste percentage.
 5. Colour Laser / Photocopy (/job?mode=laser):
-   - For short-run digital laser printing and photocopy (no CTP plates — priced per printed sheet for 1-side or 2-side).
-   - Supports two part types: (a) Cut-sheet jobs (visiting cards, flyers, certificates, stickers, A4/A5/12x18 sheets — automatically fits ups per sheet and can pack multiple items together onto shared sheets); (b) Short-run Books (total pages, colour / B&W / mixed colour+B&W pages, duplex, cut or folded spreads, cover with spine/bleed, lamination, binding).
-   - Enter item size, copies/qty, 1-side or 2-side, then pick paper & per-sheet rates configured in Settings.
+   - Market rule for Colour Laser / Photocopy: Unlike offset printing, there are NO CTP plates and NO 1,000-impression minimum — shops price per printed sheet (separate 1-side rate vs 2-side/duplex rate, and separate Colour vs B&W rates).
+   - Supports two part types: (a) Sheet jobs (visiting cards, flyers, certificates, stickers on A4/A3/12x18/13x19 sheets — automatically calculates ups per sheet, compares papers, and can pack multiple items together onto shared sheets or keep them separate); (b) Short-run Books (total pages, copies, colour / B&W / mixed specific colour page numbers, duplex, cut or folded spreads, cover with automatic spine & bleed calculation, lamination, creasing, and pin/glue binding).
+   - You can save your laser paper sizes & per-sheet rates once in Settings so they fill in automatically, OR pick "Custom size/price" and type them manually anytime.
 6. Digital Print — Banner / Sticker (/job?mode=digital):
-   - For wide-format roll printing: PVC/Flex banners, vinyl/clear stickers, festoons, roll-up/X-banners, and signboards.
-   - Enter item width & height (in feet or inches) and quantity, then choose roll width/media (standard 164 ft roll) and buy/sell per sq-ft rates. Calculates sq-ft price, roll media length used, start/side/gap waste, panel joints (when wider than roll), and optional PVC/foam board pasting. Without a roll width, it prices sq-ft x customer rate directly.
+   - For wide-format printing: PVC/Flex banners, vinyl/clear stickers, festoons, roll-up/X-banners, and signboards. Supports Foot, Inch, or CM units.
+   - IMPORTANT DISTINCTION — Non-Shopkeeper (no own banner machine) vs Machine Owner:
+     * If you do NOT own a banner printer (just quoting a customer or outsourcing): You do NOT need to enter roll width, roll length (164 ft), or media buy rate! Leave the collapsible "Media & Roll (optional — for machine owners)" box closed/empty. Simply enter Width x Height, Quantity, and "Customer rate per sq ft" -> PressForma calculates Total sq ft x Customer rate instantly.
+     * If you DO own a wide-format banner machine: Open the optional "Media & Roll" section, pick saved media or type roll width (e.g. 3, 4, 5, 6, 8, 10 ft), roll length (standard 164 ft), and media buy rate per sq ft. PressForma calculates roll media used, start/side/gap waste, recommends the most economical roll width, detects panel joints when a job is wider than the roll, and lets you optionally add PVC/foam board pasting (with board layout drawing & board cost).
 7. Magazine / Book (/job?mode=magazine):
    - For multi-page books, magazines, catalogues, souvenirs. Calculates 4/8/16/32-page signatures (formas), cover + inner sections, saddle-stitch vs glue binding, and page creep.
 8. Diary / Notebook (/job?mode=diary):
@@ -241,10 +281,16 @@ APP SECTIONS & WHEN TO USE EACH:
    - Calculates book spine width (mm/in) from page count, paper GSM, and cover thickness for designers (no pricing).
 12. Bill / Cash Memo & Quotation (/quotation):
    - Starts blank (no fake shop name) and remembers your own shop header (name, address, phone, optional trade license) and uploaded signature image for future bills.
-   - Import line items in 1 click directly from any PressForma job calculator, OR type items manually, OR use the built-in AI Assist to paste customer text/screenshots and auto-fill client info and product rows.
+   - Three fast ways to fill a memo:
+     * Manual entry, OR
+     * 1-click import directly from any PressForma job calculator, OR
+     * Built-in AI Assist buttons (two separate buttons right on the Cash Memo page):
+       1) Customer "AI Assist" button: when busy, paste a messy customer message/name/phone/address or upload a screenshot — AI automatically extracts and fills the Customer Name, Phone, Company, and Address fields!
+       2) Items "AI Assist" button: paste an unorganized list of ordered items or a screenshot — AI cleans and arranges every product description, quantity, unit, and rate directly into the bill rows!
    - Supports Paid (advance/received) and Due balance rows, plus editable English Terms lines at the bottom.
    - Draft vs Final Save: tap "Save Draft" to store an in-progress memo/quotation in Saved Work so you can edit it later; tap "Save Final" when confirmed. Simply downloading the PDF NEVER changes Draft/Final stage — only pressing the Save buttons does.
-   - Red "Reset" button clears the form for a fresh memo; you can also share via WhatsApp, download a clean PDF, or open the confirmed quotation directly as a production Order in the Order Book.
+   - "Send to order book — money received/paid" button (right below the Save/PDF buttons): turns the Cash Memo/Quotation directly into an active production Order in the Order Book (/orders) with all product lines copied over so you can track every press stage without retyping!
+   - Red "Reset" button clears the form for a fresh memo; you can also share via WhatsApp or download a clean PDF.
 13. Saved Work (/quotes) & Recycle Bin (/recycle-bin):
    - Saved Work stores every calculation (Single Job, Auto Layout, Manual Gang, Magazine, Diary, Calendar, Digital Print, Colour Laser, Blank) and Cash Memo neatly filtered by category and Draft/Final status.
    - Opening a saved calculation launches a fresh working tab so the saved original is never accidentally overwritten.
@@ -258,7 +304,7 @@ APP SECTIONS & WHEN TO USE EACH:
    - Cloud Notes (/notes): Organize notes inside folders and groups for anything — product specifications, custom box/bag measurements, paper formulas, client preferences, written notes, photos, audio voice notes, or work videos. Deleted notes/folders stay in Recycle Bin for 30 days.
    - Today's Tasks (/today): Quick daily view of orders and tasks due today.
 15. Settings (/settings), Market Rates (/market-rates), Backup, PIN Lock & Storage (/account, /memory-usage):
-   - Settings: Configure machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate & printing rates, paper sheet presets, standard product sizes, default press extras (spare sheets, gripper, margin, gap — auto-seeded in Single Job & Gang while Magazine/Diary/Calendar stay manual), extra-cost presets, and currency symbol.
+   - Settings (Set Once, Use Everywhere — OR Type Manually): Configure machines (GTO 13x19, Demai 18x23, Double Demai 23x36 or custom), plate & printing rates, paper sheet presets, standard product sizes, colour laser rates, digital media/boards, default press extras (spare sheets, gripper, margin, gap — auto-seeded only in Single Job, Auto Layout, and Manual Gang, while Magazine/Diary/Calendar stay manual), extra-cost presets, and currency symbol. Once saved in Settings, every calculator lets you pick them in 1 click — AND if you want a custom one-off measurement or price on any calculator, simply select "Custom size/price" and type directly without touching Settings!
    - Market Rates: Reference central rates for paper, boards, digital roll media, and finishing that members can copy into their own Settings.
    - Security & Backup: Set 4-digit Area PIN locks on sensitive sections on shared shop devices; inspect MB/GB cloud storage usage; download a complete folder-organized ZIP backup (Notepad .txt + photos/media + restore file) of Notes, Orders, Staff/Parties, and Cash Memos and restore anytime.
 16. Layout Manual (/manual) & PressForma AI Assistant (/ai-estimator):
@@ -312,9 +358,100 @@ type LocalHelpMatch = {
 };
 
 /** Offline deterministic help matcher so app & printing questions still get rich answers without cloud AI. */
-export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext?: string): LocalHelpMatch | null {
+export function matchLocalHelpAnswer(
+  raw: string,
+  lang: "bn" | "en",
+  pageContext?: string,
+  liveCtx?: LiveAppContext,
+): LocalHelpMatch | null {
   const t = raw.toLowerCase();
   const bn = lang === "bn";
+
+  // Account creation, registration, sign-in, email verification, trial & forgot password
+  if (/(?:account\s*(?:kivabe|kibhabe|kemne|khulb|banab|create|open|make)|how\s*to\s*(?:create|open|make|register|sign\s*up)\s*(?:an?\s*)?account|\b(?:register|registration|sign\s*up|signup|sign\s*in|signin|log\s*in|login|free\s*trial|trial|verify\s*email|email\s*verif|forgot\s*password|reset\s*password)\b|অ্যাকাউন্ট\s*(?:কীভাবে|কিভাবে|খুল|তৈরি|বানা)|রেজিস্ট্রেশন|সাইন\s*আপ|লগইন|ইমেইল\s*ভেরিফাই|ভেরিফিকেশন|ট্রায়াল|পাসওয়ার্ড\s*ভুলে)/i.test(raw)) {
+    const trialText = formatLiveTrialSummary(liveCtx, bn);
+    return {
+      diagram: "none",
+      suggestedRoute: "/signin",
+      reply: bn
+        ? `### PressForma-তে নতুন অ্যাকাউন্ট খোলার সঠিক নিয়ম\n\nPressForma-তে **ইমেইল ও পাসওয়ার্ড** দিয়ে অ্যাকাউন্ট খুলতে হয় (এখানে আলাদা "Login with Google" বা SMS OTP নেই)। নিচের ধাপগুলো অনুসরণ করুন:\n\n1. **Sign In পাতায় যান (/signin):** নিচে **"নতুন অ্যাকাউন্ট খুলতে চান?"** অংশে আপনার এলাকা বেছে নিন — **বাংলাদেশ থেকে** অথবা **Outside Bangladesh (International)** — তারপর **রেজিস্ট্রেশন করুন** চাপুন।\n2. **তথ্য পূরণ করুন:** পূর্ণ নাম, ব্যবসার নাম, দেশ, শহর/ঠিকানা (ঐচ্ছিক), **সঠিক ইমেইল (আবশ্যিক)**, ফোন/WhatsApp (ঐচ্ছিক), কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড ও আবার পাসওয়ার্ড দিন, এবং শর্তাবলিতে টিক দিয়ে সাবমিট করুন।\n3. **ইমেইল ভেরিফাই করুন:** আপনার ইমেইলের Inbox (বা Spam ফোল্ডার)-এ একটি ভেরিফিকেশন লিংক যাবে। সেই লিংকে ক্লিক করলেই আপনার অ্যাকাউন্ট ও **${trialText}** সাথে সাথে চালু হয়ে যাবে!\n4. **লগইন করুন:** এরপর Sign In পাতায় এসে আপনার ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করলেই সব ক্যালকুলেটর ও খাতা ব্যবহার করতে পারবেন।\n\n*পাসওয়ার্ড ভুলে গেলে Sign In পাতায় "পাসওয়ার্ড ভুলে গেছেন?" চেপে ইমেইলে রিসেট লিংক নিতে পারবেন।*\n\nপ্ল্যান ও দাম দেখতে চান, নাকি কোন ক্যালকুলেটর কীভাবে চালাবেন জানতে চান?`
+        : `### How to Create a PressForma Account\n\nPressForma uses **email and password** sign-in (there is no Google login or SMS OTP). Follow these exact steps:\n\n1. **Open Sign In (/signin):** Under **"New to PressForma?"**, choose your region — **From Bangladesh** or **Outside Bangladesh (International)** — and click **Register**.\n2. **Fill in your details:** Enter your Full Name, Business Name, Country, optional City/Address/ZIP, **valid Email (required)**, optional Phone/WhatsApp, a Password (at least 8 characters), Confirm Password, and accept the Terms/Privacy/Refund policy.\n3. **Verify your email:** Open the confirmation link sent to your email inbox (check Spam/Junk too, or tap Resend). As soon as you click the link, your account and **${trialText}** activate automatically!\n4. **Sign in:** Return to **/signin** and log in with your email and password to access all calculators and shop tools.\n\n*Forgot your password? Tap "Forgot password?" on /signin to receive a reset link by email.*\n\nWould you like to view the subscription plans or explore any PressForma calculator?`,
+    };
+  }
+
+  // Terms, Privacy & Refund Policy
+  if (/\b(terms|privacy|refund|policy)\b|টার্মস|শর্তাবলি|গোপনীয়তা|রিফান্ড|পলিসি/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/terms-privacy",
+      reply: bn
+        ? `### শর্তাবলি, গোপনীয়তা ও রিফান্ড পলিসি (Terms, Privacy & Refund)\n\nPressForma-র সব নীতিমালা এক পাতায় পরিষ্কারভাবে দেওয়া আছে:\n\n- **সফটওয়্যার ব্যবহারের শর্ত:** PressForma একটি হিসাব ও কোটেশন সহায়ক টুল — চূড়ান্ত অর্ডার বা উৎপাদনের আগে কাগজের দর ও হিসাব নিজের দায়িত্বে যাচাই করে নেবেন।\n- **তথ্যের গোপনীয়তা ও অ্যাডমিন অ্যাক্সেস:** আপনার হিসাব, নোট ও অর্ডার আপনার অ্যাকাউন্টে সুরক্ষিত থাকে। কেবল অ্যাকাউন্ট সাপোর্ট, পেমেন্ট যাচাই, সিস্টেম রক্ষণাবেক্ষণ ও নিরাপত্তার জন্য অনুমোদিত অ্যাডমিন সীমিতভাবে অ্যাকাউন্ট তথ্য দেখতে পারেন — কোনো তৃতীয় পক্ষের কাছে বিক্রি বা শেয়ার করা হয় না। ভিজিটর অ্যানালিটিক্স ও কুকি সাইট উন্নত করার কাজে ব্যবহৃত হয়।\n- **সাবস্ক্রিপশন ও রিফান্ড:** সাবস্ক্রিপশন সাধারণত ৩০ দিনের। কোনো সমস্যায় রিফান্ড আবেদন করলে আপনার ইমেইল ও বিস্তারিত দেখে প্রতিটি আবেদন আলাদাভাবে যাচাই করা হয়।\n\nযোগাযোগের ঠিকানা বা প্ল্যান সম্পর্কে জানতে চান?`
+        : `### Terms, Privacy & Refund Policy\n\nAll PressForma policies are published together on one clear page (**/terms-privacy**):\n\n- **Usage Terms:** PressForma is a calculation and quotation aid — always double-check market rates and production specs before final printing.\n- **Data Privacy & Admin Access:** Your records stay private in your account. Authorized admins may access account information strictly for user support, payment verification, maintenance, and security — never sold or misused. Standard analytics/cookies are used to improve site reliability.\n- **Subscriptions & Refunds:** Plans run on 30-day monthly periods. Refund requests are reviewed individually based on account email, service usage, and issue details via WhatsApp or email.\n\nWould you like to open the full Terms, Privacy & Refund page or check our Contact info?`,
+    };
+  }
+
+  // About PressForma
+  if (/\babout\s*(?:us|pressforma)\b|আমাদের\s*সম্পর্কে|প্রেসফর্মা\s*(?:কী|কি|সম্পর্কে)/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/about",
+      reply: bn
+        ? `### PressForma সম্পর্কে (About Us)\n\n**PressForma** হলো প্রিন্টিং প্রেস মালিক, অপারেটর ও প্যাকেজিং ব্যবসায়ীদের জন্য তৈরি একটি পূর্ণাঙ্গ ক্যালকুলেশন, কোটেশন ও দোকান পরিচালনার সফটওয়্যার।\n\n- **কী সমস্যার সমাধান করে:** হাতে কাগজ, প্লেট, ছাপা, লেমিনেশন ও ফিনিশিং হিসাব করতে অনেক সময় লাগে এবং ভুলের ঝুঁকি থাকে। PressForma কয়েক সেকেন্ডে শিট কাটিং, লেআউট, প্লেট ও মোট খরচ বের করে দেয়।\n- **যা যা আছে:** ১১টি প্রিন্টিং/প্যাকেজিং ক্যালকুলেটর, বিল/ক্যাশ মেমো, অর্ডারের খাতা, কুইক কাজ, কর্মচারী ও পার্টি খাতা, ক্লাউড নোট, রিসাইকেল বিন ও Hybrid AI অ্যাসিস্ট্যান্ট।\n\nকোন টুলটি দিয়ে শুরু করতে চান?`
+        : `### About PressForma\n\n**PressForma** is a commercial printing & packaging costing, layout, quotation, and shop-management platform built for press owners, operators, and print businesses.\n\n- **What it solves:** Manual paper, plate, impression, and finishing math is slow and error-prone — PressForma automates sheet cutting, imposition layout, plate counts, and quotations in seconds.\n- **What's included:** 11 printing/packaging calculators, Bill/Cash Memo, Order Book, Quick Tasks, Staff & Parties Ledger, Cloud Notes, 30-day Recycle Bin, and the PressForma AI Assistant.\n\nWhich tool would you like to explore first?`,
+    };
+  }
+
+  // Contact / Support / Plans
+  if (/\b(contact(?:\s*us)?|support|whatsapp|helpline|subscription|membership)\b|(?:pressforma|app|monthly|subscription)\s*(?:plans?|pricing)|\bplans?\s*(?:&|and)\s*pricing\b|যোগাযোগ|সাপোর্ট|প্ল্যান|সাবস্ক্রিপশন|হোয়াটসঅ্যাপ/i.test(raw) && !/sheet\s*plan|cutting\s*plan|print\s*plan|banner|flex|laser|lamination|foil|die/i.test(raw)) {
+    const isPlans = /\b(plans?|pricing|subscription|membership)\b|প্ল্যান|সাবস্ক্রিপশন/i.test(raw);
+    const phone = liveCtx?.phone || "+8801850880083";
+    const email = liveCtx?.email || "pressforma.online@gmail.com";
+    return {
+      diagram: "none",
+      suggestedRoute: isPlans ? "/plans" : "/contact",
+      reply: bn
+        ? `### ${isPlans ? "প্ল্যান, দাম ও সাবস্ক্রিপশন" : "যোগাযোগ ও সাপোর্ট (Contact)"}\n\n- **প্ল্যান ও ট্রায়াল:** রেজিস্ট্রেশন ও ইমেইল ভেরিফিকেশনের পর **${formatLiveTrialSummary(liveCtx, true)}** শুরু হয়। মাসিক প্ল্যান ও বর্তমান দাম **/plans** পাতায় দেখা যাবে (বাংলাদেশ ও আন্তর্জাতিক আলাদা প্ল্যান)।\n- **পেমেন্ট ও চালু করা:** বাংলাদেশে বিকাশ, নগদ বা ব্যাংকে পাঠিয়ে WhatsApp বা ইমেইলে জানালে অ্যাকাউন্ট চালু হয়; বিদেশ থেকেও WhatsApp বা ইমেইলে যোগাযোগ করে চালু করা যায়।\n- **যোগাযোগ:** WhatsApp / ফোন: **${phone}** · ইমেইল: **${email}** · ঠিকানা: ধানমন্ডি ৩২, ঢাকা, বাংলাদেশ।\n\nপ্ল্যান পাতা খুলবেন নাকি অ্যাকাউন্ট খোলার নিয়ম জানতে চান?`
+        : `### ${isPlans ? "Plans, Pricing & Subscription" : "Contact & Support"}\n\n- **Plans & Free Trial:** After registration and email verification, **${formatLiveTrialSummary(liveCtx, false)}** begins automatically. View current monthly plans for Bangladesh and International users on **/plans**.\n- **Renewal & Support:** Contact us on WhatsApp or email to renew or get help with your account.\n- **Contact details:** WhatsApp / Phone: **${phone}** · Email: **${email}** · Dhaka, Bangladesh.\n\nWould you like to open the Plans page or see how to register?`,
+    };
+  }
+
+  // Home page help
+  if (/\bhome\s*page\b|হোম\s*পেজ|হোম\s*পাতা/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/",
+      reply: bn
+        ? `### হোম পাতায় (Home) কী কী আছে?\n\n- **দ্রুত কাজের কার্ড:** সরাসরি যেকোনো ক্যালকুলেটর (একক জব, অটো লেআউট, পেপার কাটিং, ম্যাগাজিন, ডায়েরি, ক্যালেন্ডার, লেজার, ডিজিটাল ইত্যাদি) ও ক্যাশ মেমোতে যাওয়ার শর্টকাট।\n- **PressForma AI অ্যাসিস্ট্যান্ট কার্ড:** এক ক্লিকে সরাসরি AI অ্যাসিস্ট্যান্ট খোলার ব্যানার।\n- **সফটওয়্যারের মূল সুবিধা ও টিউটোরিয়াল ভিডিও:** প্রতিটি কাজের সংক্ষিপ্ত ধারণা ও শেখার ভিডিও।\n- **সাধারণ প্রশ্নোত্তর (FAQ):** PressForma-র FAQ আলাদা পাতায় নয়, সরাসরি হোম পাতার নিচেই দেওয়া আছে।\n\nকোন নির্দিষ্ট পাতা বা ক্যালকুলেটর সম্পর্কে জানতে চান?`
+        : `### What's on the Home Page?\n\n- **Quick Work Cards:** Direct shortcuts to all calculators (Single Job, Auto Layout, Paper Cutting, Magazine, Diary, Calendar, Laser, Digital, etc.) and Cash Memo.\n- **PressForma AI Assistant Banner:** 1-click entry to the Hybrid AI Assistant.\n- **Feature Overview & Tutorial Videos:** Clear explanations and video walkthroughs.\n- **FAQ Section:** PressForma's frequently asked questions live right at the bottom of the Home page.\n\nWhich tool on the Home page would you like me to walk you through?`,
+    };
+  }
+
+  // Cash Memo AI Assist & Send to Order Book
+  if (/(?:ai\s*assist|send\s*to\s*order|অর্ডারের\s*খাতায়\s*পাঠান|ক্যাশ\s*মেমো.*(?:এআই|অর্ডার)|মেমো.*(?:এআই\s*অ্যাসিস্ট|সাজিয়ে))/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/quotation",
+      reply: bn
+        ? `### ক্যাশ মেমোর AI Assist ও "অর্ডারের খাতায় পাঠান"\n\nক্যাশ মেমো (/quotation) পাতায় ব্যস্ত দোকানির সময় বাঁচাতে দারুণ দুটি সুবিধা আছে:\n\n1. **কাস্টমার AI Assist:** কাস্টমারের অংশের পাশে থাকা **AI Assist** বোতামে চেপে কাস্টমারের নাম, ফোন বা ঠিকানার যেকোনো এলোমেলো লেখা পেস্ট করলে বা স্ক্রিনশট দিলে AI নিজেই নাম, নম্বর ও ঠিকানা ঠিক ঘরে সাজিয়ে বসিয়ে দেয়।\n2. **আইটেম AI Assist:** পণ্যের তালিকার পাশে থাকা **AI Assist** বোতামে অগোছালো অর্ডারের লেখা (যেমন *"১০০০ লিফলেট ৫ টাকা, ৫০০ কার্ড ৩ টাকা"*) বা ছবি দিলে AI প্রতিটি পণ্যের বিবরণ, পরিমাণ ও দর সুন্দরভাবে আলাদা সারিতে সাজিয়ে দেয়।\n3. **অর্ডারের খাতায় পাঠান:** বিল/কোটেশন তৈরি হলে নিচের **"অর্ডারের খাতায় পাঠান — কত টাকা পেলাম/দিলাম"** বোতামে চাপ দিলেই সব পণ্যসহ সরাসরি **অর্ডারের খাতায় (/orders)** নতুন অর্ডার খুলে যায় — আবার হাতে লিখতে হয় না!\n\nক্যাশ মেমোর Draft ও Final সেভ কীভাবে কাজ করে জানতে চান?`
+        : `### Cash Memo AI Assist & "Send to Order Book"\n\nBill / Cash Memo (**/quotation**) includes two smart time-savers for busy press owners:\n\n1. **Customer AI Assist:** Tap **AI Assist** in the Customer section, paste a messy WhatsApp message or upload a screenshot — AI extracts and fills the customer's name, phone, company, and address automatically.\n2. **Items AI Assist:** Tap **AI Assist** in the Items section and paste an unorganized order list or screenshot — AI cleanly arranges every item description, quantity, and rate into bill rows.\n3. **Send to Order Book:** Once the bill/quotation is ready, tap **"Send to order book — money received/paid"** below the save buttons to push the job straight into **/orders** so you can track production steps without retyping!\n\nWould you like to know how Draft vs Final save works on Cash Memo?`,
+    };
+  }
+
+  // Settings, Presets vs Manual, Backup, PIN Lock, Market Rates, Saved Work
+  if (/\b(settings?|preset|market\s*rates?|backup|pin\s*lock|storage|memory\s*usage|saved\s*work)\b|সেটিং|প্রিসেট|বাজার\s*দর|ব্যাকআপ|পিন\s*লক|মেমোরি|সেভ\s*করা\s*কাজ/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
+    const isSaved = /saved\s*work|সেভ\s*করা\s*কাজ/i.test(raw);
+    const isMarket = /market\s*rate|বাজার\s*দর/i.test(raw);
+    const isAcc = /backup|pin\s*lock|ব্যাকআপ|পিন\s*লক/i.test(raw);
+    const isMem = /storage|memory\s*usage|মেমোরি/i.test(raw);
+    const route: SuggestedRoute = isSaved ? "/quotes" : isMarket ? "/market-rates" : isMem ? "/memory-usage" : isAcc ? "/account" : "/settings";
+    return {
+      diagram: "none",
+      suggestedRoute: route,
+      reply: bn
+        ? `### সেটিংস, বাজার দর, সেভ করা কাজ, PIN লক ও ব্যাকআপ\n\n- **সেটিংস (/settings) — একবার সেট করুন, সব জায়গায় পান:** আপনার মেশিন (GTO, Demai, Double Demai বা নিজের মেশিন), প্লেট/ছাপার দর, কাগজের শিট প্রিসেট, লেজার ও ডিজিটাল রেট, বাড়তি খরচের তালিকা এবং ডিফল্ট গ্রিপার/মার্জিন/অপচয় একবার সেট করে রাখলে ক্যালকুলেটরগুলোতে ১ ক্লিকে চলে আসে। আর যদি কখনো আলাদা মাপ বা দাম বসাতে চান, যেকোনো ক্যালকুলেটরে **"নিজের মাপ/দাম"** বেছে সরাসরি হাতে লিখে হিসাব করতে পারবেন — সেটিংস বদলাবে না!\n- **বাজার দর (/market-rates):** কাগজ, বোর্ড, ডিজিটাল মিডিয়া ও ফিনিশিংয়ের কেন্দ্রীয় রেফারেন্স দর দেখে পছন্দেরগুলো নিজের সেটিংসে কপি করতে পারবেন।\n- **সেভ করা কাজ (/quotes):** প্রতিটি ক্যালকুলেটরের হিসাব ও ক্যাশ মেমো ধরন এবং Draft/Final অনুযায়ী সাজানো থাকে। পুরোনো কাজ খুললে নতুন ট্যাবে খোলে যাতে আসল সেভ নষ্ট না হয়।\n- **নিরাপত্তা ও ব্যাকআপ (/account, /memory-usage):** শেয়ার্ড দোকানের ফোনে/কম্পিউটারে ৪-অঙ্কের **Area PIN Lock** দিতে পারবেন, মেমোরি ব্যবহার (MB/GB) দেখতে পারবেন, আর নোট, অর্ডার, স্টাফ/পার্টি ও মেমোর পুরো **ZIP ব্যাকআপ** ডাউনলোড ও রিস্টোর করতে পারবেন।\n\nএর মধ্যে কোন অপশনটি বিস্তারিত দেখতে চান?`
+        : `### Settings, Market Rates, Saved Work, PIN Lock & Backup\n\n- **Settings (/settings) — Set Once OR Type Manually:** Save your press machines (GTO, Demai, Double Demai, or custom), plate & printing rates, paper presets, laser/digital rates, extra-cost presets, and default press extras (spare/gripper/margin/gap for Single Job & Gang; Magazine/Diary/Calendar stay manual). Every calculator lets you pick saved presets in 1 click — OR choose **"Custom size/price"** anytime to type values manually without changing Settings!\n- **Market Rates (/market-rates):** Browse central reference prices for paper, boards, digital media, and finishing and explicitly copy any items into your own Settings.\n- **Saved Work (/quotes):** All saved calculations and Cash Memos grouped by work type and Draft/Final status; opening one launches a fresh tab so the saved original stays safe.\n- **PIN Lock, Storage & ZIP Backup (/account, /memory-usage):** Protect sensitive pages on shared shop devices with 4-digit Area PIN locks, check MB/GB cloud storage usage, and download/restore full folder-wise ZIP backups (Notes, Orders, Staff/Parties & Memos with media).\n\nWhich of these sections would you like to open?`,
+    };
+  }
 
   // Complete App Overview first so generic overview queries never match narrower topics
   if (/(?:what\s*can\s*(?:i|you|this\s*app|pressforma)\s*do|all\s*features|overview\s*of\s*pressforma|ki\s*ki\s*(?:kora\s*jay|korte\s*parb|ase|ache)|কী\s*কী\s*(?:করতে\s*পারব|করা\s*যায়|আছে|কাজ))/i.test(raw) && !/\d+\s*x\s*\d+/i.test(raw)) {
@@ -396,19 +533,19 @@ export function matchLocalHelpAnswer(raw: string, lang: "bn" | "en", pageContext
       diagram: "none",
       suggestedRoute: "/job?mode=laser",
       reply: bn
-        ? `### কালার লেজার / ফটোকপি (Colour Laser) কীভাবে কাজ করে?\n\nঅল্প সংখ্যার (যেমন 10–300 কপি) দ্রুত কাজের জন্য **কালার লেজার / ফটোকপি** পাতা ব্যবহার করুন — এখানে কোনো প্লেট খরচ লাগে না, সরাসরি প্রতি শিট (এক পিঠ বা দুই পিঠ) রেটে হিসাব হয়।\n\n- **শিট কাজ (Sheet Job):** A4, A5, ভিজিটিং কার্ড, সার্টিফিকেট বা স্টিকারের মাপ ও কপি লিখলে অ্যাপ নিজেই শিটে কয় আপ বসবে এবং কয় শিট লাগবে তা বের করে।\n- **বই (Book):** মোট পৃষ্ঠা, কপি, সম্পূর্ণ রঙিন / সাদাকালো / মিক্সড পেজ, কভার, লেমিনেশন ও বাঁধাইয়ের খরচ একসাথে হিসাব করা যায়।\n- **কী লিখতে হয়:** পিসের মাপ, সংখ্যা (কপি), এক পিঠ নাকি দুই পিঠ, তারপর নিজের শিট সাইজ ও রেট বাছুন।`
-        : `### How Colour Laser / Photocopy Works\n\nUse **Colour Laser / Photocopy** for short-run digital jobs (no CTP plate cost — priced per printed sheet for 1-side or 2-side).\n\n- **Sheet jobs:** Enter item size, quantity, and 1-side or 2-side — PressForma calculates ups per sheet, total sheets, and can pack multiple items onto shared sheets.\n- **Short-run books:** Enter page count, size, copies, colour / B&W / mixed pages, cover, spine, lamination, and binding.\n- **What to enter:** Item dimensions, copies, single/both sides, then select your paper and per-sheet rates.`,
+        ? `### বাজারে কালার লেজার / ফটোকপি কীভাবে হিসাব হয়?\n\nঅল্প সংখ্যার (যেমন 10–300 কপি) কাজের জন্য **কালার লেজার / ফটোকপি** ব্যবহার হয়:\n\n- **বাজারের মূল নিয়ম:** অফসেট প্রিন্টিংয়ের মতো এখানে **কোনো CTP প্লেট লাগে না এবং 1,000 ছাপার সর্বনিম্ন হিসাব নেই**। সরাসরি **প্রতি প্রিন্ট করা শিট** হিসেবে দাম ধরা হয় — এক পিঠ (1-side) ও দুই পিঠ (2-side)-এর দর আলাদা, আর রঙিন ও সাদাকালোর দর আলাদা।\n- **শিট কাজ (Sheet Job):** A4, A5, 12×18 বা 13×19 শিটে ভিজিটিং কার্ড, সার্টিফিকেট, ফ্লায়ার বা স্টিকার কয় আপ বসবে ও মোট কয় শিট লাগবে তা অ্যাপ নিজে বের করে (চাইলে একাধিক কাজ এক শিটেও প্যাক করা যায়)।\n- **ছোট বই (Book):** মোট পৃষ্ঠা, কপি, সম্পূর্ণ রঙিন / সাদাকালো / নির্দিষ্ট রঙিন পৃষ্ঠা নম্বর (Mixed), কভার ও অটো স্পাইন, লেমিনেশন ও পিন/গ্লু বাঁধাই সব হিসাব হয়।\n- **রেট বসানো:** সেটিংসে একবার শিট সাইজ ও রেট সেভ করে রাখলে ১ ক্লিকে পাবেন, অথবা **"নিজের মাপ/দাম"** বেছে হাতেও লিখতে পারবেন।\n\nকোনো লেজার কাজের মাপ দিয়ে হিসাব দেখতে চান?`
+        : `### How Colour Laser / Photocopy Is Calculated in the Market & App\n\nUse **Colour Laser / Photocopy** for short-run digital jobs (e.g. 10–300 copies):\n\n- **Market pricing rule:** Unlike offset printing, there are **NO CTP plates and NO 1,000-impression minimum** — shops charge **per printed sheet** (separate 1-side vs 2-side/duplex rates, and separate Colour vs B&W rates).\n- **Sheet jobs:** Enter item size, quantity, and 1-side or 2-side on A4/A3/12×18/13×19 sheets — PressForma computes ups per sheet, compares paper sizes, and can pack multiple items onto shared sheets.\n- **Short-run books:** Supports colour, B&W, or mixed specific colour page numbers, cut or folded spreads, cover with auto spine calculation, lamination, creasing, and pin/glue binding.\n- **Rates:** Pick saved sheet presets from Settings in 1 click, OR choose **"Custom size/price"** to enter any sheet size and rate manually.\n\nWould you like to calculate a colour laser job now?`,
     };
   }
 
   // Digital Print / Banner / Flex / PVC help
-  if (/\b(banner|flex|pvc|vinyl|festoon|signboard|digital\s*print|roll\s*media)\b|\u09AC\u09CD\u09AF\u09BE\u09A8\u09BE\u09B0|\u09AB\u09CD\u09B2\u09C7\u0995\u09CD\u09B8|\u09AA\u09BF\u09AD\u09BF\u09B8\u09BF|\u09AD\u09BF\u09A8\u09BE\u0987\u09B2|\u09AB\u09C7\u09B8\u09CD\u099F\u09C1\u09A8|\u09A1\u09BF\u099C\u09BF\u099F\u09BE\u09B2\s*\u09AA\u09CD\u09B0\u09BF\u09A8\u09CD\u099F/i.test(raw)) {
+  if (/\b(banner|flex|pvc|vinyl|festoon|signboard|digital\s*print|roll\s*(?:media|length|width))\b|\u09AC\u09CD\u09AF\u09BE\u09A8\u09BE\u09B0|\u09AB\u09CD\u09B2\u09C7\u0995\u09CD\u09B8|\u09AA\u09BF\u09AD\u09BF\u09B8\u09BF|\u09AD\u09BF\u09A8\u09BE\u0987\u09B2|\u09AB\u09C7\u09B8\u09CD\u099F\u09C1\u09A8|\u09A1\u09BF\u099C\u09BF\u099F\u09BE\u09B2\s*\u09AA\u09CD\u09B0\u09BF\u09A8\u09CD\u099F|রোলের\s*(?:দৈর্ঘ্য|লম্বা|চওড়া)/i.test(raw)) {
     return {
       diagram: "none",
       suggestedRoute: "/job?mode=digital",
       reply: bn
-        ? `### ডিজিটাল প্রিন্ট — ব্যানার / ফ্লেক্স / PVC স্টিকার কীভাবে কাজ করে?\n\nবড় মাপের ব্যানার, ফ্লেক্স, ফেস্টুন, PVC বা ভিনাইল স্টিকারের জন্য **ডিজিটাল প্রিন্ট** পাতা ব্যবহার করুন।\n\n- **কীভাবে হিসাব হয়:** চওড়া × উচ্চতা (ফুট বা ইঞ্চি) ও পিস সংখ্যা লিখলে মোট স্কয়ার ফিট বের হয়।\n- **রোল মিডিয়া ও নষ্ট:** রোলের চওড়া (যেমন 3 ft, 4 ft, 5 ft, সাধারণত 164 ft রোল) ও কেনা/বেচা স্কয়ার-ফিট দর দিলে রোল কত ফুট খরচ হবে, সাইড/শুরুর নষ্ট ও জোড়া (joint) ছবি-সহ দেখাবে।\n- **বোর্ড পেস্টিং:** চাইলে PVC বা ফোম বোর্ড পেস্টিং খরচও একসাথে যোগ করতে পারবেন।`
-        : `### How Digital Print (Banner / Flex / PVC Sticker) Works\n\nUse **Digital Print** for wide-format PVC/Flex banners, vinyl stickers, festoons, and signboards.\n\n- **What to enter:** Width × Height (in feet or inches), quantity, roll width/media (standard 164 ft roll), and buy/sell per sq-ft rates.\n- **What it calculates:** Total square feet, customer sell price, roll media length consumed, load/side/gap waste, panel joints when wider than the roll, and optional PVC/foam board pasting.`,
+        ? `### ডিজিটাল প্রিন্ট — ব্যানার / ফ্লেক্স / PVC স্টিকার কীভাবে কাজ করে?\n\nবড় মাপের ব্যানার, ফ্লেক্স, ফেস্টুন, PVC বা ভিনাইল স্টিকারের জন্য **ডিজিটাল প্রিন্ট** পাতা ব্যবহার করুন (Foot, Inch বা CM এককে হিসাব করা যায়):\n\n- **আপনার নিজের মেশিন না থাকলে (শুধু কাস্টমার রেট হিসাব):** রোলের চওড়া বা রোলের দৈর্ঘ্য (164 ft) **কিছুই দেওয়ার দরকার নেই!** নিচের *"মিডিয়া ও রোল (ইচ্ছা হলে — যাদের মেশিন আছে)"* অংশটি ফাঁকা রাখুন। শুধু ব্যানারের চওড়া × উচ্চতা, পিস সংখ্যা আর **কাস্টমারের রেট (৳ / sq ft)** দিলেই মোট স্কয়ার ফিট × রেট অনুযায়ী দাম বের হয়ে যাবে।\n- **নিজের ডিজিটাল মেশিন থাকলে (দোকানদারের জন্য):** ঐচ্ছিক **মিডিয়া ও রোল** অংশটি খুলে রোলের চওড়া (যেমন 3, 4, 5, 6, 8, 10 ft), রোলের দৈর্ঘ্য (সাধারণত 164 ft) ও মিডিয়া কেনা দর দিন — অ্যাপ রোল কত ফুট লাগবে, শুরুর/পাশের নষ্ট, কোন রোলে অপচয় সবচেয়ে কম এবং জোড়া (joint) লাগবে কি না ছবি-সহ দেখিয়ে দেবে।\n- **বোর্ড পেস্টিং:** চাইলে PVC বা ফোম বোর্ড পেস্টিং ও বোর্ড লেআউটও একসাথে হিসাব করা যায়।\n\nকোনো ব্যানারের মাপ দিয়ে হিসাব করে দেখতে চান?`
+        : `### How Digital Print (Banner / Flex / PVC Sticker) Works\n\nUse **Digital Print** for wide-format PVC/Flex banners, vinyl stickers, festoons, and signboards (supports Foot, Inch, or CM):\n\n- **If you do NOT own a banner machine (quick quote / outsourcing):** You do **NOT** need to fill in roll width, roll length (164 ft), or media buy rate! Leave the optional *"Media & Roll (optional — for machine owners)"* section blank. Just enter Width × Height, Quantity, and **Customer rate per sq ft** — PressForma calculates total sq ft × rate immediately.\n- **If you DO own a banner machine:** Open the optional **Media & Roll** section and enter roll width (e.g. 3–10 ft), roll length (standard 164 ft), and buy rate per sq ft. PressForma computes roll length used, start/side/gap waste, best roll width, and panel joints when wider than the roll.\n- **Board Pasting:** Optionally add PVC/foam board pasting with board cutting drawings.\n\nWould you like to estimate a banner size right now?`,
     };
   }
 

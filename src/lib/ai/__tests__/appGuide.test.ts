@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { matchLocalHelpAnswer, PRESSFORMA_KNOWLEDGE_PROMPT } from "../knowledge/appGuide";
+import { detectPromptLang, parsePromptBatchLocally } from "../estimator/normalize";
+import { ESTIMATOR_SYSTEM_PROMPT } from "../estimator/schema";
+import type { LiveAppContext } from "../knowledge/liveAppContext";
 
 const bnRes = matchLocalHelpAnswer("এই অ্যাপ দিয়ে কী কী করতে পারবেন?", "bn");
 assert.ok(bnRes, "Bangla full overview should match");
@@ -138,8 +141,95 @@ for (const k of [
   "5.5 x 8.5 in",
   "7 x 10 in",
   "1 mo/side = 13 sheets",
+  "EMAIL + PASSWORD sign-in ONLY",
+  "Customer \"AI Assist\"",
+  "Items \"AI Assist\"",
+  "Send to order book",
+  "If you do NOT own a banner printer",
+  "NO CTP plates and NO 1,000-impression minimum",
 ]) {
   assert.ok(PRESSFORMA_KNOWLEDGE_PROMPT.includes(k), `Gemini knowledge prompt missing new topic: ${k}`);
 }
+
+// Anti-hallucination rules in system prompt
+assert.ok(ESTIMATOR_SYSTEM_PROMPT.includes("NEVER mention \"Login with Google\""));
+assert.ok(ESTIMATOR_SYSTEM_PROMPT.includes("LIVE_APP_SETTINGS"));
+
+// Live trial duration injected dynamically (e.g. 30 days set by owner in Admin)
+const live30: LiveAppContext = {
+  trial: { bdDays: 30, bdHours: 0, intlDays: 30, intlHours: 0, loaded: true },
+};
+
+// Exact real user prompts from screenshots (Banglish + greeting + account question)
+assert.equal(detectPromptLang("ASSLAMUALIKUM VAI ,,ACCOUNT KIVABE KHULBO"), "bn");
+assert.equal(detectPromptLang("MANE ACCOUNT KIVABE KHULBO,,,MAILE DIYE?"), "bn");
+
+const acc1 = parsePromptBatchLocally("ASSLAMUALIKUM VAI ,,ACCOUNT KIVABE KHULBO", undefined, undefined, live30);
+assert.equal(acc1.intent, "help");
+assert.equal(acc1.suggestedRoute, "/signin");
+assert.ok(acc1.reply.includes("ইমেইল ও পাসওয়ার্ড"), "Must explain email+password signup");
+assert.ok(acc1.reply.includes("30 দিন"), "Must reflect live 30-day trial from Admin");
+assert.ok(acc1.reply.includes("ভেরিফাই"), "Must mention email verification");
+assert.ok(!/Login with Google.*বাটনটি দেখতে পাবেন/i.test(acc1.reply), "Must never hallucinate Google login button");
+
+const acc2 = parsePromptBatchLocally("MANE ACCOUNT KIVABE KHULBO,,,MAILE DIYE?", undefined, undefined, live30);
+assert.equal(acc2.intent, "help");
+assert.equal(acc2.suggestedRoute, "/signin");
+assert.ok(acc2.reply.includes("বাংলাদেশ") && acc2.reply.includes("International"));
+
+const accEn = matchLocalHelpAnswer("How do I create an account and start my free trial?", "en", undefined, live30);
+assert.equal(accEn?.suggestedRoute, "/signin");
+assert.ok(accEn?.reply.includes("30 days") && accEn.reply.includes("email and password"));
+
+// Terms, Privacy & Refund, About, Contact, Plans, Home
+const termsBn = matchLocalHelpAnswer("টার্মস ও রিফান্ড পলিসি কী?", "bn");
+assert.equal(termsBn?.suggestedRoute, "/terms-privacy");
+assert.ok(termsBn?.reply.includes("অ্যাডমিন") && termsBn.reply.includes("রিফান্ড"));
+
+const aboutEn = matchLocalHelpAnswer("Tell me about PressForma", "en");
+assert.equal(aboutEn?.suggestedRoute, "/about");
+
+const contactBn = matchLocalHelpAnswer("যোগাযোগ বা WhatsApp নম্বর কত?", "bn");
+assert.equal(contactBn?.suggestedRoute, "/contact");
+assert.ok(contactBn?.reply.includes("+8801850880083"));
+
+const plansEn = matchLocalHelpAnswer("What are the subscription plans and pricing?", "en", undefined, live30);
+assert.equal(plansEn?.suggestedRoute, "/plans");
+assert.ok(plansEn?.reply.includes("30 days"));
+
+const homeBn = matchLocalHelpAnswer("হোম পেজে কী কী আছে?", "bn");
+assert.equal(homeBn?.suggestedRoute, "/");
+assert.ok(homeBn?.reply.includes("FAQ"));
+
+// Cash Memo AI Assist & Send to Order Book
+const assistBn = matchLocalHelpAnswer("ক্যাশ মেমোর AI Assist আর অর্ডারের খাতায় পাঠান কীভাবে কাজ করে?", "bn");
+assert.equal(assistBn?.suggestedRoute, "/quotation");
+assert.ok(assistBn?.reply.includes("কাস্টমার AI Assist") && assistBn.reply.includes("আইটেম AI Assist") && assistBn.reply.includes("অর্ডারের খাতায় পাঠান"));
+
+// Digital Print: non-shopkeeper does NOT need roll length
+const digBn = matchLocalHelpAnswer("ব্যানার হিসাব করতে কি রোলের দৈর্ঘ্য দিতেই হবে?", "bn");
+assert.equal(digBn?.suggestedRoute, "/job?mode=digital");
+assert.ok(digBn?.reply.includes("দরকার নেই") && digBn.reply.includes("164 ft"));
+
+const digEn = matchLocalHelpAnswer("Do I need roll length for digital banner pricing?", "en");
+assert.equal(digEn?.suggestedRoute, "/job?mode=digital");
+assert.ok(digEn?.reply.includes("NOT") && digEn.reply.includes("164 ft"));
+
+// Colour Laser market pricing
+const laserBn = matchLocalHelpAnswer("বাজারে কালার লেজার প্রিন্ট কীভাবে হিসাব করা হয়?", "bn");
+assert.equal(laserBn?.suggestedRoute, "/job?mode=laser");
+assert.ok(laserBn?.reply.includes("CTP প্লেট লাগে না") && laserBn.reply.includes("প্রতি প্রিন্ট করা শিট"));
+
+// Settings presets vs typing manually + Saved Work + Backup/PIN
+const setBn = matchLocalHelpAnswer("মেশিনের তথ্য কি প্রতিবার লিখতে হয় নাকি সেটিংসে দিলে অটো আসে?", "bn");
+assert.equal(setBn?.suggestedRoute, "/settings");
+assert.ok(setBn?.reply.includes("নিজের মাপ/দাম") && setBn.reply.includes("১ ক্লিকে"));
+
+const savedEn = matchLocalHelpAnswer("Where do I find my saved work?", "en");
+assert.equal(savedEn?.suggestedRoute, "/quotes");
+
+const backupEn = matchLocalHelpAnswer("How do I backup my data or set a PIN lock?", "en");
+assert.equal(backupEn?.suggestedRoute, "/account");
+assert.ok(backupEn?.reply.includes("PIN") && backupEn.reply.includes("ZIP"));
 
 console.log("appGuide knowledge tests ok");
