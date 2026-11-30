@@ -44,6 +44,8 @@ import { taka } from "@/lib/press/engine";
 import { saveGang } from "@/lib/gang/saves";
 import { fmt, newItem, newId, num, GANG_COLORS, type ItemRow } from "@/lib/gang/compute";
 import { autoStateFromBridge, consumeAiAutoGangBridge } from "@/lib/ai/estimator/apply";
+import { useAuth } from "@/hooks/useAuth";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 import AiEstimatorDialog from "@/components/ai/AiEstimatorDialog";
 
 const KEY = "gang-auto-v1";
@@ -54,6 +56,8 @@ export type AutoInitial = { state: AutoState; fixed: string; manual?: ManualGrou
 
 export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial | null; onSaved?: () => void }) {
   const [s, setS] = useState<AutoState>(() => { const fresh = freshAutoState(); try { const raw = localStorage.getItem(KEY); return normalizeAutoState(raw ? { ...emptyAuto(), ...JSON.parse(raw) } : fresh); } catch { return fresh; } });
+  const { user } = useAuth();
+  const { requireAccount } = useRequireAccount();
   const { unit } = useUnit();
   const machines = useMachines();
   const { sizes } = usePresetLists();
@@ -185,6 +189,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
   const fileName = gName.fileName;
   const doSave = async (status: "draft" | "final") => {
     if (!plan) { toast.error("আগে সাজানো ঠিক করুন"); return; }
+    if (!(await requireAccount())) return;
     try {
       const id = await saveGang({ id: saveId, data: { kind: "auto", auto: s, fixed, manual: manual ?? undefined }, grandTotal: plan.total + ownTotal + linesTotal + extraTotal, status });
       setSaveId(id);
@@ -197,7 +202,7 @@ export default function AutoGang({ initial, onSaved }: { initial?: AutoInitial |
     const d = await makePdf();
     if (!d) { toast.error("আগে সাজানো ঠিক করুন"); return; }
     d.save(fileName);
-    doSave("final");
+    if (user) void doSave("final");
   };
 
   return (

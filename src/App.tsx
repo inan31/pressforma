@@ -70,6 +70,7 @@ const PageWait = () => <div className="min-h-[50vh]" aria-busy="true" />;
 
 import AdminRoute from "@/components/AdminRoute";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { GuestGateProvider } from "@/components/auth/GuestDialogs";
 import { AuthProvider } from "@/hooks/useAuth";
 import { SEO_TOOLS } from "@/lib/seoTools";
 
@@ -101,6 +102,7 @@ const App = () => (
         <Sonner />
         <HelmetProvider><BrowserRouter><SeoHead />
           <AuthProvider>
+          <GuestGateProvider>
           <ScrollToTop />
            <WorkNavigation />
           <PreloadPages />
@@ -129,7 +131,7 @@ const App = () => (
               <Route path="/manual" element={<Manual />} />
               <Route path="/help" element={<Navigate to="/manual" replace />} />
               <Route path="/refund-policy" element={<Navigate to="/terms-privacy#refund" replace />} />
-              <Route element={<ProtectedRoute />}>
+              <Route element={<ProtectedRoute requireAuth={false} />}>
                 <Route path="/our-customers" element={SHOW_CUSTOMERS ? <OurCustomers /> : <Navigate to="/" replace />} />
                 {SEO_TOOLS.map((t) => <Route key={t.slug} path={t.slug} element={<ToolLanding />} />)}
                 <Route path="/cutting" element={<PaperCutting />} />
@@ -163,6 +165,7 @@ const App = () => (
             </Route>
           </Routes>
           </Suspense>
+          </GuestGateProvider>
           </AuthProvider>
         </BrowserRouter></HelmetProvider>
       </TooltipProvider>

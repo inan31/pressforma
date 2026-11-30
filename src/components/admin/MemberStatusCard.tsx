@@ -94,8 +94,10 @@ export default function MemberStatusCard({ mode = "auto", member, busy, onHold, 
   }
 
   const planText = planLabel(plan, true);
+  const isGuest = !!(member as { is_guest?: boolean }).is_guest || member.email?.endsWith("@guest.pressforma.app");
   const badges = (
       <div className="flex flex-wrap items-center gap-2">
+        {isGuest && <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent">Guest</span>}
         <span className={cn("rounded-full border-2 px-3 py-1 text-sm font-bold", toneCls[STATE_TONE[st]])}>{STATE_LABEL_EN[st]}{extra}</span>
         {ver && st !== "unverified" && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ver.confirmed ? "bg-success/15 text-success" : "bg-warning/20 text-warning")}>{ver.confirmed ? "Email verified" : "Email unverified"}</span>}
         {!member.is_admin && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">Plan: {planText}</span>}

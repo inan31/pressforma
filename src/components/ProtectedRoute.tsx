@@ -9,11 +9,14 @@ import ReadOnlyZone, { ReadOnlyBanner } from '@/components/ReadOnlyZone';
 
 // Held/expired members keep view-only pages (saved work, cash memos, notes, order/staff books); calculators show a lock page.
 
-export default function ProtectedRoute() {
+export default function ProtectedRoute({ requireAuth = true }: { requireAuth?: boolean }) {
   const { user, loading, accessLoading, readOnly, access } = useAuth();
   const location = useLocation();
   const biz = useBusinessInfo();
 
+  if (!requireAuth && !user) {
+    return <Outlet />;
+  }
   if (loading || accessLoading) {
     return (
       <div className="grid place-items-center py-24 text-muted-foreground">

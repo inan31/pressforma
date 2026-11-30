@@ -434,6 +434,27 @@ export type Database = {
         }
         Relationships: []
       }
+      guest_signups: {
+        Row: {
+          created_at: string
+          id: string
+          ip_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       home_content: {
         Row: {
           body_bn: string

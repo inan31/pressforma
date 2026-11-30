@@ -23,12 +23,16 @@ export async function getLocks(): Promise<LockInfo> {
 }
 
 export default function PinGate({ area, children }: { area: LockArea; children: React.ReactNode }) {
+  const { user, loading } = useAuth();
   const [state, setState] = useState<"loading" | "open" | "locked">(() => sessionStorage.getItem(unlockedKey(area)) ? "open" : "loading");
   const [pin, setPin] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
+    if (loading) return;
+    if (!user) { setState("open"); return; }
     if (state !== "loading") return;
     getLocks().then(l => setState(l.has_pin && l.locks?.[area] ? "locked" : "open")).catch(() => setState("open"));
-  }, [area, state]);
+  }, [area, state, user, loading]);
+  if (!user && !loading) return <>{children}</>;
   if (state === "loading") return <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" />;
   if (state === "open") return <>{children}</>;
   const tryPin = async () => {

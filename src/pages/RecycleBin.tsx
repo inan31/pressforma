@@ -13,6 +13,7 @@ import { formatBDT } from "@/lib/job/cost";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { WORK_TYPES, workLabel, type WorkType } from "@/lib/savedWork";
 
 type Rec = Record<string, unknown>;
@@ -70,7 +71,7 @@ function Preview({ kind, d, bn }: { kind: TrashKind; d: Rec; bn: boolean }) {
 }
 
 export default function RecycleBin() {
-  const { access } = useAuth();
+  const { user, loading: authLoading, access } = useAuth();
   const { lang } = useI18n(); const bn = lang !== "en";
   const [items,setItems] = useState<TrashItem[]>([]);
   const [loading,setLoading] = useState(true); const [error,setError] = useState(false);
@@ -88,10 +89,14 @@ export default function RecycleBin() {
     magazine: bn ? "ম্যাগাজিন ও বই" : "Magazine & book", digital: bn ? "ডিজিটাল প্রিন্ট" : "Digital print", folder: bn ? "নোটের ফোল্ডার" : "Note folder", note: bn ? "নোট" : "Note",
   };
   const refresh = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
     setLoading(true); setError(false);
     try { setItems(await listTrash()); setLoadedAt(Date.now()); } catch { setError(true); } finally { setLoading(false); }
-  },[]);
+  },[user]);
   useEffect(() => { void refresh(); },[refresh]);
+  if (!authLoading && !user) {
+    return <div className="container max-w-4xl py-8"><GuestStartCard titleBn="রিসাইকেল বিন" titleEn="Recycle Bin" descBn="মুছে ফেলা কোটেশন ও নোট ৩০ দিন এখানে থাকে। দেখতে এক ক্লিকে গেস্ট হিসেবে শুরু করুন বা সাইন ইন করুন।" descEn="Deleted quotations and notes stay here for 30 days. Start a 1-click guest account or sign in to open your recycle bin." /></div>;
+  }
   async function open(item: TrashItem) {
     setView({ item, data: null, loading: true });
     try { const data = await trashDetail(item.kind, item.id); setView({ item, data, loading: false }); }

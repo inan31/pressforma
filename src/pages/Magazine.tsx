@@ -40,6 +40,7 @@ import { formaStyleLabel, isSamePlateStyle, formaPlates, type FormaStyle } from 
 import { listMag, saveMag, deleteMag, type MagSave } from "@/lib/magazine/saves";
 import { sellingPrice } from "@/lib/press/selling";
 import QtyCompare from "@/components/press/QtyCompare";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 import { consumeAiMagazineBridge } from "@/lib/ai/estimator/apply";
 
 const KEY = "magazine-v2";
@@ -742,8 +743,10 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
     s.type === "inner" ? { cost: innerCost(s, copies), r: null } : (() => { const r = computeSegment(s.seg); return { cost: r.cost, r }; })()
   ), [st.segs, copies, ms]);
   const grand = costs.reduce((a, c) => a + (c.cost?.grandTotal ?? 0), 0);
+  const { requireAccount } = useRequireAccount();
 
   const doSave = async (status: "draft" | "final") => {
+    if (!(await requireAccount())) return;
     try {
       const id = await saveMag({ id: saveId, name: bookName, data: { ...st, name: bookName }, grandTotal: grand, status });
       setSaveId(id);
@@ -752,6 +755,7 @@ export default function Magazine({ jobName, onJobNameChange, embedded = false }:
     } catch { toast.error("সেভ হয়নি — আবার চেষ্টা করুন"); }
   };
   const openList = async () => {
+    if (!(await requireAccount())) return;
     try { setSaves(await listMag()); } catch { toast.error("তালিকা আনা যায়নি"); }
   };
 

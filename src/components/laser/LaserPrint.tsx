@@ -30,6 +30,8 @@ import { sizeText, type DrawingPlan, type Fmt } from "@/lib/laser/geometry";
 import { txPdf as tx } from "@/lib/autoTx";
 import { pdfCur } from "@/lib/currency";
 import { consumeAiLaserBridge } from "@/lib/ai/estimator/apply";
+import { useAuth } from "@/hooks/useAuth";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 
 const DRAFT = "laser-draft-v1";
 const nid = () => Math.random().toString(36).slice(2, 10);
@@ -178,6 +180,8 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
     return () => { window.removeEventListener("pf-laser-rates", on); window.removeEventListener("pf:settings-changed", on); window.removeEventListener("storage", on); };
   }, []);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const { user } = useAuth();
+  const { requireAccount } = useRequireAccount();
   const cur = d.parts.find((p) => p.id === d.active) ?? d.parts[0];
   const kind = cur.kind;
   const setPart = (p: Partial<Part>) => setD((x) => ({ ...x, parts: x.parts.map((q) => (q.id === cur.id ? { ...q, ...p } : q)) }));
@@ -251,10 +255,12 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
       const doc = await buildLaserPDF({ title, jobName: d.jobName, customer: d.customer, rows: rows(), grand, showCost, production, layouts: showCost ? allDrawings().map((g) => ({ ...g, title: tx(g.title), note: tx(g.note), legend: g.legend?.map((x) => ({ ...x, label: tx(x.label) })) })) : undefined, fmt });
       if (showPreview) setPreview(doc.output("arraybuffer"));
       else {
-        const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status: "final", savedId: undefined, engine: "laser" }, grand);
-        set({ savedId: id, status: "final" });
+        if (user) {
+          const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status: "final", savedId: undefined, engine: "laser" }, grand);
+          set({ savedId: id, status: "final" });
+        }
         doc.save(`${(d.jobName || d.customer || "laser").replace(/\s+/g, "-")}${showCost ? "-cost" : ""}.pdf`);
-        toast.success("PDF ডাউনলোড — হিসাব সেভ হয়েছে");
+        toast.success(user ? "PDF ডাউনলোড — হিসাব সেভ হয়েছে" : "PDF ডাউনলোড হয়েছে");
       }
     } catch { toast.error("PDF বা সেভ হয়নি — ইন্টারনেট ও সদস্যপদ দেখুন"); }
     finally { setBusy(false); }
@@ -268,6 +274,7 @@ export default function LaserPrint({ onDraft, onOpenSaved, onReset }: { onDraft?
   void toBill; void FileText; void Eye;
   const save = async (status: "draft" | "final") => {
     if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
+    if (!(await requireAccount())) return;
     setBusy(true);
     try { const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status, savedId: undefined, engine: "laser" }, grand); set({ savedId: id, status }); toast.success("হিসাব সেভ হয়েছে"); }
     catch { toast.error("সেভ করা যায়নি"); } finally { setBusy(false); }

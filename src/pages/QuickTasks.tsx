@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { addTask, deleteTask, editTask, reorderTasks, listTasks, matches, taskState, KEEP_DONE_DAYS, type QuickFilter, type QuickTask } from "@/lib/quickTasks";
 import { cn } from "@/lib/utils";
 import Linkify from "@/components/Linkify";
+import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const toLocal = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -15,14 +17,21 @@ const show = (iso: string) => { const d = new Date(iso); let h = d.getHours(); c
 const FILTERS: { v: QuickFilter; t: string }[] = [{ v: "all", t: "সব" }, { v: "running", t: "চলমান কাজ" }, { v: "soon", t: "সময় বেশি নেই" }, { v: "late", t: "সময় শেষ" }];
 
 export default function QuickTasks() {
+  const { user, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState<QuickTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"open" | "done">("open");
   const [filter, setFilter] = useState<QuickFilter>("all");
   const [form, setForm] = useState<{ id?: string; title: string; details: string; due: string } | null>(null);
   const [now, setNow] = useState(Date.now());
-  const refresh = useCallback(() => listTasks().then(setTasks).catch(() => toast.error("কাজ আনা গেল না")).finally(() => setLoading(false)), []);
+  const refresh = useCallback(() => {
+    if (!user) { setLoading(false); return; }
+    return listTasks().then(setTasks).catch(() => toast.error("কাজ আনা গেল না")).finally(() => setLoading(false));
+  }, [user]);
   useEffect(() => { void refresh(); const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t); }, [refresh]);
+  if (!authLoading && !user) {
+    return <div className="container max-w-3xl py-8"><GuestStartCard titleBn="কুইক কাজ" titleEn="Quick Tasks" descBn="দোকানের জরুরি ছোট কাজ ও সময়সীমা সেভ করতে এক ক্লিকে গেস্ট হিসেবে শুরু করুন বা সাইন ইন করুন।" descEn="Start a 1-click guest account or sign in to save urgent tasks and deadlines." /></div>;
+  }
 
   const open = useMemo(() => tasks.filter((t) => !t.done_at).sort((a, b) => ((a.sort_order || 0) - (b.sort_order || 0)) || (a.due_at ? +new Date(a.due_at) : Infinity) - (b.due_at ? +new Date(b.due_at) : Infinity)), [tasks]);
   const done = useMemo(() => tasks.filter((t) => t.done_at).sort((a, b) => +new Date(b.done_at!) - +new Date(a.done_at!)), [tasks]);

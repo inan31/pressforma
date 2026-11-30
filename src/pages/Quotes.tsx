@@ -4,6 +4,7 @@ import SectionBackupButton from '@/components/account/SectionBackupButton';
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, FileText, Trash2, ArrowLeft, Plus, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -88,6 +89,7 @@ function StageTabs({
 export default function Quotes() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = (searchParams.get("tab") as TabId) || "job";
@@ -96,6 +98,20 @@ export default function Quotes() {
     searchParams.set("tab", next);
     setSearchParams(searchParams, { replace: true });
   };
+
+  if (loading) return null;
+  if (!loading && !user) {
+    return (
+      <div className="container max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6">
+        <GuestStartCard
+          titleBn="সেভ করা কাজ"
+          titleEn="Saved Work"
+          descBn="আপনার সব সেভ করা হিসাব ও ক্যাশ মেমো এখানে জমা থাকবে। এক ক্লিকে গেস্ট পরিচয় শুরু করুন অথবা সাইন ইন করুন।"
+          descEn="All your saved calculations and cash memos are stored here. Start a 1-click guest account or sign in to view and save work."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">

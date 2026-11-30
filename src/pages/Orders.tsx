@@ -9,6 +9,8 @@ import { quotationTotals, lineAmount } from "@/lib/quotation";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -398,6 +400,11 @@ function OrderDetail({ id, bn }: { id: string; bn: boolean }) {
 export default function Orders() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const { user, loading } = useAuth();
   const { orderId } = useParams();
+  if (loading) return null;
+  if (!loading && !user) {
+    return <div className="container max-w-3xl py-8"><GuestStartCard titleBn="অর্ডারের খাতা" titleEn="Order Book" descBn="কাস্টমারের অর্ডার, ছবি ও কাজের ধাপ অনলাইনে জমা রাখতে এক ক্লিকে গেস্ট পরিচয় শুরু করুন বা সাইন ইন করুন।" descEn="Start a 1-click guest account or sign in to save customer orders, photos, and production steps." /></div>;
+  }
   return orderId ? <OrderDetail id={orderId} bn={bn} /> : <OrderList bn={bn} />;
 }

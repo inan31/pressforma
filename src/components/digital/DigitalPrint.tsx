@@ -20,6 +20,8 @@ import { loadMedia, loadWaste, loadBoards } from "@/lib/digital/media";
 import { sellingPrice } from "@/lib/press/selling";
 import { taka } from "@/lib/press/engine";
 import { consumeAiDigitalBridge } from "@/lib/ai/estimator/apply";
+import { useAuth } from "@/hooks/useAuth";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 
 const DRAFT = "digital-draft-v1";
 type Extra = { id: string; label: string; amount: string };
@@ -150,6 +152,8 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
   const [media, setMedia] = useState(loadMedia);
   const [showWaste, setShowWaste] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { user } = useAuth();
+  const { requireAccount } = useRequireAccount();
   useEffect(() => {
     const raw = sessionStorage.getItem("pf-open-digital");
     if (!raw) return;
@@ -228,6 +232,7 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
   const save = async (status: "draft" | "final") => {
     if (!digitalSaveNamed(d.jobName, d.customer)) return toast.error("কাজের নাম বা কাস্টমারের নাম লিখুন");
     if (!ready) return toast.error("প্রতিটা অংশে কাজের মাপ ও সংখ্যা লিখুন");
+    if (!(await requireAccount())) return;
     setBusy(true);
     try {
       const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status, savedId: undefined }, grand);
@@ -244,10 +249,12 @@ export default function DigitalPrint({ onDraft, onOpenSaved }: { onDraft?: () =>
         parts: d.parts.map((p, i) => { const x = results[i]; return { title: partTitle(p, i), mediaName: x.mediaName, widthFt: x.roll.widthFt, sellRate: x.sellRate, r: x.r, total: x.total, board: x.plan ? { label: x.boardLabel, boards: x.plan.boards, cost: x.boardCost, paste: x.paste } : null }; }),
         extras: d.extras.filter((e) => parseNum(e.amount)).map((e) => ({ label: e.label, amount: parseNum(e.amount) })), production, profit: d.profit, vat: d.vat, grand,
       });
-      const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status: "final", savedId: undefined }, grand);
-      set({ savedId: id, status: "final" });
+      if (user) {
+        const id = await saveDigital(d.savedId ?? null, d.jobName.trim(), d.customer.trim(), { ...d, status: "final", savedId: undefined }, grand);
+        set({ savedId: id, status: "final" });
+      }
       doc.save(`Digital-${(d.jobName || d.customer || "quote").replace(/[^\w\u0980-\u09FF-]+/g, "_")}-${new Date().toISOString().slice(0, 10)}.pdf`);
-      toast.success("PDF ডাউনলোড — হিসাব সেভ হয়েছে");
+      toast.success(user ? "PDF ডাউনলোড — হিসাব সেভ হয়েছে" : "PDF ডাউনলোড হয়েছে");
     } catch { toast.error("PDF বা সেভ হয়নি — ইন্টারনেট ও সদস্যপদ দেখুন"); } finally { setBusy(false); }
   };
 

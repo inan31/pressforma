@@ -29,6 +29,7 @@ import AiLinesDialog from "@/components/quotation/AiLinesDialog";
 
 import NumField from "@/components/ui/NumField";
 import { useAuth } from "@/hooks/useAuth";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 import { rememberMemoFrom } from "@/lib/shopHeader";
 import { lineAmount } from "@/lib/quotation";
 
@@ -76,6 +77,7 @@ function loadDraft(): QuotationData {
 export default function Quotation() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const { requireAccount } = useRequireAccount();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -212,6 +214,7 @@ export default function Quotation() {
   };
 
   const handleSave = async (stage: "draft" | "final", silent = false): Promise<string | null> => {
+    if (!(await requireAccount())) return null;
     let savedRef: string | null = null;
     try {
       const saved = await saveQuotation(q, savedId ?? undefined, stage);

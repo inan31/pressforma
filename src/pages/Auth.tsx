@@ -2,7 +2,7 @@ import TutorialButton from "@/components/TutorialButton";
 import { markManualLang } from "@/lib/accountLang";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock, X } from "lucide-react";
+import { LogIn, Loader2, Mail, Eye, EyeOff, ArrowRight, ArrowLeft, Globe2, MapPin, CheckCircle2, Lock, X, Sparkles, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,12 +15,15 @@ import { cn } from "@/lib/utils";
 import ContactDialog from "@/components/auth/ContactDialog";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
 import { lockLeft, recordFail, clearFails, fmtWait } from "@/lib/attemptGuard";
+import { createAndSignInGuest, readSavedGuestCred, signInSavedGuest } from "@/lib/guestAccount";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 
 export default function Auth() {
   const { lang, setLang } = useI18n();
   const bn = lang !== "en";
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const { showGuestCredModal } = useRequireAccount();
   const fromState = (useLocation().state as { from?: string } | null)?.from;
   const dest = loginDestination(fromState);
   const [email, setEmail] = useState("");
@@ -31,8 +34,38 @@ export default function Auth() {
   const [error, setError] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
   const [bdOpen, setBdOpen] = useState(() => new URLSearchParams(window.location.search).get("contact") === "1");
+  const [guestBusy, setGuestBusy] = useState<"new" | "saved" | null>(null);
+  const savedGuest = readSavedGuestCred();
 
   useEffect(() => { if (!loading && user) navigate(dest, { replace: true }); }, [user, loading, navigate, dest]);
+
+  async function enterNewGuest() {
+    setGuestBusy("new"); setError("");
+    try {
+      const cred = await createAndSignInGuest();
+      showGuestCredModal(cred);
+      toast.success(bn ? "গেস্ট পরিচয় তৈরি হয়েছে" : "Guest account created");
+      navigate(dest, { replace: true });
+    } catch (e) {
+      setError((e as Error).message || (bn ? "গেস্ট পরিচয় তৈরি করা যায়নি" : "Could not create guest account"));
+    } finally {
+      setGuestBusy(null);
+    }
+  }
+
+  async function enterSavedGuest() {
+    if (!savedGuest) return;
+    setGuestBusy("saved"); setError("");
+    try {
+      await signInSavedGuest(savedGuest);
+      toast.success(bn ? "আগের গেস্ট পরিচয়ে ঢোকা হয়েছে" : "Signed back in as guest");
+      navigate(dest, { replace: true });
+    } catch {
+      setError(bn ? "আগের গেস্ট লগইন কাজ করেনি, নতুন গেস্ট তৈরি করুন" : "Saved guest login did not work; create a new guest");
+    } finally {
+      setGuestBusy(null);
+    }
+  }
 
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [, tick] = useState(0);
@@ -83,6 +116,39 @@ export default function Auth() {
 <div className="mb-2 flex justify-end"><TutorialButton place="register" /></div>
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{bn ? "আবার স্বাগতম!" : "Welcome back!"}</h1>
           <p className="mt-2 text-base text-muted-foreground">{bn ? "আপনার জব, বিল, নোট ও অর্ডার দেখতে লগইন করুন।" : "Sign in to open your jobs, bills, notes and orders."}</p>
+
+          <section className="mt-5 space-y-3 rounded-2xl border-2 border-accent/50 bg-accent/10 p-4">
+            <div className="flex items-start gap-2.5">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-extrabold text-foreground">{bn ? "বিচারক ও অতিথিদের জন্য" : "Judges & Visitors"}</h2>
+                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                  {bn
+                    ? "কোনো ফর্ম ছাড়াই ১ ক্লিকে নিজের আলাদা গেস্ট পরিচয় তৈরি করুন (ফ্রি ট্রায়ালসহ)। ইমেইল ও পাসওয়ার্ড কপি করে রাখলে পরেও ঢুকে আগের কাজ দেখতে পারবেন।"
+                    : "Create your own separate guest account in 1 click (with a free trial) — copy the email and password to sign back in anytime."}
+                </p>
+              </div>
+            </div>
+            {savedGuest && (
+              <Button type="button" disabled={guestBusy !== null || busy} onClick={() => void enterSavedGuest()} className="h-11 w-full rounded-xl font-bold">
+                {guestBusy === "saved" ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />}
+                {bn ? "আগের গেস্ট পরিচয়ে আবার ঢুকুন" : "Sign back in as previous guest"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant={savedGuest ? "outline" : "default"}
+              disabled={guestBusy !== null || busy}
+              onClick={() => void enterNewGuest()}
+              className={cn("h-11 w-full rounded-xl font-bold", !savedGuest && "bg-none bg-accent text-accent-foreground hover:bg-accent/90")}
+            >
+              {guestBusy === "new" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {bn ? "এক ক্লিকে গেস্ট হিসেবে ঢুকুন" : "Sign in as Guest (1-Click)"}
+            </Button>
+          </section>
+
           <form onSubmit={submit} method="post" action="/signin" className="mt-7 space-y-5">
             <label className="block"><span className="mb-1.5 block text-sm font-bold">{bn ? "ইমেইল" : "Email"}</span>
               <span className="relative block"><Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bn ? "আপনার ইমেইল লিখুন" : "Enter your email"} className="h-12 rounded-xl border-2 pl-12 text-base focus-visible:border-navbar focus-visible:ring-navbar/30" /></span>

@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, HardDrive, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { formatBytes, getUsage, groupUsage, type Usage } from "@/lib/usage";
 
 /** Shows the signed-in user's own storage use, split into shop-friendly parts. */
@@ -29,6 +31,11 @@ export function UsageView({ userId, bn }: { userId?: string; bn: boolean }) {
 
 export default function MemoryUsage() {
   const { lang } = useI18n(); const bn = lang !== "en";
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!loading && !user) {
+    return <div className="container max-w-3xl py-8"><GuestStartCard titleBn="মেমোরি ব্যবহার" titleEn="Storage Usage" descBn="আপনার অ্যাকাউন্টের ক্লাউড স্টোরেজ দেখতে এক ক্লিকে গেস্ট হিসেবে শুরু করুন বা সাইন ইন করুন।" descEn="Start a 1-click guest account or sign in to view your cloud storage usage." /></div>;
+  }
   return <div className="container max-w-3xl py-8">
     <Button asChild variant="outline"><Link to="/"><ArrowLeft />{bn ? "ফিরে যান" : "Back"}</Link></Button>
     <h1 className="my-6 flex items-center gap-3 text-2xl font-bold"><HardDrive className="h-7 w-7 text-primary" />{bn ? "মেমোরি ব্যবহার" : "Storage usage"}</h1>

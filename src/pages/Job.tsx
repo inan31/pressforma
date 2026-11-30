@@ -51,6 +51,7 @@ import { loadOrders, captureActive, switchTo, addOrder, removeOrder, resetActive
 import { saveDigital } from "@/lib/digital/saves";
 import { blankRecord, blankGrandTotal } from "@/lib/press/blankSaves";
 import { loadBlank, type BlankSheet } from "@/lib/press/blank";
+import { useRequireAccount } from "@/components/auth/GuestDialogs";
 import AiEstimatorDialog from "@/components/ai/AiEstimatorDialog";
 import {
   AI_DIARY_BRIDGE_KEY,
@@ -253,6 +254,7 @@ function JobWorkspace() {
 function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs: React.ReactNode; onBack: () => void; onReset: () => void }) {
   const { lang } = useI18n();
   const bn = lang !== "en";
+  const { requireAccount } = useRequireAccount();
 
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -482,6 +484,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
 
   /** Blank pads save only when a Save button is pressed — never while typing. */
   async function handleBlankSave(stage: "draft" | "final", sheets: BlankSheet[] = loadBlank() ?? []) {
+    if (!(await requireAccount())) return false;
     try {
       const id = await saveDigital(savedId, jobName.trim(), customer.trim(), blankRecord(stage, sheets), blankGrandTotal(sheets));
       setSavedId(id);
@@ -495,6 +498,7 @@ function JobInner({ onMeta, tabs, onBack, onReset }: { onMeta: () => void; tabs:
   }
 
   async function handleSave(stage: "draft" | "final", silent = false) {
+    if (!(await requireAccount())) return false;
     try {
       const rec = await saveJob({
         id: savedId ?? undefined,

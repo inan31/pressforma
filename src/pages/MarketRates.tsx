@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { markSeen } from "@/lib/central";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { loadMedia, saveMedia, loadBoards, saveBoards, type BoardPreset } from "@/lib/digital/media";
 import { loadRates, saveRates } from "@/lib/laser/rates";
 import type { DigitalMedia } from "@/lib/digital/compute";
@@ -22,7 +23,10 @@ type Item = { id: string; name: string; price?: string; qty?: number; w?: number
 
 /** Member view of the owner's live বাজারদর with copy-to-own buttons. */
 export default function MarketRates() {
-  const { marketOk, accessLoading } = useAuth();
+  const { user, loading, marketOk, accessLoading } = useAuth();
+  if (!loading && !user) {
+    return <div className="container max-w-3xl py-8"><GuestStartCard titleBn="বাজারদর" titleEn="Market Rates" descBn="কাগজ, বোর্ড ও প্রিন্টিং বাজারদর দেখতে এক ক্লিকে গেস্ট পরিচয় শুরু করুন (ফ্রি ট্রায়ালে বাজারদর খোলা থাকবে) অথবা সাইন ইন করুন।" descEn="Start a 1-click guest account (market rates are included in the free trial) or sign in to browse market rates." /></div>;
+  }
   if (accessLoading) return <div className="container py-10 text-muted-foreground">তথ্য আসছে…</div>;
   if (!marketOk) return <div className="container max-w-xl space-y-3 py-12 text-center"><h1 className="text-2xl font-bold">বাজারদর দেখতে প্ল্যান লাগবে</h1><p className="text-muted-foreground">ট্রায়াল বা সাবস্ক্রিপশন চালু থাকলে বাজারদর দেখা যাবে। "পুরো অ্যাপ" অথবা "শুধু বাজারদর" প্ল্যান নিতে আমাদের সাথে যোগাযোগ করুন।</p><Button asChild variant="outline"><Link to="/plans">প্ল্যান দেখুন</Link></Button></div>;
   return <MarketRatesInner />;

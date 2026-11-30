@@ -7,6 +7,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Plus, Loader2, Phone, FileDown, Search, UserRound, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -357,6 +359,11 @@ ${rows || "<p style='color:#888'>—</p>"}
 export default function Parties() {
   const { lang } = useI18n();
   const bn = lang === "bn";
+  const { user, loading } = useAuth();
   const { partyId } = useParams();
+  if (loading) return null;
+  if (!loading && !user) {
+    return <div className="container max-w-3xl py-8"><GuestStartCard titleBn="কর্মচারী ও অন্যান্য খাতা" titleEn="Staff & Others Book" descBn="কর্মচারী ও অন্যান্যদের দৈনিক নোট জমা রাখতে এক ক্লিকে গেস্ট হিসেবে শুরু করুন বা সাইন ইন করুন।" descEn="Start a 1-click guest account or sign in to keep dated staff and party notes." /></div>;
+  }
   return partyId ? <Person id={partyId} bn={bn} /> : <PeopleList bn={bn} />;
 }

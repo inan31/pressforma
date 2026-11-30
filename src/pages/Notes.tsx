@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowLeftRight, Check, Download, ChevronRight, ClipboardPaste, Copy, ImageIcon, Loader2, NotebookPen, Pencil, Plus, Search, Share2, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/hooks/useAuth";
+import { GuestStartCard } from "@/components/auth/GuestDialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,4 +90,14 @@ function FolderDetail({ bn, folderId }: { bn: boolean; folderId: string }) {
   </div>;
 }
 
-export default function Notes() { const { lang } = useI18n(); const { folderId } = useParams(); const bn = lang !== "en"; return folderId ? <FolderDetail bn={bn} folderId={folderId} /> : <FolderList bn={bn} />; }
+export default function Notes() {
+  const { lang } = useI18n();
+  const { user, loading } = useAuth();
+  const { folderId } = useParams();
+  const bn = lang !== "en";
+  if (loading) return null;
+  if (!loading && !user) {
+    return <div className="container max-w-3xl py-8"><GuestStartCard titleBn="ক্লাউড নোট" titleEn="Cloud Notes" descBn="আপনার ফোল্ডার, লেখা, ছবি, ভয়েস ও ভিডিও নোট সেভ রাখতে এক ক্লিকে গেস্ট পরিচয় শুরু করুন বা সাইন ইন করুন।" descEn="Start a 1-click guest account or sign in to save folders, written notes, photos, audio, and videos." /></div>;
+  }
+  return folderId ? <FolderDetail bn={bn} folderId={folderId} /> : <FolderList bn={bn} />;
+}

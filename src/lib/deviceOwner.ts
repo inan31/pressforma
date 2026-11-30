@@ -3,7 +3,7 @@
 // so nobody ever sees someone else's drafts. Saved work in the cloud is untouched.
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 const OWNER = "pf.deviceOwner.v1";
-const KEEP = [/^sb-/, /^pf\.lang$/, /^pf\.theme$/, /^pf\.unit$/, /^pf\.device$/, /^pf\.deviceOwner\.v1$/];
+const KEEP = [/^sb-/, /^pf\.lang$/, /^pf\.theme$/, /^pf\.unit$/, /^pf\.device$/, /^pf\.deviceOwner\.v1$/, /^pf-guest-cred$/];
 
 /** Returns true when another account's data was cleared. */
 export function claimDevice(uid: string, s: Store = localStorage): boolean {
