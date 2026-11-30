@@ -64,7 +64,7 @@ const CLIENT_SYSTEM = `You extract customer contact details for a printing-press
 Return ONLY these fields: name, company, phone, email, address.
 Rules:
 - Keep the original language exactly as written (Bangla stays Bangla, English stays English). Never translate.
-- Convert Bangla digits to English digits.
+- ALWAYS use English digits (0-9) ONLY — convert every Bengali digit (০-৯) to English digits (0-9) in every field, with no exceptions.
 - Normalize Bangladeshi mobile numbers to 01XXXXXXXXX (strip +880 / 880 / spaces / dashes).
 - name = person / recipient name. company = business or shop name (empty if none).
 - address = full delivery or postal address on one line.
@@ -88,7 +88,7 @@ const LINES_SYSTEM = `You extract order line items for a printing-press quotatio
 Return a list of items; each item has: description, qty, unitPrice, lineTotal.
 Rules:
 - Keep the original language exactly as written (Bangla stays Bangla, English stays English). Never translate.
-- Convert Bangla digits to English digits. Numbers must be plain (no commas, no currency symbols).
+- ALWAYS use English digits (0-9) ONLY — convert every Bengali digit (০-৯) to English digits (0-9) in description and all numbers, with no exceptions. Numbers must be plain (no commas, no currency symbols).
 - description = the product/job name with any spec mentioned (paper, size, colour, lamination) on one line.
 - qty = number of pieces ordered. If not stated, use 1.
 - PRICE INTERPRETATION is critical:
@@ -168,7 +168,7 @@ export function normalizeExtractedLines(list: unknown[]): ExtractedLine[] {
   return list
     .map((raw) => {
       const it = (raw ?? {}) as Record<string, unknown>;
-      const description = String(it.description ?? "").trim();
+      const description = toEnglishDigits(String(it.description ?? "").trim());
       const rawQty = Number(toEnglishDigits(String(it.qty ?? "")).replace(/[^\d.]/g, ""));
       const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
       const rawRate = Number(toEnglishDigits(String(it.unitPrice ?? "")).replace(/[^\d.]/g, ""));
@@ -208,11 +208,11 @@ export async function extractClientWithSource(args: {
   const parsed = out.data;
   return {
     client: {
-      name: String(parsed.name ?? "").trim(),
-      company: String(parsed.company ?? "").trim(),
+      name: toEnglishDigits(String(parsed.name ?? "").trim()),
+      company: toEnglishDigits(String(parsed.company ?? "").trim()),
       phone: normalizePhone(String(parsed.phone ?? "")),
-      email: String(parsed.email ?? "").trim(),
-      address: String(parsed.address ?? "").trim(),
+      email: toEnglishDigits(String(parsed.email ?? "").trim()),
+      address: toEnglishDigits(String(parsed.address ?? "").trim()),
     },
     source: out.source,
   };

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { matchLocalHelpAnswer, PRESSFORMA_KNOWLEDGE_PROMPT } from "../knowledge/appGuide";
-import { detectPromptLang, parsePromptBatchLocally } from "../estimator/normalize";
+import { detectPromptLang, parsePromptBatchLocally, sanitizeEstimateBatch, toEnglishDigits } from "../estimator/normalize";
 import { ESTIMATOR_SYSTEM_PROMPT } from "../estimator/schema";
+import { normalizeExtractedLines } from "../../quotation/aiExtract";
 import type { LiveAppContext } from "../knowledge/liveAppContext";
 
 const bnRes = matchLocalHelpAnswer("এই অ্যাপ দিয়ে কী কী করতে পারবেন?", "bn");
@@ -24,11 +25,11 @@ assert.ok(memo?.reply.includes("Draft") && memo.reply.includes("Final") && memo.
 
 const bin = matchLocalHelpAnswer("রিসাইকেল বিন থেকে মুছে ফেলা কাজ কীভাবে ফেরত আনব?", "bn");
 assert.equal(bin?.suggestedRoute, "/recycle-bin");
-assert.ok(bin?.reply.includes("৩০ দিন"));
+assert.ok(bin?.reply.includes("30 দিন"));
 
 const orders = matchLocalHelpAnswer("অর্ডারের খাতা ও কাজের ধাপগুলো কীভাবে কাজ করে?", "bn");
 assert.equal(orders?.suggestedRoute, "/orders");
-assert.ok(orders?.reply.includes("১৪টি") && orders.reply.includes("ডিজাইন"));
+assert.ok(orders?.reply.includes("14টি") && orders.reply.includes("ডিজাইন"));
 
 assert.equal(matchLocalHelpAnswer("কুইক কাজ কীভাবে ব্যবহার করব?", "bn")?.suggestedRoute, "/quick-tasks");
 assert.equal(matchLocalHelpAnswer("কর্মচারীদের হিসাব ও পার্টি খাতা কীভাবে রাখব?", "bn")?.suggestedRoute, "/parties");
@@ -105,7 +106,7 @@ assert.ok(plateEn?.reply.includes("4 plates") && plateEn.reply.includes("8 plate
 
 const plateBn = matchLocalHelpAnswer("প্রতি কালারের জন্য কয়টা প্লেট লাগে?", "bn");
 assert.equal(plateBn?.suggestedRoute, "/manual#costing");
-assert.ok(plateBn?.reply.includes("৪টি প্লেট") && plateBn.reply.includes("৮ প্লেট"));
+assert.ok(plateBn?.reply.includes("4টি প্লেট") && plateBn.reply.includes("8 প্লেট"));
 
 const machEn = matchLocalHelpAnswer("explain offset machines for beginners", "en");
 assert.equal(machEn?.suggestedRoute, "/manual#machines-basics");
@@ -223,7 +224,7 @@ assert.ok(laserBn?.reply.includes("CTP প্লেট লাগে না") && 
 // Settings presets vs typing manually + Saved Work + Backup/PIN
 const setBn = matchLocalHelpAnswer("মেশিনের তথ্য কি প্রতিবার লিখতে হয় নাকি সেটিংসে দিলে অটো আসে?", "bn");
 assert.equal(setBn?.suggestedRoute, "/settings");
-assert.ok(setBn?.reply.includes("নিজের মাপ/দাম") && setBn.reply.includes("১ ক্লিকে"));
+assert.ok(setBn?.reply.includes("নিজের মাপ/দাম") && setBn.reply.includes("1 ক্লিকে"));
 
 const savedEn = matchLocalHelpAnswer("Where do I find my saved work?", "en");
 assert.equal(savedEn?.suggestedRoute, "/quotes");
@@ -231,5 +232,82 @@ assert.equal(savedEn?.suggestedRoute, "/quotes");
 const backupEn = matchLocalHelpAnswer("How do I backup my data or set a PIN lock?", "en");
 assert.equal(backupEn?.suggestedRoute, "/account");
 assert.ok(backupEn?.reply.includes("PIN") && backupEn.reply.includes("ZIP"));
+
+// Founder accuracy: always Inan Mohammad, never hallucinated names
+assert.ok(PRESSFORMA_KNOWLEDGE_PROMPT.includes("Inan Mohammad"));
+assert.ok(ESTIMATOR_SYSTEM_PROMPT.includes("Inan Mohammad"));
+assert.ok(ESTIMATOR_SYSTEM_PROMPT.includes("STRICT ENGLISH DIGITS RULE"));
+
+for (const q of [
+  "ei app er founder er nam ki",
+  "PressForma এর প্রতিষ্ঠাতা কে?",
+  "Who is the founder of PressForma?",
+  "এই অ্যাপ কে বানিয়েছে?",
+]) {
+  const lang = detectPromptLang(q);
+  const res = parsePromptBatchLocally(q);
+  assert.equal(res.intent, "help", `Founder query should match help: ${q}`);
+  assert.ok(res.reply.includes("Inan Mohammad"), `Founder reply must name Inan Mohammad (${lang}): ${q}`);
+  assert.ok(!/ashik/i.test(res.reply), `Founder reply must never mention Ashikuzzaman: ${q}`);
+}
+
+// Strict English-digits-only enforcement across AI replies, offline guide & Cash Memo AI
+const BN_DIGIT_RE = /[\u09E6-\u09EF]/;
+assert.equal(toEnglishDigits("১০০০ পিস কার্ড ১২×১৮ ইঞ্চি, ৫০% ছাড়"), "1000 পিস কার্ড 12×18 ইঞ্চি, 50% ছাড়");
+
+const batchWithBnDigits = sanitizeEstimateBatch({
+  intent: "help",
+  mode: "new",
+  reply: "১. মোট ১২০০ পিস, ৪টি প্লেট ও ৩০ দিন মেয়াদ।",
+  questions: ["আপনি কি ৫০০ পিস নাকি ১০০০ পিস চান?"],
+  diagram: "none",
+  suggestedRoute: "",
+  items: [
+    {
+      supported: true,
+      unsupportedReason: "",
+      productType: "flat_print",
+      productName: "লিফলেট ৪ কালার",
+      dim1: 5.5,
+      dim2: 8.5,
+      dim3: null,
+      unit: "in",
+      qty: 1000,
+      pages: null,
+      calendarKind: null,
+      sides: "single",
+      colorsFront: 4,
+      colorsBack: 0,
+      paperNote: "১৫০ GSM আর্ট পেপার",
+      gsm: 150,
+      finishing: ["২ পাশ লেমিনেশন"],
+      glueFlap: null,
+      topFold: null,
+      bottomOverlap: null,
+      tuckFlap: null,
+      autoLockBottom: null,
+      uncertain: ["কমপক্ষে ১০০০ পিস"],
+      confidence: "high",
+    },
+  ],
+});
+assert.ok(!BN_DIGIT_RE.test(batchWithBnDigits.reply), "AI reply must never contain Bengali digits");
+assert.equal(batchWithBnDigits.reply, "1. মোট 1200 পিস, 4টি প্লেট ও 30 দিন মেয়াদ।");
+assert.ok(!BN_DIGIT_RE.test(batchWithBnDigits.questions[0] ?? ""), "AI questions must never contain Bengali digits");
+assert.equal(batchWithBnDigits.items[0]?.productName, "লিফলেট 4 কালার");
+assert.equal(batchWithBnDigits.items[0]?.paperNote, "150 GSM আর্ট পেপার");
+assert.equal(batchWithBnDigits.items[0]?.finishing[0], "2 পাশ লেমিনেশন");
+
+const extracted = normalizeExtractedLines([
+  { description: "১০০০ পিস ভিজিটিং কার্ড ৩০০ GSM", qty: "১০০০", unitPrice: "২.৫", lineTotal: "২৫০০" },
+]);
+assert.equal(extracted[0]?.description, "1000 পিস ভিজিটিং কার্ড 300 GSM");
+assert.equal(extracted[0]?.qty, 1000);
+assert.equal(extracted[0]?.unitPrice, 2.5);
+
+// Verify offline Bangla replies never leak Bengali digits
+for (const r of [bnRes, memo, bin, orders, lamBn, embossBn, dieBn, pasteBn, bindBn, calBn, plateBn, machBn, exBn, extraBn, termsBn, contactBn, homeBn, assistBn, digBn, laserBn, setBn]) {
+  assert.ok(r && !BN_DIGIT_RE.test(r.reply), `Offline Bangla reply must not contain Bengali digits: ${r?.reply.slice(0, 60)}`);
+}
 
 console.log("appGuide knowledge tests ok");

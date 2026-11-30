@@ -10,13 +10,14 @@ import {
   type ProductType,
   type SuggestedRoute,
 } from "./schema";
-import { matchLocalHelpAnswer } from "../knowledge/appGuide";
+import { matchLocalHelpAnswer, toEnglishDigits } from "../knowledge/appGuide";
 import type { LiveAppContext } from "../knowledge/liveAppContext";
+
+export { toEnglishDigits };
 
 /** Convert Bangla digits (U+09E6..U+09EF) and multiplication signs to ASCII. */
 export function normalizePromptText(raw: string): string {
-  return (raw || "")
-    .replace(/[\u09E6-\u09EF]/g, (ch) => String(ch.charCodeAt(0) - 0x09e6))
+  return toEnglishDigits(raw || "")
     .replace(/[\u00D7\u2715]/g, "x")
     .trim();
 }
@@ -93,9 +94,9 @@ export function sanitizeJobSpec(raw: unknown): JobSpec {
 
   const cleaned = {
     supported,
-    unsupportedReason: typeof obj.unsupportedReason === "string" ? obj.unsupportedReason.trim() : "",
+    unsupportedReason: typeof obj.unsupportedReason === "string" ? toEnglishDigits(obj.unsupportedReason.trim()) : "",
     productType: supported ? productType : "unsupported",
-    productName: typeof obj.productName === "string" ? obj.productName.trim() : "",
+    productName: typeof obj.productName === "string" ? toEnglishDigits(obj.productName.trim()) : "",
     dim1: posOrNull(obj.dim1),
     dim2: posOrNull(obj.dim2),
     dim3: isPkg ? posOrNull(obj.dim3) : null,
@@ -106,10 +107,10 @@ export function sanitizeJobSpec(raw: unknown): JobSpec {
     sides,
     colorsFront,
     colorsBack,
-    paperNote: typeof obj.paperNote === "string" ? obj.paperNote.trim() : "",
+    paperNote: typeof obj.paperNote === "string" ? toEnglishDigits(obj.paperNote.trim()) : "",
     gsm: posOrNull(obj.gsm),
     finishing: Array.isArray(obj.finishing)
-      ? obj.finishing.map((x) => String(x).trim()).filter(Boolean).slice(0, 8)
+      ? obj.finishing.map((x) => toEnglishDigits(String(x).trim())).filter(Boolean).slice(0, 8)
       : [],
     glueFlap: isPkg ? posOrNull(obj.glueFlap) : null,
     topFold: productType === "shopping_bag" ? posOrNull(obj.topFold) : null,
@@ -117,7 +118,7 @@ export function sanitizeJobSpec(raw: unknown): JobSpec {
     tuckFlap: productType === "tuck_box" || productType === "autolock_box" ? posOrNull(obj.tuckFlap) : null,
     autoLockBottom: productType === "autolock_box" ? posOrNull(obj.autoLockBottom) : null,
     uncertain: Array.isArray(obj.uncertain)
-      ? obj.uncertain.map((x) => String(x).trim()).filter(Boolean).slice(0, 6)
+      ? obj.uncertain.map((x) => toEnglishDigits(String(x).trim())).filter(Boolean).slice(0, 6)
       : [],
     confidence: obj.confidence === "high" || obj.confidence === "low" ? obj.confidence : "medium",
   };
@@ -570,7 +571,7 @@ export function parsePromptBatchLocally(
       return {
         intent: "help",
         mode: "new",
-        reply: helpHit.reply,
+        reply: toEnglishDigits(helpHit.reply),
         questions: [],
         diagram: helpHit.diagram,
         suggestedRoute: helpHit.suggestedRoute,
@@ -584,7 +585,7 @@ export function parsePromptBatchLocally(
     return {
       intent: "chat",
       mode: "new",
-      reply: buildChatOnlyReply(text, lang),
+      reply: toEnglishDigits(buildChatOnlyReply(text, lang)),
       questions: [],
       diagram: "none",
       suggestedRoute: "",
@@ -649,7 +650,7 @@ export function parsePromptBatchLocally(
 export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
   const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const questions = Array.isArray(obj.questions)
-    ? obj.questions.map((x) => String(x).trim()).filter(Boolean).slice(0, 4)
+    ? obj.questions.map((x) => toEnglishDigits(String(x).trim())).filter(Boolean).slice(0, 4)
     : [];
   const diagram: DiagramKey =
     typeof obj.diagram === "string" && (DIAGRAM_KEYS as readonly string[]).includes(obj.diagram)
@@ -659,7 +660,7 @@ export function sanitizeEstimateBatch(raw: unknown): EstimateBatch {
     typeof obj.suggestedRoute === "string" && (SUGGESTED_ROUTES as readonly string[]).includes(obj.suggestedRoute)
       ? (obj.suggestedRoute as SuggestedRoute)
       : "";
-  const reply = typeof obj.reply === "string" ? obj.reply.trim().slice(0, 4000) : "";
+  const reply = typeof obj.reply === "string" ? toEnglishDigits(obj.reply.trim().slice(0, 4000)) : "";
   if (Array.isArray(obj.items)) {
     const items = obj.items
       .slice(0, 8)

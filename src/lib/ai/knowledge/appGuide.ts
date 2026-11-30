@@ -4,6 +4,15 @@
 import { matchFinishingOrCalendarHelp } from "./finishingGuide";
 import { formatLiveTrialSummary, type LiveAppContext } from "./liveAppContext";
 
+/** Convert all Bengali (০-৯) and other regional digits to English ASCII digits (0-9), preserving all other text. */
+export function toEnglishDigits(raw: string): string {
+  return (raw || "")
+    .replace(/[\u09E6-\u09EF]/g, (ch) => String(ch.charCodeAt(0) - 0x09e6))
+    .replace(/[\u0966-\u096F]/g, (ch) => String(ch.charCodeAt(0) - 0x0966))
+    .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0));
+}
+
 export const DIAGRAM_KEYS = [
   "none",
   "two_sided_all",
@@ -225,6 +234,10 @@ export const PRESSFORMA_KNOWLEDGE_PROMPT = `
 === PRESSFORMA APP COMPLETE GUIDE (YOU ARE BUILT SPECIFICALLY FOR THIS APP) ===
 PressForma is a commercial offset printing & packaging estimation, imposition, cutting, quotation, and shop-management app. Even a complete beginner or competition judge who has never worked in a printing press must be able to understand any feature through your clear, friendly, step-by-step explanations with concrete examples.
 
+FOUNDER & OWNERSHIP (VERIFIED FACT — NEVER INVENT ANY OTHER NAME):
+- PressForma was founded and created by **Inan Mohammad**.
+- Whenever anyone asks who is the founder, owner, creator, or maker of PressForma, ALWAYS answer **Inan Mohammad**. NEVER guess, invent, or mention any other person's name!
+
 ACCOUNT CREATION, SIGN-IN, VERIFICATION, TRIAL & SUBSCRIPTION (EXACT REAL FLOW — NEVER INVENT OTHER LOGIN METHODS):
 - OPEN BROWSING: All calculators (/job, /cutting, /quotation, /ai-estimator, /settings, /manual) open directly with NO login lock! Anyone (including visitors & hackathon judges) can calculate, ask AI, and download PDFs immediately.
 - 1-CLICK GUEST ACCOUNT (SEPARATE IDENTITY): To save work to the cloud or open Saved Work, Orders, Notes, Staff Book, Recycle Bin, Market Rates, or Account without registering first, tap "Start as Guest (1-Click)" on /signin or when clicking Save. PressForma immediately creates a separate real guest identity with a unique email and password (plus Copy buttons) and activates the same free trial (from LIVE_APP_SETTINGS) with no email verification wait. Save/copy the guest email and password to sign back in later from any browser and view all saved work!
@@ -366,8 +379,30 @@ export function matchLocalHelpAnswer(
   pageContext?: string,
   liveCtx?: LiveAppContext,
 ): LocalHelpMatch | null {
+  const hit = findLocalHelpAnswer(raw, lang, pageContext, liveCtx);
+  if (!hit) return null;
+  return { ...hit, reply: toEnglishDigits(hit.reply) };
+}
+
+function findLocalHelpAnswer(
+  raw: string,
+  lang: "bn" | "en",
+  pageContext?: string,
+  liveCtx?: LiveAppContext,
+): LocalHelpMatch | null {
   const t = raw.toLowerCase();
   const bn = lang === "bn";
+
+  // Founder / Owner / Creator of PressForma
+  if (/\b(founder|co[\s-]*founder|creator|maker)\b|(?:who\s*(?:made|created|built|founded|owns|developed|invented)\s*(?:this|the\s*app|pressforma)?)|(?:app|pressforma)\s*(?:er\s*)?(?:founder|owner|creator|malik|maliker)|প্রতিষ্ঠাতা|ফাউন্ডার|মালিক(?:ের\s*নাম)?|কে\s*(?:বানিয়েছে|বানিয়েছে|তৈরি\s*করেছে|বানাইছে|বানালো)/i.test(raw)) {
+    return {
+      diagram: "none",
+      suggestedRoute: "/about",
+      reply: bn
+        ? `### PressForma-র প্রতিষ্ঠাতা\n\n**PressForma**-র প্রতিষ্ঠাতা ও নির্মাতা হলেন **Inan Mohammad**।\n\nপ্রিন্টিং প্রেস ও প্যাকেজিং ব্যবসার দৈনন্দিন কাগজ, প্লেট, ছাপা, লেআউট, ক্যাশ মেমো ও অর্ডার পরিচালনার কাজ সহজ করার জন্য তিনি PressForma তৈরি করেছেন।\n\nPressForma-র কোনো ক্যালকুলেটর বা ফিচার সম্পর্কে জানতে চান?`
+        : `### Founder of PressForma\n\n**PressForma** was founded and created by **Inan Mohammad**.\n\nIt was built to simplify daily commercial printing & packaging estimation, sheet layouts, quotations, and shop management.\n\nWould you like to explore any PressForma calculator or feature?`,
+    };
+  }
 
   // Account creation, registration, sign-in, email verification, trial & forgot password
   if (/(?:account\s*(?:kivabe|kibhabe|kemne|khulb|banab|create|open|make)|how\s*to\s*(?:create|open|make|register|sign\s*up)\s*(?:an?\s*)?account|\b(?:guest|register|registration|sign\s*up|signup|sign\s*in|signin|log\s*in|login|free\s*trial|trial|verify\s*email|email\s*verif|forgot\s*password|reset\s*password)\b|অ্যাকাউন্ট\s*(?:কীভাবে|কিভাবে|খুল|তৈরি|বানা)|গেস্ট|রেজিস্ট্রেশন|সাইন\s*আপ|লগইন|ইমেইল\s*ভেরিফাই|ভেরিফিকেশন|ট্রায়াল|পাসওয়ার্ড\s*ভুলে)/i.test(raw)) {
@@ -398,8 +433,8 @@ export function matchLocalHelpAnswer(
       diagram: "none",
       suggestedRoute: "/about",
       reply: bn
-        ? `### PressForma সম্পর্কে (About Us)\n\n**PressForma** হলো প্রিন্টিং প্রেস মালিক, অপারেটর ও প্যাকেজিং ব্যবসায়ীদের জন্য তৈরি একটি পূর্ণাঙ্গ ক্যালকুলেশন, কোটেশন ও দোকান পরিচালনার সফটওয়্যার।\n\n- **কী সমস্যার সমাধান করে:** হাতে কাগজ, প্লেট, ছাপা, লেমিনেশন ও ফিনিশিং হিসাব করতে অনেক সময় লাগে এবং ভুলের ঝুঁকি থাকে। PressForma কয়েক সেকেন্ডে শিট কাটিং, লেআউট, প্লেট ও মোট খরচ বের করে দেয়।\n- **যা যা আছে:** ১১টি প্রিন্টিং/প্যাকেজিং ক্যালকুলেটর, বিল/ক্যাশ মেমো, অর্ডারের খাতা, কুইক কাজ, কর্মচারী ও পার্টি খাতা, ক্লাউড নোট, রিসাইকেল বিন ও Hybrid AI অ্যাসিস্ট্যান্ট।\n\nকোন টুলটি দিয়ে শুরু করতে চান?`
-        : `### About PressForma\n\n**PressForma** is a commercial printing & packaging costing, layout, quotation, and shop-management platform built for press owners, operators, and print businesses.\n\n- **What it solves:** Manual paper, plate, impression, and finishing math is slow and error-prone — PressForma automates sheet cutting, imposition layout, plate counts, and quotations in seconds.\n- **What's included:** 11 printing/packaging calculators, Bill/Cash Memo, Order Book, Quick Tasks, Staff & Parties Ledger, Cloud Notes, 30-day Recycle Bin, and the PressForma AI Assistant.\n\nWhich tool would you like to explore first?`,
+        ? `### PressForma সম্পর্কে (About Us)\n\n**PressForma** (প্রতিষ্ঠাতা: **Inan Mohammad**) হলো প্রিন্টিং প্রেস মালিক, অপারেটর ও প্যাকেজিং ব্যবসায়ীদের জন্য তৈরি একটি পূর্ণাঙ্গ ক্যালকুলেশন, কোটেশন ও দোকান পরিচালনার সফটওয়্যার।\n\n- **কী সমস্যার সমাধান করে:** হাতে কাগজ, প্লেট, ছাপা, লেমিনেশন ও ফিনিশিং হিসাব করতে অনেক সময় লাগে এবং ভুলের ঝুঁকি থাকে। PressForma কয়েক সেকেন্ডে শিট কাটিং, লেআউট, প্লেট ও মোট খরচ বের করে দেয়।\n- **যা যা আছে:** 11টি প্রিন্টিং/প্যাকেজিং ক্যালকুলেটর, বিল/ক্যাশ মেমো, অর্ডারের খাতা, কুইক কাজ, কর্মচারী ও পার্টি খাতা, ক্লাউড নোট, রিসাইকেল বিন ও Hybrid AI অ্যাসিস্ট্যান্ট।\n\nকোন টুলটি দিয়ে শুরু করতে চান?`
+        : `### About PressForma\n\n**PressForma** (founded by **Inan Mohammad**) is a commercial printing & packaging costing, layout, quotation, and shop-management platform built for press owners, operators, and print businesses.\n\n- **What it solves:** Manual paper, plate, impression, and finishing math is slow and error-prone — PressForma automates sheet cutting, imposition layout, plate counts, and quotations in seconds.\n- **What's included:** 11 printing/packaging calculators, Bill/Cash Memo, Order Book, Quick Tasks, Staff & Parties Ledger, Cloud Notes, 30-day Recycle Bin, and the PressForma AI Assistant.\n\nWhich tool would you like to explore first?`,
     };
   }
 

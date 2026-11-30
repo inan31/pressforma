@@ -26,7 +26,7 @@ import {
 } from "@/lib/ai/firebase";
 import { useAiChats, type ChatMessage } from "@/lib/ai/chatStore";
 import { parseJobRequest, type ChatTurn } from "@/lib/ai/estimator/parse";
-import { isRenderableItemCard, visibleFollowUpQuestions } from "@/lib/ai/estimator/normalize";
+import { isRenderableItemCard, toEnglishDigits, visibleFollowUpQuestions } from "@/lib/ai/estimator/normalize";
 import { PAGE_CONTEXT_INFO, ROUTE_LABELS } from "@/lib/ai/knowledge/appGuide";
 import {
   stashAiAutoGangBridge,
@@ -323,7 +323,7 @@ export default function EstimatorWorkspace({
               <PopoverContent align="end" className="w-72 p-2 sm:w-80">
                 <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border/60 px-1.5 pb-1.5">
                   <span className="text-xs font-semibold text-foreground">
-                    {bn ? "আগের চ্যাট (শেষ ২০টি)" : "Recent chats (last 20)"}
+                    {bn ? "আগের চ্যাট (শেষ 20টি)" : "Recent chats (last 20)"}
                   </span>
                   <button
                     type="button"
@@ -474,7 +474,7 @@ export default function EstimatorWorkspace({
                           <MessageResponse
                             className="space-y-3 text-[15.5px] leading-[1.75] text-foreground sm:text-base sm:leading-[1.75] [&_code]:rounded-md [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_h1]:mt-5 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3.5 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_li]:leading-[1.75] [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_p]:leading-[1.75] [&_strong]:font-semibold [&_table]:my-3 [&_table]:w-full [&_table]:text-sm [&_td]:border-b [&_td]:border-border/60 [&_td]:py-2 [&_th]:border-b [&_th]:border-border [&_th]:pb-2 [&_th]:text-left [&_th]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6"
                           >
-                            {msg.reply}
+                            {toEnglishDigits(msg.reply)}
                           </MessageResponse>
                         )}
                         {(() => {
@@ -483,7 +483,7 @@ export default function EstimatorWorkspace({
                           return (
                             <ul className="list-disc space-y-2 pl-6 text-[15.5px] leading-[1.75] text-foreground sm:text-base sm:leading-[1.75]">
                               {followUps.map((q, qi) => (
-                                <li key={qi}>{q}</li>
+                                <li key={qi}>{toEnglishDigits(q)}</li>
                               ))}
                             </ul>
                           );
