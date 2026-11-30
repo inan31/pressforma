@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { runFirstDefaults } from '@/lib/defaults';
+import { runFirstDefaults, runGuestDefaults } from '@/lib/defaults';
 import { claimDevice } from '@/lib/deviceOwner';
 import { syncSettings, stopSettingsSync } from '@/lib/settingsSync';
 import { marketAllowed } from "@/lib/recycleRules";
@@ -37,7 +37,7 @@ export function AuthProvider({children}:{children:ReactNode}){
  }
  useEffect(()=>{const {data:sub}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setLoading(false);});supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});return()=>sub.subscription.unsubscribe();},[]);
  useEffect(()=>{if(loading)return;void refreshAccess();const timer=window.setInterval(()=>void refreshAccess(),90000);const focus=()=>void refreshAccess();window.addEventListener('focus',focus);return()=>{clearInterval(timer);window.removeEventListener('focus',focus)};},[uid,loading]);
- useEffect(()=>{if(uid){if(claimDevice(uid)){window.location.reload();return;}void runFirstDefaults(uid).then(()=>syncSettings(uid));}else stopSettingsSync();},[uid]);
+ useEffect(()=>{if(loading)return;let alive=true;if(uid){if(claimDevice(uid)){window.location.reload();return;}void runFirstDefaults(uid).then(()=>syncSettings(uid));}else{stopSettingsSync();void runGuestDefaults(()=>alive);}return()=>{alive=false;};},[uid,loading]);
  const accessLoading=loading||accessUserId!==uid;
  const trialEnd=access?.trial_grace?'9999-12-31T00:00:00Z':access?.trial_starts_at&&Date.parse(access.trial_starts_at)>Date.now()?null:access?.trial_ends_at;
  return <AuthCtx.Provider value={{session,user:session?.user??null,loading,accessLoading,isAdmin:accessLoading?false:isAdmin,access:accessLoading?null:access,readOnly:!accessLoading&&!!session&&!(isAdmin||(access?.app_full!==false&&accountEnabled(access?.status,false,access?.subscription_end,trialEnd))),marketOk:!accessLoading&&!!session&&marketAllowed(isAdmin,access?.addon_market,accountEnabled(access?.status,isAdmin,access?.subscription_end,trialEnd)),refreshAccess,signOut:async()=>{try{await (supabase as any).rpc('lock_app_areas');}catch{/* ignore */}await supabase.auth.signOut();}}}>{children}</AuthCtx.Provider>;

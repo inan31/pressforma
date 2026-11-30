@@ -561,6 +561,13 @@
       "when": 1796021637631,
       "tag": "0079_harden_pin_locks_and_db_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796044033695,
+      "tag": "0080_allow_anon_read_starter_defaults",
+      "breakpoints": true
     }
   ]
 }

@@ -102,6 +102,27 @@ export async function runFirstDefaults(userId: string) {
     if (firstRun(userId, d?.data ?? null, localStorage, cloudEmpty)) notifySettings();
   } catch { /* offline */ }
 }
+/** First signed-out visit on this device: apply published defaults only when no settings exist yet. Never overwrites. */
+export function applyGuestDefaults(snap: DefaultsSnapshot | null, s: Store = localStorage): boolean {
+  const flags: string[] = JSON.parse(s.getItem(FLAG) || "[]");
+  if (flags.length > 0) return false;
+  if (!snap || !Object.keys(snap).length) return false;
+  let wrote = false;
+  for (const k of DEFAULT_KEYS) {
+    if (snap[k] != null && s.getItem(k) == null) { s.setItem(k, snap[k]); wrote = true; }
+  }
+  s.setItem(FLAG, JSON.stringify(["anon"]));
+  return wrote;
+}
+export async function runGuestDefaults(shouldApply?: () => boolean) {
+  try {
+    const flags: string[] = JSON.parse(localStorage.getItem(FLAG) || "[]");
+    if (flags.length > 0) return;
+    const d = await fetchDefaults();
+    if (shouldApply && !shouldApply()) return;
+    if (applyGuestDefaults(d?.data ?? null, localStorage)) notifySettings();
+  } catch { /* offline */ }
+}
 /** Member asked to reset to the admin's defaults. */
 export async function resetToDefaults(): Promise<boolean> {
   const d = await fetchDefaults();
