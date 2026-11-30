@@ -1,7 +1,10 @@
-// Retry helper for Firebase AI Logic calls: Google sometimes answers "high demand" (500/503),
-// rate-limits (429) or hangs. Those are retried with a short backoff; real mistakes are not.
+// Error classification & failover helpers for Firebase AI Logic calls.
+// Quota, 404, 429, 500/503 high-demand and timeouts fail over immediately to the next cloud model
+// instead of waiting on same-model retries; only brief transport blips retry once.
 
-const RETRYABLE = /\b(429|500|502|503|504)\b|high demand|overloaded|unavailable|resource[_ ]exhausted|internal|timed? ?out|timeout|aborted|failed to fetch|network/i;
+const BUSY_OR_TIMEOUT = /\b(429|500|502|503|504)\b|high demand|overloaded|unavailable|resource[_ ]exhausted|internal|timed? ?out|timeout|aborted|failed to fetch|network/i;
+const NO_SAME_MODEL_RETRY = /\b(429|500|503)\b|high demand|overloaded|unavailable|resource[_ ]exhausted|timed? ?out|timeout|aborted/i;
+const TRANSPORT_BLIP = /\b(502|504)\b|failed to fetch|network/i;
 
 export type AiErrorKind = "offline" | "daily_quota" | "app_check" | "busy" | "unknown";
 
@@ -21,13 +24,16 @@ export function isDailyQuotaError(err: unknown): boolean {
   return /per ?day|free[_ ]tier|exceeded your current quota/i.test(errText(err));
 }
 
-/** The cloud model itself is out of quota or no longer offered: another model may still answer. */
-export function shouldSwitchCloudModel(err: unknown): boolean {
+/** Model retired or unsupported (404): skip it for the rest of the day and move on. */
+export function isModelUnavailableError(err: unknown): boolean {
   const status = errStatus(err);
   const text = errText(err);
-  if (isDailyQuotaError(err)) return true;
-  if (status === 404 || /\b404\b|not[_ ]found|no longer available|not supported for generateContent/i.test(text)) return true;
-  return status === 429 || /\b429\b|resource[_ ]exhausted/i.test(text);
+  return status === 404 || /\b404\b|not[_ ]found|no longer available|not supported for generateContent/i.test(text);
+}
+
+/** Persist this model in the per-device daily skip list (daily quota exhausted or 404/retired). */
+export function shouldSkipModelForDay(err: unknown): boolean {
+  return isDailyQuotaError(err) || isModelUnavailableError(err);
 }
 
 /** Firebase App Check / auth rejection (401/403 or invalid token). */
@@ -39,10 +45,9 @@ export function isAppCheckError(err: unknown): boolean {
   return /\b(401|403)\b/.test(text);
 }
 
-export function isRetryableAiError(err: unknown): boolean {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
-  if (isDailyQuotaError(err)) return false;
-  if (isAppCheckError(err)) return false;
+/** Temporary server busy / rate-limit / timeout / network failure. */
+export function isBusyAiError(err: unknown): boolean {
+  if (isDailyQuotaError(err) || isAppCheckError(err) || isModelUnavailableError(err)) return false;
   const status = errStatus(err);
   if (typeof status === "number") {
     if (status === 429 || status >= 500) return true;
@@ -50,13 +55,37 @@ export function isRetryableAiError(err: unknown): boolean {
   }
   const text = errText(err);
   if (/\b(400|401|403|404)\b/.test(text)) return false;
-  return RETRYABLE.test(text);
+  return BUSY_OR_TIMEOUT.test(text);
+}
+
+/** The cloud model itself is out of quota or no longer offered: another model may still answer. */
+export function shouldSwitchCloudModel(err: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  if (isAppCheckError(err)) return false;
+  if (shouldSkipModelForDay(err)) return true;
+  return isBusyAiError(err);
+}
+
+export function isRetryableAiError(err: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  if (shouldSkipModelForDay(err) || isAppCheckError(err)) return false;
+  const status = errStatus(err);
+  const text = errText(err);
+  // Never stall retrying the same model on quota/high-demand/timeout — fail over immediately.
+  if (status === 429 || status === 500 || status === 503) return false;
+  if (NO_SAME_MODEL_RETRY.test(text)) return false;
+  if (typeof status === "number") {
+    if (status === 502 || status === 504) return true;
+    if (status >= 400) return false;
+  }
+  if (/\b(400|401|403|404)\b/.test(text)) return false;
+  return TRANSPORT_BLIP.test(text);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Run fn, retrying only temporary Google AI errors. delays.length = number of extra tries. */
-export async function withAiRetry<T>(fn: () => Promise<T>, delays: number[] = [1500, 4000]): Promise<T> {
+/** Run fn, retrying only brief transport blips so busy/quota models fail over at once. */
+export async function withAiRetry<T>(fn: () => Promise<T>, delays: number[] = [600]): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     try {
@@ -76,7 +105,7 @@ export function classifyAiError(err: unknown, opts?: { offline?: boolean }): AiE
   if (offline) return "offline";
   if (isDailyQuotaError(err)) return "daily_quota";
   if (isAppCheckError(err)) return "app_check";
-  if (isRetryableAiError(err)) return "busy";
+  if (isBusyAiError(err)) return "busy";
   return "unknown";
 }
 

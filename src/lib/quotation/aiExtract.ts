@@ -147,12 +147,13 @@ async function runFirebaseExtract(opts: {
   // Text-only uses PREFER_ON_DEVICE (Gemini Nano -> Cloud); screenshots use Firebase Cloud Gemini.
   const parts: Part[] = [{ type: "text", text: opts.promptText }, ...imageParts];
   const res = await runWithCloudModels(
-    (cloudModel) => getHybridJsonModel({
+    (cloudModel, timeoutMs) => getHybridJsonModel({
       systemPrompt: opts.systemPrompt,
       jsonSchema: opts.jsonSchema,
       pref: imageParts.length > 0 ? "only_in_cloud" : "prefer_on_device",
       temperature: 0.1,
       cloudModel,
+      timeoutMs,
     }),
     (model) => withAiRetry(() => model.generateContent(parts)),
     shouldSwitchCloudModel,

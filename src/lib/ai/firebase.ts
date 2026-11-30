@@ -17,6 +17,7 @@ import {
   type HybridPreference,
   type InferenceSourceKind,
 } from "./estimator/schema";
+import { shouldSkipModelForDay } from "./retry";
 
 export type FirebasePublicConfig = {
   apiKey: string;
@@ -31,10 +32,14 @@ export type FirebasePublicConfig = {
 const CFG_KEY = "pf.firebase.config.v1";
 const APP_NAME = "pressforma-ai-logic";
 /**
- * Cloud Gemini models tried in order. Each model has its own free daily quota, so when one is
- * used up (429 per-day) or retired (404) the next one answers instead of the user seeing an error.
+ * Cloud Gemini models tried in order: highest free daily quota & fastest production model first
+ * (gemini-3.5-flash-lite: 500/day), then fallback models when busy or out of quota.
  */
-export const CLOUD_MODELS = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.8-flash"] as const;
+export const CLOUD_MODELS = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.8-flash"] as const;
+/** Per-model network timeout (ms) before failing over to the next cloud model. */
+export const MODEL_CALL_TIMEOUT_MS = 12_000;
+/** Total wall-clock budget (ms) across all cloud models before falling back to the built-in guide. */
+export const TOTAL_AI_DEADLINE_MS = 30_000;
 const SKIP_KEY = "pf.ai.skipModels.v1";
 
 /** Public Firebase Web SDK config for the pressforma-ai project (safe client identifiers). */
@@ -105,6 +110,7 @@ export function saveFirebaseConfig(cfg: FirebasePublicConfig | null) {
   } else {
     localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
   }
+  clearSkippedCloudModels();
   const prev = getApps().find((a) => a.name === APP_NAME);
   if (prev) void deleteApp(prev).catch(() => {});
 }
@@ -142,6 +148,7 @@ export function getHybridJsonModel(opts: {
   pref?: HybridPreference;
   temperature?: number;
   cloudModel?: string;
+  timeoutMs?: number;
 }): GenerativeModel | null {
   const app = getApp();
   if (!app) return null;
@@ -165,58 +172,118 @@ export function getHybridJsonModel(opts: {
         responseConstraint: opts.jsonSchema,
       },
     },
-  }, { timeout: 45_000 });
+  }, { timeout: opts.timeoutMs ?? MODEL_CALL_TIMEOUT_MS });
 }
 
-export function getHybridEstimatorModel(pref: HybridPreference, cloudModel?: string): GenerativeModel | null {
+export function getHybridEstimatorModel(
+  pref: HybridPreference,
+  cloudModel?: string,
+  timeoutMs?: number,
+): GenerativeModel | null {
   return getHybridJsonModel({
     systemPrompt: ESTIMATOR_SYSTEM_PROMPT,
     jsonSchema: ESTIMATE_BATCH_JSON_SCHEMA as unknown as Record<string, unknown>,
     pref,
     temperature: 0.1,
     cloudModel,
+    timeoutMs,
   });
 }
 
-/** Models whose quota is used up today (or retired) are skipped for the rest of the day on this device. */
-function skippedToday(): Set<string> {
+/** YYYY-MM-DD in America/Los_Angeles (Google Gemini free-tier daily quotas reset at Pacific midnight). */
+export function pacificDayKey(date: Date = new Date()): string {
   try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Los_Angeles",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const y = parts.find((p) => p.type === "year")?.value;
+    const m = parts.find((p) => p.type === "month")?.value;
+    const d = parts.find((p) => p.type === "day")?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch { /* fallback below */ }
+  return new Date(date.getTime() - 8 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** Models whose daily quota is exhausted (or 404/retired) are skipped until Pacific midnight. */
+export function getSkippedCloudModels(now: Date = new Date()): Set<string> {
+  try {
+    if (typeof localStorage === "undefined") return new Set();
     const raw = JSON.parse(localStorage.getItem(SKIP_KEY) || "null") as { day?: string; models?: string[] } | null;
-    const day = new Date().toISOString().slice(0, 10);
+    const day = pacificDayKey(now);
     if (raw && raw.day === day && Array.isArray(raw.models)) return new Set(raw.models);
   } catch { /* ignore */ }
   return new Set();
 }
 
-function markSkipped(model: string) {
+export function clearSkippedCloudModels() {
   try {
-    const set = skippedToday();
-    set.add(model);
-    localStorage.setItem(SKIP_KEY, JSON.stringify({ day: new Date().toISOString().slice(0, 10), models: [...set] }));
+    if (typeof localStorage !== "undefined") localStorage.removeItem(SKIP_KEY);
   } catch { /* ignore */ }
 }
 
+function markSkipped(model: string, now: Date = new Date()) {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const set = getSkippedCloudModels(now);
+    set.add(model);
+    localStorage.setItem(SKIP_KEY, JSON.stringify({ day: pacificDayKey(now), models: [...set] }));
+  } catch { /* ignore */ }
+}
+
+function raceWithTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Request timed out after ${ms}ms (${label})`)), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); },
+    );
+  });
+}
+
+export type RunCloudModelOpts = {
+  deadlineMs?: number;
+  callTimeoutMs?: number;
+  shouldPersistSkip?: (err: unknown) => boolean;
+  now?: () => number;
+};
+
 /**
- * Run a Firebase AI call, moving to the next cloud model when one is out of daily quota or retired.
- * `build` makes the model for a given cloud model name; `run` performs the call (with its own retries).
+ * Run a Firebase AI call across CLOUD_MODELS with a per-model timeout (~12s) and total deadline (~30s).
+ * Fails over immediately on quota, 404, 429, 500/503 high demand or timeout; persists daily-exhausted models
+ * until Pacific midnight so later prompts skip them immediately.
  */
 export async function runWithCloudModels<T>(
-  build: (cloudModel: string) => GenerativeModel | null,
+  build: (cloudModel: string, timeoutMs: number) => GenerativeModel | null,
   run: (model: GenerativeModel) => Promise<T>,
   shouldSwitch: (err: unknown) => boolean,
+  opts?: RunCloudModelOpts,
 ): Promise<T> {
-  const skipped = skippedToday();
-  const order = [...CLOUD_MODELS.filter((m) => !skipped.has(m)), ...CLOUD_MODELS.filter((m) => skipped.has(m))];
+  const nowFn = opts?.now ?? Date.now;
+  const callTimeoutMs = opts?.callTimeoutMs ?? MODEL_CALL_TIMEOUT_MS;
+  const deadlineMs = opts?.deadlineMs ?? TOTAL_AI_DEADLINE_MS;
+  const persistSkip = opts?.shouldPersistSkip ?? shouldSkipModelForDay;
+  const skipped = getSkippedCloudModels(new Date(nowFn()));
+  const candidates = CLOUD_MODELS.filter((m) => !skipped.has(m));
+  if (candidates.length === 0) {
+    throw new Error("You exceeded your current quota (per day Free Tier) across all Google Cloud models.");
+  }
+  const deadline = nowFn() + deadlineMs;
   let lastErr: unknown = new Error("Firebase AI is not linked.");
-  for (const name of order) {
-    const model = build(name);
+  for (const name of candidates) {
+    const remaining = deadline - nowFn();
+    if (remaining <= 0) break;
+    const budget = Math.max(1, Math.min(callTimeoutMs, remaining));
+    const model = build(name, budget);
     if (!model) throw new Error("Firebase AI is not linked.");
     try {
-      return await run(model);
+      return await raceWithTimeout(run(model), budget, name);
     } catch (err) {
       lastErr = err;
+      if (persistSkip(err)) markSkipped(name, new Date(nowFn()));
       if (!shouldSwitch(err)) throw err;
-      markSkipped(name);
     }
   }
   throw lastErr;

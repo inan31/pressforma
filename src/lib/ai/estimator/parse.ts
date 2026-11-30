@@ -197,14 +197,16 @@ export async function parseJobRequest(
 
   // Online AI path: Firebase AI Logic Hybrid SDK (on-device Gemini Nano first, then Firebase Cloud Gemini).
   let aiError: unknown = null;
-  const model = getHybridEstimatorModel(pref);
-  if (model) {
+  const initialModel = getHybridEstimatorModel(pref);
+  if (initialModel) {
     try {
-      const res = await runWithCloudModels(
-        (name) => getHybridEstimatorModel(pref, name),
-        (m) => withAiRetry(() => m.generateContent(modelInput)),
-        shouldSwitchCloudModel,
-      );
+      const res = pref === "only_on_device"
+        ? await initialModel.generateContent(modelInput)
+        : await runWithCloudModels(
+            (name, timeoutMs) => getHybridEstimatorModel(pref, name, timeoutMs),
+            (m) => withAiRetry(() => m.generateContent(modelInput)),
+            shouldSwitchCloudModel,
+          );
       const rawText = res.response.text();
       const batch = sanitizeEstimateBatch(extractJsonObject(rawText));
       const src = mapInferenceSource(res.response.inferenceSource);
