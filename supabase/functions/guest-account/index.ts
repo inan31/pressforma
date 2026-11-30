@@ -4,6 +4,8 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 const EMAIL_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
 const PASS_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 const MAX_PER_HOUR = 3;
+const WINDOW_MS = 3600_000;
+const recentByIp = new Map<string, number[]>();
 
 function randomString(alphabet: string, len: number): string {
   const bytes = new Uint8Array(len);
@@ -13,18 +15,38 @@ function randomString(alphabet: string, len: number): string {
   return out;
 }
 
-async function sha256Hex(input: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+async function hmacHex(secret: string, input: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(input));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function clientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+// Trust only edge/transport IP headers; never caller-spoofable x-forwarded-for.
+function trustedClientIp(req: Request, info: Deno.ServeHandlerInfo): string {
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const addr = info.remoteAddr as Deno.NetAddr | undefined;
+  return addr?.hostname || "unknown";
+}
+
+function checkAndRecordIp(ipHash: string, nowMs: number): boolean {
+  const cutoff = nowMs - WINDOW_MS;
+  if (recentByIp.size > 5000) {
+    for (const [k, list] of recentByIp) {
+      const kept = list.filter((t) => t > cutoff);
+      if (kept.length) recentByIp.set(k, kept);
+      else recentByIp.delete(k);
+    }
   }
-  return req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim() || "unknown";
+  const kept = (recentByIp.get(ipHash) ?? []).filter((t) => t > cutoff);
+  if (kept.length >= MAX_PER_HOUR) {
+    recentByIp.set(ipHash, kept);
+    return false;
+  }
+  kept.push(nowMs);
+  recentByIp.set(ipHash, kept);
+  return true;
 }
 
 function json(body: Record<string, unknown>, status = 200) {
@@ -34,7 +56,7 @@ function json(body: Record<string, unknown>, status = 200) {
   });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req, info) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -44,19 +66,11 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
-  // Rate-limit per hashed IP to prevent automated account creation abuse.
-  const ipHash = await sha256Hex(`pf-guest:${clientIp(req)}`);
-  const since = new Date(Date.now() - 3600_000).toISOString();
-  const { count, error: countErr } = await admin
-    .from("guest_signups")
-    .select("id", { count: "exact", head: true })
-    .eq("ip_hash", ipHash)
-    .gte("created_at", since);
-
-  if (countErr) return json({ error: "Could not check rate limit" }, 500);
-  if ((count ?? 0) >= MAX_PER_HOUR) {
+  // Rate-limit per trusted IP in memory without querying admin-only tables.
+  const ipHash = await hmacHex(serviceKey, `pf-guest:${trustedClientIp(req, info)}`);
+  if (!checkAndRecordIp(ipHash, Date.now())) {
     return json(
-      { error: "Too many guest accounts created from this network. Please use your saved guest login or try again in an hour." },
+      { error: "Guest sign-up is temporarily unavailable. Please sign in with your saved login or try again later." },
       429,
     );
   }

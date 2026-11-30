@@ -19,7 +19,6 @@ const request = z.discriminatedUnion('action',[
  z.object({action:z.literal('notes-tree'),id:z.string().uuid()}),
  z.object({action:z.literal('set-password'),id:z.string().uuid(),password:z.string().min(8).max(128)}),
  z.object({action:z.literal('backup-data'),id:z.string().uuid(),tables:z.array(z.enum(['note_groups','note_folders','notes','parties','party_notes','party_bills','shop_orders','shop_tasks','order_payments','custom_quotations'])).min(1).max(10)}),
- z.object({action:z.literal('backup-links'),id:z.string().uuid(),refs:z.array(z.object({bucket:z.enum(['note-images','note-audio','work-videos','order-files']),path:z.string().min(1).max(2048)})).max(200)}),
  z.object({action:z.literal('delete-member'),id:z.string().uuid(),email:z.string().max(254),pin:z.string().max(8).default('')}),
  z.object({action:z.literal('log-add'),id:z.string().uuid(),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),amount:z.number().min(0).max(100000000).default(0),note:z.string().trim().max(2000).default(''),images:z.array(z.string().min(1).max(2048)).max(10).default([])}),
  z.object({action:z.literal('delete-applicant'),id:z.string().uuid()}),
@@ -89,9 +88,15 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
  if(p.action==='work'){const allowed=['job_quotations','custom_quotations','gang_layouts','digital_jobs','magazine_plans','shop_orders','parties','party_notes','notes'];if(!allowed.includes(p.table))return json({error:'ভুল ভাগ'},400);let q=db.from(p.table).select('*',{count:'exact'}).eq('user_id',p.id);if(p.table==='digital_jobs'&&p.engine==='laser')q=q.eq('data->>engine','laser');if(p.table==='digital_jobs'&&p.engine==='other')q=q.or('data->>engine.is.null,data->>engine.neq.laser');if(p.table==='party_notes'&&p.party)q=q.eq('party_id',p.party);if(p.table==='parties')q=q.not('kind','eq','customer');const r=await q.order('created_at',{ascending:false}).range((p.page-1)*25,p.page*25-1);return json({rows:checked(r),total:r.count});}
  if(p.action==='media'){
  // A requested private object must belong to the selected customer, not just be a valid bucket/path.
+ if(p.path.includes('..')||p.path.startsWith('/'))return json({error:'অবৈধ ফাইল পথ'},400);
  const owns=checked(await auth.rpc('admin_customer_owns_media',{_user:p.id,_bucket:p.bucket,_path:p.path}));
  if(!owns)return json({error:'এই গ্রাহকের ফাইল নয়'},403);
- const signed=checked(await db.storage.from(p.bucket).createSignedUrl(p.path,300));return json({url:signed.signedUrl});
+ const {data:blob,error:dlErr}=await db.storage.from(p.bucket).download(p.path);
+ if(dlErr||!blob)return json({error:'ফাইল পাওয়া যায়নি'},404);
+ const ext=p.path.split('.').pop()?.toLowerCase()??'';
+ const mimeMap:Record<string,string>={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4',webm:'audio/webm',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',pdf:'application/pdf'};
+ const contentType=mimeMap[ext]||blob.type||'application/octet-stream';
+ return new Response(blob,{status:200,headers:{...corsHeaders,'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  }
  if(p.action==='reset-link'){
  let origin='';try{origin=new URL(p.origin).origin;}catch{/* fallback */}const allowedOrigins=new Set(['https://id-preview--51c87f9c-7895-44de-832d-f85c33c3efdd.lovable.app','https://pressforma.online','https://www.pressforma.online',Deno.env.get('SITE_URL')].filter(Boolean));if(!allowedOrigins.has(origin))origin='https://pressforma.online';
@@ -105,11 +110,7 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
  }
  if(p.action==='notes-tree'){
  const folders=checked(await db.from('note_folders').select('id,title,subtitle,group_label,deleted_at,created_at').eq('user_id',p.id).order('sort_order'));
- const notes=checked(await db.from('notes').select('id,folder_id,kind,body,image_path,audio_path,deleted_at,created_at').eq('user_id',p.id).order('sort_order',{ascending:false})) as {image_path:string|null;audio_path:string|null;url?:string}[];
- const sign=async(bucket:string,paths:string[])=>{if(!paths.length)return new Map<string,string>();const r=await db.storage.from(bucket).createSignedUrls(paths,3600);return new Map((r.data??[]).filter(x=>x.signedUrl).map(x=>[x.path as string,x.signedUrl]));};
- const imgs=notes.map(n=>n.image_path).filter((x):x is string=>!!x);
- const maps=[await sign('note-images',imgs.filter(x=>!x.endsWith('.mp4'))),await sign('work-videos',imgs.filter(x=>x.endsWith('.mp4'))),await sign('note-audio',notes.map(n=>n.audio_path).filter((x):x is string=>!!x))];
- for(const n of notes){const k=n.image_path||n.audio_path;if(k)n.url=maps.map(m=>m.get(k)).find(Boolean);}
+ const notes=checked(await db.from('notes').select('id,folder_id,kind,body,image_path,audio_path,deleted_at,created_at').eq('user_id',p.id).order('sort_order',{ascending:false}));
  await audit('notes_viewed',p.id);return json({folders,notes});
  }
  if(p.action==='set-email'){const em=p.email.toLowerCase();const dup=await taken([],em,p.id);if(dup)return json({error:dup},409);
@@ -141,18 +142,11 @@ const keys=(a:string[])=>[...new Set(a.map(x=>x.replace(/\D/g,'').slice(-10)).fi
   await audit('customer_backup',p.id,{tables:p.tables});
   return json({tables:data});
  }
- if(p.action==='backup-links'){
-  // Only files whose path or owner belongs to this member are signed.
-  const links:Record<string,string>={};const by=new Map<string,string[]>();
-  for(const r of p.refs){if(!r.path.startsWith(p.id+'/'))continue;by.set(r.bucket,[...(by.get(r.bucket)??[]),r.path]);}
-  for(const [b,paths] of by){const {data}=await db.storage.from(b).createSignedUrls(paths,3600);for(const x of data??[])if(x.signedUrl&&x.path)links[`${b}|${x.path}`]=x.signedUrl;}
-  return json({links});
- }
  return json({error:'অনুরোধ সঠিক নয়'},400);
  }catch{return json({error:'অনুরোধ সম্পন্ন হয়নি। আবার চেষ্টা করুন।'},500)}
 });
 
-const USER_TABLES=['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','quick_tasks','user_settings','notice_reads','notice_seen_keys','user_devices','forced_signouts','app_locks','account_support_requests','subscription_cancel_requests','password_link_codes','subscription_payments','admin_customer_notes','admin_member_notes','intl_signups','user_roles','account_access'];
+const USER_TABLES=['notes','note_folders','note_groups','party_notes','party_bills','order_payments','shop_tasks','shop_orders','parties','job_quotations','custom_quotations','gang_layouts','magazine_plans','digital_jobs','quick_tasks','user_settings','notice_reads','notice_seen_keys','user_devices','forced_signouts','app_pin_unlocks','app_locks','account_support_requests','subscription_cancel_requests','password_link_codes','subscription_payments','admin_customer_notes','admin_member_notes','intl_signups','user_roles','account_access'];
 const USER_BUCKETS=['note-images','note-audio','work-videos','order-files','quotation-files','quick-media','admin-files'];
 // Removes every trace of one user (files, rows, login, profile). Returns an error label or null.
 // deno-lint-ignore no-explicit-any

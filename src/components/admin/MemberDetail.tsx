@@ -11,7 +11,7 @@ import { ArrowLeft, Save, Plus, Trash2, MessageCircle, Download, Pause, Play } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { adminCall, type Customer, type Payment } from '@/lib/admin';
+import { adminCall, adminFetchMedia, type Customer, type Payment } from '@/lib/admin';
 import { accountDays, subscriptionState, validMembershipDates } from '@/lib/adminRules';
 import { toast } from 'sonner';
 import { addDays, daysBetween, todayLocal } from '@/lib/dateMath';
@@ -71,7 +71,7 @@ export default function MemberDetail({id,onBack,onDirty}:{id:string;onBack:()=>v
 }
 const labels:Record<string,string>={title:'Title',name:'Name',job_name:'Job Name',customer:'Customer',body:'Description',details:'Details',created_at:'Created',updated_at:'Updated',grand_total:'Total',price:'Price',phone:'Phone',note:'Note',items:'Items',steps:'Steps',data:'Job Data',segments:'Parts',image_path:'Image',audio_path:'Audio',images:'Images',status:'Status',on_date:'Date',due_date:'Due Date'};
 function WorkRecord({row,userId}:{row:Record<string,unknown>;userId:string}) {
- function render(v:unknown,key=''):React.ReactNode {if(v==null||v==='')return null;if(typeof v==='object')return <div className="space-y-2">{Object.entries(v).filter(([k])=>!['id','user_id','created_by_email'].includes(k)).map(([k,val])=><div key={k} className="border-l border-border pl-3"><span className="text-xs text-muted-foreground">{labels[k]||k}</span><div>{render(val,k)}</div></div>)}</div>;if(typeof v==='string'&&['image_path','audio_path'].includes(key))return <Button variant="outline" size="sm" onClick={async()=>{try{const {url}=await adminCall<{url:string}>('media',{id:userId,bucket:v.endsWith('.mp4')?'work-videos':key==='audio_path'?'note-audio':'note-images',path:v});window.open(url,'_blank','noopener,noreferrer');}catch(e){toast.error((e as Error).message);}}}>Open File</Button>;return <span className="break-words whitespace-pre-wrap text-sm">{String(v)}</span>;}
+ function render(v:unknown,key=''):React.ReactNode {if(v==null||v==='')return null;if(typeof v==='object')return <div className="space-y-2">{Object.entries(v).filter(([k])=>!['id','user_id','created_by_email'].includes(k)).map(([k,val])=><div key={k} className="border-l border-border pl-3"><span className="text-xs text-muted-foreground">{labels[k]||k}</span><div>{render(val,k)}</div></div>)}</div>;if(typeof v==='string'&&['image_path','audio_path'].includes(key))return <Button variant="outline" size="sm" onClick={async()=>{try{const blob=await adminFetchMedia(userId,v.endsWith('.mp4')?'work-videos':key==='audio_path'?'note-audio':'note-images',v);const url=URL.createObjectURL(blob);window.open(url,'_blank','noopener,noreferrer');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){toast.error((e as Error).message);}}}>Open File</Button>;return <span className="break-words whitespace-pre-wrap text-sm">{String(v)}</span>;}
  return <details className="rounded-lg border border-border p-4"><summary className="cursor-pointer font-semibold break-words">{String(row.job_name||row.title||row.name||row.number||row.body||row.details||'Saved Work').slice(0,160)}</summary><p className="text-xs text-muted-foreground py-2">{row.created_at?date(String(row.created_at)):''}{row.deleted_at?' · In Recycle Bin':''}</p>{render(row)}</details>;
 }
 

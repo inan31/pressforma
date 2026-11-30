@@ -1,12 +1,35 @@
 import { useEffect, useState } from 'react';
 import { Folder, ArrowLeft, Image as ImageIcon, Video, Mic, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { adminCall } from '@/lib/admin';
+import { adminCall, adminFetchMedia } from '@/lib/admin';
 import { savedStage } from '@/lib/savedWork';
 
 type F = { id: string; title: string; subtitle: string; group_label: string; deleted_at: string | null; created_at: string };
-type N = { id: string; folder_id: string; kind: string; body: string; deleted_at: string | null; created_at: string; url?: string };
+type N = { id: string; folder_id: string; kind: string; body: string; image_path: string | null; audio_path: string | null; deleted_at: string | null; created_at: string };
 const date = (s?: string | null) => (s ? new Date(s).toLocaleDateString('en-GB') : '');
+
+function AdminNoteMedia({ memberId, kind, path, alt }: { memberId: string; kind: string; path: string | null; alt: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!path) return;
+    let active = true;
+    let objectUrl: string | null = null;
+    const bucket = kind === 'audio' ? 'note-audio' : path.endsWith('.mp4') ? 'work-videos' : 'note-images';
+    adminFetchMedia(memberId, bucket, path)
+      .then(blob => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
+      .catch(() => {});
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [memberId, kind, path]);
+  if (!path) return kind === 'audio' ? null : <div className="aspect-square bg-muted" />;
+  if (!url) return kind === 'audio' ? <p className="mt-2 text-xs text-muted-foreground">Loading…</p> : <div className="aspect-square animate-pulse bg-muted" />;
+  if (kind === 'audio') return <audio src={url} controls className="mt-2 w-full" />;
+  if (kind === 'video') return <video src={url} controls className="aspect-square w-full bg-muted object-cover" />;
+  return <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={alt} loading="lazy" className="aspect-square w-full object-cover" /></a>;
+}
 
 /** Admin read-only view of a member's notes, folder by folder, like the member sees them. */
 export function MemberNotes({ id }: { id: string }) {
@@ -25,9 +48,9 @@ export function MemberNotes({ id }: { id: string }) {
       <Button variant="outline" size="sm" onClick={() => setOpen(null)}><ArrowLeft />All Folders</Button>
       <div><h3 className="text-lg font-bold">{folder.title || 'Untitled'}</h3>{folder.subtitle && <p className="text-sm text-muted-foreground">{folder.subtitle}</p>}{folder.deleted_at && <p className="text-sm text-destructive">In Recycle Bin</p>}</div>
       {media.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{media.map(n => <figure key={n.id} className="overflow-hidden rounded-lg border-2 border-border">
-        {n.url ? (n.kind === 'video' ? <video src={n.url} controls className="aspect-square w-full bg-muted object-cover" /> : <a href={n.url} target="_blank" rel="noopener noreferrer"><img src={n.url} alt={n.body || 'Photo'} loading="lazy" className="aspect-square w-full object-cover" /></a>) : <div className="aspect-square bg-muted" />}
+        <AdminNoteMedia memberId={id} kind={n.kind} path={n.image_path} alt={n.body || 'Photo'} />
         <figcaption className="p-2 text-xs"><span className="text-muted-foreground">{date(n.created_at)}{n.deleted_at ? ' · Deleted' : ''}</span>{n.body && <span className="block break-words">{n.body}</span>}</figcaption></figure>)}</div>}
-      {list.filter(n => n.kind === 'audio').map(n => <div key={n.id} className="rounded-lg border border-border p-3"><p className="text-sm font-semibold">{n.body || 'Voice'} <span className="font-normal text-muted-foreground">· {date(n.created_at)}{n.deleted_at ? ' · Deleted' : ''}</span></p>{n.url && <audio src={n.url} controls className="mt-2 w-full" />}</div>)}
+      {list.filter(n => n.kind === 'audio').map(n => <div key={n.id} className="rounded-lg border border-border p-3"><p className="text-sm font-semibold">{n.body || 'Voice'} <span className="font-normal text-muted-foreground">· {date(n.created_at)}{n.deleted_at ? ' · Deleted' : ''}</span></p><AdminNoteMedia memberId={id} kind="audio" path={n.audio_path} alt={n.body || 'Voice'} /></div>)}
       {list.filter(n => n.kind === 'text').map(n => <div key={n.id} className="rounded-lg border border-border p-3"><p className="text-xs text-muted-foreground">{date(n.created_at)}{n.deleted_at ? ' · Deleted' : ''}</p><p className="whitespace-pre-wrap break-words">{n.body}</p></div>)}
       {!list.length && <p className="text-muted-foreground">Folder is empty</p>}
     </div>;

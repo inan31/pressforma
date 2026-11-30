@@ -14,7 +14,6 @@ export const LOCK_AREAS: [LockArea, string][] = [["settings", "সেটিং �
 type LockInfo = { has_pin: boolean; locks: Partial<Record<LockArea, boolean>> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as any).rpc(fn, args);
-const unlockedKey = (a: LockArea) => `pf.unlocked.${a}`;
 
 export async function getLocks(): Promise<LockInfo> {
   const { data, error } = await rpc("get_app_locks");
@@ -24,22 +23,29 @@ export async function getLocks(): Promise<LockInfo> {
 
 export default function PinGate({ area, children }: { area: LockArea; children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  const [state, setState] = useState<"loading" | "open" | "locked">(() => sessionStorage.getItem(unlockedKey(area)) ? "open" : "loading");
+  const [state, setState] = useState<"loading" | "open" | "locked">("loading");
   const [pin, setPin] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (loading) return;
     if (!user) { setState("open"); return; }
-    if (state !== "loading") return;
-    getLocks().then(l => setState(l.has_pin && l.locks?.[area] ? "locked" : "open")).catch(() => setState("open"));
-  }, [area, state, user, loading]);
+    let alive = true;
+    setState("loading");
+    rpc("is_area_unlocked", { p_area: area })
+      .then(({ data, error }: { data: boolean | null; error: unknown }) => {
+        if (!alive) return;
+        setState(!error && data === true ? "open" : "locked");
+      })
+      .catch(() => { if (alive) setState("locked"); });
+    return () => { alive = false; };
+  }, [area, user, loading]);
   if (!user && !loading) return <>{children}</>;
   if (state === "loading") return <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" />;
   if (state === "open") return <>{children}</>;
   const tryPin = async () => {
     setBusy(true);
-    const { data } = await rpc("check_app_pin", { p_pin: pin });
+    const { data, error } = await rpc("unlock_app_area", { p_area: area, p_pin: pin });
     setBusy(false);
-    if (data) { sessionStorage.setItem(unlockedKey(area), "1"); setState("open"); }
+    if (!error && data === true) { setState("open"); setPin(""); }
     else { toast.error("পিন ভুল"); setPin(""); }
   };
   return (
@@ -85,7 +91,7 @@ export function PinSettings() {
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.auth.signInWithPassword({ email: u.user?.email ?? "", password: pw });
     if (error) { toast.error("পাসওয়ার্ড ভুল"); return; }
-    await rpc("reset_app_pin"); Object.keys(sessionStorage).filter(k => k.startsWith("pf.unlocked.")).forEach(k => sessionStorage.removeItem(k));
+    await rpc("reset_app_pin");
     toast.success("পিন মুছে গেছে"); void load();
   };
   return (

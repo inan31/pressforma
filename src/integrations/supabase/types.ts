@@ -209,6 +209,30 @@ export type Database = {
         }
         Relationships: []
       }
+      app_pin_unlocks: {
+        Row: {
+          area: string
+          created_at: string
+          expires_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          area: string
+          created_at?: string
+          expires_at: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          expires_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       book_edits: {
         Row: {
           data: Json
@@ -1744,9 +1768,11 @@ export type Database = {
         Args: { p_days: number; p_hours: number; p_user: string }
         Returns: string
       }
+      area_pin_unlocked: { Args: { p_area: string }; Returns: boolean }
       bin_cycle_start: { Args: never; Returns: string }
       bin_cycle_start_for: { Args: { p_user: string }; Returns: string }
       check_app_pin: { Args: { p_pin: string }; Returns: boolean }
+      current_pin_session: { Args: never; Returns: string }
       get_app_locks: { Args: never; Returns: Json }
       has_role: {
         Args: {
@@ -1755,6 +1781,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_area_unlocked: { Args: { p_area: string }; Returns: boolean }
       list_classified_trash: {
         Args: never
         Returns: {
@@ -1780,6 +1807,7 @@ export type Database = {
           title: string
         }[]
       }
+      lock_app_areas: { Args: never; Returns: undefined }
       log_password_change: { Args: never; Returns: undefined }
       login_emails_for_phone: { Args: { p_key: string }; Returns: string[] }
       my_trial_grace: { Args: never; Returns: boolean }
@@ -1823,6 +1851,10 @@ export type Database = {
       }
       trial_days: { Args: never; Returns: number }
       trial_grace: { Args: { p_user: string }; Returns: boolean }
+      unlock_app_area: {
+        Args: { p_area: string; p_pin: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "staff"

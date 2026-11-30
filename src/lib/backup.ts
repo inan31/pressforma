@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { supabase } from "@/integrations/supabase/client";
-import { adminCall } from "@/lib/admin";
+import { adminCall, adminFetchMedia } from "@/lib/admin";
 import {
   ALL_SECTIONS, SECTION_FOLDER, SECTION_TABLES, tablesFor, safeName, uniqueNamer, live, ext, kindWord,
   folderText, orderText, partyText, memoText, imageRef, noteImageRef, noteAudioRef, crlf,
@@ -14,7 +14,7 @@ export const BACKUP_TABLES = tablesFor(ALL_SECTIONS);
 export type Backup = { app: "pressforma"; version: 1 | 2 | 3; created_at: string; tables: Record<string, Row[]>; media?: MediaEntry[]; meta?: { email?: string; user_id?: string }; zip?: JSZip };
 export type Progress = (text: string) => void;
 /** Loads rows and turns private file paths into downloadable links. */
-export type Source = { rows: (tables: string[]) => Promise<Record<string, Row[]>>; links: (refs: MediaRef[]) => Promise<Record<string, string>> };
+export type Source = { rows: (tables: string[]) => Promise<Record<string, Row[]>>; links?: (refs: MediaRef[]) => Promise<Record<string, string>>; download?: (ref: MediaRef) => Promise<Blob> };
 
 const db = supabase as unknown as { from: (t: string) => any; storage: any };
 const key = (r: MediaRef) => `${r.bucket}|${r.path}`;
@@ -48,11 +48,7 @@ export const ownSource = (userId: string): Source => ({
 
 export const adminSource = (userId: string): Source => ({
   rows: async (tables) => (await adminCall<{ tables: Record<string, Row[]> }>("backup-data", { id: userId, tables })).tables,
-  links: async (refs) => {
-    const out: Record<string, string> = {};
-    for (let i = 0; i < refs.length; i += 200) Object.assign(out, (await adminCall<{ links: Record<string, string> }>("backup-links", { id: userId, refs: refs.slice(i, i + 200) })).links);
-    return out;
-  },
+  download: (ref) => adminFetchMedia(userId, ref.bucket, ref.path),
 });
 
 type Job = { ref: MediaRef; to: string; photo: boolean };
@@ -126,13 +122,18 @@ export async function addPerson(zip: JSZip, root: string, src: Source, sections:
 
   const missing: string[] = [];
   if (files.length) {
-    progress("ছবি/ভিডিওর লিংক আনা হচ্ছে...");
-    const links = await src.links(files.map((f) => f.ref));
+    progress(src.download ? "ছবি/ভিডিও নামানো হচ্ছে..." : "ছবি/ভিডিওর লিংক আনা হচ্ছে...");
+    const links = src.download ? {} : await (src.links ? src.links(files.map((f) => f.ref)) : Promise.resolve({} as Record<string, string>));
     let done = 0;
     const queue = [...files];
     const worker = async () => {
       for (let f = queue.shift(); f; f = queue.shift()) {
-        try { const url = links[key(f.ref)]; if (!url) throw 0; const r = await fetch(url); if (!r.ok) throw 0; const b = await r.blob(); zip.file(f.to, f.photo ? await asJpeg(b) : b); }
+        try {
+          const b = src.download
+            ? await src.download(f.ref)
+            : await (async () => { const url = links[key(f.ref)]; if (!url) throw 0; const r = await fetch(url); if (!r.ok) throw 0; return await r.blob(); })();
+          zip.file(f.to, f.photo ? await asJpeg(b) : b);
+        }
         catch { missing.push(f.to); }
         progress(`ছবি/ভিডিও ${++done}/${files.length}`);
       }
